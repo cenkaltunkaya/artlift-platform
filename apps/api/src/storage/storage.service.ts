@@ -1,0 +1,34 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { createReadStream } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import type { Readable } from 'node:stream';
+import { ENV, type Env } from '../config/env.js';
+
+/**
+ * Dosya deposu. Şimdilik yerel disk; canlıda aynı arayüzle S3 uyumlu sürücü (MinIO vb.) kullanılacak.
+ */
+@Injectable()
+export class StorageService {
+  private readonly root: string;
+
+  constructor(@Inject(ENV) env: Env) {
+    this.root = resolve(env.STORAGE_DIR);
+  }
+
+  private path(key: string) {
+    const p = resolve(join(this.root, key));
+    if (!p.startsWith(this.root)) throw new Error('Geçersiz dosya anahtarı');
+    return p;
+  }
+
+  async put(key: string, data: Buffer) {
+    const p = this.path(key);
+    await mkdir(dirname(p), { recursive: true });
+    await writeFile(p, data);
+  }
+
+  read(key: string): Readable {
+    return createReadStream(this.path(key));
+  }
+}

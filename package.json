@@ -1,0 +1,19 @@
+{
+  "name": "artlift-platform",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "i18n:check": "node packages/i18n/scripts/check.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3",
+    "prettier": "^3.10.2"
+  }
+}

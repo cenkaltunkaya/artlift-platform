@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: artlift
+          POSTGRES_PASSWORD: artlift
+          POSTGRES_DB: artlift
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U artlift -d artlift"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://artlift:artlift@localhost:5432/artlift
+      APP_DATABASE_URL: postgresql://artlift_app:artlift_app@localhost:5432/artlift
+      PORT: '4000'
+      DEFAULT_TENANT_SLUG: artlift
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-00
+      ENCRYPTION_KEY: ci-only-key-ci-only-key-ci-only-key-11
+      COOKIE_SECURE: 'false'
+      STORAGE_DIR: ./storage
+      SMS_PROVIDER: console
+      SEED_OWNER_PHONE: '+905000000000'
+      SEED_OWNER_PASSWORD: Degistir123
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Veritabanı rolleri
+        run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
+
+      - name: Ortak paket
+        run: pnpm --filter @artlift/shared build
+
+      - name: Çeviri denetimi (TR/EN/AR)
+        run: pnpm i18n:check
+
+      - name: Tip kontrolü
+        run: pnpm -r typecheck
+
+      - name: Birim testleri (ortak paket)
+        run: pnpm --filter @artlift/shared test
+
+      - name: API testleri (gerçek PostgreSQL)
+        run: pnpm --filter @artlift/api test
+
+      - name: Derleme
+        run: pnpm -r build
+
+      - name: Geliştirme veritabanını kur
+        working-directory: apps/api
+        run: pnpm db:migrate && pnpm db:seed
+
+      - name: Uçtan uca web testleri
+        run: |
+          (cd apps/api && node dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/web && npx next start --port 3000 > ../../web.log 2>&1 &)
+          npx wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/login
+          cd apps/web && npx playwright install --with-deps chromium && npx playwright test --trace off
+
+      - name: Sunucu kayıtları
+        if: failure()
+        run: tail -n 100 api.log web.log || true

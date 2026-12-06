@@ -1,0 +1,35 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Permission } from '@artlift/shared';
+import { createContext, useContext, type ReactNode } from 'react';
+import { api } from './api';
+import type { Me } from './types';
+
+const Ctx = createContext<Me | null>(null);
+
+export const meQueryKey = ['me'] as const;
+
+export function useMeQuery() {
+  return useQuery({ queryKey: meQueryKey, queryFn: () => api<Me>('/me'), staleTime: 60_000, retry: false });
+}
+
+export function MeProvider({ me, children }: { me: Me; children: ReactNode }) {
+  return <Ctx.Provider value={me}>{children}</Ctx.Provider>;
+}
+
+export function useMe(): Me {
+  const me = useContext(Ctx);
+  if (!me) throw new Error('MeProvider eksik');
+  return me;
+}
+
+/** Arayüzde göster/gizle içindir; asıl kontrol her zaman sunucudadır. */
+export function useCan() {
+  const me = useMe();
+  return (p: Permission) => me.isOwner || me.permissions.includes(p);
+}
+
+export function useRefreshMe() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: meQueryKey });
+}

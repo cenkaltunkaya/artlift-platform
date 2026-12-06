@@ -1,0 +1,20 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+*.log
+.env
+.env.*
+!.env.example
+apps/api/src/generated
+playwright-report
+test-results
+
+# Yerel dosya deposu
+apps/api/storage/
+apps/api/.test-storage/
+
+# Next.js üretilen dosyalar
+next-env.d.ts
+*.tsbuildinfo

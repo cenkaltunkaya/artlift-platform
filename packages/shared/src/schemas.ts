@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { LOCALES } from './locales.js';
+import { normalizePhone } from './phone.js';
+import { ALL_PERMISSIONS, ROLE_SIDES, SCOPE_TYPES } from './permissions.js';
+
+/** Hata mesajları çeviri anahtarıdır (errors.*), istemci kullanıcının dilinde gösterir. */
+export const phoneSchema = z
+  .string()
+  .min(1, 'errors.required')
+  .transform((v, ctx) => {
+    const p = normalizePhone(v);
+    if (!p) {
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_phone' });
+      return z.NEVER;
+    }
+    return p;
+  });
+
+export const passwordSchema = z
+  .string()
+  .min(8, 'errors.password_min')
+  .max(128, 'errors.password_max')
+  .regex(/[A-Za-zÇĞİÖŞÜçğıöşü]/, 'errors.password_letter')
+  .regex(/\d/, 'errors.password_digit');
+
+const optionalEmail = z
+  .union([z.literal(''), z.email('errors.invalid_email')])
+  .nullish()
+  .transform((v) => (v ? v.toLowerCase() : v === undefined ? undefined : null));
+
+export const loginSchema = z.object({
+  phone: phoneSchema,
+  password: z.string().min(1, 'errors.required'),
+  totp: z.string().regex(/^\d{6}$/, 'errors.code_format').optional(),
+});
+export type LoginInput = z.input<typeof loginSchema>;
+
+export const passwordResetRequestSchema = z.object({ phone: phoneSchema });
+export const passwordResetConfirmSchema = z.object({
+  phone: phoneSchema,
+  code: z.string().regex(/^\d{6}$/, 'errors.code_format'),
+  newPassword: passwordSchema,
+});
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'errors.required'),
+  newPassword: passwordSchema,
+});
+
+export const roleAssignmentSchema = z.object({
+  roleId: z.uuid(),
+  scopeType: z.enum(SCOPE_TYPES).default('TENANT'),
+  scopeId: z.uuid().nullable().default(null),
+});
+
+export const permissionOverrideSchema = z.object({
+  permission: z.enum(ALL_PERMISSIONS as [string, ...string[]]),
+  effect: z.enum(['GRANT', 'REVOKE']),
+});
+
+const nameSchema = z.string().trim().min(1, 'errors.required').max(80, 'errors.too_long');
+
+const userFields = {
+  firstName: nameSchema,
+  lastName: nameSchema,
+  phone: phoneSchema,
+  email: optionalEmail,
+  locale: z.enum(LOCALES),
+  roleAssignments: z.array(roleAssignmentSchema).min(1, 'errors.role_required'),
+  permissionOverrides: z.array(permissionOverrideSchema),
+};
+
+export const createUserSchema = z.object({
+  ...userFields,
+  locale: userFields.locale.default('tr'),
+  permissionOverrides: userFields.permissionOverrides.default([]),
+});
+export type CreateUserInput = z.input<typeof createUserSchema>;
+
+/** Güncelleme: gönderilmeyen alan değişmez (varsayılan değer uygulanmaz). */
+export const updateUserSchema = z.object(userFields).partial().extend({ version: z.number().int() });
+export type UpdateUserInput = z.input<typeof updateUserSchema>;
+
+export const updateProfileSchema = z.object({
+  firstName: nameSchema.optional(),
+  lastName: nameSchema.optional(),
+  email: optionalEmail,
+  locale: z.enum(LOCALES).optional(),
+});
+
+export const roleSchema = z.object({
+  name: z.string().trim().min(1, 'errors.required').max(60, 'errors.too_long'),
+  description: z.string().trim().max(300, 'errors.too_long').optional().default(''),
+  side: z.enum(ROLE_SIDES),
+  webAccess: z.boolean().default(true),
+  mobileAccess: z.boolean().default(true),
+  permissions: z.array(z.enum(ALL_PERMISSIONS as [string, ...string[]])).default([]),
+});
+export type RoleInput = z.input<typeof roleSchema>;
+
+export const tenantSettingsSchema = z.object({
+  companyName: z.string().trim().min(1, 'errors.required').max(120),
+  phone: z.string().trim().max(30).optional().default(''),
+  email: z.union([z.literal(''), z.email('errors.invalid_email')]).optional().default(''),
+  address: z.string().trim().max(300).optional().default(''),
+  taxOffice: z.string().trim().max(80).optional().default(''),
+  taxNumber: z.string().trim().max(20).optional().default(''),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'errors.invalid_color')
+    .default('#3E6CBD'),
+  defaultLocale: z.enum(LOCALES).default('tr'),
+  twoFactorRequiredRoleIds: z.array(z.uuid()).default([]),
+});
+export type TenantSettings = z.output<typeof tenantSettingsSchema>;
+
+export const listQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  status: z.enum(['ACTIVE', 'PENDING', 'INACTIVE', 'ALL']).default('ACTIVE'),
+});
+
+export const totpEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'errors.code_format') });

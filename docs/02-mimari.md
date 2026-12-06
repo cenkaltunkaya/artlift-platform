@@ -1,0 +1,234 @@
+# Artlift Platform — Mimari Doküman
+
+Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
+
+> **Proje sahibi için kısa özet** (teknik bölümleri okumanıza gerek yok):
+> - Tek bir merkez sistem (API) olacak; web paneli, müşteri portalı, saha ekranları ve ileride mobil uygulama hep bu merkeze bağlanacak. İş kuralları tek yerde yazılacak.
+> - Her kayıt "hangi firmaya ait" bilgisini taşıyacak. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görecek.
+> - Yetkiler iki katmanlı: **ne yapabilir** (ör. "asansör ekleyebilir") ve **hangi kayıtlarda** (ör. "sadece kendi binası"). Bir apartman sakini başka binanın kaydını teknik olarak hiçbir şekilde göremez.
+> - Hiçbir kayıt gerçekten silinmez, arşivlenir; kimin neyi ne zaman değiştirdiği kayıt altında tutulur.
+> - Aşama 0 sonunda göreceğiniz şey: giriş ekranı, ana panel iskeleti (menü, üst bar, dil seçimi TR/EN/AR), kullanıcı ve rol/yetki yönetimi ekranları. Modüller (müşteri, asansör, bakım…) sonraki aşamalarda bu iskelete eklenecek.
+
+---
+
+## 1. Genel Yapı
+
+```
+                 ┌──────────────── İstemciler ────────────────┐
+                 │  Web (Next.js)                              │
+                 │   ├─ Personel paneli   panel.artlift.com.tr │
+                 │   ├─ Saha ekranları (PWA, telefonda)        │
+                 │   └─ Müşteri portalı   portal.artlift.com.tr│
+                 │  Mobil (Expo) — Aşama 14                    │
+                 └───────────────┬─────────────────────────────┘
+                                 │ HTTPS /api/v1 (REST + OpenAPI)
+                 ┌───────────────▼─────────────────────────────┐
+                 │  API (NestJS)                                │
+                 │   kimlik · yetki · modüller · audit          │
+                 └──┬──────────────┬───────────────┬────────────┘
+                    │              │               │
+             PostgreSQL        Redis + BullMQ   S3 uyumlu depolama
+             (veri, RLS)       (kuyruk işleri)  (foto, imza, PDF)
+                                   │
+                           Worker (aynı kod tabanı)
+                           PDF · e-posta · SMS · WhatsApp · push · BAYT
+```
+
+Panel ve portal aynı Next.js uygulamasıdır; alt alan adına göre farklı düzen ve menü yüklenir. Bu sayede bileşenler ve çeviriler tek yerde kalır.
+
+## 2. Depo Yapısı (monorepo)
+
+```
+artlift-platform/
+├─ apps/
+│  ├─ api/            NestJS API + worker (ayrı süreç olarak başlar)
+│  ├─ web/            Next.js (panel, saha, portal)
+│  └─ mobile/         Expo — Aşama 14'te eklenir
+├─ packages/
+│  ├─ shared/         zod şemaları, tipler, izin anahtarları, enum'lar (API+web+mobil ortak)
+│  ├─ i18n/           tr.json, en.json, ar.json + yardımcılar
+│  └─ config/         ortak tsconfig
+│  (ui/ ve api-client/ mobil aşamasında açılacak; şimdilik bileşenler apps/web'de — ADR-0001)
+├─ infra/
+│  ├─ docker-compose.yml        geliştirme: postgres (redis, minio, mailpit gerektiği aşamada)
+│  └─ deploy/                   üretim compose + nginx/caddy + yedekleme betikleri
+├─ docs/                        gereksinimler, mimari, modüller, ADR'ler
+└─ .github/workflows/ci.yml     lint · typecheck · test · build
+```
+
+Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7 (henüz kullanılmıyor). Kesin sürümler kurulumda `package.json`/compose dosyalarına sabitlenir.
+
+## 3. Teknoloji Seçimleri ve Gerekçeleri
+
+| Konu | Seçim | Neden |
+|---|---|---|
+| API çatısı | NestJS | Modüler, yaygın, dışarıdan gelen yazılımcının hızlı anlayacağı yapı |
+| ORM | Prisma | Okunaklı şema dosyası, güvenli migration |
+| Doğrulama | zod (`packages/shared`) | Aynı kural web formunda, API'de ve mobilde |
+| Web | Next.js (App Router) + Tailwind + Radix tabanlı bileşenler | RTL desteği, erişilebilirlik, SSR |
+| Çeviri | next-intl (web), aynı JSON'lar mobilde | Tek çeviri kaynağı |
+| Kuyruk | BullMQ + Redis | Bildirim/SMS/PDF işlerinin kullanıcıyı bekletmemesi, tekrar deneme |
+| PDF | HTML şablon → Chromium (worker) | Logo/çok dil/RTL'li düzgün PDF |
+| Dosya | S3 API (geliştirmede MinIO; üretimde VPS'te MinIO veya harici) | Sağlayıcı değişse kod değişmez |
+| Harita | Leaflet + OpenStreetMap (varsayılan); Google Maps anahtarla opsiyonel | Ücretsiz başlangıç |
+| Test | Vitest (birim), Supertest + gerçek Postgres (API), Playwright (web) | |
+
+## 4. Çok Firmalı Yapı (Multi-tenancy)
+
+- Tek veritabanı, her iş tablosunda `tenant_id`.
+- **İki kat koruma:**
+  1. Uygulama katmanı: her istek kimlik doğrulamada tenant'ı belirler; tüm sorgular `PrismaService.tx(tenantId, fn)` içinden geçer ve bu sarmalayıcı işlemin firma bağlamını kurar. Token'daki firma ile isteğin firması uyuşmazsa istek reddedilir.
+  2. Veritabanı katmanı: PostgreSQL **Row Level Security**. Her işlem başında `SET LOCAL app.tenant_id`, politikalar bu değere eşit olmayan satırları gizler. Kodda bir hata olsa bile başka firmanın verisi dönmez.
+- Firma ayarları (`tenant_settings`): logo, renkler, belge numara biçimleri, varsayılan teklif metinleri, saat dilimi, para birimi, açılan/kapanan özellikler (WhatsApp, sakinlere fatura görünürlüğü vb.).
+- Alt alan adı → tenant eşleşmesi tabloda tutulur (ileride `firmaX.urunadi.com`).
+
+## 5. Kimlik Doğrulama
+
+- Giriş: **telefon numarası + şifre** (karar: 06.12.2026). Telefon E.164 biçiminde saklanır (+90…), tenant içinde benzersizdir. E-posta isteğe bağlı alandır (bildirim ve yedek kurtarma için). Şifre argon2id ile saklanır.
+- Oturum: kısa ömürlü erişim token'ı (15 dk) + yenileme token'ı (30 gün, her kullanımda yenilenir, çalınma tespitinde zincir iptal). Web'de httpOnly güvenli çerez, mobilde cihazın güvenli deposu.
+- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, en fazla 5 deneme). E-posta ile sıfırlama henüz yok (e-posta altyapısı geldiğinde eklenecek). Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
+- SMS sağlayıcı bir arayüz arkasındadır (`SmsSaglayici`); geliştirmede sahte sağlayıcı mesajları loga yazar, canlıda seçilen Türk sağlayıcı bağlanır.
+- Telefon numarası değişikliği: şimdilik yalnızca yetkili panelden değiştirebilir. Kişinin kendi numarasını SMS doğrulamasıyla değiştirmesi, SMS sağlayıcı bağlandığında eklenecek.
+- Hesap kilitleme ve oran sınırlama (art arda hatalı giriş).
+- İki adımlı doğrulama: **isteğe bağlı** (karar: 06.12.2026). Kullanıcı profilinden açar; şu an authenticator uygulaması (TOTP) desteklenir, SMS ile ikinci adım SMS sağlayıcısı bağlanınca eklenecek. Firma ayarıyla belirli roller için zorunlu hale getirilebilir (uygulandı ve testli).
+- Kullanıcı kendi oturumlarını görüp kapatabilir; yönetici bir personelin tüm oturumlarını kapatabilir (işten ayrılma).
+- Müşteri tarafı kayıt (QR/davet kodu) Aşama 5'te; altyapısı (davet kodu tablosu, onay durumu) Aşama 0'da hazırlanır.
+
+## 6. Yetkilendirme Modeli
+
+İki soru her istekte ayrı ayrı sorulur:
+
+**a) İzin — ne yapabilir?** İzinler kodda sabit, İngilizce `modül.eylem` anahtarlarıdır (`packages/shared/src/permissions.ts`); ekrandaki adları çeviri dosyasından gelir. Roller bu anahtarların panelden düzenlenen kümeleridir (ADR-0004).
+
+Aşama 0'da var olanlar:
+```
+user.read  user.create  user.update  user.archive  user.manage_sessions  user.reset_password
+role.read  role.manage
+settings.read  settings.manage
+audit.read
+```
+Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):
+```
+customer.read  customer.create  elevator.read  elevator.create
+maintenance.perform  maintenance.skip_qr  maintenance.close_unsigned
+fault.open  fault.claim  fault.assign
+quote.create  quote.approve  price.view_cost
+account.read  payment.collect
+```
+
+**b) Kapsam — hangi kayıtlarda?** Rol ataması bir kapsamla yapılır:
+
+| Kapsam | Anlamı | Örnek |
+|---|---|---|
+| `TENANT` | Firmadaki tüm kayıtlar | Yetkili, ofis personeli |
+| `ASSIGNED` | Yalnızca kendisine atanmış asansörler/işler | İleride kısıtlı teknisyen |
+| `CUSTOMER` | Bir carinin tüm binaları | Site/fabrika yöneticisi |
+| `BUILDING` | Tek bir bina | Bina yöneticisi, görevli, sakin |
+
+```
+role_assignment(user_id, role_id, scope_type, scope_id)
+```
+
+Bir kişi birden fazla atamaya sahip olabilir (ör. iki apartmanın yöneticisi). Liste sorguları kapsamı otomatik filtre olarak uygular; tekil kayıt isteklerinde kapsam dışıysa **404** döner (kaydın varlığı bile sızmaz).
+
+Hazır rol şablonları (seed): Yetkili, Ofis Personeli, Teknisyen, Bina Yöneticisi, Görevli, Sakin. Şablonlar kopyalanıp değiştirilebilir; kişi bazında izin ekleme/çıkarma desteklenir.
+
+Web ve mobil yetkisi: izin anahtarlarına ek olarak rol üzerinde `web_access`, `mobile_access` bayrakları.
+
+Not: Müşteri tarafı kapsamlar (`CUSTOMER`, `BUILDING`) binalar eklendiğinde (Aşama 1) atanabilir hale gelir; Aşama 0'da sunucu bunları `SCOPE_NOT_AVAILABLE` ile reddeder.
+
+## 7. Veri Modeli (Aşama 0 çekirdeği)
+
+```
+tenant(id, ad, alt_alan_adi, durum, olusturma)
+tenant_ayar(tenant_id, anahtar, deger jsonb)
+kullanici(id, tenant_id, ad, soyad, eposta, telefon, sifre_hash, dil, durum[aktif|onay_bekliyor|pasif],
+          kvkk_onay_tarihi, son_giris, arsiv_tarihi)
+rol(id, tenant_id, ad, aciklama, taraf[sirket|musteri], web_erisimi, mobil_erisimi, sistem_rolu)
+rol_izin(rol_id, izin_anahtari)
+kullanici_izin_istisna(kullanici_id, izin_anahtari, tur[ekle|cikar])
+rol_atamasi(id, tenant_id, kullanici_id, rol_id, kapsam_tipi, kapsam_id)
+oturum(id, kullanici_id, yenileme_hash, cihaz, ip, son_kullanim, iptal_tarihi)
+davet_kodu(id, tenant_id, kapsam_tipi, kapsam_id, kod, rol_id, gecerlilik, max_kullanim)
+belge_sirasi(tenant_id, belge_tipi, yil, son_no)
+audit_log(id, tenant_id, kullanici_id, islem, varlik_tipi, varlik_id, once jsonb, sonra jsonb, ip, zaman)
+dosya(id, tenant_id, depolama_anahtari, ad, mime, boyut, yukleyen, zaman)
+bildirim(id, tenant_id, kullanici_id, tur, baslik, govde, veri jsonb, okundu, zaman)
+```
+
+Ortak kurallar: kimlikler UUIDv7; tüm tablolarda `olusturma`, `guncelleme`; silme yok, `arsiv_tarihi`; para `numeric(18,2)` + `para_birimi`; zaman `timestamptz`.
+
+Sonraki aşamalarda eklenecek ana tablolar (bilgi için): `cari`, `bina`, `asansor`, `sozlesme`, `bakim`, `ariza`, `nobet`, `malzeme`, `depo`, `stok_hareket`, `teklif`, `teklif_kalem`, `is_emri`, `denetim`, `cari_hareket`, `tahsilat`, `personel_izin`, `zimmet`.
+
+Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `building`, `elevator`), çünkü dışarıdan gelecek yazılımcı ve kullanılacak kütüphaneler için standart budur. Yukarıdaki Türkçe adlar okunabilirlik içindir. Arayüzdeki her şey Türkçe/İngilizce/Arapça olacaktır.
+
+## 8. API Kuralları
+
+- Yol: `/api/v1/<kaynak>`; JSON; OpenAPI dokümanı `/api/docs` (yalnızca geliştirme/yetkili) — mobil istemci ihtiyacı doğduğunda eklenecek; Aşama 0'da yok.
+- Liste uç noktaları: sayfalama (imleç tabanlı), sıralama, arama, filtre parametreleri standart.
+- Hata biçimi: `{ code, messageKey, fields?, meta? }` — `messageKey` (ör. `errors.phone_taken`) istemcide kullanıcının dilinde gösterilir.
+- Kısmi güncelleme (PATCH): gönderilmeyen alan değişmez; varsayılan değerler yalnızca oluşturmada uygulanır.
+- Eşzamanlı düzenleme: kayıtlarda `version` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
+- Saha ekranlarından gelen form gönderimlerinde `istemci_id` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez.
+
+## 9. Çoklu Dil ve RTL
+
+- Diller: `tr` (varsayılan), `en`, `ar`. Kullanıcının dili profilinde saklanır.
+- `ar` seçildiğinde `<html dir="rtl">`; tüm yerleşimler yön bağımsız CSS ile yazılır, ikonların yönü (ok, geri) çevrilir.
+- Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi firma ayarından.
+- Kullanıcının girdiği veriler (müşteri adı, not) çevrilmez; sabit listeler (asansör tipi, durumlar, revizyon maddeleri) çeviri anahtarlıdır.
+- Eksik çeviri CI'da hata verir.
+
+## 10. Tasarım Sistemi
+
+- Token'lar: ana renk `#3E6CBD` ve tonları, nötr renkler `#231F20` tabanlı, durum renkleri (başarı/uyarı/hata), TSE etiket renkleri (yeşil/mavi/sarı/kırmızı).
+- Yazı tipi: Latin + Arapça desteği olan tek aile (öneri: IBM Plex Sans + IBM Plex Sans Arabic).
+- Bileşenler: düğme, form alanları, tarih seçici, tablo (sıralama/filtre/sayfalama/Excel), modal, sekme, rozet, boş durum, bildirim kutusu, adım göstergesi, imza alanı, QR okuyucu.
+- Düzenler: personel paneli (yan menü + üst bar), saha (alt sekme çubuklu, tek el), portal (sade üst menü).
+- Açık tema ile başlanır; koyu tema token yapısıyla sonradan eklenebilir.
+
+## 11. Güvenlik ve KVKK
+
+- HTTPS zorunlu, güvenli başlıklar, CORS yalnızca kendi alan adları.
+- Dosya yükleme: tür/boyut kontrolü, kişisel dosyalar kısa süreli imzalı bağlantıyla verilir.
+- KVKK: kayıtta aydınlatma metni + açık rıza (sürümü ve tarihiyle saklanır), veri sahibi talebiyle anonimleştirme, erişim/işlem logları.
+- Gizli bilgiler yalnızca ortam değişkenlerinde; repoda `.env.example`.
+
+## 12. Ortamlar, Yedekleme, Yayına Alma
+
+- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
+- **CI:** her push'ta lint, typecheck, test, build.
+- **Test sunucusu (önerilir):** Liftdesk ile paralel kullanım başlamadan önce, gerçek verinin kopyasıyla denemeler için.
+- **Üretim (Turhost Linux VPS):** Docker compose; Caddy (otomatik SSL); günlük veritabanı yedeği + 30 gün saklama + sunucu dışı kopya; aylık geri yükleme denemesi; uptime izleme. Sunucu paketi Aşama 15 öncesinde maliyetiyle birlikte önerilecek.
+
+## 13. Aşama 0 Teslimatları ve Kabul Kriterleri
+
+**Teslimatlar**
+1. Monorepo iskeleti, docker compose, CI.
+2. Çekirdek veritabanı şeması (§7) + RLS + seed (Artlift tenant'ı, Yetkili kullanıcı, 6 rol şablonu).
+3. Kimlik doğrulama: telefon + şifre ile giriş, çıkış, oturum yenileme, SMS kodlu şifre sıfırlama (sahte SMS sağlayıcıyla; gerçek sağlayıcı seçilince bağlanır), isteğe bağlı iki adımlı doğrulama, oturum yönetimi.
+4. Yetki altyapısı: izin anahtarları, kapsam filtresi, `@Izin()` dekoratörü, audit log.
+5. Web: giriş ekranı, panel iskeleti (yan menü, üst bar, bildirim zili, profil), dil değiştirme TR/EN/AR (RTL), tasarım sistemi temel bileşenleri.
+6. Ekranlar: Kullanıcılar (liste, ekle, düzenle, pasife al, oturumlarını kapat), Roller (liste, kopyala, izin matrisi düzenle), Firma ayarları (logo, renk, temel bilgiler), Profilim.
+7. Dokümantasyon: kurulum rehberi (README), ADR'ler.
+
+**Kabul kriterleri**
+- Yetkili kullanıcı giriş yapar, yeni bir personel ekler, ona "Teknisyen" rolü verir; personel giriş yapınca yalnızca izin verilen menüleri görür.
+- İzni olmayan bir uç noktaya doğrudan istek 403 döner; kapsam dışı kayda istek 404 döner (testle kanıtlı).
+- Farklı tenant'a ait veri, RLS sayesinde ham SQL ile bile görünmez (testle kanıtlı).
+- Dil Arapça'ya alınınca tüm panel sağdan sola düzgün görünür; TR/EN/AR'da eksik çeviri yok.
+- Panel telefon genişliğinde (375px) kullanılabilir.
+- Bir kullanıcının rolü değiştirildiğinde audit log'da kim/ne zaman/önce/sonra görünür.
+- CI yeşil; testler gerçek PostgreSQL üzerinde çalışır.
+
+## 14. Kararlar (06.12.2026)
+
+1. Giriş: yalnızca telefon + şifre.
+2. İki adımlı doğrulama: isteğe bağlı.
+3. Çalışma düzeni: her aşama ayrı dalda geliştirilir, pull request ile proje sahibinin onayına sunulur.
+
+## 15. Bekleyen
+
+- Aşama 0'da bilerek ertelenenler: OpenAPI dokümanı, e-posta ile şifre sıfırlama, SMS ile ikinci adım doğrulama, kişinin kendi telefonunu SMS ile değiştirmesi (üçü de SMS/e-posta sağlayıcısına bağlı), Redis/MinIO/Mailpit (henüz kullanan modül yok).
+
+- SMS sağlayıcı seçimi (şifre sıfırlama SMS'e bağlı olduğu için canlıya geçişten ve Liftdesk paralel kullanımından önce gerekli).

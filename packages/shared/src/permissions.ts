@@ -1,0 +1,54 @@
+/**
+ * İzin kataloğu. İzin anahtarları kodda sabittir; roller bu anahtarların
+ * panelden düzenlenen kümeleridir. Yeni modül eklendikçe buraya eklenir.
+ * Etiketler çeviri dosyalarında: permissions.<modül>.<eylem>
+ */
+export const PERMISSION_CATALOG = {
+  user: ['read', 'create', 'update', 'archive', 'manage_sessions', 'reset_password'],
+  role: ['read', 'manage'],
+  settings: ['read', 'manage'],
+  audit: ['read'],
+} as const;
+
+type Catalog = typeof PERMISSION_CATALOG;
+export type PermissionModule = keyof Catalog;
+export type Permission = {
+  [M in PermissionModule]: `${M}.${Catalog[M][number]}`;
+}[PermissionModule];
+
+export const ALL_PERMISSIONS: Permission[] = (Object.keys(PERMISSION_CATALOG) as PermissionModule[]).flatMap(
+  (m) => PERMISSION_CATALOG[m].map((a) => `${m}.${a}` as Permission),
+);
+
+export function isPermission(value: string): value is Permission {
+  return (ALL_PERMISSIONS as string[]).includes(value);
+}
+
+/** Rol atamasının hangi kayıtlarda geçerli olduğu. */
+export const SCOPE_TYPES = ['TENANT', 'ASSIGNED', 'CUSTOMER', 'BUILDING'] as const;
+export type ScopeType = (typeof SCOPE_TYPES)[number];
+
+export const ROLE_SIDES = ['COMPANY', 'CUSTOMER'] as const;
+export type RoleSide = (typeof ROLE_SIDES)[number];
+
+/** Hazır rol şablonları (seed). Firmalar kopyalayıp değiştirebilir. */
+export const SYSTEM_ROLE_TEMPLATES: {
+  key: string;
+  side: RoleSide;
+  web: boolean;
+  mobile: boolean;
+  permissions: Permission[] | 'ALL';
+}[] = [
+  { key: 'owner', side: 'COMPANY', web: true, mobile: true, permissions: 'ALL' },
+  {
+    key: 'office',
+    side: 'COMPANY',
+    web: true,
+    mobile: true,
+    permissions: ['user.read', 'role.read', 'settings.read'],
+  },
+  { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: [] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
+  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
+  { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
+];

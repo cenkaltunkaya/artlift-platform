@@ -1,0 +1,158 @@
+'use client';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { ChevronRight, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useDeferredValue, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { UserStatusBadge } from '@/components/users/status-badge';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { formatPhone, fullName, initials, useDate } from '@/lib/format';
+import { useCan } from '@/lib/session';
+import type { Page, User } from '@/lib/types';
+
+const STATUSES = ['ACTIVE', 'PENDING', 'INACTIVE', 'ALL'] as const;
+
+export default function UsersPage() {
+  const t = useTranslations('users');
+  const can = useCan();
+  const d = useDate();
+  const [status, setStatus] = useState<(typeof STATUSES)[number]>('ACTIVE');
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q.trim());
+
+  const list = useInfiniteQuery({
+    queryKey: ['users', status, query],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ status, limit: '25' });
+      if (query) p.set('q', query);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<User>>(`/users?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          can('user.create') && (
+            <Link href="/users/new">
+              <Button>
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </Button>
+            </Link>
+          )
+        }
+      />
+
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div role="tablist" aria-label={t('filterStatus')} className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                role="tab"
+                aria-selected={status === s}
+                onClick={() => setStatus(s)}
+                className={cn(
+                  'h-8 shrink-0 rounded-md px-3 text-sm font-medium',
+                  status === s ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+                )}
+              >
+                {t(`filter.${s}`)}
+              </button>
+            ))}
+          </div>
+          <div className="relative sm:w-72">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+          </div>
+        </div>
+
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<Users className="size-8" />} title={query ? t('emptySearch') : t('empty')} />
+        ) : (
+          <>
+            {/* Masaüstü: tablo */}
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-line text-start text-xs text-muted">
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.roles')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.lastLogin')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((u) => (
+                  <tr key={u.id} className="group relative hover:bg-canvas/60">
+                    <td className="px-4 py-3">
+                      <Link href={`/users/${u.id}`} className="flex items-center gap-3 font-medium after:absolute after:inset-0">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">{initials(u)}</span>
+                        <span className="flex items-center gap-1.5">
+                          {fullName(u)}
+                          {u.totpEnabled && <ShieldCheck className="size-3.5 text-success" aria-label={t('twoFactorOn')} />}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-muted">
+                      <span className="ltr-nums">{formatPhone(u.phone)}</span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{u.roleAssignments.map((r) => r.role.name).join(', ')}</td>
+                    <td className="px-4 py-3 text-muted">{u.lastLoginAt ? d.dateTime(u.lastLoginAt) : t('neverLoggedIn')}</td>
+                    <td className="px-4 py-3">
+                      <UserStatusBadge status={u.status} />
+                    </td>
+                    <td className="pe-3 text-muted">
+                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {/* Mobil: kartlar */}
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((u) => (
+                <li key={u.id}>
+                  <Link href={`/users/${u.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(u)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{fullName(u)}</span>
+                      <span className="block truncate text-sm text-muted">{u.roleAssignments.map((r) => r.role.name).join(', ')}</span>
+                      <span className="ltr-nums block text-sm text-muted">{formatPhone(u.phone)}</span>
+                    </span>
+                    <UserStatusBadge status={u.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {t('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

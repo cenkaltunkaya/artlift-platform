@@ -1,0 +1,307 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import {
+  changePasswordSchema,
+  loginSchema,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
+} from '@artlift/shared';
+import { ENV, type Env } from '../config/env.js';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { AppError, Errors } from '../common/errors.js';
+import { FieldCipher, randomDigits, safeEqualHex, sha256 } from '../common/crypto.js';
+import type { TenantContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { PermissionService } from './permission.service.js';
+import { REFRESH_TTL_SEC, TokenService } from './token.service.js';
+import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
+import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
+import { SMS_PROVIDER, type SmsProvider } from './sms/sms.provider.js';
+import { smsText } from './sms/messages.js';
+
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+const RESET_CODE_TTL_MIN = 5;
+const RESET_CODE_MAX_ATTEMPTS = 5;
+const RESET_MAX_PER_WINDOW = 3;
+const RESET_WINDOW_MIN = 15;
+/** Aynı anda açık sekmeler eski yenileme token'ını kısa süre kullanabilir; sonrası çalınma sayılır. */
+const REFRESH_REUSE_GRACE_MS = 30_000;
+
+export interface Meta {
+  ip: string;
+  userAgent: string;
+  client: 'web' | 'mobile';
+}
+
+export interface IssuedTokens {
+  access: string;
+  refresh: string;
+  mustChangePassword: boolean;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly cipher: FieldCipher;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokens: TokenService,
+    private readonly perms: PermissionService,
+    private readonly audit: AuditService,
+    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    @Inject(ENV) env: Env,
+  ) {
+    this.cipher = new FieldCipher(env.ENCRYPTION_KEY);
+  }
+
+  async login(tenant: TenantContext, input: z.output<typeof loginSchema>, meta: Meta): Promise<IssuedTokens> {
+    // Hatalı deneme sayacı, giriş başarısız olsa da kalıcı olmalı; bu yüzden ayrı işlemde yazılır.
+    const outcome = await this.prisma.tx(tenant.id, async (tx) => {
+      const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
+      if (!user) {
+        await burnPasswordCheck(input.password);
+        return { error: 'INVALID_CREDENTIALS' as const };
+      }
+      if (user.lockedUntil && user.lockedUntil > new Date()) {
+        return { error: 'ACCOUNT_LOCKED' as const, meta: { until: user.lockedUntil.toISOString() } };
+      }
+      const passwordOk = await verifyPassword(user.passwordHash, input.password);
+      if (!passwordOk) return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_CREDENTIALS');
+      if (user.status !== 'ACTIVE' || user.archivedAt) return { error: 'ACCOUNT_INACTIVE' as const };
+      if (user.totpEnabled) {
+        if (!input.totp) return { error: 'TOTP_REQUIRED' as const };
+        if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.totp))
+          return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_TOTP');
+      }
+      const access = await this.perms.effective(tx, user.id);
+      if (meta.client === 'web' ? !access.webAccess : !access.mobileAccess) {
+        return { error: 'NO_CLIENT_ACCESS' as const };
+      }
+      await tx.user.update({
+        where: { id: user.id },
+        data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
+      });
+      const issued = await this.createSession(tx, tenant.id, user.id, meta);
+      await this.audit.log(tx, {
+        tenantId: tenant.id,
+        userId: user.id,
+        action: 'auth.login',
+        entityType: 'user',
+        entityId: user.id,
+        ip: meta.ip,
+      });
+      return { ok: { ...issued, mustChangePassword: user.mustChangePassword } };
+    });
+
+    if ('ok' in outcome && outcome.ok) return outcome.ok;
+    const status = outcome.error === 'TOTP_REQUIRED' ? HttpStatus.UNAUTHORIZED : outcome.error === 'NO_CLIENT_ACCESS' || outcome.error === 'ACCOUNT_INACTIVE' ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
+    throw new AppError(outcome.error === 'ACCOUNT_LOCKED' ? HttpStatus.LOCKED : status, outcome.error, {
+      meta: 'meta' in outcome ? outcome.meta : undefined,
+    });
+  }
+
+  private async registerFailure(tx: Tx, userId: string, current: number, error: 'INVALID_CREDENTIALS' | 'INVALID_TOTP') {
+    const count = current + 1;
+    const lock = count >= MAX_FAILED_LOGINS;
+    const lockedUntil = lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
+    await tx.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: lock ? 0 : count, lockedUntil },
+    });
+    if (lock) return { error: 'ACCOUNT_LOCKED' as const, meta: { until: lockedUntil!.toISOString() } };
+    // Kalan deneme sayısı bilerek dönülmez: kayıtlı olmayan numarayla aynı cevap verilmeli.
+    return { error };
+  }
+
+  private async createSession(tx: Tx, tenantId: string, userId: string, meta: Meta) {
+    const session = await tx.session.create({
+      data: {
+        tenantId,
+        userId,
+        refreshHash: 'pending',
+        userAgent: meta.userAgent,
+        ip: meta.ip,
+        client: meta.client,
+        expiresAt: new Date(Date.now() + REFRESH_TTL_SEC * 1000),
+      },
+    });
+    const refresh = this.tokens.newRefresh(session.id);
+    await tx.session.update({ where: { id: session.id }, data: { refreshHash: refresh.hash } });
+    const access = await this.tokens.signAccess({ sub: userId, tid: tenantId, sid: session.id });
+    return { access, refresh: refresh.raw };
+  }
+
+  async refresh(tenant: TenantContext, raw: string | undefined, meta: Meta): Promise<IssuedTokens> {
+    const parsed = raw ? this.tokens.parseRefresh(raw) : null;
+    if (!parsed) throw Errors.unauthorized();
+    const result = await this.prisma.tx(tenant.id, async (tx) => {
+      const s = await tx.session.findUnique({ where: { id: parsed.sessionId } });
+      if (!s || s.revokedAt || s.expiresAt < new Date()) return null;
+      const current = safeEqualHex(parsed.hash, s.refreshHash);
+      const previous =
+        !current &&
+        s.prevRefreshHash !== null &&
+        safeEqualHex(parsed.hash, s.prevRefreshHash) &&
+        Date.now() - s.lastUsedAt.getTime() < REFRESH_REUSE_GRACE_MS;
+      if (!current && !previous) {
+        // Eski token tekrar kullanıldı: token çalınmış olabilir, oturumu kapat.
+        await tx.session.update({ where: { id: s.id }, data: { revokedAt: new Date() } });
+        await this.audit.log(tx, {
+          tenantId: tenant.id,
+          userId: s.userId,
+          action: 'auth.refresh_reuse_detected',
+          entityType: 'session',
+          entityId: s.id,
+          ip: meta.ip,
+        });
+        return 'revoked' as const;
+      }
+      const user = await tx.user.findUnique({ where: { id: s.userId } });
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
+      const next = this.tokens.newRefresh(s.id);
+      await tx.session.update({
+        where: { id: s.id },
+        data: { prevRefreshHash: s.refreshHash, refreshHash: next.hash, lastUsedAt: new Date(), ip: meta.ip },
+      });
+      const access = await this.tokens.signAccess({ sub: s.userId, tid: tenant.id, sid: s.id });
+      return { access, refresh: next.raw, mustChangePassword: user.mustChangePassword };
+    });
+    if (!result || result === 'revoked') throw Errors.unauthorized();
+    return result;
+  }
+
+  async logout(tenant: TenantContext, raw: string | undefined) {
+    const parsed = raw ? this.tokens.parseRefresh(raw) : null;
+    if (!parsed) return;
+    await this.prisma.tx(tenant.id, (tx) =>
+      tx.session.updateMany({ where: { id: parsed.sessionId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    );
+  }
+
+  async logoutSession(tenantId: string, sessionId: string) {
+    await this.prisma.tx(tenantId, (tx) =>
+      tx.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    );
+  }
+
+  /** Hesap var mı yok mu belli etmemek için her durumda aynı cevap döner. */
+  async requestPasswordReset(tenant: TenantContext, input: z.output<typeof passwordResetRequestSchema>) {
+    const toSend = await this.prisma.tx(tenant.id, async (tx) => {
+      const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
+      const recent = await tx.verificationCode.count({
+        where: {
+          phone: input.phone,
+          purpose: 'PASSWORD_RESET',
+          createdAt: { gt: new Date(Date.now() - RESET_WINDOW_MIN * 60_000) },
+        },
+      });
+      if (recent >= RESET_MAX_PER_WINDOW) return null;
+      const code = randomDigits(6);
+      await tx.verificationCode.create({
+        data: {
+          tenantId: tenant.id,
+          phone: input.phone,
+          purpose: 'PASSWORD_RESET',
+          codeHash: sha256(`${input.phone}:${code}`),
+          expiresAt: new Date(Date.now() + RESET_CODE_TTL_MIN * 60_000),
+        },
+      });
+      return { code, locale: user.locale };
+    });
+    if (toSend) await this.sms.send(input.phone, smsText('PASSWORD_RESET', toSend.locale, toSend.code));
+  }
+
+  async confirmPasswordReset(tenant: TenantContext, input: z.output<typeof passwordResetConfirmSchema>, ip: string) {
+    const ok = await this.prisma.tx(tenant.id, async (tx) => {
+      const vc = await tx.verificationCode.findFirst({
+        where: { phone: input.phone, purpose: 'PASSWORD_RESET', usedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!vc || vc.attempts >= RESET_CODE_MAX_ATTEMPTS) return false;
+      if (!safeEqualHex(sha256(`${input.phone}:${input.code}`), vc.codeHash)) {
+        await tx.verificationCode.update({ where: { id: vc.id }, data: { attempts: { increment: 1 } } });
+        return false;
+      }
+      const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
+      if (!user) return false;
+      await tx.verificationCode.update({ where: { id: vc.id }, data: { usedAt: new Date() } });
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: await hashPassword(input.newPassword),
+          mustChangePassword: false,
+          failedLoginCount: 0,
+          lockedUntil: null,
+          version: { increment: 1 },
+        },
+      });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.audit.log(tx, {
+        tenantId: tenant.id,
+        userId: user.id,
+        action: 'auth.password_reset',
+        entityType: 'user',
+        entityId: user.id,
+        ip,
+      });
+      return true;
+    });
+    if (!ok) throw Errors.badRequest('INVALID_CODE');
+  }
+
+  /** Şifre değişince bu oturum dışındaki tüm oturumlar kapanır. */
+  async changePassword(tenantId: string, userId: string, sessionId: string, input: z.output<typeof changePasswordSchema>, ip: string) {
+    await this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!(await verifyPassword(user.passwordHash, input.currentPassword)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
+          fields: { currentPassword: 'errors.wrong_password' },
+        });
+      if (await verifyPassword(user.passwordHash, input.newPassword))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
+          fields: { newPassword: 'errors.password_same' },
+        });
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: await hashPassword(input.newPassword), mustChangePassword: false, version: { increment: 1 } },
+      });
+      await tx.session.updateMany({
+        where: { userId, revokedAt: null, id: { not: sessionId } },
+        data: { revokedAt: new Date() },
+      });
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.password_change', entityType: 'user', entityId: userId, ip });
+    });
+  }
+
+  async totpSetup(tenantId: string, userId: string, issuer: string) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (user.totpEnabled) throw Errors.conflict('TOTP_ALREADY_ENABLED');
+      const secret = newTotpSecret();
+      await tx.user.update({ where: { id: userId }, data: { totpSecretEnc: this.cipher.encrypt(secret) } });
+      return { secret, uri: totpUri(secret, user.phone, issuer) };
+    });
+  }
+
+  async totpEnable(tenantId: string, userId: string, code: string, ip: string) {
+    await this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), code))
+        throw Errors.badRequest('INVALID_CODE');
+      await tx.user.update({ where: { id: userId }, data: { totpEnabled: true } });
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_enabled', entityType: 'user', entityId: userId, ip });
+    });
+  }
+
+  async totpDisable(tenantId: string, userId: string, password: string, ip: string) {
+    await this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!(await verifyPassword(user.passwordHash, password)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null } });
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_disabled', entityType: 'user', entityId: userId, ip });
+    });
+  }
+}

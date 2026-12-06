@@ -1,0 +1,67 @@
+'use client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Popover } from 'radix-ui';
+import { api, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useDate } from '@/lib/format';
+
+type Notification = { id: string; type: string; title: string; body: string; readAt: string | null; createdAt: string };
+
+export function NotificationBell() {
+  const t = useTranslations('notifications');
+  const d = useDate();
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api<{ items: Notification[]; unread: number }>('/notifications'),
+    refetchInterval: 60_000,
+  });
+  const readAll = useMutation({
+    mutationFn: () => post('/notifications/read-all'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+  const unread = data?.unread ?? 0;
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        className="relative inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
+        aria-label={unread ? t('triggerUnread', { count: unread }) : t('trigger')}
+      >
+        <Bell className="size-5" />
+        {unread > 0 && (
+          <span className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white ring-2 ring-surface">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={8} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-surface shadow-lg">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p className="text-sm font-semibold">{t('title')}</p>
+            {unread > 0 && (
+              <button className="text-xs font-medium text-brand hover:underline" onClick={() => readAll.mutate()}>
+                {t('markAllRead')}
+              </button>
+            )}
+          </div>
+          {data?.items.length ? (
+            <ul className="max-h-96 divide-y divide-line overflow-y-auto">
+              {data.items.map((n) => (
+                <li key={n.id} className={cn('px-4 py-3', !n.readAt && 'bg-brand-soft/60')}>
+                  <p className="text-sm font-medium">{n.title}</p>
+                  {n.body && <p className="mt-0.5 text-sm text-muted">{n.body}</p>}
+                  <p className="mt-1 text-xs text-muted">{d.dateTime(n.createdAt)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

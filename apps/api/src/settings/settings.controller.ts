@@ -1,0 +1,76 @@
+import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { tenantSettingsSchema } from '@artlift/shared';
+import { ZodPipe } from '../common/zod.pipe.js';
+import {
+  CurrentAuth,
+  CurrentTenant,
+  Public,
+  RequirePermission,
+  requestMeta,
+  type AppRequest,
+  type AuthContext,
+  type TenantContext,
+} from '../common/request.js';
+import { LOGO_MAX_BYTES, SettingsService } from './settings.service.js';
+
+@Controller()
+export class SettingsController {
+  constructor(private readonly settings: SettingsService) {}
+
+  @Get('settings')
+  @RequirePermission('settings.read')
+  get(@CurrentAuth() auth: AuthContext) {
+    return this.settings.get(auth.tenantId);
+  }
+
+  @Put('settings')
+  @RequirePermission('settings.manage')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodPipe(tenantSettingsSchema)) body: z.output<typeof tenantSettingsSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.settings.update(auth, body, requestMeta(req).ip);
+  }
+
+  @Post('settings/logo')
+  @RequirePermission('settings.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: LOGO_MAX_BYTES + 1 } }))
+  uploadLogo(
+    @CurrentAuth() auth: AuthContext,
+    @UploadedFile() file: { buffer: Buffer; mimetype: string; size: number; originalname: string } | undefined,
+    @Req() req: AppRequest,
+  ) {
+    return this.settings.uploadLogo(auth, file, requestMeta(req).ip);
+  }
+
+  /** Giriş ekranı için firma görünümü (oturum gerektirmez). */
+  @Public()
+  @Get('public/branding')
+  async branding(@CurrentTenant() tenant: TenantContext) {
+    const s = await this.settings.get(tenant.id);
+    return {
+      name: s.companyName,
+      primaryColor: s.primaryColor,
+      defaultLocale: s.defaultLocale,
+      logoUrl: s.logoFileId ? `/api/v1/public/logo?v=${s.logoFileId}` : null,
+    };
+  }
+
+  @Public()
+  @Get('public/logo')
+  async logo(@CurrentTenant() tenant: TenantContext, @Res() res: Response) {
+    const logo = await this.settings.logo(tenant.id);
+    if (!logo) {
+      res.status(404).json({ code: 'NOT_FOUND', messageKey: 'errors.not_found' });
+      return;
+    }
+    res.setHeader('Content-Type', logo.mime);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    logo.stream.pipe(res);
+  }
+}

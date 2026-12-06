@@ -1,0 +1,94 @@
+import type { INestApplication } from '@nestjs/common';
+import pg from 'pg';
+import request from 'supertest';
+import { createApp } from '../src/bootstrap.js';
+import { seed } from '../src/seed.js';
+import { SMS_PROVIDER, type ConsoleSmsProvider } from '../src/auth/sms/sms.provider.js';
+
+export const OWNER = { phone: '+905321111111', password: 'Baslangic123', firstName: 'Ali', lastName: 'Yetkili' };
+export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', firstName: 'Veli', lastName: 'Baska' };
+export const STRONG = 'YeniSifre456';
+
+const TABLES = [
+  'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',
+  'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
+];
+
+export async function resetData() {
+  const client = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+  await client.connect();
+  await client.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
+  // Firma satırları korunur (kimlikleri sabit kalsın, uygulamanın firma önbelleği geçerli olsun); ayarlar sıfırlanır.
+  await client.query(`UPDATE tenant SET settings = '{}'::jsonb, logo_file_id = NULL, name = CASE slug WHEN 'baska' THEN 'Başka Firma' ELSE 'Artlift Asansör' END`);
+  await client.end();
+  const a = await seed({
+    databaseUrl: process.env.APP_DATABASE_URL!,
+    tenant: { slug: 'artlift', name: 'Artlift Asansör' },
+    owner: OWNER,
+  });
+  const b = await seed({
+    databaseUrl: process.env.APP_DATABASE_URL!,
+    tenant: { slug: 'baska', name: 'Başka Firma' },
+    owner: OTHER_OWNER,
+  });
+  return { a, b };
+}
+
+export async function startApp() {
+  const { app } = await createApp();
+  await app.init();
+  return app;
+}
+
+export function sms(app: INestApplication) {
+  return app.get<ConsoleSmsProvider>(SMS_PROVIDER);
+}
+
+/** Tarayıcı gibi çerezleri saklayan istemci. */
+export function client(app: INestApplication, tenant = 'artlift') {
+  const agent = request.agent(app.getHttpServer());
+  const h = { 'x-tenant': tenant, 'x-requested-with': 'artlift' };
+  return {
+    agent,
+    tenant,
+    get: (url: string) => agent.get(`/api/v1${url}`).set(h),
+    post: (url: string, body?: object) => agent.post(`/api/v1${url}`).set(h).send(body ?? {}),
+    patch: (url: string, body: object) => agent.patch(`/api/v1${url}`).set(h).send(body),
+    put: (url: string, body: object) => agent.put(`/api/v1${url}`).set(h).send(body),
+    del: (url: string) => agent.delete(`/api/v1${url}`).set(h),
+  };
+}
+
+export type Client = ReturnType<typeof client>;
+
+/** Giriş yapar; geçici şifre zorunluluğu varsa şifreyi değiştirir. */
+export async function loginAs(app: INestApplication, phone: string, password: string, tenant = 'artlift') {
+  const c = client(app, tenant);
+  const res = await c.post('/auth/login', { phone, password });
+  if (res.status !== 200) throw new Error(`Giriş başarısız: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.body.mustChangePassword) {
+    const ch = await c.post('/me/password', { currentPassword: password, newPassword: STRONG });
+    if (ch.status !== 204) throw new Error(`Şifre değişmedi: ${JSON.stringify(ch.body)}`);
+  }
+  return c;
+}
+
+export async function roleId(c: Client, name: string): Promise<string> {
+  const res = await c.get('/roles');
+  const role = (res.body as { id: string; name: string }[]).find((r) => r.name === name);
+  if (!role) throw new Error(`Rol yok: ${name}`);
+  return role.id;
+}
+
+/** Yeni personel oluşturur ve geçici şifresiyle giriş yapıp kalıcı şifre belirler. */
+export async function createStaff(app: INestApplication, owner: Client, roleName: string, phone: string) {
+  const res = await owner.post('/users', {
+    firstName: 'Test',
+    lastName: roleName,
+    phone,
+    roleAssignments: [{ roleId: await roleId(owner, roleName) }],
+  });
+  if (res.status !== 201) throw new Error(`Personel oluşturulamadı: ${JSON.stringify(res.body)}`);
+  const c = await loginAs(app, phone, res.body.tempPassword, owner.tenant);
+  return { id: res.body.user.id as string, client: c };
+}

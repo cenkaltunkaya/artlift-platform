@@ -1,0 +1,306 @@
+'use client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { changePasswordSchema, LOCALES, updateProfileSchema } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ShieldCheck } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { setLocaleCookie } from '@/components/locale-switcher';
+import { PasswordInput } from '@/components/password-input';
+import { SessionList } from '@/components/session-list';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Select } from '@/components/ui/field';
+import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api, del, patch, post } from '@/lib/api';
+import { useApplyServerError, useErrorText } from '@/lib/errors';
+import { formatPhone } from '@/lib/format';
+import { meQueryKey, useMe } from '@/lib/session';
+import type { SessionRow } from '@/lib/types';
+
+type ProfileValues = z.input<typeof updateProfileSchema>;
+type ProfileOutput = z.output<typeof updateProfileSchema>;
+
+function ProfileCard() {
+  const t = useTranslations('profile');
+  const tl = useTranslations('locale');
+  const me = useMe();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const form = useForm<ProfileValues, unknown, ProfileOutput>({
+    resolver: zodResolver(updateProfileSchema),
+    defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '', locale: me.user.locale },
+  });
+  const apply = useApplyServerError(form.setError);
+  const e = form.formState.errors;
+  const submit = form.handleSubmit(async (v) => {
+    try {
+      await patch('/me', v);
+      await qc.invalidateQueries({ queryKey: meQueryKey });
+      form.reset(form.getValues());
+      if (v.locale && v.locale !== me.user.locale) {
+        setLocaleCookie(v.locale);
+        router.refresh();
+      }
+      toast.success(t('saved'));
+    } catch (err) {
+      apply(err);
+    }
+  });
+  return (
+    <Card>
+      <CardHeader title={t('infoTitle')} />
+      <form onSubmit={submit} noValidate className="grid gap-4 p-5 sm:grid-cols-2">
+        <Field label={t('firstName')} error={e.firstName?.message}>
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.firstName} {...form.register('firstName')} />}
+        </Field>
+        <Field label={t('lastName')} error={e.lastName?.message}>
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.lastName} {...form.register('lastName')} />}
+        </Field>
+        <Field label={t('phone')} hint={t('phoneHint')}>
+          {(id, d) => <Input id={id} aria-describedby={d} value={formatPhone(me.user.phone)} disabled dir="ltr" className="text-start rtl:text-end" />}
+        </Field>
+        <Field label={t('email')} error={e.email?.message}>
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start rtl:text-end" {...form.register('email')} />}
+        </Field>
+        <Field label={t('locale')}>
+          {(id) => (
+            <Select id={id} {...form.register('locale')}>
+              {LOCALES.map((l) => (
+                <option key={l} value={l}>
+                  {tl(l)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <div className="flex items-end justify-end sm:col-span-2">
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+            {t('save')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+const pwSchema = changePasswordSchema
+  .extend({ confirm: z.string() })
+  .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'errors.password_mismatch' });
+
+function PasswordCard() {
+  const t = useTranslations('profile');
+  const ta = useTranslations('auth');
+  const form = useForm<z.input<typeof pwSchema>>({ resolver: zodResolver(pwSchema), defaultValues: { currentPassword: '', newPassword: '', confirm: '' } });
+  const apply = useApplyServerError(form.setError);
+  const e = form.formState.errors;
+  const submit = form.handleSubmit(async ({ currentPassword, newPassword }) => {
+    try {
+      await post('/me/password', { currentPassword, newPassword });
+      form.reset();
+      toast.success(t('passwordChanged'));
+    } catch (err) {
+      apply(err);
+    }
+  });
+  return (
+    <Card>
+      <CardHeader title={t('passwordTitle')} description={t('passwordText')} />
+      <form onSubmit={submit} noValidate className="grid gap-4 p-5 sm:grid-cols-3">
+        <Field label={ta('currentPassword')} error={e.currentPassword?.message}>
+          {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.currentPassword} autoComplete="current-password" {...form.register('currentPassword')} />}
+        </Field>
+        <Field label={ta('newPassword')} error={e.newPassword?.message} hint={ta('passwordRules')}>
+          {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.newPassword} autoComplete="new-password" {...form.register('newPassword')} />}
+        </Field>
+        <Field label={ta('confirmPassword')} error={e.confirm?.message}>
+          {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.confirm} autoComplete="new-password" {...form.register('confirm')} />}
+        </Field>
+        <div className="flex justify-end sm:col-span-3">
+          <Button type="submit" loading={form.formState.isSubmitting}>
+            {t('changePassword')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function TwoFactorCard() {
+  const t = useTranslations('profile.twoFactor');
+  const me = useMe();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [disabling, setDisabling] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await fn();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title={
+          <span className="flex items-center gap-2">
+            {t('title')}
+            {me.user.totpEnabled ? <Badge tone="success">{t('on')}</Badge> : <Badge>{t('off')}</Badge>}
+          </span>
+        }
+        description={t('text')}
+        actions={
+          me.user.totpEnabled ? (
+            <Button variant="secondary" onClick={() => setDisabling(true)}>
+              {t('disable')}
+            </Button>
+          ) : (
+            <Button variant="secondary" loading={busy && !setup} onClick={() => run(async () => setSetup(await post<{ secret: string; uri: string }>('/me/2fa/setup')))}>
+              <ShieldCheck className="size-4" aria-hidden />
+              {t('enable')}
+            </Button>
+          )
+        }
+      />
+
+      <Dialog
+        open={!!setup}
+        onOpenChange={(o) => !o && (setSetup(null), setCode(''), setErr(null))}
+        title={t('setupTitle')}
+        description={t('setupText')}
+        footer={
+          <Button
+            loading={busy}
+            disabled={code.length !== 6}
+            onClick={() =>
+              run(async () => {
+                await post('/me/2fa/enable', { code });
+                await qc.invalidateQueries({ queryKey: meQueryKey });
+                setSetup(null);
+                setCode('');
+                toast.success(t('enabled'));
+              })
+            }
+          >
+            {t('confirm')}
+          </Button>
+        }
+      >
+        {setup && (
+          <div className="flex flex-col items-center gap-4">
+            <div className="rounded-xl border border-line bg-white p-3">
+              <QRCodeSVG value={setup.uri} size={176} />
+            </div>
+            <p className="text-center text-xs text-muted">
+              {t('manual')}{' '}
+              <code dir="ltr" className="font-mono break-all text-ink select-all">
+                {setup.secret}
+              </code>
+            </p>
+            <Field label={t('code')} error={err ?? undefined} className="w-full">
+              {(id) => (
+                <Input id={id} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" dir="ltr" className="text-center tracking-[0.4em]" />
+              )}
+            </Field>
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={disabling}
+        onOpenChange={(o) => !o && (setDisabling(false), setPassword(''), setErr(null))}
+        title={t('disableTitle')}
+        description={t('disableText')}
+        footer={
+          <Button
+            variant="danger"
+            loading={busy}
+            disabled={!password}
+            onClick={() =>
+              run(async () => {
+                await post('/me/2fa/disable', { password });
+                await qc.invalidateQueries({ queryKey: meQueryKey });
+                setDisabling(false);
+                setPassword('');
+                toast.success(t('disabled'));
+              })
+            }
+          >
+            {t('disable')}
+          </Button>
+        }
+      >
+        <Field label={t('password')} error={err ?? undefined}>
+          {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
+        </Field>
+      </Dialog>
+    </Card>
+  );
+}
+
+function SessionsCard() {
+  const t = useTranslations('profile');
+  const errorText = useErrorText();
+  const sessions = useQuery({ queryKey: ['my-sessions'], queryFn: () => api<SessionRow[]>('/me/sessions') });
+  return (
+    <Card>
+      <CardHeader title={t('sessionsTitle')} description={t('sessionsText')} />
+      <div className="p-5">
+        {sessions.data ? (
+          <SessionList
+            sessions={sessions.data}
+            action={(s) =>
+              !s.current && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      await del(`/me/sessions/${s.id}`);
+                      void sessions.refetch();
+                    } catch (e) {
+                      toast.error(errorText(e));
+                    }
+                  }}
+                >
+                  {t('endSession')}
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <Skeleton className="h-12" />
+        )}
+      </div>
+    </Card>
+  );
+}
+
+export default function ProfilePage() {
+  const t = useTranslations('profile');
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t('title')} description={t('description')} />
+      <ProfileCard />
+      <PasswordCard />
+      <TwoFactorCard />
+      <SessionsCard />
+    </div>
+  );
+}

@@ -25,20 +25,20 @@ export const passwordSchema = z
 
 const optionalEmail = z
   .union([z.literal(''), z.email('errors.invalid_email')])
-  .optional()
-  .transform((v) => (v ? v.toLowerCase() : null));
+  .nullish()
+  .transform((v) => (v ? v.toLowerCase() : v === undefined ? undefined : null));
 
 export const loginSchema = z.object({
   phone: phoneSchema,
   password: z.string().min(1, 'errors.required'),
-  totp: z.string().regex(/^\d{6}$/, 'errors.invalid_code').optional(),
+  totp: z.string().regex(/^\d{6}$/, 'errors.code_format').optional(),
 });
 export type LoginInput = z.input<typeof loginSchema>;
 
 export const passwordResetRequestSchema = z.object({ phone: phoneSchema });
 export const passwordResetConfirmSchema = z.object({
   phone: phoneSchema,
-  code: z.string().regex(/^\d{6}$/, 'errors.invalid_code'),
+  code: z.string().regex(/^\d{6}$/, 'errors.code_format'),
   newPassword: passwordSchema,
 });
 export const changePasswordSchema = z.object({
@@ -59,18 +59,25 @@ export const permissionOverrideSchema = z.object({
 
 const nameSchema = z.string().trim().min(1, 'errors.required').max(80, 'errors.too_long');
 
-export const createUserSchema = z.object({
+const userFields = {
   firstName: nameSchema,
   lastName: nameSchema,
   phone: phoneSchema,
   email: optionalEmail,
-  locale: z.enum(LOCALES).default('tr'),
+  locale: z.enum(LOCALES),
   roleAssignments: z.array(roleAssignmentSchema).min(1, 'errors.role_required'),
-  permissionOverrides: z.array(permissionOverrideSchema).default([]),
+  permissionOverrides: z.array(permissionOverrideSchema),
+};
+
+export const createUserSchema = z.object({
+  ...userFields,
+  locale: userFields.locale.default('tr'),
+  permissionOverrides: userFields.permissionOverrides.default([]),
 });
 export type CreateUserInput = z.input<typeof createUserSchema>;
 
-export const updateUserSchema = createUserSchema.partial().extend({ version: z.number().int() });
+/** Güncelleme: gönderilmeyen alan değişmez (varsayılan değer uygulanmaz). */
+export const updateUserSchema = z.object(userFields).partial().extend({ version: z.number().int() });
 export type UpdateUserInput = z.input<typeof updateUserSchema>;
 
 export const updateProfileSchema = z.object({
@@ -113,4 +120,4 @@ export const listQuerySchema = z.object({
   status: z.enum(['ACTIVE', 'PENDING', 'INACTIVE', 'ALL']).default('ACTIVE'),
 });
 
-export const totpEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'errors.invalid_code') });
+export const totpEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'errors.code_format') });

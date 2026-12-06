@@ -15,6 +15,8 @@ export interface AuthContext {
   permissions: Set<string>;
   isOwner: boolean;
   mustChangePassword: boolean;
+  /** Rolü iki adımlı doğrulama gerektiriyor ama kullanıcı henüz açmamış. */
+  twoFactorSetupRequired: boolean;
 }
 
 export type AppRequest = Request & { tenant?: TenantContext; auth?: AuthContext };
@@ -29,6 +31,7 @@ export const RequirePermission = (...permissions: Permission[]) => SetMetadata(P
 
 export const ALLOW_PENDING_PASSWORD = 'allowPendingPassword';
 /** Geçici şifreyle giriş yapmış, şifresini henüz değiştirmemiş kullanıcının da erişebileceği uç nokta. */
+/** Şifre değişimi veya 2FA kurulumu beklenirken de erişilebilen uç noktalar (profil, şifre, 2FA kurulumu). */
 export const AllowPendingPassword = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 export const CurrentAuth = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthContext => {

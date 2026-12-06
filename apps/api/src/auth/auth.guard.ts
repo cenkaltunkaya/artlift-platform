@@ -47,10 +47,19 @@ export class AuthGuard implements CanActivate {
         return null;
       const user = await tx.user.findUnique({
         where: { id: payload.sub },
-        select: { status: true, archivedAt: true, mustChangePassword: true },
+        select: { status: true, archivedAt: true, mustChangePassword: true, totpEnabled: true },
       });
       if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
       const access = await this.perms.effective(tx, payload.sub);
+      let twoFactorSetupRequired = false;
+      if (!user.totpEnabled) {
+        const t = await tx.tenant.findUnique({ where: { id: tenant.id }, select: { settings: true } });
+        const requiredRoles = ((t?.settings as { twoFactorRequiredRoleIds?: string[] } | null)?.twoFactorRequiredRoleIds ?? []);
+        if (requiredRoles.length) {
+          twoFactorSetupRequired =
+            (await tx.roleAssignment.count({ where: { userId: payload.sub, roleId: { in: requiredRoles } } })) > 0;
+        }
+      }
       return {
         userId: payload.sub,
         tenantId: tenant.id,
@@ -58,13 +67,15 @@ export class AuthGuard implements CanActivate {
         permissions: access.permissions,
         isOwner: access.isOwner,
         mustChangePassword: user.mustChangePassword,
+        twoFactorSetupRequired,
       };
     });
     if (!auth) throw Errors.unauthorized();
     req.auth = auth;
 
-    if (auth.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, targets)) {
-      throw new AppError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED');
+    if (!this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, targets)) {
+      if (auth.mustChangePassword) throw new AppError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED');
+      if (auth.twoFactorSetupRequired) throw new AppError(HttpStatus.FORBIDDEN, 'TWO_FACTOR_SETUP_REQUIRED');
     }
 
     const required = this.reflector.getAllAndOverride<string[]>(PERMISSIONS, targets) ?? [];

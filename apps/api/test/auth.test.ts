@@ -37,15 +37,15 @@ describe('Giriş', () => {
     const missing = await c.post('/auth/login', { phone: '+905550000000', password: 'yanlis' });
     expect(wrong.status).toBe(401);
     expect(missing.status).toBe(401);
-    expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
-    expect(missing.body.code).toBe('INVALID_CREDENTIALS');
+    // Gövde birebir aynı olmalı: numaranın kayıtlı olup olmadığı anlaşılmamalı.
+    expect(wrong.body).toEqual(missing.body);
   });
 
   it('5 hatalı denemeden sonra hesap 15 dakika kilitlenir, doğru şifre de reddedilir', async () => {
     const c = client(app);
     for (let i = 0; i < 4; i++) {
       const r = await c.post('/auth/login', { phone: OWNER.phone, password: 'yanlis' });
-      expect(r.body.meta.remaining).toBe(4 - i);
+      expect(r.body).toEqual({ code: 'INVALID_CREDENTIALS', messageKey: 'errors.invalid_credentials' });
     }
     const fifth = await c.post('/auth/login', { phone: OWNER.phone, password: 'yanlis' });
     expect(fifth.status).toBe(423);

@@ -110,7 +110,8 @@ export class AuthService {
       data: { failedLoginCount: lock ? 0 : count, lockedUntil },
     });
     if (lock) return { error: 'ACCOUNT_LOCKED' as const, meta: { until: lockedUntil!.toISOString() } };
-    return { error, meta: { remaining: MAX_FAILED_LOGINS - count } };
+    // Kalan deneme sayısı bilerek dönülmez: kayıtlı olmayan numarayla aynı cevap verilmeli.
+    return { error };
   }
 
   private async createSession(tx: Tx, tenantId: string, userId: string, meta: Meta) {

@@ -1,0 +1,31 @@
+import { expect, type Page } from '@playwright/test';
+
+export const OWNER_PHONE = process.env.E2E_OWNER_PHONE ?? '0500 000 00 00';
+const SEED_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? 'Degistir123';
+export const STRONG = 'Artlift2026';
+
+/** Seed edilen yetkiliyle giriş yapar; ilk girişse şifreyi değiştirir. */
+export async function loginOwner(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Telefon numarası').fill(OWNER_PHONE);
+  await page.getByLabel('Şifre', { exact: true }).fill(STRONG);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  const failed = page.locator('form [role=alert]');
+  const outcome = await Promise.race([
+    page.waitForURL((u) => !u.pathname.startsWith('/login')).then(() => 'ok'),
+    failed.waitFor().then(() => 'fail'),
+  ]);
+  if (outcome === 'fail') {
+    await page.getByLabel('Şifre', { exact: true }).fill(SEED_PASSWORD);
+    await page.getByRole('button', { name: 'Giriş yap' }).click();
+    await page.waitForURL(/change-password/);
+    await page.getByLabel('Mevcut şifre').fill(SEED_PASSWORD);
+    await page.getByLabel('Yeni şifre', { exact: true }).fill(STRONG);
+    await page.getByLabel('Yeni şifre (tekrar)').fill(STRONG);
+    await page.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+/** Her çalıştırmada farklı bir test telefonu (05 39X ...). */
+export const randomPhone = () => `0539${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;

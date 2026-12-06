@@ -2,7 +2,7 @@ import { HttpStatus, PipeTransform } from '@nestjs/common';
 import type { ZodType } from 'zod';
 import { AppError } from './errors.js';
 
-/** Gövde/sorgu doğrulaması. Hata alanları { "alan.yolu": "errors.anahtar" } olarak döner. */
+/** Gövde/sorgu doğrulaması. Hata alanları { alan.yolu: errors.<anahtar> } olarak döner. */
 export class ZodPipe<T extends ZodType> implements PipeTransform {
   constructor(private readonly schema: T) {}
 

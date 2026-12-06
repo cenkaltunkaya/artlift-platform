@@ -1,0 +1,23 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Uçtan uca web testleri. Çalışan API (4000) ve web (3000) sunucusu ile
+ * seed edilmiş bir veritabanı gerektirir (CI bunu kendisi hazırlar).
+ */
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  use: {
+    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+    locale: 'tr-TR',
+    trace: 'off',
+    // Önceden kurulu bir Chromium varsa onu kullan (bulut geliştirme ortamı).
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
+  },
+  projects: [
+    { name: 'masaustu', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.ts/ },
+    { name: 'mobil', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+  ],
+});

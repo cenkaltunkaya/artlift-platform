@@ -1,0 +1,51 @@
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import type { CSSProperties, ReactNode } from 'react';
+import { api } from '@/lib/api';
+import type { Branding } from '@/lib/types';
+import { LocaleSwitcher } from './locale-switcher';
+
+export function useBranding() {
+  return useQuery({ queryKey: ['branding'], queryFn: () => api<Branding>('/public/branding'), staleTime: 300_000 });
+}
+
+/** Giriş/şifre ekranlarının ortak çerçevesi: marka paneli + form. */
+export function AuthShell({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
+  const t = useTranslations('auth');
+  const { data: b } = useBranding();
+  const style = b ? ({ '--brand': b.primaryColor } as CSSProperties) : undefined;
+  return (
+    <div style={style} className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <aside className="relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 size-[28rem] rounded-full bg-brand/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 end-16 w-px bg-white/10" />
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 end-28 w-px bg-white/5" />
+        {b?.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={b.logoUrl} alt={b.name} className="relative h-12 w-auto max-w-56 self-start rounded bg-white p-1.5" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/logo-white.svg" alt="Artlift" className="relative h-14 w-auto self-start" />
+        )}
+        <div className="relative max-w-md">
+          <p className="text-3xl leading-tight font-semibold tracking-tight">{t('tagline')}</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-white/65">{t('taglineSub')}</p>
+        </div>
+        <p className="relative text-sm text-white/45">{b?.name}</p>
+      </aside>
+      <main className="flex flex-col bg-surface px-5 py-6 sm:px-10">
+        <div className="flex items-center justify-between lg:justify-end">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={b?.logoUrl ?? '/logo.svg'} alt={b?.name ?? 'Artlift'} className="h-9 w-auto lg:hidden" />
+          <LocaleSwitcher />
+        </div>
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+        </div>
+      </main>
+    </div>
+  );
+}

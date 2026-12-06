@@ -1,0 +1,101 @@
+'use client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { passwordResetConfirmSchema, passwordResetRequestSchema } from '@artlift/shared';
+import { ArrowLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import type { z } from 'zod';
+import { AuthShell } from '@/components/auth-shell';
+import { PasswordInput } from '@/components/password-input';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
+import { Alert } from '@/components/ui/misc';
+import { post } from '@/lib/api';
+import { useApplyServerError } from '@/lib/errors';
+
+type RequestInput = z.input<typeof passwordResetRequestSchema>;
+type ConfirmInput = z.input<typeof passwordResetConfirmSchema>;
+
+export default function ForgotPasswordPage() {
+  const t = useTranslations('auth');
+  const router = useRouter();
+  const [phone, setPhone] = useState<string | null>(null);
+
+  const req = useForm<RequestInput>({ resolver: zodResolver(passwordResetRequestSchema), defaultValues: { phone: '' } });
+  const conf = useForm<ConfirmInput>({ resolver: zodResolver(passwordResetConfirmSchema) });
+  const reqErr = useApplyServerError(req.setError);
+  const confErr = useApplyServerError(conf.setError);
+
+  const sendCode = req.handleSubmit(async (v) => {
+    try {
+      await post('/auth/password-reset/request', v);
+      setPhone(v.phone);
+      conf.reset({ phone: v.phone, code: '', newPassword: '' });
+    } catch (e) {
+      reqErr(e);
+    }
+  });
+
+  const confirm = conf.handleSubmit(async (v) => {
+    try {
+      await post('/auth/password-reset/confirm', v);
+      toast.success(t('resetDone'));
+      router.replace('/login');
+    } catch (e) {
+      confErr(e);
+    }
+  });
+
+  const back = (
+    <Link href="/login" className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+      <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+      {t('backToLogin')}
+    </Link>
+  );
+
+  if (!phone) {
+    return (
+      <AuthShell title={t('forgotTitle')} subtitle={t('forgotSubtitle')}>
+        <form onSubmit={sendCode} noValidate className="flex flex-col gap-4">
+          <Field label={t('phone')} error={req.formState.errors.phone?.message}>
+            {(id, d) => (
+              <Input id={id} aria-describedby={d} aria-invalid={!!req.formState.errors.phone} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-start rtl:text-end" placeholder="05XX XXX XX XX" autoFocus {...req.register('phone')} />
+            )}
+          </Field>
+          <Button type="submit" loading={req.formState.isSubmitting} className="h-11">
+            {t('sendCode')}
+          </Button>
+        </form>
+        {back}
+      </AuthShell>
+    );
+  }
+
+  const e = conf.formState.errors;
+  return (
+    <AuthShell title={t('enterCodeTitle')} subtitle={t('enterCodeSubtitle')}>
+      <form onSubmit={confirm} noValidate className="flex flex-col gap-4">
+        <Alert tone="brand">{t('codeSentInfo')}</Alert>
+        <Field label={t('smsCode')} error={e.code?.message}>
+          {(id, d) => (
+            <Input id={id} aria-describedby={d} aria-invalid={!!e.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" className="tracking-[0.4em]" autoFocus {...conf.register('code')} />
+          )}
+        </Field>
+        <Field label={t('newPassword')} error={e.newPassword?.message} hint={t('passwordRules')}>
+          {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.newPassword} autoComplete="new-password" {...conf.register('newPassword')} />}
+        </Field>
+        <Button type="submit" loading={conf.formState.isSubmitting} className="h-11">
+          {t('resetPassword')}
+        </Button>
+        <button type="button" className="text-sm font-medium text-brand hover:underline" onClick={() => setPhone(null)}>
+          {t('resendCode')}
+        </button>
+      </form>
+      {back}
+    </AuthShell>
+  );
+}

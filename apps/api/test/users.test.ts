@@ -52,6 +52,17 @@ describe('Personel yönetimi', () => {
     expect((await office.client.get('/audit-logs')).status).toBe(200);
   });
 
+  it('yalnızca gönderilen alanlar değişir; kişisel izinler ve dil korunur', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 333 33 34');
+    let u = (await owner.get(`/users/${office.id}`)).body;
+    u = (await owner.patch(`/users/${office.id}`, { version: u.version, locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] })).body;
+    const after = (await owner.patch(`/users/${office.id}`, { version: u.version, firstName: 'Yeni' })).body;
+    expect(after).toMatchObject({ firstName: 'Yeni', locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] });
+    // Boş e-posta gönderilirse silinir.
+    const cleared = (await owner.patch(`/users/${office.id}`, { version: after.version, email: null })).body;
+    expect(cleared.email).toBeNull();
+  });
+
   it('eski sürümle güncelleme çakışma hatası verir', async () => {
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 444 44 44');
     const v = (await owner.get(`/users/${tech.id}`)).body.version;

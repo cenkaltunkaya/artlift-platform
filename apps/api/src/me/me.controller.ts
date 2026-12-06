@@ -48,6 +48,7 @@ export class MeController {
       roles: roleAssignments.map((r) => r.role),
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,
+      twoFactorSetupRequired: a.twoFactorSetupRequired,
       tenant: {
         name: s.companyName,
         primaryColor: s.primaryColor,
@@ -112,12 +113,14 @@ export class MeController {
   }
 
   @Post('2fa/setup')
+  @AllowPendingPassword()
   async totpSetup(@CurrentAuth() a: AuthContext) {
     const s = await this.settings.get(a.tenantId);
     return this.auth.totpSetup(a.tenantId, a.userId, s.companyName);
   }
 
   @Post('2fa/enable')
+  @AllowPendingPassword()
   @HttpCode(204)
   async totpEnable(
     @CurrentAuth() a: AuthContext,

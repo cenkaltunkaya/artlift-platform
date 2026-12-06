@@ -15,3 +15,7 @@ test-results
 .storage/
 .test-storage/
 storage/
+
+# Next.js üretilen dosyalar
+next-env.d.ts
+*.tsbuildinfo

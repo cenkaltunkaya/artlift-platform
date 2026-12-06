@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import { loginOwner, randomPhone } from './helpers';
+
+test('giriş yapmamış kullanıcı giriş ekranına yönlenir', async ({ page }) => {
+  await page.goto('/users');
+  await expect(page).toHaveURL(/\/login\?next=%2Fusers/);
+});
+
+test('hatalı şifrede anlaşılır uyarı gösterilir', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Telefon numarası').fill('0555 000 11 22');
+  await page.getByLabel('Şifre', { exact: true }).fill('yanlis');
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page.locator('form [role=alert]')).toHaveText('Telefon numarası veya şifre hatalı.');
+});
+
+test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', async ({ page, browser }) => {
+  await loginOwner(page);
+  const phone = randomPhone();
+  await page.goto('/users/new');
+  await page.getByLabel('Ad', { exact: true }).fill('Deneme');
+  await page.getByLabel('Soyad').fill('Teknisyen');
+  await page.getByLabel('Cep telefonu').fill(phone);
+  await page.getByText('Teknisyen', { exact: true }).click();
+  await page.getByRole('button', { name: 'Personeli ekle' }).click();
+  const temp = (await page.locator('code').first().textContent())!.trim();
+  expect(temp).toMatch(/^[A-Za-z2-9]{10}$/);
+  await page.getByRole('button', { name: 'Tamam' }).click();
+  await expect(page.getByRole('heading', { name: /Deneme Teknisyen/ })).toBeVisible();
+
+  // Teknisyen girişi: geçici şifre → yeni şifre → yönetim menüsü görünmez.
+  const tech = await (await browser.newContext()).newPage();
+  await tech.goto('/login');
+  await tech.getByLabel('Telefon numarası').fill(phone);
+  await tech.getByLabel('Şifre', { exact: true }).fill(temp);
+  await tech.getByRole('button', { name: 'Giriş yap' }).click();
+  await tech.waitForURL(/change-password/);
+  await tech.getByLabel('Mevcut şifre').fill(temp);
+  await tech.getByLabel('Yeni şifre', { exact: true }).fill('Teknik1234');
+  await tech.getByLabel('Yeni şifre (tekrar)').fill('Teknik1234');
+  await tech.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+  await expect(tech.getByRole('heading', { name: /Deneme/ })).toBeVisible();
+  await expect(tech.getByRole('link', { name: 'Personel' })).toHaveCount(0);
+  await expect(tech.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
+
+  // Yetkili pasife alınca teknisyenin oturumu düşer.
+  await page.getByRole('button', { name: 'İşlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Pasife al' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Pasife al' }).click();
+  await expect(page.getByText('Personel pasife alındı.')).toBeVisible();
+  await tech.goto('/profile');
+  await expect(tech).toHaveURL(/\/login/);
+});
+
+test('dil Arapçaya çevrilince sayfa sağdan sola akar', async ({ page }) => {
+  await loginOwner(page);
+  await page.getByRole('button', { name: 'Dil seçin' }).click();
+  await page.getByRole('menuitem', { name: 'العربية' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('link', { name: 'الموظفون' })).toBeVisible();
+  await page.getByRole('button', { name: 'اختر اللغة' }).click();
+  await page.getByRole('menuitem', { name: 'Türkçe' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+});

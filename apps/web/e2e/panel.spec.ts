@@ -57,7 +57,7 @@ test('dil Arapçaya çevrilince sayfa sağdan sola akar', async ({ page }) => {
   await page.getByRole('button', { name: 'Dil seçin' }).click();
   await page.getByRole('menuitem', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByRole('link', { name: 'الموظفون' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'الموظفون', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'اختر اللغة' }).click();
   await page.getByRole('menuitem', { name: 'Türkçe' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');

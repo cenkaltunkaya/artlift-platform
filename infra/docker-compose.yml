@@ -1,0 +1,25 @@
+# Geliştirme ortamı: `docker compose -f infra/docker-compose.yml up -d`
+# Redis (iş kuyruğu), MinIO (dosya deposu) ve Mailpit (sahte e-posta) ihtiyaç duyulan aşamada eklenecek.
+name: artlift
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: artlift
+      POSTGRES_PASSWORD: artlift
+      POSTGRES_DB: artlift
+      TZ: UTC
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U artlift -d artlift']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

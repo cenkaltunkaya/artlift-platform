@@ -1,6 +1,6 @@
 # Artlift Platform — Mimari Doküman
 
-Sürüm: 0.2 (Aşama 0 — açık sorular kararlaştırıldı) · Tarih: 06.12.2026
+Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
 
 > **Proje sahibi için kısa özet** (teknik bölümleri okumanıza gerek yok):
 > - Tek bir merkez sistem (API) olacak; web paneli, müşteri portalı, saha ekranları ve ileride mobil uygulama hep bu merkeze bağlanacak. İş kuralları tek yerde yazılacak.
@@ -47,17 +47,16 @@ artlift-platform/
 ├─ packages/
 │  ├─ shared/         zod şemaları, tipler, izin anahtarları, enum'lar (API+web+mobil ortak)
 │  ├─ i18n/           tr.json, en.json, ar.json + yardımcılar
-│  ├─ ui/             tasarım token'ları ve web bileşenleri
-│  ├─ api-client/     OpenAPI'den üretilen tipli istemci
-│  └─ config/         ortak eslint/tsconfig/prettier
+│  └─ config/         ortak tsconfig
+│  (ui/ ve api-client/ mobil aşamasında açılacak; şimdilik bileşenler apps/web'de — ADR-0001)
 ├─ infra/
-│  ├─ docker-compose.yml        geliştirme: postgres, redis, minio, mailpit
+│  ├─ docker-compose.yml        geliştirme: postgres (redis, minio, mailpit gerektiği aşamada)
 │  └─ deploy/                   üretim compose + nginx/caddy + yedekleme betikleri
 ├─ docs/                        gereksinimler, mimari, modüller, ADR'ler
 └─ .github/workflows/ci.yml     lint · typecheck · test · build
 ```
 
-Sürümler: Node 22 LTS, pnpm, PostgreSQL 17, Redis 7. Kesin sürümler kurulumda `package.json`/compose dosyalarına sabitlenir.
+Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7 (henüz kullanılmıyor). Kesin sürümler kurulumda `package.json`/compose dosyalarına sabitlenir.
 
 ## 3. Teknoloji Seçimleri ve Gerekçeleri
 
@@ -78,7 +77,7 @@ Sürümler: Node 22 LTS, pnpm, PostgreSQL 17, Redis 7. Kesin sürümler kurulumd
 
 - Tek veritabanı, her iş tablosunda `tenant_id`.
 - **İki kat koruma:**
-  1. Uygulama katmanı: her istek kimlik doğrulamada tenant'ı belirler; Prisma istemcisi tenant'a bağlı bir "kapsamlı istemci" üzerinden çalışır, sorgulara tenant filtresi otomatik eklenir.
+  1. Uygulama katmanı: her istek kimlik doğrulamada tenant'ı belirler; tüm sorgular `PrismaService.tx(tenantId, fn)` içinden geçer ve bu sarmalayıcı işlemin firma bağlamını kurar. Token'daki firma ile isteğin firması uyuşmazsa istek reddedilir.
   2. Veritabanı katmanı: PostgreSQL **Row Level Security**. Her işlem başında `SET LOCAL app.tenant_id`, politikalar bu değere eşit olmayan satırları gizler. Kodda bir hata olsa bile başka firmanın verisi dönmez.
 - Firma ayarları (`tenant_settings`): logo, renkler, belge numara biçimleri, varsayılan teklif metinleri, saat dilimi, para birimi, açılan/kapanan özellikler (WhatsApp, sakinlere fatura görünürlüğü vb.).
 - Alt alan adı → tenant eşleşmesi tabloda tutulur (ileride `firmaX.urunadi.com`).
@@ -87,11 +86,11 @@ Sürümler: Node 22 LTS, pnpm, PostgreSQL 17, Redis 7. Kesin sürümler kurulumd
 
 - Giriş: **telefon numarası + şifre** (karar: 06.12.2026). Telefon E.164 biçiminde saklanır (+90…), tenant içinde benzersizdir. E-posta isteğe bağlı alandır (bildirim ve yedek kurtarma için). Şifre argon2id ile saklanır.
 - Oturum: kısa ömürlü erişim token'ı (15 dk) + yenileme token'ı (30 gün, her kullanımda yenilenir, çalınma tespitinde zincir iptal). Web'de httpOnly güvenli çerez, mobilde cihazın güvenli deposu.
-- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, deneme sınırlı). Kullanıcının e-postası kayıtlıysa e-posta bağlantısı da sunulur. Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
+- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, en fazla 5 deneme). E-posta ile sıfırlama henüz yok (e-posta altyapısı geldiğinde eklenecek). Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
 - SMS sağlayıcı bir arayüz arkasındadır (`SmsSaglayici`); geliştirmede sahte sağlayıcı mesajları loga yazar, canlıda seçilen Türk sağlayıcı bağlanır.
-- Telefon numarası değişikliği: yeni numaraya SMS kodu doğrulanmadan kaydedilmez.
+- Telefon numarası değişikliği: şimdilik yalnızca yetkili panelden değiştirebilir. Kişinin kendi numarasını SMS doğrulamasıyla değiştirmesi, SMS sağlayıcı bağlandığında eklenecek.
 - Hesap kilitleme ve oran sınırlama (art arda hatalı giriş).
-- İki adımlı doğrulama: **isteğe bağlı** (karar: 06.12.2026). Kullanıcı profilinden açar; authenticator uygulaması (TOTP) ve SMS kodu desteklenir. Firma ayarıyla belirli roller için zorunlu hale getirilebilir.
+- İki adımlı doğrulama: **isteğe bağlı** (karar: 06.12.2026). Kullanıcı profilinden açar; şu an authenticator uygulaması (TOTP) desteklenir, SMS ile ikinci adım SMS sağlayıcısı bağlanınca eklenecek. Firma ayarıyla belirli roller için zorunlu hale getirilebilir (uygulandı ve testli).
 - Kullanıcı kendi oturumlarını görüp kapatabilir; yönetici bir personelin tüm oturumlarını kapatabilir (işten ayrılma).
 - Müşteri tarafı kayıt (QR/davet kodu) Aşama 5'te; altyapısı (davet kodu tablosu, onay durumu) Aşama 0'da hazırlanır.
 
@@ -99,36 +98,44 @@ Sürümler: Node 22 LTS, pnpm, PostgreSQL 17, Redis 7. Kesin sürümler kurulumd
 
 İki soru her istekte ayrı ayrı sorulur:
 
-**a) İzin — ne yapabilir?** İzinler kodda sabit anahtarlardır (`packages/shared/izinler.ts`), roller bu anahtarların panelden düzenlenen kümeleridir.
+**a) İzin — ne yapabilir?** İzinler kodda sabit, İngilizce `modül.eylem` anahtarlarıdır (`packages/shared/src/permissions.ts`); ekrandaki adları çeviri dosyasından gelir. Roller bu anahtarların panelden düzenlenen kümeleridir (ADR-0004).
 
+Aşama 0'da var olanlar:
 ```
-musteri.goruntule  musteri.ekle  musteri.duzenle  musteri.arsivle
-asansor.goruntule  asansor.ekle  ...
-bakim.yap          bakim.qr_atla  bakim.imzasiz_kapat
-ariza.ac  ariza.ustlen  ariza.ata
-teklif.olustur  teklif.onayla  fiyat.maliyet_gor
-cari.goruntule  cari.tahsilat_al
-kullanici.yonet  rol.yonet  ayar.yonet
+user.read  user.create  user.update  user.archive  user.manage_sessions  user.reset_password
+role.read  role.manage
+settings.read  settings.manage
+audit.read
+```
+Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):
+```
+customer.read  customer.create  elevator.read  elevator.create
+maintenance.perform  maintenance.skip_qr  maintenance.close_unsigned
+fault.open  fault.claim  fault.assign
+quote.create  quote.approve  price.view_cost
+account.read  payment.collect
 ```
 
 **b) Kapsam — hangi kayıtlarda?** Rol ataması bir kapsamla yapılır:
 
 | Kapsam | Anlamı | Örnek |
 |---|---|---|
-| `FIRMA` | Firmadaki tüm kayıtlar | Yetkili, ofis personeli |
-| `ATANAN` | Yalnızca kendisine atanmış asansörler/işler | İleride kısıtlı teknisyen |
-| `CARI` | Bir carinin tüm binaları | Site/fabrika yöneticisi |
-| `BINA` | Tek bir bina | Bina yöneticisi, görevli, sakin |
+| `TENANT` | Firmadaki tüm kayıtlar | Yetkili, ofis personeli |
+| `ASSIGNED` | Yalnızca kendisine atanmış asansörler/işler | İleride kısıtlı teknisyen |
+| `CUSTOMER` | Bir carinin tüm binaları | Site/fabrika yöneticisi |
+| `BUILDING` | Tek bir bina | Bina yöneticisi, görevli, sakin |
 
 ```
-rol_atamasi(kullanici_id, rol_id, kapsam_tipi, kapsam_id)
+role_assignment(user_id, role_id, scope_type, scope_id)
 ```
 
 Bir kişi birden fazla atamaya sahip olabilir (ör. iki apartmanın yöneticisi). Liste sorguları kapsamı otomatik filtre olarak uygular; tekil kayıt isteklerinde kapsam dışıysa **404** döner (kaydın varlığı bile sızmaz).
 
 Hazır rol şablonları (seed): Yetkili, Ofis Personeli, Teknisyen, Bina Yöneticisi, Görevli, Sakin. Şablonlar kopyalanıp değiştirilebilir; kişi bazında izin ekleme/çıkarma desteklenir.
 
-Web ve mobil yetkisi: izin anahtarlarına ek olarak rol üzerinde `web_erisimi`, `mobil_erisimi` bayrakları.
+Web ve mobil yetkisi: izin anahtarlarına ek olarak rol üzerinde `web_access`, `mobile_access` bayrakları.
+
+Not: Müşteri tarafı kapsamlar (`CUSTOMER`, `BUILDING`) binalar eklendiğinde (Aşama 1) atanabilir hale gelir; Aşama 0'da sunucu bunları `SCOPE_NOT_AVAILABLE` ile reddeder.
 
 ## 7. Veri Modeli (Aşama 0 çekirdeği)
 
@@ -157,10 +164,11 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 8. API Kuralları
 
-- Yol: `/api/v1/<kaynak>`; JSON; OpenAPI dokümanı `/api/docs` (yalnızca geliştirme/yetkili).
+- Yol: `/api/v1/<kaynak>`; JSON; OpenAPI dokümanı `/api/docs` (yalnızca geliştirme/yetkili) — mobil istemci ihtiyacı doğduğunda eklenecek; Aşama 0'da yok.
 - Liste uç noktaları: sayfalama (imleç tabanlı), sıralama, arama, filtre parametreleri standart.
-- Hata biçimi: `{ kod, mesaj_anahtari, alanlar? }` — mesaj istemcide kullanıcının dilinde gösterilir.
-- Eşzamanlı düzenleme: kayıtlarda `surum` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
+- Hata biçimi: `{ code, messageKey, fields?, meta? }` — `messageKey` (ör. `errors.phone_taken`) istemcide kullanıcının dilinde gösterilir.
+- Kısmi güncelleme (PATCH): gönderilmeyen alan değişmez; varsayılan değerler yalnızca oluşturmada uygulanır.
+- Eşzamanlı düzenleme: kayıtlarda `version` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
 - Saha ekranlarından gelen form gönderimlerinde `istemci_id` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez.
 
 ## 9. Çoklu Dil ve RTL
@@ -188,7 +196,7 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 12. Ortamlar, Yedekleme, Yayına Alma
 
-- **Geliştirme:** `docker compose up` ile Postgres, Redis, MinIO, Mailpit (sahte e-posta kutusu).
+- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
 - **CI:** her push'ta lint, typecheck, test, build.
 - **Test sunucusu (önerilir):** Liftdesk ile paralel kullanım başlamadan önce, gerçek verinin kopyasıyla denemeler için.
 - **Üretim (Turhost Linux VPS):** Docker compose; Caddy (otomatik SSL); günlük veritabanı yedeği + 30 gün saklama + sunucu dışı kopya; aylık geri yükleme denemesi; uptime izleme. Sunucu paketi Aşama 15 öncesinde maliyetiyle birlikte önerilecek.
@@ -220,5 +228,7 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 3. Çalışma düzeni: her aşama ayrı dalda geliştirilir, pull request ile proje sahibinin onayına sunulur.
 
 ## 15. Bekleyen
+
+- Aşama 0'da bilerek ertelenenler: OpenAPI dokümanı, e-posta ile şifre sıfırlama, SMS ile ikinci adım doğrulama, kişinin kendi telefonunu SMS ile değiştirmesi (üçü de SMS/e-posta sağlayıcısına bağlı), Redis/MinIO/Mailpit (henüz kullanan modül yok).
 
 - SMS sağlayıcı seçimi (şifre sıfırlama SMS'e bağlı olduğu için canlıya geçişten ve Liftdesk paralel kullanımından önce gerekli).

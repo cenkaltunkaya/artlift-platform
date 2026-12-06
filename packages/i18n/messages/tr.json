@@ -46,7 +46,7 @@
     "sendCode": "Kod gönder",
     "enterCodeTitle": "SMS kodunu girin",
     "enterCodeSubtitle": "Telefonunuza gelen kodu ve yeni şifrenizi yazın.",
-    "codeSentInfo": "Numara kayıtlıysa birkaç dakika içinde 6 haneli bir kod gelecek. Kod 10 dakika geçerlidir.",
+    "codeSentInfo": "Numara kayıtlıysa birkaç dakika içinde 6 haneli bir kod gelecek. Kod 5 dakika geçerlidir.",
     "smsCode": "SMS kodu",
     "newPassword": "Yeni şifre",
     "currentPassword": "Mevcut şifre",

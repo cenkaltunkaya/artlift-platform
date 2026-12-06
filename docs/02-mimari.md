@@ -1,6 +1,6 @@
 # Artlift Platform — Mimari Doküman
 
-Sürüm: 0.1 (Aşama 0 için onaya sunulan taslak) · Tarih: 06.12.2026
+Sürüm: 0.2 (Aşama 0 — açık sorular kararlaştırıldı) · Tarih: 06.12.2026
 
 > **Proje sahibi için kısa özet** (teknik bölümleri okumanıza gerek yok):
 > - Tek bir merkez sistem (API) olacak; web paneli, müşteri portalı, saha ekranları ve ileride mobil uygulama hep bu merkeze bağlanacak. İş kuralları tek yerde yazılacak.
@@ -85,11 +85,13 @@ Sürümler: Node 22 LTS, pnpm, PostgreSQL 17, Redis 7. Kesin sürümler kurulumd
 
 ## 5. Kimlik Doğrulama
 
-- Giriş: **e-posta veya telefon + şifre**. Şifre argon2id ile saklanır.
+- Giriş: **telefon numarası + şifre** (karar: 06.12.2026). Telefon E.164 biçiminde saklanır (+90…), tenant içinde benzersizdir. E-posta isteğe bağlı alandır (bildirim ve yedek kurtarma için). Şifre argon2id ile saklanır.
 - Oturum: kısa ömürlü erişim token'ı (15 dk) + yenileme token'ı (30 gün, her kullanımda yenilenir, çalınma tespitinde zincir iptal). Web'de httpOnly güvenli çerez, mobilde cihazın güvenli deposu.
-- Şifre sıfırlama: e-posta bağlantısı (SMS sağlayıcı seçilince SMS kodu da).
+- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, deneme sınırlı). Kullanıcının e-postası kayıtlıysa e-posta bağlantısı da sunulur. Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
+- SMS sağlayıcı bir arayüz arkasındadır (`SmsSaglayici`); geliştirmede sahte sağlayıcı mesajları loga yazar, canlıda seçilen Türk sağlayıcı bağlanır.
+- Telefon numarası değişikliği: yeni numaraya SMS kodu doğrulanmadan kaydedilmez.
 - Hesap kilitleme ve oran sınırlama (art arda hatalı giriş).
-- Yöneticiler için iki adımlı doğrulama (opsiyonel, ayarla açılır).
+- İki adımlı doğrulama: **isteğe bağlı** (karar: 06.12.2026). Kullanıcı profilinden açar; authenticator uygulaması (TOTP) ve SMS kodu desteklenir. Firma ayarıyla belirli roller için zorunlu hale getirilebilir.
 - Kullanıcı kendi oturumlarını görüp kapatabilir; yönetici bir personelin tüm oturumlarını kapatabilir (işten ayrılma).
 - Müşteri tarafı kayıt (QR/davet kodu) Aşama 5'te; altyapısı (davet kodu tablosu, onay durumu) Aşama 0'da hazırlanır.
 
@@ -196,7 +198,7 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 **Teslimatlar**
 1. Monorepo iskeleti, docker compose, CI.
 2. Çekirdek veritabanı şeması (§7) + RLS + seed (Artlift tenant'ı, Yetkili kullanıcı, 6 rol şablonu).
-3. Kimlik doğrulama: giriş, çıkış, oturum yenileme, şifre sıfırlama (e-posta), oturum yönetimi.
+3. Kimlik doğrulama: telefon + şifre ile giriş, çıkış, oturum yenileme, SMS kodlu şifre sıfırlama (sahte SMS sağlayıcıyla; gerçek sağlayıcı seçilince bağlanır), isteğe bağlı iki adımlı doğrulama, oturum yönetimi.
 4. Yetki altyapısı: izin anahtarları, kapsam filtresi, `@Izin()` dekoratörü, audit log.
 5. Web: giriş ekranı, panel iskeleti (yan menü, üst bar, bildirim zili, profil), dil değiştirme TR/EN/AR (RTL), tasarım sistemi temel bileşenleri.
 6. Ekranlar: Kullanıcılar (liste, ekle, düzenle, pasife al, oturumlarını kapat), Roller (liste, kopyala, izin matrisi düzenle), Firma ayarları (logo, renk, temel bilgiler), Profilim.
@@ -211,8 +213,12 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 - Bir kullanıcının rolü değiştirildiğinde audit log'da kim/ne zaman/önce/sonra görünür.
 - CI yeşil; testler gerçek PostgreSQL üzerinde çalışır.
 
-## 14. Açık Sorular (proje sahibine)
+## 14. Kararlar (06.12.2026)
 
-1. Personelin giriş yöntemi e-posta + şifre mi olsun, telefon + şifre mi, ikisi de mi?
-2. Yöneticiler için iki adımlı doğrulama (SMS/uygulama kodu) şimdiden zorunlu olsun mu?
-3. Çalışma düzeni: Her aşama ayrı bir dalda geliştirilip size "inceleme isteği" (pull request) olarak sunulsun, siz onaylayınca ana dala alınsın — uygun mu?
+1. Giriş: yalnızca telefon + şifre.
+2. İki adımlı doğrulama: isteğe bağlı.
+3. Çalışma düzeni: her aşama ayrı dalda geliştirilir, pull request ile proje sahibinin onayına sunulur.
+
+## 15. Bekleyen
+
+- SMS sağlayıcı seçimi (şifre sıfırlama SMS'e bağlı olduğu için canlıya geçişten ve Liftdesk paralel kullanımından önce gerekli).

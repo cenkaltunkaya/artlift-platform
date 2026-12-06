@@ -45,7 +45,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 ### Müşteri tarafı kayıt
 - Asansördeki QR veya binaya özel davet kodu ile kayıt; kullanıcı otomatik o binaya bağlanır.
 - Bina yöneticisini Artlift onaylar; görevli ve sakinleri bina yöneticisi onaylar.
-- Kayıtta yalnızca ad, soyad, telefon, e-posta istenir. KVKK aydınlatma metni ve açık rıza alınır.
+- Giriş telefon numarası + şifre ile yapılır; e-posta isteğe bağlıdır. Kayıtta ad, soyad, telefon (zorunlu), e-posta (isteğe bağlı) istenir. KVKK aydınlatma metni ve açık rıza alınır.
 
 ### Müşteri tarafı görünürlük
 - Bakım geçmişi ve formları, arıza geçmişi ve formları, denetim/etiket durumu: tüm müşteri rolleri.
@@ -166,5 +166,5 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [ ] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni
 - [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
 - [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
-- [ ] SMS sağlayıcı seçimi (4. aşamadan önce)
+- [ ] SMS sağlayıcı seçimi (şifre sıfırlama SMS ile yapıldığından Liftdesk paralel kullanımından önce şart)
 - [ ] Excel cari/stok dosyaları ve Liftdesk dışa aktarımları (1. aşamada)

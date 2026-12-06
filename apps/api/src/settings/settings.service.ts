@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { tenantSettingsSchema, type TenantSettings } from '@artlift/shared';
+import { PrismaService } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+
+export const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+export const LOGO_MAX_BYTES = 1024 * 1024;
+
+@Injectable()
+export class SettingsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly storage: StorageService,
+  ) {}
+
+  async get(tenantId: string): Promise<TenantSettings & { logoFileId: string | null }> {
+    const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    const stored = (t.settings ?? {}) as Record<string, unknown>;
+    const parsed = tenantSettingsSchema.safeParse({ companyName: t.name, ...stored });
+    const base = parsed.success ? parsed.data : tenantSettingsSchema.parse({ companyName: t.name });
+    return { ...base, logoFileId: t.logoFileId };
+  }
+
+  async update(auth: AuthContext, input: z.output<typeof tenantSettingsSchema>, ip: string) {
+    const before = await this.get(auth.tenantId);
+    const { companyName, ...rest } = input;
+    await this.prisma.client.tenant.update({
+      where: { id: auth.tenantId },
+      data: { name: companyName, settings: rest as Prisma.InputJsonValue },
+    });
+    const after = await this.get(auth.tenantId);
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.update', entityType: 'tenant', entityId: auth.tenantId, before, after, ip }),
+    );
+    return after;
+  }
+
+  async uploadLogo(auth: AuthContext, file: { buffer: Buffer; mimetype: string; size: number; originalname: string } | undefined, ip: string) {
+    if (!file) throw Errors.badRequest('FILE_REQUIRED');
+    const ext = LOGO_TYPES[file.mimetype];
+    if (!ext || !this.matchesSignature(file.buffer, file.mimetype)) throw Errors.badRequest('INVALID_FILE_TYPE');
+    if (file.size > LOGO_MAX_BYTES) throw Errors.badRequest('FILE_TOO_LARGE');
+    const stored = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const rec = await tx.storedFile.create({
+        data: {
+          tenantId: auth.tenantId,
+          storageKey: 'pending',
+          name: file.originalname.slice(0, 200),
+          mime: file.mimetype,
+          size: file.size,
+          uploadedBy: auth.userId,
+        },
+      });
+      const key = `${auth.tenantId}/branding/${rec.id}.${ext}`;
+      await this.storage.put(key, file.buffer);
+      await tx.storedFile.update({ where: { id: rec.id }, data: { storageKey: key } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.logo', entityType: 'tenant', entityId: auth.tenantId, after: { fileId: rec.id }, ip });
+      return rec;
+    });
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { logoFileId: stored.id } });
+    return this.get(auth.tenantId);
+  }
+
+  /** Uzantı/başlık kandırmacasına karşı dosyanın ilk baytları kontrol edilir. */
+  private matchesSignature(buf: Buffer, mime: string) {
+    if (mime === 'image/png') return buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    if (mime === 'image/webp') return buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP';
+    return false;
+  }
+
+  async logo(tenantId: string) {
+    const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    if (!t.logoFileId) return null;
+    const file = await this.prisma.tx(tenantId, (tx) => tx.storedFile.findUnique({ where: { id: t.logoFileId! } }));
+    if (!file) return null;
+    return { mime: file.mime, stream: this.storage.read(file.storageKey), id: file.id };
+  }
+}

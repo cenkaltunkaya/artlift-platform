@@ -1,0 +1,139 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { z } from 'zod';
+import { changePasswordSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { PrismaService } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { AllowPendingPassword, CurrentAuth, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { AuthService } from '../auth/auth.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+
+const disableSchema = z.object({ password: z.string().min(1, 'errors.required') });
+
+/** Oturum açmış kullanıcının kendi bilgileri ve güvenlik ayarları. */
+@Controller('me')
+export class MeController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auth: AuthService,
+    private readonly audit: AuditService,
+    private readonly settings: SettingsService,
+  ) {}
+
+  @Get()
+  @AllowPendingPassword()
+  async me(@CurrentAuth() a: AuthContext) {
+    const user = await this.prisma.tx(a.tenantId, (tx) =>
+      tx.user.findUniqueOrThrow({
+        where: { id: a.userId },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          email: true,
+          locale: true,
+          totpEnabled: true,
+          mustChangePassword: true,
+          version: true,
+          roleAssignments: { select: { role: { select: { id: true, name: true, side: true } } } },
+        },
+      }),
+    );
+    const s = await this.settings.get(a.tenantId);
+    const { roleAssignments, ...rest } = user;
+    return {
+      user: rest,
+      roles: roleAssignments.map((r) => r.role),
+      permissions: [...a.permissions].sort(),
+      isOwner: a.isOwner,
+      tenant: {
+        name: s.companyName,
+        primaryColor: s.primaryColor,
+        logoUrl: s.logoFileId ? `/api/v1/public/logo?v=${s.logoFileId}` : null,
+      },
+    };
+  }
+
+  @Patch()
+  async update(
+    @CurrentAuth() a: AuthContext,
+    @Body(new ZodPipe(updateProfileSchema)) body: z.output<typeof updateProfileSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.prisma.tx(a.tenantId, async (tx) => {
+      const before = await tx.user.findUniqueOrThrow({ where: { id: a.userId } });
+      const after = await tx.user.update({
+        where: { id: a.userId },
+        data: {
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email === undefined ? undefined : body.email,
+          locale: body.locale,
+          version: { increment: 1 },
+        },
+        select: { id: true, firstName: true, lastName: true, email: true, locale: true, version: true },
+      });
+      await this.audit.log(tx, { tenantId: a.tenantId, userId: a.userId, action: 'me.update', entityType: 'user', entityId: a.userId, before, after, ip: requestMeta(req).ip });
+      return after;
+    });
+  }
+
+  @Post('password')
+  @AllowPendingPassword()
+  @HttpCode(204)
+  async changePassword(
+    @CurrentAuth() a: AuthContext,
+    @Body(new ZodPipe(changePasswordSchema)) body: z.output<typeof changePasswordSchema>,
+    @Req() req: AppRequest,
+  ) {
+    await this.auth.changePassword(a.tenantId, a.userId, a.sessionId, body, requestMeta(req).ip);
+  }
+
+  @Get('sessions')
+  async sessions(@CurrentAuth() a: AuthContext) {
+    const rows = await this.prisma.tx(a.tenantId, (tx) =>
+      tx.session.findMany({
+        where: { userId: a.userId, revokedAt: null, expiresAt: { gt: new Date() } },
+        select: { id: true, userAgent: true, ip: true, client: true, lastUsedAt: true, createdAt: true },
+        orderBy: { lastUsedAt: 'desc' },
+      }),
+    );
+    return rows.map((s) => ({ ...s, current: s.id === a.sessionId }));
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(204)
+  async revokeSession(@CurrentAuth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    const owned = await this.prisma.tx(a.tenantId, (tx) => tx.session.count({ where: { id, userId: a.userId } }));
+    if (!owned) throw Errors.notFound();
+    await this.auth.logoutSession(a.tenantId, id);
+  }
+
+  @Post('2fa/setup')
+  async totpSetup(@CurrentAuth() a: AuthContext) {
+    const s = await this.settings.get(a.tenantId);
+    return this.auth.totpSetup(a.tenantId, a.userId, s.companyName);
+  }
+
+  @Post('2fa/enable')
+  @HttpCode(204)
+  async totpEnable(
+    @CurrentAuth() a: AuthContext,
+    @Body(new ZodPipe(totpEnableSchema)) body: z.output<typeof totpEnableSchema>,
+    @Req() req: AppRequest,
+  ) {
+    await this.auth.totpEnable(a.tenantId, a.userId, body.code, requestMeta(req).ip);
+  }
+
+  @Post('2fa/disable')
+  @HttpCode(204)
+  async totpDisable(
+    @CurrentAuth() a: AuthContext,
+    @Body(new ZodPipe(disableSchema)) body: z.output<typeof disableSchema>,
+    @Req() req: AppRequest,
+  ) {
+    await this.auth.totpDisable(a.tenantId, a.userId, body.password, requestMeta(req).ip);
+  }
+}

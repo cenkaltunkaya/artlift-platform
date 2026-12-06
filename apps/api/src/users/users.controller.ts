@@ -1,0 +1,74 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { z } from 'zod';
+import { createUserSchema, listQuerySchema, updateUserSchema } from '@artlift/shared';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { UsersService } from './users.service.js';
+
+@Controller('users')
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
+
+  @Get()
+  @RequirePermission('user.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(listQuerySchema)) q: z.output<typeof listQuerySchema>) {
+    return this.users.list(auth, q);
+  }
+
+  @Get(':id')
+  @RequirePermission('user.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('user.create')
+  create(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodPipe(createUserSchema)) body: z.output<typeof createUserSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.users.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('user.update')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateUserSchema)) body: z.output<typeof updateUserSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.users.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('user.archive')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.users.archive(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('user.archive')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.users.restore(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/reset-password')
+  @RequirePermission('user.reset_password')
+  resetPassword(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.users.resetPassword(auth, id, requestMeta(req).ip);
+  }
+
+  @Get(':id/sessions')
+  @RequirePermission('user.manage_sessions')
+  sessions(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.sessions(auth, id);
+  }
+
+  @Post(':id/sessions/revoke')
+  @RequirePermission('user.manage_sessions')
+  revokeSessions(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.users.revokeSessions(auth, id, requestMeta(req).ip);
+  }
+}

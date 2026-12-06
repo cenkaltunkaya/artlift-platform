@@ -1,0 +1,74 @@
+import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PrismaService } from '../db/prisma.service.js';
+import { AppError, Errors } from '../common/errors.js';
+import {
+  ALLOW_PENDING_PASSWORD,
+  IS_PUBLIC,
+  PERMISSIONS,
+  type AppRequest,
+} from '../common/request.js';
+import { ACCESS_COOKIE, TokenService } from './token.service.js';
+import { PermissionService } from './permission.service.js';
+
+/**
+ * Global koruma: oturumu doğrular, firmayı eşleştirir, izinleri yükler ve
+ * uç noktanın istediği izinleri kontrol eder. Oturum iptali/pasife alma anında etkilidir.
+ */
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly tokens: TokenService,
+    private readonly prisma: PrismaService,
+    private readonly perms: PermissionService,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const targets = [ctx.getHandler(), ctx.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
+
+    const req = ctx.switchToHttp().getRequest<AppRequest>();
+    const tenant = req.tenant;
+    if (!tenant) throw Errors.unauthorized();
+
+    const header = String(req.headers.authorization ?? '');
+    const token = header.startsWith('Bearer ') ? header.slice(7) : (req.cookies?.[ACCESS_COOKIE] as string | undefined);
+    if (!token) throw Errors.unauthorized();
+    const payload = await this.tokens.verifyAccess(token);
+    if (!payload || payload.tid !== tenant.id) throw Errors.unauthorized();
+
+    const auth = await this.prisma.tx(tenant.id, async (tx) => {
+      const session = await tx.session.findUnique({
+        where: { id: payload.sid },
+        select: { userId: true, revokedAt: true, expiresAt: true },
+      });
+      if (!session || session.revokedAt || session.expiresAt < new Date() || session.userId !== payload.sub)
+        return null;
+      const user = await tx.user.findUnique({
+        where: { id: payload.sub },
+        select: { status: true, archivedAt: true, mustChangePassword: true },
+      });
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
+      const access = await this.perms.effective(tx, payload.sub);
+      return {
+        userId: payload.sub,
+        tenantId: tenant.id,
+        sessionId: payload.sid,
+        permissions: access.permissions,
+        isOwner: access.isOwner,
+        mustChangePassword: user.mustChangePassword,
+      };
+    });
+    if (!auth) throw Errors.unauthorized();
+    req.auth = auth;
+
+    if (auth.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, targets)) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED');
+    }
+
+    const required = this.reflector.getAllAndOverride<string[]>(PERMISSIONS, targets) ?? [];
+    if (!required.every((p) => auth.permissions.has(p))) throw Errors.forbidden();
+    return true;
+  }
+}

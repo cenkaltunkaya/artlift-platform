@@ -1,0 +1,262 @@
+// Artlift Platform — veritabanı şeması
+// Kurallar: docs/02-mimari.md §4, §7. Her iş tablosunda tenant_id + RLS politikası (migration SQL).
+// Silme yok: archived_at. Kimlikler UUIDv7.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  INACTIVE
+}
+
+enum RoleSide {
+  COMPANY
+  CUSTOMER
+}
+
+enum ScopeType {
+  TENANT
+  ASSIGNED
+  CUSTOMER
+  BUILDING
+}
+
+enum PermissionEffect {
+  GRANT
+  REVOKE
+}
+
+enum VerificationPurpose {
+  PASSWORD_RESET
+  PHONE_CHANGE
+  LOGIN_2FA
+}
+
+/// Firma. RLS uygulanmaz (istek başında alt alan adından çözümlenir).
+model Tenant {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  slug      String       @unique
+  name      String
+  domains   String[]     @default([])
+  status    TenantStatus @default(ACTIVE)
+  settings  Json         @default("{}")
+  logoFileId String?     @map("logo_file_id") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("tenant")
+}
+
+model User {
+  id                   String     @id @default(uuid(7)) @db.Uuid
+  tenantId             String     @map("tenant_id") @db.Uuid
+  firstName            String     @map("first_name")
+  lastName             String     @map("last_name")
+  phone                String
+  email                String?
+  passwordHash         String     @map("password_hash")
+  mustChangePassword   Boolean    @default(false) @map("must_change_password")
+  locale               String     @default("tr")
+  status               UserStatus @default(ACTIVE)
+  totpSecretEnc        String?    @map("totp_secret_enc")
+  totpEnabled          Boolean    @default(false) @map("totp_enabled")
+  failedLoginCount     Int        @default(0) @map("failed_login_count")
+  lockedUntil          DateTime?  @map("locked_until") @db.Timestamptz(3)
+  kvkkConsentAt        DateTime?  @map("kvkk_consent_at") @db.Timestamptz(3)
+  kvkkConsentVersion   String?    @map("kvkk_consent_version")
+  lastLoginAt          DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  archivedAt           DateTime?  @map("archived_at") @db.Timestamptz(3)
+  version              Int        @default(1)
+  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  roleAssignments      RoleAssignment[]
+  permissionOverrides  UserPermissionOverride[]
+  sessions             Session[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId, status])
+  @@map("app_user")
+}
+
+model Role {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  systemKey    String?  @map("system_key")
+  name         String
+  description  String   @default("")
+  side         RoleSide
+  webAccess    Boolean  @default(true) @map("web_access")
+  mobileAccess Boolean  @default(true) @map("mobile_access")
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  permissions  RolePermission[]
+  assignments  RoleAssignment[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, systemKey])
+  @@map("role")
+}
+
+model RolePermission {
+  tenantId   String @map("tenant_id") @db.Uuid
+  roleId     String @map("role_id") @db.Uuid
+  permission String
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@map("role_permission")
+}
+
+model UserPermissionOverride {
+  tenantId   String           @map("tenant_id") @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  permission String
+  effect     PermissionEffect
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permission])
+  @@map("user_permission_override")
+}
+
+model RoleAssignment {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  roleId    String    @map("role_id") @db.Uuid
+  scopeType ScopeType @default(TENANT) @map("scope_type")
+  scopeId   String?   @map("scope_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role      @relation(fields: [roleId], references: [id])
+
+  @@index([tenantId, userId])
+  @@index([roleId])
+  @@map("role_assignment")
+}
+
+model Session {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  refreshHash     String    @map("refresh_hash")
+  prevRefreshHash String?   @map("prev_refresh_hash")
+  userAgent       String    @default("") @map("user_agent")
+  ip              String    @default("")
+  client          String    @default("web")
+  lastUsedAt      DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@map("session")
+}
+
+model VerificationCode {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  tenantId  String              @map("tenant_id") @db.Uuid
+  phone     String
+  purpose   VerificationPurpose
+  codeHash  String              @map("code_hash")
+  attempts  Int                 @default(0)
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?           @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, phone, purpose])
+  @@map("verification_code")
+}
+
+/// Müşteri tarafı kayıt için QR/davet kodu (kullanımı Aşama 5).
+model InviteCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  code       String
+  roleId     String    @map("role_id") @db.Uuid
+  scopeType  ScopeType @map("scope_type")
+  scopeId    String?   @map("scope_id") @db.Uuid
+  validUntil DateTime? @map("valid_until") @db.Timestamptz(3)
+  maxUses    Int?      @map("max_uses")
+  usedCount  Int       @default(0) @map("used_count")
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, code])
+  @@map("invite_code")
+}
+
+/// Belge numarası sırası (RVZ-2026-0004 gibi). Sunucuda, kilitli artırımla üretilir.
+model DocumentSequence {
+  tenantId String @map("tenant_id") @db.Uuid
+  docType  String @map("doc_type")
+  year     Int
+  lastNo   Int    @default(0) @map("last_no")
+
+  @@id([tenantId, docType, year])
+  @@map("document_sequence")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  before     Json?
+  after      Json?
+  ip         String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, createdAt])
+  @@map("audit_log")
+}
+
+model StoredFile {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  storageKey String   @map("storage_key")
+  name       String
+  mime       String
+  size       Int
+  uploadedBy String?  @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("stored_file")
+}
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String    @default("")
+  data      Json      @default("{}")
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId, readAt])
+  @@map("notification")
+}

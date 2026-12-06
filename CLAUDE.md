@@ -1,0 +1,30 @@
+# Artlift Platform — Proje Kuralları
+
+Asansör bakım/arıza/revizyon/montaj/teklif/stok/cari yönetim platformu. Önce web, sonra iOS/Android.
+Kapsam ve kararlar: `docs/01-gereksinimler.md`. Mimari: `docs/02-mimari.md`. Bu iki doküman tek doğruluk kaynağıdır; kodla çelişirse doküman güncellenmeden kod değiştirilmez.
+
+## Proje sahibiyle çalışma
+- Proje sahibi teknik değildir. Yazışma dili **Türkçe**, sade ve jargonsuz.
+- Yalakalık yok: kötü bir fikirde açıkça uyar, gerekçe ve alternatif sun.
+- Aşamalar sırayla ilerler; bir aşama sahibin onayı olmadan kapanmaz, sonrakine geçilmez.
+- Her yeni modüle başlamadan önce sahibinden ilgili Liftdesk ekran görüntülerini iste (fikir için; birebir kopya yok).
+- Bekleyen dış bağımlılıkları (BAYT API, Meta doğrulaması, SMS sağlayıcı) ilgili aşamadan önce hatırlat.
+
+## Ekip (`.claude/agents/`)
+urun-analisti → yazilim-mimari → backend-gelistirici / web-gelistirici / ui-ux-tasarimci → test-qa → guvenlik-devops. mobil-gelistirici 14. aşamada devreye girer. Koordinasyon ana oturumdadır.
+
+## Teknik kurallar (özet)
+- TypeScript strict, tüm katmanlarda. pnpm + Turborepo monorepo.
+- Her tabloda `tenant_id`; tenant filtresi elle yazılmaz, altyapı uygular (bkz. mimari §4).
+- Yetki kontrolü her uç noktada izin anahtarı + veri kapsamı ile yapılır; istemciye güvenilmez.
+- Kayıt silinmez: `archived_at` / pasif. Önemli değişiklikler `audit_log`'a yazılır.
+- Para: `numeric(18,2)` + para birimi; float yasak. Zaman: `timestamptz`, gösterim Europe/Istanbul.
+- Belge numaraları sunucuda üretilir, değiştirilemez.
+- Kullanıcıya görünen her metin çeviri dosyasından gelir (tr/en/ar). CSS'te yön bağımsız (logical) özellikler: `ms-/me-/ps-/pe-`, `left/right` yasak.
+- İç maliyet/kâr alanları müşteri yanıtlarına ve PDF'lere asla girmez (ayrı DTO).
+- Gizli bilgi (anahtar, şifre) repoya girmez; `.env.example` güncel tutulur.
+- Her özellik testle gelir; yetki testleri ("bu rol bunu görmemeli") zorunludur.
+
+## Git
+- Çalışma dalları `claude/...`; `main`'e doğrudan push yok.
+- Commit mesajları Türkçe, kısa ve ne yapıldığını anlatan.

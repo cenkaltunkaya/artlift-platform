@@ -1,0 +1,170 @@
+# Artlift Platform — Gereksinim ve Karar Dokümanı
+
+Sürüm: 1.0 · Tarih: 06.12.2026 · Durum: Onaya hazır
+
+Bu doküman, yazılımın kapsamını ve proje sahibiyle birlikte verilen kararları kayıt altına alır. Her yeni aşamada güncellenir. Kod yazan herkes (Claude ajanları veya dışarıdan bir yazılımcı) önce bu dokümanı okur.
+
+---
+
+## 1. Amaç
+
+Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve cari süreçlerini tek bir sistemde yönetmek. Şirket personeli ve müşteri tarafı kullanıcılar (bina yöneticisi, görevli, sakin) yetkileri ölçüsünde aynı sistemi kullanır.
+
+- Önce web, sonra iOS ve Android uygulaması.
+- Şimdilik tek firma (Artlift). İleride başka firmalara satılabilecek şekilde **çok firmalı (multi-tenant)** altyapı.
+- Diller: Türkçe, İngilizce, Arapça (sağdan sola yazım dahil).
+
+## 2. Teknik Mimari
+
+| Katman | Teknoloji |
+|---|---|
+| Dil | TypeScript (tüm katmanlar) |
+| Backend API | NestJS + PostgreSQL (Prisma) |
+| Arka plan işleri | Redis kuyruğu (bildirim, SMS, e-posta, PDF) |
+| Web | Next.js — personel paneli ve müşteri portalı |
+| Saha ekranları | Mobil uyumlu web uygulaması (PWA), QR ve konum dahil |
+| Mobil | React Native (Expo) — son aşamada |
+| Dosyalar | S3 uyumlu depolama (foto, imza, PDF) |
+| Kurulum | Docker; hedef sunucu Turhost Linux VPS |
+| Kod deposu | GitHub `cenkaltunkaya/artlift-platform` |
+
+İlkeler:
+- Her kayıt bir firmaya (`tenant`) bağlıdır.
+- Roller ve yetkiler panelden yönetilir, kodda sabit değildir.
+- Silme yerine pasife alma/arşiv; her işlemde değişiklik geçmişi tutulur.
+- Belge numaraları otomatik ve kilitlidir (örn. `RVZ-2026-0004`).
+- İç maliyet ve kâr bilgisi müşteriye giden hiçbir çıktıda yer almaz.
+
+## 3. Kullanıcılar ve Roller
+
+**Şirket tarafı:** Yetkili (her şey), Yönetici/Ofis personeli, Teknisyen.
+**Müşteri tarafı:** Bina yöneticisi, Görevli, Sakin (asansör kullanıcısı).
+
+Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil yetkileri ayrı tanımlanabilir.
+
+### Müşteri tarafı kayıt
+- Asansördeki QR veya binaya özel davet kodu ile kayıt; kullanıcı otomatik o binaya bağlanır.
+- Bina yöneticisini Artlift onaylar; görevli ve sakinleri bina yöneticisi onaylar.
+- Kayıtta yalnızca ad, soyad, telefon, e-posta istenir. KVKK aydınlatma metni ve açık rıza alınır.
+
+### Müşteri tarafı görünürlük
+- Bakım geçmişi ve formları, arıza geçmişi ve formları, denetim/etiket durumu: tüm müşteri rolleri.
+- Faturalar ve ödemeler: bina yöneticisi; sakinler için **bina bazında açılıp kapatılan ayar, varsayılan kapalı**.
+- Teklifler: yalnızca bina yöneticisi görür ve portaldan onaylar/reddeder.
+
+## 4. Kayıt Yapısı
+
+`Cari (fatura kesilen) → Bina → Asansör`
+
+- Bir carinin birden fazla binası, bir binanın birden fazla asansörü olabilir.
+- Konum: bina ve asansör seviyesinde harita konumu.
+- Asansör kartı: kimlik/seri no, tip, tahrik, kapasite, durak, yönetmelik, etiket rengi ve geçerlilik tarihi, bakım teknisyeni, arıza teknisyeni, QR kodu.
+- Sözleşmesi feshedilen asansör **arşive** alınır; müşteri kaydı kalır; yeniden sözleşmede arşivden geri alınır, geçmişi korunur.
+- Bakım ücreti asansör kartında değil **sözleşme kaydında** tutulur (fiyat geçmişi ve yenileme takibi için).
+- Bakım periyodu: tüm asansörler aylık. Veri modelinde periyot alanı bulunur, varsayılan aylık.
+- Bakiyesi olan cari silinemez, pasife alınır. Aynı vergi no/telefonla mükerrer kayıt uyarısı verilir.
+
+## 5. Modüller ve İş Kuralları
+
+### 5.1 Bakım
+- Her asansöre bakım teknisyeni **elle** atanır (bölgeye göre otomatik atama yok).
+- Saha kanıtı: **QR okutma + konum doğrulama + müşteri imzası** zorunlu.
+  - İmza alınamazsa "İmza alınamadı" ve zorunlu gerekçe; ayrıca raporlanır.
+  - QR atlama, yetkiye bağlı ve gerekçeli.
+- Bakım tamamlanınca o asansörün bakım ücreti cariye **otomatik borç** yazılır.
+- Başlangıç/bitiş saati kaydedilir; çekim yokken form telefonda taslak olarak saklanır, çekim gelince gönderilir.
+- Form PDF'i: portal + e-posta + WhatsApp + uygulama bildirimi (WhatsApp ayardan açılıp kapatılır).
+
+### 5.2 Arıza
+- Açabilenler: ofis (tüm asansörler) ve müşteri tarafı kullanıcılar (yalnızca kendi asansörleri).
+- Atama: **havuz sistemi** (ilk üstlenen alır) + ofisten elle atama.
+- Mesai dışı: **nöbet takvimi**; arızalar nöbetçi teknisyene düşer.
+- Alanlar: bildiren, öncelik, açıklama, foto, "içeride mahsur kalan var" işareti.
+- **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli bildirim + nöbetçi ve yetkililere SMS (5 dk içinde üstlenilmezse tekrar) + bina yöneticisine "ekip yolda" bilgisi.
+- Asansör durumu (çalışıyor/çalışmıyor/parça bekliyor) açık arıza kayıtlarından otomatik hesaplanır.
+- Süreler ölçülür: bildirim → üstlenme → varış → çözüm; tekrar eden arıza tespiti.
+- Ücretli parça gerekiyorsa **önce teklif**, onaydan sonra takılır ve cariye borç yazılır.
+
+### 5.3 Teklifler (tek motor)
+- Tipler: bakım, revizyon, tamirat, montaj, yedek parça.
+- Akış: Hazırlanıyor → Gönderildi → Onaylandı/Reddedildi → İşe dönüştü.
+- Onaylanan bakım teklifi sözleşmeye, revizyon/montaj teklifi iş emrine otomatik dönüşür.
+- Cari kaydı olmayanlar için **aday müşteri** kaydı; kabul edilince müşteriye dönüşür.
+- Revizyon: EN 81-20 madde listesi (mavi/sarı/kırmızı), müşteriye ait işler listesi, işçilik/maliyet/kâr (iç bilgi, PDF'e girmez).
+- Para birimi: TL. KDV ve KDV tevkifatı desteklenir.
+- Cevap gelmeyen teklifler için hatırlatma ve rapor.
+
+### 5.4 Sözleşmeler
+- Bitişi yaklaşan/biten sözleşme uyarısı ve tek tıkla yenileme teklifi.
+
+### 5.5 Revizyon ve Montaj
+- Teklif onayından sonra iş emri: adımlar, atanan ekip, kullanılan malzeme, tamamlama ve teslim.
+- Montajda tahrik tipine göre son muayene formu.
+
+### 5.6 Yıllık Denetim
+- Etiket bitiş tarihi takibi ve hatırlatma (müşteri + ofis).
+- Veri modeli, ileride denetim sonucu/kusur girişi ve kusurdan revizyon teklifi üretimine uygun kurulur (şimdilik kapsam dışı).
+
+### 5.7 Malzeme ve Stok
+- **Merkez depo + her teknisyenin araç stoku**; depodan araca transfer.
+- Bakım/arızada kullanılan parça teknisyenin araç stoğundan düşer.
+- Açılış sayımıyla başlanır (Liftdesk stok verisi taşınmaz).
+- Eksi stoka izin ayarı.
+
+### 5.8 Cari ve Muhasebe
+- Cari hesap, borç/alacak, tahsilat, kasa/banka, ekstre, saha tahsilatı (personel üzerindeki tahsilat süresi aşılınca uyarı).
+- Resmi muhasebe **BAYT**'ta kalır; sistem verileri BAYT'a aktarır (API veya Excel/XML — BAYT bayisinden API dokümanı bekleniyor).
+- Online ödeme: iyzico veya Türkiye'de lisanslı başka bir ödeme kuruluşu.
+
+### 5.9 Personel
+- Kullanıcı ve yetki, izin/mesai takibi, avans/harcama/zimmet, performans (bakım/arıza sayısı, müdahale süresi, imzasız kapatma oranı).
+
+### 5.10 Bildirimler
+- Uygulama içi/push, e-posta, SMS, WhatsApp Business API (Meta işletme doğrulaması ve mesaj başı ücret gerekir).
+
+### 5.11 Raporlar
+- Yönetim paneli, finans, tahsilat, personel, bakım/arıza performansı; Excel çıktısı.
+
+## 6. Veri Taşıma (Liftdesk + Excel)
+- Cariler, binalar, asansörler, arşivdeki asansörler.
+- Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).
+- Taşıma sırasında temizlik: hatalı tarihler (örn. "1.01.203"), mükerrer cariler.
+- Stok verisi taşınmaz; açılış sayımı yapılır.
+
+## 7. Geçiş Stratejisi
+Kademeli. Bakım + arıza modülleri ve mobil uyumlu saha ekranları tamamlanınca bir süre Liftdesk ile paralel çalışılır, sorun yoksa Liftdesk bırakılır.
+
+## 8. Aşama Planı
+
+| # | Aşama |
+|---|---|
+| 0 | Altyapı: proje iskeleti, giriş/kayıt, rol-yetki, çoklu dil (RTL), tasarım sistemi, çok firmalı yapı |
+| 1 | Cari > Bina > Asansör, harita, arşiv, Liftdesk/Excel veri aktarımı |
+| 2 | Personel (kullanıcı, yetki, nöbet takvimi) |
+| 3 | Aylık bakım + mobil uyumlu saha ekranı (QR, konum, imza, PDF) |
+| 4 | Arıza yönetimi (havuz, mahsur kalma, SMS) |
+| 5 | Müşteri portalı kayıt/onay akışı (QR/davet kodu) — **Liftdesk paralel kullanım başlar** |
+| 6 | Malzeme ve stok (merkez + araç) |
+| 7 | Teklif motoru + sözleşmeler |
+| 8 | Revizyon ve montaj iş emirleri |
+| 9 | Yıllık denetim takibi |
+| 10 | Cari, tahsilat, iyzico, BAYT aktarımı |
+| 11 | Bildirim kanalları (e-posta, SMS, WhatsApp) tamamlanması |
+| 12 | Personel: izin/mesai, avans/zimmet, performans |
+| 13 | Raporlar ve yönetim paneli |
+| 14 | iOS/Android uygulaması |
+| 15 | Turhost VPS kurulumu ve canlıya geçiş |
+
+Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
+
+## 9. Kurumsal Kimlik
+- Ana renk: `#3E6CBD` (mavi) · Yazı rengi: `#231F20` (antrasit)
+- Logo: Artlift (açık zemin ve mavi zemin üzerinde beyaz sürüm)
+- Ürün adı şimdilik "Artlift"; firma bazında logo/renk değiştirilebilir altyapı.
+
+## 10. Bekleyen Konular
+- [ ] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni
+- [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
+- [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
+- [ ] SMS sağlayıcı seçimi (4. aşamadan önce)
+- [ ] Excel cari/stok dosyaları ve Liftdesk dışa aktarımları (1. aşamada)

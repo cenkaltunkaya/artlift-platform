@@ -12,9 +12,8 @@ playwright-report
 test-results
 
 # Yerel dosya deposu
-.storage/
-.test-storage/
-storage/
+apps/api/storage/
+apps/api/.test-storage/
 
 # Next.js üretilen dosyalar
 next-env.d.ts

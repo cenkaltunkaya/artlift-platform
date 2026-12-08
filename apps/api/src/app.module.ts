@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { limit } from './common/throttle.js';
 import { DbModule } from './db/db.module.js';
 import { TenantMiddleware } from './tenant/tenant.middleware.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
@@ -42,7 +43,7 @@ import { OnCallService } from './oncall/oncall.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
-      throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      throttlers: [{ name: 'default', ttl: 60_000, limit: limit(120) }],
       skipIf: () => process.env.THROTTLE_DISABLED === 'true',
     })],
   controllers: [

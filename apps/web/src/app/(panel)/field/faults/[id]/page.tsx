@@ -1,0 +1,226 @@
+'use client';
+import { FAULT_CAUSES, RUN_STATES, type Checklist } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, FileText, Hand, Navigation, Phone, QrCode, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { use, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
+import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { BackLink } from '@/components/registry/back-link';
+import { directionsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { formatPhone, useDate } from '@/lib/format';
+import type { FaultDetail } from '@/lib/faults';
+import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from '@/lib/maintenance';
+import { useMe } from '@/lib/session';
+
+/** Tekli seçim düğmeleri (asansör durumu, arıza sebebi). */
+function Choice<T extends string>({ label, options, value, onChange, text }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void; text: (v: T) => string }) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={value === o}
+            onClick={() => onChange(o)}
+            className={cn('h-12 rounded-lg border px-3 text-sm font-medium', value === o ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line bg-surface')}
+          >
+            {text(o)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Form({ f }: { f: FaultDetail }) {
+  const t = useTranslations('fieldFaults.form');
+  const tf = useTranslations('faults');
+  const tform = useTranslations('field.form');
+  const router = useRouter();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const [draft, setDraft] = useState<Draft>(() => loadDraft(f.id, 'fault'));
+  const [storageFull, setStorageFull] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const items = ((f.checklist ?? []) as Checklist).flatMap((g) => g.items);
+
+  useEffect(() => {
+    setStorageFull(!saveDraft(f.id, draft, 'fault'));
+  }, [f.id, draft]);
+  const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const toggle = (id: string) => update({ faultyItems: draft.faultyItems.includes(id) ? draft.faultyItems.filter((x) => x !== id) : [...draft.faultyItems, id] });
+  const ready = !!draft.runState && !!draft.cause && managerReady(draft);
+
+  const finish = async () => {
+    setBusy(true);
+    try {
+      const r = await completeOrQueue(f.id, draft, elevatorLabel(f.elevator), 'fault');
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+      if (r.queued) toast.warning(tform('queued'));
+      else toast.success(t('done', { number: r.number ?? '' }));
+      router.replace(r.queued ? '/field/faults' : `/field/faults/${f.id}`);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5 pb-24">
+      {dialog}
+      <Card>
+        <CardHeader title={t('checklist')} description={t('checklistHint')} />
+        <ul className="divide-y divide-line">
+          {items.map((it) => {
+            const on = draft.faultyItems.includes(it.id);
+            return (
+              <li key={it.id}>
+                <button type="button" aria-pressed={on} onClick={() => toggle(it.id)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-start text-sm', on && 'bg-danger-soft font-medium')}>
+                  <span className="flex-1">{it.title}</span>
+                  <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg border', on ? 'border-danger bg-danger text-white' : 'border-line text-muted')}>
+                    <TriangleAlert className="size-4.5" aria-hidden />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <Card className="flex flex-col gap-5 p-4">
+        <Choice label={t('runState')} options={RUN_STATES} value={draft.runState} onChange={(runState) => update({ runState })} text={(v) => tf(`runState.${v}`)} />
+        <Choice label={t('cause')} options={FAULT_CAUSES} value={draft.cause} onChange={(cause) => update({ cause })} text={(v) => tf(`cause.${v}`)} />
+      </Card>
+      <PartsCard draft={draft} update={update} />
+      <PhotosCard draft={draft} update={update} storageFull={storageFull} />
+      <NoteCard draft={draft} update={update} />
+      <ManagerCard draft={draft} update={update} manager={{ name: f.elevator.building.managerName, phone: f.elevator.building.managerPhone }} />
+      <CompleteBar
+        ready={ready}
+        busy={busy}
+        label={t('complete')}
+        hint={!draft.runState || !draft.cause ? t('needChoices') : tform('needManager')}
+        onComplete={() => confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: finish })}
+      />
+    </div>
+  );
+}
+
+export default function FieldFaultPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('fieldFaults');
+  const me = useMe();
+  const d = useDate();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const q = useQuery({ queryKey: ['faults', id], queryFn: () => api<FaultDetail>(`/faults/${id}`) });
+  if (q.isLoading) return <Skeleton className="h-96" />;
+  if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/field/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
+  const f = q.data;
+  const b = f.elevator.building;
+  const mine = f.assignee?.id === me.user.id;
+
+  const act = async (path: string, after?: () => void) => {
+    try {
+      await post(path);
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+      after?.();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {dialog}
+      <div>
+        <BackLink href="/field/faults">{t('title')}</BackLink>
+        <h1 className="text-xl font-semibold tracking-tight">{elevatorLabel(f.elevator)}</h1>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{f.number}</span>·<span>{b.customer.name}</span>
+          <FaultStatusBadge status={f.status} />
+          <FaultFlags f={f} />
+        </p>
+      </div>
+      <Card className="flex flex-col gap-3 p-4">
+        <p className="font-medium">{f.description || t('noDescription')}</p>
+        <p className="text-[13px] text-muted">
+          {t('opened', { time: d.dateTime(f.createdAt) })}
+          {f.reporterName ? ` · ${f.reporterName}` : ''}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {f.reporterPhone && (
+            <a href={`tel:${f.reporterPhone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-brand" dir="ltr">
+              <Phone className="size-4" aria-hidden />
+              {formatPhone(f.reporterPhone)}
+            </a>
+          )}
+          {b.latitude !== null && b.longitude !== null && (
+            <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-brand">
+              <Navigation className="size-4" aria-hidden />
+              {t('directions')}
+            </a>
+          )}
+          {f.status === 'IN_PROGRESS' && mine && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                confirm({ title: t('undo'), description: t('undoConfirm'), confirmLabel: t('undo'), danger: true, run: () => act(`/faults/${id}/undo-arrive`, () => router.replace('/field/faults')) })
+              }
+            >
+              {t('undo')}
+            </Button>
+          )}
+        </div>
+      </Card>
+      {f.locationStatus === 'FAR' && <Alert tone="warning">{t('far', { distance: f.distanceM ?? 0 })}</Alert>}
+
+      {f.status === 'OPEN' && (
+        <Button className="h-12" onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
+          <Hand className="size-5" aria-hidden />
+          {t('claim')}
+        </Button>
+      )}
+      {f.status === 'ASSIGNED' && mine && (
+        <Link href={`/field/scan?mode=fault&fault=${f.id}`}>
+          <Button className="h-12 w-full">
+            <QrCode className="size-5" aria-hidden />
+            {t('arrive')}
+          </Button>
+        </Link>
+      )}
+      {f.status === 'IN_PROGRESS' && mine && <Form f={f} />}
+      {f.status === 'RESOLVED' && (
+        <Card className="flex flex-col items-center gap-3 p-6 text-center">
+          <CheckCircle2 className="size-10 text-success" aria-hidden />
+          <p className="font-semibold">{t('resolved', { number: f.number })}</p>
+          <p className="text-sm text-muted">{d.dateTime(f.resolvedAt)}</p>
+          <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer">
+            <Button variant="secondary">
+              <FileText className="size-4" aria-hidden />
+              {t('pdf')}
+            </Button>
+          </a>
+        </Card>
+      )}
+      {f.status === 'ASSIGNED' && !mine && <Alert tone="warning">{t('notYours', { name: f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : '' })}</Alert>}
+    </div>
+  );
+}

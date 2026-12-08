@@ -1,5 +1,5 @@
 'use client';
-import type { Checklist, CheckResult, LocationStatus, MaintenanceStatus } from '@artlift/shared';
+import type { Checklist, CheckResult, FaultCause, LocationStatus, MaintenanceStatus, RunState } from '@artlift/shared';
 import { api, ApiError } from './api';
 
 export type MaintenanceRow = {
@@ -33,6 +33,8 @@ export type MaintenanceRow = {
       city: string | null;
       latitude: number | null;
       longitude: number | null;
+      managerName?: string | null;
+      managerPhone?: string | null;
       customer: { id: string; name: string };
     };
   };
@@ -50,49 +52,56 @@ export type MaintenanceDetail = MaintenanceRow & {
   photoFileIds: string[];
   signatureFileId: string | null;
   signerName: string;
+  managerInformed: boolean;
+  managerSmsAt: string | null;
   price?: number | null;
   receivedAt: string | null;
 };
 
+/** Saha kaydı türü: bakım veya arıza (taslak ve gönderim kuyruğu ortak). */
+export type FieldKind = 'maintenance' | 'fault';
+
 /** Telefonda tutulan taslak: çekim olmasa da form kaybolmaz. */
 export type Draft = {
-  answers: Record<string, CheckResult>;
+  answers: Record<string, CheckResult>; // bakım kontrol listesi
+  faultyItems: string[]; // arızada sorunlu bulunan maddeler
+  runState: RunState | null;
+  cause: FaultCause | null;
   parts: { name: string; quantity: number }[];
   note: string;
   photos: string[]; // data URL (küçültülmüş JPEG)
-  signature: string | null; // data URL (PNG)
+  signature: string | null; // data URL (PNG); isteğe bağlı
   signerName: string;
-  unsigned: boolean;
-  signatureMissingReason: string;
+  managerInformed: boolean;
 };
 
-export const emptyDraft = (): Draft => ({ answers: {}, parts: [], note: '', photos: [], signature: null, signerName: '', unsigned: false, signatureMissingReason: '' });
+export const emptyDraft = (): Draft => ({ answers: {}, faultyItems: [], runState: null, cause: null, parts: [], note: '', photos: [], signature: null, signerName: '', managerInformed: false });
 
-const draftKey = (id: string) => `artlift.mdraft.${id}`;
+const draftKey = (kind: FieldKind, id: string) => (kind === 'maintenance' ? `artlift.mdraft.${id}` : `artlift.fdraft.${id}`);
 const OUTBOX = 'artlift.moutbox';
 
-export function loadDraft(id: string): Draft {
+export function loadDraft(id: string, kind: FieldKind = 'maintenance'): Draft {
   try {
-    const raw = localStorage.getItem(draftKey(id));
+    const raw = localStorage.getItem(draftKey(kind, id));
     return raw ? { ...emptyDraft(), ...(JSON.parse(raw) as Partial<Draft>) } : emptyDraft();
   } catch {
     return emptyDraft();
   }
 }
 
-export function saveDraft(id: string, d: Draft): boolean {
+export function saveDraft(id: string, d: Draft, kind: FieldKind = 'maintenance'): boolean {
   try {
-    localStorage.setItem(draftKey(id), JSON.stringify(d));
+    localStorage.setItem(draftKey(kind, id), JSON.stringify(d));
     return true;
   } catch {
     return false; // depolama dolu (çok büyük fotoğraf); form yine de ekranda durur
   }
 }
 
-export const clearDraft = (id: string) => localStorage.removeItem(draftKey(id));
+export const clearDraft = (id: string, kind: FieldKind = 'maintenance') => localStorage.removeItem(draftKey(kind, id));
 
-/** Gönderilmeyi bekleyen tamamlanmış bakımlar (çekim yokken "Tamamla"ya basıldı). */
-type Outgoing = { id: string; completedAt: string; draft: Draft; label: string };
+/** Gönderilmeyi bekleyen tamamlanmış kayıtlar (çekim yokken "Tamamla"ya basıldı). */
+type Outgoing = { id: string; kind?: FieldKind; completedAt: string; draft: Draft; label: string };
 
 export function outbox(): Outgoing[] {
   try {
@@ -111,39 +120,33 @@ async function dataUrlToBlob(url: string): Promise<Blob> {
   return (await fetch(url)).blob();
 }
 
-/** Tamamlama isteği: JSON "data" + fotoğraflar + imza. */
-export async function sendCompletion(id: string, completedAt: string, d: Draft): Promise<{ id: string; number: string }> {
+/** Tamamlama isteği: JSON "data" + fotoğraflar + (varsa) imza. */
+export async function sendCompletion(kind: FieldKind, id: string, completedAt: string, d: Draft): Promise<{ id: string; number: string }> {
+  const signed = Boolean(d.signature);
+  const common = { completedAt, parts: d.parts, note: d.note, signerName: signed ? d.signerName : '', managerInformed: d.managerInformed };
+  const data =
+    kind === 'maintenance' ? { ...common, answers: d.answers } : { ...common, faultyItems: d.faultyItems, runState: d.runState, cause: d.cause };
   const form = new FormData();
-  form.append(
-    'data',
-    JSON.stringify({
-      completedAt,
-      answers: d.answers,
-      parts: d.parts,
-      note: d.note,
-      signerName: d.unsigned ? '' : d.signerName,
-      signatureMissingReason: d.unsigned ? d.signatureMissingReason : '',
-    }),
-  );
+  form.append('data', JSON.stringify(data));
   for (const [i, p] of d.photos.entries()) form.append('photos', await dataUrlToBlob(p), `foto-${i + 1}.jpg`);
-  if (!d.unsigned && d.signature) form.append('signature', await dataUrlToBlob(d.signature), 'imza.png');
-  return api(`/maintenance/${id}/complete`, { method: 'POST', form });
+  if (signed) form.append('signature', await dataUrlToBlob(d.signature!), 'imza.png');
+  return api(`/${kind === 'maintenance' ? 'maintenance' : 'faults'}/${id}/complete`, { method: 'POST', form });
 }
 
 /**
  * Tamamla: çevrimiçiyse hemen gönderir; ağ hatasında sıraya alır ve sonra tekrar dener.
  * Sunucu bir doğrulama hatası dönerse (ör. eksik madde) sıraya alınmaz, hata gösterilir.
  */
-export async function completeOrQueue(id: string, d: Draft, label: string): Promise<{ queued: boolean; number?: string }> {
+export async function completeOrQueue(id: string, d: Draft, label: string, kind: FieldKind = 'maintenance'): Promise<{ queued: boolean; number?: string }> {
   const completedAt = new Date().toISOString();
   try {
-    const r = await sendCompletion(id, completedAt, d);
-    clearDraft(id);
+    const r = await sendCompletion(kind, id, completedAt, d);
+    clearDraft(id, kind);
     return { queued: false, number: r.number };
   } catch (e) {
     if (e instanceof ApiError && e.status === 0) {
-      setOutbox([...outbox().filter((o) => o.id !== id), { id, completedAt, draft: d, label }]);
-      clearDraft(id);
+      setOutbox([...outbox().filter((o) => o.id !== id), { id, kind, completedAt, draft: d, label }]);
+      clearDraft(id, kind);
       return { queued: true };
     }
     throw e;
@@ -160,13 +163,13 @@ export async function flushOutbox(): Promise<{ sent: number; failed: number }> {
   try {
     for (const o of outbox()) {
       try {
-        await sendCompletion(o.id, o.completedAt, o.draft);
+        await sendCompletion(o.kind ?? 'maintenance', o.id, o.completedAt, o.draft);
         sent++;
         setOutbox(outbox().filter((x) => x.id !== o.id));
       } catch (e) {
         if (e instanceof ApiError && e.status === 0) break; // hâlâ çekim yok
         failed++;
-        if (e instanceof ApiError && e.code === 'MAINTENANCE_ALREADY_DONE') setOutbox(outbox().filter((x) => x.id !== o.id));
+        if (e instanceof ApiError && (e.code === 'MAINTENANCE_ALREADY_DONE' || e.code === 'FAULT_CLOSED')) setOutbox(outbox().filter((x) => x.id !== o.id));
       }
     }
   } finally {

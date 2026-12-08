@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
+import { FaultSettingsCard } from '@/components/faults/settings-card';
 import { MaintenanceSettingsCard } from '@/components/maintenance/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
 import { Button } from '@/components/ui/button';
@@ -208,6 +209,7 @@ export default function SettingsPage() {
           <LogoCard logoFileId={settings.data.logoFileId} />
           <WorkHoursCard />
           <MaintenanceSettingsCard />
+          <FaultSettingsCard />
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>
       ) : (

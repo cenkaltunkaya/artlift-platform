@@ -1,0 +1,79 @@
+'use client';
+import type { Checklist, FaultCause, FaultStatus, LocationStatus, RunState } from '@artlift/shared';
+
+type UserRef = { id: string; firstName: string; lastName: string; phone: string };
+
+export type FaultRow = {
+  id: string;
+  number: string;
+  status: FaultStatus;
+  trapped: boolean;
+  description: string;
+  reporterName: string;
+  reporterPhone: string | null;
+  source: 'OFFICE' | 'FIELD';
+  outOfHours: boolean;
+  assignMethod: 'CLAIM' | 'ASSIGN' | 'ON_CALL' | 'FIELD' | null;
+  createdAt: string;
+  assignedAt: string | null;
+  arrivedAt: string | null;
+  resolvedAt: string | null;
+  runState: RunState | null;
+  cause: FaultCause | null;
+  locationStatus: LocationStatus | null;
+  startMethod: 'QR' | 'MANUAL' | null;
+  signed: boolean;
+  managerInformed: boolean;
+  alertCount: number;
+  recentCount?: number;
+  assignee: UserRef | null;
+  openedBy: UserRef;
+  elevator: {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    runState: RunState;
+    building: {
+      id: string;
+      name: string;
+      region: string | null;
+      address: string | null;
+      district: string | null;
+      city: string | null;
+      latitude: number | null;
+      longitude: number | null;
+      managerName: string | null;
+      managerPhone: string | null;
+      customer: { id: string; name: string; phone: string | null };
+    };
+  };
+};
+
+export type FaultDetail = FaultRow & {
+  checklist: Checklist | null;
+  faultyItems: string[];
+  parts: { name: string; quantity: number }[];
+  note: string;
+  photoFileIds: string[];
+  signatureFileId: string | null;
+  signerName: string;
+  managerSmsAt: string | null;
+  cancelReason: string;
+  cancelledAt: string | null;
+  qrSkipReason: string;
+  distanceM: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  receivedAt: string | null;
+};
+
+/** İki an arası süre: "1 sa 12 dk". */
+export function durationText(from: string | null, to: string | null, t: (k: string, v: Record<string, number>) => string): string | null {
+  if (!from || !to) return null;
+  const min = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
+  if (min < 60) return t('minutes', { m: min });
+  const h = Math.floor(min / 60);
+  if (h < 48) return t('hoursMinutes', { h, m: min % 60 });
+  return t('days', { d: Math.floor(h / 24) });
+}

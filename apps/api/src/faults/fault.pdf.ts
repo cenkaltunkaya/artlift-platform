@@ -115,7 +115,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const boxY = y + 4;
   doc.roundedRect(40, boxY, half - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
   doc.roundedRect(40 + half + 10, boxY, half - 10, 76, 4).stroke();
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.technicianSignature!.toUpperCase(), 48, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.f_performer!.toLocaleUpperCase(d.locale), 48, boxY + 6);
   doc.font('bold').fontSize(9).fillColor(ink).text(d.technician, 48, boxY + 58);
   doc.font('regular').fontSize(7.5).fillColor(muted).text(t.customerSignature!.toUpperCase(), 48 + half + 10, boxY + 6);
   if (d.signature) {

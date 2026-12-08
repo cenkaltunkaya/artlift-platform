@@ -1,5 +1,5 @@
 'use client';
-import { ArrowUpRight, CalendarClock, ClipboardCheck, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarClock, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -40,6 +40,8 @@ export default function DashboardPage() {
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}
+        {can('fault.claim') && <Shortcut href="/field/faults" icon={<Siren />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
+        {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
         {can('maintenance.perform') && <Shortcut href="/field" icon={<Wrench />} title={t('field.title')} text={t('field.text')} />}
         {can('maintenance.read') && <Shortcut href="/maintenance" icon={<ClipboardCheck />} title={t('maintenance.title')} text={t('maintenance.text')} />}
         {can('oncall.read') && <Shortcut href="/on-call" icon={<CalendarClock />} title={t('onCall.title')} text={t('onCall.text')} />}

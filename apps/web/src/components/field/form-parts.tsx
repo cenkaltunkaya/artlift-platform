@@ -1,0 +1,180 @@
+'use client';
+import { Camera, CheckCircle2, Phone, Plus, Trash2, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { SignaturePad } from '@/components/maintenance/signature-pad';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Textarea } from '@/components/ui/field';
+import { Alert, Card, CardHeader } from '@/components/ui/misc';
+import { cn } from '@/lib/cn';
+import { formatPhone } from '@/lib/format';
+import { compressImage, type Draft } from '@/lib/maintenance';
+
+const PHOTO_MAX = 3;
+type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
+
+export function PartsCard({ draft, update }: Props) {
+  const t = useTranslations('field.form');
+  const [name, setName] = useState('');
+  const [qty, setQty] = useState('1');
+  return (
+    <Card>
+      <CardHeader title={t('parts')} description={t('partsHint')} />
+      <div className="flex flex-col gap-3 p-4">
+        {draft.parts.length > 0 && (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {draft.parts.map((p, i) => (
+              <li key={i} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="flex-1">{p.name}</span>
+                <span className="text-muted tabular-nums">× {p.quantity}</span>
+                <Button size="sm" variant="ghost" aria-label={t('removePart', { name: p.name })} onClick={() => update({ parts: draft.parts.filter((_, j) => j !== i) })}>
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex gap-2">
+          <Input aria-label={t('partName')} placeholder={t('partName')} value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />
+          <Input aria-label={t('partQty')} type="number" inputMode="decimal" min={1} value={qty} onChange={(e) => setQty(e.target.value)} className="w-20!" />
+          <Button
+            variant="secondary"
+            aria-label={t('addPart')}
+            disabled={!name.trim() || !(Number(qty) > 0)}
+            onClick={() => {
+              update({ parts: [...draft.parts, { name: name.trim(), quantity: Number(qty) }] });
+              setName('');
+              setQty('1');
+            }}
+          >
+            <Plus className="size-4" aria-hidden />
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function PhotosCard({ draft, update, storageFull }: Props & { storageFull: boolean }) {
+  const t = useTranslations('field.form');
+  const input = useRef<HTMLInputElement>(null);
+  const add = async (files: FileList | null) => {
+    if (!files) return;
+    const next: string[] = [];
+    for (const f of [...files].slice(0, PHOTO_MAX - draft.photos.length)) {
+      try {
+        next.push(await compressImage(f));
+      } catch {
+        toast.error(t('photoError'));
+      }
+    }
+    update({ photos: [...draft.photos, ...next] });
+    if (input.current) input.current.value = '';
+  };
+  return (
+    <Card>
+      <CardHeader title={t('photos', { max: PHOTO_MAX })} />
+      <div className="flex flex-col gap-3 p-4">
+        {draft.photos.length > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {draft.photos.map((p, i) => (
+              <div key={i} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt={t('photoAlt', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover" />
+                <button
+                  type="button"
+                  aria-label={t('removePhoto', { n: i + 1 })}
+                  onClick={() => update({ photos: draft.photos.filter((_, j) => j !== i) })}
+                  className="absolute end-1 top-1 flex size-7 items-center justify-center rounded-full bg-ink/70 text-white"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <input ref={input} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
+        <Button variant="secondary" disabled={draft.photos.length >= PHOTO_MAX} onClick={() => input.current?.click()}>
+          <Camera className="size-4" aria-hidden />
+          {t('addPhoto')}
+        </Button>
+        {storageFull && <Alert tone="warning">{t('storageFull')}</Alert>}
+      </div>
+    </Card>
+  );
+}
+
+export function NoteCard({ draft, update }: Props) {
+  const t = useTranslations('field.form');
+  return (
+    <Card className="p-4">
+      <Field label={t('note')}>{(id) => <Textarea id={id} rows={3} value={draft.note} placeholder={t('notePlaceholder')} onChange={(e) => update({ note: e.target.value })} />}</Field>
+    </Card>
+  );
+}
+
+/**
+ * Yönetici bilgilendirme (zorunlu) ve isteğe bağlı imza. İmza yoksa sunucu yöneticiye
+ * forma bağlantıyla SMS gönderir (proje sahibinin kararı, 09.12.2026).
+ */
+export function ManagerCard({ draft, update, manager }: Props & { manager: { name: string | null; phone: string | null } }) {
+  const t = useTranslations('field.form');
+  return (
+    <Card>
+      <CardHeader title={t('manager')} description={t('managerHint')} />
+      <div className="flex flex-col gap-4 p-4">
+        {manager.phone ? (
+          <a href={`tel:${manager.phone}`} className="flex h-12 items-center justify-center gap-2 rounded-lg border border-line font-medium text-brand" dir="ltr">
+            <Phone className="size-4" aria-hidden />
+            {manager.name ? `${manager.name} · ` : ''}
+            {formatPhone(manager.phone)}
+          </a>
+        ) : (
+          <p className="text-sm text-muted">{t('noManagerPhone')}</p>
+        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.managerInformed}
+          onClick={() => update({ managerInformed: !draft.managerInformed })}
+          className={cn(
+            'flex min-h-12 items-center gap-3 rounded-lg border px-4 py-2 text-start font-medium transition-colors',
+            draft.managerInformed ? 'border-success bg-success-soft text-success' : 'border-warning/50 bg-warning-soft text-ink',
+          )}
+        >
+          <CheckCircle2 className={cn('size-5 shrink-0', draft.managerInformed ? 'text-success' : 'text-muted')} aria-hidden />
+          {t('managerInformed')}
+        </button>
+        <div className="border-t border-line pt-4">
+          <p className="mb-2 text-sm font-medium">{t('signatureOptional')}</p>
+          <SignaturePad value={draft.signature} onChange={(signature) => update({ signature })} label={t('signature')} />
+          {draft.signature ? (
+            <Field label={t('signerName')}>{(id) => <Input id={id} value={draft.signerName} onChange={(e) => update({ signerName: e.target.value })} autoComplete="off" />}</Field>
+          ) : (
+            <p className="text-[13px] text-muted">{t('unsignedSms')}</p>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** Taslak doğrulaması: yönetici bilgilendirilmeli; imza atıldıysa ad soyad gerekli. */
+export const managerReady = (d: Draft) => d.managerInformed && (!d.signature || d.signerName.trim().length >= 2);
+
+/** Ekranın altına sabit "Tamamla" çubuğu. */
+export function CompleteBar({ ready, busy, hint, onComplete, label }: { ready: boolean; busy: boolean; hint: string; onComplete: () => void; label?: string }) {
+  const t = useTranslations('field.form');
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+      <div className="mx-auto flex max-w-6xl flex-col gap-1.5">
+        {!ready && <p className="text-center text-[13px] text-muted">{hint}</p>}
+        <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
+          <CheckCircle2 className="size-5" aria-hidden />
+          {label ?? t('complete')}
+        </Button>
+      </div>
+    </div>
+  );
+}

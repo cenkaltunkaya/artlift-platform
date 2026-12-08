@@ -176,6 +176,9 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
           <Card>
             <CardHeader title={t('signature')} />
             <div className="p-5">
+              {m.status === 'COMPLETED' && (
+                <p className="mb-3 text-sm">{m.managerInformed ? t('managerInformed') : t('managerNotInformed')}</p>
+              )}
               {m.signatureFileId ? (
                 <div className="flex flex-col gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -183,7 +186,10 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
                   <p className="font-medium">{m.signerName}</p>
                 </div>
               ) : (
-                <Alert tone="warning">{t('unsigned', { reason: m.signatureMissingReason })}</Alert>
+                <Alert tone="warning">
+                  {m.managerSmsAt ? t('unsignedSms', { time: d.dateTime(m.managerSmsAt) }) : t('unsignedNoSms')}
+                  {m.signatureMissingReason && <span className="mt-1 block">{m.signatureMissingReason}</span>}
+                </Alert>
               )}
             </div>
           </Card>

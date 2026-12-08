@@ -45,7 +45,7 @@
       "admin": "Administration",
       "registry": "Records",
       "staff": "Staff",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance & faults"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -58,7 +58,9 @@
     "import": "Data import",
     "onCall": "On-call schedule",
     "field": "My maintenance",
-    "maintenance": "Maintenance list"
+    "maintenance": "Maintenance list",
+    "fieldFaults": "My faults",
+    "faults": "Fault list"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -135,6 +137,14 @@
     "maintenance": {
       "title": "Maintenance list",
       "text": "Monthly status, unsigned and off-site maintenance"
+    },
+    "fieldFaults": {
+      "title": "My faults",
+      "text": "Faults in the pool, assigned to you, and opening on site"
+    },
+    "faults": {
+      "title": "Fault list",
+      "text": "Open faults, trapped persons, assignment and timings"
     }
   },
   "users": {
@@ -328,6 +338,14 @@
       "perform": "Perform maintenance on site",
       "skip_qr": "Start maintenance by code without QR",
       "manage": "Cancel started maintenance (office)"
+    },
+    "fault": {
+      "_title": "Faults",
+      "read": "View all faults (office)",
+      "open": "Open fault records",
+      "claim": "Claim faults and close on site",
+      "assign": "Assign faults to technicians",
+      "manage": "Cancel faults"
     }
   },
   "settings": {
@@ -416,7 +434,12 @@
     "trigger": "Notifications",
     "triggerUnread": "Notifications, {count} unread",
     "markAllRead": "Mark all as read",
-    "empty": "No new notifications."
+    "empty": "No new notifications.",
+    "fault": {
+      "new": "New fault: {building} – {elevator} ({number})",
+      "assigned": "Fault assigned to you: {building} – {elevator} ({number})",
+      "trapped": "URGENT – person trapped: {building} – {elevator} ({number})"
+    }
   },
   "audit": {
     "title": "Activity log",
@@ -455,7 +478,8 @@
         "update": "Company settings updated",
         "logo": "Logo changed",
         "work_hours": "Working hours changed",
-        "maintenance": "Maintenance settings changed"
+        "maintenance": "Maintenance settings changed",
+        "fault": "Fault settings changed"
       },
       "customer": {
         "create": "Customer added",
@@ -468,7 +492,8 @@
         "update": "Building updated",
         "archive": "Building archived",
         "restore": "Building restored",
-        "location_from_maintenance": "Building location saved from first maintenance"
+        "location_from_maintenance": "Building location saved from first maintenance",
+        "location_from_fault": "Building location saved from a fault"
       },
       "elevator": {
         "create": "Elevator added",
@@ -488,7 +513,18 @@
       "maintenance": {
         "start": "Maintenance started",
         "cancel": "Started maintenance cancelled",
-        "complete": "Maintenance completed"
+        "complete": "Maintenance completed",
+        "manager_sms": "Maintenance report sent to manager by SMS"
+      },
+      "fault": {
+        "create": "Fault opened",
+        "claim": "Fault claimed",
+        "assign": "Fault assigned",
+        "cancel": "Fault cancelled",
+        "arrive": "Arrived on site for fault",
+        "undo_arrive": "Site arrival undone",
+        "resolve": "Fault closed",
+        "manager_sms": "Fault report sent to manager by SMS"
       }
     }
   },
@@ -788,7 +824,8 @@
       "submitClear": "Remove assignment",
       "done": "{count} elevators updated.",
       "choose": "Choose staff"
-    }
+    },
+    "openFault": "Open fault"
   },
   "labels": {
     "title": "QR labels",
@@ -989,7 +1026,8 @@
       "runState": "Elevator status",
       "cause": "Cause",
       "checked": "Faulty parts found",
-      "noneMarked": "No parts marked."
+      "noneMarked": "No parts marked.",
+      "performer": "Fixed by"
     }
   },
   "maintenance": {
@@ -1065,7 +1103,11 @@
     "signature": "Customer signature",
     "unsigned": "Signature not obtained. Reason: {reason}",
     "history": "Maintenance history",
-    "historyEmpty": "No maintenance records yet."
+    "historyEmpty": "No maintenance records yet.",
+    "unsignedSms": "Not signed. Report link sent to the manager by SMS ({time}).",
+    "unsignedNoSms": "Not signed. No manager phone or the customer opted out of SMS; no SMS sent.",
+    "managerInformed": "Manager / contact person informed.",
+    "managerNotInformed": "No record of informing the manager (older record)."
   },
   "field": {
     "title": "My maintenance",
@@ -1115,7 +1157,12 @@
       "code": "Elevator code",
       "reason": "Why could the QR not be scanned?",
       "reasonHint": "E.g. label removed, unreadable.",
-      "manualTextFree": "Type the elevator code (e.g. AL-00012). That the QR was not scanned is recorded."
+      "manualTextFree": "Type the elevator code (e.g. AL-00012). That the QR was not scanned is recorded.",
+      "backFaults": "My faults",
+      "titleFault": "Fault: arrive on site",
+      "descriptionFaultArrive": "Scan the QR label on the elevator; the fault starts on site.",
+      "descriptionFaultNew": "Scan the elevator's QR label. An open fault on it is taken; otherwise a new fault is opened.",
+      "faultCreated": "No open fault on this elevator; a new fault was opened."
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -1150,7 +1197,14 @@
       "missing": "{count} items not marked",
       "needSignature": "Get a signature or write why it could not be obtained",
       "complete": "Complete maintenance",
-      "completeConfirm": "Once completed, the maintenance cannot be changed and gets a number."
+      "completeConfirm": "Once completed, the maintenance cannot be changed and gets a number.",
+      "manager": "Inform the manager",
+      "managerHint": "Before closing, call the building manager or contact person.",
+      "noManagerPhone": "No manager phone is recorded for this building; inform the contact person another way.",
+      "managerInformed": "Manager / contact person informed",
+      "signatureOptional": "Customer signature (optional)",
+      "unsignedSms": "If not signed, the manager gets the report link by SMS.",
+      "needManager": "Inform the manager and tick it (if signed, enter the signer's name)"
     },
     "signature": {
       "hint": "Sign here with your finger",
@@ -1215,6 +1269,175 @@
       "USER_ERROR": "User error",
       "ORDINARY": "Ordinary",
       "EXTRAORDINARY": "Extraordinary"
+    },
+    "status": {
+      "OPEN": "In pool",
+      "ASSIGNED": "Assigned",
+      "IN_PROGRESS": "On site",
+      "RESOLVED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "flag": {
+      "trapped": "Person trapped",
+      "outOfHours": "After hours",
+      "recurring": "{count} more in last 30 days"
+    },
+    "title": "Fault list",
+    "description": "New faults go to the pool during working hours and to the on-call person after hours.",
+    "new": "New fault",
+    "countLabel": {
+      "OPEN": "Waiting in pool",
+      "ASSIGNED": "Assigned, on the way",
+      "IN_PROGRESS": "On site"
+    },
+    "tab": {
+      "open": "Open",
+      "resolved": "Closed",
+      "all": "All"
+    },
+    "search": "Search fault no, elevator, building or customer",
+    "filter": {
+      "technician": "Technician",
+      "region": "Region",
+      "trapped": "Trapped"
+    },
+    "emptyOpen": "No open faults.",
+    "empty": "No faults found.",
+    "unassigned": "Not assigned",
+    "notFound": "Fault not found.",
+    "assigned": "Fault assigned.",
+    "assignTo": "Assign to technician",
+    "reassign": "Reassign",
+    "cancel": "Cancel fault",
+    "pdf": "Fault report (PDF)",
+    "trappedAlert": "A person is trapped. Authorities have been texted {count} times; repeated every 5 minutes until claimed.",
+    "info": "Fault details",
+    "reporter": "Reported by",
+    "openedBy": "Opened by: {name}",
+    "source": {
+      "OFFICE": "opened in office",
+      "FIELD": "opened on site"
+    },
+    "manager": "Manager",
+    "elevatorNow": "Current elevator status",
+    "cancelled": "Cancellation reason: {reason}",
+    "fieldUndo": "Technician withdrew on site",
+    "timeline": "Timeline",
+    "step": {
+      "opened": "Reported",
+      "pool": "In pool (unclaimed)",
+      "assigned": {
+        "CLAIM": "Claimed by {name}",
+        "ASSIGN": "Assigned to {name}",
+        "ON_CALL": "Sent to on-call: {name}",
+        "FIELD": "Opened on site by {name}"
+      },
+      "arrived": "Arrived on site",
+      "resolved": "Resolved"
+    },
+    "total": "total {d}",
+    "duration": {
+      "minutes": "{m} min",
+      "hoursMinutes": "{h} h {m} min",
+      "days": "{d} days"
+    },
+    "location": {
+      "VERIFIED": "At building ({distance} m)",
+      "FAR": "Away from building ({distance} m)",
+      "REFERENCE_SET": "Building location saved from this fault",
+      "MISSING": "Started without location"
+    },
+    "onMap": "View on map",
+    "result": "Result",
+    "faultyItems": "Faulty parts found",
+    "noFaultyItems": "No parts marked.",
+    "photo": "Photo {n}",
+    "signature": "Manager and signature",
+    "managerInformed": "Manager / contact person informed.",
+    "managerNotInformed": "No record of informing the manager.",
+    "unsignedSms": "Not signed. Report link sent to the manager by SMS ({time}).",
+    "unsignedNoSms": "Not signed. No manager phone or the customer opted out of SMS; no SMS sent.",
+    "cancelText": "Cancel a fault without closing it, e.g. duplicate record or solved by phone.",
+    "keep": "Keep",
+    "cancelReason": "Cancellation reason",
+    "history": "Fault history",
+    "historyEmpty": "No faults recorded for this elevator.",
+    "form": {
+      "back": "Fault list",
+      "title": "New fault",
+      "description": "Goes to the pool during working hours (first to claim takes it); after hours to the on-call person.",
+      "elevator": "Elevator",
+      "change": "Change",
+      "elevatorSearch": "Search elevator, building, customer or code",
+      "trapped": "Person trapped inside",
+      "trappedHint": "Urgent notification to all technicians, SMS to on-call and authorities.",
+      "descriptionLabel": "Fault description",
+      "descriptionPlaceholder": "E.g. door does not close on floor 3",
+      "reporterName": "Reported by",
+      "reporterPhone": "Reporter's phone",
+      "notWorking": "Elevator not working",
+      "assignee": "Technician",
+      "assigneeHint": "Leave empty for the pool (on-call after hours).",
+      "pool": "Leave in pool",
+      "trappedWarning": "Trapped person report: technicians and authorities are alerted as soon as you save.",
+      "submit": "Save fault",
+      "created": {
+        "pool": "{number} opened.",
+        "assigned": "{number} opened and assigned."
+      }
     }
+  },
+  "fieldFaults": {
+    "title": "My faults",
+    "description": "Claim faults from the pool; go to assigned ones and start with QR.",
+    "active": "Fault in progress on site",
+    "continue": "Continue",
+    "trappedInPool": "A trapped-person fault is in the pool – check now!",
+    "tab": {
+      "mine": "Assigned to me",
+      "pool": "Pool",
+      "done": "Closed by me"
+    },
+    "empty": {
+      "mine": "No open faults assigned to you.",
+      "pool": "No faults waiting in the pool.",
+      "done": "You closed no faults in the last 7 days."
+    },
+    "claim": "Claim",
+    "claimed": "You claimed the fault.",
+    "arrive": "I'm on site (QR)",
+    "openWithQr": "Open fault with QR",
+    "directions": "Directions",
+    "noDescription": "No description",
+    "notFound": "Fault not found.",
+    "opened": "Reported: {time}",
+    "undo": "Undo arrival",
+    "undoConfirm": "Site arrival is undone. A fault you opened on site is cancelled.",
+    "far": "You were about {distance} m from the building; recorded.",
+    "resolved": "Fault closed: {number}",
+    "pdf": "Open report (PDF)",
+    "notYours": "This fault is assigned to {name}.",
+    "form": {
+      "checklist": "Fault checklist",
+      "checklistHint": "Mark the parts where the fault was found.",
+      "runState": "Elevator status",
+      "cause": "Cause",
+      "complete": "Close fault",
+      "completeConfirm": "A closed fault cannot be changed; the elevator status is updated as selected.",
+      "done": "Fault closed: {number}",
+      "needChoices": "Select the elevator status and the cause"
+    }
+  },
+  "faultSettings": {
+    "title": "Fault settings",
+    "description": "Authorities texted for trapped persons and the fault checklist.",
+    "alertUsers": "Authorities texted for trapped persons",
+    "alertUsersHint": "In addition to the on-call person. If none are selected, company owners are texted. Also texted after hours when no one is on call.",
+    "escalation": "Repeat SMS after (minutes)",
+    "escalationHint": "If a trapped-person fault is not claimed in this time, SMS is repeated (up to 6 times).",
+    "checklist": "Fault checklist",
+    "checklistHint": "One item per line. Applies to new arrivals.",
+    "saved": "Fault settings saved.",
+    "save": "Save fault settings"
   }
 }

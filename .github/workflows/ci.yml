@@ -73,7 +73,7 @@ jobs:
 
       - name: Uçtan uca web testleri
         run: |
-          (cd apps/api && node dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/api && THROTTLE_MULTIPLIER=20 node dist/main.js > ../../api.log 2>&1 &)
           (cd apps/web && npx next start --port 3000 > ../../web.log 2>&1 &)
           npx wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/login
           cd apps/web && npx playwright install --with-deps chromium && npx playwright test --trace off

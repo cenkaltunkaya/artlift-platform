@@ -57,6 +57,8 @@ const elevatorRef = {
         city: true,
         latitude: true,
         longitude: true,
+        managerName: true,
+        managerPhone: true,
         customer: { select: { id: true, name: true } },
       },
     },

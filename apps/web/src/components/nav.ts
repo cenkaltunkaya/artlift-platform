@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { ArrowUpDown, Building, CalendarClock, ClipboardCheck, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { ArrowUpDown, Building, CalendarClock, ClipboardCheck, Siren, TriangleAlert, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
 export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission };
 export type NavGroup = { key: string; items: NavItem[] };
@@ -13,7 +13,9 @@ export const NAV: NavGroup[] = [
   {
     key: 'maintenance',
     items: [
+      { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim' },
       { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform' },
+      { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
     ],
   },

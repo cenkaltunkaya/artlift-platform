@@ -2,21 +2,28 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { Popover } from 'radix-ui';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
+import { useCan } from '@/lib/session';
 
-type Notification = { id: string; type: string; title: string; body: string; readAt: string | null; createdAt: string };
+type Notification = { id: string; type: string; title: string; body: string; data: Record<string, string | number | boolean>; readAt: string | null; createdAt: string };
 
 export function NotificationBell() {
   const t = useTranslations('notifications');
+  const tAll = useTranslations();
+  const can = useCan();
   const d = useDate();
+  // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
+  const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, n.data as Record<string, string>) : n.title);
+  const href = (n: Notification) => (n.data?.faultId ? (can('fault.read') ? `/faults/${n.data.faultId}` : `/field/faults/${n.data.faultId}`) : null);
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api<{ items: Notification[]; unread: number }>('/notifications'),
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
   });
   const readAll = useMutation({
     mutationFn: () => post('/notifications/read-all'),
@@ -50,10 +57,24 @@ export function NotificationBell() {
           {data?.items.length ? (
             <ul className="max-h-96 divide-y divide-line overflow-y-auto">
               {data.items.map((n) => (
-                <li key={n.id} className={cn('px-4 py-3', !n.readAt && 'bg-brand-soft/60')}>
-                  <p className="text-sm font-medium">{n.title}</p>
-                  {n.body && <p className="mt-0.5 text-sm text-muted">{n.body}</p>}
-                  <p className="mt-1 text-xs text-muted">{d.dateTime(n.createdAt)}</p>
+                <li key={n.id} className={cn(!n.readAt && (n.type === 'fault.trapped' ? 'bg-danger-soft' : 'bg-brand-soft/60'))}>
+                  {(() => {
+                    const body = (
+                      <>
+                        <p className={cn('text-sm font-medium', n.type === 'fault.trapped' && 'text-danger')}>{title(n)}</p>
+                        {n.body && <p className="mt-0.5 text-sm text-muted">{n.body}</p>}
+                        <p className="mt-1 text-xs text-muted">{d.dateTime(n.createdAt)}</p>
+                      </>
+                    );
+                    const to = href(n);
+                    return to ? (
+                      <Link href={to} onClick={() => void post(`/notifications/${n.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['notifications'] }))} className="block px-4 py-3 hover:bg-canvas">
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="px-4 py-3">{body}</div>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

@@ -1,0 +1,281 @@
+'use client';
+import type { Checklist } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileText, MapPin, Phone, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { use, useState } from 'react';
+import { toast } from 'sonner';
+import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import { BackLink } from '@/components/registry/back-link';
+import { mapsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Select, Textarea } from '@/components/ui/field';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { formatPhone, fullName, useDate } from '@/lib/format';
+import { durationText, type FaultDetail } from '@/lib/faults';
+import { elevatorLabel } from '@/lib/maintenance';
+import { useCan } from '@/lib/session';
+import type { StaffRef } from '@/lib/types';
+
+function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
+  const d = useDate();
+  return (
+    <li className="relative flex gap-3 pb-4 ps-5 last:pb-0">
+      <span className={`absolute start-0 top-1.5 size-2.5 rounded-full ${time ? 'bg-brand' : 'bg-line'}`} aria-hidden />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-[13px] text-muted">
+          {time ? d.dateTime(time) : '—'}
+          {extra ? ` · ${extra}` : ''}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+export default function FaultDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('faults');
+  const tdur = useTranslations('faults.duration');
+  const can = useCan();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const d = useDate();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const q = useQuery({ queryKey: ['faults', id], queryFn: () => api<FaultDetail>(`/faults/${id}`), refetchInterval: 30_000 });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
+  if (q.isLoading) return <Skeleton className="h-96" />;
+  if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
+  const f = q.data;
+  const b = f.elevator.building;
+  const open = f.status === 'OPEN' || f.status === 'ASSIGNED';
+  const dur = (a: string | null, z: string | null) => durationText(a, z, (k, v) => tdur(k, v));
+  const file = (fid: string) => `/api/v1/faults/${f.id}/files/${fid}`;
+  const items = ((f.checklist ?? []) as Checklist).flatMap((g) => g.items).filter((i) => f.faultyItems.includes(i.id));
+
+  const assign = async (userId: string) => {
+    try {
+      await post(`/faults/${id}/assign`, { userId });
+      toast.success(t('assigned'));
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+  const cancel = async () => {
+    setBusy(true);
+    try {
+      await post(`/faults/${id}/cancel`, { reason });
+      setCancelOpen(false);
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href="/faults">{t('title')}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{elevatorLabel(f.elevator)}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <span className="font-mono">{f.number}</span>
+              <Link href={`/elevators/${f.elevator.id}`} className="font-mono text-brand hover:underline">
+                {f.elevator.code}
+              </Link>
+              <FaultStatusBadge status={f.status} />
+              <FaultFlags f={f} />
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {open && can('fault.assign') && (
+              <Select aria-label={t('assignTo')} value="" onChange={(e) => e.target.value && void assign(e.target.value)} className="h-9 w-auto! min-w-48 text-sm">
+                <option value="">{f.assignee ? t('reassign') : t('assignTo')}</option>
+                {staff.data
+                  ?.filter((s) => s.id !== f.assignee?.id)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {fullName(s)}
+                    </option>
+                  ))}
+              </Select>
+            )}
+            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+              <Button variant="secondary" onClick={() => setCancelOpen(true)}>
+                {t('cancel')}
+              </Button>
+            )}
+            {f.status === 'RESOLVED' && (
+              <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer">
+                <Button>
+                  <FileText className="size-4" aria-hidden />
+                  {t('pdf')}
+                </Button>
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {f.trapped && open && (
+        <Alert>
+          <span className="flex items-center gap-2 font-semibold">
+            <TriangleAlert className="size-4" aria-hidden />
+            {t('trappedAlert', { count: f.alertCount })}
+          </span>
+        </Alert>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <Card>
+          <CardHeader title={t('info')} />
+          <div className="flex flex-col gap-3 p-5 text-sm">
+            <p className="text-base">{f.description || '—'}</p>
+            <p className="text-muted">
+              {t('reporter')}: {f.reporterName || '—'}
+              {f.reporterPhone && (
+                <a href={`tel:${f.reporterPhone}`} className="ms-2 inline-flex items-center gap-1 text-brand" dir="ltr">
+                  <Phone className="size-3.5" aria-hidden />
+                  {formatPhone(f.reporterPhone)}
+                </a>
+              )}
+            </p>
+            <p className="text-muted">
+              {t('openedBy', { name: fullName(f.openedBy) })} · {t(`source.${f.source}`)}
+            </p>
+            <p className="text-muted">
+              {b.customer.name}
+              {b.managerPhone && (
+                <>
+                  {' · '}
+                  {t('manager')}: {b.managerName ?? ''}{' '}
+                  <a href={`tel:${b.managerPhone}`} className="text-brand" dir="ltr">
+                    {formatPhone(b.managerPhone)}
+                  </a>
+                </>
+              )}
+            </p>
+            <p className="flex items-center gap-2">
+              {t('elevatorNow')}: <RunStateBadge state={f.elevator.runState} />
+            </p>
+            {f.cancelReason && <Alert tone="warning">{t('cancelled', { reason: f.cancelReason === 'FIELD_UNDO' ? t('fieldUndo') : f.cancelReason })}</Alert>}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title={t('timeline')} />
+          <ol className="p-5">
+            <Step label={t('step.opened')} time={f.createdAt} />
+            <Step
+              label={f.assignee ? t(`step.assigned.${f.assignMethod ?? 'ASSIGN'}`, { name: fullName(f.assignee) }) : t('step.pool')}
+              time={f.assignedAt}
+              extra={dur(f.createdAt, f.assignedAt)}
+            />
+            <Step label={t('step.arrived')} time={f.arrivedAt} extra={dur(f.assignedAt ?? f.createdAt, f.arrivedAt)} />
+            <Step label={t('step.resolved')} time={f.resolvedAt} extra={f.resolvedAt ? t('total', { d: dur(f.createdAt, f.resolvedAt) ?? '' }) : null} />
+          </ol>
+          {f.locationStatus && (
+            <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
+              {t(`location.${f.locationStatus}`, { distance: f.distanceM ?? 0 })}
+              {f.latitude !== null && f.longitude !== null && (
+                <a href={mapsUrl(f.latitude, f.longitude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand">
+                  <MapPin className="size-3.5" aria-hidden />
+                  {t('onMap')}
+                </a>
+              )}
+            </p>
+          )}
+        </Card>
+      </div>
+
+      {f.status === 'RESOLVED' && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t('result')} />
+            <div className="flex flex-col gap-3 p-5 text-sm">
+              <p className="flex flex-wrap gap-2">
+                {f.runState && <RunStateBadge state={f.runState} />}
+                {f.cause && <span className="rounded-md bg-canvas px-2 py-0.5">{t(`cause.${f.cause}`)}</span>}
+              </p>
+              <div>
+                <p className="font-medium">{t('faultyItems')}</p>
+                {items.length ? (
+                  <ul className="list-inside list-disc text-danger">
+                    {items.map((i) => (
+                      <li key={i.id}>{i.title}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted">{t('noFaultyItems')}</p>
+                )}
+              </div>
+              {f.parts.length > 0 && (
+                <ul className="list-inside list-disc">
+                  {f.parts.map((p, i) => (
+                    <li key={i}>
+                      {p.name} × {p.quantity}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {f.note && <p className="whitespace-pre-wrap">{f.note}</p>}
+              {f.photoFileIds.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {f.photoFileIds.map((fid, i) => (
+                    <a key={fid} href={file(fid)} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={t('signature')} />
+            <div className="flex flex-col gap-3 p-5 text-sm">
+              <p>{f.managerInformed ? t('managerInformed') : t('managerNotInformed')}</p>
+              {f.signatureFileId ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={file(f.signatureFileId)} alt={t('signature')} className="h-32 w-full rounded-lg border border-line bg-white object-contain" />
+                  <p className="font-medium">{f.signerName}</p>
+                </>
+              ) : (
+                <Alert tone="warning">{f.managerSmsAt ? t('unsignedSms', { time: d.dateTime(f.managerSmsAt) }) : t('unsignedNoSms')}</Alert>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      <Dialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title={t('cancel')}
+        description={t('cancelText')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCancelOpen(false)}>
+              {t('keep')}
+            </Button>
+            <Button variant="danger" loading={busy} disabled={reason.trim().length < 3} onClick={cancel}>
+              {t('cancel')}
+            </Button>
+          </>
+        }
+      >
+        <Field label={t('cancelReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+      </Dialog>
+    </div>
+  );
+}

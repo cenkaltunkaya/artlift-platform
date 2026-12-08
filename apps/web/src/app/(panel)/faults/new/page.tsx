@@ -1,0 +1,173 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search, Siren } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { toast } from 'sonner';
+import { RunStateBadge } from '@/components/faults/badges';
+import { BackLink } from '@/components/registry/back-link';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Alert, Card, PageHeader } from '@/components/ui/misc';
+import { api, ApiError, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { fullName } from '@/lib/format';
+import { elevatorLabel } from '@/lib/maintenance';
+import { useCan } from '@/lib/session';
+import type { Elevator, Page, StaffRef } from '@/lib/types';
+
+function NewFault() {
+  const t = useTranslations('faults.form');
+  const tErr = useTranslations();
+  const can = useCan();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const params = useSearchParams();
+  const errorText = useErrorText();
+  const [elevatorId, setElevatorId] = useState(params.get('elevator') ?? '');
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q.trim());
+  const [description, setDescription] = useState('');
+  const [reporterName, setReporterName] = useState('');
+  const [reporterPhone, setReporterPhone] = useState('');
+  const [trapped, setTrapped] = useState(false);
+  const [notWorking, setNotWorking] = useState(true);
+  const [assigneeId, setAssigneeId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [fields, setFields] = useState<Record<string, string>>({});
+
+  const selected = useQuery({ queryKey: ['elevator', elevatorId], queryFn: () => api<Elevator>(`/elevators/${elevatorId}`), enabled: !!elevatorId });
+  const search = useQuery({
+    queryKey: ['elevator-pick', query],
+    queryFn: () => api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
+    enabled: !elevatorId,
+  });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
+
+  const save = async () => {
+    setBusy(true);
+    setFields({});
+    try {
+      const r = await post<{ id: string; number: string; status: string }>('/faults', {
+        elevatorId,
+        description,
+        reporterName,
+        reporterPhone,
+        trapped,
+        notWorking,
+        assigneeId: assigneeId || null,
+      });
+      toast.success(t(`created.${r.status === 'OPEN' ? 'pool' : 'assigned'}`, { number: r.number }));
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+      router.replace(`/faults/${r.id}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
+      else toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const err = (k: string) => (fields[k] ? (tErr.has(fields[k]) ? tErr(fields[k]) : tErr('errors.invalid')) : undefined);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href="/faults">{t('back')}</BackLink>
+        <PageHeader title={t('title')} description={t('description')} />
+      </div>
+      <Card className="flex flex-col gap-5 p-5">
+        <Field label={t('elevator')} error={fields.elevatorId}>
+          {(id) =>
+            elevatorId && selected.data ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand-soft/50 px-3 py-2">
+                <span>
+                  <span className="font-medium">{elevatorLabel(selected.data)}</span>
+                  <span className="ms-2 font-mono text-[13px] text-muted">{selected.data.code}</span>
+                  <span className="block text-[13px] text-muted">{selected.data.building.customer.name}</span>
+                </span>
+                <Button size="sm" variant="ghost" onClick={() => setElevatorId('')}>
+                  {t('change')}
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevatorSearch')} className="ps-9" autoComplete="off" />
+                </div>
+                <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+                  {search.data?.items.map((e) => (
+                    <li key={e.id}>
+                      <button type="button" onClick={() => setElevatorId(e.id)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-canvas">
+                        <span>
+                          <span className="font-medium">{elevatorLabel(e)}</span>
+                          <span className="block text-[13px] text-muted">{[e.code, e.building.customer.name, e.building.region].filter(Boolean).join(' · ')}</span>
+                        </span>
+                        <RunStateBadge state={e.runState} hideWorking />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+        </Field>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={trapped}
+          onClick={() => setTrapped(!trapped)}
+          className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-start font-semibold', trapped ? 'border-danger bg-danger text-white' : 'border-line text-ink')}
+        >
+          <Siren className="size-5 shrink-0" aria-hidden />
+          <span>
+            {t('trapped')}
+            <span className={cn('block text-[13px] font-normal', trapped ? 'text-white/90' : 'text-muted')}>{t('trappedHint')}</span>
+          </span>
+        </button>
+
+        <Field label={t('descriptionLabel')} error={err('description')}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('reporterName')}>{(id) => <Input id={id} value={reporterName} onChange={(e) => setReporterName(e.target.value)} autoComplete="off" />}</Field>
+          <Field label={t('reporterPhone')} error={err('reporterPhone')}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="tel" dir="ltr" value={reporterPhone} onChange={(e) => setReporterPhone(e.target.value)} />}
+          </Field>
+        </div>
+        <Checkbox label={t('notWorking')} checked={notWorking} onChange={(e) => setNotWorking(e.target.checked)} />
+        {can('fault.assign') && (
+          <Field label={t('assignee')} hint={t('assigneeHint')}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+                <option value="">{t('pool')}</option>
+                {staff.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        {trapped && <Alert>{t('trappedWarning')}</Alert>}
+        <div className="flex justify-end">
+          <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+            {t('submit')}
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+export default function NewFaultPage() {
+  return (
+    <Suspense>
+      <NewFault />
+    </Suspense>
+  );
+}

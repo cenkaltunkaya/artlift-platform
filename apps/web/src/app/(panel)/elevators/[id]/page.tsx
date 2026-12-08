@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { use } from 'react';
 import { toast } from 'sonner';
+import { RunStateBadge } from '@/components/faults/badges';
+import { FaultHistoryCard } from '@/components/faults/history-card';
 import { MaintenanceHistoryCard } from '@/components/maintenance/history-card';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { BackLink } from '@/components/registry/back-link';
@@ -52,6 +54,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
               <span className="font-mono">{e.code}</span>·<span>{t(`type.${e.type}`)}</span>·<LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+              <RunStateBadge state={e.runState} />
             </p>
             <Link href={`/buildings/${b.id}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
               <Building2 className="size-4" aria-hidden />
@@ -59,6 +62,11 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
+            {can('fault.open') && !archived && (
+              <Link href={`/faults/new?elevator=${e.id}`}>
+                <Button variant="secondary">{t('openFault')}</Button>
+              </Link>
+            )}
             {b.latitude !== null && b.longitude !== null && (
               <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer">
                 <Button variant="secondary">
@@ -138,6 +146,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
           )}
         </Card>
       </div>
+      {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
       {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}
     </div>
   );

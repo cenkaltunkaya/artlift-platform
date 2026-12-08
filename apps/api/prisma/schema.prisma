@@ -41,6 +41,11 @@ enum PermissionEffect {
   REVOKE
 }
 
+enum CustomerType {
+  CORPORATE
+  INDIVIDUAL
+}
+
 enum VerificationPurpose {
   PASSWORD_RESET
   PHONE_CHANGE
@@ -88,6 +93,8 @@ model User {
   roleAssignments      RoleAssignment[]
   permissionOverrides  UserPermissionOverride[]
   sessions             Session[]
+  maintenanceElevators Elevator[] @relation("MaintenanceTechnician")
+  faultElevators       Elevator[] @relation("FaultTechnician")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -259,4 +266,118 @@ model Notification {
 
   @@index([tenantId, userId, readAt])
   @@map("notification")
+}
+
+// ============================================================
+// Aşama 1 — Cari > Bina > Asansör
+// `search` sütunu: Türkçe harfleri sadeleştirilmiş arama metni (ozel → "Özel").
+// `importRef`: içe aktarıldığı kaynaktaki kimlik (Liftdesk); tekrar yüklemede mükerrer kaydı önler.
+// ============================================================
+
+/// Cari (müşteri hesabı). Bir carinin birden fazla binası olabilir.
+model Customer {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  tenantId     String       @map("tenant_id") @db.Uuid
+  type         CustomerType @default(CORPORATE)
+  name         String
+  /// Muhasebe cari kodu; doluysa firmada benzersiz (kısmi benzersiz indeks, migration SQL).
+  code         String?
+  contactName  String?      @map("contact_name")
+  phone        String?
+  email        String?
+  city         String?
+  district     String?
+  address      String?
+  taxNumber    String?      @map("tax_number")
+  taxOffice    String?      @map("tax_office")
+  smsEnabled   Boolean      @default(true) @map("sms_enabled")
+  emailEnabled Boolean      @default(true) @map("email_enabled")
+  eInvoice     Boolean      @default(false) @map("e_invoice")
+  addVat       Boolean      @default(true) @map("add_vat")
+  notes        String?
+  search       String       @default("")
+  importRef    String?      @map("import_ref")
+  archivedAt   DateTime?    @map("archived_at") @db.Timestamptz(3)
+  version      Int          @default(1)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  buildings    Building[]
+
+  @@index([tenantId, archivedAt])
+  @@map("customer")
+}
+
+model Building {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  customerId   String    @map("customer_id") @db.Uuid
+  name         String
+  /// Bakım rotası bölgesi (Nilüfer, Görükle...). Serbest metin; listede öneri olarak sunulur.
+  region       String?
+  city         String?
+  district     String?
+  address      String?
+  latitude     Decimal?  @db.Decimal(10, 7)
+  longitude    Decimal?  @db.Decimal(10, 7)
+  managerName  String?   @map("manager_name")
+  managerPhone String?   @map("manager_phone")
+  notes        String?
+  search       String    @default("")
+  importRef    String?   @map("import_ref")
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer     Customer   @relation(fields: [customerId], references: [id])
+  elevators    Elevator[]
+
+  @@index([tenantId, customerId])
+  @@index([tenantId, region])
+  @@map("building")
+}
+
+model Elevator {
+  id                      String    @id @default(uuid(7)) @db.Uuid
+  tenantId                String    @map("tenant_id") @db.Uuid
+  buildingId              String    @map("building_id") @db.Uuid
+  /// Sisteme özel, değişmeyen kod (AL-00123). QR etiketinde bu kod yer alır.
+  code                    String
+  name                    String
+  type                    String    @default("PASSENGER")
+  /// Bakanlık/belediye asansör kimlik (tescil) numarası. Benzersiz değildir; mükerrer uyarısı verilir.
+  identityNo              String?   @map("identity_no")
+  brand                   String?
+  installYear             Int?      @map("install_year")
+  capacityKg              Int?      @map("capacity_kg")
+  stopCount               Int?      @map("stop_count")
+  installerCompany        String?   @map("installer_company")
+  labelColor              String    @default("NONE") @map("label_color")
+  labelDate               DateTime? @map("label_date") @db.Date
+  labelValidUntil         DateTime? @map("label_valid_until") @db.Date
+  detectionReportDone     Boolean   @default(false) @map("detection_report_done")
+  warrantyStatus          String    @default("UNKNOWN") @map("warranty_status")
+  warrantyUntil           DateTime? @map("warranty_until") @db.Date
+  maintenanceTechnicianId String?   @map("maintenance_technician_id") @db.Uuid
+  faultTechnicianId       String?   @map("fault_technician_id") @db.Uuid
+  notes                   String?
+  search                  String    @default("")
+  importRef               String?   @map("import_ref")
+  /// İçe aktarımda gelen, henüz modülü olmayan bilgiler (bakım ücreti, sözleşme tarihleri...).
+  /// Sözleşme ve bakım aşamalarında kendi tablolarına taşınır. İç maliyet bilgisidir: müşteriye gösterilmez.
+  importData              Json?     @map("import_data")
+  archivedAt              DateTime? @map("archived_at") @db.Timestamptz(3)
+  version                 Int       @default(1)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  building                Building  @relation(fields: [buildingId], references: [id])
+  maintenanceTechnician   User?     @relation("MaintenanceTechnician", fields: [maintenanceTechnicianId], references: [id])
+  faultTechnician         User?     @relation("FaultTechnician", fields: [faultTechnicianId], references: [id])
+
+  @@unique([tenantId, code])
+  @@index([tenantId, buildingId])
+  @@index([tenantId, identityNo])
+  @@map("elevator")
 }

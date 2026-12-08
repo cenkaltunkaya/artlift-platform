@@ -1,0 +1,8 @@
+﻿"Cari Kod";"Firma Adı";"İlgili Kişi";"E-posta";"Telefon";"Şehir";"Asansör";"SMS Gönder";"E-posta Gönder";"KDV Ekle";"e-Fatura";"Borç Dekontu"
+"1001";"Deneme Fabrikası A.Ş. Pres Birimi";"Ayşe Yılmaz";"ayse@ornek.com";"05321112233";"Bursa";"2";"Evet";"Evet";"Evet";"Hayır";"Hayır"
+"1001";"Deneme Fabrikası A.Ş. Ölçüm Merkezi";;;;"Bursa";"1";"Evet";"Evet";"Evet";"Hayır";"Hayır"
+"P-2001";"Eski Apartmanı";"Mehmet Demir";"a@ornek.com, b@ornek.com";"4443332";"Bursa";"1";"Evet";"Hayır";"Hayır";"Hayır";"Hayır"
+"P";"Kodsuz Sitesi";;;;"Bursa";"1";"Evet";"Evet";"Evet";"Hayır";"Hayır"
+"P";"Başka Kodsuz Apt.";;;;"Bursa";"0";"Evet";"Evet";"Evet";"Hayır";"Hayır"
+"1002";"Çok Satırlı
+Ad Ltd.";;;;;"0";"Evet";"Evet";"Evet";"Evet";"Hayır"

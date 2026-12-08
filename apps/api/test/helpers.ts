@@ -10,6 +10,7 @@ export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', f
 export const STRONG = 'YeniSifre456';
 
 const TABLES = [
+  'elevator', 'building', 'customer',
   'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',
   'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
 ];

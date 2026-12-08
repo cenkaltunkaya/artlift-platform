@@ -1,0 +1,134 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { createBuildingSchema, registryListSchema, updateBuildingSchema } from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import { toPage } from '../common/pagination.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { archivedWhere } from './customers.service.js';
+import { buildingSearch, buildingSelect, buildingView, searchWhere } from './views.js';
+
+type CreateInput = z.output<typeof createBuildingSchema>;
+type UpdateInput = z.output<typeof updateBuildingSchema>;
+type ListQuery = z.output<typeof registryListSchema>;
+
+@Injectable()
+export class BuildingsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  list(auth: AuthContext, q: ListQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.building.findMany({
+        where: {
+          ...archivedWhere(q.archived),
+          ...(q.customerId ? { customerId: q.customerId } : {}),
+          ...(q.region ? { region: q.region } : {}),
+          AND: searchWhere(q.q),
+        },
+        select: { ...buildingSelect, _count: { select: { elevators: { where: { archivedAt: null } } } } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: q.limit + 1,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      });
+      const page = toPage(rows, q.limit);
+      return {
+        ...page,
+        items: page.items.map(({ _count, ...b }) => ({ ...buildingView(b), elevatorCount: _count.elevators })),
+      };
+    });
+  }
+
+  get(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => buildingView(await this.find(tx, id)));
+  }
+
+  /** Bölge önerileri (formda otomatik tamamlama ve liste filtresi için). */
+  regions(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.building.groupBy({
+        by: ['region'],
+        where: { archivedAt: null, region: { not: null } },
+        _count: { _all: true },
+        orderBy: { region: 'asc' },
+      });
+      return rows.map((r) => ({ region: r.region!, count: r._count._all }));
+    });
+  }
+
+  create(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.assertActiveCustomer(tx, input.customerId);
+      const created = await tx.building.create({
+        data: { tenantId: auth.tenantId, ...input, search: buildingSearch(input) },
+        select: buildingSelect,
+      });
+      const view = buildingView(created);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.create', entityType: 'building', entityId: created.id, after: view, ip });
+      return view;
+    });
+  }
+
+  update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = buildingView(await this.find(tx, id));
+      if (before.version !== input.version) throw Errors.versionConflict();
+      const { version: _v, ...data } = input;
+      if (data.customerId && data.customerId !== before.customerId) await this.assertActiveCustomer(tx, data.customerId);
+      const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
+      const after = buildingView(
+        await tx.building.update({
+          where: { id },
+          data: { ...data, search: buildingSearch(merged), version: { increment: 1 } },
+          select: buildingSelect,
+        }),
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.update', entityType: 'building', entityId: id, before, after, ip });
+      return after;
+    });
+  }
+
+  /** Binayı ve aktif asansörlerini arşivler; geri alma aynı anda arşivlenenleri geri getirir. */
+  archive(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = buildingView(await this.find(tx, id));
+      if (before.archivedAt) return before;
+      const now = new Date();
+      const elevators = await tx.elevator.updateMany({ where: { buildingId: id, archivedAt: null }, data: { archivedAt: now, version: { increment: 1 } } });
+      const after = buildingView(await tx.building.update({ where: { id }, data: { archivedAt: now, version: { increment: 1 } }, select: buildingSelect }));
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.archive', entityType: 'building', entityId: id, before, after: { ...after, archivedElevators: elevators.count }, ip });
+      return after;
+    });
+  }
+
+  restore(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = buildingView(await this.find(tx, id));
+      if (!before.archivedAt) return before;
+      if (before.customer.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+      const elevators = await tx.elevator.updateMany({ where: { buildingId: id, archivedAt: before.archivedAt }, data: { archivedAt: null, version: { increment: 1 } } });
+      const after = buildingView(await tx.building.update({ where: { id }, data: { archivedAt: null, version: { increment: 1 } }, select: buildingSelect }));
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.restore', entityType: 'building', entityId: id, before, after: { ...after, restoredElevators: elevators.count }, ip });
+      return after;
+    });
+  }
+
+  private async find(tx: Tx, id: string) {
+    const b = await tx.building.findUnique({ where: { id }, select: buildingSelect });
+    if (!b) throw Errors.notFound();
+    return b;
+  }
+
+  /**
+   * Cari bu firmaya ait ve aktif olmalı. Sorgu RLS altında çalıştığı için başka firmanın
+   * carisi "bulunamadı" sayılır (yabancı anahtar kontrolü RLS'i görmez, bu yüzden ayrıca bakılır).
+   */
+  private async assertActiveCustomer(tx: Tx, customerId: string) {
+    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { archivedAt: true } });
+    if (!c) throw Errors.badRequest('CUSTOMER_NOT_FOUND');
+    if (c.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+  }
+}

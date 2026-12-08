@@ -19,11 +19,15 @@ export class PrismaService implements OnModuleDestroy {
     this.client = new PrismaClient({ adapter: new PrismaPg({ connectionString: env.APP_DATABASE_URL }) });
   }
 
-  tx<T>(tenantId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.client.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
-      return fn(tx);
-    });
+  /** `timeoutMs`: toplu işlemler (içe aktarma) için varsayılan 5 sn süre sınırını uzatır. */
+  tx<T>(tenantId: string, fn: (tx: Tx) => Promise<T>, opts: { timeoutMs?: number } = {}): Promise<T> {
+    return this.client.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+        return fn(tx);
+      },
+      opts.timeoutMs ? { timeout: opts.timeoutMs, maxWait: 10_000 } : undefined,
+    );
   }
 
   async onModuleDestroy() {

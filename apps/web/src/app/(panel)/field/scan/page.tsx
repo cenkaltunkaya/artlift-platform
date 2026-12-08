@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -32,18 +33,14 @@ function Scanner() {
   const [manualCode, setManualCode] = useState('');
   const [reason, setReason] = useState('');
   const found = useRef(false);
+  const cfg = useMaintenanceSettings().data;
 
   const start = useCallback(
     async (code: string, method: 'QR' | 'MANUAL', qrSkipReason = '') => {
       setError(null);
       setBusy('location');
+      // Konum alınamazsa da istek gider: konum zorunluysa sunucu reddeder, değilse "konumsuz" işaretlenir.
       const location = await currentPosition();
-      if (!location) {
-        setBusy(null);
-        found.current = false;
-        setError(t('noLocation'));
-        return;
-      }
       setBusy('starting');
       try {
         const r = await post<StartResult>('/maintenance/start', { code, method, qrSkipReason, location });
@@ -61,12 +58,14 @@ function Scanner() {
 
   // QR etiketi telefonun kendi kamerasıyla okutulduysa (/q/AL-00012) kod adres satırında gelir.
   const fromLink = params.get('code');
+  // ?manual=1: QR zorunluluğu kapalıyken listeden "Başlat" ile gelindi (kodla başlatma).
+  const linkMethod = params.get('manual') === '1' ? 'MANUAL' : 'QR';
   useEffect(() => {
     if (fromLink && !found.current) {
       found.current = true;
-      void start(codeFromQr(fromLink), 'QR');
+      void start(codeFromQr(fromLink), linkMethod);
     }
-  }, [fromLink, start]);
+  }, [fromLink, linkMethod, start]);
 
   useEffect(() => {
     if (fromLink) return;
@@ -108,7 +107,9 @@ function Scanner() {
     };
   }, [fromLink, start]);
 
-  const canSkip = can('maintenance.skip_qr');
+  // QR zorunluysa kodla başlatma yetki + gerekçe ister; ayar kapalıysa herkes kodla başlatabilir.
+  const reasonNeeded = cfg?.qrRequired !== false;
+  const canSkip = !reasonNeeded || can('maintenance.skip_qr');
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,7 +138,7 @@ function Scanner() {
       )}
       {error && <Alert>{error}</Alert>}
       {error && fromLink && (
-        <Button variant="secondary" onClick={() => void start(codeFromQr(fromLink), 'QR')}>
+        <Button variant="secondary" onClick={() => void start(codeFromQr(fromLink), linkMethod)}>
           {t('retry')}
         </Button>
       )}
@@ -155,14 +156,14 @@ function Scanner() {
         open={manualOpen}
         onOpenChange={setManualOpen}
         title={t('manualTitle')}
-        description={t('manualText')}
+        description={reasonNeeded ? t('manualText') : t('manualTextFree')}
         footer={
           <>
             <Button variant="ghost" onClick={() => setManualOpen(false)}>
               {t('cancel')}
             </Button>
             <Button
-              disabled={!manualCode.trim() || reason.trim().length < 3}
+              disabled={!manualCode.trim() || (reasonNeeded && reason.trim().length < 3)}
               onClick={() => {
                 setManualOpen(false);
                 void start(codeFromQr(manualCode), 'MANUAL', reason.trim());
@@ -177,9 +178,11 @@ function Scanner() {
           <Field label={t('code')}>
             {(id) => <Input id={id} value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="AL-00012" dir="ltr" className="font-mono uppercase" autoCapitalize="characters" />}
           </Field>
-          <Field label={t('reason')} hint={t('reasonHint')}>
-            {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
-          </Field>
+          {reasonNeeded && (
+            <Field label={t('reason')} hint={t('reasonHint')}>
+              {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
+            </Field>
+          )}
         </div>
       </Dialog>
     </div>

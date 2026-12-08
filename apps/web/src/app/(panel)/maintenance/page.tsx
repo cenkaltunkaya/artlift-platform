@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Search, Wrench } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
+import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
@@ -66,6 +67,8 @@ export default function MaintenanceListPage() {
         title={t('title')}
         description={t('description')}
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          <MaintenanceQuickToggles />
           <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
             <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))}>
               <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
@@ -74,6 +77,7 @@ export default function MaintenanceListPage() {
             <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= current} onClick={() => setPeriod(shiftPeriod(period, 1))}>
               <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
             </Button>
+          </div>
           </div>
         }
       />

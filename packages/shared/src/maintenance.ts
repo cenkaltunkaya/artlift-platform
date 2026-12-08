@@ -11,8 +11,11 @@ export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
 export const CHECK_RESULTS = ['OK', 'FAULT', 'NA'] as const;
 export type CheckResult = (typeof CHECK_RESULTS)[number];
 
-/** Başlangıçta konumun durumu. REFERENCE_SET: binanın konumu yoktu, bu konum binaya yazıldı. */
-export const LOCATION_STATUSES = ['VERIFIED', 'FAR', 'REFERENCE_SET'] as const;
+/**
+ * Başlangıçta konumun durumu. REFERENCE_SET: binanın konumu yoktu, bu konum binaya yazıldı.
+ * MISSING: konum zorunluluğu kapalıyken konum alınamadan başlatıldı.
+ */
+export const LOCATION_STATUSES = ['VERIFIED', 'FAR', 'REFERENCE_SET', 'MISSING'] as const;
 export type LocationStatus = (typeof LOCATION_STATUSES)[number];
 
 export const START_METHODS = ['QR', 'MANUAL'] as const;
@@ -57,10 +60,17 @@ export const DEFAULT_CHECKLIST: Checklist = (
 export const maintenanceSettingsSchema = z.object({
   /** Teknisyen binaya bu kadar metreden yakınsa "binada" sayılır. */
   radiusM: z.coerce.number().int().min(20, 'errors.radius_range').max(2000, 'errors.radius_range').default(150),
+  /**
+   * Konum zorunlu (proje sahibinin Liftdesk'teki "Bakım Konumu" alışkanlığı): açıkken konumsuz veya
+   * binadan uzakta bakım başlamaz. Teknisyenin telefonunda konum sorunu olunca ofis geçici kapatır.
+   */
+  locationRequired: z.boolean().default(true),
+  /** QR zorunlu: açıkken kodla başlatma yalnızca `maintenance.skip_qr` yetkisi ve gerekçeyle; kapalıyken herkes kodla başlatabilir. */
+  qrRequired: z.boolean().default(true),
   checklist: checklistSchema.default(DEFAULT_CHECKLIST),
 });
 export type MaintenanceSettings = z.output<typeof maintenanceSettingsSchema>;
-export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, checklist: DEFAULT_CHECKLIST };
+export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, locationRequired: true, qrRequired: true, checklist: DEFAULT_CHECKLIST };
 
 const coordinate = z.object({
   latitude: z.number().min(-90).max(90),
@@ -68,15 +78,16 @@ const coordinate = z.object({
   accuracy: z.number().min(0).max(100000).optional(),
 });
 
-/** Sahada bakımı başlatma: QR okutarak veya (yetkiyle ve gerekçeyle) kod yazarak. Konum zorunlu. */
-export const startMaintenanceSchema = z
-  .object({
-    code: z.string().trim().min(1).max(40),
-    method: z.enum(START_METHODS),
-    qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
-    location: coordinate.nullable(),
-  })
-  .refine((v) => v.method === 'QR' || v.qrSkipReason.length >= 3, { message: 'errors.reason_required', path: ['qrSkipReason'] });
+/**
+ * Sahada bakımı başlatma: QR okutarak veya kod yazarak. Kodla başlatmanın ve konumun
+ * zorunlu olup olmadığı firma ayarına bağlıdır; sunucu denetler.
+ */
+export const startMaintenanceSchema = z.object({
+  code: z.string().trim().min(1).max(40),
+  method: z.enum(START_METHODS),
+  qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
+  location: coordinate.nullable(),
+});
 
 /** Tamamlama verisi (fotoğraf ve imza dosya olarak ayrıca gelir). */
 export const completeMaintenanceSchema = z

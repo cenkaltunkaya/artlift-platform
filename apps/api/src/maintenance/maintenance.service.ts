@@ -140,7 +140,7 @@ export class MaintenanceService {
     if (q.status) where.status = q.status;
     if (q.flag === 'UNSIGNED') Object.assign(where, { status: 'COMPLETED', signatureFileId: null });
     if (q.flag === 'QR_SKIPPED') where.startMethod = 'MANUAL';
-    if (q.flag === 'FAR') where.locationStatus = 'FAR';
+    if (q.flag === 'FAR') where.locationStatus = { in: ['FAR', 'MISSING'] };
     if (q.flag === 'FAULTS') where.faultCount = { gt: 0 };
     return where;
   }
@@ -212,8 +212,13 @@ export class MaintenanceService {
 
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
   async start(auth: AuthContext, input: StartInput, ip: string) {
-    if (input.method === 'MANUAL' && !auth.permissions.has('maintenance.skip_qr')) throw Errors.badRequest('QR_REQUIRED');
-    if (!input.location) throw Errors.badRequest('LOCATION_REQUIRED');
+    const cfg = await this.settings.maintenanceSettings(auth.tenantId);
+    // QR zorunluysa kodla başlatma yetki ve gerekçe ister; ayar kapalıysa herkes kodla başlatabilir.
+    if (input.method === 'MANUAL' && cfg.qrRequired) {
+      if (!auth.permissions.has('maintenance.skip_qr')) throw Errors.badRequest('QR_REQUIRED');
+      if (input.qrSkipReason.length < 3) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { qrSkipReason: 'errors.reason_required' } });
+    }
+    if (!input.location && cfg.locationRequired) throw Errors.badRequest('LOCATION_REQUIRED');
     const loc = input.location;
     const period = periodOf(new Date());
     const elevator = await this.prisma.tx(auth.tenantId, (tx) =>
@@ -222,7 +227,6 @@ export class MaintenanceService {
     if (!elevator) throw Errors.badRequest('ELEVATOR_CODE_NOT_FOUND');
     if (elevator.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
     await this.ensurePeriod(auth.tenantId, period);
-    const cfg = await this.settings.maintenanceSettings(auth.tenantId);
 
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const m = await tx.maintenance.findUnique({
@@ -239,11 +243,15 @@ export class MaintenanceService {
       if (other) throw Errors.conflict('ANOTHER_MAINTENANCE_IN_PROGRESS');
 
       const b = m.elevator.building;
-      let locationStatus: 'VERIFIED' | 'FAR' | 'REFERENCE_SET';
+      let locationStatus: 'VERIFIED' | 'FAR' | 'REFERENCE_SET' | 'MISSING';
       let dist: number | null = null;
-      if (b.latitude !== null && b.longitude !== null) {
+      if (!loc) {
+        locationStatus = 'MISSING';
+      } else if (b.latitude !== null && b.longitude !== null) {
         dist = distanceM({ latitude: Number(b.latitude), longitude: Number(b.longitude) }, loc);
         locationStatus = dist <= cfg.radiusM ? 'VERIFIED' : 'FAR';
+        // Konum zorunluyken binadan uzakta başlatılamaz (ofis ayarı geçici kapatabilir).
+        if (locationStatus === 'FAR' && cfg.locationRequired) throw Errors.badRequest('LOCATION_TOO_FAR', { distance: dist, radius: cfg.radiusM });
       } else {
         // Proje sahibinin kararı: konumu olmayan binada ilk bakımın konumu binanın konumu olur.
         await tx.building.update({ where: { id: b.id }, data: { latitude: loc.latitude, longitude: loc.longitude, version: { increment: 1 } } });
@@ -266,9 +274,9 @@ export class MaintenanceService {
           startedAt: new Date(),
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
-          latitude: loc.latitude,
-          longitude: loc.longitude,
-          accuracyM: loc.accuracy === undefined ? null : Math.round(loc.accuracy),
+          latitude: loc?.latitude ?? null,
+          longitude: loc?.longitude ?? null,
+          accuracyM: loc?.accuracy === undefined ? null : Math.round(loc.accuracy),
           distanceM: dist,
           locationStatus,
           checklist: cfg.checklist as Prisma.InputJsonValue,
@@ -281,7 +289,15 @@ export class MaintenanceService {
         action: 'maintenance.start',
         entityType: 'maintenance',
         entityId: m.id,
-        after: { elevator: m.elevator.code, method: input.method, qrSkipReason: updated.qrSkipReason, locationStatus, distanceM: dist },
+        after: {
+          elevator: m.elevator.code,
+          method: input.method,
+          qrSkipReason: updated.qrSkipReason,
+          locationStatus,
+          distanceM: dist,
+          locationRequired: cfg.locationRequired,
+          qrRequired: cfg.qrRequired,
+        },
         ip,
       });
       return { id: m.id, resumed: false, locationStatus, distanceM: dist };

@@ -562,8 +562,8 @@
     "not_monday": "An on-call week must start on a Monday.",
     "duplicate_user": "The same person cannot appear twice.",
     "staff_not_found": "The selected person is not active staff.",
-    "qr_required": "Scan the QR label on the elevator to start. You are not allowed to start by code.",
-    "location_required": "Location unavailable. Allow location access on your phone and try again.",
+    "qr_required": "Scan the QR label on the elevator to start. If it cannot be read, ask the office to turn off \"QR required\" temporarily.",
+    "location_required": "Location unavailable. Allow location access and try again; otherwise ask the office to turn off \"Location required\" temporarily.",
     "elevator_code_not_found": "No elevator found with this code.",
     "elevator_archived": "This elevator is archived; maintenance cannot be started.",
     "maintenance_already_done": "This month's maintenance for this elevator is already done.",
@@ -576,7 +576,8 @@
     "duplicate_item": "The same item code is used twice.",
     "radius_range": "Distance must be between 20 and 2000 metres.",
     "reason_required": "Please write a reason (at least 3 characters).",
-    "invalid_period": "Invalid month."
+    "invalid_period": "Invalid month.",
+    "location_too_far": "You are about {distance} m from the building (limit {radius} m). If you are on site, turn on location and try again; otherwise ask the office to turn off \"Location required\" temporarily."
   },
   "customers": {
     "title": "Customers",
@@ -987,9 +988,10 @@
     "flag": {
       "UNSIGNED": "Unsigned",
       "QR_SKIPPED": "QR not scanned",
-      "FAR": "Away from building",
+      "FAR": "Away / no location",
       "FAULTS": "Has items not OK",
-      "faultCount": "{count} not OK"
+      "faultCount": "{count} not OK",
+      "MISSING": "No location"
     },
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
@@ -1030,7 +1032,8 @@
     "location": {
       "VERIFIED": "At building ({distance} m)",
       "FAR": "Away from building ({distance} m)",
-      "REFERENCE_SET": "Building location saved from this maintenance"
+      "REFERENCE_SET": "Building location saved from this maintenance",
+      "MISSING": "Started without location (location requirement was off)"
     },
     "onMap": "View on map",
     "qrSkipReason": "Started without scanning QR. Reason: {reason}",
@@ -1077,7 +1080,6 @@
       "back": "My maintenance",
       "title": "Start maintenance with QR",
       "description": "Hold the QR label on the elevator inside the frame.",
-      "noLocation": "Location unavailable. Allow location access and try again; maintenance cannot start without a location.",
       "far": "You are about {distance} m from the building. Maintenance started, but this was recorded.",
       "referenceSet": "This building had no location; your current location was saved as the building location.",
       "cameraError": "Camera could not be opened. Allow camera access or scan the QR label with your phone's camera.",
@@ -1092,7 +1094,8 @@
       "start": "Start",
       "code": "Elevator code",
       "reason": "Why could the QR not be scanned?",
-      "reasonHint": "E.g. label removed, unreadable."
+      "reasonHint": "E.g. label removed, unreadable.",
+      "manualTextFree": "Type the elevator code (e.g. AL-00012). That the QR was not scanned is recorded."
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -1148,7 +1151,8 @@
       },
       "unanswered": "Not marked"
     },
-    "scanButton": "Start maintenance with QR"
+    "scanButton": "Start maintenance with QR",
+    "start": "Start"
   },
   "maintenanceSettings": {
     "title": "Maintenance settings",
@@ -1167,6 +1171,18 @@
     "addGroup": "Add group",
     "invalid": "Each group needs a name and at least one item; distance must be 20–2000 m.",
     "saved": "Maintenance settings saved.",
-    "save": "Save maintenance settings"
+    "save": "Save maintenance settings",
+    "locationRequired": {
+      "label": "Location required",
+      "hint": "When on, a technician whose location is unavailable or away from the building cannot start. Turn off temporarily if a phone has location problems; maintenance started while off is flagged as away / without location.",
+      "on": "Location required: on.",
+      "off": "Location required: off. Remember to turn it back on."
+    },
+    "qrRequired": {
+      "label": "QR required",
+      "hint": "When on, maintenance starts only by scanning the QR (starting by code needs permission and a reason). When off, technicians can type the elevator code or use \"Start\" in the list; such maintenance is flagged as QR not scanned.",
+      "on": "QR required: on.",
+      "off": "QR required: off. Remember to turn it back on."
+    }
   }
 }

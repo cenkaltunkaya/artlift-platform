@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
+import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,7 @@ export default function FieldPage() {
   const [region, setRegion] = useState('');
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
+  const cfg = useMaintenanceSettings().data;
   const mine = useQuery({
     queryKey: ['maintenance', 'mine', region, query],
     queryFn: () => {
@@ -200,6 +202,11 @@ export default function FieldPage() {
                       {m.completedAt && <span className="text-xs text-muted">{d.dateTime(m.completedAt)}</span>}
                     </span>
                   </Link>
+                  {m.status === 'PLANNED' && cfg?.qrRequired === false && (
+                    <Link href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`}>
+                      <Button size="sm">{t('start')}</Button>
+                    </Link>
+                  )}
                   {b.latitude !== null && b.longitude !== null && m.status !== 'COMPLETED' && (
                     <a
                       href={directionsUrl(b.latitude, b.longitude)}

@@ -562,8 +562,8 @@
     "not_monday": "Nöbet haftası pazartesi başlamalı.",
     "duplicate_user": "Aynı kişi listede iki kez olamaz.",
     "staff_not_found": "Seçilen kişi aktif personel değil.",
-    "qr_required": "Bakımı başlatmak için asansördeki QR etiketini okutun. Kodla başlatma yetkiniz yok.",
-    "location_required": "Konum alınamadı. Telefonun konum iznini açıp tekrar deneyin.",
+    "qr_required": "Bakımı başlatmak için asansördeki QR etiketini okutun. QR okunmuyorsa ofisten \"QR zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "location_required": "Konum alınamadı. Telefonun konum iznini açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
     "elevator_code_not_found": "Bu kodla bir asansör bulunamadı.",
     "elevator_archived": "Bu asansör arşivde; bakım açılamaz.",
     "maintenance_already_done": "Bu asansörün bu ayki bakımı zaten yapılmış.",
@@ -576,7 +576,8 @@
     "duplicate_item": "Aynı madde kodu iki kez kullanılmış.",
     "radius_range": "Mesafe 20 ile 2000 metre arasında olmalı.",
     "reason_required": "Lütfen gerekçe yazın (en az 3 harf).",
-    "invalid_period": "Geçersiz ay."
+    "invalid_period": "Geçersiz ay.",
+    "location_too_far": "Binaya yaklaşık {distance} m uzaktasınız (sınır {radius} m). Binadaysanız telefonun konumunu açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin."
   },
   "customers": {
     "title": "Cariler",
@@ -987,9 +988,10 @@
     "flag": {
       "UNSIGNED": "İmzasız",
       "QR_SKIPPED": "QR okutulmadı",
-      "FAR": "Binadan uzak",
+      "FAR": "Binadan uzak / konumsuz",
       "FAULTS": "Uygun olmayan madde var",
-      "faultCount": "{count} uygun değil"
+      "faultCount": "{count} uygun değil",
+      "MISSING": "Konumsuz"
     },
     "prevMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
@@ -1030,7 +1032,8 @@
     "location": {
       "VERIFIED": "Binada ({distance} m)",
       "FAR": "Binadan uzak ({distance} m)",
-      "REFERENCE_SET": "Bina konumu bu bakımdan kaydedildi"
+      "REFERENCE_SET": "Bina konumu bu bakımdan kaydedildi",
+      "MISSING": "Konum alınmadan başlatıldı (konum zorunluluğu kapalıydı)"
     },
     "onMap": "Haritada gör",
     "qrSkipReason": "QR okutulmadan başlatıldı. Gerekçe: {reason}",
@@ -1077,7 +1080,6 @@
       "back": "Bakımlarım",
       "title": "QR ile bakım başlat",
       "description": "Asansördeki QR etiketini çerçevenin içine tutun.",
-      "noLocation": "Konum alınamadı. Telefonun konum iznini açın ve tekrar deneyin; bakım konumsuz başlatılamaz.",
       "far": "Binaya yaklaşık {distance} m uzaktasınız. Bakım başladı ama bu durum kayda geçti.",
       "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
       "cameraError": "Kamera açılamadı. Tarayıcıya kamera izni verin veya telefonun kamerasıyla QR etiketini okutun.",
@@ -1092,7 +1094,8 @@
       "start": "Başlat",
       "code": "Asansör kodu",
       "reason": "Neden QR okutulamadı?",
-      "reasonHint": "Ör. etiket sökülmüş, okunmuyor."
+      "reasonHint": "Ör. etiket sökülmüş, okunmuyor.",
+      "manualTextFree": "Asansör kodunu yazın (ör. AL-00012). QR okutulmadığı kayda geçer."
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -1148,7 +1151,8 @@
       },
       "unanswered": "İşaretlenmedi"
     },
-    "scanButton": "QR ile bakım başlat"
+    "scanButton": "QR ile bakım başlat",
+    "start": "Başlat"
   },
   "maintenanceSettings": {
     "title": "Bakım ayarları",
@@ -1167,6 +1171,18 @@
     "addGroup": "Grup ekle",
     "invalid": "Her grubun adı ve en az bir maddesi olmalı; mesafe 20–2000 m arasında olmalı.",
     "saved": "Bakım ayarları kaydedildi.",
-    "save": "Bakım ayarlarını kaydet"
+    "save": "Bakım ayarlarını kaydet",
+    "locationRequired": {
+      "label": "Konum zorunlu",
+      "hint": "Açıkken konumu alınamayan veya binadan uzak teknisyen bakım başlatamaz. Telefonda konum sorunu olduğunda geçici kapatın; kapalıyken başlatılan bakımlar \"binadan uzak / konumsuz\" olarak işaretlenir.",
+      "on": "Konum zorunlu: açıldı.",
+      "off": "Konum zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
+    },
+    "qrRequired": {
+      "label": "QR zorunlu",
+      "hint": "Açıkken bakım yalnızca QR okutularak başlar (kodla başlatma yetki ve gerekçe ister). Kapalıyken teknisyen asansör kodunu yazarak veya listeden \"Başlat\" ile başlatabilir; bu bakımlar \"QR okutulmadı\" olarak işaretlenir.",
+      "on": "QR zorunlu: açıldı.",
+      "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
+    }
   }
 }

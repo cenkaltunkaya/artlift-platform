@@ -91,8 +91,9 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 ### Aşama 3 kararları (08.12.2026, proje sahibiyle)
 - **Aylık bakım listesi otomatik açılır:** her ayın 1'inde aktif (arşivde olmayan) her asansör için o ayın bakım kaydı oluşur ve asansörün bakım teknisyenine düşer. Teknisyen telefonunda "bu ay yapılacaklar" listesini görür.
 - **Konum doğrulama:** teknisyen binaya **150 metreden** yakınsa "binada" sayılır; mesafe ayardan değişir. Konumu olmayan binada teknisyenin **ilk bakımdaki konumu binanın konumu olarak kaydedilir**, sonraki bakımlar buna göre kontrol edilir.
-- **Konum uzaksa bakım engellenmez, "binadan uzak" olarak işaretlenir** ve ofis listesinde ayrı süzülür (GPS sapması teknisyeni sahada kilitlemesin diye). Konum izni hiç yoksa bakım başlatılamaz.
-- QR okutulmadan (kod yazarak) başlatma yalnızca `QR okutmadan başlatma` yetkisi olanlara açıktır ve gerekçe zorunludur; varsayılan olarak yalnızca yetkili kişide vardır.
+- **"Konum zorunlu" anahtarı (08.12.2026, proje sahibinin Liftdesk'teki "Bakım Konumu" alışkanlığı):** açıkken konumu alınamayan veya binadan uzak teknisyen bakım başlatamaz. Teknisyenin telefonunda konum sorunu olduğunda ofis tek tıkla geçici kapatır, iş bitince açar. Kapalıyken başlatılan bakımlar "binadan uzak" veya "konumsuz" olarak işaretlenir. Anahtar Firma ayarları > Bakım ayarları'nda ve Bakım listesi ekranının üstündedir; her değişiklik işlem geçmişine yazılır.
+- **"QR zorunlu" anahtarı:** açıkken bakım yalnızca QR okutularak başlar (kodla başlatma `QR okutmadan başlatma` yetkisi ve gerekçe ister). Kapalıyken her teknisyen asansör kodunu yazarak veya listeden "Başlat" ile başlatır; bu bakımlar "QR okutulmadı" olarak işaretlenir.
+- Kontrol listesindeki "—" (bu asansörde yok) seçeneği kalır; grup başındaki düğmeyle tek dokunuşta geçilir.
 - Kontrol listesi Liftdesk'teki maddelerle başlar (8 grup, 56 madde); her madde Uygun / Uygun değil / Yok. Firma ayarlarından değiştirilir; değişiklik yeni başlayan bakımlara uygulanır.
 - Kullanılan parçalar stok aşamasına (6) kadar elle yazılır (ad + adet); stok gelince depodan seçilecek.
 - **Bakım ücreti:** her bakımda o anki bakım ücreti bakım kaydına yazılır (Liftdesk'ten gelen ücretler başlangıç değeridir). Cariye borç yazılması cari aşamasında (10) yapılır; o zaman geçmiş bakımlar da borç olarak aktarılır.
@@ -203,6 +204,6 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
 - [ ] Excel stok dosyaları (stok aşamasında)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları
-- [ ] Google Haritalar API anahtarı (Maps JavaScript + Geocoding; web ortam değişkeni `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`). Gelene kadar konum elle / "Konumumu kullan" ile girilir.
+- [x] Google Haritalar API anahtarı (08.12.2026 alındı; site kısıtlamalı tarayıcı anahtarı). Repoya girmez; canlı sunucuda `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` ortam değişkeni olarak tanımlanır (Aşama 15). Google Cloud'da alan adı kısıtlaması ve aylık bütçe uyarısı açık tutulmalı.
 - [ ] Liftdesk'teki bakım personeli (ör. Nihat Kürşat, Onur Durdu) sisteme personel olarak eklenmeli; sonra Veri aktarımı ekranındaki "Liftdesk personelini eşleştirin" kartından eşleştirilir (aktarımı tekrarlamaya gerek yok).
 - [ ] Dini bayram tarihleri her yıl Firma ayarları > Mesai saatleri > Tatil ve kapalı günler'e eklenmeli.

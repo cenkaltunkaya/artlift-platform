@@ -72,3 +72,19 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['content-type']).toBe('application/pdf');
 });
+
+/** Ofis "QR zorunlu" anahtarını kapatınca teknisyen listede "Başlat" görür; tekrar açılınca kaybolur. */
+test('QR zorunlu anahtarı bakım listesinden tek tıkla kapatılıp açılır', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/maintenance');
+  const qr = page.getByRole('switch', { name: /QR zorunlu/ });
+  await expect(qr).toHaveAttribute('aria-checked', 'true');
+  await qr.click();
+  await expect(page.getByText('QR zorunlu: kapatıldı.', { exact: false })).toBeVisible();
+  await expect(qr).toHaveAttribute('aria-checked', 'false');
+  await page.goto('/settings');
+  await expect(page.getByLabel('QR zorunlu')).not.toBeChecked();
+  await page.goto('/maintenance');
+  await page.getByRole('switch', { name: /QR zorunlu/ }).click();
+  await expect(page.getByRole('switch', { name: /QR zorunlu/ })).toHaveAttribute('aria-checked', 'true');
+});

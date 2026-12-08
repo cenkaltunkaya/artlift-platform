@@ -2,3 +2,4 @@ export * from './permissions.js';
 export * from './locales.js';
 export * from './phone.js';
 export * from './schemas.js';
+export * from './registry.js';

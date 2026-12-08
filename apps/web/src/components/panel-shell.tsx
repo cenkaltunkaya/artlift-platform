@@ -84,11 +84,11 @@ export function PanelShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div style={{ '--brand': me.tenant.primaryColor } as CSSProperties} className="min-h-dvh lg:ps-64">
+    <div style={{ '--brand': me.tenant.primaryColor } as CSSProperties} className="min-h-dvh lg:ps-64 print:ps-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-ink lg:block">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-ink lg:block print:hidden">
         <SidebarContent />
       </aside>
 
@@ -106,7 +106,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         </D.Portal>
       </D.Root>
 
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
+      <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
         <button
           className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
           onClick={() => setOpen(true)}
@@ -138,7 +138,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           </MenuContent>
         </Menu>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
         {children}
       </main>
     </div>

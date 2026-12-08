@@ -64,6 +64,22 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bakım periyodu: tüm asansörler aylık. Veri modelinde periyot alanı bulunur, varsayılan aylık.
 - Bakiyesi olan cari silinemez, pasife alınır. Aynı vergi no/telefonla mükerrer kayıt uyarısı verilir.
 
+### Aşama 1 kararları (06.12.2026)
+- **Harita: Google Haritalar** (adres arama + konum işaretleme). API anahtarı firma adına Google Cloud'dan alınır, repoya girmez (ortam değişkeni); anahtar alan adıyla kısıtlanır ve aylık bütçe uyarısı kurulur. Anahtar gelene kadar konum elle (enlem/boylam veya harita bağlantısı) girilebilir.
+- **Cari türleri: Kurumsal ve Şahıs.** Kurumsal: unvan, vergi dairesi, vergi no. Şahıs/apartman yönetimi: ad soyad, vergi no isteğe bağlı. **TC kimlik no tutulmaz** (KVKK; resmi fatura BAYT'ta).
+- **QR etiketi: sisteme özel, değişmeyen kısa kod** (ör. `AL-00123`). Okutunca asansör kartı açılır; etiket yazdırma ekranı eklenir. Liftdesk QR'ları kullanılmaz.
+- Oturumu olmayan kişi QR'ı okutunca yalnızca bakım firmasının adı ve telefonu görünür (bina/müşteri bilgisi gösterilmez). Arıza bildirim formu müşteri portalı aşamasında eklenir.
+- Etiket kâğıdı: A4, 3 × 8 (70 × 37 mm); yarım kullanılmış kâğıt için baştan etiket atlanabilir.
+- Arşivleme zincirlidir: cari arşivlenince binaları ve asansörleri de arşivlenir; geri alınca aynı anda arşivlenenler geri gelir.
+- Sözleşme ve bakım bilgileri (bakım ücreti, sözleşme tarihleri, sonraki bakım) asansör kartında **tutulmaz**; ilgili aşamalarda kendi kayıtlarına girer. Liftdesk'ten gelen bu değerler aktarımda saklanır (`import_data`) ve o aşamalarda taşınır.
+
+### Liftdesk aktarım kuralları (08.12.2026, proje sahibiyle)
+- Tüm müşteri ve asansörler olduğu gibi aktarılır; **"P" ile başlayan (pasif) kodlar dahil hiçbiri otomatik arşivlenmez.** Proje sahibi sonradan tek tek kontrol edip gerekmeyenleri arşivler.
+- Aynı cari kodlu satırlar **tek cari** olur (ör. TOFAŞ 2192: Ölçüm Merkezi ve Pres Birimi aynı carinin iki binası).
+- Kodu yalnızca "P" olan satırlar farklı firmalardır: ada göre ayrı cari olur, kod boş bırakılır, nota "Liftdesk cari kodu: P" yazılır.
+- Bina = asansör listesindeki "Bina Adı" + adres. Tanınmayan telefon (ör. 444 numaraları) ve ikinci e-postalar kaybolmaz, kaydın notuna yazılır. Hatalı tarihler (ör. "08.07.0202") boş bırakılır ve önizlemede uyarı olarak listelenir.
+- Bakım/arıza personeli adları sistemdeki personelle eşleşirse atanır; eşleşmeyenler önizlemede uyarı olur (önce personel eklenip aktarım tekrarlanabilir; tekrar aktarım mükerrer kayıt oluşturmaz).
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım
@@ -163,8 +179,12 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - Ürün adı şimdilik "Artlift"; firma bazında logo/renk değiştirilebilir altyapı.
 
 ## 10. Bekleyen Konular
-- [ ] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni
+- [x] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni
 - [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
 - [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
 - [ ] SMS sağlayıcı seçimi (şifre sıfırlama SMS ile yapıldığından Liftdesk paralel kullanımından önce şart)
-- [ ] Excel cari/stok dosyaları ve Liftdesk dışa aktarımları (1. aşamada)
+- [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
+- [ ] Excel stok dosyaları (stok aşamasında)
+- [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları
+- [ ] Google Haritalar API anahtarı (Maps JavaScript + Geocoding; web ortam değişkeni `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`). Gelene kadar konum elle / "Konumumu kullan" ile girilir.
+- [ ] Liftdesk'teki bakım personeli (ör. Nihat Kürşat) sisteme personel olarak eklenmeli; sonra aktarım tekrarlanırsa asansörlere atanır.

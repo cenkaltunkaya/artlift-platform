@@ -1,0 +1,224 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { z } from 'zod';
+import {
+  createBuildingSchema,
+  createCustomerSchema,
+  createElevatorSchema,
+  labelPrintSchema,
+  normalizePhone,
+  registryListSchema,
+  updateBuildingSchema,
+  updateCustomerSchema,
+  updateElevatorSchema,
+} from '@artlift/shared';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { PrismaService } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import { CustomersService } from './customers.service.js';
+import { BuildingsService } from './buildings.service.js';
+import { ElevatorsService } from './elevators.service.js';
+
+type ListQuery = z.output<typeof registryListSchema>;
+const listPipe = new ZodPipe(registryListSchema);
+const duplicateQuery = z.object({
+  name: z.string().trim().max(200).optional(),
+  taxNumber: z.string().trim().max(20).optional(),
+  phone: z.string().trim().max(30).optional(),
+  code: z.string().trim().max(40).optional(),
+  excludeId: z.uuid().optional(),
+});
+
+@Controller('customers')
+export class CustomersController {
+  constructor(private readonly customers: CustomersService) {}
+
+  @Get()
+  @RequirePermission('customer.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(listPipe) q: ListQuery) {
+    return this.customers.list(auth, q);
+  }
+
+  @Get('duplicates')
+  @RequirePermission('customer.read')
+  duplicates(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(duplicateQuery)) q: z.output<typeof duplicateQuery>) {
+    return this.customers.duplicates(auth, { ...q, phone: q.phone ? (normalizePhone(q.phone) ?? undefined) : undefined });
+  }
+
+  @Get(':id')
+  @RequirePermission('customer.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.customers.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('customer.create')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createCustomerSchema)) body: z.output<typeof createCustomerSchema>, @Req() req: AppRequest) {
+    return this.customers.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('customer.update')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateCustomerSchema)) body: z.output<typeof updateCustomerSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.customers.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('customer.archive')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.customers.archive(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('customer.archive')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.customers.restore(auth, id, requestMeta(req).ip);
+  }
+}
+
+@Controller('buildings')
+export class BuildingsController {
+  constructor(private readonly buildings: BuildingsService) {}
+
+  @Get()
+  @RequirePermission('building.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(listPipe) q: ListQuery) {
+    return this.buildings.list(auth, q);
+  }
+
+  @Get('regions')
+  @RequirePermission('building.read')
+  regions(@CurrentAuth() auth: AuthContext) {
+    return this.buildings.regions(auth);
+  }
+
+  @Get(':id')
+  @RequirePermission('building.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.buildings.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('building.create')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createBuildingSchema)) body: z.output<typeof createBuildingSchema>, @Req() req: AppRequest) {
+    return this.buildings.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('building.update')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateBuildingSchema)) body: z.output<typeof updateBuildingSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.buildings.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('building.archive')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.buildings.archive(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('building.archive')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.buildings.restore(auth, id, requestMeta(req).ip);
+  }
+}
+
+@Controller('elevators')
+export class ElevatorsController {
+  constructor(private readonly elevators: ElevatorsService) {}
+
+  @Get()
+  @RequirePermission('elevator.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(listPipe) q: ListQuery) {
+    return this.elevators.list(auth, q);
+  }
+
+  @Get('duplicates')
+  @RequirePermission('elevator.read')
+  duplicates(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(z.object({ identityNo: z.string().trim().min(1).max(40), excludeId: z.uuid().optional() }))) q: { identityNo: string; excludeId?: string }) {
+    return this.elevators.duplicates(auth, q.identityNo, q.excludeId);
+  }
+
+  @Get('staff-options')
+  @RequirePermission('elevator.read')
+  staffOptions(@CurrentAuth() auth: AuthContext) {
+    return this.elevators.staffOptions(auth);
+  }
+
+  @Get('by-code/:code')
+  @RequirePermission('elevator.read')
+  byCode(@CurrentAuth() auth: AuthContext, @Param('code') code: string) {
+    return this.elevators.findByCode(auth, code);
+  }
+
+  @Post('labels')
+  @RequirePermission('elevator.print_label')
+  labels(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(labelPrintSchema)) body: z.output<typeof labelPrintSchema>) {
+    return this.elevators.labels(auth, body.ids);
+  }
+
+  @Get(':id')
+  @RequirePermission('elevator.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.elevators.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('elevator.create')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createElevatorSchema)) body: z.output<typeof createElevatorSchema>, @Req() req: AppRequest) {
+    return this.elevators.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('elevator.update')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateElevatorSchema)) body: z.output<typeof updateElevatorSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.elevators.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('elevator.archive')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.elevators.archive(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('elevator.archive')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.elevators.restore(auth, id, requestMeta(req).ip);
+  }
+}
+
+/**
+ * QR etiketi okutulduğunda oturumu olmayan kişiye gösterilen sayfa için.
+ * Yalnızca kodun bu firmaya ait olduğu ve firmanın iletişim bilgisi döner; bina/müşteri bilgisi dönmez.
+ */
+@Controller('public/elevators')
+export class PublicElevatorController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Public()
+  @Get(':code')
+  async get(@CurrentTenant() tenant: TenantContext, @Param('code') code: string) {
+    if (!/^AL-\d{5,}$/i.test(code)) throw Errors.notFound();
+    const exists = await this.prisma.tx(tenant.id, (tx) => tx.elevator.count({ where: { code: code.toUpperCase(), archivedAt: null } }));
+    if (!exists) throw Errors.notFound();
+    const t = await this.prisma.client.tenant.findUnique({ where: { id: tenant.id }, select: { name: true, settings: true } });
+    const s = (t?.settings ?? {}) as { companyName?: string; phone?: string };
+    return { code: code.toUpperCase(), companyName: s.companyName || t?.name || '', phone: s.phone || null };
+  }
+}

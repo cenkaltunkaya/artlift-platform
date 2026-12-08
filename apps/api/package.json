@@ -27,6 +27,7 @@
     "jose": "^6.3.0",
     "otplib": "^13.6.0",
     "pg": "^8.23.1",
+    "read-excel-file": "^9.3.25",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "uuid": "^14.0.3",

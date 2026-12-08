@@ -1,0 +1,238 @@
+import { z } from 'zod';
+import { normalizePhone } from './phone.js';
+
+/**
+ * Cari > Bina > Asansör kayıtları (Aşama 1).
+ * Sabit listeler kodda; ekranda çeviri dosyasından gösterilir (customer.type.*, elevator.type.* ...).
+ */
+export const CUSTOMER_TYPES = ['CORPORATE', 'INDIVIDUAL'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+export const ELEVATOR_TYPES = [
+  'PASSENGER',
+  'FREIGHT',
+  'STRETCHER',
+  'HYDRAULIC',
+  'MRL',
+  'GOODS_PASSENGER',
+  'DUMBWAITER',
+  'VEHICLE',
+  'PLATFORM',
+  'ESCALATOR',
+  'OTHER',
+] as const;
+export type ElevatorType = (typeof ELEVATOR_TYPES)[number];
+
+/** Periyodik kontrol etiketi (yeşil/mavi/sarı/kırmızı) veya etiketsiz. */
+export const LABEL_COLORS = ['GREEN', 'BLUE', 'YELLOW', 'RED', 'NONE'] as const;
+export type LabelColor = (typeof LABEL_COLORS)[number];
+
+export const WARRANTY_STATUSES = ['UNKNOWN', 'IN_WARRANTY', 'OUT_OF_WARRANTY'] as const;
+export type WarrantyStatus = (typeof WARRANTY_STATUSES)[number];
+
+/** Asansörün sisteme özel, değişmeyen kısa kodu: AL-00123. QR etiketine basılır. */
+export const ELEVATOR_CODE_PREFIX = 'AL-';
+export function formatElevatorCode(no: number): string {
+  return `${ELEVATOR_CODE_PREFIX}${String(no).padStart(5, '0')}`;
+}
+
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, 'errors.too_long')
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v : null));
+const required = (max: number) => z.string().trim().min(1, 'errors.required').max(max, 'errors.too_long');
+
+/** Boş bırakılabilen telefon; doluysa E.164'e çevrilir. */
+export const optionalPhoneSchema = z
+  .string()
+  .nullish()
+  .transform((v, ctx) => {
+    if (v === undefined) return undefined;
+    if (!v || !v.trim()) return null;
+    const p = normalizePhone(v);
+    if (!p) {
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_phone' });
+      return z.NEVER;
+    }
+    return p;
+  });
+
+const email = z
+  .union([z.literal(''), z.email('errors.invalid_email')])
+  .nullish()
+  .transform((v) => (v ? v.toLowerCase() : v === undefined ? undefined : null));
+
+/** Boş metin → null; sayı değilse hata. */
+const optionalInt = (min: number, max: number) =>
+  z
+    .union([z.number(), z.string()])
+    .nullish()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+      if (!Number.isInteger(n) || n < min || n > max) {
+        ctx.addIssue({ code: 'custom', message: 'errors.invalid_number' });
+        return z.NEVER;
+      }
+      return n;
+    });
+
+const optionalCoord = (limit: number) =>
+  z
+    .union([z.number(), z.string()])
+    .nullish()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+      if (!Number.isFinite(n) || Math.abs(n) > limit) {
+        ctx.addIssue({ code: 'custom', message: 'errors.invalid_coordinate' });
+        return z.NEVER;
+      }
+      return Math.round(n * 1e7) / 1e7;
+    });
+
+/** gg.aa.yyyy değil, ISO tarih (2026-12-08). Boş → null. */
+const optionalDate = z
+  .string()
+  .nullish()
+  .transform((v, ctx) => {
+    if (v === undefined) return undefined;
+    if (!v) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) {
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_date' });
+      return z.NEVER;
+    }
+    return v;
+  });
+
+const customerFields = {
+  type: z.enum(CUSTOMER_TYPES),
+  name: required(200),
+  code: text(40),
+  contactName: text(120),
+  phone: optionalPhoneSchema,
+  email,
+  city: text(60),
+  district: text(60),
+  address: text(500),
+  taxNumber: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (!v) return null;
+      if (!/^\d{10,11}$/.test(v)) {
+        ctx.addIssue({ code: 'custom', message: 'errors.invalid_tax_number' });
+        return z.NEVER;
+      }
+      return v;
+    }),
+  taxOffice: text(80),
+  smsEnabled: z.boolean(),
+  emailEnabled: z.boolean(),
+  eInvoice: z.boolean(),
+  addVat: z.boolean(),
+  notes: text(2000),
+};
+
+export const createCustomerSchema = z.object({
+  ...customerFields,
+  type: customerFields.type.default('CORPORATE'),
+  smsEnabled: customerFields.smsEnabled.default(true),
+  emailEnabled: customerFields.emailEnabled.default(true),
+  eInvoice: customerFields.eInvoice.default(false),
+  addVat: customerFields.addVat.default(true),
+});
+export type CreateCustomerInput = z.input<typeof createCustomerSchema>;
+export const updateCustomerSchema = z.object(customerFields).partial().extend({ version: z.number().int() });
+export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>;
+
+const buildingFields = {
+  customerId: z.uuid(),
+  name: required(200),
+  region: text(80),
+  city: text(60),
+  district: text(60),
+  address: text(500),
+  latitude: optionalCoord(90),
+  longitude: optionalCoord(180),
+  managerName: text(120),
+  managerPhone: optionalPhoneSchema,
+  notes: text(2000),
+};
+export const createBuildingSchema = z.object(buildingFields);
+export type CreateBuildingInput = z.input<typeof createBuildingSchema>;
+export const updateBuildingSchema = z.object(buildingFields).partial().extend({ version: z.number().int() });
+export type UpdateBuildingInput = z.input<typeof updateBuildingSchema>;
+
+const elevatorFields = {
+  buildingId: z.uuid(),
+  name: required(200),
+  type: z.enum(ELEVATOR_TYPES),
+  identityNo: text(40),
+  brand: text(80),
+  installYear: optionalInt(1900, 2100),
+  capacityKg: optionalInt(0, 100000),
+  stopCount: optionalInt(0, 300),
+  installerCompany: text(120),
+  labelColor: z.enum(LABEL_COLORS),
+  labelDate: optionalDate,
+  labelValidUntil: optionalDate,
+  detectionReportDone: z.boolean(),
+  warrantyStatus: z.enum(WARRANTY_STATUSES),
+  warrantyUntil: optionalDate,
+  maintenanceTechnicianId: z.uuid().nullish(),
+  faultTechnicianId: z.uuid().nullish(),
+  notes: text(2000),
+};
+export const createElevatorSchema = z.object({
+  ...elevatorFields,
+  type: elevatorFields.type.default('PASSENGER'),
+  labelColor: elevatorFields.labelColor.default('NONE'),
+  detectionReportDone: elevatorFields.detectionReportDone.default(false),
+  warrantyStatus: elevatorFields.warrantyStatus.default('UNKNOWN'),
+});
+export type CreateElevatorInput = z.input<typeof createElevatorSchema>;
+export const updateElevatorSchema = z.object(elevatorFields).partial().extend({ version: z.number().int() });
+export type UpdateElevatorInput = z.input<typeof updateElevatorSchema>;
+
+/** Liste sorgusu: arama, durum (aktif/arşiv), üst kayıt filtresi, sayfalama. */
+export const registryListSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  archived: z
+    .enum(['true', 'false', 'all'])
+    .default('false'),
+  customerId: z.uuid().optional(),
+  buildingId: z.uuid().optional(),
+  region: z.string().trim().max(80).optional(),
+  labelColor: z.enum(LABEL_COLORS).optional(),
+  technicianId: z.uuid().optional(),
+});
+export type RegistryListQuery = z.input<typeof registryListSchema>;
+
+/** QR etiketi toplu yazdırma: en fazla 500 asansör. */
+export const labelPrintSchema = z.object({ ids: z.array(z.uuid()).min(1).max(500) });
+
+/**
+ * Arama anahtarı: küçük harf (Türkçe kurallarıyla), Türkçe harfler sadeleştirilmiş, boşluklar tekilleştirilmiş.
+ * "ÖZEL Eğitim" → "ozel egitim". Hem kayıt hem arama metnine uygulanır; "ozel" yazan "Özel"i bulur.
+ */
+export function searchKey(...parts: (string | null | undefined)[]): string {
+  return parts
+    .filter(Boolean)
+    .join(' ')
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşüâîû]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[c]!)
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

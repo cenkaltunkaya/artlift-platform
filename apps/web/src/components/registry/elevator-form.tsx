@@ -1,0 +1,290 @@
+'use client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { createElevatorSchema, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Building2, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useDeferredValue, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useApplyServerError } from '@/lib/errors';
+import { fullName } from '@/lib/format';
+import type { Building, Elevator, Page, StaffRef } from '@/lib/types';
+import { DuplicateHint } from './duplicate-hint';
+
+export type ElevatorFormValues = z.input<typeof createElevatorSchema>;
+export type ElevatorFormOutput = z.output<typeof createElevatorSchema>;
+
+export const emptyElevator = (buildingId: string): ElevatorFormValues => ({
+  buildingId,
+  name: '',
+  type: 'PASSENGER',
+  identityNo: '',
+  brand: '',
+  installYear: '',
+  capacityKg: '',
+  stopCount: '',
+  installerCompany: '',
+  labelColor: 'NONE',
+  labelDate: '',
+  labelValidUntil: '',
+  detectionReportDone: false,
+  warrantyStatus: 'UNKNOWN',
+  warrantyUntil: '',
+  maintenanceTechnicianId: null,
+  faultTechnicianId: null,
+  notes: '',
+});
+
+export function elevatorToForm(e: Elevator): ElevatorFormValues {
+  return {
+    buildingId: e.buildingId,
+    name: e.name,
+    type: e.type as ElevatorFormValues['type'],
+    identityNo: e.identityNo ?? '',
+    brand: e.brand ?? '',
+    installYear: e.installYear ?? '',
+    capacityKg: e.capacityKg ?? '',
+    stopCount: e.stopCount ?? '',
+    installerCompany: e.installerCompany ?? '',
+    labelColor: e.labelColor,
+    labelDate: e.labelDate ?? '',
+    labelValidUntil: e.labelValidUntil ?? '',
+    detectionReportDone: e.detectionReportDone,
+    warrantyStatus: e.warrantyStatus,
+    warrantyUntil: e.warrantyUntil ?? '',
+    maintenanceTechnicianId: e.maintenanceTechnicianId,
+    faultTechnicianId: e.faultTechnicianId,
+    notes: e.notes ?? '',
+  };
+}
+
+/** Bina seçimi: bina veya cari adıyla arar. */
+function BuildingPicker({ value, onChange, error }: { value: string; onChange: (b: Building) => void; error?: string }) {
+  const t = useTranslations();
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<Building | null>(null);
+  const query = useDeferredValue(q.trim());
+  const list = useQuery({
+    queryKey: ['building-pick', query],
+    queryFn: () => api<Page<Building>>(`/buildings?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
+    enabled: !value || !!query,
+  });
+  return (
+    <Field label={t('elevators.form.building')} error={error}>
+      {(id, d) => (
+        <div className="flex flex-col gap-2">
+          {picked && value ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand-soft/50 px-3 py-2 text-sm">
+              <span className="flex items-center gap-2">
+                <Building2 className="size-4 text-brand" aria-hidden />
+                <span>
+                  <span className="font-medium">{picked.name}</span> <span className="text-muted">· {picked.customer.name}</span>
+                </span>
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>
+                {t('common.edit')}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input id={id} aria-describedby={d} aria-invalid={!!error} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevators.form.buildingSearch')} className="ps-9" type="search" autoComplete="off" />
+              </div>
+              <ul className="max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+                {list.data?.items.map((b) => (
+                  <li key={b.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPicked(b);
+                        onChange(b);
+                      }}
+                      className={cn('flex w-full flex-col items-start px-3 py-2 text-start text-sm hover:bg-canvas', b.id === value && 'bg-brand-soft/50')}
+                    >
+                      <span className="font-medium">{b.name}</span>
+                      <span className="text-[13px] text-muted">
+                        {b.customer.name}
+                        {b.region ? ` · ${b.region}` : ''}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </Field>
+  );
+}
+
+export function ElevatorForm({
+  defaultValues,
+  onSubmit,
+  submitLabel,
+  disabled,
+  excludeId,
+  pickBuilding,
+}: {
+  defaultValues: ElevatorFormValues;
+  onSubmit: (v: ElevatorFormOutput) => Promise<void>;
+  submitLabel: string;
+  disabled?: boolean;
+  excludeId?: string;
+  /** Bina önceden belli değilse (Asansörler > Yeni) bina seçici gösterilir. */
+  pickBuilding?: boolean;
+}) {
+  const t = useTranslations();
+  const form = useForm<ElevatorFormValues, unknown, ElevatorFormOutput>({ resolver: zodResolver(createElevatorSchema), defaultValues });
+  const apply = useApplyServerError(form.setError);
+  const e = form.formState.errors;
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
+
+  const identityNo = useDeferredValue((form.watch('identityNo') ?? '').trim());
+  const dups = useQuery({
+    queryKey: ['elevator-dups', identityNo, excludeId],
+    queryFn: () =>
+      api<{ id: string; code: string; name: string; building: { name: string } }[]>(
+        `/elevators/duplicates?identityNo=${encodeURIComponent(identityNo)}${excludeId ? `&excludeId=${excludeId}` : ''}`,
+      ),
+    enabled: !disabled && identityNo.length >= 3,
+  });
+
+  const submit = form.handleSubmit(async (v) => {
+    try {
+      await onSubmit(v);
+      form.reset(form.getValues());
+    } catch (err) {
+      apply(err);
+    }
+  });
+
+  type TextKey = 'name' | 'identityNo' | 'brand' | 'installYear' | 'capacityKg' | 'stopCount' | 'installerCompany' | 'labelDate' | 'labelValidUntil' | 'warrantyUntil';
+  const text = (k: TextKey, label: string, opts: { hint?: string; type?: string; numeric?: boolean; className?: string } = {}) => (
+    <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
+      {(id, d) => (
+        <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} inputMode={opts.numeric ? 'numeric' : undefined} autoComplete="off" {...form.register(k)} />
+      )}
+    </Field>
+  );
+  const staffSelect = (k: 'maintenanceTechnicianId' | 'faultTechnicianId', label: string, hint: string) => (
+    <Field label={label} hint={hint} error={e[k]?.message}>
+      {(id, d) => (
+        <Select id={id} aria-describedby={d} {...form.register(k, { setValueAs: (v: string) => v || null })}>
+          <option value="">{t('elevators.form.unassigned')}</option>
+          {staff.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {fullName(s)}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <fieldset disabled={disabled} className="flex flex-col gap-4">
+        {pickBuilding && (
+          <BuildingPicker
+            value={form.watch('buildingId')}
+            error={e.buildingId ? 'errors.required' : undefined}
+            onChange={(b) => form.setValue('buildingId', b.id, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+          />
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('name', t('elevators.form.name'), { hint: t('elevators.form.nameHint') })}
+          <Field label={t('elevators.type._label')}>
+            {(id) => (
+              <Select id={id} {...form.register('type')}>
+                {ELEVATOR_TYPES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`elevators.type.${v}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {text('identityNo', t('elevators.form.identityNo'), { hint: t('elevators.form.identityNoHint') })}
+        </div>
+        <DuplicateHint
+          title={t('elevators.duplicateIdentity')}
+          items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/elevators/${d.id}`, label: `${d.code} · ${d.building.name} – ${d.name}` }))}
+        />
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.technical')}</legend>
+        <div className="clear-both grid gap-4 sm:grid-cols-3">
+          {text('brand', t('elevators.form.brand'))}
+          {text('installYear', t('elevators.form.installYear'), { numeric: true })}
+          {text('installerCompany', t('elevators.form.installerCompany'))}
+          {text('capacityKg', t('elevators.form.capacityKg'), { numeric: true })}
+          {text('stopCount', t('elevators.form.stopCount'), { numeric: true })}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.inspection')}</legend>
+        <div className="clear-both grid gap-4 sm:grid-cols-3">
+          <Field label={t('elevators.label._label')}>
+            {(id) => (
+              <Select id={id} {...form.register('labelColor')}>
+                {LABEL_COLORS.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`elevators.label.${v}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {text('labelDate', t('elevators.form.labelDate'), { type: 'date' })}
+          {text('labelValidUntil', t('elevators.form.labelValidUntil'), { type: 'date' })}
+          <Field label={t('elevators.warranty._label')}>
+            {(id) => (
+              <Select id={id} {...form.register('warrantyStatus')}>
+                {WARRANTY_STATUSES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`elevators.warranty.${v}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {text('warrantyUntil', t('elevators.form.warrantyUntil'), { type: 'date' })}
+          <div className="flex items-end pb-2.5">
+            <Checkbox label={t('elevators.form.detectionReportDone')} {...form.register('detectionReportDone')} />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.assignment')}</legend>
+        <div className="clear-both grid gap-4 sm:grid-cols-2">
+          {staffSelect('maintenanceTechnicianId', t('elevators.form.maintenanceTechnician'), t('elevators.form.maintenanceTechnicianHint'))}
+          {staffSelect('faultTechnicianId', t('elevators.form.faultTechnician'), t('elevators.form.faultTechnicianHint'))}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <Field label={t('common.notes')} error={e.notes?.message}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
+        </Field>
+      </fieldset>
+
+      {!disabled && (
+        <div className="flex justify-end">
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+            {submitLabel}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}

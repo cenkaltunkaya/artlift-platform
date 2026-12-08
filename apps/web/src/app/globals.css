@@ -50,3 +50,41 @@ html[dir='rtl'] {
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* QR etiket kâğıdı: A4, 3 × 8 etiket, 70 × 37 mm (ölçek %100 basılmalı). */
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 70mm);
+  grid-auto-rows: 37mm;
+  width: 210mm;
+  height: 297mm;
+  padding-top: 0.5mm;
+  box-sizing: border-box;
+}
+.label-cell {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  padding: 3mm 3.5mm;
+  overflow: hidden;
+}
+.label-qr {
+  width: 26mm;
+  height: 26mm;
+  flex-shrink: 0;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: white;
+  }
+  .label-sheet {
+    break-after: page;
+  }
+  .label-sheet:last-child {
+    break-after: auto;
+  }
+}

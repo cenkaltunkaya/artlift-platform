@@ -1,0 +1,168 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { createCustomerSchema, registryListSchema, searchKey, updateCustomerSchema } from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import { toPage } from '../common/pagination.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { customerSearch, customerSelect, searchWhere } from './views.js';
+
+type CreateInput = z.output<typeof createCustomerSchema>;
+type UpdateInput = z.output<typeof updateCustomerSchema>;
+type ListQuery = z.output<typeof registryListSchema>;
+
+export function archivedWhere(archived: ListQuery['archived']) {
+  return archived === 'all' ? {} : archived === 'true' ? { archivedAt: { not: null } } : { archivedAt: null };
+}
+
+@Injectable()
+export class CustomersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  list(auth: AuthContext, q: ListQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.customer.findMany({
+        where: { ...archivedWhere(q.archived), AND: searchWhere(q.q) },
+        select: customerSelect,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: q.limit + 1,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      });
+      const page = toPage(rows, q.limit);
+      const counts = await this.counts(tx, page.items.map((c) => c.id));
+      return { ...page, items: page.items.map((c) => ({ ...c, ...(counts.get(c.id) ?? { buildingCount: 0, elevatorCount: 0 }) })) };
+    });
+  }
+
+  get(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!c) throw Errors.notFound();
+      const counts = await this.counts(tx, [id]);
+      return { ...c, ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
+    });
+  }
+
+  create(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      if (input.code) await this.assertCodeFree(tx, input.code);
+      const created = await this.catchCode(
+        tx.customer.create({
+          data: { tenantId: auth.tenantId, ...input, search: customerSearch(input) },
+          select: customerSelect,
+        }),
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.create', entityType: 'customer', entityId: created.id, after: created, ip });
+      return created;
+    });
+  }
+
+  update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!before) throw Errors.notFound();
+      if (before.version !== input.version) throw Errors.versionConflict();
+      const { version: _v, ...data } = input;
+      if (data.code && data.code.toLowerCase() !== before.code?.toLowerCase()) await this.assertCodeFree(tx, data.code);
+      const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
+      const after = await this.catchCode(
+        tx.customer.update({
+          where: { id },
+          data: { ...data, search: customerSearch(merged), version: { increment: 1 } },
+          select: customerSelect,
+        }),
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.update', entityType: 'customer', entityId: id, before, after, ip });
+      return after;
+    });
+  }
+
+  /**
+   * Arşivleme cariye bağlı aktif bina ve asansörleri de aynı anda arşivler.
+   * Geri alma, aynı anda arşivlenmiş olanları geri getirir (önceden ayrıca arşivlenenler arşivde kalır).
+   */
+  archive(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!before) throw Errors.notFound();
+      if (before.archivedAt) return before;
+      const now = new Date();
+      const elevators = await tx.elevator.updateMany({ where: { building: { customerId: id }, archivedAt: null }, data: { archivedAt: now, version: { increment: 1 } } });
+      const buildings = await tx.building.updateMany({ where: { customerId: id, archivedAt: null }, data: { archivedAt: now, version: { increment: 1 } } });
+      const after = await tx.customer.update({ where: { id }, data: { archivedAt: now, version: { increment: 1 } }, select: customerSelect });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId, userId: auth.userId, action: 'customer.archive', entityType: 'customer', entityId: id,
+        before, after: { ...after, archivedBuildings: buildings.count, archivedElevators: elevators.count }, ip,
+      });
+      return after;
+    });
+  }
+
+  restore(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!before) throw Errors.notFound();
+      if (!before.archivedAt) return before;
+      const at = before.archivedAt;
+      const buildings = await tx.building.updateMany({ where: { customerId: id, archivedAt: at }, data: { archivedAt: null, version: { increment: 1 } } });
+      const elevators = await tx.elevator.updateMany({ where: { building: { customerId: id }, archivedAt: at }, data: { archivedAt: null, version: { increment: 1 } } });
+      const after = await tx.customer.update({ where: { id }, data: { archivedAt: null, version: { increment: 1 } }, select: customerSelect });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId, userId: auth.userId, action: 'customer.restore', entityType: 'customer', entityId: id,
+        before, after: { ...after, restoredBuildings: buildings.count, restoredElevators: elevators.count }, ip,
+      });
+      return after;
+    });
+  }
+
+  /** Olası mükerrer kayıtlar: aynı vergi no, aynı telefon, aynı cari kodu veya çok benzer ad. Engellemez, uyarır. */
+  duplicates(auth: AuthContext, q: { name?: string; taxNumber?: string; phone?: string; code?: string; excludeId?: string }) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const or: Prisma.CustomerWhereInput[] = [];
+      if (q.taxNumber) or.push({ taxNumber: q.taxNumber });
+      if (q.phone) or.push({ phone: q.phone });
+      if (q.code) or.push({ code: { equals: q.code, mode: 'insensitive' } });
+      const key = q.name ? searchKey(q.name) : '';
+      if (key.length >= 3) or.push({ search: { startsWith: key } });
+      if (!or.length) return [];
+      return tx.customer.findMany({
+        where: { OR: or, ...(q.excludeId ? { id: { not: q.excludeId } } : {}) },
+        select: { id: true, name: true, code: true, phone: true, taxNumber: true, archivedAt: true },
+        take: 5,
+      });
+    });
+  }
+
+  private async counts(tx: Tx, ids: string[]) {
+    const map = new Map<string, { buildingCount: number; elevatorCount: number }>();
+    if (!ids.length) return map;
+    const rows = await tx.$queryRaw<{ customer_id: string; buildings: bigint; elevators: bigint }[]>`
+      SELECT b.customer_id,
+             count(DISTINCT b.id) FILTER (WHERE b.archived_at IS NULL) AS buildings,
+             count(e.id) FILTER (WHERE e.archived_at IS NULL AND b.archived_at IS NULL) AS elevators
+      FROM building b LEFT JOIN elevator e ON e.building_id = b.id
+      WHERE b.customer_id = ANY(${ids}::uuid[])
+      GROUP BY b.customer_id`;
+    for (const r of rows) map.set(r.customer_id, { buildingCount: Number(r.buildings), elevatorCount: Number(r.elevators) });
+    return map;
+  }
+
+  private async assertCodeFree(tx: Tx, code: string) {
+    if (await tx.customer.count({ where: { code: { equals: code, mode: 'insensitive' } } })) throw Errors.conflict('CUSTOMER_CODE_TAKEN');
+  }
+
+  /** Eşzamanlı iki kayıtta veritabanı benzersizlik kuralı devreye girer; aynı hata koduna çevrilir. */
+  private async catchCode<T>(p: Promise<T>): Promise<T> {
+    try {
+      return await p;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw Errors.conflict('CUSTOMER_CODE_TAKEN');
+      throw e;
+    }
+  }
+}

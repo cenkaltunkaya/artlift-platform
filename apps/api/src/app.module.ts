@@ -22,6 +22,12 @@ import { StorageService } from './storage/storage.service.js';
 import { MeController } from './me/me.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { HealthController } from './health.controller.js';
+import { BuildingsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
+import { CustomersService } from './registry/customers.service.js';
+import { BuildingsService } from './registry/buildings.service.js';
+import { ElevatorsService } from './registry/elevators.service.js';
+import { ImportController } from './import/import.controller.js';
+import { ImportService } from './import/import.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -37,6 +43,11 @@ import { HealthController } from './health.controller.js';
     SettingsController,
     AuditController,
     NotificationsController,
+    CustomersController,
+    BuildingsController,
+    ElevatorsController,
+    PublicElevatorController,
+    ImportController,
   ],
   providers: [
     { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider },
@@ -52,6 +63,10 @@ import { HealthController } from './health.controller.js';
     RolesService,
     SettingsService,
     StorageService,
+    CustomersService,
+    BuildingsService,
+    ElevatorsService,
+    ImportService,
   ],
 })
 export class AppModule implements NestModule {

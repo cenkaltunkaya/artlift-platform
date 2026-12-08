@@ -107,9 +107,16 @@ role.read  role.manage
 settings.read  settings.manage
 audit.read
 ```
+Aşama 1'de eklenenler:
+```
+customer.read  customer.create  customer.update  customer.archive  customer.import
+building.read  building.create  building.update  building.archive
+elevator.read  elevator.create  elevator.update  elevator.archive  elevator.print_label
+```
+Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
+
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):
 ```
-customer.read  customer.create  elevator.read  elevator.create
 maintenance.perform  maintenance.skip_qr  maintenance.close_unsigned
 fault.open  fault.claim  fault.assign
 quote.create  quote.approve  price.view_cost

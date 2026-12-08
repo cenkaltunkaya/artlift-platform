@@ -94,3 +94,93 @@ export type TenantSettingsView = {
   twoFactorRequiredRoleIds: string[];
   logoFileId: string | null;
 };
+
+// ---- Aşama 1: Cari > Bina > Asansör
+export type CustomerType = 'CORPORATE' | 'INDIVIDUAL';
+
+export type Customer = {
+  id: string;
+  type: CustomerType;
+  name: string;
+  code: string | null;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  district: string | null;
+  address: string | null;
+  taxNumber: string | null;
+  taxOffice: string | null;
+  smsEnabled: boolean;
+  emailEnabled: boolean;
+  eInvoice: boolean;
+  addVat: boolean;
+  notes: string | null;
+  archivedAt: string | null;
+  version: number;
+  createdAt: string;
+  buildingCount: number;
+  elevatorCount: number;
+};
+
+export type Building = {
+  id: string;
+  customerId: string;
+  name: string;
+  region: string | null;
+  city: string | null;
+  district: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  managerName: string | null;
+  managerPhone: string | null;
+  notes: string | null;
+  archivedAt: string | null;
+  version: number;
+  createdAt: string;
+  customer: { id: string; name: string; code: string | null; archivedAt: string | null };
+  elevatorCount?: number;
+};
+
+export type StaffRef = { id: string; firstName: string; lastName: string };
+
+export type Elevator = {
+  id: string;
+  buildingId: string;
+  code: string;
+  name: string;
+  type: string;
+  identityNo: string | null;
+  brand: string | null;
+  installYear: number | null;
+  capacityKg: number | null;
+  stopCount: number | null;
+  installerCompany: string | null;
+  labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
+  labelDate: string | null;
+  labelValidUntil: string | null;
+  detectionReportDone: boolean;
+  warrantyStatus: 'UNKNOWN' | 'IN_WARRANTY' | 'OUT_OF_WARRANTY';
+  warrantyUntil: string | null;
+  maintenanceTechnicianId: string | null;
+  faultTechnicianId: string | null;
+  notes: string | null;
+  archivedAt: string | null;
+  version: number;
+  createdAt: string;
+  maintenanceTechnician: StaffRef | null;
+  faultTechnician: StaffRef | null;
+  building: {
+    id: string;
+    name: string;
+    region: string | null;
+    address: string | null;
+    district: string | null;
+    city: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    archivedAt: string | null;
+    customer: { id: string; name: string; code: string | null };
+  };
+};

@@ -1,0 +1,187 @@
+'use client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { createCustomerSchema, CUSTOMER_TYPES } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useDeferredValue } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useApplyServerError } from '@/lib/errors';
+import { formatPhone } from '@/lib/format';
+import type { Customer } from '@/lib/types';
+import { DuplicateHint } from './duplicate-hint';
+
+export type CustomerFormValues = z.input<typeof createCustomerSchema>;
+export type CustomerFormOutput = z.output<typeof createCustomerSchema>;
+
+export const emptyCustomer: CustomerFormValues = {
+  type: 'CORPORATE',
+  name: '',
+  code: '',
+  contactName: '',
+  phone: '',
+  email: '',
+  city: 'Bursa',
+  district: '',
+  address: '',
+  taxNumber: '',
+  taxOffice: '',
+  smsEnabled: true,
+  emailEnabled: true,
+  addVat: true,
+  eInvoice: false,
+  notes: '',
+};
+
+export function customerToForm(c: Customer): CustomerFormValues {
+  return {
+    type: c.type,
+    name: c.name,
+    code: c.code ?? '',
+    contactName: c.contactName ?? '',
+    phone: c.phone ? formatPhone(c.phone) : '',
+    email: c.email ?? '',
+    city: c.city ?? '',
+    district: c.district ?? '',
+    address: c.address ?? '',
+    taxNumber: c.taxNumber ?? '',
+    taxOffice: c.taxOffice ?? '',
+    smsEnabled: c.smsEnabled,
+    emailEnabled: c.emailEnabled,
+    addVat: c.addVat,
+    eInvoice: c.eInvoice,
+    notes: c.notes ?? '',
+  };
+}
+
+type Dup = { id: string; name: string; code: string | null };
+
+export function CustomerForm({
+  defaultValues,
+  onSubmit,
+  submitLabel,
+  disabled,
+  excludeId,
+}: {
+  defaultValues: CustomerFormValues;
+  onSubmit: (v: CustomerFormOutput) => Promise<void>;
+  submitLabel: string;
+  disabled?: boolean;
+  excludeId?: string;
+}) {
+  const t = useTranslations();
+  const form = useForm<CustomerFormValues, unknown, CustomerFormOutput>({ resolver: zodResolver(createCustomerSchema), defaultValues });
+  const apply = useApplyServerError(form.setError);
+  const e = form.formState.errors;
+  const type = form.watch('type');
+  const individual = type === 'INDIVIDUAL';
+
+  // Mükerrer uyarısı: ad, vergi no, telefon veya kod benzeri kayıt var mı?
+  const [name, taxNumber, phone, code] = form.watch(['name', 'taxNumber', 'phone', 'code']);
+  const probe = useDeferredValue({ name: name ?? '', taxNumber: taxNumber ?? '', phone: phone ?? '', code: code ?? '' });
+  const dupParams = new URLSearchParams(Object.entries(probe).filter(([, v]) => v.trim().length >= 3) as [string, string][]);
+  if (excludeId) dupParams.set('excludeId', excludeId);
+  const dups = useQuery({
+    queryKey: ['customer-dups', dupParams.toString()],
+    queryFn: () => api<Dup[]>(`/customers/duplicates?${dupParams}`),
+    enabled: !disabled && [...dupParams.keys()].some((k) => k !== 'excludeId'),
+    staleTime: 30_000,
+  });
+
+  const submit = form.handleSubmit(async (v) => {
+    try {
+      await onSubmit(v);
+      form.reset(form.getValues());
+    } catch (err) {
+      apply(err);
+    }
+  });
+
+  const text = (k: keyof CustomerFormValues, label: string, opts: { hint?: string; type?: string; ltr?: boolean; className?: string } = {}) => (
+    <Field label={label} error={e[k]?.message as string | undefined} hint={opts.hint} className={opts.className}>
+      {(id, d) => (
+        <Input
+          id={id}
+          aria-describedby={d}
+          aria-invalid={!!e[k]}
+          type={opts.type ?? 'text'}
+          dir={opts.ltr ? 'ltr' : undefined}
+          className={opts.ltr ? 'text-start rtl:text-end' : undefined}
+          autoComplete="off"
+          {...form.register(k)}
+        />
+      )}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <fieldset disabled={disabled} className="flex flex-col gap-4">
+        <div role="radiogroup" aria-label={t('customers.form.type')} className="flex gap-2">
+          {CUSTOMER_TYPES.map((ct) => (
+            <label key={ct} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium', type === ct ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line')}>
+              <input type="radio" value={ct} className="sr-only" {...form.register('type')} />
+              {t(`customers.type.${ct}`)}
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('name', individual ? t('customers.form.nameIndividual') : t('customers.form.name'), { className: 'sm:col-span-2' })}
+          {text('code', t('customers.form.code'), { hint: t('customers.form.codeHint') })}
+        </div>
+        <DuplicateHint
+          title={t('common.duplicateWarning')}
+          items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))}
+        />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('contactName', t('customers.form.contactName'))}
+          {text('phone', t('customers.form.phone'), { type: 'tel', ltr: true })}
+          {text('email', t('customers.form.email'), { type: 'email', ltr: true })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('city', t('customers.form.city'))}
+          {text('district', t('customers.form.district'))}
+        </div>
+        <Field label={t('customers.form.address')} error={e.address?.message}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('address')} />}
+        </Field>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="flex flex-col gap-4 border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('customers.form.tax')}</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('taxNumber', individual ? t('customers.form.taxNumberIndividual') : t('customers.form.taxNumber'), { ltr: true })}
+          {text('taxOffice', t('customers.form.taxOffice'))}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('customers.form.preferences')}</legend>
+        <div className="clear-both grid gap-3 sm:grid-cols-2">
+          <Checkbox label={t('customers.form.smsEnabled')} {...form.register('smsEnabled')} />
+          <Checkbox label={t('customers.form.emailEnabled')} {...form.register('emailEnabled')} />
+          <Checkbox label={t('customers.form.addVat')} {...form.register('addVat')} />
+          <Checkbox label={t('customers.form.eInvoice')} {...form.register('eInvoice')} />
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <Field label={t('common.notes')} error={e.notes?.message}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
+        </Field>
+      </fieldset>
+
+      {!disabled && (
+        <div className="flex justify-end">
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+            {submitLabel}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}

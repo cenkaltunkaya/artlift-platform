@@ -1,0 +1,53 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
+import { toast } from 'sonner';
+import { BackLink } from '@/components/registry/back-link';
+import { BuildingForm, emptyBuilding } from '@/components/registry/building-form';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import type { Building, Customer } from '@/lib/types';
+
+function NewBuilding() {
+  const t = useTranslations('buildings');
+  const tc = useTranslations('common');
+  const tcu = useTranslations('customers');
+  const router = useRouter();
+  const qc = useQueryClient();
+  const customerId = useSearchParams().get('customer') ?? '';
+  const customer = useQuery({ queryKey: ['customer', customerId], queryFn: () => api<Customer>(`/customers/${customerId}`), enabled: !!customerId });
+
+  if (!customerId) return <EmptyState title={tcu('notFound')} />;
+  if (customer.isLoading) return <Skeleton className="h-64" />;
+  if (!customer.data) return <EmptyState title={tcu('notFound')} />;
+
+  return (
+    <div>
+      <BackLink href={`/customers/${customerId}`}>{customer.data.name}</BackLink>
+      <PageHeader title={t('new')} description={customer.data.name} />
+      <Card className="p-5 sm:p-6">
+        <BuildingForm
+          defaultValues={{ ...emptyBuilding(customerId, customer.data.city ?? 'Bursa'), name: customer.data.buildingCount ? '' : customer.data.name, address: customer.data.buildingCount ? '' : (customer.data.address ?? '') }}
+          submitLabel={t('create')}
+          onSubmit={async (v) => {
+            const b = await post<Building>('/buildings', v);
+            await qc.invalidateQueries({ queryKey: ['buildings'] });
+            await qc.invalidateQueries({ queryKey: ['customer', customerId] });
+            toast.success(tc('saved'));
+            router.replace(`/buildings/${b.id}`);
+          }}
+        />
+      </Card>
+    </div>
+  );
+}
+
+export default function NewBuildingPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64" />}>
+      <NewBuilding />
+    </Suspense>
+  );
+}

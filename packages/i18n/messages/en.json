@@ -8,19 +8,52 @@
     "loading": "Loading…",
     "loadFailed": "Couldn't load the data. Check your connection and try again.",
     "retry": "Try again",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "save": "Save",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Archived",
+    "search": "Search",
+    "loadMore": "Show more",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "notes": "Notes",
+    "saved": "Saved",
+    "back": "Back",
+    "none": "None",
+    "filterArchive": {
+      "false": "Active",
+      "true": "Archive",
+      "all": "All"
+    },
+    "duplicateWarning": "A similar record exists. Make sure this is not a duplicate:",
+    "archivedBanner": "This record is archived. Restore it to edit."
   },
-  "locale": { "choose": "Choose language", "tr": "Türkçe", "en": "English", "ar": "العربية" },
+  "locale": {
+    "choose": "Choose language",
+    "tr": "Türkçe",
+    "en": "English",
+    "ar": "العربية"
+  },
   "nav": {
     "main": "Main menu",
     "openMenu": "Open menu",
-    "group": { "general": "General", "admin": "Administration" },
+    "group": {
+      "general": "General",
+      "admin": "Administration",
+      "registry": "Records"
+    },
     "dashboard": "Home",
     "users": "Staff",
     "roles": "Roles & permissions",
     "settings": "Company settings",
     "audit": "Activity log",
-    "profile": "My profile"
+    "profile": "My profile",
+    "customers": "Customers",
+    "elevators": "Elevators",
+    "import": "Data import"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -58,13 +91,32 @@
     "twoFactorRequired": "Your company's security policy requires you to turn on two-step verification before continuing."
   },
   "dashboard": {
-    "greeting": { "morning": "Good morning, {name}", "afternoon": "Good afternoon, {name}", "evening": "Good evening, {name}" },
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
     "shortcuts": "Shortcuts",
-    "users": { "title": "Staff", "text": "Add team members and manage their roles and permissions." },
-    "roles": { "title": "Roles & permissions", "text": "Decide what each role can see and do." },
-    "settings": { "title": "Company settings", "text": "Company details, logo and security settings." },
-    "audit": { "title": "Activity log", "text": "Who changed what, and when?" },
-    "profile": { "title": "My profile", "text": "Your details, password and sessions." },
+    "users": {
+      "title": "Staff",
+      "text": "Add team members and manage their roles and permissions."
+    },
+    "roles": {
+      "title": "Roles & permissions",
+      "text": "Decide what each role can see and do."
+    },
+    "settings": {
+      "title": "Company settings",
+      "text": "Company details, logo and security settings."
+    },
+    "audit": {
+      "title": "Activity log",
+      "text": "Who changed what, and when?"
+    },
+    "profile": {
+      "title": "My profile",
+      "text": "Your details, password and sessions."
+    },
     "comingTitle": "Coming next",
     "comingText": "Customers, buildings and elevators, maintenance, breakdowns, quotes and stock will be added here step by step."
   },
@@ -76,9 +128,24 @@
     "create": "Add staff member",
     "search": "Search by name or phone",
     "filterStatus": "Filter by status",
-    "filter": { "ACTIVE": "Active", "PENDING": "Pending approval", "INACTIVE": "Inactive", "ALL": "All" },
-    "status": { "ACTIVE": "Active", "PENDING": "Pending", "INACTIVE": "Inactive" },
-    "col": { "name": "Name", "phone": "Phone", "roles": "Role", "lastLogin": "Last sign-in", "status": "Status" },
+    "filter": {
+      "ACTIVE": "Active",
+      "PENDING": "Pending approval",
+      "INACTIVE": "Inactive",
+      "ALL": "All"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "PENDING": "Pending",
+      "INACTIVE": "Inactive"
+    },
+    "col": {
+      "name": "Name",
+      "phone": "Phone",
+      "roles": "Role",
+      "lastLogin": "Last sign-in",
+      "status": "Status"
+    },
     "empty": "Nobody in this list.",
     "emptySearch": "No one matches your search.",
     "loadMore": "Show more",
@@ -152,8 +219,14 @@
     "userCount": "{count, plural, =0 {No one} one {# person} other {# people}}",
     "permissionCount": "{count, plural, =0 {No permissions} one {# permission} other {# permissions}}",
     "allPermissions": "All permissions",
-    "side": { "COMPANY": "Company", "CUSTOMER": "Customer" },
-    "sideTitle": { "COMPANY": "Company roles", "CUSTOMER": "Customer-side roles" },
+    "side": {
+      "COMPANY": "Company",
+      "CUSTOMER": "Customer"
+    },
+    "sideTitle": {
+      "COMPANY": "Company roles",
+      "CUSTOMER": "Customer-side roles"
+    },
     "infoTitle": "Role details",
     "permissionsTitle": "Permissions",
     "permissionsDescription": "New permissions will appear here as new modules are added.",
@@ -189,9 +262,43 @@
       "manage_sessions": "View and close staff sessions",
       "reset_password": "Reset staff passwords"
     },
-    "role": { "_title": "Roles", "read": "View roles", "manage": "Create roles and change their permissions" },
-    "settings": { "_title": "Company settings", "read": "View company settings", "manage": "Change company settings and logo" },
-    "audit": { "_title": "Activity log", "read": "View activity log" }
+    "role": {
+      "_title": "Roles",
+      "read": "View roles",
+      "manage": "Create roles and change their permissions"
+    },
+    "settings": {
+      "_title": "Company settings",
+      "read": "View company settings",
+      "manage": "Change company settings and logo"
+    },
+    "audit": {
+      "_title": "Activity log",
+      "read": "View activity log"
+    },
+    "customer": {
+      "_title": "Customers",
+      "read": "View customers",
+      "create": "Add customers",
+      "update": "Edit customers",
+      "archive": "Archive / restore customers",
+      "import": "Bulk import from Excel / Liftdesk"
+    },
+    "building": {
+      "_title": "Buildings",
+      "read": "View buildings",
+      "create": "Add buildings",
+      "update": "Edit buildings and locations",
+      "archive": "Archive / restore buildings"
+    },
+    "elevator": {
+      "_title": "Elevators",
+      "read": "View elevators",
+      "create": "Add elevators",
+      "update": "Edit elevators",
+      "archive": "Archive / restore elevators",
+      "print_label": "Print QR labels"
+    }
   },
   "settings": {
     "title": "Company settings",
@@ -212,7 +319,11 @@
     "discard": "Discard",
     "save": "Save",
     "saved": "Settings saved.",
-    "locales": { "tr": "Turkish", "en": "English", "ar": "Arabic" },
+    "locales": {
+      "tr": "Turkish",
+      "en": "English",
+      "ar": "Arabic"
+    },
     "form": {
       "companyName": "Company name",
       "phone": "Phone",
@@ -293,7 +404,9 @@
         "2fa_enabled": "Two-step verification turned on",
         "2fa_disabled": "Two-step verification turned off"
       },
-      "me": { "update": "Profile updated" },
+      "me": {
+        "update": "Profile updated"
+      },
       "user": {
         "create": "Staff member added",
         "update": "Staff member updated",
@@ -302,8 +415,37 @@
         "reset_password": "Staff password reset",
         "revoke_sessions": "Staff sessions closed"
       },
-      "role": { "create": "Role created", "update": "Role updated", "duplicate": "Role duplicated", "archive": "Role archived" },
-      "settings": { "update": "Company settings updated", "logo": "Logo changed" }
+      "role": {
+        "create": "Role created",
+        "update": "Role updated",
+        "duplicate": "Role duplicated",
+        "archive": "Role archived"
+      },
+      "settings": {
+        "update": "Company settings updated",
+        "logo": "Logo changed"
+      },
+      "customer": {
+        "create": "Customer added",
+        "update": "Customer updated",
+        "archive": "Customer archived",
+        "restore": "Customer restored"
+      },
+      "building": {
+        "create": "Building added",
+        "update": "Building updated",
+        "archive": "Building archived",
+        "restore": "Building restored"
+      },
+      "elevator": {
+        "create": "Elevator added",
+        "update": "Elevator updated",
+        "archive": "Elevator archived",
+        "restore": "Elevator restored"
+      },
+      "import": {
+        "run": "Bulk data import completed"
+      }
     }
   },
   "errors": {
@@ -355,6 +497,276 @@
     "role_name_taken": "A role with this name already exists.",
     "file_required": "Choose a file.",
     "file_too_large": "The file can be at most 1 MB.",
-    "invalid_file_type": "Only PNG, JPG or WEBP files can be uploaded."
+    "invalid_file_type": "Only PNG, JPG or WEBP files can be uploaded.",
+    "invalid_number": "Enter a valid number",
+    "invalid_date": "Enter a valid date",
+    "invalid_coordinate": "Enter a valid coordinate",
+    "invalid_tax_number": "Tax number must be 10 digits (11 for individuals)",
+    "customer_code_taken": "This customer code is already in use",
+    "customer_not_found": "Customer not found",
+    "building_not_found": "Building not found",
+    "technician_not_found": "Selected staff member not found or inactive",
+    "parent_archived": "The parent record is archived. Restore it first.",
+    "import_file_type": "Only .xlsx or .csv files can be uploaded",
+    "import_file_unreadable": "The file could not be read. Open it in Excel and save it again as .xlsx.",
+    "import_file_empty": "The file is empty or missing",
+    "import_too_many_rows": "A file can have at most {max} rows",
+    "import_unknown_format": "Columns of {file} were not recognized. A customer list needs a \"Firma Adı\" column, an elevator list an \"Asansör Adı\" column."
+  },
+  "customers": {
+    "title": "Customers",
+    "description": "The customers you serve. Each customer has buildings, each building has elevators.",
+    "new": "New customer",
+    "create": "Save customer",
+    "search": "Name, code, contact, phone…",
+    "empty": "No customers yet",
+    "emptyHint": "Add them one by one or import your Liftdesk/Excel list.",
+    "emptySearch": "No customers match your search",
+    "notFound": "Customer not found",
+    "col": {
+      "name": "Customer",
+      "code": "Code",
+      "contact": "Contact",
+      "phone": "Phone",
+      "buildings": "Buildings",
+      "elevators": "Elevators"
+    },
+    "counts": "{buildings} buildings · {elevators} elevators",
+    "type": {
+      "CORPORATE": "Corporate",
+      "INDIVIDUAL": "Individual"
+    },
+    "form": {
+      "type": "Customer type",
+      "name": "Company / building name",
+      "nameIndividual": "Full name",
+      "code": "Customer code",
+      "codeHint": "Accounting code. It must be unique.",
+      "contactName": "Contact person",
+      "phone": "Phone",
+      "email": "Email",
+      "city": "City",
+      "district": "District",
+      "address": "Billing address",
+      "tax": "Tax details",
+      "taxNumber": "Tax number",
+      "taxNumberIndividual": "Tax number (optional)",
+      "taxOffice": "Tax office",
+      "preferences": "Preferences",
+      "smsEnabled": "Send SMS",
+      "emailEnabled": "Send email",
+      "addVat": "Add VAT to invoices",
+      "eInvoice": "E-invoice taxpayer"
+    },
+    "buildings": "Buildings",
+    "buildingsEmpty": "This customer has no buildings",
+    "addBuilding": "Add building",
+    "info": "Customer details",
+    "archiveTitle": "Archive this customer?",
+    "archiveText": "The customer will be removed from lists together with {buildings} buildings and {elevators} elevators. Nothing is deleted; you can restore it from the archive.",
+    "archived": "Customer archived",
+    "restored": "Customer restored"
+  },
+  "buildings": {
+    "title": "Building",
+    "new": "New building",
+    "create": "Save building",
+    "notFound": "Building not found",
+    "info": "Building details",
+    "form": {
+      "customer": "Customer",
+      "name": "Building name",
+      "region": "Region",
+      "regionHint": "Used for maintenance routes. Pick from the list or type a new one.",
+      "city": "City",
+      "district": "District",
+      "address": "Full address",
+      "managerName": "Building manager",
+      "managerPhone": "Manager phone",
+      "location": "Location"
+    },
+    "elevators": "Elevators",
+    "elevatorsEmpty": "No elevators in this building",
+    "addElevator": "Add elevator",
+    "elevatorCount": "{count} elevators",
+    "archiveTitle": "Archive this building?",
+    "archiveText": "The building will be removed from lists together with its {count} elevators. Nothing is deleted; you can restore it.",
+    "archived": "Building archived",
+    "restored": "Building restored",
+    "noLocation": "No location"
+  },
+  "map": {
+    "searchAddress": "Search address",
+    "searchPlaceholder": "e.g. Atatürk Cd. No:5 Nilüfer Bursa",
+    "notFound": "Address not found",
+    "clickHint": "Click the map or drag the pin to adjust the location.",
+    "noKey": "The map is not enabled yet (no Google Maps key). Enter latitude/longitude or use \"Use my location\".",
+    "loadFailed": "The map could not be loaded. Enter the location manually.",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "useMyLocation": "Use my location",
+    "locationDenied": "Location permission denied",
+    "openInMaps": "Open in Google Maps",
+    "directions": "Directions",
+    "clear": "Clear location"
+  },
+  "elevators": {
+    "title": "Elevators",
+    "description": "All your elevators. Filter by region, label and technician, and print QR labels in bulk.",
+    "new": "New elevator",
+    "create": "Save elevator",
+    "search": "Elevator, building, customer, code…",
+    "empty": "No elevators yet",
+    "emptySearch": "No elevators match your search",
+    "notFound": "Elevator not found",
+    "info": "Elevator details",
+    "code": "System code",
+    "codeHint": "Assigned automatically and never changes. Printed on the QR label.",
+    "col": {
+      "name": "Elevator",
+      "building": "Building / customer",
+      "region": "Region",
+      "label": "Label",
+      "technician": "Maintenance technician"
+    },
+    "filter": {
+      "region": "Region",
+      "label": "Label",
+      "technician": "Technician"
+    },
+    "selected": "{count} elevators selected",
+    "selectAll": "Select all shown",
+    "printLabels": "Print QR labels",
+    "type": {
+      "_label": "Elevator type",
+      "PASSENGER": "Passenger",
+      "FREIGHT": "Freight",
+      "STRETCHER": "Stretcher",
+      "HYDRAULIC": "Hydraulic",
+      "MRL": "Machine-room-less",
+      "GOODS_PASSENGER": "Goods-passenger",
+      "DUMBWAITER": "Dumbwaiter",
+      "VEHICLE": "Vehicle",
+      "PLATFORM": "Platform lift",
+      "ESCALATOR": "Escalator / walkway",
+      "OTHER": "Other"
+    },
+    "label": {
+      "_label": "Inspection label",
+      "GREEN": "Green",
+      "BLUE": "Blue",
+      "YELLOW": "Yellow",
+      "RED": "Red",
+      "NONE": "No label"
+    },
+    "warranty": {
+      "_label": "Warranty",
+      "UNKNOWN": "Unknown",
+      "IN_WARRANTY": "In warranty",
+      "OUT_OF_WARRANTY": "Out of warranty"
+    },
+    "form": {
+      "building": "Building",
+      "buildingSearch": "Type a building or customer name…",
+      "name": "Elevator name",
+      "nameHint": "e.g. Block A, Freight",
+      "identityNo": "Registration number",
+      "identityNoHint": "Official registration number",
+      "technical": "Technical details",
+      "brand": "Brand",
+      "installYear": "Installation year",
+      "capacityKg": "Capacity (kg)",
+      "stopCount": "Stops",
+      "installerCompany": "Installer",
+      "inspection": "Periodic inspection",
+      "labelDate": "Label date",
+      "labelValidUntil": "Label valid until",
+      "detectionReportDone": "Assessment report done",
+      "warrantyUntil": "Warranty ends",
+      "assignment": "Assigned staff",
+      "maintenanceTechnician": "Maintenance technician",
+      "maintenanceTechnicianHint": "Shown in the maintenance plan and on the technician's screen.",
+      "faultTechnician": "Fault technician",
+      "faultTechnicianHint": "Default assignee for fault reports.",
+      "unassigned": "Unassigned"
+    },
+    "archiveTitle": "Archive this elevator?",
+    "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
+    "archived": "Elevator archived",
+    "restored": "Elevator restored",
+    "labelExpired": "Label expired",
+    "duplicateIdentity": "This registration number is also used by:"
+  },
+  "labels": {
+    "title": "QR labels",
+    "description": "Prints on A4 label sheets (3 × 8, 70×37 mm). Use 100% scale when printing.",
+    "print": "Print",
+    "none": "No elevators selected",
+    "scanText": "Scan for service",
+    "skip": "Labels to skip at start",
+    "skipHint": "For a partly used sheet"
+  },
+  "qr": {
+    "title": "Elevator {code}",
+    "text": "This elevator is maintained by {company}.",
+    "call": "Call to report a fault",
+    "notFound": "This code was not found",
+    "staffLogin": "Staff login"
+  },
+  "importer": {
+    "title": "Data import",
+    "description": "Import customer and elevator lists exported from Liftdesk (or Excel files with the same headers).",
+    "step1": "1. Choose files",
+    "step1Hint": "Customer list (.csv/.xlsx) and elevator list (.xlsx/.csv). Choose both together, or just one.",
+    "choose": "Choose files",
+    "preview": "Preview",
+    "step2": "2. Review",
+    "step2Hint": "Nothing has been saved yet. Check the counts and warnings.",
+    "found": "Found in files",
+    "willCreate": "Will be added",
+    "customers": "Customers",
+    "buildings": "Buildings",
+    "elevators": "Elevators",
+    "alreadyNote": "Records imported before are not added again. Buildings and elevators are linked to existing customers with the same code.",
+    "passiveNote": "Inactive (P-coded) records are imported too and appear as active. Archive the ones you do not need after reviewing.",
+    "warnings": "Warnings ({count})",
+    "noWarnings": "No warnings",
+    "warningsHint": "Warnings do not stop the import. Invalid values are left empty; important ones are kept in the record notes.",
+    "row": "{file}, row {row}",
+    "file": {
+      "customers": "Customer list",
+      "elevators": "Elevator list"
+    },
+    "sample": "Sample of the first records",
+    "commit": "Start import",
+    "commitConfirm": "{customers} customers, {buildings} buildings and {elevators} elevators will be added. Continue?",
+    "done": "Import completed: {customers} customers, {buildings} buildings, {elevators} elevators added.",
+    "goCustomers": "Go to customers",
+    "reset": "Choose other files",
+    "warning": {
+      "MISSING_NAME": "Row without a name was skipped",
+      "INVALID_PHONE": "{name}: phone \"{value}\" not recognized (kept in notes)",
+      "INVALID_EMAIL": "{name}: email \"{value}\" (first kept, others in notes)",
+      "INVALID_DATE": "Invalid date \"{value}\" left empty ({field})",
+      "INVALID_NUMBER": "Invalid number \"{value}\" left empty ({field})",
+      "PLACEHOLDER_CODE": "{name}: code is only \"{code}\", imported without a code",
+      "MERGED_SAME_CODE": "Records with code {code} become one customer: {names}",
+      "CUSTOMER_FROM_ELEVATOR": "{name} ({code}) is not in the customer list; a customer will be created",
+      "DUPLICATE_IDENTITY_NO": "{name}: registration no {value} also on row {firstRow}",
+      "UNKNOWN_TYPE": "{name}: type \"{value}\" not recognized, imported as \"Other\"",
+      "UNKNOWN_TECHNICIAN": "Staff \"{value}\" not found; will not be assigned (add them as staff first)"
+    },
+    "field": {
+      "labelDate": "label date",
+      "labelValidUntil": "label expiry",
+      "nextMaintenanceDate": "maintenance date",
+      "previousMaintenanceDate": "previous maintenance",
+      "contractStart": "contract start",
+      "contractEnd": "contract end",
+      "periodicInspectionDate": "periodic inspection date",
+      "installYear": "installation year",
+      "capacityKg": "capacity",
+      "stopCount": "stops"
+    }
   }
 }

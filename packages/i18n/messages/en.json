@@ -43,7 +43,8 @@
     "group": {
       "general": "General",
       "admin": "Administration",
-      "registry": "Records"
+      "registry": "Records",
+      "staff": "Staff"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -53,7 +54,8 @@
     "profile": "My profile",
     "customers": "Customers",
     "elevators": "Elevators",
-    "import": "Data import"
+    "import": "Data import",
+    "onCall": "On-call schedule"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -118,7 +120,11 @@
       "text": "Your details, password and sessions."
     },
     "comingTitle": "Coming next",
-    "comingText": "Customers, buildings and elevators, maintenance, breakdowns, quotes and stock will be added here step by step."
+    "comingText": "Customers, buildings and elevators, maintenance, breakdowns, quotes and stock will be added here step by step.",
+    "onCall": {
+      "title": "On-call schedule",
+      "text": "This week's on-call person and working hours"
+    }
   },
   "users": {
     "title": "Staff",
@@ -297,7 +303,13 @@
       "create": "Add elevators",
       "update": "Edit elevators",
       "archive": "Archive / restore elevators",
-      "print_label": "Print QR labels"
+      "print_label": "Print QR labels",
+      "assign_technician": "Assign technicians to elevators (bulk)"
+    },
+    "oncall": {
+      "_title": "On-call",
+      "read": "View on-call schedule",
+      "manage": "Edit on-call schedule"
     }
   },
   "settings": {
@@ -423,7 +435,8 @@
       },
       "settings": {
         "update": "Company settings updated",
-        "logo": "Logo changed"
+        "logo": "Logo changed",
+        "work_hours": "Working hours changed"
       },
       "customer": {
         "create": "Customer added",
@@ -441,10 +454,16 @@
         "create": "Elevator added",
         "update": "Elevator updated",
         "archive": "Elevator archived",
-        "restore": "Elevator restored"
+        "restore": "Elevator restored",
+        "assign_technician": "Technician assigned to elevators",
+        "match_technician": "Liftdesk staff matched"
       },
       "import": {
         "run": "Bulk data import completed"
+      },
+      "oncall": {
+        "update": "On-call week changed",
+        "rotate": "On-call schedule filled in rotation"
       }
     }
   },
@@ -511,7 +530,13 @@
     "import_file_unreadable": "The file could not be read. Open it in Excel and save it again as .xlsx.",
     "import_file_empty": "The file is empty or missing",
     "import_too_many_rows": "A file can have at most {max} rows",
-    "import_unknown_format": "Columns of {file} were not recognized. A customer list needs a \"Firma Adı\" column, an elevator list an \"Asansör Adı\" column."
+    "import_unknown_format": "Columns of {file} were not recognized. A customer list needs a \"Firma Adı\" column, an elevator list an \"Asansör Adı\" column.",
+    "invalid_time": "Time must be HH:MM (e.g. 09:00).",
+    "time_range": "End time must be after start time.",
+    "duplicate_date": "This date is already in the list.",
+    "not_monday": "An on-call week must start on a Monday.",
+    "duplicate_user": "The same person cannot appear twice.",
+    "staff_not_found": "The selected person is not active staff."
   },
   "customers": {
     "title": "Customers",
@@ -695,7 +720,25 @@
     "archived": "Elevator archived",
     "restored": "Elevator restored",
     "labelExpired": "Label expired",
-    "duplicateIdentity": "This registration number is also used by:"
+    "duplicateIdentity": "This registration number is also used by:",
+    "assign": {
+      "button": "Assign technician",
+      "title": "Assign technician",
+      "description": "{count} elevators selected.",
+      "role": "Duty",
+      "roles": {
+        "MAINTENANCE": "Maintenance technician",
+        "FAULT": "Fault technician",
+        "BOTH": "Maintenance and fault technician"
+      },
+      "person": "Person",
+      "personHint": "Choosing \"Remove assignment\" clears this duty on the selected elevators.",
+      "clear": "Remove assignment",
+      "submit": "Assign",
+      "submitClear": "Remove assignment",
+      "done": "{count} elevators updated.",
+      "choose": "Choose staff"
+    }
   },
   "labels": {
     "title": "QR labels",
@@ -767,6 +810,99 @@
       "installYear": "installation year",
       "capacityKg": "capacity",
       "stopCount": "stops"
+    },
+    "match": {
+      "title": "Match Liftdesk staff",
+      "description": "These names appear in the Liftdesk file but are not registered as staff. <link>Add the staff member</link> first, then match here; they are assigned to elevators with no technician.",
+      "counts": "Maintenance on {maintenance}, fault on {fault} elevators",
+      "person": "Staff for {name}",
+      "choose": "Choose staff",
+      "submit": "Match",
+      "done": "{name}: {count} assignments made."
+    }
+  },
+  "workHours": {
+    "title": "Working hours",
+    "description": "Faults reported outside these hours and on holidays go to that week's on-call person.",
+    "days": "Working days",
+    "weekday": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "start": "{day} start",
+    "end": "{day} end",
+    "closed": "Closed",
+    "handover": "On-call handover time",
+    "handoverHint": "The on-call week changes hands on Monday at this time. Earlier hours belong to the previous week.",
+    "holidays": "Holidays and closed days",
+    "holidaysHint": "These days are entirely outside working hours. Add religious holidays every year.",
+    "addNational": "Add public holidays",
+    "addHoliday": "Add day",
+    "noHolidays": "No holidays added yet.",
+    "holidayDate": "Date",
+    "holidayName": "Description (e.g. Eid al-Fitr)",
+    "remove": "Remove",
+    "discard": "Discard",
+    "save": "Save working hours",
+    "saved": "Working hours saved.",
+    "national": {
+      "newYear": "New Year's Day",
+      "sovereignty": "National Sovereignty and Children's Day",
+      "labour": "Labour and Solidarity Day",
+      "youth": "Commemoration of Atatürk, Youth and Sports Day",
+      "democracy": "Democracy and National Unity Day",
+      "victory": "Victory Day",
+      "republic": "Republic Day"
+    }
+  },
+  "onCall": {
+    "title": "On-call schedule",
+    "description": "Who handles faults outside working hours. One person is on call each week.",
+    "now": {
+      "inHours": "Within working hours now. On call this week:",
+      "outOfHours": "Outside working hours now. Faults go to:",
+      "person": "{name}",
+      "nobody": "No one is on call this week",
+      "handover": "On-call changes hands on Monday at {time}."
+    },
+    "hours": {
+      "title": "Working hours",
+      "description": "Outside these hours is on-call time.",
+      "edit": "Change",
+      "closed": "Closed",
+      "holidays": "{count} holidays defined"
+    },
+    "weeks": "Weeks",
+    "prev": "Previous weeks",
+    "next": "Next weeks",
+    "today": "This week",
+    "thisWeek": "This week",
+    "person": "On call for week of {week}",
+    "unassigned": "Not assigned",
+    "note": "Note for week of {week}",
+    "notePlaceholder": "Note (e.g. swap, leave)",
+    "saved": "On-call saved.",
+    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}",
+    "rotate": {
+      "button": "Fill in rotation",
+      "title": "Fill the on-call schedule in rotation",
+      "description": "The people you choose take one week each, in order. You can change single weeks afterwards.",
+      "startWeek": "Starting week (Monday)",
+      "weeks": "Number of weeks",
+      "weeksHint": "Up to 52 weeks.",
+      "people": "Staff on the rotation",
+      "peopleHint": "The order you tick them is the rotation order; you can change it below.",
+      "order": "Rotation order",
+      "up": "Move up",
+      "down": "Move down",
+      "overwrite": "Also overwrite weeks that are already assigned",
+      "submit": "Fill schedule",
+      "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
     }
   }
 }

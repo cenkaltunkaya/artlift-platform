@@ -1,0 +1,153 @@
+import { z } from 'zod';
+
+/**
+ * Mesai saatleri ve nöbet haftası hesabı (Aşama 2).
+ * Sunucu ve istemci aynı kodu kullanır. Saatler firmanın saat dilimine göre
+ * (varsayılan Europe/Istanbul) yorumlanır; tarihler 'YYYY-MM-DD' metnidir.
+ */
+export const DEFAULT_TIME_ZONE = 'Europe/Istanbul';
+
+/** Pazartesi = 0 ... Pazar = 6 */
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** "9:00", "9.00", "0900" gibi yazımlar "09:00" biçimine çevrilir. */
+export function normalizeTime(v: string): string {
+  const m = /^\s*(\d{1,2})[:.]?(\d{2})\s*$/.exec(v);
+  return m ? `${m[1]!.padStart(2, '0')}:${m[2]}` : v;
+}
+const timeSchema = z.preprocess(
+  (v) => (typeof v === 'string' ? normalizeTime(v) : v),
+  z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'errors.invalid_time'),
+);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date');
+
+export const workDaySchema = z
+  .object({ open: z.boolean(), start: timeSchema, end: timeSchema })
+  .refine((d) => !d.open || d.start < d.end, { message: 'errors.time_range', path: ['end'] });
+
+export const holidaySchema = z.object({
+  date: isoDate,
+  name: z.string().trim().max(80, 'errors.too_long').default(''),
+});
+
+export const workHoursSchema = z
+  .object({
+    days: z.array(workDaySchema).length(7),
+    holidays: z.array(holidaySchema).max(300).default([]),
+    /** Nöbet haftası pazartesi bu saatte el değiştirir. */
+    handoverTime: timeSchema.default('09:00'),
+  })
+  .superRefine((v, ctx) => {
+    const seen = new Set<string>();
+    v.holidays.forEach((h, i) => {
+      if (seen.has(h.date)) ctx.addIssue({ code: 'custom', message: 'errors.duplicate_date', path: ['holidays', i, 'date'] });
+      seen.add(h.date);
+    });
+  })
+  .transform((v) => ({ ...v, holidays: [...v.holidays].sort((a, b) => a.date.localeCompare(b.date)) }));
+export type WorkHours = z.output<typeof workHoursSchema>;
+
+/** Proje sahibinin 08.12.2026 kararı: hafta içi 09:00–19:00, hafta sonu mesai yok. */
+export const DEFAULT_WORK_HOURS: WorkHours = {
+  days: WEEKDAYS.map((_, i) => ({ open: i < 5, start: '09:00', end: '19:00' })),
+  holidays: [],
+  handoverTime: '09:00',
+};
+
+/** Tarihi değişmeyen resmi tatiller (dini bayramlar her yıl elle eklenir). */
+export const FIXED_NATIONAL_HOLIDAYS = [
+  { md: '01-01', key: 'newYear' },
+  { md: '04-23', key: 'sovereignty' },
+  { md: '05-01', key: 'labour' },
+  { md: '05-19', key: 'youth' },
+  { md: '07-15', key: 'democracy' },
+  { md: '08-30', key: 'victory' },
+  { md: '10-29', key: 'republic' },
+] as const;
+
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+const partsCache = new Map<string, Intl.DateTimeFormat>();
+/** Bir anın firmanın saat dilimindeki tarihi, dakikası ve haftanın günü. */
+export function localParts(at: Date, timeZone = DEFAULT_TIME_ZONE): { date: string; minutes: number; weekday: number } {
+  let fmt = partsCache.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    partsCache.set(timeZone, fmt);
+  }
+  const p = Object.fromEntries(fmt.formatToParts(at).map((x) => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return { date, minutes: Number(p.hour) * 60 + Number(p.minute), weekday: weekdayOf(date) };
+}
+
+/** 'YYYY-MM-DD' için Pazartesi=0 ... Pazar=6 */
+export function weekdayOf(date: string): number {
+  return (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Tarihin içinde bulunduğu haftanın pazartesisi. */
+export function weekStartOf(date: string): string {
+  return addDays(date, -weekdayOf(date));
+}
+
+export function isMonday(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && weekdayOf(date) === 0;
+}
+
+/** Verilen an mesai içinde mi? Tatil günleri tamamen mesai dışıdır. */
+export function isWorkingTime(at: Date, cfg: WorkHours, timeZone = DEFAULT_TIME_ZONE): boolean {
+  const { date, minutes, weekday } = localParts(at, timeZone);
+  if (cfg.holidays.some((h) => h.date === date)) return false;
+  const day = cfg.days[weekday];
+  if (!day?.open) return false;
+  return minutes >= minutesOf(day.start) && minutes < minutesOf(day.end);
+}
+
+/**
+ * Anın düştüğü nöbet haftasının pazartesisi. Devir saatinden önceki saatler
+ * bir önceki güne sayılır: pazartesi 03:00 önceki haftanın nöbetidir.
+ */
+export function onCallWeekAt(at: Date, cfg: Pick<WorkHours, 'handoverTime'>, timeZone = DEFAULT_TIME_ZONE): string {
+  const { date, minutes } = localParts(at, timeZone);
+  const dutyDate = minutes < minutesOf(cfg.handoverTime) ? addDays(date, -1) : date;
+  return weekStartOf(dutyDate);
+}
+
+const mondaySchema = z.string().refine(isMonday, 'errors.not_monday');
+
+/** Bir nöbet haftasına kişi atama / boşaltma. */
+export const setOnCallWeekSchema = z.object({
+  userId: z.uuid().nullable(),
+  note: z.string().trim().max(200, 'errors.too_long').default(''),
+});
+
+/** Sıralı personel listesiyle haftaları dönüşümlü doldurur. */
+export const onCallRotationSchema = z
+  .object({
+    startWeek: mondaySchema,
+    weeks: z.coerce.number().int().min(1).max(52),
+    userIds: z.array(z.uuid()).min(1, 'errors.required').max(30),
+    /** false: dolu haftalara dokunulmaz. */
+    overwrite: z.boolean().default(false),
+  })
+  .refine((v) => new Set(v.userIds).size === v.userIds.length, { message: 'errors.duplicate_user', path: ['userIds'] });
+
+export const onCallListSchema = z.object({
+  from: mondaySchema.optional(),
+  weeks: z.coerce.number().int().min(1).max(53).default(12),
+});

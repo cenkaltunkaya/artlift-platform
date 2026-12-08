@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
+import { TechnicianMatchCard } from '@/components/registry/technician-match-card';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -73,6 +74,7 @@ export default function ImportPage() {
     <div className="flex flex-col gap-6">
       {dialog}
       <PageHeader title={t('title')} description={t('description')} />
+      <TechnicianMatchCard />
 
       {done ? (
         <Card className="p-6">

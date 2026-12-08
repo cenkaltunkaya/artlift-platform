@@ -236,3 +236,17 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/** Asansörlere toplu teknisyen atama (Aşama 2). userId null = atamayı kaldır. */
+export const TECHNICIAN_ROLES = ['MAINTENANCE', 'FAULT', 'BOTH'] as const;
+export const assignTechnicianSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(1000),
+  role: z.enum(TECHNICIAN_ROLES),
+  userId: z.uuid().nullable(),
+});
+
+/** Liftdesk'ten gelen personel adını sistemdeki kişiyle eşleştirir (yalnızca boş atamalar doldurulur). */
+export const technicianMatchSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  userId: z.uuid(),
+});

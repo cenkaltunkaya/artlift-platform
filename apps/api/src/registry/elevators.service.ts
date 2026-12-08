@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createElevatorSchema, formatElevatorCode, registryListSchema, updateElevatorSchema } from '@artlift/shared';
+import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, registryListSchema, searchKey, technicianMatchSchema, updateElevatorSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -9,11 +9,14 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { archivedWhere } from './customers.service.js';
+import { staffWhere } from '../oncall/oncall.service.js';
 import { elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
 type ListQuery = z.output<typeof registryListSchema>;
+type AssignInput = z.output<typeof assignTechnicianSchema>;
+type MatchInput = z.output<typeof technicianMatchSchema>;
 
 export const ELEVATOR_SEQUENCE = 'ELEVATOR';
 
@@ -124,11 +127,81 @@ export class ElevatorsService {
   staffOptions(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, (tx) =>
       tx.user.findMany({
-        where: { status: 'ACTIVE', archivedAt: null, roleAssignments: { some: { role: { side: 'COMPANY' } } } },
+        where: staffWhere,
         select: { id: true, firstName: true, lastName: true },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       }),
     );
+  }
+
+  /** Seçilen (arşivde olmayan) asansörlere bakım ve/veya arıza teknisyeni atar; userId null atamayı kaldırır. */
+  assignTechnician(auth: AuthContext, input: AssignInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      if (input.userId) await this.assertTechnicians(tx, { maintenanceTechnicianId: input.userId });
+      const data: Prisma.ElevatorUncheckedUpdateManyInput = { version: { increment: 1 } };
+      if (input.role !== 'FAULT') data.maintenanceTechnicianId = input.userId;
+      if (input.role !== 'MAINTENANCE') data.faultTechnicianId = input.userId;
+      const { count } = await tx.elevator.updateMany({ where: { id: { in: input.ids }, archivedAt: null }, data });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'elevator.assign_technician',
+        entityType: 'elevator',
+        after: { role: input.role, userId: input.userId, ids: input.ids, count },
+        ip,
+      });
+      return { count };
+    });
+  }
+
+  /**
+   * Liftdesk'ten gelen ama sistemde karşılığı bulunmayan personel adları:
+   * teknisyeni boş olan asansör sayılarıyla. Ad, personel adıyla birebir uyuşuyorsa öneri döner.
+   */
+  importedTechnicians(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.$queryRaw<{ name: string; maintenance: bigint; fault: bigint }[]>`
+        SELECT name, SUM(m)::bigint AS maintenance, SUM(f)::bigint AS fault FROM (
+          SELECT import_data->>'maintenanceTechnicianName' AS name, 1 AS m, 0 AS f FROM elevator
+            WHERE archived_at IS NULL AND maintenance_technician_id IS NULL AND COALESCE(import_data->>'maintenanceTechnicianName', '') <> ''
+          UNION ALL
+          SELECT import_data->>'faultTechnicianName', 0, 1 FROM elevator
+            WHERE archived_at IS NULL AND fault_technician_id IS NULL AND COALESCE(import_data->>'faultTechnicianName', '') <> ''
+        ) x GROUP BY name ORDER BY name`;
+      const staff = await tx.user.findMany({ where: staffWhere, select: { id: true, firstName: true, lastName: true } });
+      const byName = new Map(staff.map((u) => [searchKey(`${u.firstName} ${u.lastName}`), u.id]));
+      return rows.map((r) => ({
+        name: r.name,
+        maintenance: Number(r.maintenance),
+        fault: Number(r.fault),
+        suggestedUserId: byName.get(searchKey(r.name)) ?? null,
+      }));
+    });
+  }
+
+  /** Liftdesk personel adını kişiye bağlar: yalnızca teknisyeni boş olan asansörler doldurulur. */
+  matchTechnician(auth: AuthContext, input: MatchInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.assertTechnicians(tx, { maintenanceTechnicianId: input.userId });
+      const maintenance = await tx.elevator.updateMany({
+        where: { archivedAt: null, maintenanceTechnicianId: null, importData: { path: ['maintenanceTechnicianName'], equals: input.name } },
+        data: { maintenanceTechnicianId: input.userId, version: { increment: 1 } },
+      });
+      const fault = await tx.elevator.updateMany({
+        where: { archivedAt: null, faultTechnicianId: null, importData: { path: ['faultTechnicianName'], equals: input.name } },
+        data: { faultTechnicianId: input.userId, version: { increment: 1 } },
+      });
+      const result = { maintenance: maintenance.count, fault: fault.count };
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'elevator.match_technician',
+        entityType: 'elevator',
+        after: { name: input.name, userId: input.userId, ...result },
+        ip,
+      });
+      return result;
+    });
   }
 
   /** QR etiketi için gereken bilgiler. Sıra, istenen sırayla aynıdır. */
@@ -181,7 +254,7 @@ export class ElevatorsService {
   private async assertTechnicians(tx: Tx, i: { maintenanceTechnicianId?: string | null; faultTechnicianId?: string | null }) {
     const ids = [i.maintenanceTechnicianId, i.faultTechnicianId].filter((v): v is string => Boolean(v));
     if (!ids.length) return;
-    const found = await tx.user.count({ where: { id: { in: ids }, status: 'ACTIVE', archivedAt: null } });
+    const found = await tx.user.count({ where: { ...staffWhere, id: { in: ids } } });
     if (found !== new Set(ids).size) throw Errors.badRequest('TECHNICIAN_NOT_FOUND');
   }
 }

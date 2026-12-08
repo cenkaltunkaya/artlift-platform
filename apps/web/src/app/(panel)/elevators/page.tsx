@@ -1,11 +1,12 @@
 'use client';
 import { LABEL_COLORS } from '@artlift/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, ChevronRight, Plus, QrCode } from 'lucide-react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowUpDown, ChevronRight, Plus, QrCode, UserCog } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
+import { AssignTechnicianDialog } from '@/components/registry/assign-technician-dialog';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,10 @@ export default function ElevatorsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const query = useDeferredValue(q.trim());
   const canPrint = can('elevator.print_label');
+  const canAssign = can('elevator.assign_technician');
+  const canSelect = canPrint || canAssign;
+  const [assignOpen, setAssignOpen] = useState(false);
+  const qc = useQueryClient();
 
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
@@ -112,17 +117,27 @@ export default function ElevatorsPage() {
           </Select>
         </ListToolbar>
 
-        {canPrint && rows.length > 0 && (
+        {canSelect && rows.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-canvas/50 px-4 py-2">
             <Checkbox
               label={selected.size ? t('selected', { count: selected.size }) : t('selectAll')}
               checked={allShown}
               onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
             />
-            <Button size="sm" variant="secondary" disabled={!selected.size} onClick={print}>
-              <QrCode className="size-4" aria-hidden />
-              {t('printLabels')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {canAssign && (
+                <Button size="sm" variant="secondary" disabled={!selected.size} onClick={() => setAssignOpen(true)}>
+                  <UserCog className="size-4" aria-hidden />
+                  {t('assign.button')}
+                </Button>
+              )}
+              {canPrint && (
+                <Button size="sm" variant="secondary" disabled={!selected.size} onClick={print}>
+                  <QrCode className="size-4" aria-hidden />
+                  {t('printLabels')}
+                </Button>
+              )}
+            </div>
           </div>
         )}
 
@@ -139,7 +154,7 @@ export default function ElevatorsPage() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  {canPrint && <th className="w-10" />}
+                  {canSelect && <th className="w-10" />}
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.building')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.region')}</th>
@@ -151,7 +166,7 @@ export default function ElevatorsPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((e) => (
                   <tr key={e.id} className="relative hover:bg-canvas/60">
-                    {canPrint && (
+                    {canSelect && (
                       <td className="relative z-10 ps-4">
                         <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />
                       </td>
@@ -182,7 +197,7 @@ export default function ElevatorsPage() {
             <ul className="divide-y divide-line md:hidden">
               {rows.map((e) => (
                 <li key={e.id} className="flex items-center gap-3 px-4 py-3">
-                  {canPrint && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
+                  {canSelect && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
                   <Link href={`/elevators/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{e.name}</span>
@@ -204,6 +219,17 @@ export default function ElevatorsPage() {
           </>
         )}
       </Card>
+      {canAssign && (
+        <AssignTechnicianDialog
+          ids={[...selected]}
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          onDone={() => {
+            setSelected(new Set());
+            void qc.invalidateQueries({ queryKey: ['elevators'] });
+          }}
+        />
+      )}
     </div>
   );
 }

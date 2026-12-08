@@ -80,6 +80,14 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bina = asansör listesindeki "Bina Adı" + adres. Tanınmayan telefon (ör. 444 numaraları) ve ikinci e-postalar kaybolmaz, kaydın notuna yazılır. Hatalı tarihler (ör. "08.07.0202") boş bırakılır ve önizlemede uyarı olarak listelenir.
 - Bakım/arıza personeli adları sistemdeki personelle eşleşirse atanır; eşleşmeyenler önizlemede uyarı olur (önce personel eklenip aktarım tekrarlanabilir; tekrar aktarım mükerrer kayıt oluşturmaz).
 
+### Aşama 2 kararları (08.12.2026, proje sahibiyle)
+- **Mesai saatleri ayardan değiştirilebilir.** Başlangıç: hafta içi 09:00–19:00; cumartesi ve pazar mesai yok. Her gün ayrı açılıp kapatılabilir, saatleri ayrı girilir. Resmi tatil/özel kapalı günler listesi tutulur; bu günler tamamen mesai dışıdır.
+- **Nöbet haftalıktır ve tek kişidir** (yedek yok). Nöbetçi o haftanın mesai dışı saatlerinin tamamından sorumludur.
+- Nöbet devri: hafta, pazartesi **devir saatinde** (varsayılan 09:00, ayardan değişir) el değiştirir. Pazartesi sabah 03:00'te açılan arıza önceki haftanın nöbetçisine düşer.
+- Nöbet listesi elle doldurulabilir veya sıralı personel listesiyle **otomatik dönüşümlü** üretilir; tek tek haftalar sonradan değiştirilebilir (izin/takas). Her değişiklik denetim kaydına yazılır.
+- Mesai içinde arızalar havuza düşer; nöbetçinin kullanımı arıza aşamasında (4) bağlanır. Nöbetçi atanmamış haftada mesai dışı arıza yetkililere gider.
+- Liftdesk'ten gelen bakım/arıza personeli adları, sistemdeki personelle **sonradan eşleştirilebilir**; eşleştirince teknisyeni boş olan asansörlere atanır. Asansör listesinden seçilenlere toplu teknisyen atanabilir.
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım
@@ -187,4 +195,5 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [ ] Excel stok dosyaları (stok aşamasında)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları
 - [ ] Google Haritalar API anahtarı (Maps JavaScript + Geocoding; web ortam değişkeni `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`). Gelene kadar konum elle / "Konumumu kullan" ile girilir.
-- [ ] Liftdesk'teki bakım personeli (ör. Nihat Kürşat) sisteme personel olarak eklenmeli; sonra aktarım tekrarlanırsa asansörlere atanır.
+- [ ] Liftdesk'teki bakım personeli (ör. Nihat Kürşat, Onur Durdu) sisteme personel olarak eklenmeli; sonra Veri aktarımı ekranındaki "Liftdesk personelini eşleştirin" kartından eşleştirilir (aktarımı tekrarlamaya gerek yok).
+- [ ] Dini bayram tarihleri her yıl Firma ayarları > Mesai saatleri > Tatil ve kapalı günler'e eklenmeli.

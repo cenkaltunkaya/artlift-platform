@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseIntercepto
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { tenantSettingsSchema } from '@artlift/shared';
+import { tenantSettingsSchema, workHoursSchema, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -34,6 +34,18 @@ export class SettingsController {
     @Req() req: AppRequest,
   ) {
     return this.settings.update(auth, body, requestMeta(req).ip);
+  }
+
+  /** Mesai saatleri gizli değildir: oturum açmış her personel okuyabilir (nöbet ekranı, ayarlar). */
+  @Get('settings/work-hours')
+  workHours(@CurrentAuth() auth: AuthContext) {
+    return this.settings.workHours(auth.tenantId);
+  }
+
+  @Put('settings/work-hours')
+  @RequirePermission('settings.manage')
+  updateWorkHours(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(workHoursSchema)) body: WorkHours, @Req() req: AppRequest) {
+    return this.settings.updateWorkHours(auth, body, requestMeta(req).ip);
   }
 
   @Post('settings/logo')

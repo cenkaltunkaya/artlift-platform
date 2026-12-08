@@ -95,6 +95,7 @@ model User {
   sessions             Session[]
   maintenanceElevators Elevator[] @relation("MaintenanceTechnician")
   faultElevators       Elevator[] @relation("FaultTechnician")
+  onCallWeeks          OnCallWeek[]
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -380,4 +381,22 @@ model Elevator {
   @@index([tenantId, buildingId])
   @@index([tenantId, identityNo])
   @@map("elevator")
+}
+
+/// Haftalık nöbet (Aşama 2). Hafta pazartesi devir saatinde başlar; tek kişi.
+/// Kayıt silinmez: boşaltmak user_id = null yapar.
+model OnCallWeek {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  weekStart DateTime @map("week_start") @db.Date
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  note      String   @default("")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, weekStart])
+  @@index([tenantId, userId])
+  @@map("on_call_week")
 }

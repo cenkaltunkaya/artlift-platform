@@ -10,7 +10,8 @@ export const PERMISSION_CATALOG = {
   audit: ['read'],
   customer: ['read', 'create', 'update', 'archive', 'import'],
   building: ['read', 'create', 'update', 'archive'],
-  elevator: ['read', 'create', 'update', 'archive', 'print_label'],
+  elevator: ['read', 'create', 'update', 'archive', 'print_label', 'assign_technician'],
+  oncall: ['read', 'manage'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -62,9 +63,12 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'elevator.create',
       'elevator.update',
       'elevator.print_label',
+      'elevator.assign_technician',
+      'oncall.read',
+      'oncall.manage',
     ],
   },
-  { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: ['customer.read', 'building.read', 'elevator.read'] },
+  { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read'] },
   { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },

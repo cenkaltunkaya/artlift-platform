@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { tenantSettingsSchema, type TenantSettings } from '@artlift/shared';
+import { DEFAULT_WORK_HOURS, tenantSettingsSchema, workHoursSchema, type TenantSettings, type WorkHours } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
@@ -30,15 +30,41 @@ export class SettingsService {
   async update(auth: AuthContext, input: z.output<typeof tenantSettingsSchema>, ip: string) {
     const before = await this.get(auth.tenantId);
     const { companyName, ...rest } = input;
+    // Diğer ekranların sakladığı anahtarlar (ör. mesai saatleri) korunur.
+    const stored = await this.storedSettings(auth.tenantId);
     await this.prisma.client.tenant.update({
       where: { id: auth.tenantId },
-      data: { name: companyName, settings: rest as Prisma.InputJsonValue },
+      data: { name: companyName, settings: { ...stored, ...rest } as Prisma.InputJsonValue },
     });
     const after = await this.get(auth.tenantId);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.update', entityType: 'tenant', entityId: auth.tenantId, before, after, ip }),
     );
     return after;
+  }
+
+  private async storedSettings(tenantId: string): Promise<Record<string, unknown>> {
+    const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { settings: true } });
+    return (t.settings ?? {}) as Record<string, unknown>;
+  }
+
+  /** Mesai saatleri; kayıtlı değer yoksa veya bozuksa varsayılan (hafta içi 09:00–19:00). */
+  async workHours(tenantId: string): Promise<WorkHours> {
+    const parsed = workHoursSchema.safeParse((await this.storedSettings(tenantId)).workHours);
+    return parsed.success ? parsed.data : DEFAULT_WORK_HOURS;
+  }
+
+  async updateWorkHours(auth: AuthContext, input: WorkHours, ip: string) {
+    const before = await this.workHours(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({
+      where: { id: auth.tenantId },
+      data: { settings: { ...stored, workHours: input } as Prisma.InputJsonValue },
+    });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.work_hours', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.workHours(auth.tenantId);
   }
 
   async uploadLogo(auth: AuthContext, file: { buffer: Buffer; mimetype: string; size: number; originalname: string } | undefined, ip: string) {

@@ -28,6 +28,8 @@ import { BuildingsService } from './registry/buildings.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
 import { ImportController } from './import/import.controller.js';
 import { ImportService } from './import/import.service.js';
+import { OnCallController } from './oncall/oncall.controller.js';
+import { OnCallService } from './oncall/oncall.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -48,6 +50,7 @@ import { ImportService } from './import/import.service.js';
     ElevatorsController,
     PublicElevatorController,
     ImportController,
+    OnCallController,
   ],
   providers: [
     { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider },
@@ -67,6 +70,7 @@ import { ImportService } from './import/import.service.js';
     BuildingsService,
     ElevatorsService,
     ImportService,
+    OnCallService,
   ],
 })
 export class AppModule implements NestModule {

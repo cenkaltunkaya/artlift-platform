@@ -4,7 +4,9 @@ import {
   createBuildingSchema,
   createCustomerSchema,
   createElevatorSchema,
+  assignTechnicianSchema,
   labelPrintSchema,
+  technicianMatchSchema,
   normalizePhone,
   registryListSchema,
   updateBuildingSchema,
@@ -153,6 +155,24 @@ export class ElevatorsController {
   @RequirePermission('elevator.read')
   staffOptions(@CurrentAuth() auth: AuthContext) {
     return this.elevators.staffOptions(auth);
+  }
+
+  @Post('assign-technician')
+  @RequirePermission('elevator.assign_technician')
+  assignTechnician(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(assignTechnicianSchema)) body: z.output<typeof assignTechnicianSchema>, @Req() req: AppRequest) {
+    return this.elevators.assignTechnician(auth, body, requestMeta(req).ip);
+  }
+
+  @Get('imported-technicians')
+  @RequirePermission('elevator.assign_technician')
+  importedTechnicians(@CurrentAuth() auth: AuthContext) {
+    return this.elevators.importedTechnicians(auth);
+  }
+
+  @Post('match-technician')
+  @RequirePermission('elevator.assign_technician')
+  matchTechnician(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(technicianMatchSchema)) body: z.output<typeof technicianMatchSchema>, @Req() req: AppRequest) {
+    return this.elevators.matchTechnician(auth, body, requestMeta(req).ip);
   }
 
   @Get('by-code/:code')

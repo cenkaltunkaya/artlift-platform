@@ -43,7 +43,8 @@
     "group": {
       "general": "Genel",
       "admin": "Yönetim",
-      "registry": "Kayıtlar"
+      "registry": "Kayıtlar",
+      "staff": "Personel"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
@@ -53,7 +54,8 @@
     "profile": "Profilim",
     "customers": "Cariler",
     "elevators": "Asansörler",
-    "import": "Veri aktarımı"
+    "import": "Veri aktarımı",
+    "onCall": "Nöbet takvimi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -118,7 +120,11 @@
       "text": "Bilgileriniz, şifreniz ve oturumlarınız."
     },
     "comingTitle": "Sıradaki modüller",
-    "comingText": "Cariler, binalar ve asansörler, bakım, arıza, teklif ve stok modülleri sırayla bu ekrana eklenecek."
+    "comingText": "Cariler, binalar ve asansörler, bakım, arıza, teklif ve stok modülleri sırayla bu ekrana eklenecek.",
+    "onCall": {
+      "title": "Nöbet takvimi",
+      "text": "Bu haftanın nöbetçisi ve mesai saatleri"
+    }
   },
   "users": {
     "title": "Personel",
@@ -297,7 +303,13 @@
       "create": "Asansör ekleme",
       "update": "Asansör bilgilerini düzenleme",
       "archive": "Asansörü arşivleme / geri alma",
-      "print_label": "QR etiketi yazdırma"
+      "print_label": "QR etiketi yazdırma",
+      "assign_technician": "Asansörlere teknisyen atama (toplu)"
+    },
+    "oncall": {
+      "_title": "Nöbet",
+      "read": "Nöbet takvimini görme",
+      "manage": "Nöbet takvimini düzenleme"
     }
   },
   "settings": {
@@ -423,7 +435,8 @@
       },
       "settings": {
         "update": "Firma ayarları güncellendi",
-        "logo": "Logo değiştirildi"
+        "logo": "Logo değiştirildi",
+        "work_hours": "Mesai saatleri değiştirildi"
       },
       "customer": {
         "create": "Cari eklendi",
@@ -441,10 +454,16 @@
         "create": "Asansör eklendi",
         "update": "Asansör güncellendi",
         "archive": "Asansör arşivlendi",
-        "restore": "Asansör arşivden çıkarıldı"
+        "restore": "Asansör arşivden çıkarıldı",
+        "assign_technician": "Asansörlere toplu teknisyen atandı",
+        "match_technician": "Liftdesk personeli eşleştirildi"
       },
       "import": {
         "run": "Toplu veri aktarımı yapıldı"
+      },
+      "oncall": {
+        "update": "Nöbet haftası değiştirildi",
+        "rotate": "Nöbet listesi sırayla dolduruldu"
       }
     }
   },
@@ -511,7 +530,13 @@
     "import_file_unreadable": "Dosya okunamadı. Excel'de açıp .xlsx olarak yeniden kaydedin.",
     "import_file_empty": "Dosya boş veya seçilmedi",
     "import_too_many_rows": "Dosyada en fazla {max} satır olabilir",
-    "import_unknown_format": "{file} dosyasının sütunları tanınmadı. Müşteri listesinde \"Firma Adı\", asansör listesinde \"Asansör Adı\" sütunu olmalı."
+    "import_unknown_format": "{file} dosyasının sütunları tanınmadı. Müşteri listesinde \"Firma Adı\", asansör listesinde \"Asansör Adı\" sütunu olmalı.",
+    "invalid_time": "Saat SS:DD biçiminde olmalı (ör. 09:00).",
+    "time_range": "Bitiş saati başlangıçtan sonra olmalı.",
+    "duplicate_date": "Bu tarih listede zaten var.",
+    "not_monday": "Nöbet haftası pazartesi başlamalı.",
+    "duplicate_user": "Aynı kişi listede iki kez olamaz.",
+    "staff_not_found": "Seçilen kişi aktif personel değil."
   },
   "customers": {
     "title": "Cariler",
@@ -695,7 +720,25 @@
     "archived": "Asansör arşivlendi",
     "restored": "Asansör arşivden çıkarıldı",
     "labelExpired": "Etiket süresi geçti",
-    "duplicateIdentity": "Bu kimlik numarası başka bir asansörde de kayıtlı:"
+    "duplicateIdentity": "Bu kimlik numarası başka bir asansörde de kayıtlı:",
+    "assign": {
+      "button": "Teknisyen ata",
+      "title": "Teknisyen ata",
+      "description": "{count} asansör seçildi.",
+      "role": "Görev",
+      "roles": {
+        "MAINTENANCE": "Bakım teknisyeni",
+        "FAULT": "Arıza teknisyeni",
+        "BOTH": "Bakım ve arıza teknisyeni"
+      },
+      "person": "Kişi",
+      "personHint": "\"Atamayı kaldır\" seçilirse seçilen asansörlerde bu görev boşaltılır.",
+      "clear": "Atamayı kaldır",
+      "submit": "Ata",
+      "submitClear": "Atamayı kaldır",
+      "done": "{count} asansör güncellendi.",
+      "choose": "Personel seçin"
+    }
   },
   "labels": {
     "title": "QR etiketleri",
@@ -767,6 +810,99 @@
       "installYear": "montaj yılı",
       "capacityKg": "kapasite",
       "stopCount": "durak sayısı"
+    },
+    "match": {
+      "title": "Liftdesk personelini eşleştirin",
+      "description": "Bu adlar Liftdesk dosyasında geçiyor ama sistemde personel olarak kayıtlı değil. Önce <link>personeli ekleyin</link>, sonra burada eşleştirin; teknisyeni boş olan asansörlere atanır.",
+      "counts": "{maintenance} asansörde bakım, {fault} asansörde arıza personeli",
+      "person": "{name} için personel",
+      "choose": "Personel seçin",
+      "submit": "Eşleştir",
+      "done": "{name}: {count} atama yapıldı."
+    }
+  },
+  "workHours": {
+    "title": "Mesai saatleri",
+    "description": "Bu saatlerin dışında ve tatil günlerinde açılan arızalar o haftanın nöbetçisine düşer.",
+    "days": "Çalışma günleri",
+    "weekday": {
+      "mon": "Pazartesi",
+      "tue": "Salı",
+      "wed": "Çarşamba",
+      "thu": "Perşembe",
+      "fri": "Cuma",
+      "sat": "Cumartesi",
+      "sun": "Pazar"
+    },
+    "start": "{day} başlangıç",
+    "end": "{day} bitiş",
+    "closed": "Mesai yok",
+    "handover": "Nöbet devir saati",
+    "handoverHint": "Nöbet haftası pazartesi bu saatte el değiştirir. Daha önceki saatler önceki haftanın nöbetçisine düşer.",
+    "holidays": "Tatil ve kapalı günler",
+    "holidaysHint": "Bu günler tamamen mesai dışı sayılır. Dini bayramları her yıl ekleyin.",
+    "addNational": "Resmi tatilleri ekle",
+    "addHoliday": "Gün ekle",
+    "noHolidays": "Henüz tatil günü eklenmedi.",
+    "holidayDate": "Tarih",
+    "holidayName": "Açıklama (ör. Ramazan Bayramı)",
+    "remove": "Kaldır",
+    "discard": "Vazgeç",
+    "save": "Mesai saatlerini kaydet",
+    "saved": "Mesai saatleri kaydedildi.",
+    "national": {
+      "newYear": "Yılbaşı",
+      "sovereignty": "Ulusal Egemenlik ve Çocuk Bayramı",
+      "labour": "Emek ve Dayanışma Günü",
+      "youth": "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+      "democracy": "Demokrasi ve Millî Birlik Günü",
+      "victory": "Zafer Bayramı",
+      "republic": "Cumhuriyet Bayramı"
+    }
+  },
+  "onCall": {
+    "title": "Nöbet takvimi",
+    "description": "Mesai dışında arızalara bakacak kişi. Her hafta tek kişi nöbet tutar.",
+    "now": {
+      "inHours": "Şu an mesai saati. Bu haftanın nöbetçisi:",
+      "outOfHours": "Şu an mesai dışı. Arızalar nöbetçiye düşer:",
+      "person": "{name}",
+      "nobody": "Bu hafta nöbetçi atanmamış",
+      "handover": "Nöbet pazartesi {time}'da devredilir."
+    },
+    "hours": {
+      "title": "Mesai saatleri",
+      "description": "Bu saatlerin dışı nöbettir.",
+      "edit": "Değiştir",
+      "closed": "Mesai yok",
+      "holidays": "{count} tatil günü tanımlı"
+    },
+    "weeks": "Haftalar",
+    "prev": "Önceki haftalar",
+    "next": "Sonraki haftalar",
+    "today": "Bu hafta",
+    "thisWeek": "Bu hafta",
+    "person": "{week} haftası nöbetçisi",
+    "unassigned": "Atanmadı",
+    "note": "{week} haftası notu",
+    "notePlaceholder": "Not (ör. takas, izin)",
+    "saved": "Nöbet kaydedildi.",
+    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}",
+    "rotate": {
+      "button": "Sırayla doldur",
+      "title": "Nöbet listesini sırayla doldur",
+      "description": "Seçtiğiniz kişiler sırayla birer hafta nöbet tutar. Tek tek haftaları sonra değiştirebilirsiniz.",
+      "startWeek": "Başlangıç haftası (pazartesi)",
+      "weeks": "Kaç hafta",
+      "weeksHint": "En fazla 52 hafta.",
+      "people": "Nöbet tutacak personel",
+      "peopleHint": "İşaretleme sırası nöbet sırasıdır; aşağıdan değiştirebilirsiniz.",
+      "order": "Nöbet sırası",
+      "up": "Yukarı taşı",
+      "down": "Aşağı taşı",
+      "overwrite": "Önceden atanmış haftaların da üzerine yaz",
+      "submit": "Listeyi doldur",
+      "done": "{filled} hafta dolduruldu, {skipped} dolu hafta atlandı."
     }
   }
 }

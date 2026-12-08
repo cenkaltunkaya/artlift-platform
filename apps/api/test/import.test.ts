@@ -92,4 +92,43 @@ describe('Liftdesk / Excel içe aktarma', () => {
     const pdf = await owner.agent.post('/api/v1/import/registry/preview').set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' }).attach('files', Buffer.from('%PDF'), 'x.pdf');
     expect(pdf.body.code).toBe('IMPORT_FILE_TYPE');
   });
+
+  it('Liftdesk personel adı sonradan kişiyle eşleştirilir; yalnızca boş atamalar dolar', async () => {
+    await upload(owner, 'commit');
+    const list = await owner.get('/elevators/imported-technicians');
+    expect(list.status).toBe(200);
+    const row = list.body.find((r: { name: string }) => r.name === 'Bilinmeyen Usta');
+    expect(row).toMatchObject({ maintenance: 1, fault: 0, suggestedUserId: null });
+
+    const usta = await owner.post('/users', { firstName: 'Bilinmeyen', lastName: 'Usta', phone: '0533 666 66 66', roleAssignments: [{ roleId: (await owner.get('/roles')).body.find((r: { name: string }) => r.name === 'Teknisyen').id }] });
+    expect((await owner.get('/elevators/imported-technicians')).body.find((r: { name: string }) => r.name === 'Bilinmeyen Usta').suggestedUserId).toBe(usta.body.user.id);
+
+    const m = await owner.post('/elevators/match-technician', { name: 'Bilinmeyen Usta', userId: usta.body.user.id });
+    expect(m.status).toBe(201);
+    expect(m.body).toEqual({ maintenance: 1, fault: 0 });
+    expect((await owner.get('/elevators/imported-technicians')).body.find((r: { name: string }) => r.name === 'Bilinmeyen Usta')).toBeUndefined();
+    expect((await owner.get(`/elevators?technicianId=${usta.body.user.id}`)).body.items).toHaveLength(1);
+    // Tekrar eşleştirmek dolu atamaya dokunmaz.
+    expect((await owner.post('/elevators/match-technician', { name: 'Bilinmeyen Usta', userId: usta.body.user.id })).body).toEqual({ maintenance: 0, fault: 0 });
+  });
+
+  it('toplu teknisyen atama: seçilenlere atanır, kaldırılabilir; teknisyen yapamaz', async () => {
+    await upload(owner, 'commit');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const items = (await owner.get('/elevators?limit=3')).body.items as { id: string }[];
+    const ids = items.map((e) => e.id);
+    const r = await owner.post('/elevators/assign-technician', { ids, role: 'BOTH', userId: tech.id });
+    expect(r.body).toEqual({ count: 3 });
+    const one = (await owner.get(`/elevators/${ids[0]}`)).body;
+    expect(one.maintenanceTechnicianId).toBe(tech.id);
+    expect(one.faultTechnicianId).toBe(tech.id);
+    await owner.post('/elevators/assign-technician', { ids: [ids[0]], role: 'FAULT', userId: null });
+    const after = (await owner.get(`/elevators/${ids[0]}`)).body;
+    expect(after).toMatchObject({ maintenanceTechnicianId: tech.id, faultTechnicianId: null });
+
+    expect((await tech.client.post('/elevators/assign-technician', { ids, role: 'BOTH', userId: tech.id })).status).toBe(403);
+    expect((await tech.client.get('/elevators/imported-technicians')).status).toBe(403);
+    const bad = await owner.post('/elevators/assign-technician', { ids, role: 'BOTH', userId: '01a24bec-774f-7419-837a-10b8daef5ef9' });
+    expect(bad.body.code).toBe('TECHNICIAN_NOT_FOUND');
+  });
 });

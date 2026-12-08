@@ -113,6 +113,15 @@ customer.read  customer.create  customer.update  customer.archive  customer.impo
 building.read  building.create  building.update  building.archive
 elevator.read  elevator.create  elevator.update  elevator.archive  elevator.print_label
 ```
+Aşama 2'de eklenenler:
+```
+oncall.read  oncall.manage
+elevator.assign_technician
+```
+Mesai saatleri `settings.manage` ile değiştirilir.
+
+**Mesai ve nöbet hesabı** (`packages/shared/src/workhours.ts`, sunucu ve istemci aynı kodu kullanır): saatler Europe/Istanbul'a göre yorumlanır. Bir an mesai içinde mi, değilse hangi nöbet haftasına düşer, saf fonksiyonla hesaplanır. "Nöbet günü" = yerel tarih; saat devir saatinden önceyse bir önceki gün. Nöbet haftası = o günün haftasının pazartesisi. Tablo: `on_call_week(tenant_id, week_start date, user_id null, note, version)`; `(tenant_id, week_start)` tekildir. Kayıt silinmez; boşaltmak `user_id = null` yapar ve denetime yazılır.
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

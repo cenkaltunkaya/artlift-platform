@@ -1,0 +1,143 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import {
+  addDays,
+  isMonday,
+  isWorkingTime,
+  onCallRotationSchema,
+  onCallWeekAt,
+  setOnCallWeekSchema,
+  weekStartOf,
+  localParts,
+} from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+
+type SetInput = z.output<typeof setOnCallWeekSchema>;
+type RotationInput = z.output<typeof onCallRotationSchema>;
+
+/** Nöbet tutabilecek kişiler: firmanın aktif, şirket tarafı personeli. */
+export const staffWhere: Prisma.UserWhereInput = {
+  status: 'ACTIVE',
+  archivedAt: null,
+  roleAssignments: { some: { role: { side: 'COMPANY', archivedAt: null } } },
+};
+
+const userSelect = { id: true, firstName: true, lastName: true, phone: true } as const;
+const toDb = (d: string) => new Date(`${d}T00:00:00Z`);
+const fromDb = (d: Date) => d.toISOString().slice(0, 10);
+
+@Injectable()
+export class OnCallService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly settings: SettingsService,
+  ) {}
+
+  /** Haftalık liste; kaydı olmayan haftalar boş satır olarak döner. */
+  async list(auth: AuthContext, q: { from?: string; weeks: number }, now = new Date()) {
+    const current = onCallWeekAt(now, await this.settings.workHours(auth.tenantId));
+    const from = q.from ?? addDays(current, -14);
+    const to = addDays(from, 7 * (q.weeks - 1));
+    const rows = await this.prisma.tx(auth.tenantId, (tx) =>
+      tx.onCallWeek.findMany({ where: { weekStart: { gte: toDb(from), lte: toDb(to) } }, include: { user: { select: userSelect } } }),
+    );
+    const byWeek = new Map(rows.map((r) => [fromDb(r.weekStart), r]));
+    const weeks = Array.from({ length: q.weeks }, (_, i) => {
+      const weekStart = addDays(from, 7 * i);
+      const r = byWeek.get(weekStart);
+      return { weekStart, weekEnd: addDays(weekStart, 6), user: r?.user ?? null, note: r?.note ?? '', version: r?.version ?? null };
+    });
+    return { current, weeks };
+  }
+
+  /** Şu an mesai içinde mi, değilse nöbetçi kim? (Arıza yönlendirmesi bunu kullanır.) */
+  async now(auth: AuthContext, now = new Date()) {
+    const cfg = await this.settings.workHours(auth.tenantId);
+    const weekStart = onCallWeekAt(now, cfg);
+    const row = await this.prisma.tx(auth.tenantId, (tx) =>
+      tx.onCallWeek.findUnique({ where: { tenantId_weekStart: { tenantId: auth.tenantId, weekStart: toDb(weekStart) } }, include: { user: { select: userSelect } } }),
+    );
+    return { inWorkHours: isWorkingTime(now, cfg), localDate: localParts(now).date, weekStart, user: row?.user ?? null };
+  }
+
+  staff(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, (tx) =>
+      tx.user.findMany({ where: staffWhere, select: userSelect, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] }),
+    );
+  }
+
+  /** Tek haftayı atar veya boşaltır (izin, takas). */
+  async setWeek(auth: AuthContext, weekStart: string, input: SetInput, ip: string) {
+    if (!isMonday(weekStart)) throw Errors.badRequest('NOT_MONDAY');
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      if (input.userId) await this.assertStaff(tx, [input.userId]);
+      const key = { tenantId_weekStart: { tenantId: auth.tenantId, weekStart: toDb(weekStart) } };
+      const before = await tx.onCallWeek.findUnique({ where: key });
+      const after = before
+        ? await tx.onCallWeek.update({ where: { id: before.id }, data: { userId: input.userId, note: input.note, version: { increment: 1 } }, include: { user: { select: userSelect } } })
+        : await tx.onCallWeek.create({ data: { tenantId: auth.tenantId, weekStart: toDb(weekStart), userId: input.userId, note: input.note }, include: { user: { select: userSelect } } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'oncall.update',
+        entityType: 'on_call_week',
+        entityId: after.id,
+        before: before ? { weekStart, userId: before.userId, note: before.note } : null,
+        after: { weekStart, userId: after.userId, note: after.note },
+        ip,
+      });
+      return { weekStart, weekEnd: addDays(weekStart, 6), user: after.user, note: after.note, version: after.version };
+    });
+  }
+
+  /** Sıralı listeyle haftaları dönüşümlü doldurur. overwrite=false ise dolu haftalara dokunmaz. */
+  async rotate(auth: AuthContext, input: RotationInput, ip: string) {
+    const start = weekStartOf(input.startWeek);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.assertStaff(tx, input.userIds);
+      const weeks = Array.from({ length: input.weeks }, (_, i) => addDays(start, 7 * i));
+      const existing = await tx.onCallWeek.findMany({ where: { weekStart: { in: weeks.map(toDb) } } });
+      const byWeek = new Map(existing.map((r) => [fromDb(r.weekStart), r]));
+      let created = 0;
+      let updated = 0;
+      let skipped = 0;
+      const plan: { weekStart: string; userId: string }[] = [];
+      for (const [i, weekStart] of weeks.entries()) {
+        const userId = input.userIds[i % input.userIds.length]!;
+        const row = byWeek.get(weekStart);
+        if (row?.userId && !input.overwrite) {
+          skipped++;
+          continue;
+        }
+        plan.push({ weekStart, userId });
+        if (!row) {
+          await tx.onCallWeek.create({ data: { tenantId: auth.tenantId, weekStart: toDb(weekStart), userId } });
+          created++;
+        } else if (row.userId !== userId) {
+          await tx.onCallWeek.update({ where: { id: row.id }, data: { userId, version: { increment: 1 } } });
+          updated++;
+        }
+      }
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'oncall.rotate',
+        entityType: 'on_call_week',
+        after: { startWeek: start, weeks: input.weeks, userIds: input.userIds, overwrite: input.overwrite, plan },
+        ip,
+      });
+      return { created, updated, skipped };
+    });
+  }
+
+  private async assertStaff(tx: Tx, ids: string[]) {
+    const found = await tx.user.count({ where: { ...staffWhere, id: { in: ids } } });
+    if (found !== new Set(ids).size) throw Errors.badRequest('STAFF_NOT_FOUND');
+  }
+}

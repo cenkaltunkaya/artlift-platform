@@ -88,6 +88,11 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Mesai içinde arızalar havuza düşer; nöbetçinin kullanımı arıza aşamasında (4) bağlanır. Nöbetçi atanmamış haftada mesai dışı arıza yetkililere gider.
 - Liftdesk'ten gelen bakım/arıza personeli adları, sistemdeki personelle **sonradan eşleştirilebilir**; eşleştirince teknisyeni boş olan asansörlere atanır. Asansör listesinden seçilenlere toplu teknisyen atanabilir.
 
+### Aşama 3 kararları (08.12.2026, proje sahibiyle)
+- **Aylık bakım listesi otomatik açılır:** her ayın 1'inde aktif (arşivde olmayan) her asansör için o ayın bakım kaydı oluşur ve asansörün bakım teknisyenine düşer. Teknisyen telefonunda "bu ay yapılacaklar" listesini görür.
+- **Konum doğrulama:** teknisyen binaya **150 metreden** yakınsa "binada" sayılır; mesafe ayardan değişir. Konumu olmayan binada teknisyenin **ilk bakımdaki konumu binanın konumu olarak kaydedilir**, sonraki bakımlar buna göre kontrol edilir.
+- **Bakım ücreti:** her bakımda o anki bakım ücreti bakım kaydına yazılır (Liftdesk'ten gelen ücretler başlangıç değeridir). Cariye borç yazılması cari aşamasında (10) yapılır; o zaman geçmiş bakımlar da borç olarak aktarılır.
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım

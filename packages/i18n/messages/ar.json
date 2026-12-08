@@ -536,7 +536,22 @@
     "duplicate_date": "هذا التاريخ موجود بالفعل في القائمة.",
     "not_monday": "يجب أن يبدأ أسبوع المناوبة يوم الاثنين.",
     "duplicate_user": "لا يمكن تكرار الشخص نفسه.",
-    "staff_not_found": "الشخص المختار ليس موظفًا نشطًا."
+    "staff_not_found": "الشخص المختار ليس موظفًا نشطًا.",
+    "qr_required": "امسح رمز QR الموجود على المصعد للبدء. لا تملك صلاحية البدء بالرمز.",
+    "location_required": "تعذّر تحديد الموقع. اسمح بالوصول إلى الموقع في هاتفك وحاول مجددًا.",
+    "elevator_code_not_found": "لا يوجد مصعد بهذا الرمز.",
+    "elevator_archived": "هذا المصعد في الأرشيف؛ لا يمكن بدء الصيانة.",
+    "maintenance_already_done": "تمت صيانة هذا المصعد لهذا الشهر بالفعل.",
+    "maintenance_in_progress_by_other": "فني آخر يجري هذه الصيانة الآن.",
+    "another_maintenance_in_progress": "لديك صيانة أخرى قيد التنفيذ. أكملها أو ألغها أولًا.",
+    "maintenance_not_in_progress": "لم تبدأ هذه الصيانة.",
+    "maintenance_not_completed": "لا يتوفر ملف PDF إلا بعد اكتمال الصيانة.",
+    "too_many_photos": "يمكن إضافة 3 صور كحد أقصى.",
+    "checklist_incomplete": "بعض بنود قائمة الفحص غير محددة.",
+    "duplicate_item": "رمز البند نفسه مستخدم مرتين.",
+    "radius_range": "يجب أن تكون المسافة بين 20 و2000 متر.",
+    "reason_required": "يرجى كتابة السبب (3 أحرف على الأقل).",
+    "invalid_period": "شهر غير صالح."
   },
   "customers": {
     "title": "العملاء",
@@ -903,6 +918,32 @@
       "overwrite": "الكتابة فوق الأسابيع المعيّنة مسبقًا أيضًا",
       "submit": "تعبئة الجدول",
       "done": "تمت تعبئة {filled} أسبوع، وتم تخطي {skipped} أسبوع معيّن."
+    }
+  },
+  "pdf": {
+    "maintenance": {
+      "title": "تقرير الصيانة",
+      "number": "رقم المستند",
+      "period": "الفترة",
+      "customer": "العميل",
+      "building": "المبنى",
+      "address": "العنوان",
+      "elevator": "المصعد",
+      "identityNo": "رقم الهوية / التسلسلي",
+      "elevatorType": "النوع",
+      "technician": "الفني",
+      "time": "البداية – النهاية",
+      "checklist": "قائمة الفحص",
+      "ok": "سليم",
+      "fault": "غير سليم",
+      "na": "غير موجود",
+      "faults": "البنود غير السليمة",
+      "parts": "القطع المستخدمة",
+      "note": "ملاحظة",
+      "technicianSignature": "المنفذ",
+      "customerSignature": "العميل / المفوض",
+      "unsigned": "لم يتم الحصول على التوقيع",
+      "footer": "تم إنشاء هذا المستند إلكترونيًا بواسطة Artlift."
     }
   }
 }

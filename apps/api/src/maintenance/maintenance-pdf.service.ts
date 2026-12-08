@@ -1,0 +1,46 @@
+import { Injectable } from '@nestjs/common';
+import type { Checklist, CheckResult } from '@artlift/shared';
+import { Errors } from '../common/errors.js';
+import type { AuthContext } from '../common/request.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { MaintenanceService } from './maintenance.service.js';
+import { pdfMessages, renderMaintenancePdf } from './maintenance.pdf.js';
+
+@Injectable()
+export class MaintenancePdfService {
+  constructor(
+    private readonly maintenance: MaintenanceService,
+    private readonly settings: SettingsService,
+  ) {}
+
+  async render(auth: AuthContext, id: string) {
+    const m = await this.maintenance.get(auth, id);
+    if (m.status !== 'COMPLETED') throw Errors.conflict('MAINTENANCE_NOT_COMPLETED');
+    const s = await this.settings.get(auth.tenantId);
+    const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
+    const signature = m.signatureFileId ? await this.maintenance.readFile(auth.tenantId, m.signatureFileId) : null;
+    const t = pdfMessages(s.defaultLocale);
+    const b = m.elevator.building;
+    const buffer = await renderMaintenancePdf({
+      locale: s.defaultLocale,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      number: m.number!,
+      period: m.period,
+      startedAt: m.startedAt!,
+      completedAt: m.completedAt!,
+      customer: b.customer.name,
+      building: b.name,
+      address: [b.address, b.district, b.city].filter(Boolean).join(', '),
+      elevator: { name: m.elevator.name, code: m.elevator.code, identityNo: m.elevator.identityNo, type: t[`type_${m.elevator.type}`] ?? m.elevator.type },
+      technician: m.performedBy ? `${m.performedBy.firstName} ${m.performedBy.lastName}` : '—',
+      checklist: (m.checklist ?? []) as Checklist,
+      answers: (m.answers ?? {}) as Record<string, CheckResult>,
+      parts: (m.parts ?? []) as { name: string; quantity: number }[],
+      note: m.note,
+      signature: signature && (signature.mime === 'image/png' || signature.mime === 'image/jpeg') ? signature.buffer : null,
+      signerName: m.signerName,
+      signatureMissingReason: m.signatureMissingReason,
+    });
+    return { buffer, filename: `${m.number}.pdf` };
+  }
+}

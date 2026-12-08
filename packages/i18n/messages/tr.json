@@ -536,7 +536,22 @@
     "duplicate_date": "Bu tarih listede zaten var.",
     "not_monday": "Nöbet haftası pazartesi başlamalı.",
     "duplicate_user": "Aynı kişi listede iki kez olamaz.",
-    "staff_not_found": "Seçilen kişi aktif personel değil."
+    "staff_not_found": "Seçilen kişi aktif personel değil.",
+    "qr_required": "Bakımı başlatmak için asansördeki QR etiketini okutun. Kodla başlatma yetkiniz yok.",
+    "location_required": "Konum alınamadı. Telefonun konum iznini açıp tekrar deneyin.",
+    "elevator_code_not_found": "Bu kodla bir asansör bulunamadı.",
+    "elevator_archived": "Bu asansör arşivde; bakım açılamaz.",
+    "maintenance_already_done": "Bu asansörün bu ayki bakımı zaten yapılmış.",
+    "maintenance_in_progress_by_other": "Bu bakımı şu an başka bir teknisyen yapıyor.",
+    "another_maintenance_in_progress": "Devam eden başka bir bakımınız var. Önce onu tamamlayın veya iptal edin.",
+    "maintenance_not_in_progress": "Bu bakım başlatılmamış.",
+    "maintenance_not_completed": "Bakım tamamlanmadan PDF oluşturulamaz.",
+    "too_many_photos": "En fazla 3 fotoğraf eklenebilir.",
+    "checklist_incomplete": "Kontrol listesinde işaretlenmemiş maddeler var.",
+    "duplicate_item": "Aynı madde kodu iki kez kullanılmış.",
+    "radius_range": "Mesafe 20 ile 2000 metre arasında olmalı.",
+    "reason_required": "Lütfen gerekçe yazın (en az 3 harf).",
+    "invalid_period": "Geçersiz ay."
   },
   "customers": {
     "title": "Cariler",
@@ -903,6 +918,32 @@
       "overwrite": "Önceden atanmış haftaların da üzerine yaz",
       "submit": "Listeyi doldur",
       "done": "{filled} hafta dolduruldu, {skipped} dolu hafta atlandı."
+    }
+  },
+  "pdf": {
+    "maintenance": {
+      "title": "Bakım Formu",
+      "number": "Belge no",
+      "period": "Dönem",
+      "customer": "Müşteri",
+      "building": "Bina",
+      "address": "Adres",
+      "elevator": "Asansör",
+      "identityNo": "Kimlik / seri no",
+      "elevatorType": "Tip",
+      "technician": "Teknisyen",
+      "time": "Başlangıç – bitiş",
+      "checklist": "Kontrol listesi",
+      "ok": "Uygun",
+      "fault": "Uygun değil",
+      "na": "Bu asansörde yok",
+      "faults": "Uygun olmayan maddeler",
+      "parts": "Kullanılan parçalar",
+      "note": "Not",
+      "technicianSignature": "Bakımı yapan",
+      "customerSignature": "Müşteri / yetkili",
+      "unsigned": "İmza alınamadı",
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     }
   }
 }

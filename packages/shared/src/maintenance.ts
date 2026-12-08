@@ -1,0 +1,137 @@
+import { z } from 'zod';
+
+/**
+ * Aylık bakım (Aşama 3). Her ay her aktif asansör için bir bakım kaydı açılır;
+ * teknisyen sahada QR + konum ile başlatır, kontrol listesini doldurur, imza alır.
+ */
+export const MAINTENANCE_STATUSES = ['PLANNED', 'IN_PROGRESS', 'COMPLETED'] as const;
+export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
+
+/** Kontrol maddesi sonucu: uygun / uygun değil / bu asansörde yok. */
+export const CHECK_RESULTS = ['OK', 'FAULT', 'NA'] as const;
+export type CheckResult = (typeof CHECK_RESULTS)[number];
+
+/** Başlangıçta konumun durumu. REFERENCE_SET: binanın konumu yoktu, bu konum binaya yazıldı. */
+export const LOCATION_STATUSES = ['VERIFIED', 'FAR', 'REFERENCE_SET'] as const;
+export type LocationStatus = (typeof LOCATION_STATUSES)[number];
+
+export const START_METHODS = ['QR', 'MANUAL'] as const;
+
+const title = z.string().trim().min(1, 'errors.required').max(120, 'errors.too_long');
+const id = z.string().trim().min(1).max(40);
+
+export const checklistItemSchema = z.object({ id, title });
+export const checklistGroupSchema = z.object({ id, title, items: z.array(checklistItemSchema).min(1, 'errors.required').max(40) });
+export const checklistSchema = z
+  .array(checklistGroupSchema)
+  .min(1, 'errors.required')
+  .max(20)
+  .superRefine((groups, ctx) => {
+    const seen = new Set<string>();
+    groups.forEach((g, gi) =>
+      g.items.forEach((it, ii) => {
+        if (seen.has(it.id)) ctx.addIssue({ code: 'custom', message: 'errors.duplicate_item', path: [gi, 'items', ii, 'id'] });
+        seen.add(it.id);
+      }),
+    );
+  });
+export type Checklist = z.output<typeof checklistSchema>;
+
+/**
+ * Başlangıç kontrol listesi: Artlift'in Liftdesk'te kullandığı maddeler (08.12.2026).
+ * Firma ayarlarından değiştirilebilir; her bakım başlarken o anki liste bakıma kopyalanır.
+ */
+export const DEFAULT_CHECKLIST: Checklist = (
+  [
+    ['pit', 'Kuyu dibi kontrolü', ['Kuyu dibi temizliği', 'Kuyu dibi tamponları ve kontağı', 'Kuyu dibi nem', 'Kuyu dibi stop', 'Kuyu aydınlatması ve anahtarı', 'Regülatör halat uzaması ve kontağı', 'Sınır kesicilerin kontrolü']],
+    ['shaft', 'Kuyu boyu kontrolü', ['Kapı amortisörü kontrolü', 'Kapı yayı kontrolleri', 'Kapı kilitleri kontrolü', 'Kapı fiş-kontak kontrolü', 'Kat seviyesi kontrolleri', 'Otomatik kapı mekanizması ve kızakları', 'Kat kapısı ve acil kilit açma tertibatları', 'Kabin ve kat kapısı panelleri', 'Kabin ve karşı ağırlık raylarının yağlanması', 'Kat butonları ve göstergeleri']],
+    ['car', 'Kabin kontrolleri', ['Kabin aydınlatması', 'Kabin etiketleri', 'Fotosel kontrolü', 'Kat-kabin butonlarının işlevselliği', 'Acil aydınlatma ve akü kontrolü', 'Alarm ve diafon kontrolü']],
+    ['cartop', 'Kabin üstü kontrolü', ['Kabin halat bağlantıları ve gerginlikleri', 'Kabin halatlarının kalınlıkları', 'Acil durum fren sistemi kontrolü', 'Kabin patenlerinin kontrolleri', 'Kabin üstü temizlik', 'Kabin üstü stop butonu ve revizyon kumandası', 'Yağdanlıkların kontrolü ve rayların yağlanması', 'Sınır kesicilerin kontrolü']],
+    ['machine', 'Makine dairesi kontrolü', ['Uyarıcı etiket ve levhalar', 'Aydınlatma kontrolü', 'Gresörlüklerin kontrolü', 'Motor fren balataları ve mekanik kontrolü', 'Motor tahrik kasnağı kontrolü', 'Hız regülatörü ve kontağı', 'Acil durum kurtarma sistemi ve UPS kontrolü', 'Kumanda paneli genel kontrolü (şönt, tesisat vb.)', 'Kaçak akım rölesi kontrolü (enerji besleme panosu)', 'Halat bağlantıları kontrolü (şişeler, kupilyalar vb.)', 'Makine/ünite dairesi havalandırması']],
+    ['mr', 'Makine daireli ise', ['Makine motor yağları kontrolü', 'Makine dairesi temizliği', 'Kabin katta işaretlemesi (halat üzerinde)', 'Saptırma kasnağı kontrolü', 'Makine dairesi kapı kilitlemesi']],
+    ['mrl', 'Makine dairesiz ise', ['Makine şasesi ve bağlantılarının kontrolü', 'Mekanik fren tertibatı kontrolü', "Kabin katta LED'i kontrolü"]],
+    ['hyd', 'Hidrolik kontrolü', ['Hortum donanımı', 'Piston bağlantıları ve sabitlemesi', 'Hidrolik ünite yağ seviyesi kontrolü', 'Tank, valf, piston ve hortum yağ sızıntı kontrolü', 'Yukarı yön sınır kesici kontrolü', 'El pompası ve valf kontrolü']],
+  ] as const
+).map(([gid, gtitle, items]) => ({ id: gid, title: gtitle, items: items.map((t, i) => ({ id: `${gid}-${i + 1}`, title: t })) }));
+
+export const maintenanceSettingsSchema = z.object({
+  /** Teknisyen binaya bu kadar metreden yakınsa "binada" sayılır. */
+  radiusM: z.coerce.number().int().min(20, 'errors.radius_range').max(2000, 'errors.radius_range').default(150),
+  checklist: checklistSchema.default(DEFAULT_CHECKLIST),
+});
+export type MaintenanceSettings = z.output<typeof maintenanceSettingsSchema>;
+export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, checklist: DEFAULT_CHECKLIST };
+
+const coordinate = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100000).optional(),
+});
+
+/** Sahada bakımı başlatma: QR okutarak veya (yetkiyle ve gerekçeyle) kod yazarak. Konum zorunlu. */
+export const startMaintenanceSchema = z
+  .object({
+    code: z.string().trim().min(1).max(40),
+    method: z.enum(START_METHODS),
+    qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
+    location: coordinate.nullable(),
+  })
+  .refine((v) => v.method === 'QR' || v.qrSkipReason.length >= 3, { message: 'errors.reason_required', path: ['qrSkipReason'] });
+
+/** Tamamlama verisi (fotoğraf ve imza dosya olarak ayrıca gelir). */
+export const completeMaintenanceSchema = z
+  .object({
+    answers: z.record(z.string().max(40), z.enum(CHECK_RESULTS)),
+    parts: z
+      .array(z.object({ name: z.string().trim().min(1, 'errors.required').max(120), quantity: z.coerce.number().positive().max(10000) }))
+      .max(30)
+      .default([]),
+    note: z.string().trim().max(2000, 'errors.too_long').default(''),
+    signerName: z.string().trim().max(120, 'errors.too_long').default(''),
+    /** İmza alınamadıysa zorunlu gerekçe. */
+    signatureMissingReason: z.string().trim().max(300, 'errors.too_long').default(''),
+    /** Telefonda "Tamamla"ya basılan an (çekim yokken gönderim gecikebilir). */
+    completedAt: z.iso.datetime({ offset: true }),
+  });
+export type CompleteMaintenanceInput = z.output<typeof completeMaintenanceSchema>;
+
+export const MAINTENANCE_FLAGS = ['UNSIGNED', 'QR_SKIPPED', 'FAR', 'FAULTS'] as const;
+
+export const maintenanceListSchema = z.object({
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_period').optional(),
+  status: z.enum(MAINTENANCE_STATUSES).optional(),
+  technicianId: z.uuid().optional(),
+  region: z.string().trim().max(80).optional(),
+  flag: z.enum(MAINTENANCE_FLAGS).optional(),
+  q: z.string().trim().max(100).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+/** İki konum arası mesafe (metre, haversine). */
+export function distanceM(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const R = 6371000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
+/** Bir anın Türkiye saatine göre ayı: '2026-12'. */
+export function periodOf(at: Date, timeZone = 'Europe/Istanbul'): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(at).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}`;
+}
+
+/** Kontrol listesinde cevaplanmamış madde var mı? */
+export function unansweredItems(checklist: Checklist, answers: Record<string, string>): string[] {
+  return checklist.flatMap((g) => g.items.map((i) => i.id)).filter((id) => !answers[id]);
+}
+
+/** QR içeriği bir bağlantı (…/q/AL-00012) ya da doğrudan kod olabilir. */
+export function codeFromQr(text: string): string {
+  const t = text.trim();
+  const m = /\/q\/([^/?#\s]+)/.exec(t);
+  return decodeURIComponent(m ? m[1]! : t).toUpperCase();
+}

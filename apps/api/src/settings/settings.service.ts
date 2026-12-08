@@ -1,6 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { DEFAULT_WORK_HOURS, tenantSettingsSchema, workHoursSchema, type TenantSettings, type WorkHours } from '@artlift/shared';
+import {
+  DEFAULT_MAINTENANCE_SETTINGS,
+  DEFAULT_WORK_HOURS,
+  maintenanceSettingsSchema,
+  tenantSettingsSchema,
+  workHoursSchema,
+  type MaintenanceSettings,
+  type TenantSettings,
+  type WorkHours,
+} from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
@@ -65,6 +74,34 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.work_hours', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.workHours(auth.tenantId);
+  }
+
+  /** Bakım ayarları (konum mesafesi, kontrol listesi şablonu). */
+  async maintenanceSettings(tenantId: string): Promise<MaintenanceSettings> {
+    const parsed = maintenanceSettingsSchema.safeParse((await this.storedSettings(tenantId)).maintenance ?? {});
+    return parsed.success ? parsed.data : DEFAULT_MAINTENANCE_SETTINGS;
+  }
+
+  async updateMaintenanceSettings(auth: AuthContext, input: MaintenanceSettings, ip: string) {
+    const before = await this.maintenanceSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({
+      where: { id: auth.tenantId },
+      data: { settings: { ...stored, maintenance: input } as Prisma.InputJsonValue },
+    });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.maintenance', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.maintenanceSettings(auth.tenantId);
+  }
+
+  /** Logo dosyası (PDF başlığı için). */
+  async logoBuffer(tenantId: string): Promise<Buffer | null> {
+    const logo = await this.logo(tenantId);
+    if (!logo) return null;
+    const chunks: Buffer[] = [];
+    for await (const c of logo.stream) chunks.push(c as Buffer);
+    return Buffer.concat(chunks);
   }
 
   async uploadLogo(auth: AuthContext, file: { buffer: Buffer; mimetype: string; size: number; originalname: string } | undefined, ip: string) {

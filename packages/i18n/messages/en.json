@@ -536,7 +536,22 @@
     "duplicate_date": "This date is already in the list.",
     "not_monday": "An on-call week must start on a Monday.",
     "duplicate_user": "The same person cannot appear twice.",
-    "staff_not_found": "The selected person is not active staff."
+    "staff_not_found": "The selected person is not active staff.",
+    "qr_required": "Scan the QR label on the elevator to start. You are not allowed to start by code.",
+    "location_required": "Location unavailable. Allow location access on your phone and try again.",
+    "elevator_code_not_found": "No elevator found with this code.",
+    "elevator_archived": "This elevator is archived; maintenance cannot be started.",
+    "maintenance_already_done": "This month's maintenance for this elevator is already done.",
+    "maintenance_in_progress_by_other": "Another technician is doing this maintenance right now.",
+    "another_maintenance_in_progress": "You have another maintenance in progress. Finish or cancel it first.",
+    "maintenance_not_in_progress": "This maintenance has not been started.",
+    "maintenance_not_completed": "A PDF is available only after the maintenance is completed.",
+    "too_many_photos": "You can add at most 3 photos.",
+    "checklist_incomplete": "Some checklist items are not marked.",
+    "duplicate_item": "The same item code is used twice.",
+    "radius_range": "Distance must be between 20 and 2000 metres.",
+    "reason_required": "Please write a reason (at least 3 characters).",
+    "invalid_period": "Invalid month."
   },
   "customers": {
     "title": "Customers",
@@ -903,6 +918,32 @@
       "overwrite": "Also overwrite weeks that are already assigned",
       "submit": "Fill schedule",
       "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
+    }
+  },
+  "pdf": {
+    "maintenance": {
+      "title": "Maintenance Report",
+      "number": "Document no",
+      "period": "Period",
+      "customer": "Customer",
+      "building": "Building",
+      "address": "Address",
+      "elevator": "Elevator",
+      "identityNo": "Identity / serial no",
+      "elevatorType": "Type",
+      "technician": "Technician",
+      "time": "Start – end",
+      "checklist": "Checklist",
+      "ok": "OK",
+      "fault": "Not OK",
+      "na": "Not applicable",
+      "faults": "Items not OK",
+      "parts": "Parts used",
+      "note": "Note",
+      "technicianSignature": "Performed by",
+      "customerSignature": "Customer / representative",
+      "unsigned": "Signature not obtained",
+      "footer": "This document was generated electronically with Artlift."
     }
   }
 }

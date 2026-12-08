@@ -1,0 +1,145 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, ChevronRight, MapPin, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { use } from 'react';
+import { toast } from 'sonner';
+import { ArchiveButton } from '@/components/registry/archive-button';
+import { BackLink } from '@/components/registry/back-link';
+import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
+import { Button } from '@/components/ui/button';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, ApiError, patch } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { useCan } from '@/lib/session';
+import type { Building, Customer, Page } from '@/lib/types';
+
+export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('customers');
+  const tb = useTranslations('buildings');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+
+  const key = ['customer', id];
+  const customer = useQuery({ queryKey: key, queryFn: () => api<Customer>(`/customers/${id}`) });
+  const buildings = useQuery({
+    queryKey: ['buildings', 'of', id],
+    queryFn: () => api<Page<Building>>(`/buildings?customerId=${id}&archived=all&limit=200`),
+  });
+
+  if (customer.isLoading) return <Skeleton className="h-64" />;
+  if (customer.error || !customer.data) {
+    return <EmptyState title={t('notFound')} action={<Link href="/customers" className="text-brand hover:underline">{t('title')}</Link>} />;
+  }
+  const c = customer.data;
+  const archived = !!c.archivedAt;
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: key });
+    void qc.invalidateQueries({ queryKey: ['customers'] });
+    void qc.invalidateQueries({ queryKey: ['buildings'] });
+    void qc.invalidateQueries({ queryKey: ['elevators'] });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href="/customers">{t('title')}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              {c.name}
+              {archived && <Badge>{tc('archived')}</Badge>}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {can('customer.archive') && (
+            <ArchiveButton
+              path={`/customers/${id}`}
+              archived={archived}
+              title={t('archiveTitle')}
+              text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
+              doneArchive={t('archived')}
+              doneRestore={t('restored')}
+              onDone={refresh}
+            />
+          )}
+        </div>
+      </div>
+      {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+
+      <Card>
+        <CardHeader
+          title={t('buildings')}
+          actions={
+            can('building.create') &&
+            !archived && (
+              <Link href={`/buildings/new?customer=${id}`}>
+                <Button size="sm" variant="secondary">
+                  <Plus className="size-4" aria-hidden />
+                  {t('addBuilding')}
+                </Button>
+              </Link>
+            )
+          }
+        />
+        {buildings.data?.items.length ? (
+          <ul className="divide-y divide-line">
+            {buildings.data.items.map((b) => (
+              <li key={b.id}>
+                <Link href={`/buildings/${b.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas/60">
+                  <Building2 className="size-5 shrink-0 text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-medium">
+                      {b.name}
+                      {b.archivedAt && <Badge>{tc('archived')}</Badge>}
+                    </span>
+                    <span className="block truncate text-sm text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || '—'}</span>
+                  </span>
+                  {b.latitude === null && <MapPin className="size-4 text-warning" aria-label={tb('noLocation')} />}
+                  <span className="text-sm text-muted">{tb('elevatorCount', { count: b.elevatorCount ?? 0 })}</span>
+                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title={t('buildingsEmpty')} />
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader title={t('info')} />
+        <div className="p-5 sm:p-6">
+          <CustomerForm
+            key={c.version}
+            excludeId={c.id}
+            disabled={archived || !can('customer.update')}
+            defaultValues={customerToForm(c)}
+            submitLabel={tc('save')}
+            onSubmit={async (v) => {
+              try {
+                const next = await patch<Customer>(`/customers/${id}`, { ...v, version: c.version });
+                qc.setQueryData(key, { ...c, ...next });
+                void qc.invalidateQueries({ queryKey: ['customers'] });
+                toast.success(tc('saved'));
+              } catch (e) {
+                if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
+                  toast.error(errorText(e));
+                  void customer.refetch();
+                  return;
+                }
+                throw e;
+              }
+            }}
+          />
+        </div>
+      </Card>
+    </div>
+  );
+}

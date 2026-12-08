@@ -1,0 +1,139 @@
+'use client';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Building, ChevronRight, Plus, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useDeferredValue, useState } from 'react';
+import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { Button } from '@/components/ui/button';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { formatPhone } from '@/lib/format';
+import { useCan } from '@/lib/session';
+import type { Customer, Page } from '@/lib/types';
+
+export default function CustomersPage() {
+  const t = useTranslations('customers');
+  const tc = useTranslations('common');
+  const tn = useTranslations('nav');
+  const can = useCan();
+  const [archived, setArchived] = useState<ArchiveFilter>('false');
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q.trim());
+
+  const list = useInfiniteQuery({
+    queryKey: ['customers', archived, query],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ archived, limit: '50' });
+      if (query) p.set('q', query);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<Customer>>(`/customers?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          <>
+            {can('customer.import') && (
+              <Link href="/import">
+                <Button variant="secondary">
+                  <Upload className="size-4" aria-hidden />
+                  {tn('import')}
+                </Button>
+              </Link>
+            )}
+            {can('customer.create') && (
+              <Link href="/customers/new">
+                <Button>
+                  <Plus className="size-4" aria-hidden />
+                  {t('new')}
+                </Button>
+              </Link>
+            )}
+          </>
+        }
+      />
+      <Card>
+        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')} />
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<Building className="size-8" />} title={query ? t('emptySearch') : t('empty')} description={query ? undefined : t('emptyHint')} />
+        ) : (
+          <>
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-line text-xs text-muted">
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.contact')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t('col.buildings')}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t('col.elevators')}</th>
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((c) => (
+                  <tr key={c.id} className="relative hover:bg-canvas/60">
+                    <td className="px-4 py-3">
+                      <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
+                        {c.name}
+                      </Link>
+                      {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                    </td>
+                    <td className="px-4 py-3 text-muted">{c.code ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{c.contactName ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">
+                      <span className="ltr-nums">{c.phone ? formatPhone(c.phone) : '—'}</span>
+                    </td>
+                    <td className="px-4 py-3 text-end tabular-nums">{c.buildingCount}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{c.elevatorCount}</td>
+                    <td className="pe-3 text-muted">
+                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/customers/${c.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{c.name}</span>
+                      <span className="block truncate text-sm text-muted">
+                        {[c.code, c.contactName].filter(Boolean).join(' · ') || '—'}
+                      </span>
+                      <span className="block text-sm text-muted">{t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
+                    </span>
+                    {c.archivedAt && <Badge>{tc('archived')}</Badge>}
+                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

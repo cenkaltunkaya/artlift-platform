@@ -1,0 +1,177 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, Navigation, Plus, QrCode } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { use } from 'react';
+import { toast } from 'sonner';
+import { ArchiveButton } from '@/components/registry/archive-button';
+import { BackLink } from '@/components/registry/back-link';
+import { BuildingForm, buildingToForm } from '@/components/registry/building-form';
+import { LabelBadge } from '@/components/registry/label-badge';
+import { directionsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, ApiError, patch } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { formatPhone } from '@/lib/format';
+import { setLabelIds } from '@/lib/labels';
+import { useCan } from '@/lib/session';
+import type { Building, Elevator, Page } from '@/lib/types';
+
+export default function BuildingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('buildings');
+  const te = useTranslations('elevators');
+  const tm = useTranslations('map');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const router = useRouter();
+
+  const key = ['building', id];
+  const building = useQuery({ queryKey: key, queryFn: () => api<Building>(`/buildings/${id}`) });
+  const elevators = useQuery({
+    queryKey: ['elevators', 'of', id],
+    queryFn: () => api<Page<Elevator>>(`/elevators?buildingId=${id}&archived=all&limit=200`),
+  });
+
+  if (building.isLoading) return <Skeleton className="h-64" />;
+  if (building.error || !building.data) return <EmptyState title={t('notFound')} />;
+  const b = building.data;
+  const archived = !!b.archivedAt;
+  const active = elevators.data?.items.filter((e) => !e.archivedAt) ?? [];
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: key });
+    void qc.invalidateQueries({ queryKey: ['buildings'] });
+    void qc.invalidateQueries({ queryKey: ['elevators'] });
+    void qc.invalidateQueries({ queryKey: ['customer', b.customerId] });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              {b.name}
+              {archived && <Badge>{tc('archived')}</Badge>}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {[b.region, b.address].filter(Boolean).join(' · ')}
+              {b.managerName && ` · ${b.managerName}`}
+              {b.managerPhone && <span className="ltr-nums"> · {formatPhone(b.managerPhone)}</span>}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {b.latitude !== null && b.longitude !== null && (
+              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer">
+                <Button variant="secondary">
+                  <Navigation className="size-4" aria-hidden />
+                  {tm('directions')}
+                </Button>
+              </a>
+            )}
+            {can('building.archive') && (
+              <ArchiveButton
+                path={`/buildings/${id}`}
+                archived={archived}
+                title={t('archiveTitle')}
+                text={t('archiveText', { count: active.length })}
+                doneArchive={t('archived')}
+                doneRestore={t('restored')}
+                onDone={refresh}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+
+      <Card>
+        <CardHeader
+          title={t('elevators')}
+          actions={
+            <>
+              {can('elevator.print_label') && active.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setLabelIds(active.map((e) => e.id));
+                    router.push('/elevators/labels');
+                  }}
+                >
+                  <QrCode className="size-4" aria-hidden />
+                  {te('printLabels')}
+                </Button>
+              )}
+              {can('elevator.create') && !archived && (
+                <Link href={`/elevators/new?building=${id}`}>
+                  <Button size="sm" variant="secondary">
+                    <Plus className="size-4" aria-hidden />
+                    {t('addElevator')}
+                  </Button>
+                </Link>
+              )}
+            </>
+          }
+        />
+        {elevators.data?.items.length ? (
+          <ul className="divide-y divide-line">
+            {elevators.data.items.map((e) => (
+              <li key={e.id}>
+                <Link href={`/elevators/${e.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-canvas/60">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-medium">
+                      {e.name}
+                      {e.archivedAt && <Badge>{tc('archived')}</Badge>}
+                    </span>
+                    <span className="block text-sm text-muted">
+                      <span className="font-mono text-[13px]">{e.code}</span> · {te(`type.${e.type}`)}
+                      {e.identityNo ? ` · ${e.identityNo}` : ''}
+                    </span>
+                  </span>
+                  <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title={t('elevatorsEmpty')} />
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader title={t('info')} />
+        <div className="p-5 sm:p-6">
+          <BuildingForm
+            key={b.version}
+            disabled={archived || !can('building.update')}
+            defaultValues={buildingToForm(b)}
+            submitLabel={tc('save')}
+            onSubmit={async (v) => {
+              try {
+                const next = await patch<Building>(`/buildings/${id}`, { ...v, version: b.version });
+                qc.setQueryData(key, next);
+                void qc.invalidateQueries({ queryKey: ['buildings'] });
+                toast.success(tc('saved'));
+              } catch (e) {
+                if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
+                  toast.error(errorText(e));
+                  void building.refetch();
+                  return;
+                }
+                throw e;
+              }
+            }}
+          />
+        </div>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,142 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, Navigation, QrCode } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
+import { use } from 'react';
+import { toast } from 'sonner';
+import { ArchiveButton } from '@/components/registry/archive-button';
+import { BackLink } from '@/components/registry/back-link';
+import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
+import { LabelBadge } from '@/components/registry/label-badge';
+import { directionsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, ApiError, patch } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { setLabelIds } from '@/lib/labels';
+import { useCan } from '@/lib/session';
+import type { Elevator } from '@/lib/types';
+
+export default function ElevatorDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('elevators');
+  const tm = useTranslations('map');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const errorText = useErrorText();
+
+  const key = ['elevator', id];
+  const elevator = useQuery({ queryKey: key, queryFn: () => api<Elevator>(`/elevators/${id}`) });
+  if (elevator.isLoading) return <Skeleton className="h-64" />;
+  if (elevator.error || !elevator.data) return <EmptyState title={t('notFound')} action={<Link href="/elevators" className="text-brand hover:underline">{t('title')}</Link>} />;
+  const e = elevator.data;
+  const archived = !!e.archivedAt;
+  const b = e.building;
+  const qrUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/q/${e.code}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href={`/buildings/${b.id}`}>{b.name}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              {e.name}
+              {archived && <Badge>{tc('archived')}</Badge>}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+              <span className="font-mono">{e.code}</span>·<span>{t(`type.${e.type}`)}</span>·<LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+            </p>
+            <Link href={`/buildings/${b.id}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
+              <Building2 className="size-4" aria-hidden />
+              {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {b.latitude !== null && b.longitude !== null && (
+              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer">
+                <Button variant="secondary">
+                  <Navigation className="size-4" aria-hidden />
+                  {tm('directions')}
+                </Button>
+              </a>
+            )}
+            {can('elevator.archive') && (
+              <ArchiveButton
+                path={`/elevators/${id}`}
+                archived={archived}
+                title={t('archiveTitle')}
+                text={t('archiveText')}
+                doneArchive={t('archived')}
+                doneRestore={t('restored')}
+                onDone={() => {
+                  void qc.invalidateQueries({ queryKey: key });
+                  void qc.invalidateQueries({ queryKey: ['elevators'] });
+                }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
+        <Card>
+          <CardHeader title={t('info')} />
+          <div className="p-5 sm:p-6">
+            <ElevatorForm
+              key={e.version}
+              excludeId={e.id}
+              disabled={archived || !can('elevator.update')}
+              defaultValues={elevatorToForm(e)}
+              submitLabel={tc('save')}
+              onSubmit={async (v) => {
+                try {
+                  const next = await patch<Elevator>(`/elevators/${id}`, { ...v, version: e.version });
+                  qc.setQueryData(key, next);
+                  void qc.invalidateQueries({ queryKey: ['elevators'] });
+                  toast.success(tc('saved'));
+                } catch (err) {
+                  if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
+                    toast.error(errorText(err));
+                    void elevator.refetch();
+                    return;
+                  }
+                  throw err;
+                }
+              }}
+            />
+          </div>
+        </Card>
+        <Card className="h-fit p-5">
+          <p className="text-sm font-medium">{t('code')}</p>
+          <p className="mt-1 font-mono text-lg font-semibold">{e.code}</p>
+          <p className="mt-1 text-[13px] text-muted">{t('codeHint')}</p>
+          {qrUrl && (
+            <div className="mt-4 flex justify-center rounded-lg border border-line bg-white p-3">
+              <QRCodeSVG value={qrUrl} size={160} level="M" marginSize={0} title={e.code} />
+            </div>
+          )}
+          {can('elevator.print_label') && (
+            <Button
+              variant="secondary"
+              className="mt-4 w-full"
+              onClick={() => {
+                setLabelIds([e.id]);
+                router.push('/elevators/labels');
+              }}
+            >
+              <QrCode className="size-4" aria-hidden />
+              {t('printLabels')}
+            </Button>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

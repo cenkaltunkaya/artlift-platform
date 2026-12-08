@@ -1,0 +1,209 @@
+'use client';
+import { LABEL_COLORS } from '@artlift/shared';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ArrowUpDown, ChevronRight, Plus, QrCode } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useDeferredValue, useState } from 'react';
+import { LabelBadge } from '@/components/registry/label-badge';
+import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Select } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { fullName } from '@/lib/format';
+import { setLabelIds } from '@/lib/labels';
+import { useCan } from '@/lib/session';
+import type { Elevator, Page, StaffRef } from '@/lib/types';
+
+export default function ElevatorsPage() {
+  const t = useTranslations('elevators');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const router = useRouter();
+  const [archived, setArchived] = useState<ArchiveFilter>('false');
+  const [q, setQ] = useState('');
+  const [region, setRegion] = useState('');
+  const [label, setLabel] = useState('');
+  const [tech, setTech] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const query = useDeferredValue(q.trim());
+  const canPrint = can('elevator.print_label');
+
+  const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
+
+  const list = useInfiniteQuery({
+    queryKey: ['elevators', archived, query, region, label, tech],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ archived, limit: '100' });
+      if (query) p.set('q', query);
+      if (region) p.set('region', region);
+      if (label) p.set('labelColor', label);
+      if (tech) p.set('technicianId', tech);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<Elevator>>(`/elevators?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const allShown = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const toggle = (id: string, on: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  const print = () => {
+    setLabelIds(rows.filter((r) => selected.has(r.id)).map((r) => r.id));
+    router.push('/elevators/labels');
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          can('elevator.create') && (
+            <Link href="/elevators/new">
+              <Button>
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </Button>
+            </Link>
+          )
+        }
+      />
+      <Card>
+        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-60 min-w-36 text-sm">
+            <option value="">
+              {t('filter.region')}: {tc('all')}
+            </option>
+            {regions.data?.map((r) => (
+              <option key={r.region} value={r.region}>
+                {r.region} ({r.count})
+              </option>
+            ))}
+          </Select>
+          <Select aria-label={t('filter.label')} value={label} onChange={(e) => setLabel(e.target.value)} className="h-9 w-auto! min-w-32 text-sm">
+            <option value="">
+              {t('filter.label')}: {tc('all')}
+            </option>
+            {LABEL_COLORS.map((c) => (
+              <option key={c} value={c}>
+                {t(`label.${c}`)}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-60 min-w-36 text-sm">
+            <option value="">
+              {t('filter.technician')}: {tc('all')}
+            </option>
+            {staff.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {fullName(s)}
+              </option>
+            ))}
+          </Select>
+        </ListToolbar>
+
+        {canPrint && rows.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-canvas/50 px-4 py-2">
+            <Checkbox
+              label={selected.size ? t('selected', { count: selected.size }) : t('selectAll')}
+              checked={allShown}
+              onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
+            />
+            <Button size="sm" variant="secondary" disabled={!selected.size} onClick={print}>
+              <QrCode className="size-4" aria-hidden />
+              {t('printLabels')}
+            </Button>
+          </div>
+        )}
+
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<ArrowUpDown className="size-8" />} title={query || region || label || tech ? t('emptySearch') : t('empty')} />
+        ) : (
+          <>
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-line text-xs text-muted">
+                  {canPrint && <th className="w-10" />}
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.building')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.region')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.label')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.technician')}</th>
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((e) => (
+                  <tr key={e.id} className="relative hover:bg-canvas/60">
+                    {canPrint && (
+                      <td className="relative z-10 ps-4">
+                        <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />
+                      </td>
+                    )}
+                    <td className="px-4 py-3">
+                      <Link href={`/elevators/${e.id}`} className="font-medium after:absolute after:inset-0">
+                        {e.name}
+                      </Link>
+                      {e.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                      <span className="block font-mono text-xs text-muted">{e.code}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="block">{e.building.name}</span>
+                      {e.building.customer.name !== e.building.name && <span className="block text-xs text-muted">{e.building.customer.name}</span>}
+                    </td>
+                    <td className="px-4 py-3 text-muted">{e.building.region ?? '—'}</td>
+                    <td className="px-4 py-3">
+                      <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                    </td>
+                    <td className="px-4 py-3 text-muted">{e.maintenanceTechnician ? fullName(e.maintenanceTechnician) : '—'}</td>
+                    <td className="pe-3 text-muted">
+                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 px-4 py-3">
+                  {canPrint && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
+                  <Link href={`/elevators/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{e.name}</span>
+                      <span className="block truncate text-sm text-muted">{[e.building.name, e.building.region].filter(Boolean).join(' · ')}</span>
+                      <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                    </span>
+                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

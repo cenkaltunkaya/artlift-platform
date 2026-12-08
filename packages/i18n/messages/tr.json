@@ -8,7 +8,28 @@
     "loading": "Yükleniyor…",
     "loadFailed": "Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.",
     "retry": "Tekrar dene",
-    "skipToContent": "İçeriğe geç"
+    "skipToContent": "İçeriğe geç",
+    "save": "Kaydet",
+    "edit": "Düzenle",
+    "archive": "Arşivle",
+    "restore": "Arşivden çıkar",
+    "archived": "Arşivde",
+    "search": "Ara",
+    "loadMore": "Daha fazla göster",
+    "all": "Tümü",
+    "yes": "Evet",
+    "no": "Hayır",
+    "notes": "Notlar",
+    "saved": "Kaydedildi",
+    "back": "Geri",
+    "none": "Yok",
+    "filterArchive": {
+      "false": "Aktif",
+      "true": "Arşiv",
+      "all": "Tümü"
+    },
+    "duplicateWarning": "Benzer kayıt var, mükerrer olmasın:",
+    "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın."
   },
   "locale": {
     "choose": "Dil seçin",
@@ -19,13 +40,20 @@
   "nav": {
     "main": "Ana menü",
     "openMenu": "Menüyü aç",
-    "group": { "general": "Genel", "admin": "Yönetim" },
+    "group": {
+      "general": "Genel",
+      "admin": "Yönetim",
+      "registry": "Kayıtlar"
+    },
     "dashboard": "Ana sayfa",
     "users": "Personel",
     "roles": "Roller ve yetkiler",
     "settings": "Firma ayarları",
     "audit": "İşlem geçmişi",
-    "profile": "Profilim"
+    "profile": "Profilim",
+    "customers": "Cariler",
+    "elevators": "Asansörler",
+    "import": "Veri aktarımı"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -69,11 +97,26 @@
       "evening": "İyi akşamlar, {name}"
     },
     "shortcuts": "Kısayollar",
-    "users": { "title": "Personel", "text": "Ekip üyelerini ekleyin, rollerini ve yetkilerini düzenleyin." },
-    "roles": { "title": "Roller ve yetkiler", "text": "Hangi rolün neyi görüp yapabileceğini belirleyin." },
-    "settings": { "title": "Firma ayarları", "text": "Firma bilgileri, logo ve güvenlik ayarları." },
-    "audit": { "title": "İşlem geçmişi", "text": "Kim, ne zaman, neyi değiştirdi?" },
-    "profile": { "title": "Profilim", "text": "Bilgileriniz, şifreniz ve oturumlarınız." },
+    "users": {
+      "title": "Personel",
+      "text": "Ekip üyelerini ekleyin, rollerini ve yetkilerini düzenleyin."
+    },
+    "roles": {
+      "title": "Roller ve yetkiler",
+      "text": "Hangi rolün neyi görüp yapabileceğini belirleyin."
+    },
+    "settings": {
+      "title": "Firma ayarları",
+      "text": "Firma bilgileri, logo ve güvenlik ayarları."
+    },
+    "audit": {
+      "title": "İşlem geçmişi",
+      "text": "Kim, ne zaman, neyi değiştirdi?"
+    },
+    "profile": {
+      "title": "Profilim",
+      "text": "Bilgileriniz, şifreniz ve oturumlarınız."
+    },
     "comingTitle": "Sıradaki modüller",
     "comingText": "Cariler, binalar ve asansörler, bakım, arıza, teklif ve stok modülleri sırayla bu ekrana eklenecek."
   },
@@ -85,9 +128,24 @@
     "create": "Personeli ekle",
     "search": "Ad veya telefon ile ara",
     "filterStatus": "Duruma göre süz",
-    "filter": { "ACTIVE": "Aktif", "PENDING": "Onay bekleyen", "INACTIVE": "Pasif", "ALL": "Tümü" },
-    "status": { "ACTIVE": "Aktif", "PENDING": "Onay bekliyor", "INACTIVE": "Pasif" },
-    "col": { "name": "Ad soyad", "phone": "Telefon", "roles": "Rol", "lastLogin": "Son giriş", "status": "Durum" },
+    "filter": {
+      "ACTIVE": "Aktif",
+      "PENDING": "Onay bekleyen",
+      "INACTIVE": "Pasif",
+      "ALL": "Tümü"
+    },
+    "status": {
+      "ACTIVE": "Aktif",
+      "PENDING": "Onay bekliyor",
+      "INACTIVE": "Pasif"
+    },
+    "col": {
+      "name": "Ad soyad",
+      "phone": "Telefon",
+      "roles": "Rol",
+      "lastLogin": "Son giriş",
+      "status": "Durum"
+    },
     "empty": "Bu listede kimse yok.",
     "emptySearch": "Aramanıza uyan kimse bulunamadı.",
     "loadMore": "Daha fazla göster",
@@ -161,8 +219,14 @@
     "userCount": "{count, plural, =0 {Kimse yok} one {# kişi} other {# kişi}}",
     "permissionCount": "{count, plural, =0 {Yetki yok} one {# yetki} other {# yetki}}",
     "allPermissions": "Tüm yetkiler",
-    "side": { "COMPANY": "Firma", "CUSTOMER": "Müşteri" },
-    "sideTitle": { "COMPANY": "Firma rolleri", "CUSTOMER": "Müşteri tarafı roller" },
+    "side": {
+      "COMPANY": "Firma",
+      "CUSTOMER": "Müşteri"
+    },
+    "sideTitle": {
+      "COMPANY": "Firma rolleri",
+      "CUSTOMER": "Müşteri tarafı roller"
+    },
     "infoTitle": "Rol bilgileri",
     "permissionsTitle": "Yetkiler",
     "permissionsDescription": "Yeni modüller eklendikçe bu listeye yeni yetkiler gelecek.",
@@ -211,6 +275,29 @@
     "audit": {
       "_title": "İşlem geçmişi",
       "read": "İşlem geçmişini görme"
+    },
+    "customer": {
+      "_title": "Cariler",
+      "read": "Carileri görme",
+      "create": "Cari ekleme",
+      "update": "Cari bilgilerini düzenleme",
+      "archive": "Cariyi arşivleme / geri alma",
+      "import": "Excel / Liftdesk'ten toplu aktarım"
+    },
+    "building": {
+      "_title": "Binalar",
+      "read": "Binaları görme",
+      "create": "Bina ekleme",
+      "update": "Bina bilgilerini ve konumunu düzenleme",
+      "archive": "Binayı arşivleme / geri alma"
+    },
+    "elevator": {
+      "_title": "Asansörler",
+      "read": "Asansörleri görme",
+      "create": "Asansör ekleme",
+      "update": "Asansör bilgilerini düzenleme",
+      "archive": "Asansörü arşivleme / geri alma",
+      "print_label": "QR etiketi yazdırma"
     }
   },
   "settings": {
@@ -232,7 +319,11 @@
     "discard": "Vazgeç",
     "save": "Kaydet",
     "saved": "Ayarlar kaydedildi.",
-    "locales": { "tr": "Türkçe", "en": "İngilizce", "ar": "Arapça" },
+    "locales": {
+      "tr": "Türkçe",
+      "en": "İngilizce",
+      "ar": "Arapça"
+    },
     "form": {
       "companyName": "Firma adı",
       "phone": "Telefon",
@@ -313,7 +404,9 @@
         "2fa_enabled": "İki adımlı doğrulama açıldı",
         "2fa_disabled": "İki adımlı doğrulama kapatıldı"
       },
-      "me": { "update": "Profil bilgileri güncellendi" },
+      "me": {
+        "update": "Profil bilgileri güncellendi"
+      },
       "user": {
         "create": "Personel eklendi",
         "update": "Personel güncellendi",
@@ -328,7 +421,31 @@
         "duplicate": "Rol kopyalandı",
         "archive": "Rol arşivlendi"
       },
-      "settings": { "update": "Firma ayarları güncellendi", "logo": "Logo değiştirildi" }
+      "settings": {
+        "update": "Firma ayarları güncellendi",
+        "logo": "Logo değiştirildi"
+      },
+      "customer": {
+        "create": "Cari eklendi",
+        "update": "Cari güncellendi",
+        "archive": "Cari arşivlendi",
+        "restore": "Cari arşivden çıkarıldı"
+      },
+      "building": {
+        "create": "Bina eklendi",
+        "update": "Bina güncellendi",
+        "archive": "Bina arşivlendi",
+        "restore": "Bina arşivden çıkarıldı"
+      },
+      "elevator": {
+        "create": "Asansör eklendi",
+        "update": "Asansör güncellendi",
+        "archive": "Asansör arşivlendi",
+        "restore": "Asansör arşivden çıkarıldı"
+      },
+      "import": {
+        "run": "Toplu veri aktarımı yapıldı"
+      }
     }
   },
   "errors": {
@@ -380,6 +497,276 @@
     "role_name_taken": "Bu adla bir rol zaten var.",
     "file_required": "Dosya seçin.",
     "file_too_large": "Dosya en fazla 1 MB olabilir.",
-    "invalid_file_type": "Yalnızca PNG, JPG veya WEBP yükleyebilirsiniz."
+    "invalid_file_type": "Yalnızca PNG, JPG veya WEBP yükleyebilirsiniz.",
+    "invalid_number": "Geçerli bir sayı girin",
+    "invalid_date": "Geçerli bir tarih girin",
+    "invalid_coordinate": "Geçerli bir konum değeri girin",
+    "invalid_tax_number": "Vergi no 10, TC kimlik no 11 haneli olmalı",
+    "customer_code_taken": "Bu cari kodu başka bir caride kullanılıyor",
+    "customer_not_found": "Cari bulunamadı",
+    "building_not_found": "Bina bulunamadı",
+    "technician_not_found": "Seçilen personel bulunamadı veya pasif",
+    "parent_archived": "Bağlı olduğu kayıt arşivde. Önce onu arşivden çıkarın.",
+    "import_file_type": "Yalnızca .xlsx veya .csv dosyası yüklenebilir",
+    "import_file_unreadable": "Dosya okunamadı. Excel'de açıp .xlsx olarak yeniden kaydedin.",
+    "import_file_empty": "Dosya boş veya seçilmedi",
+    "import_too_many_rows": "Dosyada en fazla {max} satır olabilir",
+    "import_unknown_format": "{file} dosyasının sütunları tanınmadı. Müşteri listesinde \"Firma Adı\", asansör listesinde \"Asansör Adı\" sütunu olmalı."
+  },
+  "customers": {
+    "title": "Cariler",
+    "description": "Bakımını yaptığınız müşteriler. Her carinin altında binaları, binaların altında asansörleri bulunur.",
+    "new": "Yeni cari",
+    "create": "Cariyi kaydet",
+    "search": "Ad, cari kodu, yetkili, telefon…",
+    "empty": "Henüz cari yok",
+    "emptyHint": "Tek tek ekleyebilir ya da Liftdesk/Excel listenizi aktarabilirsiniz.",
+    "emptySearch": "Aramanıza uyan cari bulunamadı",
+    "notFound": "Cari bulunamadı",
+    "col": {
+      "name": "Cari",
+      "code": "Cari kodu",
+      "contact": "Yetkili",
+      "phone": "Telefon",
+      "buildings": "Bina",
+      "elevators": "Asansör"
+    },
+    "counts": "{buildings} bina · {elevators} asansör",
+    "type": {
+      "CORPORATE": "Kurumsal",
+      "INDIVIDUAL": "Şahıs"
+    },
+    "form": {
+      "type": "Cari türü",
+      "name": "Firma / bina adı",
+      "nameIndividual": "Ad soyad",
+      "code": "Cari kodu",
+      "codeHint": "Muhasebedeki cari hesap kodu. Aynı kod iki caride kullanılamaz.",
+      "contactName": "Yetkili / muhatap",
+      "phone": "Telefon",
+      "email": "E-posta",
+      "city": "İl",
+      "district": "İlçe",
+      "address": "Fatura adresi",
+      "tax": "Vergi bilgileri",
+      "taxNumber": "Vergi no",
+      "taxNumberIndividual": "Vergi no (isteğe bağlı)",
+      "taxOffice": "Vergi dairesi",
+      "preferences": "Tercihler",
+      "smsEnabled": "SMS gönderilsin",
+      "emailEnabled": "E-posta gönderilsin",
+      "addVat": "Faturalara KDV eklensin",
+      "eInvoice": "e-Fatura mükellefi"
+    },
+    "buildings": "Binalar",
+    "buildingsEmpty": "Bu cariye bağlı bina yok",
+    "addBuilding": "Bina ekle",
+    "info": "Cari bilgileri",
+    "archiveTitle": "Cari arşivlensin mi?",
+    "archiveText": "Cari, bağlı {buildings} bina ve {elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
+    "archived": "Cari arşivlendi",
+    "restored": "Cari arşivden çıkarıldı"
+  },
+  "buildings": {
+    "title": "Bina",
+    "new": "Yeni bina",
+    "create": "Binayı kaydet",
+    "notFound": "Bina bulunamadı",
+    "info": "Bina bilgileri",
+    "form": {
+      "customer": "Cari",
+      "name": "Bina adı",
+      "region": "Bölge",
+      "regionHint": "Bakım rotası için (ör. Nilüfer, Görükle). Listeden seçebilir ya da yeni yazabilirsiniz.",
+      "city": "İl",
+      "district": "İlçe",
+      "address": "Açık adres",
+      "managerName": "Yönetici / sorumlu",
+      "managerPhone": "Yönetici telefonu",
+      "location": "Konum"
+    },
+    "elevators": "Asansörler",
+    "elevatorsEmpty": "Bu binada asansör yok",
+    "addElevator": "Asansör ekle",
+    "elevatorCount": "{count} asansör",
+    "archiveTitle": "Bina arşivlensin mi?",
+    "archiveText": "Bina, içindeki {count} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
+    "archived": "Bina arşivlendi",
+    "restored": "Bina arşivden çıkarıldı",
+    "noLocation": "Konum yok"
+  },
+  "map": {
+    "searchAddress": "Adres ara",
+    "searchPlaceholder": "ör. Atatürk Cd. No:5 Nilüfer Bursa",
+    "notFound": "Adres bulunamadı",
+    "clickHint": "Haritaya tıklayarak ya da işareti sürükleyerek konumu düzeltebilirsiniz.",
+    "noKey": "Harita henüz açık değil: Google Haritalar anahtarı girilmemiş. Konumu enlem/boylam olarak ya da \"Konumumu kullan\" ile girebilirsiniz.",
+    "loadFailed": "Harita yüklenemedi. Konumu elle girebilirsiniz.",
+    "latitude": "Enlem",
+    "longitude": "Boylam",
+    "useMyLocation": "Konumumu kullan",
+    "locationDenied": "Konum izni verilmedi",
+    "openInMaps": "Google Haritalar'da aç",
+    "directions": "Yol tarifi",
+    "clear": "Konumu temizle"
+  },
+  "elevators": {
+    "title": "Asansörler",
+    "description": "Tüm asansörleriniz. Bölgeye, etikete ve teknisyene göre süzebilir, QR etiketlerini toplu yazdırabilirsiniz.",
+    "new": "Yeni asansör",
+    "create": "Asansörü kaydet",
+    "search": "Asansör, bina, cari, kod, kimlik no…",
+    "empty": "Henüz asansör yok",
+    "emptySearch": "Aramanıza uyan asansör bulunamadı",
+    "notFound": "Asansör bulunamadı",
+    "info": "Asansör bilgileri",
+    "code": "Sistem kodu",
+    "codeHint": "Sistem verir, değişmez. QR etiketinde bu kod yazar.",
+    "col": {
+      "name": "Asansör",
+      "building": "Bina / cari",
+      "region": "Bölge",
+      "label": "Etiket",
+      "technician": "Bakım teknisyeni"
+    },
+    "filter": {
+      "region": "Bölge",
+      "label": "Etiket",
+      "technician": "Teknisyen"
+    },
+    "selected": "{count} asansör seçili",
+    "selectAll": "Görünenlerin hepsini seç",
+    "printLabels": "QR etiketi yazdır",
+    "type": {
+      "_label": "Asansör tipi",
+      "PASSENGER": "İnsan asansörü",
+      "FREIGHT": "Yük asansörü",
+      "STRETCHER": "Sedye asansörü",
+      "HYDRAULIC": "Hidrolik asansör",
+      "MRL": "Makine dairesiz asansör",
+      "GOODS_PASSENGER": "Monşarj (yük-insan)",
+      "DUMBWAITER": "Yemek asansörü",
+      "VEHICLE": "Araç asansörü",
+      "PLATFORM": "Engelli asansörü / platformu",
+      "ESCALATOR": "Yürüyen merdiven / bant",
+      "OTHER": "Diğer"
+    },
+    "label": {
+      "_label": "Etiket bilgisi",
+      "GREEN": "Yeşil",
+      "BLUE": "Mavi",
+      "YELLOW": "Sarı",
+      "RED": "Kırmızı",
+      "NONE": "Etiket yok"
+    },
+    "warranty": {
+      "_label": "Garanti durumu",
+      "UNKNOWN": "Bilinmiyor",
+      "IN_WARRANTY": "Garantide",
+      "OUT_OF_WARRANTY": "Garanti dışı"
+    },
+    "form": {
+      "building": "Bina",
+      "buildingSearch": "Bina veya cari adı yazın…",
+      "name": "Asansör adı",
+      "nameHint": "ör. A Blok, Hasta, Yük",
+      "identityNo": "Asansör kimlik no",
+      "identityNoHint": "Belediye/bakanlık tescil numarası",
+      "technical": "Teknik özellikler",
+      "brand": "Marka",
+      "installYear": "Montaj yılı",
+      "capacityKg": "Kapasite (kg)",
+      "stopCount": "Durak sayısı",
+      "installerCompany": "Montajı yapan firma",
+      "inspection": "Periyodik kontrol",
+      "labelDate": "Etiket tarihi",
+      "labelValidUntil": "Etiket geçerlilik tarihi",
+      "detectionReportDone": "Tespit raporu yapıldı",
+      "warrantyUntil": "Garanti bitişi",
+      "assignment": "Sorumlu personel",
+      "maintenanceTechnician": "Bakım teknisyeni",
+      "maintenanceTechnicianHint": "Bakım planında ve teknisyenin ekranında bu kişi görünür.",
+      "faultTechnician": "Arıza teknisyeni",
+      "faultTechnicianHint": "Arıza kayıtlarında varsayılan sorumlu.",
+      "unassigned": "Atanmadı"
+    },
+    "archiveTitle": "Asansör arşivlensin mi?",
+    "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
+    "archived": "Asansör arşivlendi",
+    "restored": "Asansör arşivden çıkarıldı",
+    "labelExpired": "Etiket süresi geçti",
+    "duplicateIdentity": "Bu kimlik numarası başka bir asansörde de kayıtlı:"
+  },
+  "labels": {
+    "title": "QR etiketleri",
+    "description": "A4 etiket kâğıdına (3 sütun × 8 satır, 70×37 mm) yazdırılır. Yazdırırken ölçeği %100 seçin.",
+    "print": "Yazdır",
+    "none": "Yazdırılacak asansör seçilmedi",
+    "scanText": "Arıza ve bilgi için okutun",
+    "skip": "Baştan atlanacak etiket",
+    "skipHint": "Yarım kullanılmış kâğıt için"
+  },
+  "qr": {
+    "title": "Asansör {code}",
+    "text": "Bu asansörün bakımı {company} tarafından yapılmaktadır.",
+    "call": "Arıza için arayın",
+    "notFound": "Bu kod bulunamadı",
+    "staffLogin": "Personel girişi"
+  },
+  "importer": {
+    "title": "Veri aktarımı",
+    "description": "Liftdesk'ten aldığınız müşteri ve asansör listelerini (ya da aynı başlıklarla hazırlanmış Excel dosyalarını) sisteme aktarın.",
+    "step1": "1. Dosyaları seçin",
+    "step1Hint": "Müşteri listesi (.csv/.xlsx) ve asansör listesi (.xlsx/.csv). İkisini birlikte seçin; biri de olur.",
+    "choose": "Dosya seç",
+    "preview": "Önizle",
+    "step2": "2. Kontrol edin",
+    "step2Hint": "Henüz hiçbir şey kaydedilmedi. Sayıları ve uyarıları kontrol edin.",
+    "found": "Dosyada bulunan",
+    "willCreate": "Yeni eklenecek",
+    "customers": "Cari",
+    "buildings": "Bina",
+    "elevators": "Asansör",
+    "alreadyNote": "Daha önce aktarılmış kayıtlar tekrar eklenmez. Cari kodu sistemde zaten olan cariye yeni bina/asansör bağlanır.",
+    "passiveNote": "Pasif (P kodlu) kayıtlar da aktarılır ve aktif görünür. Kontrol ettikten sonra gerekmeyenleri arşivleyebilirsiniz.",
+    "warnings": "Uyarılar ({count})",
+    "noWarnings": "Uyarı yok",
+    "warningsHint": "Uyarılar aktarımı durdurmaz. Hatalı değerler boş bırakılır; kaybolmaması gerekenler kaydın notuna yazılır.",
+    "row": "{file}, satır {row}",
+    "file": {
+      "customers": "Müşteri listesi",
+      "elevators": "Asansör listesi"
+    },
+    "sample": "İlk kayıtlardan örnek",
+    "commit": "Aktarımı başlat",
+    "commitConfirm": "{customers} cari, {buildings} bina ve {elevators} asansör eklenecek. Devam edilsin mi?",
+    "done": "Aktarım tamamlandı: {customers} cari, {buildings} bina, {elevators} asansör eklendi.",
+    "goCustomers": "Carilere git",
+    "reset": "Başka dosya seç",
+    "warning": {
+      "MISSING_NAME": "Adı boş satır atlandı",
+      "INVALID_PHONE": "{name}: telefon \"{value}\" tanınmadı (nota yazıldı)",
+      "INVALID_EMAIL": "{name}: e-posta \"{value}\" (ilki alındı, diğerleri nota yazıldı)",
+      "INVALID_DATE": "Geçersiz tarih \"{value}\" boş bırakıldı ({field})",
+      "INVALID_NUMBER": "Geçersiz sayı \"{value}\" boş bırakıldı ({field})",
+      "PLACEHOLDER_CODE": "{name}: cari kodu yalnızca \"{code}\", kodsuz aktarılacak",
+      "MERGED_SAME_CODE": "{code} kodlu kayıtlar tek cari olacak: {names}",
+      "CUSTOMER_FROM_ELEVATOR": "{name} ({code}) müşteri listesinde yok; asansör listesinden cari açılacak",
+      "DUPLICATE_IDENTITY_NO": "{name}: kimlik no {value} başka asansörde de var (satır {firstRow})",
+      "UNKNOWN_TYPE": "{name}: tip \"{value}\" tanınmadı, \"Diğer\" olarak aktarılacak",
+      "UNKNOWN_TECHNICIAN": "Personel \"{value}\" sistemde yok; asansöre atanmayacak (önce personel olarak ekleyin)"
+    },
+    "field": {
+      "labelDate": "etiket tarihi",
+      "labelValidUntil": "etiket geçerlilik tarihi",
+      "nextMaintenanceDate": "bakım tarihi",
+      "previousMaintenanceDate": "önceki bakım tarihi",
+      "contractStart": "sözleşme başlangıcı",
+      "contractEnd": "sözleşme bitişi",
+      "periodicInspectionDate": "periyodik kontrol tarihi",
+      "installYear": "montaj yılı",
+      "capacityKg": "kapasite",
+      "stopCount": "durak sayısı"
+    }
   }
 }

@@ -1,15 +1,23 @@
 import type { Permission } from '@artlift/shared';
-import { History, LayoutDashboard, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { ArrowUpDown, Building, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
 export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission };
 export type NavGroup = { key: string; items: NavItem[] };
 
 /**
- * Yan menü. Yeni modüller (cariler, asansörler, bakım, arıza...) kendi aşamalarında buraya eklenir.
+ * Yan menü. Yeni modüller (bakım, arıza...) kendi aşamalarında buraya eklenir.
  * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
  */
 export const NAV: NavGroup[] = [
   { key: 'general', items: [{ href: '/', key: 'dashboard', icon: LayoutDashboard }] },
+  {
+    key: 'registry',
+    items: [
+      { href: '/customers', key: 'customers', icon: Building, permission: 'customer.read' },
+      { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
+      { href: '/import', key: 'import', icon: Upload, permission: 'customer.import' },
+    ],
+  },
   {
     key: 'admin',
     items: [

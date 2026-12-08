@@ -14,11 +14,19 @@ export class MaintenancePdfService {
   ) {}
 
   async render(auth: AuthContext, id: string) {
-    const m = await this.maintenance.get(auth, id);
+    return this.renderRecord(auth.tenantId, await this.maintenance.get(auth, id));
+  }
+
+  /** Yöneticiye SMS ile giden bağlantı. */
+  async renderPublic(tenantId: string, token: string) {
+    return this.renderRecord(tenantId, await this.maintenance.getByPublicToken(tenantId, token));
+  }
+
+  private async renderRecord(tenantId: string, m: Awaited<ReturnType<MaintenanceService['get']>>) {
     if (m.status !== 'COMPLETED') throw Errors.conflict('MAINTENANCE_NOT_COMPLETED');
-    const s = await this.settings.get(auth.tenantId);
-    const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
-    const signature = m.signatureFileId ? await this.maintenance.readFile(auth.tenantId, m.signatureFileId) : null;
+    const s = await this.settings.get(tenantId);
+    const logo = s.logoFileId ? await this.settings.logoBuffer(tenantId) : null;
+    const signature = m.signatureFileId ? await this.maintenance.readFile(tenantId, m.signatureFileId) : null;
     const t = pdfMessages(s.defaultLocale);
     const b = m.elevator.building;
     const buffer = await renderMaintenancePdf({

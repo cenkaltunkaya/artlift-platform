@@ -1,0 +1,186 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_WORK_HOURS } from '@artlift/shared';
+import { FaultService } from '../src/faults/fault.service.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
+const ALWAYS_OPEN = { ...DEFAULT_WORK_HOURS, days: DEFAULT_WORK_HOURS.days.map(() => ({ open: true, start: '00:00', end: '23:59' })) };
+const ALWAYS_CLOSED = { ...DEFAULT_WORK_HOURS, days: DEFAULT_WORK_HOURS.days.map((d) => ({ ...d, open: false })) };
+
+let app: INestApplication;
+let owner: Client;
+beforeAll(async () => {
+  app = await startApp();
+});
+beforeEach(async () => {
+  await resetData();
+  sms(app).outbox.length = 0;
+  owner = await loginAs(app, OWNER.phone, OWNER.password);
+});
+afterAll(async () => {
+  await app.close();
+});
+
+async function setup(hours = ALWAYS_OPEN) {
+  await owner.put('/settings/work-hours', hours);
+  const t1 = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+  const t2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+  const c = await owner.post('/customers', { name: 'Gençsa Sitesi' });
+  const b = await owner.post('/buildings', { customerId: c.body.id, name: 'B Blok', managerName: 'Ceren', managerPhone: '0532 999 88 77', latitude: HERE.latitude, longitude: HERE.longitude });
+  const e = await owner.post('/elevators', { buildingId: b.body.id, name: 'B Blok Asansör' });
+  return { t1, t2, elevator: e.body, building: b.body };
+}
+
+function complete(c: Client, id: string, data: object, signature = false) {
+  let req = c.agent
+    .post(`/api/v1/faults/${id}/complete`)
+    .set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' })
+    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), runState: 'WORKING', cause: 'ORDINARY', managerInformed: true, ...data }));
+  if (signature) req = req.attach('signature', PNG, { filename: 'imza.png', contentType: 'image/png' });
+  return req;
+}
+
+const outbox = () => sms(app).outbox.map((m) => ({ phone: m.phone, text: m.text }));
+
+describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
+  it('mesai içinde havuza düşer; ilk üstlenen alır; sahada kapatılır; asansör durumu ve imzasız SMS', async () => {
+    const { t1, t2, elevator } = await setup();
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kapı kapanmıyor', reporterName: 'Kapıcı', reporterPhone: '0532 444 55 66' });
+    expect(f.status).toBe(201);
+    expect(f.body).toMatchObject({ status: 'OPEN', assigneeId: null, outOfHours: false });
+    expect(f.body.number).toMatch(/^AR-\d{4}-0001$/);
+    expect((await owner.get(`/elevators/${elevator.id}`)).body.runState).toBe('NOT_WORKING');
+
+    // Havuz ve bildirim
+    expect((await t2.client.get('/faults/mine')).body.pool).toHaveLength(1);
+    const notes = await t2.client.get('/notifications');
+    expect(notes.body.items[0]).toMatchObject({ type: 'fault.new', title: 'notifications.fault.new' });
+
+    expect((await t1.client.post(`/faults/${f.body.id}/claim`)).status).toBe(201);
+    const taken = await t2.client.post(`/faults/${f.body.id}/claim`);
+    expect(taken.body.code).toBe('FAULT_ALREADY_TAKEN');
+    expect((await t2.client.get(`/faults/${f.body.id}`)).status).toBe(404);
+
+    // Sahaya varış (QR + konum) ve kapatma
+    const arrive = await t1.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, faultId: f.body.id });
+    expect(arrive.body).toMatchObject({ id: f.body.id, created: false, locationStatus: 'VERIFIED' });
+    expect((await complete(t1.client, f.body.id, { managerInformed: false })).body.fields.managerInformed).toBe('errors.manager_informed_required');
+    const done = await complete(t1.client, f.body.id, { runState: 'WAITING_PARTS', cause: 'ORDINARY', faultyItems: ['f-1', 'yok'], note: 'Kilit değişecek' });
+    expect(done.status).toBe(201);
+
+    const got = await owner.get(`/faults/${f.body.id}`);
+    expect(got.body).toMatchObject({ status: 'RESOLVED', runState: 'WAITING_PARTS', faultyItems: ['f-1'], managerInformed: true });
+    expect((await owner.get(`/elevators/${elevator.id}`)).body.runState).toBe('WAITING_PARTS');
+
+    // İmza alınamadı: yöneticiye forma bağlantıyla SMS; bağlantı oturumsuz PDF açar.
+    const msg = outbox().find((m) => m.phone === '+905329998877');
+    expect(msg?.text).toMatch(/İmza alınamadı/);
+    const token = /\/f\/([\w-]+)/.exec(msg!.text)![1]!;
+    const pub = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}`).set('x-tenant', 'artlift');
+    expect(pub.status).toBe(200);
+    expect(pub.headers['content-type']).toBe('application/pdf');
+    expect((await owner.get(`/faults/${f.body.id}/pdf`)).status).toBe(200);
+  });
+
+  it('mesai dışında nöbetçiye düşer ve SMS gider; nöbetçi yoksa yetkililere SMS gider', async () => {
+    const { t1, elevator } = await setup(ALWAYS_CLOSED);
+    const f1 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Gece arızası' });
+    expect(f1.body).toMatchObject({ status: 'OPEN', outOfHours: true });
+    expect(outbox().some((m) => m.phone === OWNER.phone && /nöbetçi atanmamış/.test(m.text))).toBe(true);
+
+    const now = (await owner.get('/on-call/now')).body;
+    await owner.put(`/on-call/${now.weekStart}`, { userId: t1.id });
+    const f2 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Gece arızası 2' });
+    expect(f2.body).toMatchObject({ status: 'ASSIGNED', assigneeId: t1.id });
+    expect(outbox().some((m) => m.phone === '+905331111111' && /Nöbet arızası/.test(m.text))).toBe(true);
+    expect((await t1.client.get('/faults/mine')).body.mine).toHaveLength(1);
+  });
+
+  it('mahsur kalma: yetkililere SMS, üstlenilmezse tekrar, üstlenilince yöneticiye "ekip yolda"', async () => {
+    const { t1, elevator } = await setup();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const cfg = (await owner.get('/settings/faults')).body;
+    expect(cfg.checklist[0].items).toHaveLength(15);
+    await owner.put('/settings/faults', { ...cfg, alertUserIds: [office.id] });
+
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
+    expect(outbox().filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(1);
+    expect((await t1.client.get('/notifications')).body.items[0].type).toBe('fault.trapped');
+
+    const svc = app.get(FaultService);
+    expect(await svc.escalate(new Date(Date.now() + 2 * 60_000))).toBe(0);
+    expect(await svc.escalate(new Date(Date.now() + 6 * 60_000))).toBe(1);
+    expect(outbox().filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(2);
+
+    await t1.client.post(`/faults/${f.body.id}/claim`);
+    expect(outbox().some((m) => m.phone === '+905329998877' && /yola çıktı/.test(m.text))).toBe(true);
+    expect(await svc.escalate(new Date(Date.now() + 20 * 60_000))).toBe(0);
+    expect((await owner.get('/faults?trapped=true')).body.items[0].assignee.id).toBe(t1.id);
+  });
+
+  it('sahada telefonla gelen bildirim: QR ile yeni arıza açılır; varış geri alınınca iptal olur; tekrarlayan sayılır', async () => {
+    const { t1, elevator } = await setup();
+    const a = await t1.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, description: 'Yönetici aradı' });
+    expect(a.body).toMatchObject({ created: true, resumed: false });
+    expect((await t1.client.get(`/faults/${a.body.id}`)).body).toMatchObject({ source: 'FIELD', status: 'IN_PROGRESS', assignMethod: 'FIELD' });
+    expect((await t1.client.post(`/faults/${a.body.id}/undo-arrive`)).body).toEqual({ ok: true, cancelled: true });
+
+    const b = await t1.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE });
+    await complete(t1.client, b.body.id, {}, true);
+    await owner.post('/faults', { elevatorId: elevator.id, description: 'Yine bozuldu' });
+    const list = await owner.get('/faults');
+    expect(list.body.items[0].recentCount).toBe(1);
+    expect(list.body.counts.OPEN).toBe(1);
+  });
+
+  it('yetki: teknisyen ofis listesini görmez ve atayamaz; ofis atar/iptal eder ama sahaya varamaz; firmalar ayrı', async () => {
+    const { t1, t2, elevator } = await setup();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const f = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Ses yapıyor' });
+    expect(f.status).toBe(201);
+    expect((await t1.client.get('/faults')).status).toBe(403);
+    expect((await t1.client.post(`/faults/${f.body.id}/assign`, { userId: t2.id })).status).toBe(403);
+    expect((await t1.client.post('/faults', { elevatorId: elevator.id, description: 'Teknisyen de açabilir' })).status).toBe(201);
+    expect((await t1.client.post('/faults', { elevatorId: elevator.id, description: 'Atamalı açma', assigneeId: t2.id })).status).toBe(403);
+
+    expect((await office.client.post(`/faults/${f.body.id}/assign`, { userId: t2.id })).status).toBe(201);
+    expect((await t2.client.get('/notifications')).body.items.some((n: { type: string }) => n.type === 'fault.assigned')).toBe(true);
+    expect((await office.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE })).status).toBe(403);
+    expect((await office.client.post(`/faults/${f.body.id}/cancel`, { reason: 'Mükerrer kayıt' })).status).toBe(201);
+    expect((await office.client.get(`/faults/${f.body.id}`)).body.status).toBe('CANCELLED');
+
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get(`/faults/${f.body.id}`)).status).toBe(404);
+    expect((await other.post('/faults', { elevatorId: elevator.id, description: 'Başka firmadan' })).body.code).toBe('ELEVATOR_NOT_FOUND');
+  });
+});
+
+describe('Bakımda imzasız kayıt', () => {
+  it('imza yoksa yöneticiye bakım formu bağlantısı SMS ile gider; cari SMS kapattıysa gitmez', async () => {
+    const { t1, elevator, building } = await setup();
+    await owner.patch(`/elevators/${elevator.id}`, { version: elevator.version, maintenanceTechnicianId: t1.id });
+    const start = await t1.client.post('/maintenance/start', { code: elevator.code, method: 'QR', location: HERE });
+    const detail = await t1.client.get(`/maintenance/${start.body.id}`);
+    const answers = Object.fromEntries((detail.body.checklist as { items: { id: string }[] }[]).flatMap((g) => g.items.map((i) => [i.id, 'OK'])));
+    const r = await t1.client.agent
+      .post(`/api/v1/maintenance/${start.body.id}/complete`)
+      .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ completedAt: new Date().toISOString(), answers, managerInformed: true }));
+    expect(r.status).toBe(201);
+    const msg = outbox().find((m) => m.phone === '+905329998877');
+    expect(msg?.text).toMatch(/bakımı .* yapıldı/);
+    expect((await owner.get(`/maintenance/${start.body.id}`)).body.managerSmsAt).not.toBeNull();
+
+    // Cari SMS istemiyorsa gönderilmez.
+    const cust = await owner.get(`/customers/${building.customerId}`);
+    await owner.patch(`/customers/${building.customerId}`, { version: cust.body.version, smsEnabled: false });
+    sms(app).outbox.length = 0;
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'SMS kapalı cari' });
+    await t1.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, faultId: f.body.id });
+    await complete(t1.client, f.body.id, {});
+    expect(outbox().filter((m) => m.phone === '+905329998877')).toHaveLength(0);
+  });
+});

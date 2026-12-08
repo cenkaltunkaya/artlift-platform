@@ -12,6 +12,8 @@ import { AuthService } from './auth/auth.service.js';
 import { PermissionService } from './auth/permission.service.js';
 import { TokenService } from './auth/token.service.js';
 import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms/sms.provider.js';
+import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
+import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
 import { UsersService } from './users/users.service.js';
 import { RolesController } from './roles/roles.controller.js';
@@ -32,6 +34,10 @@ import { OnCallController } from './oncall/oncall.controller.js';
 import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
 import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
+import { FaultController, PublicFormsController } from './faults/fault.controller.js';
+import { FaultService } from './faults/fault.service.js';
+import { FaultPdfService } from './faults/fault-pdf.service.js';
+import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
 
 @Module({
@@ -55,9 +61,16 @@ import { OnCallService } from './oncall/oncall.service.js';
     ImportController,
     OnCallController,
     MaintenanceController,
+    FaultController,
+    PublicFormsController,
   ],
   providers: [
-    { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider },
+    // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
+    {
+      provide: SMS_PROVIDER,
+      inject: [ENV],
+      useFactory: (env: Env) => (env.SMS_PROVIDER === 'verimor' ? new VerimorSmsProvider(env) : new ConsoleSmsProvider()),
+    },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
@@ -77,6 +90,9 @@ import { OnCallService } from './oncall/oncall.service.js';
     OnCallService,
     MaintenanceService,
     MaintenancePdfService,
+    FaultService,
+    FaultPdfService,
+    ManagerNotifyService,
   ],
 })
 export class AppModule implements NestModule {

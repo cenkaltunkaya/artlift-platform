@@ -577,7 +577,16 @@
     "radius_range": "Distance must be between 20 and 2000 metres.",
     "reason_required": "Please write a reason (at least 3 characters).",
     "invalid_period": "Invalid month.",
-    "location_too_far": "You are about {distance} m from the building (limit {radius} m). If you are on site, turn on location and try again; otherwise ask the office to turn off \"Location required\" temporarily."
+    "location_too_far": "You are about {distance} m from the building (limit {radius} m). If you are on site, turn on location and try again; otherwise ask the office to turn off \"Location required\" temporarily.",
+    "manager_informed_required": "Before closing, call the building manager or contact person and tick \"Manager informed\".",
+    "elevator_not_found": "Elevator not found.",
+    "fault_already_taken": "Another technician has already claimed this fault.",
+    "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
+    "fault_closed": "This fault is closed.",
+    "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
+    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "fault_not_in_progress": "No site arrival has been recorded for this fault.",
+    "fault_not_resolved": "A PDF is available only after the fault is closed."
   },
   "customers": {
     "title": "Customers",
@@ -970,6 +979,17 @@
       "customerSignature": "Customer / representative",
       "unsigned": "Signature not obtained",
       "footer": "This document was generated electronically with Artlift."
+    },
+    "fault": {
+      "title": "Fault Report",
+      "openedAt": "Reported",
+      "arrivedAt": "Arrived",
+      "resolvedAt": "Resolved",
+      "description": "Reported fault",
+      "runState": "Elevator status",
+      "cause": "Cause",
+      "checked": "Faulty parts found",
+      "noneMarked": "No parts marked."
     }
   },
   "maintenance": {
@@ -1183,6 +1203,18 @@
       "hint": "When on, maintenance starts only by scanning the QR (starting by code needs permission and a reason). When off, technicians can type the elevator code or use \"Start\" in the list; such maintenance is flagged as QR not scanned.",
       "on": "QR required: on.",
       "off": "QR required: off. Remember to turn it back on."
+    }
+  },
+  "faults": {
+    "runState": {
+      "WORKING": "Working",
+      "WAITING_PARTS": "Waiting for parts",
+      "NOT_WORKING": "Not working"
+    },
+    "cause": {
+      "USER_ERROR": "User error",
+      "ORDINARY": "Ordinary",
+      "EXTRAORDINARY": "Extraordinary"
     }
   }
 }

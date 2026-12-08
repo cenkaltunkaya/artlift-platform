@@ -98,6 +98,17 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Kullanılan parçalar stok aşamasına (6) kadar elle yazılır (ad + adet); stok gelince depodan seçilecek.
 - **Bakım ücreti:** her bakımda o anki bakım ücreti bakım kaydına yazılır (Liftdesk'ten gelen ücretler başlangıç değeridir). Cariye borç yazılması cari aşamasında (10) yapılır; o zaman geçmiş bakımlar da borç olarak aktarılır.
 
+### Aşama 4 kararları (09.12.2026, proje sahibiyle)
+- **SMS sağlayıcı: Verimor.** API kullanıcı adı/şifresi ve onaylı başlık repoya girmez; sunucu ortam değişkeni olarak tanımlanır. Geliştirme ve testte SMS gönderilmez, kayda yazılır.
+- **Arızayı açabilenler:** uygulamaya girebilen herkes — ofis (sekreter, yönetici; web veya mobil) ve sahadaki teknisyen (telefonla bildirim gelince veya sahada QR ile). Müşteri tarafı (bina yöneticisi, görevli) müşteri portalı aşamasında (5) eklenir.
+- **Havuz:** mesai içinde açık arızayı tüm teknisyenler görür, ilk "Üstlen" diyen alır; ofis isterse doğrudan birine atar. Mesai dışında arıza o haftanın nöbetçisine düşer; nöbetçi yoksa yetkililere SMS gider.
+- **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli uygulama içi bildirim + nöbetçiye ve ayarlarda seçilen yetkililere SMS; 5 dakika içinde üstlenilmezse SMS tekrarlanır. Üstlenilince bina yöneticisine "ekip yolda" SMS'i gider.
+- **Arıza formu (Liftdesk'teki gibi):** sahada QR (+ konum ayarları bakımla aynı) ile başlar; arıza kontrol listesinde sorunlu maddeler işaretlenir; asansör durumu (Çalışıyor / Parça bekliyor / Çalışmıyor) ve arıza sebebi (Kullanıcı hatası / Olağan / Olağan dışı) seçilir; parça, en fazla 3 fotoğraf, not. Arıza kontrol listesi başlangıçta Liftdesk'teki 15 maddedir, ayarlardan değişir.
+- **Asansör durumu** son kapatılan arızada seçilen durumdur; açık arıza açılırken ofis "çalışmıyor" işaretleyebilir.
+- **Müşteri imzası zorunlu değil** (bakımda da arızada da): gündüz apartmanlarda yönetici/görevli çoğu zaman yok.
+- **"Yönetici bilgilendirildi" zorunlu** (bakımda da arızada da): teknisyen bina yöneticisini veya sorumluyu arayıp bilgi vermeden kaydı kapatamaz. Ekranda yöneticinin numarası tek dokunuşla aranır.
+- **İmza alınamadıysa** bina yöneticisine SMS gider: bakım/arıza yapıldı, imzası alınamadı, formuna bağlantıdan ulaşabilir (bağlantı süreli ve tahmin edilemez). Carinin "SMS gönderilsin" ayarı kapalıysa gönderilmez. E-posta gönderimi bildirim aşamasında (11) eklenir.
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım
@@ -200,7 +211,8 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [x] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni
 - [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
 - [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
-- [ ] SMS sağlayıcı seçimi (şifre sıfırlama SMS ile yapıldığından Liftdesk paralel kullanımından önce şart)
+- [x] SMS sağlayıcı seçimi: Verimor (09.12.2026)
+- [ ] Verimor API kullanıcı adı/şifresi (güvenli formla veya sunucu ayarıyla; sohbete yazılmaz) ve onaylı SMS başlığı
 - [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
 - [ ] Excel stok dosyaları (stok aşamasında)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları

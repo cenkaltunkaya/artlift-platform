@@ -1,0 +1,38 @@
+/**
+ * Müşteriye ve personele giden SMS metinleri. Firmanın varsayılan diline göre seçilir;
+ * SMS kısa tutulur (Türkçe harfler gönderimde GSM karşılığına çevrilir).
+ */
+type P = Record<string, string>;
+const T = {
+  MAINTENANCE_UNSIGNED: {
+    tr: (p: P) => `${p.company}: ${p.building} asansörünüzün bakımı ${p.date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: ${p.link}`,
+    en: (p: P) => `${p.company}: maintenance of the elevator at ${p.building} was done on ${p.date}. We could not get a signature as you were away. Report: ${p.link}`,
+  },
+  FAULT_UNSIGNED: {
+    tr: (p: P) => `${p.company}: ${p.building} asansörünüzdeki arıza (${p.number}) ${p.date} tarihinde giderildi. İmza alınamadı. Arıza formu: ${p.link}`,
+    en: (p: P) => `${p.company}: the fault (${p.number}) on the elevator at ${p.building} was fixed on ${p.date}. No signature was obtained. Report: ${p.link}`,
+  },
+  FAULT_ON_THE_WAY: {
+    tr: (p: P) => `${p.company}: ${p.building} asansörü için ekibimiz yola çıktı. Arıza no: ${p.number}`,
+    en: (p: P) => `${p.company}: our team is on the way to the elevator at ${p.building}. Fault no: ${p.number}`,
+  },
+  FAULT_TRAPPED: {
+    tr: (p: P) => `ACİL - İÇERİDE MAHSUR VAR: ${p.building} (${p.address}) ${p.elevator}. Arıza ${p.number}. Üstlenmek için: ${p.link}`,
+    en: (p: P) => `URGENT - PERSON TRAPPED: ${p.building} (${p.address}) ${p.elevator}. Fault ${p.number}. Claim: ${p.link}`,
+  },
+  FAULT_ON_CALL: {
+    tr: (p: P) => `Nöbet arızası: ${p.building} ${p.elevator}. Arıza ${p.number}. ${p.link}`,
+    en: (p: P) => `On-call fault: ${p.building} ${p.elevator}. Fault ${p.number}. ${p.link}`,
+  },
+  FAULT_NO_ON_CALL: {
+    tr: (p: P) => `Mesai dışı arıza, nöbetçi atanmamış: ${p.building} ${p.elevator}. Arıza ${p.number}. ${p.link}`,
+    en: (p: P) => `After-hours fault, no one on call: ${p.building} ${p.elevator}. Fault ${p.number}. ${p.link}`,
+  },
+} as const;
+
+export type SmsKind = keyof typeof T;
+
+export function fieldSms(kind: SmsKind, locale: string, params: P): string {
+  const set = T[kind] as Record<string, (p: P) => string>;
+  return (set[locale] ?? set.tr!)(params);
+}

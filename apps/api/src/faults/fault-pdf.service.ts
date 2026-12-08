@@ -1,0 +1,58 @@
+import { Injectable } from '@nestjs/common';
+import type { Checklist } from '@artlift/shared';
+import { Errors } from '../common/errors.js';
+import type { AuthContext } from '../common/request.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { MaintenanceService } from '../maintenance/maintenance.service.js';
+import { pdfMessages } from '../maintenance/maintenance.pdf.js';
+import { FaultService } from './fault.service.js';
+import { renderFaultPdf } from './fault.pdf.js';
+
+@Injectable()
+export class FaultPdfService {
+  constructor(
+    private readonly faults: FaultService,
+    private readonly settings: SettingsService,
+    private readonly files: MaintenanceService,
+  ) {}
+
+  async render(auth: AuthContext, id: string) {
+    return this.renderRecord(auth.tenantId, await this.faults.get(auth, id));
+  }
+
+  async renderPublic(tenantId: string, token: string) {
+    return this.renderRecord(tenantId, await this.faults.getByPublicToken(tenantId, token));
+  }
+
+  private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['get']>>) {
+    if (f.status !== 'RESOLVED') throw Errors.conflict('FAULT_NOT_RESOLVED');
+    const s = await this.settings.get(tenantId);
+    const logo = s.logoFileId ? await this.settings.logoBuffer(tenantId) : null;
+    const sig = f.signatureFileId ? await this.files.readFile(tenantId, f.signatureFileId) : null;
+    const t = pdfMessages(s.defaultLocale);
+    const b = f.elevator.building;
+    const buffer = await renderFaultPdf({
+      locale: s.defaultLocale,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      number: f.number,
+      openedAt: f.createdAt,
+      arrivedAt: f.arrivedAt,
+      resolvedAt: f.resolvedAt!,
+      customer: b.customer.name,
+      building: b.name,
+      address: [b.address, b.district, b.city].filter(Boolean).join(', '),
+      elevator: { name: f.elevator.name, code: f.elevator.code, identityNo: f.elevator.identityNo, type: t[`type_${f.elevator.type}`] ?? f.elevator.type },
+      technician: f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : '—',
+      description: f.description,
+      checklist: (f.checklist ?? []) as Checklist,
+      faultyItems: f.faultyItems,
+      runState: f.runState ?? 'WORKING',
+      cause: f.cause ?? '',
+      parts: (f.parts ?? []) as { name: string; quantity: number }[],
+      note: f.note,
+      signature: sig && (sig.mime === 'image/png' || sig.mime === 'image/jpeg') ? sig.buffer : null,
+      signerName: f.signerName,
+    });
+    return { buffer, filename: `${f.number}.pdf` };
+  }
+}

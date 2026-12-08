@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseIntercepto
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { faultSettingsSchema, type FaultSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -58,6 +58,17 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateMaintenance(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenanceSettingsSchema)) body: MaintenanceSettings, @Req() req: AppRequest) {
     return this.settings.updateMaintenanceSettings(auth, body, requestMeta(req).ip);
+  }
+
+  @Get('settings/faults')
+  faults(@CurrentAuth() auth: AuthContext) {
+    return this.settings.faultSettings(auth.tenantId);
+  }
+
+  @Put('settings/faults')
+  @RequirePermission('settings.manage')
+  updateFaults(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(faultSettingsSchema)) body: FaultSettings, @Req() req: AppRequest) {
+    return this.settings.updateFaultSettings(auth, body, requestMeta(req).ip);
   }
 
   @Post('settings/logo')

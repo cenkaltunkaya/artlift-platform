@@ -34,7 +34,7 @@ function complete(c: Client, id: string, data: object, opts: { signature?: boole
   let req = c.agent
     .post(`/api/v1/maintenance/${id}/complete`)
     .set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' })
-    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), ...data }));
+    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), managerInformed: true, ...data }));
   if (opts.signature) req = req.attach('signature', PNG, { filename: 'imza.png', contentType: 'image/png' });
   for (let i = 0; i < (opts.photos ?? 0); i++) req = req.attach('photos', PNG, { filename: `f${i}.png`, contentType: 'image/png' });
   return req;
@@ -74,9 +74,10 @@ describe('Aylık bakım', () => {
     // Eksik madde, imzasız ve gerekçesiz tamamlanamaz.
     const partial = await complete(tech.client, id, { answers: { 'pit-1': 'OK' }, signatureMissingReason: 'Yönetici yoktu' });
     expect(partial.body.code).toBe('CHECKLIST_INCOMPLETE');
-    const noSign = await complete(tech.client, id, { answers: ALL_OK });
-    expect(noSign.status).toBe(422);
-    expect(noSign.body.fields.signatureMissingReason).toBe('errors.reason_required');
+    // Yönetici bilgilendirilmeden kapanmaz (imza isteğe bağlı).
+    const notInformed = await complete(tech.client, id, { answers: ALL_OK, managerInformed: false });
+    expect(notInformed.status).toBe(422);
+    expect(notInformed.body.fields.managerInformed).toBe('errors.manager_informed_required');
     const noName = await complete(tech.client, id, { answers: ALL_OK }, { signature: true });
     expect(noName.body.fields.signerName).toBe('errors.required');
     expect((await complete(tech.client, id, { answers: ALL_OK, signerName: 'Ayşe' }, { signature: true, photos: 4 })).status).toBe(400);
@@ -87,7 +88,7 @@ describe('Aylık bakım', () => {
     expect(done.body.number).toMatch(/^BK-\d{4}-0001$/);
 
     const got = await owner.get(`/maintenance/${id}`);
-    expect(got.body).toMatchObject({ status: 'COMPLETED', faultCount: 1, signerName: 'Ayşe Yönetici', note: 'Kuyu dibi nemli' });
+    expect(got.body).toMatchObject({ status: 'COMPLETED', faultCount: 1, signerName: 'Ayşe Yönetici', note: 'Kuyu dibi nemli', managerInformed: true, managerSmsAt: null });
     expect(got.body.photoFileIds).toHaveLength(2);
     const img = await owner.get(`/maintenance/${id}/files/${got.body.signatureFileId}`);
     expect(img.status).toBe(200);
@@ -136,7 +137,7 @@ describe('Aylık bakım', () => {
     expect(noReason.status).toBe(422);
     const s = await owner.post('/maintenance/start', { code: e1.code, method: 'MANUAL', qrSkipReason: 'QR etiketi sökülmüş', location: HERE });
     expect(s.status).toBe(201);
-    await complete(owner, s.body.id, { answers: ALL_OK, signatureMissingReason: 'Bina görevlisi yoktu' });
+    await complete(owner, s.body.id, { answers: ALL_OK });
     expect((await owner.get('/maintenance?flag=QR_SKIPPED')).body.items).toHaveLength(1);
     expect((await owner.get('/maintenance?flag=UNSIGNED')).body.items).toHaveLength(1);
     expect((await owner.get(`/maintenance?technicianId=${tech.id}&status=PLANNED`)).body.items).toHaveLength(1);

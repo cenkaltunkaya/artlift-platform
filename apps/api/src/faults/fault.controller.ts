@@ -1,0 +1,155 @@
+import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { arriveFaultSchema, assignFaultSchema, cancelFaultSchema, completeFaultSchema, createFaultSchema, faultListSchema } from '@artlift/shared';
+import { AppError } from '../common/errors.js';
+import type { UploadedFile } from '../common/images.js';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
+import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js';
+import { FaultService } from './fault.service.js';
+import { FaultPdfService } from './fault-pdf.service.js';
+
+const upload = FileFieldsInterceptor(
+  [
+    { name: 'photos', maxCount: PHOTO_MAX },
+    { name: 'signature', maxCount: 1 },
+  ],
+  { limits: { fileSize: FILE_MAX_BYTES + 1, files: PHOTO_MAX + 1 } },
+);
+
+/** Çok parçalı gövdedeki "data" alanını şemaya göre doğrular. */
+export function parseData<T extends z.ZodType>(schema: T, data: string | undefined): z.output<T> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(data ?? '');
+  } catch {
+    throw new AppError(HttpStatus.BAD_REQUEST, 'BAD_REQUEST');
+  }
+  return new ZodPipe(schema).transform(raw);
+}
+
+export const uploadedList = (files: { photos?: UploadedFile[]; signature?: UploadedFile[] } | undefined) => [
+  ...(files?.photos ?? []).map((f) => ({ ...f, fieldname: 'photos' })),
+  ...(files?.signature ?? []).map((f) => ({ ...f, fieldname: 'signature' })),
+];
+
+@Controller('faults')
+export class FaultController {
+  constructor(
+    private readonly faults: FaultService,
+    private readonly pdf: FaultPdfService,
+  ) {}
+
+  @Get()
+  @RequirePermission('fault.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(faultListSchema)) q: z.output<typeof faultListSchema>) {
+    return this.faults.list(auth, q);
+  }
+
+  @Get('mine')
+  @RequirePermission('fault.claim')
+  mine(@CurrentAuth() auth: AuthContext) {
+    return this.faults.mine(auth);
+  }
+
+  @Post()
+  @RequirePermission('fault.open')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createFaultSchema)) body: z.output<typeof createFaultSchema>, @Req() req: AppRequest) {
+    return this.faults.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Post('arrive')
+  @RequirePermission('fault.claim')
+  arrive(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(arriveFaultSchema)) body: z.output<typeof arriveFaultSchema>, @Req() req: AppRequest) {
+    return this.faults.arrive(auth, body, requestMeta(req).ip);
+  }
+
+  /** Erişim serviste: ofis, ilgili teknisyen veya açan kişi. */
+  @Get(':id')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.faults.get(auth, id);
+  }
+
+  @Post(':id/claim')
+  @RequirePermission('fault.claim')
+  claim(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.claim(auth, id, requestMeta(req).ip);
+  }
+
+  @Post(':id/assign')
+  @RequirePermission('fault.assign')
+  assign(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(assignFaultSchema)) body: { userId: string }, @Req() req: AppRequest) {
+    return this.faults.assign(auth, id, body.userId, requestMeta(req).ip);
+  }
+
+  @Post(':id/cancel')
+  @RequirePermission('fault.manage')
+  cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelFaultSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.faults.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/undo-arrive')
+  @RequirePermission('fault.claim')
+  undo(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.undoArrive(auth, id, requestMeta(req).ip);
+  }
+
+  /** Çok parçalı: "data" (JSON), "photos" (en fazla 3), "signature" (isteğe bağlı PNG). */
+  @Post(':id/complete')
+  @RequirePermission('fault.claim')
+  @UseInterceptors(upload)
+  complete(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { data?: string },
+    @UploadedFiles() files: { photos?: UploadedFile[]; signature?: UploadedFile[] } | undefined,
+    @Req() req: AppRequest,
+  ) {
+    return this.faults.complete(auth, id, parseData(completeFaultSchema, body?.data), uploadedList(files), requestMeta(req).ip);
+  }
+
+  @Get(':id/files/:fileId')
+  async file(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('fileId', ParseUUIDPipe) fileId: string, @Res() res: Response) {
+    const f = await this.faults.file(auth, id, fileId);
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    f.stream.pipe(res);
+  }
+
+  @Get(':id/pdf')
+  async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { buffer, filename } = await this.pdf.render(auth, id);
+    sendPdf(res, buffer, filename);
+  }
+}
+
+export function sendPdf(res: Response, buffer: Buffer, filename: string) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(buffer);
+}
+
+/**
+ * Yöneticiye SMS ile giden form bağlantısı (/f/<anahtar>). Oturum gerekmez; anahtar tahmin edilemez
+ * ve yalnızca tamamlanmış kaydın müşteri PDF'ini (ücretsiz) açar.
+ */
+@Controller('public/forms')
+export class PublicFormsController {
+  constructor(
+    private readonly maintenancePdf: MaintenancePdfService,
+    private readonly faultPdf: FaultPdfService,
+  ) {}
+
+  @Public()
+  @Get(':token')
+  async form(@CurrentTenant() tenant: TenantContext, @Param('token') token: string, @Res() res: Response) {
+    if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
+    const r = await this.maintenancePdf.renderPublic(tenant.id, token).catch(() => this.faultPdf.renderPublic(tenant.id, token));
+    sendPdf(res, r.buffer, r.filename);
+  }
+}

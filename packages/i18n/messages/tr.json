@@ -577,7 +577,16 @@
     "radius_range": "Mesafe 20 ile 2000 metre arasında olmalı.",
     "reason_required": "Lütfen gerekçe yazın (en az 3 harf).",
     "invalid_period": "Geçersiz ay.",
-    "location_too_far": "Binaya yaklaşık {distance} m uzaktasınız (sınır {radius} m). Binadaysanız telefonun konumunu açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin."
+    "location_too_far": "Binaya yaklaşık {distance} m uzaktasınız (sınır {radius} m). Binadaysanız telefonun konumunu açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "manager_informed_required": "Kaydı kapatmadan önce bina yöneticisini veya sorumluyu arayıp bilgi verin ve \"Yönetici bilgilendirildi\"yi işaretleyin.",
+    "elevator_not_found": "Asansör bulunamadı.",
+    "fault_already_taken": "Bu arızayı başka bir teknisyen üstlendi.",
+    "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
+    "fault_closed": "Bu arıza kapatılmış.",
+    "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
+    "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -970,6 +979,17 @@
       "customerSignature": "Müşteri / yetkili",
       "unsigned": "İmza alınamadı",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "fault": {
+      "title": "Arıza Formu",
+      "openedAt": "Bildirim",
+      "arrivedAt": "Varış",
+      "resolvedAt": "Çözüm",
+      "description": "Bildirilen arıza",
+      "runState": "Asansör durumu",
+      "cause": "Arıza sebebi",
+      "checked": "Arızalı bulunan bölümler",
+      "noneMarked": "İşaretlenen bölüm yok."
     }
   },
   "maintenance": {
@@ -1183,6 +1203,18 @@
       "hint": "Açıkken bakım yalnızca QR okutularak başlar (kodla başlatma yetki ve gerekçe ister). Kapalıyken teknisyen asansör kodunu yazarak veya listeden \"Başlat\" ile başlatabilir; bu bakımlar \"QR okutulmadı\" olarak işaretlenir.",
       "on": "QR zorunlu: açıldı.",
       "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
+    }
+  },
+  "faults": {
+    "runState": {
+      "WORKING": "Çalışıyor",
+      "WAITING_PARTS": "Parça bekliyor",
+      "NOT_WORKING": "Çalışmıyor"
+    },
+    "cause": {
+      "USER_ERROR": "Kullanıcı hatası",
+      "ORDINARY": "Olağan",
+      "EXTRAORDINARY": "Olağan dışı"
     }
   }
 }

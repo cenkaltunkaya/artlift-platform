@@ -1,0 +1,233 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CloudUpload, Navigation, Play, QrCode, Search, Wrench, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useDeferredValue, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { MaintenanceStatusBadge } from '@/components/maintenance/status';
+import { directionsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
+import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { useDate } from '@/lib/format';
+import { flushOutbox, outbox, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+
+type Mine = { period: string; items: MaintenanceRow[]; active: MaintenanceRow | null };
+type Tab = 'todo' | 'done' | 'all';
+
+/** Gönderilmeyi bekleyen bakımlar: çekim gelince kendiliğinden gönderilir. */
+function OutboxBanner({ onSent }: { onSent: () => void }) {
+  const t = useTranslations('field');
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const update = () => setCount(outbox().length);
+    const flush = async () => {
+      const r = await flushOutbox();
+      update();
+      if (r.sent) {
+        toast.success(t('outbox.sent', { count: r.sent }));
+        onSent();
+      }
+    };
+    update();
+    void flush();
+    window.addEventListener('online', flush);
+    window.addEventListener('artlift-outbox', update);
+    return () => {
+      window.removeEventListener('online', flush);
+      window.removeEventListener('artlift-outbox', update);
+    };
+  }, [t, onSent]);
+  if (!count) return null;
+  return (
+    <Alert tone="warning">
+      <span className="flex items-center gap-2">
+        <CloudUpload className="size-4 shrink-0" aria-hidden />
+        {t('outbox.waiting', { count })}
+      </span>
+    </Alert>
+  );
+}
+
+export default function FieldPage() {
+  const t = useTranslations('field');
+  const qc = useQueryClient();
+  const d = useDate();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const [tab, setTab] = useState<Tab>('todo');
+  const [region, setRegion] = useState('');
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q.trim());
+  const mine = useQuery({
+    queryKey: ['maintenance', 'mine', region, query],
+    queryFn: () => {
+      const p = new URLSearchParams();
+      if (region) p.set('region', region);
+      if (query) p.set('q', query);
+      return api<Mine>(`/maintenance/mine?${p}`);
+    },
+  });
+  const items = mine.data?.items ?? [];
+  const todo = items.filter((m) => m.status !== 'COMPLETED');
+  const done = items.filter((m) => m.status === 'COMPLETED');
+  const shown = tab === 'todo' ? todo : tab === 'done' ? done : items;
+  const regions = [...new Set(items.map((m) => m.elevator.building.region).filter((r): r is string => !!r))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const active = mine.data?.active;
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      {dialog}
+      <PageHeader title={t('title')} description={mine.data ? t('description', { period: mine.data.period }) : undefined} />
+      <OutboxBanner onSent={() => void qc.invalidateQueries({ queryKey: ['maintenance'] })} />
+
+      {active && (
+        <Card className="flex flex-col gap-3 border-brand/40 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <Wrench className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-brand">{t('active.title')}</p>
+              <p className="truncate font-semibold">
+                {elevatorLabel(active.elevator)}
+              </p>
+              <p className="text-[13px] text-muted">{t('active.started', { time: d.dateTime(active.startedAt) })}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                confirm({
+                  title: t('active.cancel'),
+                  description: t('active.cancelConfirm'),
+                  confirmLabel: t('active.cancel'),
+                  danger: true,
+                  run: async () => {
+                    try {
+                      await post(`/maintenance/${active.id}/cancel`);
+                      void qc.invalidateQueries({ queryKey: ['maintenance'] });
+                    } catch (e) {
+                      toast.error(errorText(e));
+                    }
+                  },
+                })
+              }
+            >
+              <X className="size-4" aria-hidden />
+              {t('active.cancel')}
+            </Button>
+            <Link href={`/field/${active.id}`}>
+              <Button className="w-full">
+                <Play className="size-4" aria-hidden />
+                {t('active.continue')}
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="p-4">
+          <p className="text-2xl font-semibold tabular-nums">{todo.length}</p>
+          <p className="text-sm text-muted">{t('count.todo')}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-2xl font-semibold text-success tabular-nums">{done.length}</p>
+          <p className="text-sm text-muted">{t('count.done')}</p>
+        </Card>
+      </div>
+
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-3">
+          <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">
+            {(['todo', 'done', 'all'] as const).map((k) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={cn('h-9 flex-1 rounded-md text-sm font-medium', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}
+              >
+                {t(`tab.${k}`)}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-10 ps-9" />
+            </div>
+            {regions.length > 1 && (
+              <Select aria-label={t('region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-10 w-auto! max-w-40 text-sm">
+                <option value="">{t('allRegions')}</option>
+                {regions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </div>
+        </div>
+        {mine.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
+          </div>
+        ) : shown.length === 0 ? (
+          <EmptyState icon={<Wrench className="size-8" />} title={tab === 'todo' ? t('emptyTodo') : t('empty')} />
+        ) : (
+          <ul className="divide-y divide-line">
+            {shown.map((m) => {
+              const b = m.elevator.building;
+              return (
+                <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                  <Link href={m.status === 'PLANNED' ? `/elevators/${m.elevator.id}` : `/field/${m.id}`} className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {elevatorLabel(m.elevator)}
+                    </span>
+                    <span className="block truncate text-[13px] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</span>
+                    <span className="mt-1 flex items-center gap-2">
+                      <MaintenanceStatusBadge status={m.status} />
+                      {m.completedAt && <span className="text-xs text-muted">{d.dateTime(m.completedAt)}</span>}
+                    </span>
+                  </Link>
+                  {b.latitude !== null && b.longitude !== null && m.status !== 'COMPLETED' && (
+                    <a
+                      href={directionsUrl(b.latitude, b.longitude)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={t('directions')}
+                      className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line text-brand"
+                    >
+                      <Navigation className="size-4.5" aria-hidden />
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/field/scan">
+            <Button className="h-12 w-full text-base">
+              <QrCode className="size-5" aria-hidden />
+              {t('scanButton')}
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

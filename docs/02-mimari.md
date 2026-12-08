@@ -122,6 +122,16 @@ Mesai saatleri `settings.manage` ile değiştirilir.
 
 **Mesai ve nöbet hesabı** (`packages/shared/src/workhours.ts`, sunucu ve istemci aynı kodu kullanır): saatler Europe/Istanbul'a göre yorumlanır. Bir an mesai içinde mi, değilse hangi nöbet haftasına düşer, saf fonksiyonla hesaplanır. "Nöbet günü" = yerel tarih; saat devir saatinden önceyse bir önceki gün. Nöbet haftası = o günün haftasının pazartesisi. Tablo: `on_call_week(tenant_id, week_start date, user_id null, note, version)`; `(tenant_id, week_start)` tekildir. Kayıt silinmez; boşaltmak `user_id = null` yapar ve denetime yazılır.
 
+Aşama 3'te eklenenler:
+```
+maintenance.read  maintenance.perform  maintenance.skip_qr  maintenance.manage
+```
+Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmış asansörleri ve kendi başlattığı bakımları görür; bakım detayına ofis (`maintenance.read`) veya ilgili teknisyen erişir (servis içinde denetlenir, aksi 404). Cari/bina/asansör okumalarında `ASSIGNED` kapsamı henüz uygulanmıyor; mobil uygulama aşamasında (14) bağlanacak.
+
+**Bakım** (`maintenance` tablosu): `(tenant_id, elevator_id, period)` tekil; ay listesi, liste açıldığında ve bakım başlatılırken eksik kayıtlar oluşturularak açılır (tekrar çalıştırmak güvenli). Kontrol listesi başlatılırken firma şablonundan (`tenant.settings.maintenance.checklist`) kopyalanır. Tamamlama tek istektir (JSON + en fazla 3 fotoğraf + imza PNG); telefonda çekim yoksa istek yerel kuyrukta (localStorage) bekler ve çekim gelince gönderilir. Telefonun bildirdiği bitiş anı başlangıçtan önce veya gelecekte olamaz (sınırlanır), sunucuya ulaşma anı ayrıca saklanır. Numara `BK-YYYY-NNNN` tamamlanınca verilir. Bakım ücreti iç bilgidir: yalnızca `maintenance.read` sahibine döner, PDF'e girmez.
+
+**PDF:** pdfkit + DejaVu Sans (Türkçe karakterler). Metinler `pdf.maintenance.*` çevirilerinden gelir; Arapça seçili firmada sağdan sola yazı şekillendirmesi gerektiğinden şimdilik İngilizce basılır.
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

@@ -23,7 +23,8 @@ export class PrismaService implements OnModuleDestroy {
   tx<T>(tenantId: string, fn: (tx: Tx) => Promise<T>, opts: { timeoutMs?: number } = {}): Promise<T> {
     return this.client.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+        // Kilit beklerken sonsuza kadar takılmasın: istek hata ile döner, bağlantı havuzu tükenmez.
+        await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true), set_config('lock_timeout', '10s', true)`;
         return fn(tx);
       },
       opts.timeoutMs ? { timeout: opts.timeoutMs, maxWait: 10_000 } : undefined,

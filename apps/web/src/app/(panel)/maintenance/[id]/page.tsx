@@ -1,0 +1,194 @@
+'use client';
+import type { Checklist } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileText, MapPin } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { use } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { ChecklistView } from '@/components/maintenance/checklist';
+import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
+import { BackLink } from '@/components/registry/back-link';
+import { mapsUrl } from '@/components/registry/location-picker';
+import { Button } from '@/components/ui/button';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { fullName, useDate } from '@/lib/format';
+import { elevatorLabel, type MaintenanceDetail } from '@/lib/maintenance';
+import { useCan } from '@/lib/session';
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-0.5 font-medium">{children}</dd>
+    </div>
+  );
+}
+
+export default function MaintenanceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const t = useTranslations('maintenance');
+  const d = useDate();
+  const can = useCan();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const q = useQuery({ queryKey: ['maintenance', id], queryFn: () => api<MaintenanceDetail>(`/maintenance/${id}`) });
+  if (q.isLoading) return <Skeleton className="h-96" />;
+  if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/maintenance" className="text-brand hover:underline">{t('title')}</Link>} />;
+  const m = q.data;
+  const b = m.elevator.building;
+  const file = (fid: string) => `/api/v1/maintenance/${m.id}/files/${fid}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {dialog}
+      <div>
+        <BackLink href="/maintenance">{t('title')}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              {elevatorLabel(m.elevator)}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+              {m.number && <span className="font-mono">{m.number}</span>}
+              <Link href={`/elevators/${m.elevator.id}`} className="font-mono text-brand hover:underline">
+                {m.elevator.code}
+              </Link>
+              <MaintenanceStatusBadge status={m.status} />
+              <MaintenanceFlags m={{ ...m, signed: !!m.signatureFileId }} />
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {m.status === 'IN_PROGRESS' && can('maintenance.manage') && (
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  confirm({
+                    title: t('cancel'),
+                    description: t('cancelConfirm'),
+                    confirmLabel: t('cancel'),
+                    danger: true,
+                    run: async () => {
+                      try {
+                        await post(`/maintenance/${m.id}/cancel`);
+                        void qc.invalidateQueries({ queryKey: ['maintenance'] });
+                      } catch (e) {
+                        toast.error(errorText(e));
+                      }
+                    },
+                  })
+                }
+              >
+                {t('cancel')}
+              </Button>
+            )}
+            {m.status === 'COMPLETED' && (
+              <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer">
+                <Button>
+                  <FileText className="size-4" aria-hidden />
+                  {t('pdf')}
+                </Button>
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader title={t('info')} />
+        <dl className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+          <Row label={t('field.customer')}>{b.customer.name}</Row>
+          <Row label={t('field.technician')}>
+            {m.performedBy ? fullName(m.performedBy) : m.elevator.maintenanceTechnician ? fullName(m.elevator.maintenanceTechnician) : t('unassigned')}
+          </Row>
+          <Row label={t('field.startedAt')}>{d.dateTime(m.startedAt)}</Row>
+          <Row label={t('field.completedAt')}>{d.dateTime(m.completedAt)}</Row>
+          <Row label={t('field.startMethod')}>{m.startMethod ? t(`method.${m.startMethod}`) : '—'}</Row>
+          <Row label={t('field.location')}>
+            {m.locationStatus ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {t(`location.${m.locationStatus}`, { distance: m.distanceM ?? 0 })}
+                {m.latitude !== null && m.longitude !== null && (
+                  <a href={mapsUrl(m.latitude, m.longitude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">
+                    <MapPin className="size-3.5" aria-hidden />
+                    {t('onMap')}
+                  </a>
+                )}
+              </span>
+            ) : (
+              '—'
+            )}
+          </Row>
+          {m.price !== undefined && <Row label={t('field.price')}>{m.price === null ? '—' : `${m.price.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺`}</Row>}
+          {m.receivedAt && m.completedAt && new Date(m.receivedAt).getTime() - new Date(m.completedAt).getTime() > 5 * 60_000 && (
+            <Row label={t('field.receivedAt')}>{d.dateTime(m.receivedAt)}</Row>
+          )}
+        </dl>
+        {m.qrSkipReason && (
+          <div className="px-5 pb-5">
+            <Alert tone="warning">{t('qrSkipReason', { reason: m.qrSkipReason })}</Alert>
+          </div>
+        )}
+      </Card>
+
+      {m.checklist && (
+        <Card>
+          <CardHeader title={t('checklist')} description={m.status === 'COMPLETED' ? t('faults', { count: m.faultCount }) : undefined} />
+          <div className="p-5">
+            <ChecklistView checklist={m.checklist as Checklist} answers={m.answers ?? {}} />
+          </div>
+        </Card>
+      )}
+
+      {m.status === 'COMPLETED' && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t('partsAndNote')} />
+            <div className="flex flex-col gap-3 p-5 text-sm">
+              {m.parts.length ? (
+                <ul className="list-inside list-disc">
+                  {m.parts.map((p, i) => (
+                    <li key={i}>
+                      {p.name} × {p.quantity}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted">{t('noParts')}</p>
+              )}
+              {m.note && <p className="whitespace-pre-wrap">{m.note}</p>}
+              {m.photoFileIds.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {m.photoFileIds.map((fid, i) => (
+                    <a key={fid} href={file(fid)} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={t('signature')} />
+            <div className="p-5">
+              {m.signatureFileId ? (
+                <div className="flex flex-col gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={file(m.signatureFileId)} alt={t('signature')} className="h-32 w-full rounded-lg border border-line bg-white object-contain" />
+                  <p className="font-medium">{m.signerName}</p>
+                </div>
+              ) : (
+                <Alert tone="warning">{t('unsigned', { reason: m.signatureMissingReason })}</Alert>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

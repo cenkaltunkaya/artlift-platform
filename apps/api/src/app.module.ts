@@ -29,6 +29,9 @@ import { ElevatorsService } from './registry/elevators.service.js';
 import { ImportController } from './import/import.controller.js';
 import { ImportService } from './import/import.service.js';
 import { OnCallController } from './oncall/oncall.controller.js';
+import { MaintenanceController } from './maintenance/maintenance.controller.js';
+import { MaintenanceService } from './maintenance/maintenance.service.js';
+import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
 
 @Module({
@@ -51,6 +54,7 @@ import { OnCallService } from './oncall/oncall.service.js';
     PublicElevatorController,
     ImportController,
     OnCallController,
+    MaintenanceController,
   ],
   providers: [
     { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider },
@@ -71,6 +75,8 @@ import { OnCallService } from './oncall/oncall.service.js';
     ElevatorsService,
     ImportService,
     OnCallService,
+    MaintenanceService,
+    MaintenancePdfService,
   ],
 })
 export class AppModule implements NestModule {

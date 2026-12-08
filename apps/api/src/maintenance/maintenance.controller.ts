@@ -1,0 +1,98 @@
+import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { completeMaintenanceSchema, maintenanceListSchema, startMaintenanceSchema } from '@artlift/shared';
+import { AppError } from '../common/errors.js';
+import type { UploadedFile } from '../common/images.js';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { FILE_MAX_BYTES, PHOTO_MAX, MaintenanceService } from './maintenance.service.js';
+import { MaintenancePdfService } from './maintenance-pdf.service.js';
+
+const listQuery = maintenanceListSchema.extend({ elevatorId: z.uuid().optional() });
+const upload = FileFieldsInterceptor(
+  [
+    { name: 'photos', maxCount: PHOTO_MAX },
+    { name: 'signature', maxCount: 1 },
+  ],
+  { limits: { fileSize: FILE_MAX_BYTES + 1, files: PHOTO_MAX + 1 } },
+);
+
+@Controller('maintenance')
+export class MaintenanceController {
+  constructor(
+    private readonly maintenance: MaintenanceService,
+    private readonly pdf: MaintenancePdfService,
+  ) {}
+
+  @Get()
+  @RequirePermission('maintenance.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(listQuery)) q: z.output<typeof listQuery>) {
+    return this.maintenance.list(auth, q);
+  }
+
+  /** Teknisyenin bu ayki listesi. */
+  @Get('mine')
+  @RequirePermission('maintenance.perform')
+  mine(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(z.object({ region: z.string().max(80).optional(), q: z.string().max(100).optional() }))) q: { region?: string; q?: string }) {
+    return this.maintenance.mine(auth, q);
+  }
+
+  @Post('start')
+  @RequirePermission('maintenance.perform')
+  start(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(startMaintenanceSchema)) body: z.output<typeof startMaintenanceSchema>, @Req() req: AppRequest) {
+    return this.maintenance.start(auth, body, requestMeta(req).ip);
+  }
+
+  /** Erişim kontrolü serviste: ofis (maintenance.read) veya ilgili teknisyen. */
+  @Get(':id')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.maintenance.get(auth, id);
+  }
+
+  @Post(':id/cancel')
+  cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.maintenance.cancel(auth, id, requestMeta(req).ip);
+  }
+
+  /** Çok parçalı gövde: "data" (JSON), "photos" (en fazla 3), "signature" (PNG). */
+  @Post(':id/complete')
+  @RequirePermission('maintenance.perform')
+  @UseInterceptors(upload)
+  complete(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { data?: string },
+    @UploadedFiles() files: { photos?: UploadedFile[]; signature?: UploadedFile[] } | undefined,
+    @Req() req: AppRequest,
+  ) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(body?.data ?? '');
+    } catch {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'BAD_REQUEST');
+    }
+    const input = new ZodPipe(completeMaintenanceSchema).transform(raw);
+    const list = [...(files?.photos ?? []).map((f) => ({ ...f, fieldname: 'photos' })), ...(files?.signature ?? []).map((f) => ({ ...f, fieldname: 'signature' }))];
+    return this.maintenance.complete(auth, id, input, list, requestMeta(req).ip);
+  }
+
+  @Get(':id/files/:fileId')
+  async file(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('fileId', ParseUUIDPipe) fileId: string, @Res() res: Response) {
+    const f = await this.maintenance.file(auth, id, fileId);
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    f.stream.pipe(res);
+  }
+
+  @Get(':id/pdf')
+  async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { buffer, filename } = await this.pdf.render(auth, id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(buffer);
+  }
+}

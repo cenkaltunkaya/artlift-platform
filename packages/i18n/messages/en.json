@@ -44,7 +44,8 @@
       "general": "General",
       "admin": "Administration",
       "registry": "Records",
-      "staff": "Staff"
+      "staff": "Staff",
+      "maintenance": "Maintenance"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -55,7 +56,9 @@
     "customers": "Customers",
     "elevators": "Elevators",
     "import": "Data import",
-    "onCall": "On-call schedule"
+    "onCall": "On-call schedule",
+    "field": "My maintenance",
+    "maintenance": "Maintenance list"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -124,6 +127,14 @@
     "onCall": {
       "title": "On-call schedule",
       "text": "This week's on-call person and working hours"
+    },
+    "field": {
+      "title": "My maintenance",
+      "text": "This month's list and starting maintenance by QR"
+    },
+    "maintenance": {
+      "title": "Maintenance list",
+      "text": "Monthly status, unsigned and off-site maintenance"
     }
   },
   "users": {
@@ -310,6 +321,13 @@
       "_title": "On-call",
       "read": "View on-call schedule",
       "manage": "Edit on-call schedule"
+    },
+    "maintenance": {
+      "_title": "Maintenance",
+      "read": "View all maintenance (office)",
+      "perform": "Perform maintenance on site",
+      "skip_qr": "Start maintenance by code without QR",
+      "manage": "Cancel started maintenance (office)"
     }
   },
   "settings": {
@@ -436,7 +454,8 @@
       "settings": {
         "update": "Company settings updated",
         "logo": "Logo changed",
-        "work_hours": "Working hours changed"
+        "work_hours": "Working hours changed",
+        "maintenance": "Maintenance settings changed"
       },
       "customer": {
         "create": "Customer added",
@@ -448,7 +467,8 @@
         "create": "Building added",
         "update": "Building updated",
         "archive": "Building archived",
-        "restore": "Building restored"
+        "restore": "Building restored",
+        "location_from_maintenance": "Building location saved from first maintenance"
       },
       "elevator": {
         "create": "Elevator added",
@@ -464,6 +484,11 @@
       "oncall": {
         "update": "On-call week changed",
         "rotate": "On-call schedule filled in rotation"
+      },
+      "maintenance": {
+        "start": "Maintenance started",
+        "cancel": "Started maintenance cancelled",
+        "complete": "Maintenance completed"
       }
     }
   },
@@ -536,7 +561,22 @@
     "duplicate_date": "This date is already in the list.",
     "not_monday": "An on-call week must start on a Monday.",
     "duplicate_user": "The same person cannot appear twice.",
-    "staff_not_found": "The selected person is not active staff."
+    "staff_not_found": "The selected person is not active staff.",
+    "qr_required": "Scan the QR label on the elevator to start. You are not allowed to start by code.",
+    "location_required": "Location unavailable. Allow location access on your phone and try again.",
+    "elevator_code_not_found": "No elevator found with this code.",
+    "elevator_archived": "This elevator is archived; maintenance cannot be started.",
+    "maintenance_already_done": "This month's maintenance for this elevator is already done.",
+    "maintenance_in_progress_by_other": "Another technician is doing this maintenance right now.",
+    "another_maintenance_in_progress": "You have another maintenance in progress. Finish or cancel it first.",
+    "maintenance_not_in_progress": "This maintenance has not been started.",
+    "maintenance_not_completed": "A PDF is available only after the maintenance is completed.",
+    "too_many_photos": "You can add at most 3 photos.",
+    "checklist_incomplete": "Some checklist items are not marked.",
+    "duplicate_item": "The same item code is used twice.",
+    "radius_range": "Distance must be between 20 and 2000 metres.",
+    "reason_required": "Please write a reason (at least 3 characters).",
+    "invalid_period": "Invalid month."
   },
   "customers": {
     "title": "Customers",
@@ -904,5 +944,229 @@
       "submit": "Fill schedule",
       "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
     }
+  },
+  "pdf": {
+    "maintenance": {
+      "title": "Maintenance Report",
+      "number": "Document no",
+      "period": "Period",
+      "customer": "Customer",
+      "building": "Building",
+      "address": "Address",
+      "elevator": "Elevator",
+      "identityNo": "Identity / serial no",
+      "elevatorType": "Type",
+      "technician": "Technician",
+      "time": "Start – end",
+      "checklist": "Checklist",
+      "ok": "OK",
+      "fault": "Not OK",
+      "na": "Not applicable",
+      "faults": "Items not OK",
+      "parts": "Parts used",
+      "note": "Note",
+      "technicianSignature": "Performed by",
+      "customerSignature": "Customer / representative",
+      "unsigned": "Signature not obtained",
+      "footer": "This document was generated electronically with Artlift."
+    }
+  },
+  "maintenance": {
+    "title": "Maintenance list",
+    "description": "Each month's maintenance opens automatically and goes to the elevator's maintenance technician.",
+    "status": {
+      "PLANNED": "Pending",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed"
+    },
+    "statusPlural": {
+      "PLANNED": "Pending",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed"
+    },
+    "flag": {
+      "UNSIGNED": "Unsigned",
+      "QR_SKIPPED": "QR not scanned",
+      "FAR": "Away from building",
+      "FAULTS": "Has items not OK",
+      "faultCount": "{count} not OK"
+    },
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "all": "Total",
+    "search": "Search elevator, building or customer",
+    "filter": {
+      "technician": "Technician",
+      "region": "Region",
+      "flag": "Warning"
+    },
+    "empty": "No maintenance matches this filter.",
+    "col": {
+      "elevator": "Elevator",
+      "technician": "Technician",
+      "status": "Status",
+      "date": "Date"
+    },
+    "unassigned": "No technician assigned",
+    "notFound": "Maintenance not found.",
+    "cancel": "Cancel maintenance",
+    "cancelConfirm": "The started maintenance is reverted to \"pending\". The draft on the technician's phone is not deleted.",
+    "pdf": "Maintenance report (PDF)",
+    "info": "Maintenance details",
+    "field": {
+      "customer": "Customer",
+      "technician": "Technician",
+      "startedAt": "Start",
+      "completedAt": "End",
+      "startMethod": "Started by",
+      "location": "Location",
+      "price": "Maintenance fee (internal)",
+      "receivedAt": "Received"
+    },
+    "method": {
+      "QR": "QR scanned",
+      "MANUAL": "Code typed (QR not scanned)"
+    },
+    "location": {
+      "VERIFIED": "At building ({distance} m)",
+      "FAR": "Away from building ({distance} m)",
+      "REFERENCE_SET": "Building location saved from this maintenance"
+    },
+    "onMap": "View on map",
+    "qrSkipReason": "Started without scanning QR. Reason: {reason}",
+    "checklist": "Checklist",
+    "faults": "{count, plural, =0 {All items OK.} one {# item not OK.} other {# items not OK.}}",
+    "partsAndNote": "Parts, note and photos",
+    "noParts": "No parts used.",
+    "photo": "Photo {n}",
+    "signature": "Customer signature",
+    "unsigned": "Signature not obtained. Reason: {reason}",
+    "history": "Maintenance history",
+    "historyEmpty": "No maintenance records yet."
+  },
+  "field": {
+    "title": "My maintenance",
+    "description": "Period {period}: elevators assigned to you.",
+    "outbox": {
+      "sent": "{count} maintenance records sent.",
+      "waiting": "{count} maintenance records will be sent when you are back online. You can close the app; they are sent when you reopen it."
+    },
+    "active": {
+      "title": "Maintenance in progress",
+      "started": "Started: {time}",
+      "cancel": "Cancel",
+      "cancelConfirm": "The started maintenance is reverted and the elevator returns to the pending list.",
+      "continue": "Continue"
+    },
+    "count": {
+      "todo": "Pending",
+      "done": "Completed this month"
+    },
+    "tab": {
+      "todo": "Pending",
+      "done": "Completed",
+      "all": "All"
+    },
+    "search": "Search elevator or building",
+    "region": "Region",
+    "allRegions": "All regions",
+    "emptyTodo": "You have no pending maintenance.",
+    "empty": "No maintenance found.",
+    "directions": "Directions",
+    "scan": {
+      "back": "My maintenance",
+      "title": "Start maintenance with QR",
+      "description": "Hold the QR label on the elevator inside the frame.",
+      "noLocation": "Location unavailable. Allow location access and try again; maintenance cannot start without a location.",
+      "far": "You are about {distance} m from the building. Maintenance started, but this was recorded.",
+      "referenceSet": "This building had no location; your current location was saved as the building location.",
+      "cameraError": "Camera could not be opened. Allow camera access or scan the QR label with your phone's camera.",
+      "locating": "Getting location…",
+      "starting": "Starting maintenance…",
+      "retry": "Try again",
+      "manual": "QR not readable: start by code",
+      "manualNotAllowed": "If the QR cannot be read, call the office; you are not allowed to start by code.",
+      "manualTitle": "Start by code",
+      "manualText": "Type the elevator code (e.g. AL-00012). That the QR was not scanned, and why, is recorded.",
+      "cancel": "Cancel",
+      "start": "Start",
+      "code": "Elevator code",
+      "reason": "Why could the QR not be scanned?",
+      "reasonHint": "E.g. label removed, unreadable."
+    },
+    "notFound": "Maintenance not found.",
+    "startedAt": "Maintenance start",
+    "completed": "Maintenance completed: {number}",
+    "pdf": "Open report (PDF)",
+    "notYours": "This maintenance is not currently yours.",
+    "form": {
+      "photoError": "Photo could not be added.",
+      "queued": "No connection: maintenance saved on the phone and will be sent when online.",
+      "done": "Maintenance completed: {number}",
+      "checklist": "Checklist",
+      "progress": "{done}/{total} marked",
+      "parts": "Parts used",
+      "partsHint": "Optional. Will be chosen from stock once the stock module is ready.",
+      "removePart": "Remove {name}",
+      "partName": "Part name",
+      "partQty": "Qty",
+      "addPart": "Add part",
+      "photos": "Photos (up to {max})",
+      "photoAlt": "Photo {n}",
+      "removePhoto": "Remove photo {n}",
+      "addPhoto": "Take / add photo",
+      "storageFull": "Phone storage is full; remove some photos. The form stays on screen.",
+      "note": "Note",
+      "notePlaceholder": "General notes (optional)",
+      "signature": "Customer signature",
+      "signatureHint": "Have the building manager or caretaker sign.",
+      "signerName": "Signer's full name",
+      "unsigned": "Signature not obtained",
+      "unsignedReason": "Why was no signature obtained?",
+      "unsignedHint": "Required. Shown in office reports.",
+      "missing": "{count} items not marked",
+      "needSignature": "Get a signature or write why it could not be obtained",
+      "complete": "Complete maintenance",
+      "completeConfirm": "Once completed, the maintenance cannot be changed and gets a number."
+    },
+    "signature": {
+      "hint": "Sign here with your finger",
+      "clear": "Clear"
+    },
+    "checklist": {
+      "progress": "{done}/{total}",
+      "groupAll": "{group}: mark all",
+      "all": {
+        "FAULT": "{group}: all not OK",
+        "OK": "{group}: all OK",
+        "NA": "{group}: not on this elevator"
+      },
+      "result": {
+        "FAULT": "Not OK",
+        "OK": "OK",
+        "NA": "N/A"
+      },
+      "unanswered": "Not marked"
+    },
+    "scanButton": "Start maintenance with QR"
+  },
+  "maintenanceSettings": {
+    "title": "Maintenance settings",
+    "description": "Location check and the checklist technicians fill in.",
+    "radius": "On-site distance",
+    "radiusHint": "If the technician is closer than this to the building, the location is verified; otherwise the maintenance is flagged as away from building.",
+    "meters": "metres",
+    "checklist": "Checklist",
+    "checklistHint": "One item per line. Changes apply to newly started maintenance; past records stay unchanged.",
+    "groupTitle": "Group name",
+    "up": "Move up",
+    "down": "Move down",
+    "removeGroup": "Remove group {group}",
+    "items": "Items of {group}",
+    "newGroup": "New group",
+    "addGroup": "Add group",
+    "invalid": "Each group needs a name and at least one item; distance must be 20–2000 m.",
+    "saved": "Maintenance settings saved.",
+    "save": "Save maintenance settings"
   }
 }

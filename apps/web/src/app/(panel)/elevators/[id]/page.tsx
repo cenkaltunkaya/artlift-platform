@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { use } from 'react';
 import { toast } from 'sonner';
+import { MaintenanceHistoryCard } from '@/components/maintenance/history-card';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
@@ -137,6 +138,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
           )}
         </Card>
       </div>
+      {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}
     </div>
   );
 }

@@ -96,6 +96,7 @@ model User {
   maintenanceElevators Elevator[] @relation("MaintenanceTechnician")
   faultElevators       Elevator[] @relation("FaultTechnician")
   onCallWeeks          OnCallWeek[]
+  performedMaintenances Maintenance[] @relation("MaintenancePerformer")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -368,6 +369,7 @@ model Elevator {
   /// İçe aktarımda gelen, henüz modülü olmayan bilgiler (bakım ücreti, sözleşme tarihleri...).
   /// Sözleşme ve bakım aşamalarında kendi tablolarına taşınır. İç maliyet bilgisidir: müşteriye gösterilmez.
   importData              Json?     @map("import_data")
+  maintenances Maintenance[]
   archivedAt              DateTime? @map("archived_at") @db.Timestamptz(3)
   version                 Int       @default(1)
   createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -399,4 +401,56 @@ model OnCallWeek {
   @@unique([tenantId, weekStart])
   @@index([tenantId, userId])
   @@map("on_call_week")
+}
+
+enum MaintenanceStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// Aylık bakım (Aşama 3). Her ay her aktif asansör için bir kayıt; bakım teknisyeni asansör kartından gelir.
+/// Kontrol listesi başlarken o anki şablondan kopyalanır (sonradan şablon değişse de geçmiş bozulmaz).
+model Maintenance {
+  id                     String            @id @default(uuid(7)) @db.Uuid
+  tenantId               String            @map("tenant_id") @db.Uuid
+  /// Tamamlanınca verilen, değiştirilemez numara: BK-2026-0001
+  number                 String?
+  elevatorId             String            @map("elevator_id") @db.Uuid
+  elevator               Elevator          @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  /// Ayın ilk günü
+  period                 DateTime          @db.Date
+  status                 MaintenanceStatus @default(PLANNED)
+  performedById          String?           @map("performed_by_id") @db.Uuid
+  performedBy            User?             @relation("MaintenancePerformer", fields: [performedById], references: [id], onDelete: Restrict)
+  startedAt              DateTime?         @map("started_at") @db.Timestamptz(3)
+  completedAt            DateTime?         @map("completed_at") @db.Timestamptz(3)
+  receivedAt             DateTime?         @map("received_at") @db.Timestamptz(3)
+  startMethod            String?           @map("start_method")
+  qrSkipReason           String            @default("") @map("qr_skip_reason")
+  latitude               Decimal?          @db.Decimal(10, 7)
+  longitude              Decimal?          @db.Decimal(10, 7)
+  accuracyM              Int?              @map("accuracy_m")
+  distanceM              Int?              @map("distance_m")
+  locationStatus         String?           @map("location_status")
+  checklist              Json?
+  answers                Json?
+  faultCount             Int               @default(0) @map("fault_count")
+  parts                  Json              @default("[]")
+  note                   String            @default("")
+  photoFileIds           String[]          @default([]) @map("photo_file_ids") @db.Uuid
+  signatureFileId        String?           @map("signature_file_id") @db.Uuid
+  signerName             String            @default("") @map("signer_name")
+  signatureMissingReason String            @default("") @map("signature_missing_reason")
+  /// O anki bakım ücreti (iç bilgi; müşteri PDF'ine girmez). Cariye borç Aşama 10'da yazılır.
+  price                  Decimal?          @db.Decimal(18, 2)
+  currency               String            @default("TRY")
+  version                Int               @default(1)
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, elevatorId, period])
+  @@index([tenantId, period, status])
+  @@index([tenantId, performedById])
+  @@map("maintenance")
 }

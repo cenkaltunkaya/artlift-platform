@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseIntercepto
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { tenantSettingsSchema, workHoursSchema, type WorkHours } from '@artlift/shared';
+import { maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -46,6 +46,18 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateWorkHours(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(workHoursSchema)) body: WorkHours, @Req() req: AppRequest) {
     return this.settings.updateWorkHours(auth, body, requestMeta(req).ip);
+  }
+
+  /** Bakım ayarları: sahadaki teknisyen kontrol listesini okur. */
+  @Get('settings/maintenance')
+  maintenance(@CurrentAuth() auth: AuthContext) {
+    return this.settings.maintenanceSettings(auth.tenantId);
+  }
+
+  @Put('settings/maintenance')
+  @RequirePermission('settings.manage')
+  updateMaintenance(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenanceSettingsSchema)) body: MaintenanceSettings, @Req() req: AppRequest) {
+    return this.settings.updateMaintenanceSettings(auth, body, requestMeta(req).ip);
   }
 
   @Post('settings/logo')

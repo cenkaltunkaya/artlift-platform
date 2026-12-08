@@ -44,7 +44,8 @@
       "general": "Genel",
       "admin": "Yönetim",
       "registry": "Kayıtlar",
-      "staff": "Personel"
+      "staff": "Personel",
+      "maintenance": "Bakım"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
@@ -55,7 +56,9 @@
     "customers": "Cariler",
     "elevators": "Asansörler",
     "import": "Veri aktarımı",
-    "onCall": "Nöbet takvimi"
+    "onCall": "Nöbet takvimi",
+    "field": "Bakımlarım",
+    "maintenance": "Bakım listesi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -124,6 +127,14 @@
     "onCall": {
       "title": "Nöbet takvimi",
       "text": "Bu haftanın nöbetçisi ve mesai saatleri"
+    },
+    "field": {
+      "title": "Bakımlarım",
+      "text": "Bu ayki bakım listeniz ve QR ile bakım başlatma"
+    },
+    "maintenance": {
+      "title": "Bakım listesi",
+      "text": "Aylık bakımların durumu, imzasız ve uzak konumlu bakımlar"
     }
   },
   "users": {
@@ -310,6 +321,13 @@
       "_title": "Nöbet",
       "read": "Nöbet takvimini görme",
       "manage": "Nöbet takvimini düzenleme"
+    },
+    "maintenance": {
+      "_title": "Bakım",
+      "read": "Tüm bakımları görme (ofis)",
+      "perform": "Sahada bakım yapma",
+      "skip_qr": "QR okutmadan kodla bakım başlatma",
+      "manage": "Başlatılmış bakımı iptal etme (ofis)"
     }
   },
   "settings": {
@@ -436,7 +454,8 @@
       "settings": {
         "update": "Firma ayarları güncellendi",
         "logo": "Logo değiştirildi",
-        "work_hours": "Mesai saatleri değiştirildi"
+        "work_hours": "Mesai saatleri değiştirildi",
+        "maintenance": "Bakım ayarları değiştirildi"
       },
       "customer": {
         "create": "Cari eklendi",
@@ -448,7 +467,8 @@
         "create": "Bina eklendi",
         "update": "Bina güncellendi",
         "archive": "Bina arşivlendi",
-        "restore": "Bina arşivden çıkarıldı"
+        "restore": "Bina arşivden çıkarıldı",
+        "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi"
       },
       "elevator": {
         "create": "Asansör eklendi",
@@ -464,6 +484,11 @@
       "oncall": {
         "update": "Nöbet haftası değiştirildi",
         "rotate": "Nöbet listesi sırayla dolduruldu"
+      },
+      "maintenance": {
+        "start": "Bakım başlatıldı",
+        "cancel": "Başlatılan bakım iptal edildi",
+        "complete": "Bakım tamamlandı"
       }
     }
   },
@@ -945,5 +970,203 @@
       "unsigned": "İmza alınamadı",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     }
+  },
+  "maintenance": {
+    "title": "Bakım listesi",
+    "description": "Her ayın bakımları otomatik açılır. Asansörün bakım teknisyenine düşer.",
+    "status": {
+      "PLANNED": "Bekliyor",
+      "IN_PROGRESS": "Devam ediyor",
+      "COMPLETED": "Tamamlandı"
+    },
+    "statusPlural": {
+      "PLANNED": "Bekleyen",
+      "IN_PROGRESS": "Devam eden",
+      "COMPLETED": "Tamamlanan"
+    },
+    "flag": {
+      "UNSIGNED": "İmzasız",
+      "QR_SKIPPED": "QR okutulmadı",
+      "FAR": "Binadan uzak",
+      "FAULTS": "Uygun olmayan madde var",
+      "faultCount": "{count} uygun değil"
+    },
+    "prevMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "all": "Toplam",
+    "search": "Asansör, bina veya cari ara",
+    "filter": {
+      "technician": "Teknisyen",
+      "region": "Bölge",
+      "flag": "Uyarı"
+    },
+    "empty": "Bu süzgece uyan bakım yok.",
+    "col": {
+      "elevator": "Asansör",
+      "technician": "Teknisyen",
+      "status": "Durum",
+      "date": "Tarih"
+    },
+    "unassigned": "Teknisyen atanmamış",
+    "notFound": "Bakım bulunamadı.",
+    "cancel": "Bakımı iptal et",
+    "cancelConfirm": "Başlatılmış bakım geri alınır ve \"bekliyor\" durumuna döner. Teknisyenin telefonundaki taslak silinmez.",
+    "pdf": "Bakım formu (PDF)",
+    "info": "Bakım bilgileri",
+    "field": {
+      "customer": "Cari",
+      "technician": "Teknisyen",
+      "startedAt": "Başlangıç",
+      "completedAt": "Bitiş",
+      "startMethod": "Başlatma",
+      "location": "Konum",
+      "price": "Bakım ücreti (iç bilgi)",
+      "receivedAt": "Sisteme ulaştı"
+    },
+    "method": {
+      "QR": "QR okutuldu",
+      "MANUAL": "Kod yazılarak (QR okutulmadı)"
+    },
+    "location": {
+      "VERIFIED": "Binada ({distance} m)",
+      "FAR": "Binadan uzak ({distance} m)",
+      "REFERENCE_SET": "Bina konumu bu bakımdan kaydedildi"
+    },
+    "onMap": "Haritada gör",
+    "qrSkipReason": "QR okutulmadan başlatıldı. Gerekçe: {reason}",
+    "checklist": "Kontrol listesi",
+    "faults": "{count, plural, =0 {Tüm maddeler uygun.} other {# madde uygun değil.}}",
+    "partsAndNote": "Parçalar, not ve fotoğraflar",
+    "noParts": "Parça kullanılmadı.",
+    "photo": "Fotoğraf {n}",
+    "signature": "Müşteri imzası",
+    "unsigned": "İmza alınamadı. Gerekçe: {reason}",
+    "history": "Bakım geçmişi",
+    "historyEmpty": "Henüz bakım kaydı yok."
+  },
+  "field": {
+    "title": "Bakımlarım",
+    "description": "{period} dönemi: size atanmış asansörler.",
+    "outbox": {
+      "sent": "{count} bakım gönderildi.",
+      "waiting": "{count} bakım çekim gelince gönderilecek. Uygulamayı kapatabilirsiniz; tekrar açtığınızda gönderilir."
+    },
+    "active": {
+      "title": "Bakım devam ediyor",
+      "started": "Başladı: {time}",
+      "cancel": "İptal et",
+      "cancelConfirm": "Başlatılan bakım geri alınır, asansör \"bekliyor\" listesine döner.",
+      "continue": "Devam et"
+    },
+    "count": {
+      "todo": "Bekleyen bakım",
+      "done": "Bu ay tamamlanan"
+    },
+    "tab": {
+      "todo": "Bekleyen",
+      "done": "Tamamlanan",
+      "all": "Tümü"
+    },
+    "search": "Asansör veya bina ara",
+    "region": "Bölge",
+    "allRegions": "Tüm bölgeler",
+    "emptyTodo": "Bekleyen bakımınız yok.",
+    "empty": "Bakım bulunamadı.",
+    "directions": "Yol tarifi",
+    "scan": {
+      "back": "Bakımlarım",
+      "title": "QR ile bakım başlat",
+      "description": "Asansördeki QR etiketini çerçevenin içine tutun.",
+      "noLocation": "Konum alınamadı. Telefonun konum iznini açın ve tekrar deneyin; bakım konumsuz başlatılamaz.",
+      "far": "Binaya yaklaşık {distance} m uzaktasınız. Bakım başladı ama bu durum kayda geçti.",
+      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
+      "cameraError": "Kamera açılamadı. Tarayıcıya kamera izni verin veya telefonun kamerasıyla QR etiketini okutun.",
+      "locating": "Konum alınıyor…",
+      "starting": "Bakım başlatılıyor…",
+      "retry": "Tekrar dene",
+      "manual": "QR okunmuyor: kodla başlat",
+      "manualNotAllowed": "QR okunmuyorsa ofisi arayın; kodla başlatma yetkiniz yok.",
+      "manualTitle": "Kodla başlat",
+      "manualText": "Asansör kodunu (ör. AL-00012) yazın. QR okutulmadığı ve gerekçesi kayda geçer.",
+      "cancel": "Vazgeç",
+      "start": "Başlat",
+      "code": "Asansör kodu",
+      "reason": "Neden QR okutulamadı?",
+      "reasonHint": "Ör. etiket sökülmüş, okunmuyor."
+    },
+    "notFound": "Bakım bulunamadı.",
+    "startedAt": "Bakım başlangıcı",
+    "completed": "Bakım tamamlandı: {number}",
+    "pdf": "Bakım formunu aç (PDF)",
+    "notYours": "Bu bakım şu an sizde değil.",
+    "form": {
+      "photoError": "Fotoğraf eklenemedi.",
+      "queued": "Çekim yok: bakım telefonda kaydedildi, çekim gelince gönderilecek.",
+      "done": "Bakım tamamlandı: {number}",
+      "checklist": "Kontrol listesi",
+      "progress": "{done}/{total} işaretlendi",
+      "parts": "Kullanılan parçalar",
+      "partsHint": "İsteğe bağlı. Stok modülü gelince depodan seçilecek.",
+      "removePart": "{name} parçasını kaldır",
+      "partName": "Parça adı",
+      "partQty": "Adet",
+      "addPart": "Parça ekle",
+      "photos": "Fotoğraflar (en fazla {max})",
+      "photoAlt": "Fotoğraf {n}",
+      "removePhoto": "{n}. fotoğrafı kaldır",
+      "addPhoto": "Fotoğraf çek / ekle",
+      "storageFull": "Telefonda yer kalmadı; fotoğrafları azaltın. Form ekranda duruyor.",
+      "note": "Not",
+      "notePlaceholder": "Genel notlar (isteğe bağlı)",
+      "signature": "Müşteri imzası",
+      "signatureHint": "Bina yöneticisi veya görevliye imzalatın.",
+      "signerName": "İmzalayanın adı soyadı",
+      "unsigned": "İmza alınamadı",
+      "unsignedReason": "Neden imza alınamadı?",
+      "unsignedHint": "Zorunlu. Ofis raporunda görünür.",
+      "missing": "{count} madde işaretlenmedi",
+      "needSignature": "İmza alın veya imza alınamama gerekçesini yazın",
+      "complete": "Bakımı tamamla",
+      "completeConfirm": "Bakım tamamlanınca değiştirilemez ve numara verilir."
+    },
+    "signature": {
+      "hint": "Buraya parmakla imza atın",
+      "clear": "Temizle"
+    },
+    "checklist": {
+      "progress": "{done}/{total}",
+      "groupAll": "{group}: tümünü işaretle",
+      "all": {
+        "FAULT": "{group}: tümü uygun değil",
+        "OK": "{group}: tümü uygun",
+        "NA": "{group}: bu asansörde yok"
+      },
+      "result": {
+        "FAULT": "Uygun değil",
+        "OK": "Uygun",
+        "NA": "Yok"
+      },
+      "unanswered": "İşaretlenmedi"
+    },
+    "scanButton": "QR ile bakım başlat"
+  },
+  "maintenanceSettings": {
+    "title": "Bakım ayarları",
+    "description": "Konum kontrolü ve teknisyenin doldurduğu kontrol listesi.",
+    "radius": "Binada sayılma mesafesi",
+    "radiusHint": "Teknisyen binaya bu mesafeden yakınsa konum doğrulanır; uzaksa bakım \"binadan uzak\" olarak işaretlenir.",
+    "meters": "metre",
+    "checklist": "Kontrol listesi",
+    "checklistHint": "Her satır bir madde. Değişiklik yeni başlayan bakımlara uygulanır; geçmiş bakımlar değişmez.",
+    "groupTitle": "Grup adı",
+    "up": "Yukarı taşı",
+    "down": "Aşağı taşı",
+    "removeGroup": "{group} grubunu kaldır",
+    "items": "{group} maddeleri",
+    "newGroup": "Yeni grup",
+    "addGroup": "Grup ekle",
+    "invalid": "Her grubun adı ve en az bir maddesi olmalı; mesafe 20–2000 m arasında olmalı.",
+    "saved": "Bakım ayarları kaydedildi.",
+    "save": "Bakım ayarlarını kaydet"
   }
 }

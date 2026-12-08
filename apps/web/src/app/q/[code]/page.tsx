@@ -10,11 +10,20 @@ import { formatPhone } from '@/lib/format';
 
 const H = { 'x-requested-with': 'artlift' };
 
-/** Oturum varsa asansör kimliğini döner; yoksa null (giriş sayfasına yönlendirmeden). */
+/**
+ * Oturum varsa gidilecek adresi döner; yoksa null (giriş sayfasına yönlendirmeden).
+ * Teknisyen (bakım yapar, ofis listesini görmez) doğrudan bakım başlatmaya gider; diğerleri asansör kartına.
+ */
 async function staffLookup(code: string): Promise<string | null> {
+  const me = await fetch('/api/v1/me', { credentials: 'include', headers: H });
+  if (!me.ok) return null;
+  const { isOwner, permissions } = (await me.json()) as { isOwner: boolean; permissions: string[] };
+  if (!isOwner && permissions.includes('maintenance.perform') && !permissions.includes('maintenance.read')) {
+    return `/field/scan?code=${encodeURIComponent(code)}`;
+  }
   const r = await fetch(`/api/v1/elevators/by-code/${encodeURIComponent(code)}`, { credentials: 'include', headers: H });
   if (!r.ok) return null;
-  return ((await r.json()) as { id: string }).id;
+  return `/elevators/${((await r.json()) as { id: string }).id}`;
 }
 
 /**
@@ -40,7 +49,7 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
   });
 
   useEffect(() => {
-    if (staff.data) router.replace(`/elevators/${staff.data}`);
+    if (staff.data) router.replace(staff.data);
   }, [staff.data, router]);
 
   const style = brand ? ({ '--brand': brand.primaryColor } as CSSProperties) : undefined;

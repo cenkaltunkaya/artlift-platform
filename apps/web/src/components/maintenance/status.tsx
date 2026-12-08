@@ -19,6 +19,7 @@ export function MaintenanceFlags({ m }: { m: Pick<MaintenanceRow, 'status' | 'si
   if (m.status === 'COMPLETED' && !m.signed) flags.push({ key: 'u', icon: <PenOff className="size-3.5" />, label: t('UNSIGNED') });
   if (m.startMethod === 'MANUAL') flags.push({ key: 'q', icon: <QrCode className="size-3.5" />, label: t('QR_SKIPPED') });
   if (m.locationStatus === 'FAR') flags.push({ key: 'f', icon: <MapPinOff className="size-3.5" />, label: t('FAR') });
+  if (m.locationStatus === 'MISSING') flags.push({ key: 'm', icon: <MapPinOff className="size-3.5" />, label: t('MISSING') });
   if (m.faultCount > 0) flags.push({ key: 'x', icon: <TriangleAlert className="size-3.5" />, label: t('faultCount', { count: m.faultCount }) });
   if (!flags.length) return null;
   return (

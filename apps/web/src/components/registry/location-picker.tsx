@@ -78,6 +78,8 @@ export function LocationPicker({
   useEffect(() => {
     if (!KEY || !mapEl.current) return;
     let cancelled = false;
+    // Anahtar bu alan adına izinli değilse Google bu fonksiyonu çağırır: kendi mesajımızı gösteririz.
+    (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => !cancelled && setFailed(true);
     loadMaps(locale)
       .then((maps) => {
         if (cancelled || !mapEl.current) return;

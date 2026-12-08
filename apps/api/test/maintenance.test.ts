@@ -114,8 +114,15 @@ describe('Aylık bakım', () => {
     expect((await tech.client.post(`/maintenance/${first.body.id}/cancel`)).status).toBe(201);
     expect((await tech.client.get(`/maintenance/${first.body.id}`)).body.status).toBe('PLANNED');
 
-    // ~1,1 km uzakta: başlar ama "uzak" olarak işaretlenir.
-    const far = await tech.client.post('/maintenance/start', { code: e2.code, method: 'QR', location: { latitude: 40.2319, longitude: 28.9667 } });
+    // ~1,1 km uzakta: konum zorunluyken başlamaz.
+    const away = { latitude: 40.2319, longitude: 28.9667 };
+    const blocked = await tech.client.post('/maintenance/start', { code: e2.code, method: 'QR', location: away });
+    expect(blocked.body.code).toBe('LOCATION_TOO_FAR');
+    expect(blocked.body.meta.distance).toBeGreaterThan(1000);
+    // Ofis konum zorunluluğunu geçici kapatınca başlar ama "uzak" olarak işaretlenir.
+    const cfg = (await owner.get('/settings/maintenance')).body;
+    expect((await owner.put('/settings/maintenance', { ...cfg, locationRequired: false })).status).toBe(200);
+    const far = await tech.client.post('/maintenance/start', { code: e2.code, method: 'QR', location: away });
     expect(far.body.locationStatus).toBe('FAR');
     expect(far.body.distanceM).toBeGreaterThan(1000);
     const list = await owner.get('/maintenance?flag=FAR');
@@ -153,6 +160,20 @@ describe('Aylık bakım', () => {
     // Başka firmanın kodu bulunmaz.
     const otherOwner = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     expect((await otherOwner.post('/maintenance/start', { code: e1.code, method: 'QR', location: HERE })).body.code).toBe('ELEVATOR_CODE_NOT_FOUND');
+  });
+
+  it('ayar anahtarları: QR zorunluluğu kapalıyken herkes kodla, konum zorunluluğu kapalıyken konumsuz başlatabilir', async () => {
+    const { tech, e1 } = await setup();
+    const cfg = (await owner.get('/settings/maintenance')).body;
+    expect(cfg).toMatchObject({ locationRequired: true, qrRequired: true });
+    await owner.put('/settings/maintenance', { ...cfg, qrRequired: false, locationRequired: false });
+    const s = await tech.client.post('/maintenance/start', { code: e1.code, method: 'MANUAL', location: null });
+    expect(s.status).toBe(201);
+    expect(s.body.locationStatus).toBe('MISSING');
+    expect((await owner.get('/maintenance?flag=FAR')).body.items).toHaveLength(1);
+    expect((await owner.get('/maintenance?flag=QR_SKIPPED')).body.items).toHaveLength(1);
+    const audit = await owner.get('/audit-logs?entityType=maintenance');
+    expect(audit.body.items[0].after).toMatchObject({ method: 'MANUAL', locationRequired: false, qrRequired: false });
   });
 
   it('bakım ayarları: mesafe ve kontrol listesi değişir; teknisyen değiştiremez', async () => {

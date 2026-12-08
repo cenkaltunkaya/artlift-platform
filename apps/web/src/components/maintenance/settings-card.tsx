@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { api, put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -41,6 +41,8 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
   const errorText = useErrorText();
   const editable = can('settings.manage');
   const [radius, setRadius] = useState(String(initial.radiusM));
+  const [locationRequired, setLocationRequired] = useState(initial.locationRequired);
+  const [qrRequired, setQrRequired] = useState(initial.qrRequired);
   const [groups, setGroups] = useState<GroupText[]>(toText(initial.checklist));
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
   };
 
   const save = async () => {
-    const body = { radiusM: Number(radius), checklist: fromText(groups) };
+    const body = { radiusM: Number(radius), locationRequired, qrRequired, checklist: fromText(groups) };
     const parsed = maintenanceSettingsSchema.safeParse(body);
     if (!parsed.success) {
       setError(t('invalid'));
@@ -68,6 +70,8 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
       const saved = await put<MaintenanceSettings>('/settings/maintenance', parsed.data);
       qc.setQueryData(['maintenance-settings'], saved);
       setGroups(toText(saved.checklist));
+      setLocationRequired(saved.locationRequired);
+      setQrRequired(saved.qrRequired);
       setDirty(false);
       toast.success(t('saved'));
     } catch (e) {
@@ -80,6 +84,30 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
   return (
     <>
       <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
+        <div className="flex flex-col gap-3">
+          <div>
+            <Checkbox
+              label={t('locationRequired.label')}
+              checked={locationRequired}
+              onChange={(e) => {
+                setLocationRequired(e.target.checked);
+                setDirty(true);
+              }}
+            />
+            <p className="ms-7 mt-0.5 text-[13px] text-muted">{t('locationRequired.hint')}</p>
+          </div>
+          <div>
+            <Checkbox
+              label={t('qrRequired.label')}
+              checked={qrRequired}
+              onChange={(e) => {
+                setQrRequired(e.target.checked);
+                setDirty(true);
+              }}
+            />
+            <p className="ms-7 mt-0.5 text-[13px] text-muted">{t('qrRequired.hint')}</p>
+          </div>
+        </div>
         <Field label={t('radius')} hint={t('radiusHint')} className="max-w-xs">
           {(id, d) => (
             <div className="flex items-center gap-2">
@@ -170,7 +198,7 @@ export function MaintenanceSettingsCard() {
   return (
     <Card id="maintenance">
       <CardHeader title={t('title')} description={t('description')} />
-      {q.data ? <Editor initial={q.data} /> : <Skeleton className="m-5 h-64" />}
+      {q.data ? <Editor key={`${q.data.locationRequired}${q.data.qrRequired}`} initial={q.data} /> : <Skeleton className="m-5 h-64" />}
     </Card>
   );
 }

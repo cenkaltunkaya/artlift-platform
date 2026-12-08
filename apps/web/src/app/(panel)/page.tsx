@@ -1,5 +1,5 @@
 'use client';
-import { ArrowUpRight, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarClock, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -40,6 +40,7 @@ export default function DashboardPage() {
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}
+        {can('oncall.read') && <Shortcut href="/on-call" icon={<CalendarClock />} title={t('onCall.title')} text={t('onCall.text')} />}
         {can('role.read') && <Shortcut href="/roles" icon={<ShieldCheck />} title={t('roles.title')} text={t('roles.text')} />}
         {can('settings.read') && <Shortcut href="/settings" icon={<Settings />} title={t('settings.title')} text={t('settings.text')} />}
         {can('audit.read') && <Shortcut href="/audit" icon={<History />} title={t('audit.title')} text={t('audit.text')} />}

@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
+import { WorkHoursCard } from '@/components/staff/work-hours-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -204,6 +205,7 @@ export default function SettingsPage() {
       {settings.data && roles.data ? (
         <div className="flex flex-col gap-6">
           <LogoCard logoFileId={settings.data.logoFileId} />
+          <WorkHoursCard />
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>
       ) : (

@@ -80,4 +80,6 @@ jobs:
 
       - name: Sunucu kayıtları
         if: failure()
-        run: tail -n 100 api.log web.log || true
+        run: |
+          tail -n 100 api.log web.log || true
+          for f in apps/web/test-results/*/error-context.md; do [ -f "$f" ] && { echo "== $f"; head -150 "$f"; }; done || true

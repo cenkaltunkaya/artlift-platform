@@ -3,11 +3,12 @@ import { loginOwner } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 
+// Konum izni ve sabit konum (Bursa) bağlam açılırken verilir.
+test.use({ geolocation: { latitude: 40.2219, longitude: 28.9667, accuracy: 10 }, permissions: ['geolocation'] });
+
 /** Saha akışı: QR bağlantısı → konum → kontrol listesi → imza → tamamla; ofiste listede ve detayda görünür. */
-test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listesinde görünür', async ({ page, context }) => {
+test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listesinde görünür', async ({ page }) => {
   const tag = String(Date.now()).slice(-6);
-  await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: 40.2219, longitude: 28.9667, accuracy: 10 });
   await loginOwner(page);
 
   // Önceki bir çalıştırmadan açık kalmış bakım varsa geri alınır (aynı anda tek bakım kuralı).
@@ -15,13 +16,23 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   if (mine.active) await page.request.post(`/api/v1/maintenance/${mine.active.id}/cancel`, { headers: H });
 
   // Kayıtlar API ile hazırlanır (ekranları registry testi zaten deniyor).
-  const c = await (await page.request.post('/api/v1/customers', { headers: H, data: { name: `E2E Bakım Sitesi ${tag}` } })).json();
-  const b = await (await page.request.post('/api/v1/buildings', { headers: H, data: { customerId: c.id, name: `E2E Blok ${tag}` } })).json();
-  const e = await (await page.request.post('/api/v1/elevators', { headers: H, data: { buildingId: b.id, name: 'A Asansörü' } })).json();
+  const create = async (url: string, data: object) => {
+    const r = await page.request.post(url, { headers: H, data });
+    expect(r.status(), `${url}: ${await r.text()}`).toBe(201);
+    return r.json();
+  };
+  const c = await create('/api/v1/customers', { name: `E2E Bakım Sitesi ${tag}` });
+  const b = await create('/api/v1/buildings', { customerId: c.id, name: `E2E Blok ${tag}` });
+  const e = await create('/api/v1/elevators', { buildingId: b.id, name: 'A Asansörü' });
 
   // Telefonun kamerasıyla okutulan QR bağlantısı /field/scan?code=... ile aynı akışa düşer.
   await page.goto(`/field/scan?code=${e.code}`);
-  await expect(page).toHaveURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  // Başlatma takılır veya hata verirse ekrandaki metin test çıktısına yazılır.
+  try {
+    await page.waitForURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  } catch {
+    throw new Error(`Bakım başlamadı. Ekran: ${await page.locator('main').innerText().catch(() => '?')}`);
+  }
   await expect(page.getByText(/Bu binanın konumu yoktu/)).toBeVisible();
 
   const complete = page.getByRole('button', { name: 'Bakımı tamamla' });

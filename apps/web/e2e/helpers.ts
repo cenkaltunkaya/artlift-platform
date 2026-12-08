@@ -23,6 +23,8 @@ export async function loginOwner(page: Page) {
     await page.getByLabel('Yeni şifre', { exact: true }).fill(STRONG);
     await page.getByLabel('Yeni şifre (tekrar)').fill(STRONG);
     await page.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+    // Şifre değişikliği bitmeden sonraki adımlara geçilmesin (API "önce şifre değiştir" der).
+    await page.waitForURL((u) => !u.pathname.startsWith('/change-password'));
   }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }

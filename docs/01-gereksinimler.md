@@ -109,6 +109,15 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **"Yönetici bilgilendirildi" zorunlu** (bakımda da arızada da): teknisyen bina yöneticisini veya sorumluyu arayıp bilgi vermeden kaydı kapatamaz. Ekranda yöneticinin numarası tek dokunuşla aranır.
 - **İmza alınamadıysa** bina yöneticisine SMS gider: bakım/arıza yapıldı, imzası alınamadı, formuna bağlantıdan ulaşabilir (bağlantı süreli ve tahmin edilemez). Carinin "SMS gönderilsin" ayarı kapalıysa gönderilmez. E-posta gönderimi bildirim aşamasında (11) eklenir.
 
+### Aşama 5 kararları (09.12.2026, proje sahibiyle) — müşteri portalı
+- Liftdesk'te müşteri portalı yok; tamamen yeni tasarlanır.
+- **Kayıt yolları:** (1) asansördeki QR → "Kayıt ol" (kişi rolünü seçer: sakin / görevli / bina yöneticisi; o binaya bağlanır), (2) ofisin ürettiği **davet kodu** (rol ve kapsam kodda sabit). Davet kodu **bina** veya **cari** düzeyinde olabilir; cari düzeyindeki yönetici carinin tüm binalarını görür (site yönetimi, fabrika).
+- **Telefon SMS koduyla doğrulanmaz**; kayıt onaylanana kadar giriş yapılamaz, onaylayan kişi kontrol eder.
+- **Onay:** bina yöneticisini Artlift ofisi onaylar; görevli ve sakinleri o binanın (veya carinin) onaylı yöneticisi onaylar, **yönetici yoksa ofis** onaylar. Onaylanan kişiye SMS gider.
+- **Arıza bildirimi:** bina yöneticisi, görevli ve sakin bildirebilir ("İçeride mahsur kalan var" dahil); arıza normal akışa (havuz / nöbetçi) düşer. Kayıtlı olmayan biri QR okutursa yalnızca firma adı ve telefonu görünür.
+- **Görünürlük (bu aşama):** kendi binalarının asansörleri, çalışma durumu, etiket durumu, bakım ve arıza geçmişi ile formların PDF'leri. Fatura/ödeme ve teklifler ilgili aşamalarda (7, 10) eklenir.
+- Müşteri kullanıcıları şirket ekranlarını görmez; yalnızca portal ekranlarını görür (yetkiler ayrı: `portal.*`).
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım

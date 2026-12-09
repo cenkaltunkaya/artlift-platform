@@ -4,7 +4,9 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
-import { useCan, useMe } from '@/lib/session';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useCan, useIsCustomer, useMe } from '@/lib/session';
 
 function Shortcut({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
   return (
@@ -27,6 +29,12 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const me = useMe();
   const can = useCan();
+  const router = useRouter();
+  const isCustomer = useIsCustomer();
+  // Müşteri tarafı kişinin ana sayfası portaldır.
+  useEffect(() => {
+    if (isCustomer) router.replace('/portal');
+  }, [isCustomer, router]);
   const hour = Number(new Intl.DateTimeFormat('en', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date()));
   const greet = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 

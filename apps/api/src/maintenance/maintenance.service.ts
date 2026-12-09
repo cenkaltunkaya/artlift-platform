@@ -194,6 +194,11 @@ export class MaintenanceService {
     return this.load(auth.tenantId, { id }, (m) => this.assertCanView(auth, m), auth.permissions.has('maintenance.read'));
   }
 
+  /** Portal için iç okuma (kapsam denetimi çağırandadır); ücret dönmez. */
+  async getInternal(tenantId: string, id: string) {
+    return this.load(tenantId, { id }, () => undefined, false);
+  }
+
   /** Herkese açık form bağlantısı (yöneticiye giden SMS): yalnızca tamamlanmış, ücretsiz görünüm. */
   async getByPublicToken(tenantId: string, token: string) {
     return this.load(tenantId, { publicToken: token }, (m) => {

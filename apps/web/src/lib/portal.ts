@@ -1,0 +1,38 @@
+'use client';
+import type { FaultStatus, RunState } from '@artlift/shared';
+
+export type PortalElevator = {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  runState: RunState;
+  labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
+  labelValidUntil: string | null;
+  lastMaintenanceAt: string | null;
+  openFaults: { id: string; number: string; status: FaultStatus; trapped: boolean; createdAt: string }[];
+};
+
+export type PortalHome = {
+  pendingApprovals: number;
+  buildings: { id: string; name: string; address: string | null; district: string | null; city: string | null; customer: { name: string }; elevators: PortalElevator[] }[];
+};
+
+export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'openFaults'> & {
+  identityNo: string | null;
+  building: { id: string; name: string; address: string | null; district: string | null; city: string | null; customer: { name: string } };
+  maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
+  faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string; createdAt: string; resolvedAt: string | null; runState: RunState | null }[];
+};
+
+export type CustomerUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string | null;
+  status: 'PENDING' | 'ACTIVE' | 'INACTIVE';
+  createdAt: string;
+  archivedAt: string | null;
+  roleAssignments: { scopeType: 'BUILDING' | 'CUSTOMER'; scopeId: string; place: string; customerName: string; role: { id: string; name: string; systemKey: string | null } }[];
+};

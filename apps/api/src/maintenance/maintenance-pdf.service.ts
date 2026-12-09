@@ -17,6 +17,10 @@ export class MaintenancePdfService {
     return this.renderRecord(auth.tenantId, await this.maintenance.get(auth, id));
   }
 
+  async renderInternal(tenantId: string, id: string) {
+    return this.renderRecord(tenantId, await this.maintenance.getInternal(tenantId, id));
+  }
+
   /** Yöneticiye SMS ile giden bağlantı. */
   async renderPublic(tenantId: string, token: string) {
     return this.renderRecord(tenantId, await this.maintenance.getByPublicToken(tenantId, token));

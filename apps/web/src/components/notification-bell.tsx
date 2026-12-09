@@ -18,7 +18,7 @@ export function NotificationBell() {
   const d = useDate();
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
   const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, n.data as Record<string, string>) : n.title);
-  const href = (n: Notification) => (n.data?.faultId ? (can('fault.read') ? `/faults/${n.data.faultId}` : `/field/faults/${n.data.faultId}`) : null);
+  const href = (n: Notification) => (n.type === 'portal.pending' ? (can('portal.manage') ? '/portal-users' : '/portal/approvals') : n.data?.faultId ? (can('fault.read') ? `/faults/${n.data.faultId}` : `/field/faults/${n.data.faultId}`) : null);
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ['notifications'],

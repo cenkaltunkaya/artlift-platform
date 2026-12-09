@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  DEFAULT_FAULT_SETTINGS,
+  faultSettingsSchema,
+  type FaultSettings,
   DEFAULT_MAINTENANCE_SETTINGS,
   DEFAULT_WORK_HOURS,
   maintenanceSettingsSchema,
@@ -93,6 +96,22 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.maintenance', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.maintenanceSettings(auth.tenantId);
+  }
+
+  /** Arıza ayarları (kontrol listesi, mahsur kalmada SMS alacak yetkililer, tekrar süresi). */
+  async faultSettings(tenantId: string): Promise<FaultSettings> {
+    const parsed = faultSettingsSchema.safeParse((await this.storedSettings(tenantId)).fault ?? {});
+    return parsed.success ? parsed.data : DEFAULT_FAULT_SETTINGS;
+  }
+
+  async updateFaultSettings(auth: AuthContext, input: FaultSettings, ip: string) {
+    const before = await this.faultSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, fault: input } as Prisma.InputJsonValue } });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.fault', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.faultSettings(auth.tenantId);
   }
 
   /** Logo dosyası (PDF başlığı için). */

@@ -99,8 +99,10 @@ export const completeMaintenanceSchema = z
       .default([]),
     note: z.string().trim().max(2000, 'errors.too_long').default(''),
     signerName: z.string().trim().max(120, 'errors.too_long').default(''),
-    /** İmza alınamadıysa zorunlu gerekçe. */
+    /** İmza alınamadıysa isteğe bağlı açıklama (09.12.2026: imza zorunlu değil). */
     signatureMissingReason: z.string().trim().max(300, 'errors.too_long').default(''),
+    /** Bina yöneticisi/sorumlu arandı, bilgi verildi (zorunlu; sunucu denetler). */
+    managerInformed: z.boolean().default(false),
     /** Telefonda "Tamamla"ya basılan an (çekim yokken gönderim gecikebilir). */
     completedAt: z.iso.datetime({ offset: true }),
   });

@@ -148,6 +148,7 @@ export type StaffRef = { id: string; firstName: string; lastName: string };
 export type Elevator = {
   id: string;
   buildingId: string;
+  runState: 'WORKING' | 'WAITING_PARTS' | 'NOT_WORKING';
   code: string;
   name: string;
   type: string;

@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { loginSchema, passwordResetConfirmSchema, passwordResetRequestSchema } from '@artlift/shared';
@@ -8,7 +9,7 @@ import { CurrentTenant, Public, requestMeta, type AppRequest, type TenantContext
 import { AuthService, type IssuedTokens, type Meta } from './auth.service.js';
 import { REFRESH_COOKIE, TokenService } from './token.service.js';
 
-const STRICT = { default: { limit: 10, ttl: 60_000 } };
+const STRICT = { default: { limit: limit(10), ttl: 60_000 } };
 
 @Controller('auth')
 export class AuthController {
@@ -44,7 +45,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: limit(30), ttl: 60_000 } })
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -76,7 +77,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
   @Post('password-reset/request')
   @HttpCode(202)
   async resetRequest(

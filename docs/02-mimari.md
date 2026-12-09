@@ -132,6 +132,20 @@ Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmı�
 
 **PDF:** pdfkit + DejaVu Sans (Türkçe karakterler). Metinler `pdf.maintenance.*` çevirilerinden gelir; Arapça seçili firmada sağdan sola yazı şekillendirmesi gerektiğinden şimdilik İngilizce basılır.
 
+Aşama 4'te eklenenler:
+```
+fault.read  fault.open  fault.claim  fault.assign  fault.manage
+```
+Ofis şablonu: read/open/assign/manage; teknisyen: open/claim. Teknisyen ofis listesini görmez; havuzdaki, kendine atanan ve kendi açtığı arızayı görür.
+
+**Arıza** (`fault` tablosu): OPEN (havuz) → ASSIGNED (üstlenildi/atandı/nöbetçi) → IN_PROGRESS (QR + konumla sahada; kurallar bakımla ortak `field/site-check.ts`) → RESOLVED; veya CANCELLED. Üstlenme tek `UPDATE … WHERE status='OPEN'` ile yapılır (aynı anda iki kişi alamaz). Mesai dışı yönlendirme `isWorkingTime` + nöbet haftasıyla. Mahsur kalma tekrar uyarısı süreç içi zamanlayıcıyla her dakika taranır (`FaultService.escalate`; testte kapalı, elle çağrılır). Asansörün `run_state` alanı son kapatılan arızadan yazılır.
+
+**SMS:** `SmsProvider` arayüzü; geliştirme/testte `ConsoleSmsProvider`, canlıda `VerimorSmsProvider` (`SMS_PROVIDER=verimor`, Türkçe harfler GSM'e çevrilir, Latin dışı metin Unicode). SMS'ler işlem kaydedildikten sonra gönderilir; hata kaydı bozmaz, loglanır.
+
+**Herkese açık form bağlantısı:** imza alınamayan bakım/arızada yöneticiye `/f/<anahtar>` gider (16 bayt rastgele, tahmin edilemez; Next.js `/f/:token` → API `/public/forms/:token`). Yalnızca tamamlanmış kaydın ücretsiz müşteri PDF'ini açar.
+
+**Hız sınırı:** `THROTTLE_MULTIPLIER` yalnızca uçtan uca testlerde büyütülür (tek adresten çok giriş); canlıda tanımlanmaz.
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

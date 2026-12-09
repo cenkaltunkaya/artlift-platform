@@ -17,7 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { currentPosition } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 
-type StartResult = { id: string; resumed: boolean; locationStatus: string; distanceM: number | null };
+type StartResult = { id: string; resumed: boolean; created?: boolean; locationStatus: string; distanceM: number | null };
 
 function Scanner() {
   const t = useTranslations('field.scan');
@@ -33,6 +33,9 @@ function Scanner() {
   const [manualCode, setManualCode] = useState('');
   const [reason, setReason] = useState('');
   const found = useRef(false);
+  // mode=fault: arızaya varış (fault= verilmişse o arıza; yoksa asansördeki arıza ya da sahada yeni arıza).
+  const faultMode = params.get('mode') === 'fault';
+  const faultId = params.get('fault') ?? undefined;
   const cfg = useMaintenanceSettings().data;
 
   const start = useCallback(
@@ -43,17 +46,20 @@ function Scanner() {
       const location = await currentPosition();
       setBusy('starting');
       try {
-        const r = await post<StartResult>('/maintenance/start', { code, method, qrSkipReason, location });
+        const r = faultMode
+          ? await post<StartResult>('/faults/arrive', { code, method, qrSkipReason, location, faultId })
+          : await post<StartResult>('/maintenance/start', { code, method, qrSkipReason, location });
         if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
         if (r.locationStatus === 'REFERENCE_SET' && !r.resumed) toast.info(t('referenceSet'));
-        router.replace(`/field/${r.id}`);
+        if (r.created) toast.info(t('faultCreated'));
+        router.replace(faultMode ? `/field/faults/${r.id}` : `/field/${r.id}`);
       } catch (e) {
         setBusy(null);
         found.current = false;
         setError(errorText(e));
       }
     },
-    [router, t, errorText],
+    [router, t, errorText, faultMode, faultId],
   );
 
   // QR etiketi telefonun kendi kamerasıyla okutulduysa (/q/AL-00012) kod adres satırında gelir.
@@ -114,9 +120,9 @@ function Scanner() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink href="/field">{t('back')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-muted">{t('description')}</p>
+        <BackLink href={faultMode ? '/field/faults' : '/field'}>{faultMode ? t('backFaults') : t('back')}</BackLink>
+        <h1 className="text-xl font-semibold tracking-tight">{faultMode ? t('titleFault') : t('title')}</h1>
+        <p className="mt-1 text-sm text-muted">{faultMode ? (faultId ? t('descriptionFaultArrive') : t('descriptionFaultNew')) : t('description')}</p>
       </div>
 
       {!fromLink && (

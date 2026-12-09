@@ -97,6 +97,8 @@ model User {
   faultElevators       Elevator[] @relation("FaultTechnician")
   onCallWeeks          OnCallWeek[]
   performedMaintenances Maintenance[] @relation("MaintenancePerformer")
+  openedFaults         Fault[]    @relation("FaultOpener")
+  assignedFaults       Fault[]    @relation("FaultAssignee")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -370,6 +372,9 @@ model Elevator {
   /// Sözleşme ve bakım aşamalarında kendi tablolarına taşınır. İç maliyet bilgisidir: müşteriye gösterilmez.
   importData              Json?     @map("import_data")
   maintenances Maintenance[]
+  faults       Fault[]
+  /// Son kapatılan arızada seçilen çalışma durumu
+  runState     RunState @default(WORKING) @map("run_state")
   archivedAt              DateTime? @map("archived_at") @db.Timestamptz(3)
   version                 Int       @default(1)
   createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -442,6 +447,12 @@ model Maintenance {
   signatureFileId        String?           @map("signature_file_id") @db.Uuid
   signerName             String            @default("") @map("signer_name")
   signatureMissingReason String            @default("") @map("signature_missing_reason")
+  /// Teknisyen bina yöneticisini/sorumluyu bilgilendirdi (zorunlu)
+  managerInformed        Boolean           @default(false) @map("manager_informed")
+  /// İmza alınamadığında yöneticiye giden SMS zamanı
+  managerSmsAt           DateTime?         @map("manager_sms_at") @db.Timestamptz(3)
+  /// Yöneticiye giden bağlantının anahtarı (tahmin edilemez, süreli)
+  publicToken            String?           @unique @map("public_token")
   /// O anki bakım ücreti (iç bilgi; müşteri PDF'ine girmez). Cariye borç Aşama 10'da yazılır.
   price                  Decimal?          @db.Decimal(18, 2)
   currency               String            @default("TRY")
@@ -453,4 +464,79 @@ model Maintenance {
   @@index([tenantId, period, status])
   @@index([tenantId, performedById])
   @@map("maintenance")
+}
+
+enum RunState {
+  WORKING
+  WAITING_PARTS
+  NOT_WORKING
+}
+
+enum FaultStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+/// Arıza (Aşama 4). Numara açılırken verilir: AR-2026-0001.
+/// OPEN: havuzda; ASSIGNED: üstlenildi/atandı; IN_PROGRESS: sahada (QR+konum); RESOLVED/CANCELLED: kapalı.
+model Fault {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  tenantId        String      @map("tenant_id") @db.Uuid
+  number          String
+  elevatorId      String      @map("elevator_id") @db.Uuid
+  elevator        Elevator    @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  status          FaultStatus @default(OPEN)
+  trapped         Boolean     @default(false)
+  description     String      @default("")
+  reporterName    String      @default("") @map("reporter_name")
+  reporterPhone   String?     @map("reporter_phone")
+  /// OFFICE: ofiste/telefonla açıldı; FIELD: teknisyen sahada QR ile açtı
+  source          String      @default("OFFICE")
+  outOfHours      Boolean     @default(false) @map("out_of_hours")
+  openedById      String      @map("opened_by_id") @db.Uuid
+  openedBy        User        @relation("FaultOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  assigneeId      String?     @map("assignee_id") @db.Uuid
+  assignee        User?       @relation("FaultAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  /// CLAIM: havuzdan üstlendi; ASSIGN: ofis atadı; ON_CALL: mesai dışı nöbetçiye düştü; FIELD: sahada açtı
+  assignMethod    String?     @map("assign_method")
+  assignedAt      DateTime?   @map("assigned_at") @db.Timestamptz(3)
+  arrivedAt       DateTime?   @map("arrived_at") @db.Timestamptz(3)
+  resolvedAt      DateTime?   @map("resolved_at") @db.Timestamptz(3)
+  receivedAt      DateTime?   @map("received_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String      @default("") @map("cancel_reason")
+  startMethod     String?     @map("start_method")
+  qrSkipReason    String      @default("") @map("qr_skip_reason")
+  latitude        Decimal?    @db.Decimal(10, 7)
+  longitude       Decimal?    @db.Decimal(10, 7)
+  accuracyM       Int?        @map("accuracy_m")
+  distanceM       Int?        @map("distance_m")
+  locationStatus  String?     @map("location_status")
+  checklist       Json?
+  faultyItems     String[]    @default([]) @map("faulty_items")
+  runState        RunState?   @map("run_state")
+  cause           String?
+  parts           Json        @default("[]")
+  note            String      @default("")
+  photoFileIds    String[]    @default([]) @map("photo_file_ids") @db.Uuid
+  signatureFileId String?     @map("signature_file_id") @db.Uuid
+  signerName      String      @default("") @map("signer_name")
+  managerInformed Boolean     @default(false) @map("manager_informed")
+  managerSmsAt    DateTime?   @map("manager_sms_at") @db.Timestamptz(3)
+  publicToken     String?     @unique @map("public_token")
+  /// Mahsur kalma uyarıları
+  alertCount      Int         @default(0) @map("alert_count")
+  lastAlertAt     DateTime?   @map("last_alert_at") @db.Timestamptz(3)
+  version         Int         @default(1)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, elevatorId, createdAt])
+  @@index([tenantId, assigneeId, status])
+  @@map("fault")
 }

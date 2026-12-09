@@ -45,7 +45,7 @@
       "admin": "Yönetim",
       "registry": "Kayıtlar",
       "staff": "Personel",
-      "maintenance": "Bakım"
+      "maintenance": "Bakım ve arıza"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
@@ -58,7 +58,9 @@
     "import": "Veri aktarımı",
     "onCall": "Nöbet takvimi",
     "field": "Bakımlarım",
-    "maintenance": "Bakım listesi"
+    "maintenance": "Bakım listesi",
+    "fieldFaults": "Arızalarım",
+    "faults": "Arıza listesi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -135,6 +137,14 @@
     "maintenance": {
       "title": "Bakım listesi",
       "text": "Aylık bakımların durumu, imzasız ve uzak konumlu bakımlar"
+    },
+    "fieldFaults": {
+      "title": "Arızalarım",
+      "text": "Havuzdaki arızalar, size atananlar ve sahada arıza açma"
+    },
+    "faults": {
+      "title": "Arıza listesi",
+      "text": "Açık arızalar, mahsur kalma, atama ve süreler"
     }
   },
   "users": {
@@ -328,6 +338,14 @@
       "perform": "Sahada bakım yapma",
       "skip_qr": "QR okutmadan kodla bakım başlatma",
       "manage": "Başlatılmış bakımı iptal etme (ofis)"
+    },
+    "fault": {
+      "_title": "Arıza",
+      "read": "Tüm arızaları görme (ofis)",
+      "open": "Arıza kaydı açma",
+      "claim": "Arıza üstlenme ve sahada kapatma",
+      "assign": "Arızayı teknisyene atama",
+      "manage": "Arızayı iptal etme"
     }
   },
   "settings": {
@@ -416,7 +434,12 @@
     "trigger": "Bildirimler",
     "triggerUnread": "Bildirimler, {count} okunmamış",
     "markAllRead": "Tümünü okundu say",
-    "empty": "Yeni bildirim yok."
+    "empty": "Yeni bildirim yok.",
+    "fault": {
+      "new": "Yeni arıza: {building} – {elevator} ({number})",
+      "assigned": "Size arıza atandı: {building} – {elevator} ({number})",
+      "trapped": "ACİL – içeride mahsur var: {building} – {elevator} ({number})"
+    }
   },
   "audit": {
     "title": "İşlem geçmişi",
@@ -455,7 +478,8 @@
         "update": "Firma ayarları güncellendi",
         "logo": "Logo değiştirildi",
         "work_hours": "Mesai saatleri değiştirildi",
-        "maintenance": "Bakım ayarları değiştirildi"
+        "maintenance": "Bakım ayarları değiştirildi",
+        "fault": "Arıza ayarları değiştirildi"
       },
       "customer": {
         "create": "Cari eklendi",
@@ -468,7 +492,8 @@
         "update": "Bina güncellendi",
         "archive": "Bina arşivlendi",
         "restore": "Bina arşivden çıkarıldı",
-        "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi"
+        "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi",
+        "location_from_fault": "Bina konumu arızadan kaydedildi"
       },
       "elevator": {
         "create": "Asansör eklendi",
@@ -488,7 +513,18 @@
       "maintenance": {
         "start": "Bakım başlatıldı",
         "cancel": "Başlatılan bakım iptal edildi",
-        "complete": "Bakım tamamlandı"
+        "complete": "Bakım tamamlandı",
+        "manager_sms": "Yöneticiye bakım formu SMS ile gönderildi"
+      },
+      "fault": {
+        "create": "Arıza açıldı",
+        "claim": "Arıza üstlenildi",
+        "assign": "Arıza atandı",
+        "cancel": "Arıza iptal edildi",
+        "arrive": "Arızaya sahada varıldı",
+        "undo_arrive": "Sahaya varış geri alındı",
+        "resolve": "Arıza kapatıldı",
+        "manager_sms": "Yöneticiye arıza formu SMS ile gönderildi"
       }
     }
   },
@@ -577,7 +613,16 @@
     "radius_range": "Mesafe 20 ile 2000 metre arasında olmalı.",
     "reason_required": "Lütfen gerekçe yazın (en az 3 harf).",
     "invalid_period": "Geçersiz ay.",
-    "location_too_far": "Binaya yaklaşık {distance} m uzaktasınız (sınır {radius} m). Binadaysanız telefonun konumunu açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin."
+    "location_too_far": "Binaya yaklaşık {distance} m uzaktasınız (sınır {radius} m). Binadaysanız telefonun konumunu açıp tekrar deneyin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "manager_informed_required": "Kaydı kapatmadan önce bina yöneticisini veya sorumluyu arayıp bilgi verin ve \"Yönetici bilgilendirildi\"yi işaretleyin.",
+    "elevator_not_found": "Asansör bulunamadı.",
+    "fault_already_taken": "Bu arızayı başka bir teknisyen üstlendi.",
+    "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
+    "fault_closed": "Bu arıza kapatılmış.",
+    "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
+    "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -779,7 +824,8 @@
       "submitClear": "Atamayı kaldır",
       "done": "{count} asansör güncellendi.",
       "choose": "Personel seçin"
-    }
+    },
+    "openFault": "Arıza aç"
   },
   "labels": {
     "title": "QR etiketleri",
@@ -970,6 +1016,18 @@
       "customerSignature": "Müşteri / yetkili",
       "unsigned": "İmza alınamadı",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "fault": {
+      "title": "Arıza Formu",
+      "openedAt": "Bildirim",
+      "arrivedAt": "Varış",
+      "resolvedAt": "Çözüm",
+      "description": "Bildirilen arıza",
+      "runState": "Asansör durumu",
+      "cause": "Arıza sebebi",
+      "checked": "Arızalı bulunan bölümler",
+      "noneMarked": "İşaretlenen bölüm yok.",
+      "performer": "Arızayı gideren"
     }
   },
   "maintenance": {
@@ -1045,7 +1103,11 @@
     "signature": "Müşteri imzası",
     "unsigned": "İmza alınamadı. Gerekçe: {reason}",
     "history": "Bakım geçmişi",
-    "historyEmpty": "Henüz bakım kaydı yok."
+    "historyEmpty": "Henüz bakım kaydı yok.",
+    "unsignedSms": "İmza alınmadı. Yöneticiye form bağlantısı SMS ile gönderildi ({time}).",
+    "unsignedNoSms": "İmza alınmadı. Yönetici telefonu yok veya cari SMS istemiyor; SMS gönderilmedi.",
+    "managerInformed": "Yönetici / sorumlu bilgilendirildi.",
+    "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt)."
   },
   "field": {
     "title": "Bakımlarım",
@@ -1095,7 +1157,12 @@
       "code": "Asansör kodu",
       "reason": "Neden QR okutulamadı?",
       "reasonHint": "Ör. etiket sökülmüş, okunmuyor.",
-      "manualTextFree": "Asansör kodunu yazın (ör. AL-00012). QR okutulmadığı kayda geçer."
+      "manualTextFree": "Asansör kodunu yazın (ör. AL-00012). QR okutulmadığı kayda geçer.",
+      "backFaults": "Arızalarım",
+      "titleFault": "Arıza: sahaya varış",
+      "descriptionFaultArrive": "Asansördeki QR etiketini okutun; arıza sahada başlar.",
+      "descriptionFaultNew": "Asansördeki QR etiketini okutun. O asansörde açık arıza varsa alınır, yoksa yeni arıza açılır.",
+      "faultCreated": "Bu asansörde açık arıza yoktu; yeni arıza kaydı açıldı."
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -1130,7 +1197,14 @@
       "missing": "{count} madde işaretlenmedi",
       "needSignature": "İmza alın veya imza alınamama gerekçesini yazın",
       "complete": "Bakımı tamamla",
-      "completeConfirm": "Bakım tamamlanınca değiştirilemez ve numara verilir."
+      "completeConfirm": "Bakım tamamlanınca değiştirilemez ve numara verilir.",
+      "manager": "Yönetici bilgilendirme",
+      "managerHint": "Kaydı kapatmadan önce bina yöneticisini veya sorumluyu arayıp bilgi verin.",
+      "noManagerPhone": "Bu binada yönetici telefonu kayıtlı değil; sorumluya başka yoldan bilgi verin.",
+      "managerInformed": "Yönetici / sorumlu bilgilendirildi",
+      "signatureOptional": "Müşteri imzası (isteğe bağlı)",
+      "unsignedSms": "İmza atılmazsa yöneticiye form bağlantısı SMS ile gönderilir.",
+      "needManager": "Yöneticiyi bilgilendirip işaretleyin (imza attırdıysanız ad soyadını yazın)"
     },
     "signature": {
       "hint": "Buraya parmakla imza atın",
@@ -1184,5 +1258,186 @@
       "on": "QR zorunlu: açıldı.",
       "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
     }
+  },
+  "faults": {
+    "runState": {
+      "WORKING": "Çalışıyor",
+      "WAITING_PARTS": "Parça bekliyor",
+      "NOT_WORKING": "Çalışmıyor"
+    },
+    "cause": {
+      "USER_ERROR": "Kullanıcı hatası",
+      "ORDINARY": "Olağan",
+      "EXTRAORDINARY": "Olağan dışı"
+    },
+    "status": {
+      "OPEN": "Havuzda",
+      "ASSIGNED": "Atandı",
+      "IN_PROGRESS": "Sahada",
+      "RESOLVED": "Kapandı",
+      "CANCELLED": "İptal"
+    },
+    "flag": {
+      "trapped": "Mahsur var",
+      "outOfHours": "Mesai dışı",
+      "recurring": "Son 30 günde {count} arıza daha"
+    },
+    "title": "Arıza listesi",
+    "description": "Açılan arızalar mesai içinde havuza, mesai dışında nöbetçiye düşer.",
+    "new": "Yeni arıza",
+    "countLabel": {
+      "OPEN": "Havuzda bekleyen",
+      "ASSIGNED": "Atandı, yolda",
+      "IN_PROGRESS": "Sahada"
+    },
+    "tab": {
+      "open": "Açık",
+      "resolved": "Kapanan",
+      "all": "Tümü"
+    },
+    "search": "Arıza no, asansör, bina veya cari ara",
+    "filter": {
+      "technician": "Teknisyen",
+      "region": "Bölge",
+      "trapped": "Mahsur kalma"
+    },
+    "emptyOpen": "Açık arıza yok.",
+    "empty": "Arıza bulunamadı.",
+    "unassigned": "Atanmadı",
+    "notFound": "Arıza bulunamadı.",
+    "assigned": "Arıza atandı.",
+    "assignTo": "Teknisyene ata",
+    "reassign": "Başkasına devret",
+    "cancel": "Arızayı iptal et",
+    "pdf": "Arıza formu (PDF)",
+    "trappedAlert": "İçeride mahsur kalan var. Yetkililere {count} kez SMS gönderildi; üstlenilene kadar 5 dakikada bir tekrarlanır.",
+    "info": "Arıza bilgileri",
+    "reporter": "Bildiren",
+    "openedBy": "Açan: {name}",
+    "source": {
+      "OFFICE": "ofisten açıldı",
+      "FIELD": "sahada açıldı"
+    },
+    "manager": "Yönetici",
+    "elevatorNow": "Asansörün şu anki durumu",
+    "cancelled": "İptal gerekçesi: {reason}",
+    "fieldUndo": "Teknisyen sahada vazgeçti",
+    "timeline": "Süreç",
+    "step": {
+      "opened": "Bildirim",
+      "pool": "Havuzda (kimse üstlenmedi)",
+      "assigned": {
+        "CLAIM": "{name} üstlendi",
+        "ASSIGN": "{name} kişisine atandı",
+        "ON_CALL": "Nöbetçiye düştü: {name}",
+        "FIELD": "{name} sahada açtı"
+      },
+      "arrived": "Sahaya varış",
+      "resolved": "Çözüm"
+    },
+    "total": "toplam {d}",
+    "duration": {
+      "minutes": "{m} dk",
+      "hoursMinutes": "{h} sa {m} dk",
+      "days": "{d} gün"
+    },
+    "location": {
+      "VERIFIED": "Binada ({distance} m)",
+      "FAR": "Binadan uzak ({distance} m)",
+      "REFERENCE_SET": "Bina konumu bu arızadan kaydedildi",
+      "MISSING": "Konum alınmadan başlatıldı"
+    },
+    "onMap": "Haritada gör",
+    "result": "Sonuç",
+    "faultyItems": "Arızalı bulunan bölümler",
+    "noFaultyItems": "İşaretlenen bölüm yok.",
+    "photo": "Fotoğraf {n}",
+    "signature": "Yönetici ve imza",
+    "managerInformed": "Yönetici / sorumlu bilgilendirildi.",
+    "managerNotInformed": "Yönetici bilgilendirme kaydı yok.",
+    "unsignedSms": "İmza alınmadı. Yöneticiye form bağlantısı SMS ile gönderildi ({time}).",
+    "unsignedNoSms": "İmza alınmadı. Yönetici telefonu yok veya cari SMS istemiyor; SMS gönderilmedi.",
+    "cancelText": "Mükerrer kayıt, telefonda çözüldü gibi durumlarda arıza kapatılmadan iptal edilir.",
+    "keep": "Vazgeç",
+    "cancelReason": "İptal gerekçesi",
+    "history": "Arıza geçmişi",
+    "historyEmpty": "Bu asansörde arıza kaydı yok.",
+    "form": {
+      "back": "Arıza listesi",
+      "title": "Yeni arıza",
+      "description": "Mesai içinde havuza düşer, ilk üstlenen alır; mesai dışında o haftanın nöbetçisine gider.",
+      "elevator": "Asansör",
+      "change": "Değiştir",
+      "elevatorSearch": "Asansör, bina, cari veya kod ara",
+      "trapped": "İçeride mahsur kalan var",
+      "trappedHint": "Tüm teknisyenlere acil bildirim gider; mesai dışındaysa nöbetçiye ve yetkililere SMS de gider.",
+      "descriptionLabel": "Arıza açıklaması",
+      "descriptionPlaceholder": "Ör. 3. katta kapı kapanmıyor",
+      "reporterName": "Bildiren kişi",
+      "reporterPhone": "Bildirenin telefonu",
+      "notWorking": "Asansör çalışmıyor",
+      "assignee": "Teknisyen",
+      "assigneeHint": "Boş bırakılırsa havuza (mesai dışında nöbetçiye) düşer.",
+      "pool": "Havuza bırak",
+      "trappedWarning": "Mahsur kalma bildirimi: kaydedince teknisyenlere ve yetkililere hemen haber gider.",
+      "submit": "Arızayı kaydet",
+      "created": {
+        "pool": "{number} açıldı.",
+        "assigned": "{number} açıldı ve atandı."
+      }
+    }
+  },
+  "fieldFaults": {
+    "title": "Arızalarım",
+    "description": "Havuzdaki arızaları üstlenin, size atananlara gidip QR ile başlayın.",
+    "active": "Sahada devam eden arıza",
+    "continue": "Devam et",
+    "trappedInPool": "Havuzda mahsur kalma arızası var – hemen bakın!",
+    "tab": {
+      "mine": "Bana atanan",
+      "pool": "Havuz",
+      "done": "Kapattıklarım"
+    },
+    "empty": {
+      "mine": "Size atanmış açık arıza yok.",
+      "pool": "Havuzda bekleyen arıza yok.",
+      "done": "Son 7 günde kapattığınız arıza yok."
+    },
+    "claim": "Üstlen",
+    "claimed": "Arızayı üstlendiniz.",
+    "arrive": "Sahaya vardım (QR)",
+    "openWithQr": "QR ile arıza aç",
+    "directions": "Yol tarifi",
+    "noDescription": "Açıklama yok",
+    "notFound": "Arıza bulunamadı.",
+    "opened": "Bildirim: {time}",
+    "undo": "Varışı geri al",
+    "undoConfirm": "Sahaya varış geri alınır. Sahada açtığınız arızaysa iptal edilir.",
+    "far": "Binaya yaklaşık {distance} m uzaktaydınız; kayda geçti.",
+    "resolved": "Arıza kapatıldı: {number}",
+    "pdf": "Arıza formunu aç (PDF)",
+    "notYours": "Bu arıza {name} kişisine atanmış.",
+    "form": {
+      "checklist": "Arıza kontrol listesi",
+      "checklistHint": "Arızanın bulunduğu bölümleri işaretleyin.",
+      "runState": "Asansör durumu",
+      "cause": "Arıza sebebi",
+      "complete": "Arızayı kapat",
+      "completeConfirm": "Kapatılan arıza değiştirilemez; asansörün durumu seçtiğiniz gibi güncellenir.",
+      "done": "Arıza kapatıldı: {number}",
+      "needChoices": "Asansör durumunu ve arıza sebebini seçin"
+    }
+  },
+  "faultSettings": {
+    "title": "Arıza ayarları",
+    "description": "Mahsur kalmada SMS alacak yetkililer ve arıza kontrol listesi.",
+    "alertUsers": "Mahsur kalmada SMS alacak yetkililer",
+    "alertUsersHint": "Mesai dışında nöbetçiye ek olarak bu kişilere SMS gider (mesai içinde SMS gönderilmez). Kimse seçilmezse firma yetkililerine gider. Mesai dışında nöbetçi yoksa da bu kişilere SMS gider.",
+    "escalation": "Tekrar SMS süresi (dakika)",
+    "escalationHint": "Mahsur kalma arızası bu süre içinde üstlenilmezse SMS tekrarlanır (en fazla 6 kez).",
+    "checklist": "Arıza kontrol listesi",
+    "checklistHint": "Her satır bir madde. Değişiklik yeni varışlara uygulanır.",
+    "saved": "Arıza ayarları kaydedildi.",
+    "save": "Arıza ayarlarını kaydet"
   }
 }

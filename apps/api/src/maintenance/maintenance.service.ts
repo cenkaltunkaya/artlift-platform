@@ -20,6 +20,9 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
+import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
+import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 
@@ -27,8 +30,7 @@ type StartInput = z.output<typeof startMaintenanceSchema>;
 type CompleteInput = z.output<typeof completeMaintenanceSchema>;
 type ListQuery = z.output<typeof maintenanceListSchema> & { elevatorId?: string };
 
-export const PHOTO_MAX = 3;
-export const FILE_MAX_BYTES = 5 * 1024 * 1024;
+export { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 
 const periodDate = (p: string) => new Date(`${p}-01T00:00:00Z`);
 const periodText = (d: Date) => d.toISOString().slice(0, 7);
@@ -55,6 +57,8 @@ const elevatorRef = {
         city: true,
         latitude: true,
         longitude: true,
+        managerName: true,
+        managerPhone: true,
         customer: { select: { id: true, name: true } },
       },
     },
@@ -99,6 +103,7 @@ export class MaintenanceService {
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
+    private readonly notify: ManagerNotifyService,
   ) {}
 
   /**
@@ -186,12 +191,27 @@ export class MaintenanceService {
   }
 
   async get(auth: AuthContext, id: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
-      const m = await tx.maintenance.findUnique({ where: { id }, include: { performedBy: userRef, elevator: elevatorRef } });
+    return this.load(auth.tenantId, { id }, (m) => this.assertCanView(auth, m), auth.permissions.has('maintenance.read'));
+  }
+
+  /** Herkese açık form bağlantısı (yöneticiye giden SMS): yalnızca tamamlanmış, ücretsiz görünüm. */
+  async getByPublicToken(tenantId: string, token: string) {
+    return this.load(tenantId, { publicToken: token }, (m) => {
+      if (m.status !== 'COMPLETED') throw Errors.notFound();
+    }, false);
+  }
+
+  private async load(
+    tenantId: string,
+    where: Prisma.MaintenanceWhereUniqueInput,
+    check: (m: { status: string; performedById: string | null; elevator: { maintenanceTechnicianId: string | null } }) => void,
+    canSeePrice: boolean,
+  ) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const m = await tx.maintenance.findUnique({ where, include: { performedBy: userRef, elevator: elevatorRef } });
       if (!m) throw Errors.notFound();
-      this.assertCanView(auth, m);
+      check(m);
       const b = m.elevator.building;
-      const canSeePrice = auth.permissions.has('maintenance.read');
       return {
         ...m,
         period: periodText(m.period),
@@ -213,12 +233,7 @@ export class MaintenanceService {
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
   async start(auth: AuthContext, input: StartInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
-    // QR zorunluysa kodla başlatma yetki ve gerekçe ister; ayar kapalıysa herkes kodla başlatabilir.
-    if (input.method === 'MANUAL' && cfg.qrRequired) {
-      if (!auth.permissions.has('maintenance.skip_qr')) throw Errors.badRequest('QR_REQUIRED');
-      if (input.qrSkipReason.length < 3) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { qrSkipReason: 'errors.reason_required' } });
-    }
-    if (!input.location && cfg.locationRequired) throw Errors.badRequest('LOCATION_REQUIRED');
+    assertStartAllowed(auth, cfg, input);
     const loc = input.location;
     const period = periodOf(new Date());
     const elevator = await this.prisma.tx(auth.tenantId, (tx) =>
@@ -242,30 +257,7 @@ export class MaintenanceService {
       const other = await tx.maintenance.findFirst({ where: { performedById: auth.userId, status: 'IN_PROGRESS' }, select: { id: true } });
       if (other) throw Errors.conflict('ANOTHER_MAINTENANCE_IN_PROGRESS');
 
-      const b = m.elevator.building;
-      let locationStatus: 'VERIFIED' | 'FAR' | 'REFERENCE_SET' | 'MISSING';
-      let dist: number | null = null;
-      if (!loc) {
-        locationStatus = 'MISSING';
-      } else if (b.latitude !== null && b.longitude !== null) {
-        dist = distanceM({ latitude: Number(b.latitude), longitude: Number(b.longitude) }, loc);
-        locationStatus = dist <= cfg.radiusM ? 'VERIFIED' : 'FAR';
-        // Konum zorunluyken binadan uzakta başlatılamaz (ofis ayarı geçici kapatabilir).
-        if (locationStatus === 'FAR' && cfg.locationRequired) throw Errors.badRequest('LOCATION_TOO_FAR', { distance: dist, radius: cfg.radiusM });
-      } else {
-        // Proje sahibinin kararı: konumu olmayan binada ilk bakımın konumu binanın konumu olur.
-        await tx.building.update({ where: { id: b.id }, data: { latitude: loc.latitude, longitude: loc.longitude, version: { increment: 1 } } });
-        await this.audit.log(tx, {
-          tenantId: auth.tenantId,
-          userId: auth.userId,
-          action: 'building.location_from_maintenance',
-          entityType: 'building',
-          entityId: b.id,
-          after: { latitude: loc.latitude, longitude: loc.longitude, maintenanceId: m.id },
-          ip,
-        });
-        locationStatus = 'REFERENCE_SET';
-      }
+      const { locationStatus, distanceM: dist } = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'maintenance', id: m.id } }, cfg, m.elevator.building, loc);
       const updated = await tx.maintenance.update({
         where: { id: m.id },
         data: {
@@ -274,9 +266,7 @@ export class MaintenanceService {
           startedAt: new Date(),
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
-          latitude: loc?.latitude ?? null,
-          longitude: loc?.longitude ?? null,
-          accuracyM: loc?.accuracy === undefined ? null : Math.round(loc.accuracy),
+          ...locationData(loc),
           distanceM: dist,
           locationStatus,
           checklist: cfg.checklist as Prisma.InputJsonValue,
@@ -344,18 +334,10 @@ export class MaintenanceService {
 
   /** Tamamlama: kontrol listesinin tamamı, imza veya gerekçe, en fazla 3 fotoğraf. Numara burada verilir. */
   async complete(auth: AuthContext, id: string, input: CompleteInput, files: UploadedFile[], ip: string) {
-    const signature = files.find((f) => f.fieldname === 'signature');
-    const photos = files.filter((f) => f.fieldname === 'photos');
-    if (photos.length > PHOTO_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS');
-    for (const f of [...photos, ...(signature ? [signature] : [])]) {
-      if (!IMAGE_TYPES[f.mimetype] || !matchesImageSignature(f.buffer, f.mimetype)) throw Errors.badRequest('INVALID_FILE_TYPE');
-      if (f.size > FILE_MAX_BYTES) throw Errors.badRequest('FILE_TOO_LARGE');
-    }
-    if (signature && input.signerName.length < 2) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { signerName: 'errors.required' } });
-    if (!signature && input.signatureMissingReason.length < 3)
-      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { signatureMissingReason: 'errors.reason_required' } });
+    const { signature, photos } = splitUploads(files, input.signerName);
+    assertManagerInformed(input.managerInformed);
 
-    return this.prisma.tx(
+    const result = await this.prisma.tx(
       auth.tenantId,
       async (tx) => {
         const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, importData: true } } } });
@@ -370,18 +352,9 @@ export class MaintenanceService {
         const missing = unansweredItems(checklist, answers);
         if (missing.length) throw Errors.badRequest('CHECKLIST_INCOMPLETE', { count: missing.length });
 
-        // Telefonun bildirdiği bitiş anı: başlangıçtan önce veya gelecekte olamaz.
         const now = new Date();
-        const claimed = new Date(input.completedAt);
-        const completedAt = new Date(Math.min(now.getTime(), Math.max(claimed.getTime(), m.startedAt!.getTime())));
-
-        const store = async (f: UploadedFile, name: string) => {
-          const fileId = uuidv7();
-          const key = `${auth.tenantId}/maintenance/${id}/${fileId}.${IMAGE_TYPES[f.mimetype]}`;
-          await this.storage.put(key, f.buffer);
-          await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name, mime: f.mimetype, size: f.size, uploadedBy: auth.userId } });
-          return fileId;
-        };
+        const completedAt = clampCompletedAt(input.completedAt, m.startedAt!, now);
+        const store = (f: UploadedFile, name: string) => storeUpload(tx, this.storage, auth, `maintenance/${id}`, f, name);
         const photoIds: string[] = [];
         for (const [i, p] of photos.entries()) photoIds.push(await store(p, `foto-${i + 1}`));
         const signatureFileId = signature ? await store(signature, 'imza') : null;
@@ -406,6 +379,8 @@ export class MaintenanceService {
             signatureFileId,
             signerName: signature ? input.signerName : '',
             signatureMissingReason: signature ? '' : input.signatureMissingReason,
+            managerInformed: true,
+            publicToken: newPublicToken(),
             price,
             version: { increment: 1 },
           },
@@ -416,13 +391,16 @@ export class MaintenanceService {
           action: 'maintenance.complete',
           entityType: 'maintenance',
           entityId: id,
-          after: { number, elevator: m.elevator.code, faultCount, signed: Boolean(signature), photos: photoIds.length, parts: input.parts.length },
+          after: { number, elevator: m.elevator.code, faultCount, signed: Boolean(signature), managerInformed: true, photos: photoIds.length, parts: input.parts.length },
           ip,
         });
-        return { id, number };
+        return { id, number, signed: Boolean(signature) };
       },
       { timeoutMs: 30_000 },
     );
+    // İmza alınamadıysa bina yöneticisine forma bağlantıyla SMS (işlem kaydedildikten sonra; hata bakımı bozmaz).
+    if (!result.signed) await this.notify.unsignedForm(auth.tenantId, 'maintenance', id);
+    return { id: result.id, number: result.number };
   }
 
   /** Bakıma ait fotoğraf/imza dosyası (yalnızca bu bakımın dosyaları). */

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { AssignTechnicianDialog } from '@/components/registry/assign-technician-dialog';
+import { RunStateBadge } from '@/components/faults/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { Button } from '@/components/ui/button';
@@ -176,6 +177,9 @@ export default function ElevatorsPage() {
                         {e.name}
                       </Link>
                       {e.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                      <span className="ms-2 inline-block">
+                        <RunStateBadge state={e.runState} hideWorking />
+                      </span>
                       <span className="block font-mono text-xs text-muted">{e.code}</span>
                     </td>
                     <td className="px-4 py-3">

@@ -1,0 +1,129 @@
+'use client';
+import type { FaultSettings } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
+import { api, put } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { fullName } from '@/lib/format';
+import { useCan } from '@/lib/session';
+import type { StaffRef } from '@/lib/types';
+
+function Editor({ initial }: { initial: FaultSettings }) {
+  const t = useTranslations('faultSettings');
+  const can = useCan();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const editable = can('settings.manage');
+  const group = initial.checklist[0]!;
+  const [text, setText] = useState(group.items.map((i) => i.title).join('\n'));
+  const [alertIds, setAlertIds] = useState<string[]>(initial.alertUserIds);
+  const [minutes, setMinutes] = useState(String(initial.escalationMinutes));
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
+
+  const save = async () => {
+    // Başlığı aynı kalan madde kimliğini korur (geçmiş arızalar bozulmaz).
+    const used = new Set<string>();
+    const items = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((title) => {
+        const prev = group.items.find((i) => i.title === title && !used.has(i.id));
+        const id = prev?.id ?? `f-${Math.random().toString(36).slice(2, 8)}`;
+        used.add(id);
+        return { id, title };
+      });
+    setBusy(true);
+    try {
+      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes) });
+      qc.setQueryData(['fault-settings'], saved);
+      setDirty(false);
+      toast.success(t('saved'));
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
+        <div>
+          <p className="text-sm font-semibold">{t('alertUsers')}</p>
+          <p className="mb-2 text-[13px] text-muted">{t('alertUsersHint')}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {staff.data?.map((s) => (
+              <Checkbox
+                key={s.id}
+                label={fullName(s)}
+                checked={alertIds.includes(s.id)}
+                onChange={(e) => {
+                  setAlertIds(e.target.checked ? [...alertIds, s.id] : alertIds.filter((x) => x !== s.id));
+                  setDirty(true);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <Field label={t('escalation')} hint={t('escalationHint')} className="max-w-xs">
+          {(id, d) => (
+            <Input
+              id={id}
+              aria-describedby={d}
+              type="number"
+              min={1}
+              max={60}
+              value={minutes}
+              onChange={(e) => {
+                setMinutes(e.target.value);
+                setDirty(true);
+              }}
+              className="w-24!"
+            />
+          )}
+        </Field>
+        <Field label={t('checklist')} hint={t('checklistHint')}>
+          {(id, d) => (
+            <Textarea
+              id={id}
+              aria-describedby={d}
+              rows={10}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setDirty(true);
+              }}
+              className="text-sm"
+            />
+          )}
+        </Field>
+      </fieldset>
+      {editable && (
+        <div className="flex justify-end border-t border-line px-5 py-3">
+          <Button loading={busy} disabled={!dirty || !text.trim()} onClick={save}>
+            {t('save')}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function FaultSettingsCard() {
+  const t = useTranslations('faultSettings');
+  const q = useQuery({ queryKey: ['fault-settings'], queryFn: () => api<FaultSettings>('/settings/faults') });
+  return (
+    <Card id="faults">
+      <CardHeader title={t('title')} description={t('description')} />
+      {q.data ? <Editor initial={q.data} /> : <Skeleton className="m-5 h-48" />}
+    </Card>
+  );
+}

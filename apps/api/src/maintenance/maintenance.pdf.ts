@@ -6,8 +6,8 @@ import type { Checklist, CheckResult } from '@artlift/shared';
 
 const require = createRequire(import.meta.url);
 const FONT_DIR = join(dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
-const FONT = join(FONT_DIR, 'DejaVuSans.ttf');
-const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
+export const FONT = join(FONT_DIR, 'DejaVuSans.ttf');
+export const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
@@ -21,11 +21,19 @@ export function pdfMessages(locale: string): Messages {
   let m = cache.get(loc);
   if (!m) {
     const all = JSON.parse(readFileSync(require.resolve(`@artlift/i18n/messages/${loc}.json`), 'utf8')) as {
-      pdf: { maintenance: Messages };
+      pdf: { maintenance: Messages; fault: Messages };
       elevators: { type: Messages };
+      faults: { runState: Messages; cause: Messages };
     };
-    // Asansör tipi adları ekranla aynı çeviriden gelir: type_PASSENGER ...
-    m = { ...all.pdf.maintenance, ...Object.fromEntries(Object.entries(all.elevators.type).map(([k, v]) => [`type_${k}`, v])) };
+    const prefix = (p: string, o: Messages) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${p}${k}`, v]));
+    // Asansör tipi, çalışma durumu ve arıza sebebi adları ekranla aynı çeviriden gelir.
+    m = {
+      ...all.pdf.maintenance,
+      ...prefix('f_', all.pdf.fault),
+      ...prefix('type_', all.elevators.type),
+      ...prefix('run_', all.faults.runState),
+      ...prefix('cause_', all.faults.cause),
+    };
     cache.set(loc, m);
   }
   return m;

@@ -12,7 +12,7 @@ export const STRONG = 'YeniSifre456';
 const TABLES = [
   'elevator', 'building', 'customer',
   'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',
-  'maintenance', 'on_call_week', 'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
+  'fault', 'maintenance', 'on_call_week', 'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
 ];
 
 export async function resetData() {

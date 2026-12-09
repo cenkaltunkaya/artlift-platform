@@ -43,6 +43,7 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   await page.getByLabel('Not', { exact: true }).fill('Kuyu dibinde nem var.');
 
   const pad = page.getByRole('img', { name: 'Müşteri imzası' });
+  await pad.scrollIntoViewIfNeeded();
   const box = (await pad.boundingBox())!;
   await page.mouse.move(box.x + 30, box.y + 60);
   await page.mouse.down();
@@ -50,6 +51,8 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   await page.mouse.move(box.x + 200, box.y + 50, { steps: 8 });
   await page.mouse.up();
   await page.getByLabel('İmzalayanın adı soyadı').fill('Ayşe Yönetici');
+  // Yönetici bilgilendirilmeden kapanmaz.
+  await page.getByRole('switch', { name: 'Yönetici / sorumlu bilgilendirildi' }).click();
 
   // Taslak telefonda tutulur: sayfa yenilense de işaretler kaybolmaz.
   await page.reload();

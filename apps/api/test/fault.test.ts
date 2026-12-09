@@ -99,8 +99,8 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await t1.client.get('/faults/mine')).body.mine).toHaveLength(1);
   });
 
-  it('mahsur kalma: yetkililere SMS, üstlenilmezse tekrar, üstlenilince yöneticiye "ekip yolda"', async () => {
-    const { t1, elevator } = await setup();
+  it('mahsur kalma (mesai dışı): nöbetçi/yetkililere SMS, üstlenilmezse tekrar, üstlenilince yöneticiye "ekip yolda"', async () => {
+    const { t1, elevator } = await setup(ALWAYS_CLOSED);
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
     const cfg = (await owner.get('/settings/faults')).body;
     expect(cfg.checklist[0].items).toHaveLength(15);
@@ -119,6 +119,18 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect(outbox().some((m) => m.phone === '+905329998877' && /yola çıktı/.test(m.text))).toBe(true);
     expect(await svc.escalate(new Date(Date.now() + 20 * 60_000))).toBe(0);
     expect((await owner.get('/faults?trapped=true')).body.items[0].assignee.id).toBe(t1.id);
+  });
+
+  it('mahsur kalma (mesai içi): personele SMS gitmez; acil uygulama bildirimi tekrarlanır', async () => {
+    const { t1, t2, elevator } = await setup(ALWAYS_OPEN);
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
+    expect(f.body.status).toBe('OPEN');
+    expect(outbox().filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
+    const before = (await t2.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped').length;
+    expect(before).toBe(1);
+    expect(await app.get(FaultService).escalate(new Date(Date.now() + 6 * 60_000))).toBe(1);
+    expect(outbox().filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
+    expect((await t1.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped')).toHaveLength(2);
   });
 
   it('sahada telefonla gelen bildirim: QR ile yeni arıza açılır; varış geri alınınca iptal olur; tekrarlayan sayılır', async () => {

@@ -102,7 +102,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **SMS sağlayıcı: Verimor.** API kullanıcı adı/şifresi ve onaylı başlık repoya girmez; sunucu ortam değişkeni olarak tanımlanır. Geliştirme ve testte SMS gönderilmez, kayda yazılır.
 - **Arızayı açabilenler:** uygulamaya girebilen herkes — ofis (sekreter, yönetici; web veya mobil) ve sahadaki teknisyen (telefonla bildirim gelince veya sahada QR ile). Müşteri tarafı (bina yöneticisi, görevli) müşteri portalı aşamasında (5) eklenir.
 - **Havuz:** mesai içinde açık arızayı tüm teknisyenler görür, ilk "Üstlen" diyen alır; ofis isterse doğrudan birine atar. Mesai dışında arıza o haftanın nöbetçisine düşer; nöbetçi yoksa yetkililere SMS gider.
-- **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli uygulama içi bildirim + nöbetçiye ve ayarlarda seçilen yetkililere SMS; 5 dakika içinde üstlenilmezse SMS tekrarlanır. Üstlenilince bina yöneticisine "ekip yolda" SMS'i gider.
+- **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli uygulama içi bildirim. **Personele SMS yalnızca mesai dışında** gider (nöbetçi + ayarlarda seçilen yetkililer); mesai içinde SMS gönderilmez (09.12.2026). 5 dakika içinde üstlenilmezse uyarı tekrarlanır (mesai dışında SMS, mesai içinde uygulama bildirimi). Üstlenilince bina yöneticisine "ekip yolda" SMS'i gider.
 - **Arıza formu (Liftdesk'teki gibi):** sahada QR (+ konum ayarları bakımla aynı) ile başlar; arıza kontrol listesinde sorunlu maddeler işaretlenir; asansör durumu (Çalışıyor / Parça bekliyor / Çalışmıyor) ve arıza sebebi (Kullanıcı hatası / Olağan / Olağan dışı) seçilir; parça, en fazla 3 fotoğraf, not. Arıza kontrol listesi başlangıçta Liftdesk'teki 15 maddedir, ayarlardan değişir.
 - **Asansör durumu** son kapatılan arızada seçilen durumdur; açık arıza açılırken ofis "çalışmıyor" işaretleyebilir.
 - **Müşteri imzası zorunlu değil** (bakımda da arızada da): gündüz apartmanlarda yönetici/görevli çoğu zaman yok.
@@ -188,7 +188,7 @@ Kademeli. Bakım + arıza modülleri ve mobil uyumlu saha ekranları tamamlanın
 | 2 | Personel (kullanıcı, yetki, nöbet takvimi) |
 | 3 | Aylık bakım + mobil uyumlu saha ekranı (QR, konum, imza, PDF) |
 | 4 | Arıza yönetimi (havuz, mahsur kalma, SMS) |
-| 5 | Müşteri portalı kayıt/onay akışı (QR/davet kodu) — **Liftdesk paralel kullanım başlar** |
+| 5 | Müşteri portalı kayıt/onay akışı (QR/davet kodu) — **Liftdesk paralel kullanım başlar**. Liftdesk'te müşteri portalı yok; tamamen yeni tasarlanır. |
 | 6 | Malzeme ve stok (merkez + araç) |
 | 7 | Teklif motoru + sözleşmeler |
 | 8 | Revizyon ve montaj iş emirleri |

@@ -313,8 +313,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     // SMS'ler işlem kaydedildikten sonra (gönderim hatası kaydı bozmaz).
     const link = `${await this.notify.origin(auth.tenantId)}/field/faults/${created.id}`;
     const params = { building: created.elevator.building.name, address: created.elevator.building.address ?? '', elevator: created.elevator.name, number: created.number, link };
-    if (input.trapped) await this.notify.toStaff(auth.tenantId, [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(auth.tenantId))], 'FAULT_TRAPPED', params);
-    else if (onCall) await this.notify.toStaff(auth.tenantId, [onCall.id], 'FAULT_ON_CALL', params);
+    // Personele SMS yalnızca mesai dışında (proje sahibinin kararı, 09.12.2026); mesai içinde uygulama bildirimi yeter.
+    if (input.trapped && outOfHours) await this.notify.toStaff(auth.tenantId, [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(auth.tenantId))], 'FAULT_TRAPPED', params);
+    else if (input.trapped) {
+      /* mesai içi mahsur kalma: tüm teknisyenlere acil uygulama bildirimi yukarıda gönderildi */
+    } else if (onCall) await this.notify.toStaff(auth.tenantId, [onCall.id], 'FAULT_ON_CALL', params);
     else if (outOfHours && !input.assigneeId) await this.notify.toStaff(auth.tenantId, await this.alertUserIds(auth.tenantId), 'FAULT_NO_ON_CALL', params);
     return { id: created.id, number: created.number, status: created.status, assigneeId: created.assigneeId, outOfHours };
   }
@@ -556,8 +559,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   // ---------- Mahsur kalma tekrar uyarısı ----------
 
   /**
-   * Üstlenilmemiş mahsur kalmalı arızalar için SMS'i tekrarlar (ayardaki dakikada bir, en fazla 6 kez).
-   * Zamanlayıcı her dakika çağırır; tüm firmalar taranır.
+   * Üstlenilmemiş mahsur kalmalı arızalar için uyarıyı tekrarlar (ayardaki dakikada bir, en fazla 6 kez).
+   * Mesai dışında nöbetçiye ve yetkililere SMS; mesai içinde teknisyenlere yeniden acil uygulama bildirimi.
+   * Zamanlayıcı her dakika çağırır; tüm firmalar taranır. Dönen değer: gönderilen uyarı sayısı.
    */
   async escalate(now = new Date()) {
     let sent = 0;
@@ -571,6 +575,17 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         }),
       );
       if (!due.length) continue;
+      if (isWorkingTime(now, await this.settings.workHours(t.id))) {
+        for (const f of due) {
+          await this.prisma.tx(t.id, async (tx) => {
+            await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
+            const ids = (await this.claimers(tx)).map((u) => u.id);
+            await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
+          });
+          sent++;
+        }
+        continue;
+      }
       const onCall = (await this.onCall.now({ tenantId: t.id } as AuthContext, now)).user;
       const recipients = [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(t.id))];
       const origin = await this.notify.origin(t.id);

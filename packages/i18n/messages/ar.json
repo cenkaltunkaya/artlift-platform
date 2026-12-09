@@ -45,7 +45,8 @@
       "admin": "الإدارة",
       "registry": "السجلات",
       "staff": "الموظفون",
-      "maintenance": "الصيانة والأعطال"
+      "maintenance": "الصيانة والأعطال",
+      "portal": "البوابة"
     },
     "dashboard": "الرئيسية",
     "users": "الموظفون",
@@ -60,7 +61,10 @@
     "field": "صياناتي",
     "maintenance": "قائمة الصيانة",
     "fieldFaults": "أعطالي",
-    "faults": "قائمة الأعطال"
+    "faults": "قائمة الأعطال",
+    "portalHome": "مبانيّ",
+    "portalApprovals": "بانتظار الموافقة",
+    "portalUsers": "مستخدمو البوابة"
   },
   "auth": {
     "tagline": "الصيانة والأعطال والتركيب في مكان واحد.",
@@ -95,7 +99,9 @@
     "changeSubtitle": "لأمانك، يجب تغيير كلمة المرور المؤقتة التي أُعطيت لك.",
     "tempPasswordHint": "كلمة المرور المؤقتة التي أُعطيت لك.",
     "savePassword": "حفظ كلمة المرور والمتابعة",
-    "twoFactorRequired": "تتطلب سياسة الأمان في شركتك تفعيل التحقق بخطوتين قبل المتابعة."
+    "twoFactorRequired": "تتطلب سياسة الأمان في شركتك تفعيل التحقق بخطوتين قبل المتابعة.",
+    "noAccount": "مدير مبنى أو موظف أو ساكن؟",
+    "registerLink": "سجّل"
   },
   "dashboard": {
     "greeting": {
@@ -346,6 +352,13 @@
       "claim": "تولي الأعطال وإغلاقها في الموقع",
       "assign": "تعيين الأعطال للفنيين",
       "manage": "إلغاء الأعطال"
+    },
+    "portal": {
+      "_title": "بوابة العملاء",
+      "read": "عرض مبانيه في البوابة",
+      "report": "الإبلاغ عن الأعطال من البوابة",
+      "approve": "الموافقة على تسجيلات مبناه (المدير)",
+      "manage": "مستخدمو البوابة ورموز الدعوة (المكتب)"
     }
   },
   "settings": {
@@ -439,6 +452,9 @@
       "new": "عطل جديد: {building} – {elevator} ({number})",
       "assigned": "عُيّن لك عطل: {building} – {elevator} ({number})",
       "trapped": "عاجل – شخص محتجز: {building} – {elevator} ({number})"
+    },
+    "portal": {
+      "pending": "تسجيل {name} في البوابة بانتظار الموافقة ({place})"
     }
   },
   "audit": {
@@ -525,6 +541,14 @@
         "undo_arrive": "أُلغي الوصول إلى الموقع",
         "resolve": "أُغلق العطل",
         "manager_sms": "أُرسل تقرير العطل للمدير برسالة"
+      },
+      "portal": {
+        "register": "تسجيل في البوابة",
+        "approve": "الموافقة على تسجيل",
+        "reject": "رفض تسجيل",
+        "deactivate": "إيقاف مستخدم بوابة",
+        "invite_create": "إنشاء رمز دعوة",
+        "invite_archive": "إزالة رمز دعوة"
       }
     }
   },
@@ -544,7 +568,7 @@
     "password_same": "يجب أن تختلف كلمة المرور الجديدة عن القديمة.",
     "password_mismatch": "كلمتا المرور غير متطابقتين.",
     "wrong_password": "كلمة المرور الحالية غير صحيحة.",
-    "role_required": "اختر دورًا واحدًا على الأقل.",
+    "role_required": "اختر دورك في المبنى.",
     "network": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك بالإنترنت.",
     "internal": "حدث خطأ غير متوقع. حاول مرة أخرى.",
     "unauthorized": "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى.",
@@ -622,7 +646,13 @@
     "fault_elevator_mismatch": "المصعد الممسوح ليس مصعد هذا العطل.",
     "another_fault_in_progress": "لديك عطل آخر جارٍ في الموقع. أغلقه أولًا.",
     "fault_not_in_progress": "لم يُسجل الوصول إلى الموقع لهذا العطل.",
-    "fault_not_resolved": "لا يتوفر PDF إلا بعد إغلاق العطل."
+    "fault_not_resolved": "لا يتوفر PDF إلا بعد إغلاق العطل.",
+    "account_pending": "لم تتم الموافقة على تسجيلك بعد. سيصلك إشعار برسالة.",
+    "invalid_invite_code": "الرمز غير صالح أو منتهي أو استُنفد.",
+    "not_pending": "هذا التسجيل ليس بانتظار الموافقة.",
+    "scope_not_found": "المبنى أو العميل غير موجود.",
+    "kvkk_required": "وافق على إشعار الخصوصية للمتابعة.",
+    "invite_customer_manager_only": "دعوات مستوى العميل لمديري المباني فقط."
   },
   "customers": {
     "title": "العملاء",
@@ -841,7 +871,9 @@
     "text": "تتم صيانة هذا المصعد بواسطة {company}.",
     "call": "اتصل للإبلاغ عن عطل",
     "notFound": "لم يتم العثور على هذا الرمز",
-    "staffLogin": "دخول الموظفين"
+    "register": "هل تسكن أو تعمل في هذا المبنى؟",
+    "registerText": "سجّل لترى حالة المصعد وتبلّغ عن الأعطال.",
+    "login": "تسجيل الدخول"
   },
   "importer": {
     "title": "استيراد البيانات",
@@ -1162,7 +1194,8 @@
       "titleFault": "عطل: الوصول إلى الموقع",
       "descriptionFaultArrive": "امسح رمز QR على المصعد؛ يبدأ العطل في الموقع.",
       "descriptionFaultNew": "امسح رمز QR للمصعد. يؤخذ العطل المفتوح عليه، وإلا يُفتح عطل جديد.",
-      "faultCreated": "لا يوجد عطل مفتوح على هذا المصعد؛ فُتح عطل جديد."
+      "faultCreated": "لا يوجد عطل مفتوح على هذا المصعد؛ فُتح عطل جديد.",
+      "startingFault": "جارٍ بدء العطل…"
     },
     "notFound": "الصيانة غير موجودة.",
     "startedAt": "بداية الصيانة",
@@ -1439,5 +1472,120 @@
     "checklistHint": "كل سطر بند. يُطبق على الوصول الجديد.",
     "saved": "تم حفظ إعدادات الأعطال.",
     "save": "حفظ إعدادات الأعطال"
+  },
+  "register": {
+    "title": "التسجيل في بوابة العملاء",
+    "subtitle": "اطّلع على حالة صيانة وأعطال مصعدك وبلّغ عن الأعطال.",
+    "code": "رمز التسجيل",
+    "codeHint": "الرمز المكتوب على ملصق QR في المصعد (مثل AL-00012) أو رمز الدعوة المرسل إليك.",
+    "forInvite": "تسجيل لـ {name} · {role}",
+    "forBuilding": "تسجيل لمبنى {name}",
+    "codeNotFound": "الرمز غير موجود أو منتهي.",
+    "whoAreYou": "دورك في المبنى",
+    "role": {
+      "building_manager": "مدير المبنى",
+      "building_staff": "موظف",
+      "resident": "ساكن"
+    },
+    "roleHint": {
+      "building_manager": "توافق Artlift على تسجيلك.",
+      "building_staff": "حارس أو موظف موقع. يوافق مدير المبنى على تسجيلك.",
+      "resident": "تسكن في المبنى. يوافق مدير المبنى على تسجيلك."
+    },
+    "firstName": "الاسم",
+    "lastName": "اللقب",
+    "phone": "الهاتف المحمول",
+    "phoneHint": "تسجّل الدخول بهذا الرقم.",
+    "email": "البريد الإلكتروني (اختياري)",
+    "password": "كلمة المرور",
+    "passwordHint": "8 أحرف على الأقل تتضمن حروفًا وأرقامًا.",
+    "kvkk": "قرأت <link>إشعار الخصوصية</link> وأوافق على معالجة بياناتي الشخصية وفقه.",
+    "kvkkTitle": "إشعار الخصوصية",
+    "kvkkText": "As Artlift Elevator (\"Company\"), we process the name, surname, mobile phone and (optional) e-mail you provide when registering to the customer portal in order to let you sign in, show you maintenance and fault information for the elevators of your building, receive and handle your fault reports, and contact you about these by SMS/phone.\n\nThis data is processed under the legal grounds of \"performance of a contract\" and \"legitimate interest\" (Turkish Data Protection Law No. 6698, Art. 5), is not used for other purposes, and is not shared with third parties except where legally required. Only your phone number and the message are passed to our SMS provider Verimor.\n\nYou may exercise your rights under Art. 11 (access, correction, deletion, etc.) by applying to the Company in writing. When your account is deactivated, your data is deleted at the end of the legal retention periods.",
+    "submit": "تسجيل",
+    "haveAccount": "لديك حساب؟",
+    "toLogin": "تسجيل الدخول",
+    "doneTitle": "تم استلام التسجيل",
+    "doneText": "أُرسل تسجيلك لموافقة مدير المبنى (أو Artlift). سيصلك إشعار برسالة.",
+    "doneManager": "أُرسل تسجيلك كمدير مبنى لموافقة Artlift. سيصلك إشعار برسالة."
+  },
+  "portal": {
+    "title": "مرحبًا {name}",
+    "description": "حالة مصاعد مبناك وسجل الصيانة والأعطال.",
+    "pendingApprovals": "{count, plural, one {تسجيل واحد بانتظار الموافقة.} other {# تسجيلات بانتظار الموافقة.}}",
+    "noBuildings": "لا يوجد مبنى مرتبط",
+    "noBuildingsText": "حسابك غير مرتبط بمبنى بعد. تواصل مع Artlift.",
+    "lastMaintenance": "آخر صيانة: {date}",
+    "noMaintenance": "لا توجد سجلات صيانة بعد.",
+    "reportFault": "بلّغ عن عطل",
+    "details": "تفاصيل {name}",
+    "notFound": "المصعد غير موجود.",
+    "back": "مبانيّ",
+    "faults": "الأعطال",
+    "noFaults": "لا توجد أعطال.",
+    "maintenances": "الصيانة",
+    "pdf": "فتح تقرير {number}",
+    "faultItems": "{count} بند غير سليم",
+    "unsigned": "غير موقّع",
+    "report": {
+      "button": "بلّغ عن عطل",
+      "title": "بلّغ عن عطل",
+      "description": "يصل بلاغك إلى فريقنا الفني فورًا.",
+      "trapped": "يوجد شخص محتجز",
+      "trappedCall": "في الطوارئ اتصل بشركتنا أيضًا.",
+      "what": "ماذا حدث؟",
+      "placeholder": "مثل: الباب لا يُغلق في الطابق 3",
+      "submit": "إرسال البلاغ",
+      "sent": "تم استلام بلاغك ({number}). سيتولاه فريقنا في أقرب وقت."
+    }
+  },
+  "portalUsers": {
+    "title": "مستخدمو البوابة",
+    "description": "وافق على تسجيلات مديري المباني وتسجيلات المباني التي لا مدير لها.",
+    "tab": {
+      "PENDING": "بانتظار الموافقة",
+      "ACTIVE": "نشط",
+      "INACTIVE": "موقوف"
+    },
+    "search": "ابحث بالاسم أو الهاتف",
+    "empty": "لا توجد سجلات.",
+    "status": {
+      "PENDING": "بانتظار الموافقة",
+      "ACTIVE": "نشط",
+      "INACTIVE": "موقوف"
+    },
+    "allBuildings": "كل المباني",
+    "registered": "التسجيل: {date}",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "approved": "تمت الموافقة وأُرسلت رسالة.",
+    "rejected": "رُفض التسجيل.",
+    "deactivate": "إيقاف",
+    "deactivated": "أُوقف المستخدم.",
+    "rejectTitle": "رفض تسجيل {name}",
+    "cancel": "إلغاء",
+    "reason": "السبب (اختياري)",
+    "approvalsTitle": "تسجيلات بانتظار الموافقة",
+    "approvalsText": "وافق على تسجيلات الموظفين والسكان في مبناك. ارفض من لا تعرفه."
+  },
+  "invites": {
+    "title": "رموز دعوة البوابة",
+    "descriptionCustomer": "رمز دعوة لمدير يرى كل مباني هذا العميل.",
+    "descriptionBuilding": "رمز دعوة لمدير أو موظف أو ساكن في هذا المبنى. يمكن التسجيل أيضًا عبر QR المصعد.",
+    "role": "الدور",
+    "roles": {
+      "building_manager": "مدير المبنى",
+      "building_staff": "موظف",
+      "resident": "ساكن"
+    },
+    "maxUses": "حد الاستخدام",
+    "maxUsesHint": "فارغ: بلا حد",
+    "create": "إنشاء رمز",
+    "usage": "استُخدم {used}/{max}",
+    "until": "حتى: {date}",
+    "expired": "غير صالح",
+    "copy": "نسخ رابط التسجيل لـ {code}",
+    "copied": "نُسخ رابط التسجيل.",
+    "remove": "إزالة الرمز {code}"
   }
 }

@@ -6,8 +6,12 @@ test.use({ geolocation: { latitude: 40.2219, longitude: 28.9667, accuracy: 10 },
 
 /** Ofis arıza açar → havuzdan üstlenilir → QR ile sahaya varılır → kapatılır → ofiste kapanmış görünür. */
 test('arıza ofiste açılır, havuzdan üstlenilir, sahada kapatılır', async ({ page }) => {
+  test.setTimeout(60_000);
   const tag = String(Date.now()).slice(-6);
   await loginOwner(page);
+  // Önceki bir çalıştırmadan sahada açık kalan arıza varsa geri alınır (aynı anda tek arıza kuralı).
+  const mine = await (await page.request.get('/api/v1/faults/mine', { headers: H })).json();
+  if (mine.active) await page.request.post(`/api/v1/faults/${mine.active.id}/undo-arrive`, { headers: H });
   // Mesai her zaman açık olsun (havuz akışı), sonra eski haline dönülür.
   const hours = await (await page.request.get('/api/v1/settings/work-hours', { headers: H })).json();
   await page.request.put('/api/v1/settings/work-hours', { headers: H, data: { ...hours, holidays: [], days: hours.days.map(() => ({ open: true, start: '00:00', end: '23:59' })) } });

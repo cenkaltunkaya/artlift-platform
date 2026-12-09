@@ -1,0 +1,504 @@
+import { Injectable } from '@nestjs/common';
+import { randomInt } from 'node:crypto';
+import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
+import {
+  createInviteSchema,
+  INVITE_ALPHABET,
+  KVKK_VERSION,
+  OPEN_FAULT_STATUSES,
+  portalFaultSchema,
+  registerSchema,
+  searchKey,
+  type CustomerRoleKey,
+} from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import type { AuthContext, TenantContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { hashPassword } from '../auth/password.js';
+import { FaultService } from '../faults/fault.service.js';
+import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+
+type RegisterInput = z.output<typeof registerSchema>;
+type InviteInput = z.output<typeof createInviteSchema>;
+type PortalFaultInput = z.output<typeof portalFaultSchema>;
+
+/** Müşteri tarafı kişinin portal kapsamı. */
+export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[] };
+
+const customerAssignment = { role: { side: 'CUSTOMER' as const, archivedAt: null } };
+
+function inviteCode() {
+  return Array.from({ length: 8 }, () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)]).join('');
+}
+
+@Injectable()
+export class PortalService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly faults: FaultService,
+    private readonly notify: ManagerNotifyService,
+  ) {}
+
+  // ---------- Kapsam ----------
+
+  /** Kişinin bağlı olduğu binalar: bina atamaları + cari atamalarındaki tüm (arşivlenmemiş) binalar. */
+  async scope(tx: Tx, userId: string): Promise<PortalScope> {
+    const assignments = await tx.roleAssignment.findMany({ where: { userId, ...customerAssignment }, select: { scopeType: true, scopeId: true, role: { select: { systemKey: true } } } });
+    const resolve = async (list: typeof assignments) => {
+      const direct = list.filter((a) => a.scopeType === 'BUILDING' && a.scopeId).map((a) => a.scopeId!);
+      const customers = list.filter((a) => a.scopeType === 'CUSTOMER' && a.scopeId).map((a) => a.scopeId!);
+      const viaCustomer = customers.length
+        ? (await tx.building.findMany({ where: { customerId: { in: customers }, archivedAt: null }, select: { id: true } })).map((b) => b.id)
+        : [];
+      return [...new Set([...direct, ...viaCustomer])];
+    };
+    return {
+      buildingIds: await resolve(assignments),
+      managerBuildingIds: await resolve(assignments.filter((a) => a.role.systemKey === 'building_manager')),
+    };
+  }
+
+  private async assertElevatorInScope(tx: Tx, auth: AuthContext, elevatorId: string) {
+    const { buildingIds } = await this.scope(tx, auth.userId);
+    const e = await tx.elevator.findUnique({ where: { id: elevatorId }, select: { id: true, buildingId: true, archivedAt: true } });
+    // Kapsam dışı kaydın varlığı bile sızmaz: 404.
+    if (!e || e.archivedAt || !buildingIds.includes(e.buildingId)) throw Errors.notFound();
+    return e;
+  }
+
+  // ---------- Kayıt ----------
+
+  /** Kayıt sayfası için kodun neye ait olduğu (bina/cari adı, davetteki rol). */
+  async resolveCode(tenant: TenantContext, code: string) {
+    return this.prisma.tx(tenant.id, async (tx) => {
+      const r = await this.findCode(tx, code);
+      if (!r) throw Errors.notFound();
+      return r.kind === 'invite'
+        ? { kind: 'invite' as const, roleKey: r.roleKey, scopeType: r.scopeType, name: r.name }
+        : { kind: 'elevator' as const, roleKey: null, scopeType: 'BUILDING' as const, name: r.name };
+    });
+  }
+
+  private async findCode(tx: Tx, raw: string) {
+    const code = raw.trim().toUpperCase();
+    const invite = await tx.inviteCode.findFirst({ where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null } });
+    if (invite) {
+      if (invite.validUntil && invite.validUntil < new Date()) return null;
+      if (invite.maxUses !== null && invite.usedCount >= invite.maxUses) return null;
+      const role = await tx.role.findUnique({ where: { id: invite.roleId }, select: { systemKey: true } });
+      const name =
+        invite.scopeType === 'CUSTOMER'
+          ? (await tx.customer.findUnique({ where: { id: invite.scopeId! }, select: { name: true } }))?.name
+          : (await tx.building.findUnique({ where: { id: invite.scopeId! }, select: { name: true } }))?.name;
+      return { kind: 'invite' as const, id: invite.id, roleId: invite.roleId, roleKey: role?.systemKey as CustomerRoleKey, scopeType: invite.scopeType as 'BUILDING' | 'CUSTOMER', scopeId: invite.scopeId!, name: name ?? '' };
+    }
+    const e = await tx.elevator.findFirst({ where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null }, select: { building: { select: { id: true, name: true } } } });
+    if (e) return { kind: 'elevator' as const, scopeId: e.building.id, name: e.building.name };
+    return null;
+  }
+
+  /**
+   * Kayıt: kişi "onay bekliyor" olarak oluşur ve onaylanana kadar giriş yapamaz.
+   * Yönetici kaydını ofis, görevli/sakin kaydını binanın yöneticisi (yoksa ofis) onaylar.
+   */
+  async register(tenant: TenantContext, input: RegisterInput, ip: string) {
+    const passwordHash = await hashPassword(input.password);
+    return this.prisma.tx(tenant.id, async (tx) => {
+      const r = await this.findCode(tx, input.code);
+      if (!r) throw Errors.badRequest('INVALID_INVITE_CODE');
+      let roleId: string;
+      let roleKey: CustomerRoleKey;
+      if (r.kind === 'invite') {
+        roleId = r.roleId;
+        roleKey = r.roleKey;
+      } else {
+        if (!input.roleKey) throw Errors.badRequest('ROLE_REQUIRED');
+        roleKey = input.roleKey;
+        const role = await tx.role.findFirst({ where: { systemKey: roleKey, archivedAt: null }, select: { id: true } });
+        if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
+        roleId = role.id;
+      }
+      const scopeType = r.kind === 'invite' ? r.scopeType : 'BUILDING';
+      if (await tx.user.count({ where: { phone: input.phone } })) throw Errors.conflict('PHONE_TAKEN');
+      const user = await tx.user.create({
+        data: {
+          tenantId: tenant.id,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+          email: input.email,
+          passwordHash,
+          status: 'PENDING',
+          kvkkConsentAt: new Date(),
+          kvkkConsentVersion: KVKK_VERSION,
+          roleAssignments: { create: { tenantId: tenant.id, roleId, scopeType, scopeId: r.scopeId } },
+        },
+      });
+      if (r.kind === 'invite') await tx.inviteCode.update({ where: { id: r.id }, data: { usedCount: { increment: 1 } } });
+      const approvers = await this.approverIds(tx, roleKey, scopeType, r.scopeId);
+      await tx.notification.createMany({
+        data: approvers.map((userId) => ({
+          id: uuidv7(),
+          tenantId: tenant.id,
+          userId,
+          type: 'portal.pending',
+          title: 'notifications.portal.pending',
+          data: { userId: user.id, name: `${user.firstName} ${user.lastName}`, place: r.name, roleKey } as Prisma.InputJsonValue,
+        })),
+      });
+      await this.audit.log(tx, {
+        tenantId: tenant.id,
+        userId: user.id,
+        action: 'portal.register',
+        entityType: 'user',
+        entityId: user.id,
+        after: { roleKey, scopeType, scopeId: r.scopeId, via: r.kind },
+        ip,
+      });
+      return { status: 'PENDING' as const };
+    });
+  }
+
+  /** Kaydı kim onaylar: yönetici → ofis; görevli/sakin → binanın (veya carinin) yöneticisi, yoksa ofis. */
+  private async approverIds(tx: Tx, roleKey: CustomerRoleKey, scopeType: string, scopeId: string) {
+    if (roleKey !== 'building_manager' && scopeType === 'BUILDING') {
+      const b = await tx.building.findUnique({ where: { id: scopeId }, select: { customerId: true } });
+      const managers = await tx.user.findMany({
+        where: {
+          status: 'ACTIVE',
+          archivedAt: null,
+          roleAssignments: {
+            some: {
+              role: { systemKey: 'building_manager' },
+              OR: [{ scopeType: 'BUILDING', scopeId }, ...(b ? [{ scopeType: 'CUSTOMER' as const, scopeId: b.customerId }] : [])],
+            },
+          },
+        },
+        select: { id: true },
+      });
+      if (managers.length) return managers.map((m) => m.id);
+    }
+    const office = await tx.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        archivedAt: null,
+        roleAssignments: { some: { role: { OR: [{ systemKey: 'owner' }, { permissions: { some: { permission: 'portal.manage' } } }] } } },
+      },
+      select: { id: true },
+    });
+    return office.map((o) => o.id);
+  }
+
+  // ---------- Onay ----------
+
+  private pendingSelect = {
+    id: true,
+    firstName: true,
+    lastName: true,
+    phone: true,
+    email: true,
+    status: true,
+    createdAt: true,
+    archivedAt: true,
+    roleAssignments: {
+      where: customerAssignment,
+      select: { scopeType: true, scopeId: true, role: { select: { id: true, name: true, systemKey: true } } },
+    },
+  } satisfies Prisma.UserSelect;
+
+  /** Kişinin atamalarına bina/cari adı ekler. */
+  private async withPlaces(tx: Tx, users: Prisma.UserGetPayload<{ select: PortalService['pendingSelect'] }>[]) {
+    const bIds = users.flatMap((u) => u.roleAssignments.filter((a) => a.scopeType === 'BUILDING').map((a) => a.scopeId!));
+    const cIds = users.flatMap((u) => u.roleAssignments.filter((a) => a.scopeType === 'CUSTOMER').map((a) => a.scopeId!));
+    const bs = new Map((await tx.building.findMany({ where: { id: { in: bIds } }, select: { id: true, name: true, customer: { select: { name: true } } } })).map((b) => [b.id, b]));
+    const cs = new Map((await tx.customer.findMany({ where: { id: { in: cIds } }, select: { id: true, name: true } })).map((c) => [c.id, c]));
+    return users.map((u) => ({
+      ...u,
+      roleAssignments: u.roleAssignments.map((a) => ({
+        ...a,
+        place: a.scopeType === 'BUILDING' ? (bs.get(a.scopeId!)?.name ?? '') : (cs.get(a.scopeId!)?.name ?? ''),
+        customerName: a.scopeType === 'BUILDING' ? (bs.get(a.scopeId!)?.customer.name ?? '') : (cs.get(a.scopeId!)?.name ?? ''),
+      })),
+    }));
+  }
+
+  /** Bina yöneticisinin onaylayabileceği bekleyen kayıtlar (kendi binalarındaki görevli/sakin). */
+  async myApprovals(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const { managerBuildingIds } = await this.scope(tx, auth.userId);
+      const users = await tx.user.findMany({
+        where: {
+          status: 'PENDING',
+          archivedAt: null,
+          roleAssignments: { some: { ...customerAssignment, scopeType: 'BUILDING', scopeId: { in: managerBuildingIds }, role: { side: 'CUSTOMER', systemKey: { not: 'building_manager' } } } },
+        },
+        select: this.pendingSelect,
+        orderBy: { createdAt: 'asc' },
+      });
+      return this.withPlaces(tx, users);
+    });
+  }
+
+  /** Ofis: müşteri tarafı kişiler (bekleyen / aktif / pasif). */
+  async customerUsers(auth: AuthContext, q: { status?: 'PENDING' | 'ACTIVE' | 'INACTIVE'; q?: string; customerId?: string; buildingId?: string }) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const scopeFilter: Prisma.RoleAssignmentWhereInput[] = [];
+      if (q.buildingId) {
+        const b = await tx.building.findUnique({ where: { id: q.buildingId }, select: { customerId: true } });
+        scopeFilter.push({ scopeType: 'BUILDING', scopeId: q.buildingId });
+        if (b) scopeFilter.push({ scopeType: 'CUSTOMER', scopeId: b.customerId });
+      }
+      if (q.customerId) {
+        const bIds = (await tx.building.findMany({ where: { customerId: q.customerId }, select: { id: true } })).map((b) => b.id);
+        scopeFilter.push({ scopeType: 'CUSTOMER', scopeId: q.customerId }, { scopeType: 'BUILDING', scopeId: { in: bIds } });
+      }
+      const words = q.q ? searchKey(q.q).split(' ').filter(Boolean) : [];
+      const users = await tx.user.findMany({
+        where: {
+          ...(q.status === 'INACTIVE' ? { OR: [{ status: 'INACTIVE' }, { archivedAt: { not: null } }] } : q.status ? { status: q.status, archivedAt: null } : {}),
+          roleAssignments: { some: { ...customerAssignment, ...(scopeFilter.length ? { OR: scopeFilter } : {}) } },
+          AND: words.map((w) => ({ OR: [{ firstName: { contains: w, mode: 'insensitive' as const } }, { lastName: { contains: w, mode: 'insensitive' as const } }, { phone: { contains: w.replace(/\D/g, '') || w } }] })),
+        },
+        select: this.pendingSelect,
+        orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+        take: 200,
+      });
+      return this.withPlaces(tx, users);
+    });
+  }
+
+  /** Onay veya ret: ofis (portal.manage) herkesi; bina yöneticisi kendi binasının görevli/sakinini. */
+  async decide(auth: AuthContext, userId: string, approve: boolean, reason: string, ip: string) {
+    const result = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const u = await tx.user.findUnique({ where: { id: userId }, select: { ...this.pendingSelect, phone: true } });
+      if (!u || !u.roleAssignments.length) throw Errors.notFound();
+      if (!auth.permissions.has('portal.manage')) {
+        if (!auth.permissions.has('portal.approve')) throw Errors.forbidden();
+        const { managerBuildingIds } = await this.scope(tx, auth.userId);
+        const ok = u.roleAssignments.every((a) => a.role.systemKey !== 'building_manager' && a.scopeType === 'BUILDING' && managerBuildingIds.includes(a.scopeId!));
+        if (!ok) throw Errors.notFound();
+      }
+      if (u.status !== 'PENDING' || u.archivedAt) throw Errors.conflict('NOT_PENDING');
+      await tx.user.update({
+        where: { id: userId },
+        data: approve ? { status: 'ACTIVE' } : { status: 'INACTIVE', archivedAt: new Date() },
+      });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: approve ? 'portal.approve' : 'portal.reject',
+        entityType: 'user',
+        entityId: userId,
+        after: { reason: reason || undefined },
+        ip,
+      });
+      return { phone: u.phone };
+    });
+    if (approve) await this.notify.toPhone(auth.tenantId, result.phone, 'PORTAL_APPROVED', { link: `${await this.notify.origin(auth.tenantId)}/login` });
+    return { ok: true };
+  }
+
+  /** Ofis: aktif müşteri kullanıcısını pasife alır (taşındı, görevi bitti vb.). */
+  async deactivate(auth: AuthContext, userId: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const u = await tx.user.findFirst({ where: { id: userId, roleAssignments: { some: customerAssignment } } });
+      if (!u) throw Errors.notFound();
+      await tx.user.update({ where: { id: userId }, data: { status: 'INACTIVE', archivedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.deactivate', entityType: 'user', entityId: userId, ip });
+      return { ok: true };
+    });
+  }
+
+  // ---------- Davet kodları ----------
+
+  async invites(auth: AuthContext, scopeType: string, scopeId: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.inviteCode.findMany({ where: { scopeType: scopeType as 'BUILDING' | 'CUSTOMER', scopeId, archivedAt: null }, orderBy: { createdAt: 'desc' } });
+      const roles = new Map((await tx.role.findMany({ where: { id: { in: rows.map((r) => r.roleId) } }, select: { id: true, systemKey: true } })).map((r) => [r.id, r.systemKey]));
+      return rows.map((r) => ({ ...r, roleKey: roles.get(r.roleId) ?? null, expired: (!!r.validUntil && r.validUntil < new Date()) || (r.maxUses !== null && r.usedCount >= r.maxUses) }));
+    });
+  }
+
+  async createInvite(auth: AuthContext, input: InviteInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const exists =
+        input.scopeType === 'BUILDING'
+          ? await tx.building.count({ where: { id: input.scopeId, archivedAt: null } })
+          : await tx.customer.count({ where: { id: input.scopeId, archivedAt: null } });
+      if (!exists) throw Errors.badRequest('SCOPE_NOT_FOUND');
+      const role = await tx.role.findFirst({ where: { systemKey: input.roleKey, archivedAt: null }, select: { id: true } });
+      if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
+      let code = inviteCode();
+      while (await tx.inviteCode.count({ where: { code } })) code = inviteCode();
+      const r = await tx.inviteCode.create({
+        data: {
+          tenantId: auth.tenantId,
+          code,
+          roleId: role.id,
+          scopeType: input.scopeType,
+          scopeId: input.scopeId,
+          validUntil: new Date(Date.now() + input.validDays * 86_400_000),
+          maxUses: input.maxUses ?? null,
+        },
+      });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.invite_create', entityType: 'invite_code', entityId: r.id, after: { code, ...input }, ip });
+      return { ...r, roleKey: input.roleKey, expired: false };
+    });
+  }
+
+  async archiveInvite(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const r = await tx.inviteCode.findUnique({ where: { id } });
+      if (!r) throw Errors.notFound();
+      await tx.inviteCode.update({ where: { id }, data: { archivedAt: new Date() } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.invite_archive', entityType: 'invite_code', entityId: id, after: { code: r.code }, ip });
+      return { ok: true };
+    });
+  }
+
+  // ---------- Portal ekranları ----------
+
+  /** Ana sayfa: bağlı binalar ve asansörleri (durum, etiket, son bakım, açık arıza). */
+  async home(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const { buildingIds, managerBuildingIds } = await this.scope(tx, auth.userId);
+      const buildings = await tx.building.findMany({
+        where: { id: { in: buildingIds }, archivedAt: null },
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          district: true,
+          city: true,
+          customer: { select: { name: true } },
+          elevators: {
+            where: { archivedAt: null },
+            orderBy: { name: 'asc' },
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              type: true,
+              runState: true,
+              labelColor: true,
+              labelValidUntil: true,
+              maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, createdAt: true } },
+            },
+          },
+        },
+      });
+      const pendingApprovals = managerBuildingIds.length
+        ? await tx.user.count({
+            where: {
+              status: 'PENDING',
+              archivedAt: null,
+              roleAssignments: { some: { scopeType: 'BUILDING', scopeId: { in: managerBuildingIds }, role: { side: 'CUSTOMER', systemKey: { not: 'building_manager' } } } },
+            },
+          })
+        : 0;
+      return {
+        pendingApprovals,
+        buildings: buildings.map((b) => ({
+          ...b,
+          elevators: b.elevators.map(({ maintenances, faults, labelValidUntil, ...e }) => ({
+            ...e,
+            labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
+            lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
+            openFaults: faults,
+          })),
+        })),
+      };
+    });
+  }
+
+  /** Asansör sayfası: bakım ve arıza geçmişi (iç bilgiler ve ücret yok). */
+  async elevator(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.assertElevatorInScope(tx, auth, id);
+      const e = await tx.elevator.findUniqueOrThrow({
+        where: { id },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          type: true,
+          runState: true,
+          labelColor: true,
+          labelValidUntil: true,
+          identityNo: true,
+          building: { select: { id: true, name: true, address: true, district: true, city: true, customer: { select: { name: true } } } },
+          maintenances: {
+            where: { status: 'COMPLETED' },
+            orderBy: { completedAt: 'desc' },
+            take: 24,
+            select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true },
+          },
+          faults: {
+            where: { status: { not: 'CANCELLED' } },
+            orderBy: { createdAt: 'desc' },
+            take: 30,
+            select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, resolvedAt: true, runState: true },
+          },
+        },
+      });
+      return {
+        ...e,
+        labelValidUntil: e.labelValidUntil ? e.labelValidUntil.toISOString().slice(0, 10) : null,
+        maintenances: e.maintenances.map(({ signatureFileId, period, ...m }) => ({ ...m, period: period.toISOString().slice(0, 7), signed: !!signatureFileId })),
+      };
+    });
+  }
+
+  /** QR okutan müşteri kullanıcısı: kod kendi binasındaki asansöre aitse kimliği döner. */
+  async byCode(auth: AuthContext, code: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const e = await tx.elevator.findFirst({ where: { code: { equals: code.trim().toUpperCase(), mode: 'insensitive' }, archivedAt: null }, select: { id: true } });
+      if (!e) throw Errors.notFound();
+      await this.assertElevatorInScope(tx, auth, e.id);
+      return { id: e.id };
+    });
+  }
+
+  /** PDF için kapsam denetimi: bakım/arıza kişinin binasındaki asansöre mi ait? */
+  async assertRecordInScope(auth: AuthContext, kind: 'maintenance' | 'fault', id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rec =
+        kind === 'maintenance'
+          ? await tx.maintenance.findUnique({ where: { id }, select: { elevatorId: true, status: true } })
+          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true } });
+      if (!rec) throw Errors.notFound();
+      await this.assertElevatorInScope(tx, auth, rec.elevatorId);
+      return rec;
+    });
+  }
+
+  /** Portaldan arıza bildirimi: normal akışa (havuz / nöbetçi) düşer; bildiren kişi bilgileri kayda yazılır. */
+  async reportFault(auth: AuthContext, input: PortalFaultInput, ip: string) {
+    const me = await this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.assertElevatorInScope(tx, auth, input.elevatorId);
+      return tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { firstName: true, lastName: true, phone: true } });
+    });
+    const r = await this.faults.create(
+      auth,
+      {
+        elevatorId: input.elevatorId,
+        description: input.description,
+        trapped: input.trapped,
+        reporterName: `${me.firstName} ${me.lastName}`,
+        reporterPhone: me.phone,
+        notWorking: true,
+        assigneeId: null,
+      },
+      ip,
+      'PORTAL',
+    );
+    return { id: r.id, number: r.number };
+  }
+}

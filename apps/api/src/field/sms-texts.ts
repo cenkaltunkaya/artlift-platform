@@ -28,6 +28,10 @@ const T = {
     tr: (p: P) => `Mesai dışı arıza, nöbetçi atanmamış: ${p.building} ${p.elevator}. Arıza ${p.number}. ${p.link}`,
     en: (p: P) => `After-hours fault, no one on call: ${p.building} ${p.elevator}. Fault ${p.number}. ${p.link}`,
   },
+  PORTAL_APPROVED: {
+    tr: (p: P) => `${p.company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: ${p.link}`,
+    en: (p: P) => `${p.company}: your customer portal registration was approved. Sign in with your phone number and password: ${p.link}`,
+  },
 } as const;
 
 export type SmsKind = keyof typeof T;

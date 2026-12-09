@@ -200,6 +200,15 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /** Portal ve PDF için iç okuma (kapsam denetimi çağırandadır). */
+  async getInternal(tenantId: string, id: string) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
+      if (!f) throw Errors.notFound();
+      return this.detail(f);
+    });
+  }
+
   async getByPublicToken(tenantId: string, token: string) {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
@@ -258,7 +267,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * Arıza açma. Atanan kişi verilmişse ona; mesai dışındaysa o haftanın nöbetçisine; değilse havuza düşer.
    * Mahsur kalmada tüm teknisyenlere bildirim ve nöbetçiye + yetkililere SMS gider.
    */
-  async create(auth: AuthContext, input: CreateInput, ip: string) {
+  async create(auth: AuthContext, input: CreateInput, ip: string, source: 'OFFICE' | 'PORTAL' = 'OFFICE') {
     if (input.assigneeId && !auth.permissions.has('fault.assign')) throw Errors.forbidden();
     const now = new Date();
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
@@ -281,7 +290,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           description: input.description,
           reporterName: input.reporterName,
           reporterPhone: input.reporterPhone ?? null,
-          source: 'OFFICE',
+          source,
           outOfHours,
           openedById: auth.userId,
           assigneeId,

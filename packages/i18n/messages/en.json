@@ -45,7 +45,8 @@
       "admin": "Administration",
       "registry": "Records",
       "staff": "Staff",
-      "maintenance": "Maintenance & faults"
+      "maintenance": "Maintenance & faults",
+      "portal": "Portal"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -60,7 +61,10 @@
     "field": "My maintenance",
     "maintenance": "Maintenance list",
     "fieldFaults": "My faults",
-    "faults": "Fault list"
+    "faults": "Fault list",
+    "portalHome": "My buildings",
+    "portalApprovals": "Pending approvals",
+    "portalUsers": "Portal users"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -95,7 +99,9 @@
     "changeSubtitle": "For your security, please replace the temporary password you were given.",
     "tempPasswordHint": "The temporary password you were given.",
     "savePassword": "Save password and continue",
-    "twoFactorRequired": "Your company's security policy requires you to turn on two-step verification before continuing."
+    "twoFactorRequired": "Your company's security policy requires you to turn on two-step verification before continuing.",
+    "noAccount": "Building manager, staff or resident?",
+    "registerLink": "Register"
   },
   "dashboard": {
     "greeting": {
@@ -346,6 +352,13 @@
       "claim": "Claim faults and close on site",
       "assign": "Assign faults to technicians",
       "manage": "Cancel faults"
+    },
+    "portal": {
+      "_title": "Customer portal",
+      "read": "View own buildings in the portal",
+      "report": "Report faults from the portal",
+      "approve": "Approve registrations in own building (manager)",
+      "manage": "Portal users and invitation codes (office)"
     }
   },
   "settings": {
@@ -439,6 +452,9 @@
       "new": "New fault: {building} – {elevator} ({number})",
       "assigned": "Fault assigned to you: {building} – {elevator} ({number})",
       "trapped": "URGENT – person trapped: {building} – {elevator} ({number})"
+    },
+    "portal": {
+      "pending": "{name} portal registration awaiting approval ({place})"
     }
   },
   "audit": {
@@ -525,6 +541,14 @@
         "undo_arrive": "Site arrival undone",
         "resolve": "Fault closed",
         "manager_sms": "Fault report sent to manager by SMS"
+      },
+      "portal": {
+        "register": "Registered to portal",
+        "approve": "Portal registration approved",
+        "reject": "Portal registration rejected",
+        "deactivate": "Portal user deactivated",
+        "invite_create": "Portal invitation code created",
+        "invite_archive": "Portal invitation code removed"
       }
     }
   },
@@ -544,7 +568,7 @@
     "password_same": "The new password must be different from the old one.",
     "password_mismatch": "Passwords don't match.",
     "wrong_password": "Current password is wrong.",
-    "role_required": "Select at least one role.",
+    "role_required": "Select your role in the building.",
     "network": "Can't reach the server. Check your internet connection.",
     "internal": "Something went wrong. Please try again.",
     "unauthorized": "Your session has expired. Please sign in again.",
@@ -622,7 +646,13 @@
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
     "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
-    "fault_not_resolved": "A PDF is available only after the fault is closed."
+    "fault_not_resolved": "A PDF is available only after the fault is closed.",
+    "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
+    "invalid_invite_code": "Code is invalid, expired or used up.",
+    "not_pending": "This registration is not awaiting approval.",
+    "scope_not_found": "Building or customer not found.",
+    "kvkk_required": "Accept the privacy notice to continue.",
+    "invite_customer_manager_only": "Customer-level invitations are for building managers only."
   },
   "customers": {
     "title": "Customers",
@@ -841,7 +871,9 @@
     "text": "This elevator is maintained by {company}.",
     "call": "Call to report a fault",
     "notFound": "This code was not found",
-    "staffLogin": "Staff login"
+    "register": "Do you live or work in this building?",
+    "registerText": "Register to see the elevator's status and report faults.",
+    "login": "Sign in"
   },
   "importer": {
     "title": "Data import",
@@ -1162,7 +1194,8 @@
       "titleFault": "Fault: arrive on site",
       "descriptionFaultArrive": "Scan the QR label on the elevator; the fault starts on site.",
       "descriptionFaultNew": "Scan the elevator's QR label. An open fault on it is taken; otherwise a new fault is opened.",
-      "faultCreated": "No open fault on this elevator; a new fault was opened."
+      "faultCreated": "No open fault on this elevator; a new fault was opened.",
+      "startingFault": "Starting fault…"
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -1439,5 +1472,120 @@
     "checklistHint": "One item per line. Applies to new arrivals.",
     "saved": "Fault settings saved.",
     "save": "Save fault settings"
+  },
+  "register": {
+    "title": "Customer portal registration",
+    "subtitle": "See your elevator's maintenance and fault status and report faults.",
+    "code": "Registration code",
+    "codeHint": "The code on the elevator's QR label (e.g. AL-00012) or the invitation code you received.",
+    "forInvite": "Registering for {name} · {role}",
+    "forBuilding": "Registering for building {name}",
+    "codeNotFound": "Code not found or expired.",
+    "whoAreYou": "Your role in the building",
+    "role": {
+      "building_manager": "Building manager",
+      "building_staff": "Staff",
+      "resident": "Resident"
+    },
+    "roleHint": {
+      "building_manager": "Approved by Artlift.",
+      "building_staff": "Caretaker, site staff, etc. Approved by the building manager.",
+      "resident": "You live in the building. Approved by the building manager."
+    },
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Mobile phone",
+    "phoneHint": "You sign in with this number.",
+    "email": "E-mail (optional)",
+    "password": "Password",
+    "passwordHint": "At least 8 characters with letters and digits.",
+    "kvkk": "I have read the <link>privacy notice</link> and consent to the processing of my personal data accordingly.",
+    "kvkkTitle": "Privacy notice",
+    "kvkkText": "As Artlift Elevator (\"Company\"), we process the name, surname, mobile phone and (optional) e-mail you provide when registering to the customer portal in order to let you sign in, show you maintenance and fault information for the elevators of your building, receive and handle your fault reports, and contact you about these by SMS/phone.\n\nThis data is processed under the legal grounds of \"performance of a contract\" and \"legitimate interest\" (Turkish Data Protection Law No. 6698, Art. 5), is not used for other purposes, and is not shared with third parties except where legally required. Only your phone number and the message are passed to our SMS provider Verimor.\n\nYou may exercise your rights under Art. 11 (access, correction, deletion, etc.) by applying to the Company in writing. When your account is deactivated, your data is deleted at the end of the legal retention periods.",
+    "submit": "Register",
+    "haveAccount": "Have an account?",
+    "toLogin": "Sign in",
+    "doneTitle": "Registration received",
+    "doneText": "Your registration was sent to the building manager (or Artlift) for approval. You will be notified by SMS.",
+    "doneManager": "Your building manager registration was sent to Artlift for approval. You will be notified by SMS."
+  },
+  "portal": {
+    "title": "Hello {name}",
+    "description": "Status, maintenance and fault history of your building's elevators.",
+    "pendingApprovals": "{count, plural, one {1 registration awaiting approval.} other {# registrations awaiting approval.}}",
+    "noBuildings": "No linked building",
+    "noBuildingsText": "Your account is not linked to a building yet. Please contact Artlift.",
+    "lastMaintenance": "Last maintenance: {date}",
+    "noMaintenance": "No maintenance records yet.",
+    "reportFault": "Report fault",
+    "details": "{name} details",
+    "notFound": "Elevator not found.",
+    "back": "My buildings",
+    "faults": "Faults",
+    "noFaults": "No faults recorded.",
+    "maintenances": "Maintenance",
+    "pdf": "Open report {number}",
+    "faultItems": "{count} items not OK",
+    "unsigned": "unsigned",
+    "report": {
+      "button": "Report fault",
+      "title": "Report fault",
+      "description": "Your report reaches our technical team immediately.",
+      "trapped": "Person trapped inside",
+      "trappedCall": "In an emergency, also call our company.",
+      "what": "What happened?",
+      "placeholder": "E.g. door does not close on floor 3",
+      "submit": "Send report",
+      "sent": "Report received ({number}). Our team will attend as soon as possible."
+    }
+  },
+  "portalUsers": {
+    "title": "Portal users",
+    "description": "Approve building manager registrations and registrations for buildings without a manager.",
+    "tab": {
+      "PENDING": "Pending",
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "search": "Search name or phone",
+    "empty": "No records.",
+    "status": {
+      "PENDING": "Pending",
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "allBuildings": "all buildings",
+    "registered": "Registered: {date}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approved": "Approved; the person was notified by SMS.",
+    "rejected": "Registration rejected.",
+    "deactivate": "Deactivate",
+    "deactivated": "User deactivated.",
+    "rejectTitle": "Reject {name}",
+    "cancel": "Cancel",
+    "reason": "Reason (optional)",
+    "approvalsTitle": "Pending registrations",
+    "approvalsText": "Approve staff and resident registrations for your building. Reject people you do not know."
+  },
+  "invites": {
+    "title": "Portal invitation codes",
+    "descriptionCustomer": "Invitation code for a building manager who sees all buildings of this customer.",
+    "descriptionBuilding": "Invitation code for managers, staff or residents of this building. Registering via the elevator QR also works.",
+    "role": "Role",
+    "roles": {
+      "building_manager": "Building manager",
+      "building_staff": "Staff",
+      "resident": "Resident"
+    },
+    "maxUses": "Usage limit",
+    "maxUsesHint": "Empty: unlimited",
+    "create": "Create code",
+    "usage": "{used}/{max} used",
+    "until": "Until: {date}",
+    "expired": "Invalid",
+    "copy": "Copy registration link for {code}",
+    "copied": "Registration link copied.",
+    "remove": "Remove code {code}"
   }
 }

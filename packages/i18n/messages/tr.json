@@ -45,7 +45,8 @@
       "admin": "Yönetim",
       "registry": "Kayıtlar",
       "staff": "Personel",
-      "maintenance": "Bakım ve arıza"
+      "maintenance": "Bakım ve arıza",
+      "portal": "Portal"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
@@ -60,7 +61,10 @@
     "field": "Bakımlarım",
     "maintenance": "Bakım listesi",
     "fieldFaults": "Arızalarım",
-    "faults": "Arıza listesi"
+    "faults": "Arıza listesi",
+    "portalHome": "Binalarım",
+    "portalApprovals": "Onay bekleyenler",
+    "portalUsers": "Portal kullanıcıları"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -95,7 +99,9 @@
     "changeSubtitle": "Güvenliğiniz için size verilen geçici şifreyi değiştirmeniz gerekiyor.",
     "tempPasswordHint": "Size verilen geçici şifre.",
     "savePassword": "Şifreyi kaydet ve devam et",
-    "twoFactorRequired": "Firmanızın güvenlik ayarı gereği, devam etmeden önce iki adımlı doğrulamayı açmanız gerekiyor."
+    "twoFactorRequired": "Firmanızın güvenlik ayarı gereği, devam etmeden önce iki adımlı doğrulamayı açmanız gerekiyor.",
+    "noAccount": "Bina yöneticisi, görevli veya sakin misiniz?",
+    "registerLink": "Kayıt olun"
   },
   "dashboard": {
     "greeting": {
@@ -346,6 +352,13 @@
       "claim": "Arıza üstlenme ve sahada kapatma",
       "assign": "Arızayı teknisyene atama",
       "manage": "Arızayı iptal etme"
+    },
+    "portal": {
+      "_title": "Müşteri portalı",
+      "read": "Portalda kendi binalarını görme",
+      "report": "Portaldan arıza bildirme",
+      "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
+      "manage": "Portal kullanıcıları ve davet kodları (ofis)"
     }
   },
   "settings": {
@@ -439,6 +452,9 @@
       "new": "Yeni arıza: {building} – {elevator} ({number})",
       "assigned": "Size arıza atandı: {building} – {elevator} ({number})",
       "trapped": "ACİL – içeride mahsur var: {building} – {elevator} ({number})"
+    },
+    "portal": {
+      "pending": "{name} portal kaydı onay bekliyor ({place})"
     }
   },
   "audit": {
@@ -525,6 +541,14 @@
         "undo_arrive": "Sahaya varış geri alındı",
         "resolve": "Arıza kapatıldı",
         "manager_sms": "Yöneticiye arıza formu SMS ile gönderildi"
+      },
+      "portal": {
+        "register": "Portala kayıt olundu",
+        "approve": "Portal kaydı onaylandı",
+        "reject": "Portal kaydı reddedildi",
+        "deactivate": "Portal kullanıcısı pasife alındı",
+        "invite_create": "Portal davet kodu oluşturuldu",
+        "invite_archive": "Portal davet kodu kaldırıldı"
       }
     }
   },
@@ -544,7 +568,7 @@
     "password_same": "Yeni şifre eskisinden farklı olmalı.",
     "password_mismatch": "Şifreler aynı değil.",
     "wrong_password": "Mevcut şifre yanlış.",
-    "role_required": "En az bir rol seçin.",
+    "role_required": "Binadaki görevinizi seçin.",
     "network": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",
     "internal": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
     "unauthorized": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
@@ -622,7 +646,13 @@
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
     "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
-    "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz."
+    "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
+    "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
+    "invalid_invite_code": "Kod geçersiz, süresi dolmuş veya kullanım sınırına ulaşmış.",
+    "not_pending": "Bu kayıt onay beklemiyor.",
+    "scope_not_found": "Bina veya cari bulunamadı.",
+    "kvkk_required": "Devam etmek için KVKK aydınlatma metnini onaylayın.",
+    "invite_customer_manager_only": "Cari düzeyinde yalnızca bina yöneticisi daveti verilebilir."
   },
   "customers": {
     "title": "Cariler",
@@ -841,7 +871,9 @@
     "text": "Bu asansörün bakımı {company} tarafından yapılmaktadır.",
     "call": "Arıza için arayın",
     "notFound": "Bu kod bulunamadı",
-    "staffLogin": "Personel girişi"
+    "register": "Bu binada oturuyor veya çalışıyor musunuz?",
+    "registerText": "Kayıt olun; asansörün durumunu görün ve arıza bildirin.",
+    "login": "Giriş yap"
   },
   "importer": {
     "title": "Veri aktarımı",
@@ -1162,7 +1194,8 @@
       "titleFault": "Arıza: sahaya varış",
       "descriptionFaultArrive": "Asansördeki QR etiketini okutun; arıza sahada başlar.",
       "descriptionFaultNew": "Asansördeki QR etiketini okutun. O asansörde açık arıza varsa alınır, yoksa yeni arıza açılır.",
-      "faultCreated": "Bu asansörde açık arıza yoktu; yeni arıza kaydı açıldı."
+      "faultCreated": "Bu asansörde açık arıza yoktu; yeni arıza kaydı açıldı.",
+      "startingFault": "Arıza başlatılıyor…"
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -1439,5 +1472,120 @@
     "checklistHint": "Her satır bir madde. Değişiklik yeni varışlara uygulanır.",
     "saved": "Arıza ayarları kaydedildi.",
     "save": "Arıza ayarlarını kaydet"
+  },
+  "register": {
+    "title": "Müşteri portalına kayıt",
+    "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
+    "code": "Kayıt kodu",
+    "codeHint": "Asansördeki QR etiketinde yazan kod (ör. AL-00012) veya size verilen davet kodu.",
+    "forInvite": "{name} için kayıt · {role}",
+    "forBuilding": "{name} binası için kayıt",
+    "codeNotFound": "Bu kod bulunamadı veya süresi dolmuş.",
+    "whoAreYou": "Binadaki göreviniz",
+    "role": {
+      "building_manager": "Bina yöneticisi",
+      "building_staff": "Görevli",
+      "resident": "Sakin"
+    },
+    "roleHint": {
+      "building_manager": "Kaydınızı Artlift onaylar.",
+      "building_staff": "Kapıcı, site görevlisi vb. Kaydınızı bina yöneticisi onaylar.",
+      "resident": "Binada oturuyorsunuz. Kaydınızı bina yöneticisi onaylar."
+    },
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "phone": "Cep telefonu",
+    "phoneHint": "Giriş bu numarayla yapılır.",
+    "email": "E-posta (isteğe bağlı)",
+    "password": "Şifre",
+    "passwordHint": "En az 8 karakter; harf ve rakam içermeli.",
+    "kvkk": "<link>KVKK aydınlatma metnini</link> okudum, kişisel verilerimin bu kapsamda işlenmesini kabul ediyorum.",
+    "kvkkTitle": "KVKK aydınlatma metni",
+    "kvkkText": "Artlift Asansör (\"Şirket\") olarak, müşteri portalına kayıt olmanız sırasında verdiğiniz ad, soyad, cep telefonu ve (isteğe bağlı) e-posta bilgilerinizi; portala giriş yapabilmeniz, bağlı olduğunuz binanın asansörleriyle ilgili bakım ve arıza bilgilerini size gösterebilmemiz, arıza bildirimlerinizi alıp işleme koyabilmemiz ve sizinle bu konularda SMS/telefon yoluyla iletişim kurabilmemiz amacıyla işliyoruz.\n\nBu veriler, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 5. maddesindeki \"bir sözleşmenin kurulması veya ifası\" ve \"meşru menfaat\" hukuki sebeplerine dayanılarak işlenir; bu amaçlar dışında kullanılmaz ve kanuni zorunluluklar dışında üçüncü kişilerle paylaşılmaz. SMS gönderimi için hizmet sağlayıcımız Verimor'a yalnızca telefon numaranız ve mesaj içeriği iletilir.\n\nKanun'un 11. maddesi kapsamındaki haklarınızı (bilgi talep etme, düzeltme, silme vb.) Şirketimize yazılı olarak başvurarak kullanabilirsiniz. Kaydınız pasife alındığında verileriniz yasal saklama süreleri sonunda silinir.",
+    "submit": "Kayıt ol",
+    "haveAccount": "Hesabınız var mı?",
+    "toLogin": "Giriş yapın",
+    "doneTitle": "Kaydınız alındı",
+    "doneText": "Kaydınız bina yöneticisinin (yoksa Artlift'in) onayına gönderildi. Onaylanınca SMS ile bilgilendirileceksiniz.",
+    "doneManager": "Bina yöneticisi kaydınız Artlift'in onayına gönderildi. Onaylanınca SMS ile bilgilendirileceksiniz."
+  },
+  "portal": {
+    "title": "Merhaba {name}",
+    "description": "Binanızdaki asansörlerin durumu, bakım ve arıza geçmişi.",
+    "pendingApprovals": "{count, plural, one {Onay bekleyen 1 kayıt var.} other {Onay bekleyen # kayıt var.}}",
+    "noBuildings": "Bağlı bina yok",
+    "noBuildingsText": "Hesabınız henüz bir binaya bağlanmamış. Artlift ile iletişime geçin.",
+    "lastMaintenance": "Son bakım: {date}",
+    "noMaintenance": "Henüz bakım kaydı yok.",
+    "reportFault": "Arıza bildir",
+    "details": "{name} ayrıntıları",
+    "notFound": "Asansör bulunamadı.",
+    "back": "Binalarım",
+    "faults": "Arızalar",
+    "noFaults": "Arıza kaydı yok.",
+    "maintenances": "Bakımlar",
+    "pdf": "{number} formunu aç",
+    "faultItems": "{count} madde uygun değil",
+    "unsigned": "imzasız",
+    "report": {
+      "button": "Arıza bildir",
+      "title": "Arıza bildir",
+      "description": "Bildiriminiz teknik ekibimize hemen ulaşır.",
+      "trapped": "İçeride mahsur kalan var",
+      "trappedCall": "Acil durumda ayrıca firmamızı telefonla arayın.",
+      "what": "Ne oldu?",
+      "placeholder": "Ör. 3. katta kapı kapanmıyor",
+      "submit": "Bildirimi gönder",
+      "sent": "Bildiriminiz alındı ({number}). Ekibimiz en kısa sürede ilgilenecek."
+    }
+  },
+  "portalUsers": {
+    "title": "Portal kullanıcıları",
+    "description": "Bina yöneticisi kayıtlarını ve yöneticisi olmayan binaların kayıtlarını buradan onaylayın.",
+    "tab": {
+      "PENDING": "Onay bekleyen",
+      "ACTIVE": "Aktif",
+      "INACTIVE": "Pasif"
+    },
+    "search": "Ad, soyad veya telefon ara",
+    "empty": "Kayıt yok.",
+    "status": {
+      "PENDING": "Onay bekliyor",
+      "ACTIVE": "Aktif",
+      "INACTIVE": "Pasif"
+    },
+    "allBuildings": "tüm binalar",
+    "registered": "Kayıt: {date}",
+    "approve": "Onayla",
+    "reject": "Reddet",
+    "approved": "Kayıt onaylandı; kişiye SMS gönderildi.",
+    "rejected": "Kayıt reddedildi.",
+    "deactivate": "Pasife al",
+    "deactivated": "Kullanıcı pasife alındı.",
+    "rejectTitle": "{name} kaydını reddet",
+    "cancel": "Vazgeç",
+    "reason": "Gerekçe (isteğe bağlı)",
+    "approvalsTitle": "Onay bekleyen kayıtlar",
+    "approvalsText": "Binanızdaki görevli ve sakin kayıtlarını onaylayın. Tanımadığınız kişiyi reddedin."
+  },
+  "invites": {
+    "title": "Portal davet kodları",
+    "descriptionCustomer": "Bu carinin tüm binalarını görecek bina yöneticisi için davet kodu.",
+    "descriptionBuilding": "Bu binaya yönetici, görevli veya sakin kaydı için davet kodu. Asansördeki QR ile de kayıt olunabilir.",
+    "role": "Rol",
+    "roles": {
+      "building_manager": "Bina yöneticisi",
+      "building_staff": "Görevli",
+      "resident": "Sakin"
+    },
+    "maxUses": "Kullanım sınırı",
+    "maxUsesHint": "Boş: sınırsız",
+    "create": "Kod oluştur",
+    "usage": "{used}/{max} kullanıldı",
+    "until": "Son: {date}",
+    "expired": "Geçersiz",
+    "copy": "{code} kayıt bağlantısını kopyala",
+    "copied": "Kayıt bağlantısı kopyalandı.",
+    "remove": "{code} kodunu kaldır"
   }
 }

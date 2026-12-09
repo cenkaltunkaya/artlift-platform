@@ -1,4 +1,5 @@
 'use client';
+import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -140,6 +141,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
+      <InviteCard scopeType="CUSTOMER" scopeId={id} />
     </div>
   );
 }

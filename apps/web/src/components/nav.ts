@@ -1,7 +1,8 @@
 import type { Permission } from '@artlift/shared';
-import { ArrowUpDown, Building, CalendarClock, ClipboardCheck, Siren, TriangleAlert, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
-export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission };
+/** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
+export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission; audience?: 'customer' };
 export type NavGroup = { key: string; items: NavItem[] };
 
 /**
@@ -9,6 +10,13 @@ export type NavGroup = { key: string; items: NavItem[] };
  * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
  */
 export const NAV: NavGroup[] = [
+  {
+    key: 'portal',
+    items: [
+      { href: '/portal', key: 'portalHome', icon: Home, permission: 'portal.read', audience: 'customer' },
+      { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
+    ],
+  },
   { key: 'general', items: [{ href: '/', key: 'dashboard', icon: LayoutDashboard }] },
   {
     key: 'maintenance',
@@ -32,6 +40,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/users', key: 'users', icon: Users, permission: 'user.read' },
       { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
+      { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
     ],
   },
   {

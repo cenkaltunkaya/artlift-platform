@@ -146,6 +146,12 @@ Ofis şablonu: read/open/assign/manage; teknisyen: open/claim. Teknisyen ofis li
 
 **Hız sınırı:** `THROTTLE_MULTIPLIER` yalnızca uçtan uca testlerde büyütülür (tek adresten çok giriş); canlıda tanımlanmaz.
 
+Aşama 5'te eklenenler:
+```
+portal.read  portal.report  portal.approve  portal.manage
+```
+Müşteri tarafı roller (bina yöneticisi: read/report/approve; görevli ve sakin: read/report) yalnızca `/portal/*` uç noktalarını kullanır; şirket uç noktalarının izinleri bu rollerde yoktur (403). Kapsam: rol ataması `BUILDING` (tek bina) veya `CUSTOMER` (carinin tüm binaları); her portal isteği kişinin bina kümesiyle süzülür, kapsam dışı kayıt 404 döner. Kayıt `/public/portal/register` (asansör kodu veya davet kodu) → kullanıcı `PENDING`; onay ofis (`portal.manage`) veya kendi binasının yöneticisi (`portal.approve`, yönetici kayıtları hariç). Portal arıza bildirimi `FaultService.create`'e `source=PORTAL` ile girer.
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

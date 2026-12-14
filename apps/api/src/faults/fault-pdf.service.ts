@@ -20,6 +20,10 @@ export class FaultPdfService {
     return this.renderRecord(auth.tenantId, await this.faults.get(auth, id));
   }
 
+  async renderInternal(tenantId: string, id: string) {
+    return this.renderRecord(tenantId, await this.faults.getInternal(tenantId, id));
+  }
+
   async renderPublic(tenantId: string, token: string) {
     return this.renderRecord(tenantId, await this.faults.getByPublicToken(tenantId, token));
   }

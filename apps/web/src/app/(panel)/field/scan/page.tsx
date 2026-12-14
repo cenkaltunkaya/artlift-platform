@@ -138,7 +138,7 @@ function Scanner() {
         <Alert tone="brand">
           <span className="flex items-center gap-2">
             {busy === 'location' ? <MapPin className="size-4" aria-hidden /> : <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {busy === 'location' ? t('locating') : t('starting')}
+            {busy === 'location' ? t('locating') : faultMode ? t('startingFault') : t('starting')}
           </span>
         </Alert>
       )}

@@ -14,6 +14,7 @@ export const PERMISSION_CATALOG = {
   oncall: ['read', 'manage'],
   maintenance: ['read', 'perform', 'skip_qr', 'manage'],
   fault: ['read', 'open', 'claim', 'assign', 'manage'],
+  portal: ['read', 'report', 'approve', 'manage'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -74,10 +75,11 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'fault.open',
       'fault.assign',
       'fault.manage',
+      'portal.manage',
     ],
   },
   { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim'] },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
-  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
-  { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: [] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve'] },
+  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
+  { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

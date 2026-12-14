@@ -33,3 +33,9 @@ export function useRefreshMe() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: meQueryKey });
 }
+
+/** Müşteri tarafı kişi (bina yöneticisi, görevli, sakin): yalnızca portal ekranlarını görür. */
+export function useIsCustomer() {
+  const me = useMe();
+  return me.roles.length > 0 && me.roles.every((r) => r.side === 'CUSTOMER');
+}

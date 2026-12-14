@@ -48,6 +48,16 @@ export class ManagerNotifyService {
     return sent;
   }
 
+  /** Tek bir telefona SMS (portal kaydı onayı gibi). Hata kaydı bozmaz. */
+  async toPhone(tenantId: string, phone: string, kind: SmsKind, params: Record<string, string>) {
+    try {
+      const s = await this.settings.get(tenantId);
+      await this.sms.send(phone, fieldSms(kind, s.defaultLocale, { company: s.companyName, ...params }));
+    } catch (e) {
+      this.logger.error(`${kind} SMS gönderilemedi: ${(e as Error).message}`);
+    }
+  }
+
   /** Bina yöneticisinin (yoksa carinin) telefonu; cari SMS'i kapattıysa null. */
   private async managerPhone(tenantId: string, buildingId: string) {
     const b = await this.prisma.tx(tenantId, (tx) =>

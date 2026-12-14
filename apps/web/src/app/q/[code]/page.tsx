@@ -17,7 +17,12 @@ const H = { 'x-requested-with': 'artlift' };
 async function staffLookup(code: string): Promise<string | null> {
   const me = await fetch('/api/v1/me', { credentials: 'include', headers: H });
   if (!me.ok) return null;
-  const { isOwner, permissions } = (await me.json()) as { isOwner: boolean; permissions: string[] };
+  const { isOwner, permissions, roles } = (await me.json()) as { isOwner: boolean; permissions: string[]; roles: { side: string }[] };
+  // Müşteri tarafı kişi: kendi binasındaki asansörse portal sayfasına (arıza bildirimi orada).
+  if (roles.length && roles.every((r) => r.side === 'CUSTOMER')) {
+    const p = await fetch(`/api/v1/portal/by-code/${encodeURIComponent(code)}`, { credentials: 'include', headers: H });
+    return p.ok ? `/portal/elevators/${((await p.json()) as { id: string }).id}` : null;
+  }
   if (!isOwner && permissions.includes('maintenance.perform') && !permissions.includes('maintenance.read')) {
     return `/field/scan?code=${encodeURIComponent(code)}`;
   }
@@ -75,8 +80,14 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
       ) : (
         <p className="text-muted">{t('notFound')}</p>
       )}
+      {pub.data && (
+        <Link href={`/register?elevator=${encodeURIComponent(code)}`} className="w-full max-w-sm rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <span className="block font-medium text-brand">{t('register')}</span>
+          <span className="block text-muted">{t('registerText')}</span>
+        </Link>
+      )}
       <Link href={`/login?next=${encodeURIComponent(`/q/${code}`)}`} className="text-sm text-muted hover:text-ink">
-        {t('staffLogin')}
+        {t('login')}
       </Link>
     </main>
   );

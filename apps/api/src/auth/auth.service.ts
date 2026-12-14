@@ -68,6 +68,7 @@ export class AuthService {
       }
       const passwordOk = await verifyPassword(user.passwordHash, input.password);
       if (!passwordOk) return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_CREDENTIALS');
+      if (user.status === 'PENDING' && !user.archivedAt) return { error: 'ACCOUNT_PENDING' as const };
       if (user.status !== 'ACTIVE' || user.archivedAt) return { error: 'ACCOUNT_INACTIVE' as const };
       if (user.totpEnabled) {
         if (!input.totp) return { error: 'TOTP_REQUIRED' as const };
@@ -95,7 +96,7 @@ export class AuthService {
     });
 
     if ('ok' in outcome && outcome.ok) return outcome.ok;
-    const status = outcome.error === 'TOTP_REQUIRED' ? HttpStatus.UNAUTHORIZED : outcome.error === 'NO_CLIENT_ACCESS' || outcome.error === 'ACCOUNT_INACTIVE' ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
+    const status = outcome.error === 'TOTP_REQUIRED' ? HttpStatus.UNAUTHORIZED : outcome.error === 'NO_CLIENT_ACCESS' || outcome.error === 'ACCOUNT_INACTIVE' || outcome.error === 'ACCOUNT_PENDING' ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
     throw new AppError(outcome.error === 'ACCOUNT_LOCKED' ? HttpStatus.LOCKED : status, outcome.error, {
       meta: 'meta' in outcome ? outcome.meta : undefined,
     });

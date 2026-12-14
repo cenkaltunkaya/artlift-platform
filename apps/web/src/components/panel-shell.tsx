@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
-import { useCan, useMe } from '@/lib/session';
+import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
@@ -23,6 +23,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
   const me = useMe();
   const can = useCan();
+  const isCustomer = useIsCustomer();
   const pathname = usePathname();
   return (
     <div className="flex h-full flex-col">
@@ -32,7 +33,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {NAV.map((g) => {
-          const items = g.items.filter((i) => !i.permission || can(i.permission));
+          const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)));
           if (!items.length) return null;
           return (
             <div key={g.key} className="mb-5">

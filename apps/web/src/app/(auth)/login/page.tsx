@@ -103,6 +103,12 @@ function LoginForm() {
         <Button type="submit" loading={isSubmitting} className="mt-1 h-11">
           {t('login')}
         </Button>
+        <p className="text-center text-sm text-muted">
+          {t('noAccount')}{' '}
+          <Link href="/register" className="font-medium text-brand hover:underline">
+            {t('registerLink')}
+          </Link>
+        </p>
       </form>
     </AuthShell>
   );

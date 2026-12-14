@@ -39,6 +39,8 @@ import { FaultController, PublicFormsController } from './faults/fault.controlle
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { ManagerNotifyService } from './field/manager-notify.service.js';
+import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
+import { PortalService } from './portal/portal.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
 
 @Module({
@@ -64,6 +66,9 @@ import { OnCallService } from './oncall/oncall.service.js';
     MaintenanceController,
     FaultController,
     PublicFormsController,
+    PublicPortalController,
+    PortalController,
+    PortalAdminController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -94,6 +99,7 @@ import { OnCallService } from './oncall/oncall.service.js';
     FaultService,
     FaultPdfService,
     ManagerNotifyService,
+    PortalService,
   ],
 })
 export class AppModule implements NestModule {

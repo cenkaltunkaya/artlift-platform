@@ -207,7 +207,7 @@ Kademeli. Bakım + arıza modülleri ve mobil uyumlu saha ekranları tamamlanın
 | 12 | Personel: izin/mesai, avans/zimmet, performans |
 | 13 | Raporlar ve yönetim paneli |
 | 14 | iOS/Android uygulaması |
-| 15 | Turhost VPS kurulumu ve canlıya geçiş |
+| 15 | Canlıya geçiş (sunucu Aralık 2026'da test ortamı olarak kuruldu; bu aşamada sertleştirme, sunucu dışı yedek, izleme ve veri temizliği) |
 
 Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 
@@ -221,7 +221,11 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
 - [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
 - [x] SMS sağlayıcı seçimi: Verimor (09.12.2026)
-- [ ] Verimor API kullanıcı adı/şifresi (güvenli formla veya sunucu ayarıyla; sohbete yazılmaz) ve onaylı SMS başlığı
+- [x] Verimor: API kullanıcı adı 908505321616, onaylı başlık ARTLIFT, izinli IP 92.119.79.183 (14.12.2026). API şifresi yalnızca GitHub gizli ayarında (`VERIMOR_PASSWORD`).
+- [x] Sunucu: Turhost bulut sunucu, IP 92.119.79.183, SSH portu 23422 (10.12.2026). Adres: `panel.artlift.com.tr` (Turhost DNS'te A kaydı). `srv.artlift.com.tr` sunucunun teknik adıdır.
+- [ ] Test sunucusu için GitHub gizli ayarları: `SERVER_ROOT_PASSWORD`, `VERIMOR_PASSWORD`, `OWNER_PHONE`, `OWNER_FIRST_PASSWORD`, `GOOGLE_MAPS_API_KEY`
+- [ ] Google Cloud'da harita anahtarının alan adı kısıtlamasına `panel.artlift.com.tr` eklenmeli
+- [ ] Yedeklerin sunucu dışına kopyası (Aşama 15'ten önce)
 - [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
 - [ ] Excel stok dosyaları (stok aşamasında)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları

@@ -1,0 +1,20 @@
+# HTTPS sertifikası (Let's Encrypt) otomatik alınır ve yenilenir.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# API doğrudan: gerçek ziyaretçi IP'si hız sınırı ve denetim kaydı için korunur.
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	# Yöneticiye SMS ile giden kısa form bağlantısı
+	handle_path /f/* {
+		rewrite * /api/v1/public/forms{path}
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

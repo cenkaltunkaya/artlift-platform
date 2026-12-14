@@ -244,8 +244,13 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 - **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
 - **CI:** her push'ta lint, typecheck, test, build.
-- **Test sunucusu (önerilir):** Liftdesk ile paralel kullanım başlamadan önce, gerçek verinin kopyasıyla denemeler için.
-- **Üretim (Turhost Linux VPS):** Docker compose; Caddy (otomatik SSL); günlük veritabanı yedeği + 30 gün saklama + sunucu dışı kopya; aylık geri yükleme denemesi; uptime izleme. Sunucu paketi Aşama 15 öncesinde maliyetiyle birlikte önerilecek.
+- **Test sunucusu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Aşama 15'te canlıya dönüşür.
+  - Dosyalar `deploy/`: tek Docker imajı (API ve web), `docker-compose.yml` (PostgreSQL, API, web, Caddy), `Caddyfile` (otomatik HTTPS; `/api/*` ve `/f/*` doğrudan API'ye, gerisi web'e), `server-setup.sh` (Docker, güvenlik duvarı, fail2ban, takas alanı; tekrar çalıştırmak güvenli), `deploy.sh`, `backup.sh`, `server.conf` (gizli olmayan sunucu bilgileri).
+  - Yayın: `.github/workflows/yayinla.yml`, main'e her birleştirmede ve elle. GitHub çalıştırıcısı sunucuya root şifresiyle bağlanır (gizli ayar `SERVER_ROOT_PASSWORD`), sürümü `git archive` ile gönderir; derleme sunucuda yapılır, ardından migration + seed + yeniden başlatma + sağlık kontrolü.
+  - Gizli değerler: veritabanı şifreleri, JWT ve şifreleme anahtarı sunucuda bir kez üretilir (`/opt/artlift/.env.secrets`) ve sunucudan çıkmaz. Verimor şifresi, ilk yetkili telefonu ve şifresi, harita anahtarı GitHub gizli ayarlarından her yayında `/opt/artlift/.env.runtime` dosyasına yazılır. `VERIMOR_PASSWORD` boşsa SMS gönderilmez (console).
+  - Yedek: her gece 03:30 veritabanı dökümü + yüklenen dosyalar `/opt/artlift/backups`, 14 gün. Sunucu dışı kopya henüz yok.
+  - Bilinen eksik: sunucuya şifreyle bağlanılıyor (fail2ban ve standart dışı port ile). Aşama 15'te anahtarlı girişe geçilip şifreli giriş kapatılacak.
+- **Üretim:** aynı sunucu. Aşama 15'te: sunucu dışı yedek kopyası, aylık geri yükleme denemesi, uptime izleme, anahtarlı SSH, test verisinin temizlenmesi.
 
 ## 13. Aşama 0 Teslimatları ve Kabul Kriterleri
 

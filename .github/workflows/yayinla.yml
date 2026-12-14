@@ -1,0 +1,96 @@
+name: Sunucuya yayınla
+
+# main'e her birleştirmede ve elle ("Run workflow") çalışır.
+# Gizli değerler GitHub > Settings > Secrets and variables > Actions altında tutulur, repoya girmez.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: yayinla
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+      VERIMOR_PASSWORD: ${{ secrets.VERIMOR_PASSWORD }}
+      OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
+      OWNER_FIRST_PASSWORD: ${{ secrets.OWNER_FIRST_PASSWORD }}
+      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+    steps:
+      - name: Gizli ayarlar tanımlı mı?
+        id: gate
+        run: |
+          if [ -z "$SSHPASS" ]; then
+            echo "::warning::SERVER_ROOT_PASSWORD tanımlı değil; yayın atlandı."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - name: SSH hazırlığı
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          sudo apt-get install -y -q sshpass >/dev/null
+          set -a; . deploy/server.conf; set +a
+          cat deploy/server.conf | grep -v '^#' >> "$GITHUB_ENV"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$SSH_HOST_KEY" ]; then
+            echo "[$SERVER_HOST]:$SERVER_PORT $SSH_HOST_KEY" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -t ed25519 -p "$SERVER_PORT" "$SERVER_HOST" 2>/dev/null > ~/.ssh/known_hosts
+            echo "::notice title=Sunucu anahtarı::$(cut -d' ' -f2- ~/.ssh/known_hosts)"
+          fi
+          test -s ~/.ssh/known_hosts || { echo "::error::Sunucuya ulaşılamadı ($SERVER_HOST:$SERVER_PORT)"; exit 1; }
+
+      - name: Sunucu hazırlığı
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -o pipefail
+          sshpass -e ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=yes root@"$SERVER_HOST" "bash -s -- $SERVER_PORT" \
+            < deploy/server-setup.sh 2>&1 | tee setup.log
+
+      - name: Sürümü ve ayarları gönder
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          SSH="sshpass -e ssh -p $SERVER_PORT -o StrictHostKeyChecking=yes root@$SERVER_HOST"
+          git archive --format=tar.gz HEAD | $SSH "rm -rf /opt/artlift/releases/$GITHUB_SHA && mkdir -p /opt/artlift/releases/$GITHUB_SHA && tar -xz -C /opt/artlift/releases/$GITHUB_SHA"
+          if [ -n "$VERIMOR_PASSWORD" ]; then SMS=verimor; else SMS=console; fi
+          # Değerler tek tırnakla yazılır; tek tırnak içeren şifre kabul edilmez.
+          q() { case "$2" in *\'*) echo "::error::$1 tek tırnak (') içeremez"; exit 1;; esac; printf "%s='%s'\n" "$1" "$2"; }
+          {
+            q DOMAIN "$DOMAIN"
+            q SMS_PROVIDER "$SMS"
+            q VERIMOR_USERNAME "$VERIMOR_USERNAME"
+            q VERIMOR_PASSWORD "$VERIMOR_PASSWORD"
+            q VERIMOR_SOURCE_ADDR "$VERIMOR_SOURCE_ADDR"
+            q SEED_OWNER_PHONE "$OWNER_PHONE"
+            q SEED_OWNER_PASSWORD "$OWNER_FIRST_PASSWORD"
+            q GOOGLE_MAPS_API_KEY "$GOOGLE_MAPS_API_KEY"
+          } > runtime.env
+          $SSH "umask 077 && cat > /opt/artlift/.env.runtime" < runtime.env
+          rm -f runtime.env
+
+      - name: Yayına al
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -o pipefail
+          sshpass -e ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 root@"$SERVER_HOST" \
+            "bash /opt/artlift/releases/$GITHUB_SHA/deploy/deploy.sh $GITHUB_SHA" 2>&1 | tee deploy.log
+
+      - name: Hata özeti
+        if: failure()
+        run: |
+          # Kayıtların son satırları, çalışma sayfasında okunabilsin diye uyarı olarak da yazılır.
+          for f in setup.log deploy.log; do
+            [ -s "$f" ] || continue
+            body=$(tail -n 40 "$f" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=$f::$body"
+          done

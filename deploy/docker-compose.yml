@@ -1,0 +1,78 @@
+# Canlı/test sunucusu. Sunucuda /opt/artlift altında çalışır; değerler /opt/artlift/.env dosyasından gelir
+# (gizli değerler sunucuda üretilir veya GitHub gizli ayarlarından yazılır, repoya girmez).
+name: artlift
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: artlift
+      POSTGRES_DB: artlift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U artlift -d artlift']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: artlift-app:current
+    restart: unless-stopped
+    working_dir: /app/apps/api
+    command: ['node', 'dist/main.js']
+    environment: &api-env
+      NODE_ENV: production
+      DATABASE_URL: postgresql://artlift:${POSTGRES_PASSWORD}@postgres:5432/artlift
+      APP_DATABASE_URL: postgresql://artlift_app:${APP_DB_PASSWORD}@postgres:5432/artlift
+      PORT: '4000'
+      DEFAULT_TENANT_SLUG: artlift
+      TENANT_DOMAINS: ${DOMAIN:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      COOKIE_SECURE: 'true'
+      WEB_ORIGINS: https://${DOMAIN}
+      STORAGE_DIR: /data/storage
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      VERIMOR_USERNAME: ${VERIMOR_USERNAME:-}
+      VERIMOR_PASSWORD: ${VERIMOR_PASSWORD:-}
+      VERIMOR_SOURCE_ADDR: ${VERIMOR_SOURCE_ADDR:-}
+      SEED_OWNER_PHONE: ${SEED_OWNER_PHONE:-}
+      SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-}
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: artlift-app:current
+    restart: unless-stopped
+    working_dir: /app/apps/web
+    command: ['node_modules/.bin/next', 'start', '--port', '3000']
+    depends_on: [api]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, api]
+
+volumes:
+  pgdata:
+  storage:
+  caddy_data:
+  caddy_config:

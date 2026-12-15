@@ -34,14 +34,50 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
+      <div className="flex min-w-0 items-center gap-4">
+        {icon && (
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-[26px] sm:leading-tight">{title}</h1>
+          {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
+export function FormSection({ icon, title, description, children }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
+      <div className="flex items-start gap-3">
+        {icon && (
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
+        </div>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+/** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
+export function FormActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3.5 backdrop-blur sm:px-6">
+      {children}
     </div>
   );
 }

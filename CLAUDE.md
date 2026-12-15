@@ -12,6 +12,7 @@ Kapsam ve kararlar: `docs/01-gereksinimler.md`. Mimari: `docs/02-mimari.md`. Bu 
 
 ## Ekip (`.claude/agents/`)
 urun-analisti → yazilim-mimari → backend-gelistirici / web-gelistirici / ui-ux-tasarimci → test-qa → guvenlik-devops. mobil-gelistirici 14. aşamada devreye girer. Koordinasyon ana oturumdadır.
+- **Tasarım birimi** (sürekli çalışır, aşamalardan bağımsız): ui-ux-tasarimci + gorsel-tasarimci + marka-tasarimcisi. Turlar halinde iyileştirme önerir; her öneri mevcut/önerilen ekran görüntüsüyle sahibine sunulur, onaydan sonra küçük ve ayrı PR olarak uygulanır.
 
 ## Teknik kurallar (özet)
 - TypeScript strict, tüm katmanlarda. pnpm + Turborepo monorepo.

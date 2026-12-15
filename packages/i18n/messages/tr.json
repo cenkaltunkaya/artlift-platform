@@ -101,7 +101,12 @@
     "savePassword": "Şifreyi kaydet ve devam et",
     "twoFactorRequired": "Firmanızın güvenlik ayarı gereği, devam etmeden önce iki adımlı doğrulamayı açmanız gerekiyor.",
     "noAccount": "Bina yöneticisi, görevli veya sakin misiniz?",
-    "registerLink": "Kayıt olun"
+    "registerLink": "Kayıt olun",
+    "features": {
+      "maintenance": "Aylık bakımlar ve imzalı servis formları",
+      "faults": "Arıza kaydı, nöbetçi ataması ve takip",
+      "portal": "QR etiketle müşteri portalı"
+    }
   },
   "dashboard": {
     "greeting": {
@@ -130,8 +135,6 @@
       "title": "Profilim",
       "text": "Bilgileriniz, şifreniz ve oturumlarınız."
     },
-    "comingTitle": "Sıradaki modüller",
-    "comingText": "Cariler, binalar ve asansörler, bakım, arıza, teklif ve stok modülleri sırayla bu ekrana eklenecek.",
     "onCall": {
       "title": "Nöbet takvimi",
       "text": "Bu haftanın nöbetçisi ve mesai saatleri"
@@ -151,7 +154,10 @@
     "faults": {
       "title": "Arıza listesi",
       "text": "Açık arızalar, mahsur kalma, atama ve süreler"
-    }
+    },
+    "heroText": "Bugünkü arızalar, bakımlar ve ekibiniz bir bakışta.",
+    "quickFault": "Arıza aç",
+    "quickCustomer": "Yeni cari"
   },
   "users": {
     "title": "Personel",
@@ -697,7 +703,13 @@
       "smsEnabled": "SMS gönderilsin",
       "emailEnabled": "E-posta gönderilsin",
       "addVat": "Faturalara KDV eklensin",
-      "eInvoice": "e-Fatura mükellefi"
+      "eInvoice": "e-Fatura mükellefi",
+      "sectionIdentity": "Cari bilgileri",
+      "sectionIdentityHint": "Cari türü, adı ve muhasebedeki kodu.",
+      "sectionContact": "İletişim ve adres",
+      "sectionContactHint": "Bildirimler ve faturalar bu bilgilere gider.",
+      "sectionTaxHint": "Fatura kesmek için gereken bilgiler.",
+      "sectionPrefsHint": "Bu cariye nasıl haber verileceği ve fatura ayarları."
     },
     "buildings": "Binalar",
     "buildingsEmpty": "Bu cariye bağlı bina yok",
@@ -706,7 +718,8 @@
     "archiveTitle": "Cari arşivlensin mi?",
     "archiveText": "Cari, bağlı {buildings} bina ve {elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
     "archived": "Cari arşivlendi",
-    "restored": "Cari arşivden çıkarıldı"
+    "restored": "Cari arşivden çıkarıldı",
+    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz."
   },
   "buildings": {
     "title": "Bina",

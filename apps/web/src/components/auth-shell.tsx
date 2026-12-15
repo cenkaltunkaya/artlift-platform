@@ -1,10 +1,17 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import { ClipboardCheck, QrCode, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { Branding } from '@/lib/types';
 import { LocaleSwitcher } from './locale-switcher';
+
+const FEATURES = [
+  ['maintenance', ClipboardCheck],
+  ['faults', Siren],
+  ['portal', QrCode],
+] as const;
 
 export function useBranding() {
   return useQuery({ queryKey: ['branding'], queryFn: () => api<Branding>('/public/branding'), staleTime: 300_000 });
@@ -31,6 +38,16 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         <div className="relative max-w-md">
           <p className="text-3xl leading-tight font-semibold tracking-tight">{t('tagline')}</p>
           <p className="mt-4 text-[15px] leading-relaxed text-white/65">{t('taglineSub')}</p>
+          <ul className="mt-10 flex flex-col gap-4">
+            {FEATURES.map(([key, Icon]) => (
+              <li key={key} className="flex items-center gap-3.5">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-white ring-1 ring-white/10 ring-inset">
+                  <Icon className="size-5" />
+                </span>
+                <span className="text-[15px] text-white/80">{t(`features.${key}`)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         <p className="relative text-sm text-white/45">{b?.name}</p>
       </aside>
@@ -41,7 +58,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           <LocaleSwitcher />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>
         </div>

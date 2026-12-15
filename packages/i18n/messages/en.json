@@ -101,7 +101,12 @@
     "savePassword": "Save password and continue",
     "twoFactorRequired": "Your company's security policy requires you to turn on two-step verification before continuing.",
     "noAccount": "Building manager, staff or resident?",
-    "registerLink": "Register"
+    "registerLink": "Register",
+    "features": {
+      "maintenance": "Monthly maintenance and signed service forms",
+      "faults": "Fault logging, on-call assignment and tracking",
+      "portal": "Customer portal via QR label"
+    }
   },
   "dashboard": {
     "greeting": {
@@ -130,8 +135,6 @@
       "title": "My profile",
       "text": "Your details, password and sessions."
     },
-    "comingTitle": "Coming next",
-    "comingText": "Customers, buildings and elevators, maintenance, breakdowns, quotes and stock will be added here step by step.",
     "onCall": {
       "title": "On-call schedule",
       "text": "This week's on-call person and working hours"
@@ -151,7 +154,10 @@
     "faults": {
       "title": "Fault list",
       "text": "Open faults, trapped persons, assignment and timings"
-    }
+    },
+    "heroText": "Today's faults, maintenance and team at a glance.",
+    "quickFault": "Open fault",
+    "quickCustomer": "New customer"
   },
   "users": {
     "title": "Staff",
@@ -697,7 +703,13 @@
       "smsEnabled": "Send SMS",
       "emailEnabled": "Send email",
       "addVat": "Add VAT to invoices",
-      "eInvoice": "E-invoice taxpayer"
+      "eInvoice": "E-invoice taxpayer",
+      "sectionIdentity": "Customer details",
+      "sectionIdentityHint": "Customer type, name and accounting code.",
+      "sectionContact": "Contact and address",
+      "sectionContactHint": "Notifications and invoices go to these details.",
+      "sectionTaxHint": "Details required for invoicing.",
+      "sectionPrefsHint": "How this customer is notified and invoice settings."
     },
     "buildings": "Buildings",
     "buildingsEmpty": "This customer has no buildings",
@@ -706,7 +718,8 @@
     "archiveTitle": "Archive this customer?",
     "archiveText": "The customer will be removed from lists together with {buildings} buildings and {elevators} elevators. Nothing is deleted; you can restore it from the archive.",
     "archived": "Customer archived",
-    "restored": "Customer restored"
+    "restored": "Customer restored",
+    "newDescription": "After saving the customer you can add its buildings and elevators."
   },
   "buildings": {
     "title": "Building",

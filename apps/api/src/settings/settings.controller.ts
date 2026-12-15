@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
@@ -81,6 +83,14 @@ export class SettingsController {
   @Put('settings/stock')
   updateStock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(stockSettingsSchema)) body: StockSettings, @Req() req: AppRequest) {
     return this.settings.updateStockSettings(auth, body, requestMeta(req).ip);
+  }
+
+  /** Deneme SMS'i: kendi numaranıza gönderilir, sağlayıcının yanıtı ekranda görünür. */
+  @Post('settings/sms-test')
+  @RequirePermission('settings.manage')
+  @Throttle({ default: { limit: limit(3), ttl: 60_000 } })
+  smsTest(@CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+    return this.settings.smsTest(auth, requestMeta(req).ip);
   }
 
   @Post('settings/logo')

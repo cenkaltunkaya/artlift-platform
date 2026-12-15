@@ -1945,5 +1945,21 @@
       "on": "Eksi stoğa izin verildi.",
       "off": "Eksi stok kapatıldı."
     }
+  },
+  "smsTest": {
+    "title": "SMS denemesi",
+    "text": "Kendi telefonunuza bir deneme SMS'i gönderir. Gönderilemezse SMS firmasının verdiği hata burada görünür.",
+    "send": "Deneme SMS'i gönder",
+    "sending": "Gönderiliyor…",
+    "sent": "SMS gönderildi ({phone}). Birkaç saniye içinde telefonunuza gelmeli.",
+    "sentConsole": "Bu ortamda gerçek SMS gönderilmez; mesaj yalnızca sunucu kaydına yazıldı.",
+    "failed": "SMS gönderilemedi.",
+    "detail": "SMS firmasının yanıtı",
+    "hints": {
+      "INVALID_SOURCE_ADDRESS": "Gönderici başlığı SMS firmasındaki onaylı başlıkla birebir aynı değil (büyük-küçük harf dahil).",
+      "WRONG_PASSWORD": "API kullanıcı adı veya şifresi hatalı.",
+      "NETWORK_ERROR": "SMS firmasına ulaşılamadı. Biraz sonra tekrar deneyin.",
+      "IP": "Sunucunun IP adresi SMS firmasında izinli adresler arasında değil."
+    }
   }
 }

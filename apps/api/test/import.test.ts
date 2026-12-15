@@ -68,7 +68,9 @@ describe('Liftdesk / Excel içe aktarma', () => {
     expect(pres).toMatchObject({ type: 'FREIGHT', labelColor: 'BLUE', capacityKg: 2000, detectionReportDone: true, maintenanceTechnicianId: tech.id, building: { region: 'Osmangazi' } });
     expect(elevators.find((e) => e.name === 'Kodsuz A Blok')).toMatchObject({ type: 'GOODS_PASSENGER', labelColor: 'YELLOW' });
     // Bakım ücreti gibi aktarılan iç bilgiler asansör cevabında yer almaz.
-    expect(JSON.stringify(elevators)).not.toContain('1250');
+    // (Kimliklerde rastgele "1250" geçebileceği için yalnızca değerlere bakılır.)
+    const values = JSON.stringify(elevators, (k, v) => (k === 'id' || k.endsWith('Id') ? undefined : v));
+    expect(values).not.toMatch(/(^|[^\d])1250([^\d]|$)/);
 
     const again = await upload(owner, 'commit');
     expect(again.body.created).toEqual({ customers: 0, buildings: 0, elevators: 0 });

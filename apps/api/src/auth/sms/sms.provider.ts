@@ -3,7 +3,19 @@ import { Injectable, Logger } from '@nestjs/common';
 export const SMS_PROVIDER = Symbol('SMS_PROVIDER');
 
 export interface SmsProvider {
+  /** Sağlayıcı adı (ayarlardaki deneme ekranında gösterilir). */
+  readonly name: 'console' | 'verimor';
   send(phone: string, text: string): Promise<void>;
+}
+
+/** Sağlayıcı isteği reddettiğinde: durum kodu ve sağlayıcının kısa açıklaması (ör. INVALID_SOURCE_ADDRESS). */
+export class SmsSendError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`SMS gönderilemedi (${status})`);
+  }
 }
 
 /**
@@ -12,6 +24,7 @@ export interface SmsProvider {
  */
 @Injectable()
 export class ConsoleSmsProvider implements SmsProvider {
+  readonly name = 'console' as const;
   private readonly logger = new Logger('SMS');
   readonly outbox: { phone: string; text: string; at: Date }[] = [];
 

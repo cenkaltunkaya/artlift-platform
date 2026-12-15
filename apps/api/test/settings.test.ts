@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { client, createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -69,5 +69,31 @@ describe('Firma ayarları', () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 900 00 01');
     expect((await office.client.get('/settings')).status).toBe(200);
     expect((await office.client.put('/settings', { companyName: 'Hack' })).status).toBe(403);
+  });
+
+  it('deneme SMS\'i isteyenin kendi numarasına gider; sağlayıcı hatası açıklamasıyla döner; ofis personeli gönderemez', async () => {
+    const before = sms(app).outbox.length;
+    const ok = await owner.post('/settings/sms-test');
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ ok: true, provider: 'console' });
+    expect(ok.body.phone).toContain('***');
+    expect(sms(app).outbox.length).toBe(before + 1);
+    expect(sms(app).outbox.at(-1)!.text).toMatch(/deneme/);
+
+    const { SmsSendError } = await import('../src/auth/sms/sms.provider.js');
+    const provider = sms(app);
+    const orig = provider.send.bind(provider);
+    provider.send = async () => {
+      throw new SmsSendError(400, 'INVALID_SOURCE_ADDRESS');
+    };
+    try {
+      const bad = await owner.post('/settings/sms-test');
+      expect(bad.body).toMatchObject({ ok: false, status: 400, detail: 'INVALID_SOURCE_ADDRESS' });
+    } finally {
+      provider.send = orig;
+    }
+
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 900 00 03');
+    expect((await office.client.post('/settings/sms-test')).status).toBe(403);
   });
 });

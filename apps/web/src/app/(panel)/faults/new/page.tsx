@@ -21,7 +21,6 @@ import type { Customer, Elevator, Page, StaffRef } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
-  const tErr = useTranslations();
   const can = useCan();
   const router = useRouter();
   const qc = useQueryClient();
@@ -78,7 +77,6 @@ function NewFault() {
       setBusy(false);
     }
   };
-  const err = (k: string) => (fields[k] ? (tErr.has(fields[k]) ? tErr(fields[k]) : tErr('errors.invalid')) : undefined);
 
   return (
     <div className="flex flex-col gap-6">
@@ -167,12 +165,12 @@ function NewFault() {
           </span>
         </button>
 
-        <Field label={t('descriptionLabel')} error={err('description')}>
+        <Field label={t('descriptionLabel')} error={fields.description}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('reporterName')}>{(id) => <Input id={id} value={reporterName} onChange={(e) => setReporterName(e.target.value)} autoComplete="off" />}</Field>
-          <Field label={t('reporterPhone')} error={err('reporterPhone')}>
+          <Field label={t('reporterPhone')} error={fields.reporterPhone}>
             {(id, d) => <Input id={id} aria-describedby={d} type="tel" dir="ltr" value={reporterPhone} onChange={(e) => setReporterPhone(e.target.value)} />}
           </Field>
         </div>

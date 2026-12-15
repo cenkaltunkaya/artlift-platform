@@ -30,7 +30,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-28 w-px bg-white/5" />
         {b?.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={b.logoUrl} alt={b.name} className="relative h-12 w-auto max-w-56 self-start rounded bg-white p-1.5" />
+          <img src={b.logoUrl} alt={b.name} className="relative h-16 w-auto max-w-64 self-start rounded-xl bg-white px-4 py-2.5 shadow-lg shadow-black/20" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img src="/logo-white.svg" alt="Artlift" className="relative h-14 w-auto self-start" />

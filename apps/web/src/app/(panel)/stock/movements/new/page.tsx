@@ -123,7 +123,7 @@ function NewMovement() {
   return (
     <div className="pb-24">
       <BackLink href="/stock/movements">{t('back')}</BackLink>
-      <PageHeader title={t('title')} />
+      <PageHeader icon={<ArrowLeftRight />} title={t('title')} />
       <div className="flex flex-col gap-5">
         <div role="tablist" aria-label={t('type')} className="grid grid-cols-3 gap-2">
           {KINDS.map(({ k, icon: Icon }) => (

@@ -81,7 +81,7 @@ export default function MaterialImportPage() {
       {dialog}
       <div>
         <BackLink href="/stock/materials">{t('back')}</BackLink>
-        <PageHeader title={t('title')} description={t('description')} />
+        <PageHeader icon={<Upload />} title={t('title')} description={t('description')} />
       </div>
 
       {done ? (

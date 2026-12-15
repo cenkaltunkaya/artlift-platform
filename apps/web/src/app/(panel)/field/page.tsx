@@ -226,7 +226,7 @@ export default function FieldPage() {
       </Card>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
-        <div className="mx-auto max-w-6xl">
+        <div>
           <Link href="/field/scan">
             <Button className="h-12 w-full text-base">
               <QrCode className="size-5" aria-hidden />

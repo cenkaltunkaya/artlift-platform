@@ -62,3 +62,17 @@ test('dil Arapçaya çevrilince sayfa sağdan sola akar', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Türkçe' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });
+
+/** Geniş ekranda liste sayfaları pencereyi doldurur, pencere daralınca içerik de daralır. */
+test('liste sayfaları pencere genişliğine yayılır', async ({ page }) => {
+  await loginOwner(page);
+  for (const width of [1920, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/customers');
+    const box = await page.locator('main').boundingBox();
+    // 256 px kenar menü + iki yanda 32 px boşluk dışında alan tamamen içeriğe ayrılır.
+    expect(box!.width).toBeGreaterThan(width - 256 - 2);
+    const card = await page.locator('main > div > div').last().boundingBox();
+    expect(card!.width).toBeGreaterThan(width - 256 - 64 - 2);
+  }
+});

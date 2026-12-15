@@ -1417,6 +1417,18 @@
       "created": {
         "pool": "{number} açıldı.",
         "assigned": "{number} açıldı ve atandı."
+      },
+      "missing": {
+        "elevator": "Önce asansörü seçin.",
+        "description": "Açıklama en az 3 karakter olmalı."
+      },
+      "noElevator": {
+        "search": "Bu aramaya uyan asansör bulunamadı.",
+        "none": "Henüz kayıtlı asansör yok.",
+        "hint": "Arıza bir asansöre bağlı açılır. Cari kayıtlıysa önce carinin sayfasından bina, binadan da asansör ekleyin; sonra burada seçebilirsiniz.",
+        "counts": "{buildings} bina · {elevators} asansör",
+        "open": "Cariye git",
+        "add": "Yeni asansör ekle"
       }
     }
   },

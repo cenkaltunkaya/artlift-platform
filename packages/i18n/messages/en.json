@@ -1417,6 +1417,18 @@
       "created": {
         "pool": "{number} opened.",
         "assigned": "{number} opened and assigned."
+      },
+      "missing": {
+        "elevator": "Select an elevator first.",
+        "description": "Description must be at least 3 characters."
+      },
+      "noElevator": {
+        "search": "No elevator matches this search.",
+        "none": "No elevators registered yet.",
+        "hint": "A fault is opened on an elevator. If the customer exists, add a building from the customer page and an elevator from the building, then select it here.",
+        "counts": "{buildings} buildings · {elevators} elevators",
+        "open": "Go to customer",
+        "add": "Add new elevator"
       }
     }
   },

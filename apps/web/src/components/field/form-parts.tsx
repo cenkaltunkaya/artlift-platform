@@ -168,7 +168,7 @@ export function CompleteBar({ ready, busy, hint, onComplete, label }: { ready: b
   const t = useTranslations('field.form');
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
-      <div className="mx-auto flex max-w-6xl flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         {!ready && <p className="text-center text-[13px] text-muted">{hint}</p>}
         <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />

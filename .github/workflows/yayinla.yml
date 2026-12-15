@@ -46,7 +46,7 @@ jobs:
             echo "[$SERVER_HOST]:$SERVER_PORT $SSH_HOST_KEY" > ~/.ssh/known_hosts
           else
             ssh-keyscan -t ed25519 -p "$SERVER_PORT" "$SERVER_HOST" 2>/dev/null > ~/.ssh/known_hosts
-            echo "::notice title=Sunucu anahtarı::$(cut -d' ' -f2- ~/.ssh/known_hosts)"
+            echo "::notice title=Sunucu anahtarı::$(grep -v '^#' ~/.ssh/known_hosts | cut -d' ' -f2-)"
           fi
           test -s ~/.ssh/known_hosts || { echo "::error::Sunucuya ulaşılamadı ($SERVER_HOST:$SERVER_PORT)"; exit 1; }
 

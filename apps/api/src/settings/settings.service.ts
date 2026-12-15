@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import {
   DEFAULT_FAULT_SETTINGS,
@@ -18,6 +18,8 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { SMS_PROVIDER, SmsSendError, type SmsProvider } from '../auth/sms/sms.provider.js';
+import { smsText } from '../auth/sms/messages.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -29,7 +31,29 @@ export class SettingsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
   ) {}
+
+  /**
+   * Deneme SMS'i: isteği yapan kişinin kendi numarasına gönderilir. Sağlayıcı reddederse
+   * açıklaması (ör. INVALID_SOURCE_ADDRESS) ekrana döner; şifre gibi bilgiler dönmez.
+   */
+  async smsTest(auth: AuthContext, ip: string) {
+    const user = await this.prisma.tx(auth.tenantId, (tx) => tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { phone: true, locale: true } }));
+    let result: { ok: true } | { ok: false; status: number | null; detail: string };
+    try {
+      await this.sms.send(user.phone, smsText('SMS_TEST', user.locale));
+      result = { ok: true };
+    } catch (e) {
+      new Logger('SMS').error(`Deneme SMS'i gönderilemedi: ${(e as Error).message}`);
+      result = e instanceof SmsSendError ? { ok: false, status: e.status, detail: e.detail } : { ok: false, status: null, detail: 'NETWORK_ERROR' };
+    }
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.sms_test', entityType: 'tenant', entityId: auth.tenantId, after: result, ip }),
+    );
+    const masked = user.phone.replace(/^(\+\d{2})(\d{3})\d+(\d{2})$/, '$1 $2 *** ** $3');
+    return { provider: this.sms.name, phone: masked, ...result };
+  }
 
   async get(tenantId: string): Promise<TenantSettings & { logoFileId: string | null }> {
     const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });

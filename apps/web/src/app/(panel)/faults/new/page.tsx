@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
@@ -20,7 +21,6 @@ import type { Elevator, Page, StaffRef } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
-  const tErr = useTranslations();
   const can = useCan();
   const router = useRouter();
   const qc = useQueryClient();
@@ -47,6 +47,14 @@ function NewFault() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
 
   const save = async () => {
+    // Eksik bilgi varsa düğme pasif kalmaz: neyin eksik olduğu alanın altında yazılır.
+    const missing: Record<string, string> = {};
+    if (!elevatorId) missing.elevatorId = 'faults.form.pickElevator';
+    if (description.trim().length < 3) missing.description = 'faults.form.descriptionShort';
+    if (Object.keys(missing).length) {
+      setFields(missing);
+      return;
+    }
     setBusy(true);
     setFields({});
     try {
@@ -69,7 +77,6 @@ function NewFault() {
       setBusy(false);
     }
   };
-  const err = (k: string) => (fields[k] ? (tErr.has(fields[k]) ? tErr(fields[k]) : tErr('errors.invalid')) : undefined);
 
   return (
     <div className="flex flex-col gap-6">
@@ -97,7 +104,22 @@ function NewFault() {
                   <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                   <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevatorSearch')} className="ps-9" autoComplete="off" />
                 </div>
-                <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+                {search.data && search.data.items.length === 0 && (
+                  <div className="rounded-lg border border-dashed border-line px-3 py-3 text-sm text-muted">
+                    {query ? (
+                      t('noElevatorsMatch')
+                    ) : (
+                      <>
+                        <p>{t('noElevators')}</p>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-medium text-brand">
+                          {can('customer.import') && <Link href="/import">{t('goImport')}</Link>}
+                          {can('elevator.create') && <Link href="/elevators/new">{t('goNewElevator')}</Link>}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+                <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line empty:hidden">
                   {search.data?.items.map((e) => (
                     <li key={e.id}>
                       <button type="button" onClick={() => setElevatorId(e.id)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-canvas">
@@ -129,12 +151,12 @@ function NewFault() {
           </span>
         </button>
 
-        <Field label={t('descriptionLabel')} error={err('description')}>
+        <Field label={t('descriptionLabel')} error={fields.description}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('reporterName')}>{(id) => <Input id={id} value={reporterName} onChange={(e) => setReporterName(e.target.value)} autoComplete="off" />}</Field>
-          <Field label={t('reporterPhone')} error={err('reporterPhone')}>
+          <Field label={t('reporterPhone')} error={fields.reporterPhone}>
             {(id, d) => <Input id={id} aria-describedby={d} type="tel" dir="ltr" value={reporterPhone} onChange={(e) => setReporterPhone(e.target.value)} />}
           </Field>
         </div>
@@ -155,7 +177,7 @@ function NewFault() {
         )}
         {trapped && <Alert>{t('trappedWarning')}</Alert>}
         <div className="flex justify-end">
-          <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+          <Button loading={busy} onClick={save} variant={trapped ? 'danger' : 'primary'}>
             {t('submit')}
           </Button>
         </div>

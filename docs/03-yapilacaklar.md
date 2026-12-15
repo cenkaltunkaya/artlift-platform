@@ -7,6 +7,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ## Sahibin yapacakları
 
 ### Şimdi
+- [ ] 💻/📱 **Sunucuda henüz hiç asansör yok**: arıza/bakım açabilmek için önce Liftdesk listesini Veri aktarımı ekranından aktar (bilgisayar) ya da denemek için Asansörler > Asansör ekle ile birkaç tane elle ekle (telefon)
 - [ ] 📱 Giriş ekranında "Şifremi unuttum" ile SMS'i dene; kod **Artlift** başlığıyla geldi mi, Claude'a yaz (giriş yaptıktan sonra Firma ayarları > SMS denemesi düğmesi de var)
 - [ ] 📱 İlk girişi yap (GitHub'a girilen telefon + geçici şifre), kalıcı şifreni belirle
 - [ ] 📱 Google Cloud'da harita anahtarının izinli adreslerine `panel.artlift.com.tr/*` ekle (telefondan Google Cloud Console uygulaması veya tarayıcı)

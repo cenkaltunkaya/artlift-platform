@@ -162,6 +162,20 @@ Ofis şablonu: read/move/count; teknisyen: read_own (yalnızca kendi araç depos
 
 **Saha bağlantısı:** bakım/arıza tamamlama isteğindeki `parts` öğesi `{ materialId?, name, quantity, unit? }` olur; `materialId` olanlar tamamlama işleminin içinde `USAGE` hareketine dönüşür (depo: tamamlayanın aktif araç deposu, yoksa varsayılan merkez depo). Kayıttaki `parts` JSON'u formun anlık görüntüsüdür (PDF ondan basılır). Aynı form tekrar gönderilirse (çevrimdışı kuyruk) hareket ikinci kez yazılmaz (`ref_type`+`ref_id` tekil).
 
+Aşama 7'de eklenenler:
+```
+quote.read  quote.create  quote.send  quote.record_decision  quote.view_cost
+contract.read  contract.manage
+portal.quote
+```
+Ofis şablonu: quote.read/create/send/record_decision, contract.read/manage; yetkili hepsi; teknisyen hiçbiri (yalnızca arıza formunda "teklif gerekiyor" notu + fotoğraf; fiyat görmez). Bina yöneticisi: `portal.quote` (kapsamındaki binaların gönderilmiş tekliflerini görür, onaylar/reddeder; görevli ve sakin görmez). `quote.view_cost` olmayan isteğe kalem maliyeti ve kâr alanları hiç dönmez; müşteri PDF'i ve portal yanıtı ayrı DTO'dur.
+
+**Teklif** (`quote`, `quote_line`): numara `TKL-YYYY-NNNN` (belge sırası), `revision` (0, 1, 2…; revizyon aynı numarayla yeni satırdır, `(tenant_id, number, revision)` tekil, eski sürüm `SUPERSEDED`). Durum: `DRAFT` → `SENT` → `APPROVED` / `REJECTED` / `EXPIRED` → `CONVERTED`; `CANCELLED`. Yalnızca `DRAFT` düzenlenir. Tip: `MAINTENANCE`, `REVISION`, `REPAIR`, `INSTALLATION`, `PARTS`. Bağlar: cari (zorunlu; aday olabilir), bina ve asansörler (isteğe bağlı), kaynak arıza. Kalem: malzeme (isteğe bağlı) + ad, miktar `numeric(18,3)`, birim, birim fiyat, indirim (yüzde/tutar), KDV oranı, iç maliyet; bakım teklifinde kalem bir asansöre bağlı aylık ücrettir. Toplamlar sunucuda hesaplanır (`packages/shared` saf fonksiyonu; istemci aynı fonksiyonla önizler), kalem bazında 2 haneye yuvarlanır; tevkifat oranı `0, 2/10, 5/10, 7/10, 9/10`. Karar: `decision_source` (PORTAL/OFFICE), `decision_channel` (telefon/yazılı/e-posta/yüz yüze), karar veren, zaman, isteğe bağlı belge dosyası. Süre dolumu ve 7 gün hatırlatma süreç içi günlük taramayla (arıza tekrar uyarısı gibi; testte elle çağrılır).
+
+**Aday cari:** `customer.status` (`PROSPECT`/`ACTIVE`). Aday cari bakım listesi, portal kaydı/davet kodu ve QR etiketine girmez; "Müşteriye dönüştür" ile `ACTIVE` olur.
+
+**Sözleşme** (`contract`, `contract_elevator`, `contract_price`): numara `SZL-YYYY-NNNN`; durum `DRAFT`/`ACTIVE`/`EXPIRED`/`TERMINATED`; başlangıç, bitiş, `auto_renew` (varsayılan açık), kaynak (`QUOTE`/`LIFTDESK`/`MANUAL`). Asansörün aynı anda tek aktif sözleşmesi olur (kısmi tekil indeks). Fiyat geçmişi `contract_price(contract_elevator_id, valid_from date, monthly_price numeric(18,2), currency)`; üzerine yazılmaz. Bakım tamamlanınca ücret **bakımın yapıldığı tarihte** geçerli fiyattan, sözleşme yoksa geçiş dönemi için `import_data.maintenancePrice`'tan yazılır. Kendiliğinden uzama ve bitişe 30 gün kala uyarı günlük taramayla. Liftdesk'ten sözleşme üretimi tekrar çalıştırılabilir (asansör başına `source=LIFTDESK` varsa atlanır).
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

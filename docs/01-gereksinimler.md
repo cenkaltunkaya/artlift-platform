@@ -221,7 +221,7 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [ ] BAYT API/web servis dokümanı (10. aşamadan önce)
 - [ ] WhatsApp Business API için Meta işletme doğrulaması (11. aşamadan önce)
 - [x] SMS sağlayıcı seçimi: Verimor (09.12.2026)
-- [x] Verimor: API kullanıcı adı 908505321616, onaylı başlık ARTLIFT, izinli IP 92.119.79.183 (14.12.2026). API şifresi yalnızca GitHub gizli ayarında (`VERIMOR_PASSWORD`).
+- [x] Verimor: API kullanıcı adı 908505321616, onaylı başlık Artlift (büyük-küçük harf önemli), izinli IP 92.119.79.183 (14.12.2026). API şifresi yalnızca GitHub gizli ayarında (`VERIMOR_PASSWORD`).
 - [x] Sunucu: Turhost bulut sunucu, IP 92.119.79.183, SSH portu 23422 (10.12.2026). Adres: `panel.artlift.com.tr` (Turhost DNS'te A kaydı). `srv.artlift.com.tr` sunucunun teknik adıdır.
 - [ ] Test sunucusu için GitHub gizli ayarları: `SERVER_ROOT_PASSWORD`, `VERIMOR_PASSWORD`, `OWNER_PHONE`, `OWNER_FIRST_PASSWORD`, `GOOGLE_MAPS_API_KEY`
 - [ ] Google Cloud'da harita anahtarının alan adı kısıtlamasına `panel.artlift.com.tr` eklenmeli

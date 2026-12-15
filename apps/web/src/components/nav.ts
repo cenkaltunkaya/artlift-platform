@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission; audience?: 'customer' };
@@ -14,6 +14,7 @@ export const NAV: NavGroup[] = [
     key: 'portal',
     items: [
       { href: '/portal', key: 'portalHome', icon: Home, permission: 'portal.read', audience: 'customer' },
+      { href: '/portal/quotes', key: 'portalQuotes', icon: FileText, permission: 'portal.quote', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
     ],
   },
@@ -33,6 +34,13 @@ export const NAV: NavGroup[] = [
       { href: '/customers', key: 'customers', icon: Building, permission: 'customer.read' },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
       { href: '/import', key: 'import', icon: Upload, permission: 'customer.import' },
+    ],
+  },
+  {
+    key: 'sales',
+    items: [
+      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
+      { href: '/contracts', key: 'contracts', icon: FileSignature, permission: 'contract.read' },
     ],
   },
   {

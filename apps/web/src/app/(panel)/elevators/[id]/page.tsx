@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { RunStateBadge } from '@/components/faults/badges';
 import { FaultHistoryCard } from '@/components/faults/history-card';
 import { MaintenanceHistoryCard } from '@/components/maintenance/history-card';
+import { ElevatorContractCard, QuotesCard } from '@/components/quotes/related-cards';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
@@ -122,6 +123,8 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             />
           </div>
         </Card>
+        <div className="flex flex-col gap-6">
+        {can('contract.read') && <ElevatorContractCard elevatorId={e.id} customerId={b.customer.id} buildingId={b.id} />}
         <Card className="h-fit p-5">
           <p className="text-sm font-medium">{t('code')}</p>
           <p className="mt-1 font-mono text-lg font-semibold">{e.code}</p>
@@ -145,9 +148,11 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             </Button>
           )}
         </Card>
+        </div>
       </div>
       {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
       {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}
+      {can('quote.read') && <QuotesCard elevatorId={e.id} newHref={`/quotes/new?customer=${b.customer.id}&building=${b.id}&elevator=${e.id}&type=REPAIR`} />}
     </div>
   );
 }

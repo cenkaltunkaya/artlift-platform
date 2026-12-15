@@ -1,0 +1,269 @@
+'use client';
+import type { ContractSource, ContractStatus, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
+import { STOCK_UNITS } from '@artlift/shared';
+import { useFormatter, useTranslations } from 'next-intl';
+import type { StaffRef } from './types';
+
+/** Tutarlar API'den metin gelir ("1250.50"); hesap yapılmaz, yalnızca gösterilir. */
+export type Money = string;
+
+export type CustomerStatus = 'ACTIVE' | 'PROSPECT';
+
+export type QuoteListItem = {
+  id: string;
+  number: string;
+  revision: number;
+  displayNumber: string;
+  type: QuoteType;
+  status: QuoteStatus;
+  customer: { id: string; name: string; status: CustomerStatus };
+  building: { id: string; name: string } | null;
+  title: string;
+  currency: string;
+  netTotal: Money;
+  vatTotal: Money;
+  withholdingTotal: Money;
+  grandTotal: Money;
+  validUntil: string | null;
+  sentAt: string | null;
+  daysWaiting: number | null;
+  daysLeft: number | null;
+  decidedAt: string | null;
+  decisionSource: 'PORTAL' | 'OFFICE' | null;
+  convertedAt: string | null;
+  contract: { id: string; number: string } | null;
+  createdBy: StaffRef | null;
+  createdAt: string;
+  version: number;
+  /** Yalnızca quote.view_cost */
+  costTotal?: Money | null;
+  profit?: Money | null;
+};
+
+export type QuoteStats = {
+  byStatus: Partial<Record<QuoteStatus, number>>;
+  byType: Partial<Record<QuoteType, number>>;
+  approved: number;
+  decided: number;
+  acceptanceRate: number | null;
+};
+
+export type QuoteLine = {
+  id: string;
+  position: number;
+  materialId?: string | null;
+  elevator: { id: string; code: string; name: string } | null;
+  name: string;
+  description: string | null;
+  quantity: number;
+  unit: QuoteUnit;
+  unitPrice: Money;
+  discountType: DiscountType | null;
+  discountValue: Money | null;
+  vatRate: string;
+  gross: Money;
+  lineDiscount: Money;
+  generalDiscount: Money;
+  net: Money;
+  vat: Money;
+  total: Money;
+  unitCost?: Money | null;
+  laborCost?: Money | null;
+  cost?: Money | null;
+  profit?: Money | null;
+};
+
+export type QuoteTotalsView = {
+  gross: Money;
+  lineDiscount: Money;
+  subtotal: Money;
+  generalDiscount: Money;
+  net: Money;
+  vatBreakdown: { rate: string; base: Money; vat: Money }[];
+  vat: Money;
+  totalWithVat: Money;
+  withholdingTenths: number;
+  withholding: Money;
+  grandTotal: Money;
+  cost?: Money | null;
+  profit?: Money | null;
+  profitRate?: string | null;
+};
+
+export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'costTotal' | 'profit'> & {
+  customer: { id: string; name: string; status: CustomerStatus; addVat: boolean };
+  elevatorIds: string[];
+  elevators: { id: string; code: string; name: string; building: { id: string; name: string } }[];
+  fault: { id: string; number: string } | null;
+  note: string;
+  terms: string;
+  addVat: boolean;
+  withholdingTenths: number;
+  discountType: DiscountType | null;
+  discountValue: Money | null;
+  validityDays: number;
+  revisions: { id: string; revision: number; status: QuoteStatus }[];
+  decision: {
+    source: 'PORTAL' | 'OFFICE';
+    channel: DecisionChannel | null;
+    decidedAt: string;
+    decidedBy: StaffRef | null;
+    note: string;
+    userAgent: string | null;
+    hasFile: boolean;
+  } | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  renewalPeriodStart: string | null;
+  updatedAt: string;
+  lines: QuoteLine[];
+  totals: QuoteTotalsView;
+};
+
+export type PortalQuote = {
+  id: string;
+  number: string;
+  revision: number;
+  displayNumber: string;
+  type: QuoteType;
+  status: QuoteStatus;
+  customer: { id: string; name: string };
+  building: { id: string; name: string } | null;
+  title: string;
+  note: string;
+  terms: string;
+  currency: string;
+  validUntil: string | null;
+  sentAt: string | null;
+  canDecide: boolean;
+  decision: { source: 'PORTAL' | 'OFFICE'; decidedAt: string; decidedBy: StaffRef | null; note: string } | null;
+  lines: QuoteLine[];
+  totals: QuoteTotalsView;
+};
+
+export type QuoteSettingsView = { validityDays: number; reminderDays: number; defaultVatRate: number; terms: Record<QuoteType, string> };
+export type ContractSettingsView = { renewalWarningDays: number; defaultTerms: string };
+
+// ---------------------------------------------------------------- Sözleşmeler
+
+export type ContractListItem = {
+  id: string;
+  number: string;
+  status: ContractStatus;
+  source: ContractSource;
+  customer: { id: string; name: string; code: string | null; status: CustomerStatus };
+  startDate: string;
+  endDate: string;
+  autoRenew: boolean;
+  quoteId: string | null;
+  activatedAt: string | null;
+  terminatedOn: string | null;
+  terminationReason: string | null;
+  daysToEnd: number | null;
+  elevatorCount: number;
+  monthlyTotal: Money;
+  version: number;
+  createdAt: string;
+};
+
+export type ContractPrice = { id: string; validFrom: string; monthlyPrice: Money; currency: string; reason: string; quoteId: string | null; createdAt: string };
+
+export type ContractElevatorRow = {
+  id: string;
+  elevator: { id: string; code: string; name: string; archivedAt: string | null; building: { id: string; name: string } };
+  active: boolean;
+  removedOn: string | null;
+  currentPrice: Money | null;
+  currency: string;
+  prices: ContractPrice[];
+};
+
+export type ContractDetail = ContractListItem & {
+  paymentNote: string;
+  terms: string;
+  elevators: ContractElevatorRow[];
+  quotes: { id: string; number: string; revision: number; status: QuoteStatus; type: QuoteType; renewalPeriodStart: string | null; createdAt: string }[];
+};
+
+export type ContractPage = { items: ContractListItem[]; nextCursor: string | null; counts: Record<ContractStatus, number> };
+
+export type LiftdeskRow = { elevatorId: string; code: string; name: string; building: string; customer: string; contractNumber?: string; reason?: string };
+export type LiftdeskReport = {
+  created: number;
+  elevatorCount: number;
+  contracts: { id: string; number: string; customer: string; startDate: string; endDate: string; elevatorCount: number }[];
+  alreadyGenerated: number;
+  hasActiveContract: LiftdeskRow[];
+  missingData: LiftdeskRow[];
+  missingPrice: LiftdeskRow[];
+};
+
+export type UncoveredElevator = {
+  id: string;
+  code: string;
+  name: string;
+  building: { id: string; name: string; customer: { id: string; name: string } };
+  lastContract: { id: string; number: string; status: ContractStatus; endDate: string } | null;
+};
+
+export type RenewalResult = {
+  created: { contractId: string; contractNumber: string; quoteId: string; number: string; periodStart: string }[];
+  skipped: { contractId: string; reason: string; quoteId?: string }[];
+};
+
+// ---------------------------------------------------------------- Biçim
+
+const STOCK = new Set<string>(STOCK_UNITS);
+
+/** Para ve birim gösterimi; rakamlar her dilde Latin. */
+export function useQuoteFormat() {
+  const f = useFormatter();
+  const ts = useTranslations('stock.unit');
+  const tq = useTranslations('quotes.unit');
+  return {
+    money: (v: Money | number | null | undefined, currency = 'TRY') =>
+      v === null || v === undefined || v === '' ? '—' : f.number(Number(v), { style: 'currency', currency, numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    qty: (n: number | string) => f.number(Number(n), { maximumFractionDigits: 3, numberingSystem: 'latn' }),
+    unit: (u: QuoteUnit) => (STOCK.has(u) ? ts(u as 'PIECE') : tq(u as 'MONTH')),
+    percent: (v: string | number) => `%${f.number(Number(v), { maximumFractionDigits: 2, numberingSystem: 'latn' })}`,
+  };
+}
+
+/**
+ * Formdaki tutar/miktar metnini ("1.250,50", "1250.5", "12") hesaba uygun "1250.50" biçimine çevirir.
+ * Boş veya geçersizse null. Kayan nokta kullanılmaz.
+ */
+export function normDecimal(s: string | null | undefined): string | null {
+  if (s === null || s === undefined) return null;
+  let t = s.replace(/\s/g, '').replace(/₺/g, '');
+  if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(t) ? t : null;
+}
+
+export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
+  DRAFT: 'neutral',
+  SENT: 'brand',
+  APPROVED: 'success',
+  REJECTED: 'danger',
+  EXPIRED: 'warning',
+  CONVERTED: 'success',
+  CANCELLED: 'neutral',
+  SUPERSEDED: 'neutral',
+};
+
+export const CONTRACT_STATUS_TONE: Record<ContractStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
+  DRAFT: 'neutral',
+  ACTIVE: 'success',
+  EXPIRED: 'warning',
+  TERMINATED: 'danger',
+};
+
+/** Bugün (Türkiye saatine göre) "2026-12-30". */
+export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** "2026-12-30" gibi takvim günlerini saat dilimi kaymadan gösterir. */
+export function useDay() {
+  const f = useFormatter();
+  return (iso: string | null | undefined) => (iso ? f.dateTime(new Date(`${iso}T12:00:00Z`), { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }) : '—');
+}

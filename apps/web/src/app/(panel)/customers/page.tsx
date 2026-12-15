@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { ProspectBadge } from '@/components/quotes/badges';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
@@ -19,12 +21,13 @@ export default function CustomersPage() {
   const can = useCan();
   const [archived, setArchived] = useState<ArchiveFilter>('false');
   const [q, setQ] = useState('');
+  const [cstatus, setCstatus] = useState<'ACTIVE' | 'PROSPECT' | 'all'>('ACTIVE');
   const query = useDeferredValue(q.trim());
 
   const list = useInfiniteQuery({
-    queryKey: ['customers', archived, query],
+    queryKey: ['customers', archived, query, cstatus],
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ archived, limit: '50' });
+      const p = new URLSearchParams({ archived, limit: '50', customerStatus: cstatus });
       if (query) p.set('q', query);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Customer>>(`/customers?${p}`);
@@ -61,7 +64,13 @@ export default function CustomersPage() {
         }
       />
       <Card>
-        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')} />
+        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+          <Select aria-label={t('statusFilter')} value={cstatus} onChange={(e) => setCstatus(e.target.value as typeof cstatus)} className="h-10 w-auto min-w-32">
+            <option value="ACTIVE">{t('statusFilterActive')}</option>
+            <option value="PROSPECT">{t('statusFilterProspect')}</option>
+            <option value="all">{tc('all')}</option>
+          </Select>
+        </ListToolbar>
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
@@ -91,6 +100,7 @@ export default function CustomersPage() {
                       <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
                         {c.name}
                       </Link>
+                      <ProspectBadge status={c.status} className="ms-2" />
                       {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
                     </td>
                     <td className="px-4 py-3 text-muted">{c.code ?? '—'}</td>
@@ -118,6 +128,7 @@ export default function CustomersPage() {
                       </span>
                       <span className="block text-sm text-muted">{t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
                     </span>
+                    <ProspectBadge status={c.status} />
                     {c.archivedAt && <Badge>{tc('archived')}</Badge>}
                     <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                   </Link>

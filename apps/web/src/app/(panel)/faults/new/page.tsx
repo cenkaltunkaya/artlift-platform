@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, Siren } from 'lucide-react';
+import { ChevronRight, Search, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,7 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
-import type { Elevator, Page, StaffRef } from '@/lib/types';
+import type { Customer, Elevator, Page, StaffRef } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
@@ -44,17 +44,17 @@ function NewFault() {
     queryFn: () => api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
     enabled: !elevatorId,
   });
+  const noElevator = !elevatorId && search.isSuccess && search.data.items.length === 0;
+  // Asansör bulunamazsa aynı aramayla cari aranır: cari kayıtlı ama asansörü yoksa yol gösterilir.
+  const customers = useQuery({
+    queryKey: ['customer-pick', query],
+    queryFn: () => api<Page<Customer>>(`/customers?limit=5${query ? `&q=${encodeURIComponent(query)}` : ''}`),
+    enabled: noElevator && can('customer.read'),
+  });
+  const missing = [!elevatorId && t('missing.elevator'), description.trim().length < 3 && t('missing.description')].filter(Boolean).join(' ');
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
 
   const save = async () => {
-    // Eksik bilgi varsa düğme pasif kalmaz: neyin eksik olduğu alanın altında yazılır.
-    const missing: Record<string, string> = {};
-    if (!elevatorId) missing.elevatorId = 'faults.form.pickElevator';
-    if (description.trim().length < 3) missing.description = 'faults.form.descriptionShort';
-    if (Object.keys(missing).length) {
-      setFields(missing);
-      return;
-    }
     setBusy(true);
     setFields({});
     try {
@@ -104,22 +104,36 @@ function NewFault() {
                   <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                   <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevatorSearch')} className="ps-9" autoComplete="off" />
                 </div>
-                {search.data && search.data.items.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-line px-3 py-3 text-sm text-muted">
-                    {query ? (
-                      t('noElevatorsMatch')
-                    ) : (
-                      <>
-                        <p>{t('noElevators')}</p>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-medium text-brand">
-                          {can('customer.import') && <Link href="/import">{t('goImport')}</Link>}
-                          {can('elevator.create') && <Link href="/elevators/new">{t('goNewElevator')}</Link>}
-                        </div>
-                      </>
+                {noElevator && (
+                  <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line px-3 py-3 text-sm" role="status">
+                    <p className="font-medium">{query ? t('noElevator.search') : t('noElevator.none')}</p>
+                    <p className="text-muted">{t('noElevator.hint')}</p>
+                    {!!customers.data?.items.length && (
+                      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+                        {customers.data.items.map((c) => (
+                          <li key={c.id}>
+                            <Link href={`/customers/${c.id}`} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-canvas">
+                              <span>
+                                <span className="font-medium">{c.name}</span>
+                                <span className="block text-[13px] text-muted">{t('noElevator.counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
+                              </span>
+                              <span className="flex items-center gap-1 text-[13px] text-brand">
+                                {t('noElevator.open')}
+                                <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {can('elevator.create') && (
+                      <Link href="/elevators/new" className="self-start text-brand underline-offset-2 hover:underline">
+                        {t('noElevator.add')}
+                      </Link>
                     )}
                   </div>
                 )}
-                <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line empty:hidden">
+                <ul className={cn('max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line', !search.data?.items.length && 'hidden')}>
                   {search.data?.items.map((e) => (
                     <li key={e.id}>
                       <button type="button" onClick={() => setElevatorId(e.id)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-canvas">
@@ -176,8 +190,9 @@ function NewFault() {
           </Field>
         )}
         {trapped && <Alert>{t('trappedWarning')}</Alert>}
-        <div className="flex justify-end">
-          <Button loading={busy} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+        <div className="flex flex-col items-end gap-1.5">
+          {missing && <p className="text-[13px] text-muted">{missing}</p>}
+          <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
             {t('submit')}
           </Button>
         </div>

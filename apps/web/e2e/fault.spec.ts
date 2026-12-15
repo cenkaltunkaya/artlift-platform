@@ -66,3 +66,34 @@ test('arıza ofiste açılır, havuzdan üstlenilir, sahada kapatılır', async 
     await page.request.put('/api/v1/settings/work-hours', { headers: H, data: hours });
   }
 });
+
+/** Cari kayıtlı ama asansörü yokken arıza formu nedenini söyler ve cariye yönlendirir; asansör eklenince arıza açılır. */
+test('asansörü olmayan cari için arıza formu yol gösterir', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(url, { headers: H, data });
+    expect(r.status(), await r.text()).toBe(201);
+    return r.json();
+  };
+  const name = `E2E Boş Cari ${tag}`;
+  const c = await mk('/api/v1/customers', { name });
+
+  await page.goto('/faults/new');
+  const save = page.getByRole('button', { name: 'Arızayı kaydet' });
+  await expect(save).toBeDisabled();
+  await expect(page.getByText('Önce asansörü seçin.')).toBeVisible();
+  await page.getByPlaceholder('Asansör, bina, cari veya kod ara').fill(name);
+  await expect(page.getByText('Bu aramaya uyan asansör bulunamadı.')).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', `/customers/${c.id}`);
+
+  // Bina ve asansör eklenince aynı arama asansörü bulur ve arıza açılabilir.
+  const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Boş Blok ${tag}` });
+  await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await page.reload();
+  await page.getByPlaceholder('Asansör, bina, cari veya kod ara').fill(name);
+  await page.getByRole('button', { name: new RegExp(`E2E Boş Blok ${tag}`) }).click();
+  await page.getByLabel('Arıza açıklaması').fill('Kabin sarsıntılı');
+  await expect(page.getByText('Önce asansörü seçin.')).toBeHidden();
+  await expect(save).toBeEnabled();
+});

@@ -125,7 +125,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
 
       {editable && form.formState.isDirty && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
-          <div className="mx-auto flex max-w-6xl items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2">
             <p className="me-auto hidden text-sm text-muted sm:block">{t('unsaved')}</p>
             <Button variant="ghost" onClick={() => form.reset()}>
               {t('discard')}

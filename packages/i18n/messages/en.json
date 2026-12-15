@@ -1418,12 +1418,18 @@
         "pool": "{number} opened.",
         "assigned": "{number} opened and assigned."
       },
-      "pickElevator": "Choose the elevator with the fault.",
-      "descriptionShort": "Briefly describe the fault (at least 3 characters).",
-      "noElevators": "There are no elevators in the system yet. Add your elevators first: import your Liftdesk list from Data import, or add them one by one.",
-      "noElevatorsMatch": "No elevator matches this search. Try the building name, address or elevator code.",
-      "goImport": "Go to data import",
-      "goNewElevator": "Add elevator"
+      "missing": {
+        "elevator": "Select an elevator first.",
+        "description": "Description must be at least 3 characters."
+      },
+      "noElevator": {
+        "search": "No elevator matches this search.",
+        "none": "No elevators registered yet.",
+        "hint": "A fault is opened on an elevator. If the customer exists, add a building from the customer page and an elevator from the building, then select it here.",
+        "counts": "{buildings} buildings · {elevators} elevators",
+        "open": "Go to customer",
+        "add": "Add new elevator"
+      }
     }
   },
   "fieldFaults": {

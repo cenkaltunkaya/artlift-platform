@@ -1418,12 +1418,18 @@
         "pool": "{number} açıldı.",
         "assigned": "{number} açıldı ve atandı."
       },
-      "pickElevator": "Arızanın hangi asansörde olduğunu seçin.",
-      "descriptionShort": "Arızayı kısaca yazın (en az 3 harf).",
-      "noElevators": "Sistemde henüz asansör yok. Arıza açmak için önce asansörlerinizi ekleyin: Liftdesk listesini Veri aktarımı ekranından aktarabilir ya da tek tek ekleyebilirsiniz.",
-      "noElevatorsMatch": "Bu aramayla asansör bulunamadı. Bina adı, adres veya asansör kodunu deneyin.",
-      "goImport": "Veri aktarımına git",
-      "goNewElevator": "Asansör ekle"
+      "missing": {
+        "elevator": "Önce asansörü seçin.",
+        "description": "Açıklama en az 3 karakter olmalı."
+      },
+      "noElevator": {
+        "search": "Bu aramaya uyan asansör bulunamadı.",
+        "none": "Henüz kayıtlı asansör yok.",
+        "hint": "Arıza bir asansöre bağlı açılır. Cari kayıtlıysa önce carinin sayfasından bina, binadan da asansör ekleyin; sonra burada seçebilirsiniz.",
+        "counts": "{buildings} bina · {elevators} asansör",
+        "open": "Cariye git",
+        "add": "Yeni asansör ekle"
+      }
     }
   },
   "fieldFaults": {

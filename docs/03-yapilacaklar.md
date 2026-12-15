@@ -24,7 +24,9 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 💻 Stok Excel dosyası (Stok > Malzemeler > Excel'den yükle ekranındaki şablona uyarlanır)
 - [ ] 📱 Teknisyenlere araç deposu aç (Stok > Depolar > Yeni depo > Araç deposu)
 
-### Aşama 7 (teklif + sözleşme) için
+### Aşama 7 (teklif + sözleşme) için — kararlar onaylandı (16.12.2026)
+- [ ] 💻 Liftdesk aktarımı yapıldıktan sonra Sözleşmeler > "Liftdesk'ten sözleşme oluştur" düğmesine bas; "ücreti eksik" listesini kontrol et
+- [ ] 📱 Firma ayarları > Teklif ayarları: teklif tiplerine göre şartlar metnini yaz (PDF'in altına basılır)
 - [ ] 📱/💻 Liftdesk teklif ekranlarının görüntüleri: teklif listesi, teklif hazırlama, teklif PDF'i, sözleşme kartı
 - [ ] 💻 Örnek bir bakım, revizyon ve yedek parça teklifi PDF'i (Liftdesk'ten veya Word'den)
 

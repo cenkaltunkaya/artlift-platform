@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Search, Siren } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronRight, FileText, Search, Siren, TriangleAlert, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,7 +10,7 @@ import { RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Alert, Card, PageHeader } from '@/components/ui/misc';
+import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -21,6 +21,7 @@ import type { Customer, Elevator, Page, StaffRef } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
+  const tc = useTranslations('common');
   const can = useCan();
   const router = useRouter();
   const qc = useQueryClient();
@@ -82,9 +83,10 @@ function NewFault() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/faults">{t('back')}</BackLink>
-        <PageHeader title={t('title')} description={t('description')} />
+        <PageHeader icon={<TriangleAlert />} title={t('title')} description={t('description')} />
       </div>
-      <Card className="flex flex-col gap-5 p-5">
+      <Card>
+        <FormSection icon={<ArrowUpDown />} title={t('sectionElevator')} description={t('sectionElevatorHint')}>
         <Field label={t('elevator')} error={fields.elevatorId}>
           {(id) =>
             elevatorId && selected.data ? (
@@ -150,7 +152,10 @@ function NewFault() {
             )
           }
         </Field>
+        </FormSection>
 
+        <FormSection icon={<FileText />} title={t('sectionFault')} description={t('sectionFaultHint')}>
+        <div className="flex flex-col gap-4">
         <button
           type="button"
           role="switch"
@@ -168,13 +173,19 @@ function NewFault() {
         <Field label={t('descriptionLabel')} error={fields.description}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
         </Field>
+        <Checkbox label={t('notWorking')} checked={notWorking} onChange={(e) => setNotWorking(e.target.checked)} />
+        {trapped && <Alert>{t('trappedWarning')}</Alert>}
+        </div>
+        </FormSection>
+
+        <FormSection icon={<UserRound />} title={t('sectionReporter')} description={t('sectionReporterHint')}>
+        <div className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('reporterName')}>{(id) => <Input id={id} value={reporterName} onChange={(e) => setReporterName(e.target.value)} autoComplete="off" />}</Field>
           <Field label={t('reporterPhone')} error={fields.reporterPhone}>
             {(id, d) => <Input id={id} aria-describedby={d} type="tel" dir="ltr" value={reporterPhone} onChange={(e) => setReporterPhone(e.target.value)} />}
           </Field>
         </div>
-        <Checkbox label={t('notWorking')} checked={notWorking} onChange={(e) => setNotWorking(e.target.checked)} />
         {can('fault.assign') && (
           <Field label={t('assignee')} hint={t('assigneeHint')}>
             {(id, d) => (
@@ -189,13 +200,18 @@ function NewFault() {
             )}
           </Field>
         )}
-        {trapped && <Alert>{t('trappedWarning')}</Alert>}
-        <div className="flex flex-col items-end gap-1.5">
-          {missing && <p className="text-[13px] text-muted">{missing}</p>}
+        </div>
+        </FormSection>
+        <FormActions>
+          {missing && <p className="me-auto text-[13px] text-muted">{missing}</p>}
+          <Link href="/faults" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+            {tc('cancel')}
+          </Link>
           <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+            <Check className="size-4" aria-hidden />
             {t('submit')}
           </Button>
-        </div>
+        </FormActions>
       </Card>
     </div>
   );

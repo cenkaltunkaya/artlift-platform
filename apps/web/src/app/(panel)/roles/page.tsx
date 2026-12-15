@@ -79,6 +79,7 @@ export default function RolesPage() {
   return (
     <div>
       <PageHeader
+        icon={<ShieldCheck />}
         title={t('title')}
         description={t('description')}
         actions={

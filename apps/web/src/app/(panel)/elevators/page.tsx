@@ -71,6 +71,7 @@ export default function ElevatorsPage() {
   return (
     <div>
       <PageHeader
+        icon={<ArrowUpDown />}
         title={t('title')}
         description={t('description')}
         actions={

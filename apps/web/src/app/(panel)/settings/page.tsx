@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LOCALES, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageUp } from 'lucide-react';
+import { ImageUp, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -206,7 +206,7 @@ export default function SettingsPage() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
       {settings.data && roles.data ? (
         <div className="flex flex-col gap-6">
           <LogoCard logoFileId={settings.data.logoFileId} />

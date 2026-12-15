@@ -73,7 +73,7 @@ export default function ImportPage() {
   return (
     <div className="flex flex-col gap-6">
       {dialog}
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Upload />} title={t('title')} description={t('description')} />
       <TechnicianMatchCard />
 
       {done ? (

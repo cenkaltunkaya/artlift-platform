@@ -2,12 +2,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createUserSchema, LOCALES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Check, IdCard, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
-import { Badge } from '@/components/ui/misc';
+import { Badge, FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import type { Role } from '@/lib/types';
@@ -24,6 +26,7 @@ export function UserForm({
   submitLabel,
   disabled,
   lockOwnerRole,
+  cancelHref,
 }: {
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
   isNew?: boolean;
@@ -32,6 +35,8 @@ export function UserForm({
   submitLabel: string;
   disabled?: boolean;
   lockOwnerRole?: boolean;
+  /** Verilirse kaydet çubuğunda Vazgeç bağlantısı gösterilir. */
+  cancelHref?: string;
 }) {
   const t = useTranslations();
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
@@ -61,9 +66,11 @@ export function UserForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate>
+      <fieldset disabled={disabled}>
         <legend className="sr-only">{t('users.form.personal')}</legend>
+        <FormSection icon={<IdCard />} title={t('users.form.personal')} description={t('users.form.personalHint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('users.form.firstName')} error={e.firstName?.message}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.firstName} autoComplete="off" {...form.register('firstName')} />}
         </Field>
@@ -89,12 +96,14 @@ export function UserForm({
             </Select>
           )}
         </Field>
+        </div>
+        </FormSection>
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <legend className="text-sm font-medium">{t('users.form.roles')}</legend>
-        <p className="mt-0.5 text-[13px] text-muted">{t('users.form.rolesHint')}</p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <legend className="sr-only">{t('users.form.roles')}</legend>
+        <FormSection icon={<ShieldCheck />} title={t('users.form.roles')} description={t('users.form.rolesHint')}>
+        <div className="grid gap-2 sm:grid-cols-2">
           {roles.data
             ?.filter((r) => !r.archivedAt)
             .map((r) => {
@@ -127,14 +136,21 @@ export function UserForm({
             {t(e.roleAssignments.message ?? e.roleAssignments.root?.message ?? 'errors.role_required')}
           </p>
         )}
+        </FormSection>
       </fieldset>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <FormActions>
+          {cancelHref && (
+            <Link href={cancelHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+              {t('common.cancel')}
+            </Link>
+          )}
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
+            <Check className="size-4" aria-hidden />
             {submitLabel}
           </Button>
-        </div>
+        </FormActions>
       )}
     </form>
   );

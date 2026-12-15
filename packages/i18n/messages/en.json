@@ -29,7 +29,8 @@
       "all": "All"
     },
     "duplicateWarning": "A similar record exists. Make sure this is not a duplicate:",
-    "archivedBanner": "This record is archived. Restore it to edit."
+    "archivedBanner": "This record is archived. Restore it to edit.",
+    "extraInfo": "Additional information"
   },
   "locale": {
     "choose": "Choose language",
@@ -107,7 +108,12 @@
     "savePassword": "Save password and continue",
     "twoFactorRequired": "Your company's security policy requires you to turn on two-step verification before continuing.",
     "noAccount": "Building manager, staff or resident?",
-    "registerLink": "Register"
+    "registerLink": "Register",
+    "features": {
+      "maintenance": "Monthly maintenance and signed service forms",
+      "faults": "Fault logging, on-call assignment and tracking",
+      "portal": "Customer portal via QR label"
+    }
   },
   "dashboard": {
     "greeting": {
@@ -136,8 +142,6 @@
       "title": "My profile",
       "text": "Your details, password and sessions."
     },
-    "comingTitle": "Coming next",
-    "comingText": "Customers, buildings and elevators, maintenance, breakdowns, quotes and stock will be added here step by step.",
     "onCall": {
       "title": "On-call schedule",
       "text": "This week's on-call person and working hours"
@@ -157,7 +161,10 @@
     "faults": {
       "title": "Fault list",
       "text": "Open faults, trapped persons, assignment and timings"
-    }
+    },
+    "heroText": "Today's faults, maintenance and team at a glance.",
+    "quickFault": "Open fault",
+    "quickCustomer": "New customer"
   },
   "users": {
     "title": "Staff",
@@ -227,7 +234,8 @@
       "localeHint": "Texts and notifications are sent in this language.",
       "roles": "Roles",
       "rolesHint": "You can pick more than one role; permissions are combined.",
-      "customerRoleLater": "Customer-side roles can be assigned once buildings are added (stage 1)."
+      "customerRoleLater": "Customer-side roles can be assigned once buildings are added (stage 1).",
+      "personalHint": "Name, phone and contact details. Sign-in uses this phone."
     },
     "overrides": {
       "title": "Individual permissions",
@@ -730,7 +738,13 @@
       "smsEnabled": "Send SMS",
       "emailEnabled": "Send email",
       "addVat": "Add VAT to invoices",
-      "eInvoice": "E-invoice taxpayer"
+      "eInvoice": "E-invoice taxpayer",
+      "sectionIdentity": "Customer details",
+      "sectionIdentityHint": "Customer type, name and accounting code.",
+      "sectionContact": "Contact and address",
+      "sectionContactHint": "Notifications and invoices go to these details.",
+      "sectionTaxHint": "Details required for invoicing.",
+      "sectionPrefsHint": "How this customer is notified and invoice settings."
     },
     "buildings": "Buildings",
     "buildingsEmpty": "This customer has no buildings",
@@ -739,7 +753,8 @@
     "archiveTitle": "Archive this customer?",
     "archiveText": "The customer will be removed from lists together with {buildings} buildings and {elevators} elevators. Nothing is deleted; you can restore it from the archive.",
     "archived": "Customer archived",
-    "restored": "Customer restored"
+    "restored": "Customer restored",
+    "newDescription": "After saving the customer you can add its buildings and elevators."
   },
   "buildings": {
     "title": "Building",
@@ -757,7 +772,12 @@
       "address": "Full address",
       "managerName": "Building manager",
       "managerPhone": "Manager phone",
-      "location": "Location"
+      "location": "Location",
+      "sectionIdentity": "Building and address",
+      "sectionIdentityHint": "Building name, region and full address.",
+      "sectionManager": "Building manager",
+      "sectionManagerHint": "Who to call for faults and maintenance.",
+      "sectionLocationHint": "Mark it on the map so technicians can get directions."
     },
     "elevators": "Elevators",
     "elevatorsEmpty": "No elevators in this building",
@@ -864,7 +884,12 @@
       "faultTechnicianHint": "Default assignee for fault reports.",
       "unassigned": "Unassigned",
       "noBuilding": "No building matches. Add a building with \"Add building\" on the customer page.",
-      "goCustomers": "Go to customers"
+      "goCustomers": "Go to customers",
+      "sectionIdentity": "Elevator details",
+      "sectionIdentityHint": "Name, type and identity number of the elevator.",
+      "technicalHint": "Brand, capacity and stop details.",
+      "inspectionHint": "Label colour, inspection and warranty dates.",
+      "assignmentHint": "Technicians assigned by default for maintenance and faults."
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -1477,7 +1502,13 @@
         "counts": "{buildings} buildings · {elevators} elevators",
         "open": "Go to customer",
         "add": "Add new elevator"
-      }
+      },
+      "sectionElevator": "Elevator",
+      "sectionElevatorHint": "Choose the elevator with the fault.",
+      "sectionFault": "Fault",
+      "sectionFaultHint": "What happened? Is anyone trapped inside?",
+      "sectionReporter": "Reporter and assignment",
+      "sectionReporterHint": "Who reported it, and who should handle it?"
     }
   },
   "fieldFaults": {

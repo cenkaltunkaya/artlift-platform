@@ -2,12 +2,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createBuildingSchema } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Building2, Check, MapPin, StickyNote, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
+import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -53,6 +56,7 @@ export function BuildingForm({
   onSubmit,
   submitLabel,
   disabled,
+  cancelHref,
 }: {
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
   isNew?: boolean;
@@ -60,6 +64,8 @@ export function BuildingForm({
   onSubmit: (v: BuildingFormOutput) => Promise<void>;
   submitLabel: string;
   disabled?: boolean;
+  /** Verilirse kaydet çubuğunda Vazgeç bağlantısı gösterilir. */
+  cancelHref?: string;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -86,61 +92,73 @@ export function BuildingForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('name', t('buildings.form.name'))}
-          {text('region', t('buildings.form.region'), { hint: t('buildings.form.regionHint'), list: listId })}
-          <datalist id={listId}>
-            {regions.data?.map((r) => <option key={r.region} value={r.region} />)}
-          </datalist>
-        </div>
-        <Field label={t('buildings.form.address')} error={e.address?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('address')} />}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('district', t('buildings.form.district'))}
-          {text('city', t('buildings.form.city'))}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('managerName', t('buildings.form.managerName'))}
-          {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
-        </div>
+    <form onSubmit={submit} noValidate>
+      <fieldset disabled={disabled}>
+        <FormSection icon={<Building2 />} title={t('buildings.form.sectionIdentity')} description={t('buildings.form.sectionIdentityHint')}>
+          <div className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('name', t('buildings.form.name'))}
+              {text('region', t('buildings.form.region'), { hint: t('buildings.form.regionHint'), list: listId })}
+              <datalist id={listId}>
+                {regions.data?.map((r) => <option key={r.region} value={r.region} />)}
+              </datalist>
+            </div>
+            <Field label={t('buildings.form.address')} error={e.address?.message}>
+              {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('address')} />}
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('district', t('buildings.form.district'))}
+              {text('city', t('buildings.form.city'))}
+            </div>
+          </div>
+        </FormSection>
+
+        <FormSection icon={<UserRound />} title={t('buildings.form.sectionManager')} description={t('buildings.form.sectionManagerHint')}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('managerName', t('buildings.form.managerName'))}
+            {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
+          </div>
+        </FormSection>
       </fieldset>
 
-      <fieldset className="border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('buildings.form.location')}</legend>
-        <div className="clear-both">
-          <LocationPicker
-            locale={locale}
-            disabled={disabled}
-            addressHint={[address, district, city].filter(Boolean).join(' ')}
-            value={{ latitude: (latitude as number | null) ?? null, longitude: (longitude as number | null) ?? null }}
-            onChange={(v) => {
-              form.setValue('latitude', v.latitude, { shouldDirty: true });
-              form.setValue('longitude', v.longitude, { shouldDirty: true });
-            }}
-          />
-        </div>
+      <FormSection icon={<MapPin />} title={t('buildings.form.location')} description={t('buildings.form.sectionLocationHint')}>
+        <LocationPicker
+          locale={locale}
+          disabled={disabled}
+          addressHint={[address, district, city].filter(Boolean).join(' ')}
+          value={{ latitude: (latitude as number | null) ?? null, longitude: (longitude as number | null) ?? null }}
+          onChange={(v) => {
+            form.setValue('latitude', v.latitude, { shouldDirty: true });
+            form.setValue('longitude', v.longitude, { shouldDirty: true });
+          }}
+        />
         {(e.latitude || e.longitude) && (
           <p className="mt-2 text-[13px] text-danger" role="alert">
             {t('errors.invalid_coordinate')}
           </p>
         )}
-      </fieldset>
+      </FormSection>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <Field label={t('common.notes')} error={e.notes?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
-        </Field>
+      <fieldset disabled={disabled}>
+        <FormSection icon={<StickyNote />} title={t('common.extraInfo')}>
+          <Field label={t('common.notes')} error={e.notes?.message}>
+            {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
+          </Field>
+        </FormSection>
       </fieldset>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <FormActions>
+          {cancelHref && (
+            <Link href={cancelHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+              {t('common.cancel')}
+            </Link>
+          )}
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
+            <Check className="size-4" aria-hidden />
             {submitLabel}
           </Button>
-        </div>
+        </FormActions>
       )}
     </form>
   );

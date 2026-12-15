@@ -40,6 +40,7 @@ export default function UsersPage() {
   return (
     <div>
       <PageHeader
+        icon={<Users />}
         title={t('title')}
         description={t('description')}
         actions={

@@ -116,7 +116,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
       <Card>
         <CardHeader title={t('info')} />
-        <div className="p-5 sm:p-6">
+        <div>
           <CustomerForm
             key={c.version}
             excludeId={c.id}

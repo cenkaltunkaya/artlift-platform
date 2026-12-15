@@ -85,7 +85,7 @@ export default function FieldPage() {
   return (
     <div className="flex flex-col gap-4 pb-24">
       {dialog}
-      <PageHeader title={t('title')} description={mine.data ? t('description', { period: mine.data.period }) : undefined} />
+      <PageHeader icon={<Wrench />} title={t('title')} description={mine.data ? t('description', { period: mine.data.period }) : undefined} />
       <OutboxBanner onSent={() => void qc.invalidateQueries({ queryKey: ['maintenance'] })} />
 
       {active && (

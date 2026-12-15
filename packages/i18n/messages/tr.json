@@ -29,7 +29,8 @@
       "all": "Tümü"
     },
     "duplicateWarning": "Benzer kayıt var, mükerrer olmasın:",
-    "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın."
+    "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın.",
+    "extraInfo": "Ek bilgiler"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -107,7 +108,12 @@
     "savePassword": "Şifreyi kaydet ve devam et",
     "twoFactorRequired": "Firmanızın güvenlik ayarı gereği, devam etmeden önce iki adımlı doğrulamayı açmanız gerekiyor.",
     "noAccount": "Bina yöneticisi, görevli veya sakin misiniz?",
-    "registerLink": "Kayıt olun"
+    "registerLink": "Kayıt olun",
+    "features": {
+      "maintenance": "Aylık bakımlar ve imzalı servis formları",
+      "faults": "Arıza kaydı, nöbetçi ataması ve takip",
+      "portal": "QR etiketle müşteri portalı"
+    }
   },
   "dashboard": {
     "greeting": {
@@ -136,8 +142,6 @@
       "title": "Profilim",
       "text": "Bilgileriniz, şifreniz ve oturumlarınız."
     },
-    "comingTitle": "Sıradaki modüller",
-    "comingText": "Cariler, binalar ve asansörler, bakım, arıza, teklif ve stok modülleri sırayla bu ekrana eklenecek.",
     "onCall": {
       "title": "Nöbet takvimi",
       "text": "Bu haftanın nöbetçisi ve mesai saatleri"
@@ -157,7 +161,10 @@
     "faults": {
       "title": "Arıza listesi",
       "text": "Açık arızalar, mahsur kalma, atama ve süreler"
-    }
+    },
+    "heroText": "Bugünkü arızalar, bakımlar ve ekibiniz bir bakışta.",
+    "quickFault": "Arıza aç",
+    "quickCustomer": "Yeni cari"
   },
   "users": {
     "title": "Personel",
@@ -227,7 +234,8 @@
       "localeHint": "SMS ve bildirimler bu dilde gönderilir.",
       "roles": "Roller",
       "rolesHint": "Birden fazla rol seçebilirsiniz; yetkiler birleşir.",
-      "customerRoleLater": "Müşteri tarafı roller, binalar sisteme eklendiğinde (1. aşama) atanabilecek."
+      "customerRoleLater": "Müşteri tarafı roller, binalar sisteme eklendiğinde (1. aşama) atanabilecek.",
+      "personalHint": "Ad, telefon ve iletişim bilgileri. Giriş bu telefonla yapılır."
     },
     "overrides": {
       "title": "Kişiye özel yetkiler",
@@ -730,7 +738,13 @@
       "smsEnabled": "SMS gönderilsin",
       "emailEnabled": "E-posta gönderilsin",
       "addVat": "Faturalara KDV eklensin",
-      "eInvoice": "e-Fatura mükellefi"
+      "eInvoice": "e-Fatura mükellefi",
+      "sectionIdentity": "Cari bilgileri",
+      "sectionIdentityHint": "Cari türü, adı ve muhasebedeki kodu.",
+      "sectionContact": "İletişim ve adres",
+      "sectionContactHint": "Bildirimler ve faturalar bu bilgilere gider.",
+      "sectionTaxHint": "Fatura kesmek için gereken bilgiler.",
+      "sectionPrefsHint": "Bu cariye nasıl haber verileceği ve fatura ayarları."
     },
     "buildings": "Binalar",
     "buildingsEmpty": "Bu cariye bağlı bina yok",
@@ -739,7 +753,8 @@
     "archiveTitle": "Cari arşivlensin mi?",
     "archiveText": "Cari, bağlı {buildings} bina ve {elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
     "archived": "Cari arşivlendi",
-    "restored": "Cari arşivden çıkarıldı"
+    "restored": "Cari arşivden çıkarıldı",
+    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz."
   },
   "buildings": {
     "title": "Bina",
@@ -757,7 +772,12 @@
       "address": "Açık adres",
       "managerName": "Yönetici / sorumlu",
       "managerPhone": "Yönetici telefonu",
-      "location": "Konum"
+      "location": "Konum",
+      "sectionIdentity": "Bina ve adres",
+      "sectionIdentityHint": "Binanın adı, bölgesi ve açık adresi.",
+      "sectionManager": "Bina yöneticisi",
+      "sectionManagerHint": "Arıza ve bakımda aranacak kişi.",
+      "sectionLocationHint": "Teknisyenin yol tarifi alabilmesi için haritada işaretleyin."
     },
     "elevators": "Asansörler",
     "elevatorsEmpty": "Bu binada asansör yok",
@@ -864,7 +884,12 @@
       "faultTechnicianHint": "Arıza kayıtlarında varsayılan sorumlu.",
       "unassigned": "Atanmadı",
       "noBuilding": "Bu aramaya uyan bina yok. Bina, carinin sayfasındaki \"Bina ekle\" ile eklenir.",
-      "goCustomers": "Carilere git"
+      "goCustomers": "Carilere git",
+      "sectionIdentity": "Asansör bilgileri",
+      "sectionIdentityHint": "Asansörün adı, türü ve kimlik numarası.",
+      "technicalHint": "Marka, kapasite ve durak bilgileri.",
+      "inspectionHint": "Etiket rengi, muayene ve garanti tarihleri.",
+      "assignmentHint": "Bakım ve arızaya varsayılan olarak gidecek teknisyenler."
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
@@ -1477,7 +1502,13 @@
         "counts": "{buildings} bina · {elevators} asansör",
         "open": "Cariye git",
         "add": "Yeni asansör ekle"
-      }
+      },
+      "sectionElevator": "Asansör",
+      "sectionElevatorHint": "Arızanın olduğu asansörü seçin.",
+      "sectionFault": "Arıza",
+      "sectionFaultHint": "Ne oldu? İçeride mahsur kalan var mı?",
+      "sectionReporter": "Bildiren ve atama",
+      "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?"
     }
   },
   "fieldFaults": {

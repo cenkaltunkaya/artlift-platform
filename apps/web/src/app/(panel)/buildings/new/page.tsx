@@ -1,4 +1,5 @@
 'use client';
+import { Building2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -26,10 +27,11 @@ function NewBuilding() {
   return (
     <div>
       <BackLink href={`/customers/${customerId}`}>{customer.data.name}</BackLink>
-      <PageHeader title={t('new')} description={customer.data.name} />
-      <Card className="p-5 sm:p-6">
+      <PageHeader icon={<Building2 />} title={t('new')} description={customer.data.name} />
+      <Card>
         <BuildingForm
           isNew
+          cancelHref={`/customers/${customerId}`}
           defaultValues={{ ...emptyBuilding(customerId, customer.data.city ?? 'Bursa'), name: customer.data.buildingCount ? '' : customer.data.name, address: customer.data.buildingCount ? '' : (customer.data.address ?? '') }}
           submitLabel={t('create')}
           onSubmit={async (v) => {

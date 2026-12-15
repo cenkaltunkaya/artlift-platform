@@ -47,7 +47,7 @@ export class MaintenancePdfService {
       technician: m.performedBy ? `${m.performedBy.firstName} ${m.performedBy.lastName}` : '—',
       checklist: (m.checklist ?? []) as Checklist,
       answers: (m.answers ?? {}) as Record<string, CheckResult>,
-      parts: (m.parts ?? []) as { name: string; quantity: number }[],
+      parts: (m.parts ?? []) as { name: string; quantity: number; unit?: string | null }[],
       note: m.note,
       signature: signature && (signature.mime === 'image/png' || signature.mime === 'image/jpeg') ? signature.buffer : null,
       signerName: m.signerName,

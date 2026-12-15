@@ -7,3 +7,4 @@ export * from './workhours.js';
 export * from './maintenance.js';
 export * from './fault.js';
 export * from './portal.js';
+export * from './stock.js';

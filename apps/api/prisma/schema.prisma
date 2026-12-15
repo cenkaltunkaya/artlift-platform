@@ -99,6 +99,8 @@ model User {
   performedMaintenances Maintenance[] @relation("MaintenancePerformer")
   openedFaults         Fault[]    @relation("FaultOpener")
   assignedFaults       Fault[]    @relation("FaultAssignee")
+  depots               Depot[]    @relation("DepotUser")
+  stockMovements       StockMovement[] @relation("StockMovementCreator")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -539,4 +541,157 @@ model Fault {
   @@index([tenantId, elevatorId, createdAt])
   @@index([tenantId, assigneeId, status])
   @@map("fault")
+}
+
+// ============================================================
+// Aşama 6 — Malzeme ve stok
+// Bakiye (stock_balance) yalnızca hareket servisi tarafından, hareketle aynı işlemde güncellenir.
+// Hareketler silinmez/değiştirilmez; hatalı hareket ters hareketle (REVERSAL) iptal edilir.
+// ============================================================
+
+enum DepotType {
+  CENTRAL
+  VEHICLE
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  TRANSFER
+  COUNT
+  USAGE
+  REVERSAL
+}
+
+/// Malzeme kartı. Kod firmada tekil (büyük/küçük harf duyarsız; boşsa MZ-0001).
+model Material {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  code          String
+  name          String
+  category      String?
+  /// PIECE, METER, KG, LITER, SET, PACK
+  unit          String    @default("PIECE")
+  brand         String?
+  model         String?
+  barcode       String?
+  criticalLevel Decimal?  @map("critical_level") @db.Decimal(18, 3)
+  note          String?
+  /// İç bilgi: yalnızca stock.view_cost görür; müşteri yanıtına ve PDF'e girmez.
+  purchasePrice Decimal?  @map("purchase_price") @db.Decimal(18, 2)
+  salePrice     Decimal?  @map("sale_price") @db.Decimal(18, 2)
+  vatRate       Decimal?  @map("vat_rate") @db.Decimal(5, 2)
+  currency      String    @default("TRY")
+  search        String    @default("")
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  balances StockBalance[]
+  lines    StockMovementLine[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, archivedAt])
+  @@index([tenantId, category])
+  @@map("material")
+}
+
+/// Depo: merkez (firma kurulurken bir varsayılan açılır) veya teknisyenin araç deposu.
+/// Bir teknisyenin tek aktif araç deposu olur; varsayılan merkez depo firmada tektir (kısmi indeksler, migration SQL).
+model Depot {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  name       String
+  type       DepotType
+  userId     String?   @map("user_id") @db.Uuid
+  user       User?     @relation("DepotUser", fields: [userId], references: [id], onDelete: Restrict)
+  plate      String?
+  isDefault  Boolean   @default(false) @map("is_default")
+  note       String?
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  balances StockBalance[]
+  lines    StockMovementLine[]
+  outgoing StockMovement[]     @relation("MovementSource")
+  incoming StockMovement[]     @relation("MovementTarget")
+
+  @@index([tenantId, type])
+  @@index([tenantId, userId])
+  @@map("depot")
+}
+
+/// Depodaki malzeme bakiyesi = o depo ve malzemenin hareket satırları toplamı.
+model StockBalance {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  depotId    String   @map("depot_id") @db.Uuid
+  depot      Depot    @relation(fields: [depotId], references: [id], onDelete: Restrict)
+  materialId String   @map("material_id") @db.Uuid
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity   Decimal  @default(0) @db.Decimal(18, 3)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, depotId, materialId])
+  @@index([tenantId, materialId])
+  @@map("stock_balance")
+}
+
+/// Stok hareketi (SH-2026-0001). Kaynak kayıt (bakım/arıza formu) tekildir: aynı form iki kez düşmez.
+model StockMovement {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  tenantId      String            @map("tenant_id") @db.Uuid
+  number        String
+  type          StockMovementType
+  sourceDepotId String?           @map("source_depot_id") @db.Uuid
+  sourceDepot   Depot?            @relation("MovementSource", fields: [sourceDepotId], references: [id], onDelete: Restrict)
+  targetDepotId String?           @map("target_depot_id") @db.Uuid
+  targetDepot   Depot?            @relation("MovementTarget", fields: [targetDepotId], references: [id], onDelete: Restrict)
+  reason        String            @default("")
+  supplier      String?
+  documentNo    String?           @map("document_no")
+  /// MAINTENANCE / FAULT (yalnızca USAGE)
+  refType       String?           @map("ref_type")
+  refId         String?           @map("ref_id") @db.Uuid
+  /// Bu hareketi iptal eden ters hareket
+  reversedById  String?           @unique @map("reversed_by_id") @db.Uuid
+  /// Ters hareketin iptal ettiği hareket
+  reversalOfId  String?           @unique @map("reversal_of_id") @db.Uuid
+  createdById   String            @map("created_by_id") @db.Uuid
+  createdBy     User              @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  lines StockMovementLine[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, refType, refId])
+  @@index([tenantId, type, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("stock_movement")
+}
+
+/// Hareket satırı: imzalı değişim miktarı (giriş +, çıkış −). Transferde kaynak ve hedef için iki satır.
+model StockMovementLine {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  tenantId         String        @map("tenant_id") @db.Uuid
+  movementId       String        @map("movement_id") @db.Uuid
+  movement         StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  materialId       String        @map("material_id") @db.Uuid
+  material         Material      @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  depotId          String        @map("depot_id") @db.Uuid
+  depot            Depot         @relation(fields: [depotId], references: [id], onDelete: Restrict)
+  quantity         Decimal       @db.Decimal(18, 3)
+  /// Girişte birim alış fiyatı (iç bilgi)
+  unitCost         Decimal?      @map("unit_cost") @db.Decimal(18, 2)
+  /// Sayımda: sistemdeki ve sayılan miktar
+  expectedQuantity Decimal?      @map("expected_quantity") @db.Decimal(18, 3)
+  countedQuantity  Decimal?      @map("counted_quantity") @db.Decimal(18, 3)
+
+  @@index([tenantId, movementId])
+  @@index([tenantId, materialId, depotId])
+  @@index([tenantId, depotId])
+  @@map("stock_movement_line")
 }

@@ -1,0 +1,390 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
+import {
+  createMovementSchema,
+  movementListSchema,
+  partPickerSchema,
+  reverseMovementSchema,
+  searchKey,
+  stockCountSchema,
+  type FieldPart,
+  type StockRefType,
+} from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { Errors } from '../common/errors.js';
+import { toPage } from '../common/pagination.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { staffWhere } from '../oncall/oncall.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { balanceOf, dec, lockBalances, postMovement, qty, type LedgerLine, type NegativeBalance } from './ledger.js';
+import { canViewCost, movementSelect, movementView, type MovementRow } from './views.js';
+import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
+
+type MovementInput = z.output<typeof createMovementSchema>;
+type CountInput = z.output<typeof stockCountSchema>;
+type ListQuery = z.output<typeof movementListSchema>;
+type PickerQuery = z.output<typeof partPickerSchema>;
+
+/** Türkiye saatiyle günün başlangıcı (Türkiye 2016'dan beri sabit UTC+3). */
+const dayStart = (d: string) => new Date(`${d}T00:00:00+03:00`);
+
+const hasAny = (auth: AuthContext, perms: string[]) => perms.some((p) => auth.permissions.has(p));
+
+@Injectable()
+export class StockService {
+  private readonly log = new Logger('Stock');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly settings: SettingsService,
+  ) {}
+
+  // ---------- Hareketler ----------
+
+  async list(auth: AuthContext, q: ListQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const lineFilter: Prisma.StockMovementLineWhereInput = {};
+      if (q.depotId) lineFilter.depotId = q.depotId;
+      if (q.materialId) lineFilter.materialId = q.materialId;
+      const createdAt: Prisma.DateTimeFilter = {};
+      if (q.from) createdAt.gte = dayStart(q.from);
+      if (q.to) createdAt.lt = new Date(dayStart(q.to).getTime() + 86_400_000);
+      const rows = await tx.stockMovement.findMany({
+        where: {
+          ...(q.type ? { type: q.type } : {}),
+          ...(q.depotId || q.materialId ? { lines: { some: lineFilter } } : {}),
+          ...(q.from || q.to ? { createdAt } : {}),
+        },
+        select: movementSelect,
+        orderBy: { id: 'desc' },
+        take: q.limit + 1,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      });
+      const page = toPage(rows, q.limit);
+      const refs = await this.refNumbers(tx, page.items);
+      const withCost = canViewCost(auth);
+      return { ...page, items: page.items.map((m) => movementView(m, withCost, m.refId ? (refs.get(m.refId) ?? null) : null)) };
+    });
+  }
+
+  async get(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const m = await tx.stockMovement.findUnique({ where: { id }, select: movementSelect });
+      if (!m) throw Errors.notFound();
+      const refs = await this.refNumbers(tx, [m]);
+      return movementView(m, canViewCost(auth), m.refId ? (refs.get(m.refId) ?? null) : null);
+    });
+  }
+
+  /** Kullanım hareketlerinin bağlı olduğu bakım/arıza numaraları (BK-…, AR-…). */
+  private async refNumbers(tx: Tx, rows: MovementRow[]) {
+    const ids = (t: string) => rows.filter((r) => r.refType === t && r.refId).map((r) => r.refId!);
+    const [m, f] = await Promise.all([
+      ids('MAINTENANCE').length ? tx.maintenance.findMany({ where: { id: { in: ids('MAINTENANCE') } }, select: { id: true, number: true } }) : [],
+      ids('FAULT').length ? tx.fault.findMany({ where: { id: { in: ids('FAULT') } }, select: { id: true, number: true } }) : [],
+    ]);
+    return new Map<string, string | null>([...m, ...f].map((r) => [r.id, r.number]));
+  }
+
+  /** Giriş, çıkış, transfer. Eksi stok ayarı kapalıyken çıkış/transfer bakiyeyi eksiye düşüremez. */
+  async create(auth: AuthContext, input: MovementInput, ip: string) {
+    const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
+    const withCost = canViewCost(auth);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const sourceId = input.type === 'IN' ? null : input.sourceDepotId;
+      const targetId = input.type === 'OUT' ? null : input.targetDepotId;
+      await this.activeDepots(tx, [sourceId, targetId].filter((x): x is string => Boolean(x)));
+      // Arşivdeki malzeme girişe/transfere giremez; çıkışla (iade, fire) eldeki kalan düşülebilir.
+      const materials = await this.materials(tx, input.lines.map((l) => l.materialId), input.type !== 'OUT');
+
+      const lines: LedgerLine[] = [];
+      for (const l of input.lines) {
+        const q = dec(l.quantity);
+        if (sourceId) lines.push({ materialId: l.materialId, depotId: sourceId, quantity: q.negated() });
+        if (targetId) {
+          const unitCost = input.type === 'IN' && withCost && 'unitCost' in l && l.unitCost != null ? dec(l.unitCost) : null;
+          lines.push({ materialId: l.materialId, depotId: targetId, quantity: q, unitCost });
+        }
+      }
+      const { movement } = await postMovement(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        type: input.type,
+        sourceDepotId: sourceId,
+        targetDepotId: targetId,
+        reason: input.reason,
+        supplier: input.type === 'IN' ? input.supplier : null,
+        documentNo: input.type === 'IN' ? input.documentNo : null,
+        lines,
+        enforceNonNegative: !allowNegative,
+        materialNames: materials,
+      });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: `stock.${input.type.toLowerCase()}`,
+        entityType: 'stock_movement',
+        entityId: movement.id,
+        after: { number: movement.number, type: input.type, sourceDepotId: sourceId, targetDepotId: targetId, lines: input.lines.map((l) => ({ materialId: l.materialId, quantity: l.quantity })) },
+        ip,
+      });
+      return this.view(tx, auth, movement.id);
+    });
+  }
+
+  /** Hatalı hareket silinmez: ters hareket (REVERSAL) yazılır. Bir hareket yalnızca bir kez iptal edilir. */
+  async reverse(auth: AuthContext, id: string, input: z.output<typeof reverseMovementSchema>, ip: string) {
+    const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Aynı anda iki iptal isteği: satır kilidiyle sıraya girer, ikincisi "zaten iptal" görür.
+      await tx.$queryRaw`SELECT id FROM stock_movement WHERE id = ${id}::uuid FOR UPDATE`;
+      const orig = await tx.stockMovement.findUnique({ where: { id }, include: { lines: true } });
+      if (!orig) throw Errors.notFound();
+      if (orig.type === 'REVERSAL') throw Errors.conflict('MOVEMENT_NOT_REVERSIBLE');
+      if (orig.reversedById) throw Errors.conflict('MOVEMENT_ALREADY_REVERSED');
+      await this.activeDepots(tx, [...new Set(orig.lines.map((l) => l.depotId))]);
+      const materials = await this.materials(tx, [...new Set(orig.lines.map((l) => l.materialId))], false);
+      const { movement } = await postMovement(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        type: 'REVERSAL',
+        sourceDepotId: orig.targetDepotId,
+        targetDepotId: orig.sourceDepotId,
+        reason: input.reason,
+        reversalOfId: orig.id,
+        lines: orig.lines.map((l) => ({ materialId: l.materialId, depotId: l.depotId, quantity: l.quantity.negated(), unitCost: l.unitCost })),
+        enforceNonNegative: !allowNegative,
+        materialNames: materials,
+      });
+      await tx.stockMovement.update({ where: { id }, data: { reversedById: movement.id } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'stock.reverse',
+        entityType: 'stock_movement',
+        entityId: orig.id,
+        after: { number: orig.number, type: orig.type, reversalId: movement.id, reversalNumber: movement.number, reason: input.reason },
+        ip,
+      });
+      return this.view(tx, auth, movement.id);
+    });
+  }
+
+  /** Sayım: sayılan miktar girilir; yalnızca farklar SAYIM hareketi olarak yazılır. Fark yoksa hareket açılmaz. */
+  async count(auth: AuthContext, input: CountInput, ip: string, opts: { reason?: string } = {}) {
+    return this.prisma.tx(auth.tenantId, (tx) => this.countInTx(tx, auth, input, ip, opts), { timeoutMs: 60_000 });
+  }
+
+  async countInTx(tx: Tx, auth: AuthContext, input: CountInput, ip: string, opts: { reason?: string; action?: string } = {}) {
+    await this.activeDepots(tx, [input.depotId]);
+    const materials = await this.materials(tx, input.lines.map((l) => l.materialId), false);
+    const locked = await lockBalances(tx, auth.tenantId, input.lines.map((l) => ({ depotId: input.depotId, materialId: l.materialId })));
+    const lines: LedgerLine[] = [];
+    for (const l of input.lines) {
+      const expected = balanceOf(locked, { depotId: input.depotId, materialId: l.materialId });
+      const counted = dec(l.countedQuantity);
+      const diff = counted.minus(expected);
+      if (!diff.isZero()) lines.push({ materialId: l.materialId, depotId: input.depotId, quantity: diff, expectedQuantity: expected, countedQuantity: counted });
+    }
+    let movementId: string | null = null;
+    let number: string | null = null;
+    if (lines.length) {
+      const { movement } = await postMovement(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        type: 'COUNT',
+        targetDepotId: input.depotId,
+        reason: opts.reason ?? input.reason,
+        lines,
+        enforceNonNegative: false,
+        materialNames: materials,
+      });
+      movementId = movement.id;
+      number = movement.number;
+    }
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: opts.action ?? 'stock.count',
+      entityType: movementId ? 'stock_movement' : 'depot',
+      entityId: movementId ?? input.depotId,
+      after: { depotId: input.depotId, counted: input.lines.length, differences: lines.length, number },
+      ip,
+    });
+    return { counted: input.lines.length, differences: lines.length, movement: movementId ? await this.view(tx, auth, movementId) : null };
+  }
+
+  private async view(tx: Tx, auth: AuthContext, id: string) {
+    const m = await tx.stockMovement.findUniqueOrThrow({ where: { id }, select: movementSelect });
+    return movementView(m, canViewCost(auth));
+  }
+
+  /** Depolar bu firmada var ve aktif mi? */
+  private async activeDepots(tx: Tx, ids: string[]) {
+    if (!ids.length) return;
+    const rows = await tx.depot.findMany({ where: { id: { in: ids } }, select: { id: true, archivedAt: true } });
+    if (rows.length !== new Set(ids).size) throw Errors.badRequest('DEPOT_NOT_FOUND');
+    if (rows.some((r) => r.archivedAt)) throw Errors.badRequest('DEPOT_ARCHIVED');
+  }
+
+  private async materials(tx: Tx, ids: string[], activeOnly: boolean) {
+    const rows = await tx.material.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true, archivedAt: true } });
+    const missing = ids.find((id) => !rows.some((r) => r.id === id));
+    if (missing) throw Errors.badRequest('MATERIAL_NOT_FOUND', { materialId: missing });
+    const archived = activeOnly ? rows.find((r) => r.archivedAt) : undefined;
+    if (archived) throw Errors.badRequest('MATERIAL_ARCHIVED', { materialId: archived.id, code: archived.code, name: archived.name });
+    return new Map(rows.map((r) => [r.id, { code: r.code, name: r.name }]));
+  }
+
+  // ---------- Teknisyen ----------
+
+  /** Teknisyenin kendi araç deposu (salt okunur). Maliyet hiç dönmez. */
+  async my(auth: AuthContext) {
+    if (!hasAny(auth, ['stock.read_own', 'stock.read'])) throw Errors.forbidden();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const depot = await vehicleDepotOf(tx, auth.userId);
+      return { depot, items: depot ? await depotItems(tx, depot.id, false) : [] };
+    });
+  }
+
+  /**
+   * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra tüm katalog.
+   * Bakım/arıza yapan herkes kullanır; fiyat dönmez.
+   */
+  async parts(auth: AuthContext, q: PickerQuery) {
+    if (!hasAny(auth, ['maintenance.perform', 'fault.claim', 'stock.read', 'stock.read_own'])) throw Errors.forbidden();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const depot = await vehicleDepotOf(tx, auth.userId);
+      const words = searchKey(q.q ?? '').split(' ').filter(Boolean);
+      const where: Prisma.MaterialWhereInput = { archivedAt: null, AND: words.map((w) => ({ search: { contains: w } })) };
+      const select = { id: true, code: true, name: true, unit: true, category: true, brand: true } as const;
+      const own = depot
+        ? await tx.stockBalance.findMany({
+            where: { depotId: depot.id, quantity: { gt: 0 }, material: where },
+            select: { quantity: true, material: { select } },
+            take: q.limit,
+          })
+        : [];
+      own.sort((a, b) => a.material.name.localeCompare(b.material.name, 'tr'));
+      const ownIds = own.map((o) => o.material.id);
+      const rest =
+        own.length < q.limit
+          ? await tx.material.findMany({ where: { ...where, id: { notIn: ownIds } }, select, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: q.limit - own.length })
+          : [];
+      // Katalogdakilerin araçtaki (sıfır veya eksi) miktarı da gösterilir.
+      const restBalances = depot && rest.length
+        ? await tx.stockBalance.findMany({ where: { depotId: depot.id, materialId: { in: rest.map((r) => r.id) } }, select: { materialId: true, quantity: true } })
+        : [];
+      const restQty = new Map(restBalances.map((b) => [b.materialId, qty(b.quantity)]));
+      return {
+        depot,
+        items: [
+          ...own.map((o) => ({ ...o.material, inMyStock: true, myQuantity: qty(o.quantity) })),
+          ...rest.map((m) => ({ ...m, inMyStock: false, myQuantity: depot ? (restQty.get(m.id) ?? 0) : null })),
+        ],
+      };
+    });
+  }
+
+  // ---------- Saha bağlantısı ----------
+
+  /**
+   * Bakım/arıza tamamlanırken çağrılır (aynı işlem içinde). Listeden seçilen parçalar tek bir KULLANIM
+   * hareketiyle tamamlayanın araç deposundan (yoksa varsayılan merkez depodan) düşer. Stok yetmese de
+   * form reddedilmez; eksiye düşen bakiye için stok yöneticilerine bildirim yazılır.
+   * Aynı kayıt için ikinci kez hareket yazılmaz. Dönen dizi formun anlık görüntüsüdür (PDF ondan basılır):
+   * bilinmeyen/arşivdeki malzeme elle yazılmış parça sayılır.
+   */
+  async recordUsage(tx: Tx, auth: AuthContext, ref: { type: StockRefType; id: string; number?: string | null }, parts: FieldPart[], ip: string): Promise<FieldPart[]> {
+    const ids = [...new Set(parts.map((p) => p.materialId).filter((x): x is string => Boolean(x)))];
+    const materials = ids.length
+      ? await tx.material.findMany({ where: { id: { in: ids }, archivedAt: null }, select: { id: true, code: true, name: true, unit: true } })
+      : [];
+    const known = new Map(materials.map((m) => [m.id, m]));
+    const snapshot: FieldPart[] = parts.map((p) => {
+      const m = p.materialId ? known.get(p.materialId) : undefined;
+      return m
+        ? { materialId: m.id, name: p.name, quantity: p.quantity, unit: m.unit as FieldPart['unit'] }
+        : { materialId: null, name: p.name, quantity: p.quantity, unit: p.unit ?? null };
+    });
+    const used = snapshot.filter((p) => p.materialId);
+    if (!used.length) return snapshot;
+    if (await tx.stockMovement.count({ where: { refType: ref.type, refId: ref.id } })) return snapshot;
+
+    const depot = (await vehicleDepotOf(tx, auth.userId)) ?? (await defaultDepot(tx));
+    if (!depot) {
+      this.log.warn(`Kullanım düşülemedi: depo yok (${ref.type} ${ref.id})`);
+      return snapshot;
+    }
+    const lines: LedgerLine[] = used.map((p) => ({ materialId: p.materialId!, depotId: depot.id, quantity: dec(p.quantity).negated() }));
+    const { movement, crossedNegative } = await postMovement(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      type: 'USAGE',
+      sourceDepotId: depot.id,
+      refType: ref.type,
+      refId: ref.id,
+      reason: ref.number ?? '',
+      lines,
+      enforceNonNegative: false,
+    });
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'stock.usage',
+      entityType: 'stock_movement',
+      entityId: movement.id,
+      after: { number: movement.number, ref, depotId: depot.id, lines: used.map((p) => ({ materialId: p.materialId, quantity: p.quantity })) },
+      ip,
+    });
+    if (crossedNegative.length) await this.notifyNegative(tx, auth.tenantId, depot, movement, crossedNegative, known);
+    return snapshot;
+  }
+
+  /** Eksiye düşen stok: stok yönetimi yetkisi olanlara uygulama içi bildirim. */
+  private async notifyNegative(
+    tx: Tx,
+    tenantId: string,
+    depot: { id: string; name: string },
+    movement: { id: string; number: string },
+    items: NegativeBalance[],
+    materials: Map<string, { code: string; name: string }>,
+  ) {
+    const users = await tx.user.findMany({
+      where: {
+        ...staffWhere,
+        OR: [
+          { roleAssignments: { some: { role: { archivedAt: null, systemKey: 'owner' } } } },
+          { roleAssignments: { some: { role: { archivedAt: null, permissions: { some: { permission: 'stock.manage' } } } } } },
+          { permissionOverrides: { some: { permission: 'stock.manage', effect: 'GRANT' } } },
+        ],
+      },
+      select: {
+        id: true,
+        roleAssignments: { select: { role: { select: { systemKey: true } } } },
+        permissionOverrides: { where: { permission: 'stock.manage' }, select: { effect: true } },
+      },
+    });
+    const ids = users
+      .filter((u) => u.roleAssignments.some((a) => a.role.systemKey === 'owner') || !u.permissionOverrides.some((o) => o.effect === 'REVOKE'))
+      .map((u) => u.id);
+    if (!ids.length) return;
+    const list = items.map((i) => ({ materialId: i.materialId, code: materials.get(i.materialId)?.code, name: materials.get(i.materialId)?.name, quantity: qty(i.quantity) }));
+    const data = {
+      depot: depot.name,
+      depotId: depot.id,
+      material: list.map((i) => i.name).join(', '),
+      count: list.length,
+      movementId: movement.id,
+      number: movement.number,
+      items: list,
+    };
+    await tx.notification.createMany({
+      data: ids.map((userId) => ({ id: uuidv7(), tenantId, userId, type: 'stock.negative', title: 'notifications.stock.negative', data: data as Prisma.InputJsonValue })),
+    });
+  }
+}

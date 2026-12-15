@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldPartsSchema } from './stock.js';
 
 /**
  * Aylık bakım (Aşama 3). Her ay her aktif asansör için bir bakım kaydı açılır;
@@ -93,10 +94,8 @@ export const startMaintenanceSchema = z.object({
 export const completeMaintenanceSchema = z
   .object({
     answers: z.record(z.string().max(40), z.enum(CHECK_RESULTS)),
-    parts: z
-      .array(z.object({ name: z.string().trim().min(1, 'errors.required').max(120), quantity: z.coerce.number().positive().max(10000) }))
-      .max(30)
-      .default([]),
+    /** Kullanılan parçalar; listeden seçilenler (materialId) stoktan düşer (Aşama 6). */
+    parts: fieldPartsSchema,
     note: z.string().trim().max(2000, 'errors.too_long').default(''),
     signerName: z.string().trim().max(120, 'errors.too_long').default(''),
     /** İmza alınamadıysa isteğe bağlı açıklama (09.12.2026: imza zorunlu değil). */

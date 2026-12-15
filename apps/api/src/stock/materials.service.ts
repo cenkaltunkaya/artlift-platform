@@ -1,0 +1,215 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { createMaterialSchema, formatMaterialCode, materialListSchema, searchKey, updateMaterialSchema } from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { reserveSequence } from '../db/document-sequence.js';
+import { Errors } from '../common/errors.js';
+import { toPage } from '../common/pagination.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { dec, money, qty, ZERO, type Dec } from './ledger.js';
+import { canViewCost, depotRef, materialSearch, materialSelect, materialView } from './views.js';
+
+type CreateInput = z.output<typeof createMaterialSchema>;
+type UpdateInput = z.output<typeof updateMaterialSchema>;
+type ListQuery = z.output<typeof materialListSchema>;
+
+export const MATERIAL_SEQUENCE = 'MATERIAL';
+
+/** Malzemelerin tüm aktif depolardaki toplam miktarı. */
+export async function materialTotals(tx: Tx, ids: string[]): Promise<Map<string, Dec>> {
+  const map = new Map<string, Dec>();
+  if (!ids.length) return map;
+  const rows = await tx.$queryRaw<{ material_id: string; total: string }[]>`
+    SELECT b.material_id, sum(b.quantity)::text AS total
+    FROM stock_balance b JOIN depot d ON d.id = b.depot_id
+    WHERE b.material_id = ANY(${ids}::uuid[]) AND d.archived_at IS NULL
+    GROUP BY b.material_id`;
+  for (const r of rows) map.set(r.material_id, dec(r.total));
+  return map;
+}
+
+/**
+ * Boş kod için sıradaki MZ-0001 biçimli kodları ayırır. Elle girilmiş aynı kod varsa
+ * o numara atlanır (sıra tablosu; numara sunucuda üretilir).
+ */
+export async function allocateMaterialCodes(tx: Tx, tenantId: string, count: number, taken: Set<string>): Promise<string[]> {
+  const codes: string[] = [];
+  for (let guard = 0; codes.length < count && guard < 50; guard++) {
+    const need = count - codes.length;
+    const first = await reserveSequence(tx, tenantId, MATERIAL_SEQUENCE, need);
+    for (let i = 0; i < need; i++) {
+      const code = formatMaterialCode(first + i);
+      if (!taken.has(code.toUpperCase())) {
+        codes.push(code);
+        taken.add(code.toUpperCase());
+      }
+    }
+  }
+  if (codes.length < count) throw Errors.conflict('MATERIAL_CODE_TAKEN');
+  return codes;
+}
+
+@Injectable()
+export class MaterialsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  list(auth: AuthContext, q: ListQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const where: Prisma.MaterialWhereInput = {
+        ...(q.archived === 'all' ? {} : q.archived === 'true' ? { archivedAt: { not: null } } : { archivedAt: null }),
+        ...(q.category ? { category: { equals: q.category, mode: 'insensitive' } } : {}),
+        AND: searchKey(q.q ?? '')
+          .split(' ')
+          .filter(Boolean)
+          .map((w) => ({ search: { contains: w } })),
+      };
+      if (q.belowCritical) where.id = { in: await this.belowCriticalIds(tx) };
+      const rows = await tx.material.findMany({
+        where,
+        select: materialSelect,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: q.limit + 1,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      });
+      const page = toPage(rows, q.limit);
+      const totals = await materialTotals(tx, page.items.map((m) => m.id));
+      const withCost = canViewCost(auth);
+      return { ...page, items: page.items.map((m) => materialView(m, totals.get(m.id) ?? ZERO, withCost)) };
+    });
+  }
+
+  /** Toplam miktarı kritik seviyenin altında olan malzemeler. */
+  private async belowCriticalIds(tx: Tx): Promise<string[]> {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT m.id FROM material m
+      LEFT JOIN (
+        SELECT b.material_id, sum(b.quantity) AS total
+        FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL
+        GROUP BY b.material_id
+      ) t ON t.material_id = m.id
+      WHERE m.critical_level IS NOT NULL AND coalesce(t.total, 0) < m.critical_level`;
+    return rows.map((r) => r.id);
+  }
+
+  categories(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.material.findMany({ where: { archivedAt: null, category: { not: null } }, select: { category: true }, distinct: ['category'], orderBy: { category: 'asc' } });
+      return rows.map((r) => r.category!);
+    });
+  }
+
+  /** Ayrıntı: depo bazında bakiyeler. */
+  get(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const m = await tx.material.findUnique({ where: { id }, select: materialSelect });
+      if (!m) throw Errors.notFound();
+      const balances = await tx.stockBalance.findMany({
+        where: { materialId: id, depot: { archivedAt: null } },
+        select: { quantity: true, depot: { select: { ...depotRef.select, isDefault: true } } },
+      });
+      balances.sort((a, b) => Number(b.depot.isDefault) - Number(a.depot.isDefault) || a.depot.type.localeCompare(b.depot.type) || a.depot.name.localeCompare(b.depot.name, 'tr'));
+      const total = balances.reduce((s, b) => s.plus(b.quantity), ZERO);
+      const withCost = canViewCost(auth);
+      return {
+        ...materialView(m, total, withCost),
+        balances: balances.map((b) => {
+          const row = { depot: b.depot, quantity: qty(b.quantity)! };
+          return withCost ? { ...row, value: m.purchasePrice ? money(m.purchasePrice.times(b.quantity.isNegative() ? ZERO : b.quantity)) : null } : row;
+        }),
+      };
+    });
+  }
+
+  create(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const data = this.costGuard(auth, input);
+      let code = data.code;
+      if (code) await this.assertCodeFree(tx, code);
+      else code = (await allocateMaterialCodes(tx, auth.tenantId, 1, await this.takenAutoCodes(tx)))[0]!;
+      const created = await this.catchCode(
+        tx.material.create({
+          data: { tenantId: auth.tenantId, ...data, code, search: materialSearch({ ...data, code }) },
+          select: materialSelect,
+        }),
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'material.create', entityType: 'material', entityId: created.id, after: created, ip });
+      return materialView(created, ZERO, canViewCost(auth));
+    });
+  }
+
+  update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.material.findUnique({ where: { id }, select: materialSelect });
+      if (!before) throw Errors.notFound();
+      if (before.version !== input.version) throw Errors.versionConflict();
+      const { version: _v, ...rest } = input;
+      const data = this.costGuard(auth, rest);
+      // Kod boşaltılamaz (malzeme kodu her zaman var); boş gönderilirse değişmez.
+      if (data.code === null) delete data.code;
+      if (data.code && data.code.toUpperCase() !== before.code.toUpperCase()) await this.assertCodeFree(tx, data.code);
+      const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) } as typeof before;
+      const after = await this.catchCode(
+        tx.material.update({
+          where: { id },
+          data: { ...data, code: data.code ?? undefined, search: materialSearch(merged), version: { increment: 1 } },
+          select: materialSelect,
+        }),
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'material.update', entityType: 'material', entityId: id, before, after, ip });
+      const totals = await materialTotals(tx, [id]);
+      return materialView(after, totals.get(id) ?? ZERO, canViewCost(auth));
+    });
+  }
+
+  /** Malzeme silinmez, arşivlenir; arşivdeki malzeme yeni giriş/transferde ve saha listesinde görünmez. */
+  setArchived(auth: AuthContext, id: string, archived: boolean, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.material.findUnique({ where: { id }, select: materialSelect });
+      if (!before) throw Errors.notFound();
+      const totals = await materialTotals(tx, [id]);
+      if (Boolean(before.archivedAt) === archived) return materialView(before, totals.get(id) ?? ZERO, canViewCost(auth));
+      const after = await tx.material.update({ where: { id }, data: { archivedAt: archived ? new Date() : null, version: { increment: 1 } }, select: materialSelect });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: archived ? 'material.archive' : 'material.restore',
+        entityType: 'material',
+        entityId: id,
+        before: { archivedAt: before.archivedAt },
+        after: { archivedAt: after.archivedAt },
+        ip,
+      });
+      return materialView(after, totals.get(id) ?? ZERO, canViewCost(auth));
+    });
+  }
+
+  /** Alış fiyatını yalnızca maliyet görebilen yazar; diğerlerinden gelen değer yok sayılır. */
+  private costGuard<T extends { purchasePrice?: number | null }>(auth: AuthContext, input: T): T {
+    if (canViewCost(auth)) return input;
+    const { purchasePrice: _p, ...rest } = input;
+    return rest as T;
+  }
+
+  private async takenAutoCodes(tx: Tx) {
+    const rows = await tx.material.findMany({ where: { code: { startsWith: 'MZ-', mode: 'insensitive' } }, select: { code: true } });
+    return new Set(rows.map((r) => r.code.toUpperCase()));
+  }
+
+  private async assertCodeFree(tx: Tx, code: string) {
+    if (await tx.material.count({ where: { code: { equals: code, mode: 'insensitive' } } })) throw Errors.conflict('MATERIAL_CODE_TAKEN');
+  }
+
+  private async catchCode<T>(p: Promise<T>): Promise<T> {
+    try {
+      return await p;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw Errors.conflict('MATERIAL_CODE_TAKEN');
+      throw e;
+    }
+  }
+}

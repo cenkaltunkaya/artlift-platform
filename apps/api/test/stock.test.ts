@@ -1,0 +1,538 @@
+import type { INestApplication } from '@nestjs/common';
+import pg from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_CHECKLIST, MATERIAL_IMPORT_COLUMNS } from '@artlift/shared';
+import { buildXlsx } from '../src/stock/xlsx.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+
+const ALL_OK = Object.fromEntries(DEFAULT_CHECKLIST.flatMap((g) => g.items.map((i) => [i.id, 'OK'])));
+const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
+
+let app: INestApplication;
+let owner: Client;
+let tenantId: string;
+beforeAll(async () => {
+  app = await startApp();
+});
+beforeEach(async () => {
+  tenantId = (await resetData()).a.tenantId;
+  owner = await loginAs(app, OWNER.phone, OWNER.password);
+});
+afterAll(async () => {
+  await app.close();
+});
+
+async function centralId(c: Client = owner): Promise<string> {
+  const res = await c.get('/depots');
+  return (res.body as { id: string; isDefault: boolean }[]).find((d) => d.isDefault)!.id;
+}
+
+async function material(body: object = {}) {
+  const res = await owner.post('/materials', { name: 'Kapı kontağı', unit: 'PIECE', ...body });
+  if (res.status !== 201) throw new Error(JSON.stringify(res.body));
+  return res.body as { id: string; code: string };
+}
+
+async function stockIn(depotId: string, lines: { materialId: string; quantity: number; unitCost?: number }[], c: Client = owner) {
+  return c.post('/stock/movements', { type: 'IN', targetDepotId: depotId, supplier: 'Tedarikçi A', documentNo: 'F-1', lines });
+}
+
+async function balance(materialId: string, depotId: string): Promise<number> {
+  const res = await owner.get(`/materials/${materialId}`);
+  return (res.body.balances as { depot: { id: string }; quantity: number }[]).find((b) => b.depot.id === depotId)?.quantity ?? 0;
+}
+
+/** Bakiye tablosu ile hareket satırlarının toplamı her depo/malzeme için eşit olmalı. */
+async function ledgerMismatches(): Promise<number> {
+  const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+  await db.connect();
+  const r = await db.query(`
+    SELECT count(*)::int AS n FROM (
+      SELECT coalesce(b.tenant_id, l.tenant_id) t, coalesce(b.depot_id, l.depot_id) d, coalesce(b.material_id, l.material_id) m,
+             coalesce(b.quantity, 0) bq, coalesce(l.s, 0) ls
+      FROM stock_balance b
+      FULL JOIN (SELECT tenant_id, depot_id, material_id, sum(quantity) s FROM stock_movement_line GROUP BY 1, 2, 3) l
+        ON l.tenant_id = b.tenant_id AND l.depot_id = b.depot_id AND l.material_id = b.material_id
+    ) x WHERE bq <> ls`);
+  await db.end();
+  return r.rows[0].n as number;
+}
+
+async function techWithVehicle(phone = '0533 222 22 22') {
+  const tech = await createStaff(app, owner, 'Teknisyen', phone);
+  const v = await owner.post('/depots', { type: 'VEHICLE', name: '16 ABC 123 Araç', userId: tech.id, plate: '16 ABC 123' });
+  expect(v.status).toBe(201);
+  return { tech, vehicleId: v.body.id as string };
+}
+
+async function elevatorFor(techId: string) {
+  const c = await owner.post('/customers', { name: 'Gençsa Sitesi' });
+  const b = await owner.post('/buildings', { customerId: c.body.id, name: 'B Blok', managerName: 'Ceren', managerPhone: '0532 999 88 77', latitude: HERE.latitude, longitude: HERE.longitude });
+  const e = await owner.post('/elevators', { buildingId: b.body.id, name: 'B Blok Asansör', maintenanceTechnicianId: techId });
+  return e.body as { id: string; code: string };
+}
+
+function completeMaintenance(c: Client, id: string, data: object) {
+  return c.agent
+    .post(`/api/v1/maintenance/${id}/complete`)
+    .set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' })
+    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), managerInformed: true, answers: ALL_OK, ...data }));
+}
+
+function completeFault(c: Client, id: string, data: object) {
+  return c.agent
+    .post(`/api/v1/faults/${id}/complete`)
+    .set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' })
+    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), runState: 'WORKING', cause: 'ORDINARY', managerInformed: true, ...data }));
+}
+
+describe('Malzeme kartı', () => {
+  it('oluşturma, otomatik kod, tekil kod, güncelleme, arama ve filtreler, arşiv', async () => {
+    const a = await material({ name: 'Kapı kontağı', category: 'Elektrik', criticalLevel: 5, purchasePrice: '120,50', salePrice: 200, vatRate: 20 });
+    expect(a.code).toBe('MZ-0001');
+    const b = await material({ name: 'Halat 8 mm', unit: 'METER', category: 'Mekanik' });
+    expect(b.code).toBe('MZ-0002');
+    // Elle verilen kod; elle verilmiş MZ-0003 otomatik sırada atlanır.
+    expect((await material({ name: 'Özel parça', code: 'MZ-0003' })).code).toBe('MZ-0003');
+    expect((await material({ name: 'Buton' })).code).toBe('MZ-0004');
+    const dup = await owner.post('/materials', { name: 'Başka', code: 'mz-0001' });
+    expect(dup.status).toBe(409);
+    expect(dup.body.code).toBe('MATERIAL_CODE_TAKEN');
+    expect((await owner.post('/materials', { name: 'X', unit: 'TON' })).body.fields.unit).toBe('errors.invalid_unit');
+
+    const got = await owner.get(`/materials/${a.id}`);
+    expect(got.body).toMatchObject({ code: 'MZ-0001', purchasePrice: '120.50', salePrice: '200.00', vatRate: 20, criticalLevel: 5, totalQuantity: 0, belowCritical: true });
+
+    const upd = await owner.patch(`/materials/${a.id}`, { name: 'Kapı kontağı 24V', version: got.body.version });
+    expect(upd.body.name).toBe('Kapı kontağı 24V');
+    expect((await owner.patch(`/materials/${a.id}`, { name: 'Eski sürüm', version: got.body.version })).body.code).toBe('VERSION_CONFLICT');
+
+    expect((await owner.get('/materials?q=kontagi')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect((await owner.get('/materials?category=mekanik')).body.items.map((m: { id: string }) => m.id)).toEqual([b.id]);
+    expect((await owner.get('/materials?belowCritical=true')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect((await owner.get('/materials/categories')).body).toEqual(['Elektrik', 'Mekanik']);
+
+    // Kritik seviyenin üstüne çıkınca filtreden düşer.
+    await stockIn(await centralId(), [{ materialId: a.id, quantity: 6 }]);
+    expect((await owner.get('/materials?belowCritical=true')).body.items).toHaveLength(0);
+
+    expect((await owner.post(`/materials/${b.id}/archive`)).body.archivedAt).not.toBeNull();
+    expect((await owner.get('/materials')).body.items.map((m: { id: string }) => m.id)).not.toContain(b.id);
+    expect((await owner.get('/materials?archived=true')).body.items.map((m: { id: string }) => m.id)).toEqual([b.id]);
+    // Arşivdeki malzeme girişe giremez.
+    const archivedIn = await stockIn(await centralId(), [{ materialId: b.id, quantity: 1 }]);
+    expect(archivedIn.body.code).toBe('MATERIAL_ARCHIVED');
+    expect((await owner.post(`/materials/${b.id}/restore`)).body.archivedAt).toBeNull();
+
+    const audit = await owner.get('/audit-logs?entityType=material');
+    expect(audit.status).toBe(200);
+    const actions = (await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action);
+    expect(actions).toEqual(expect.arrayContaining(['material.create', 'material.update', 'material.archive', 'material.restore', 'stock.in']));
+  });
+});
+
+describe('Depolar', () => {
+  it('firmada varsayılan merkez depo var; teknisyenin tek araç deposu; stoklu ve varsayılan depo arşivlenmez', async () => {
+    const list = await owner.get('/depots');
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0]).toMatchObject({ name: 'Merkez Depo', type: 'CENTRAL', isDefault: true });
+
+    const { tech, vehicleId } = await techWithVehicle();
+    const second = await owner.post('/depots', { type: 'VEHICLE', name: 'İkinci araç', userId: tech.id });
+    expect(second.body.code).toBe('DEPOT_USER_HAS_VEHICLE');
+    expect((await owner.post('/depots', { type: 'VEHICLE', name: 'Sahipsiz' })).body.fields.userId).toBe('errors.required');
+
+    const central = await centralId();
+    expect((await owner.post(`/depots/${central}/archive`)).body.code).toBe('DEPOT_DEFAULT_LOCKED');
+
+    const m = await material();
+    await stockIn(vehicleId, [{ materialId: m.id, quantity: 2 }]);
+    expect((await owner.post(`/depots/${vehicleId}/archive`)).body.code).toBe('DEPOT_HAS_STOCK');
+    await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: vehicleId, targetDepotId: central, lines: [{ materialId: m.id, quantity: 2 }] });
+    const archived = await owner.post(`/depots/${vehicleId}/archive`);
+    expect(archived.status).toBe(201);
+    expect(archived.body.archivedAt).not.toBeNull();
+    // Araç arşivlenince yeni araç deposu açılabilir; eskisi geri alınamaz (tek aktif araç).
+    const newer = await owner.post('/depots', { type: 'VEHICLE', name: 'Yeni araç', userId: tech.id });
+    expect(newer.status).toBe(201);
+    expect((await owner.post(`/depots/${vehicleId}/restore`)).body.code).toBe('DEPOT_USER_HAS_VEHICLE');
+
+    // Varsayılan merkez depo değiştirilebilir.
+    const c2 = await owner.post('/depots', { type: 'CENTRAL', name: 'Ankara Depo' });
+    const made = await owner.patch(`/depots/${c2.body.id}`, { isDefault: true, version: c2.body.version });
+    expect(made.body.isDefault).toBe(true);
+    expect((await owner.get('/depots')).body.filter((d: { isDefault: boolean }) => d.isDefault)).toHaveLength(1);
+    expect((await owner.patch(`/depots/${newer.body.id}`, { isDefault: true, version: newer.body.version })).body.code).toBe('DEPOT_DEFAULT_CENTRAL_ONLY');
+
+    const actions = (await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action);
+    expect(actions).toEqual(expect.arrayContaining(['depot.create', 'depot.archive', 'depot.update', 'stock.transfer']));
+  });
+});
+
+describe('Stok hareketleri', () => {
+  it('giriş, çıkış, transfer bakiyeleri; numara SH-YYYY-NNNN; eksi stok kuralı ve ayarı', async () => {
+    const central = await centralId();
+    const { vehicleId } = await techWithVehicle();
+    const a = await material({ name: 'Kontak', purchasePrice: 10 });
+    const b = await material({ name: 'Halat', unit: 'METER' });
+
+    const inn = await stockIn(central, [
+      { materialId: a.id, quantity: 10, unitCost: 9.5 },
+      { materialId: b.id, quantity: 25.5 },
+    ]);
+    expect(inn.status).toBe(201);
+    expect(inn.body.number).toMatch(/^SH-\d{4}-0001$/);
+    expect(inn.body.lines[0]).toMatchObject({ quantity: 10, unitCost: '9.50' });
+
+    const tr = await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 3 }] });
+    expect(tr.status).toBe(201);
+    expect(tr.body.lines.map((l: { quantity: number }) => l.quantity).sort()).toEqual([-3, 3]);
+    const out = await owner.post('/stock/movements', { type: 'OUT', sourceDepotId: central, reason: 'Fire', lines: [{ materialId: b.id, quantity: 0.5 }] });
+    expect(out.status).toBe(201);
+    expect((await owner.post('/stock/movements', { type: 'OUT', sourceDepotId: central, lines: [{ materialId: b.id, quantity: 1 }] })).body.fields.reason).toBe('errors.reason_required');
+    expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: central, lines: [{ materialId: a.id, quantity: 1 }] })).body.fields.targetDepotId).toBe('errors.same_depot');
+
+    expect(await balance(a.id, central)).toBe(7);
+    expect(await balance(a.id, vehicleId)).toBe(3);
+    expect(await balance(b.id, central)).toBe(25);
+    expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ totalQuantity: 10, stockValue: '100.00' });
+
+    // Eksi stok kapalı: yetersiz stokla çıkış/transfer reddedilir, hiçbir satır yazılmaz.
+    const tooMuch = await owner.post('/stock/movements', {
+      type: 'TRANSFER',
+      sourceDepotId: vehicleId,
+      targetDepotId: central,
+      lines: [
+        { materialId: a.id, quantity: 1 },
+        { materialId: b.id, quantity: 1 },
+      ],
+    });
+    expect(tooMuch.status).toBe(409);
+    expect(tooMuch.body).toMatchObject({ code: 'INSUFFICIENT_STOCK', meta: { materialId: b.id, name: 'Halat', available: 0, requested: 1 } });
+    expect(await balance(a.id, vehicleId)).toBe(3);
+
+    // Ayar açılınca eksiye düşebilir.
+    expect((await owner.get('/settings/stock')).body).toEqual({ allowNegative: false });
+    expect((await owner.put('/settings/stock', { allowNegative: true })).body).toEqual({ allowNegative: true });
+    const neg = await owner.post('/stock/movements', { type: 'OUT', sourceDepotId: vehicleId, reason: 'Kayıp', lines: [{ materialId: a.id, quantity: 5 }] });
+    expect(neg.status).toBe(201);
+    expect(await balance(a.id, vehicleId)).toBe(-2);
+    const listed = (await owner.get(`/materials/${a.id}`)).body;
+    expect(listed.totalQuantity).toBe(5);
+
+    // Liste filtreleri
+    expect((await owner.get(`/stock/movements?depotId=${vehicleId}`)).body.items).toHaveLength(2);
+    expect((await owner.get(`/stock/movements?materialId=${b.id}&type=OUT`)).body.items).toHaveLength(1);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+    expect((await owner.get(`/stock/movements?from=${today}&to=${today}`)).body.items).toHaveLength(4);
+    expect((await owner.get('/stock/movements?from=2020-01-01&to=2020-01-02')).body.items).toHaveLength(0);
+    expect((await owner.get(`/stock/movements/${inn.body.id}`)).body.supplier).toBe('Tedarikçi A');
+
+    expect((await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action)).toEqual(expect.arrayContaining(['stock.in', 'stock.out', 'stock.transfer', 'settings.stock']));
+    expect(await ledgerMismatches()).toBe(0);
+  });
+
+  it('iptal ters hareket yazar; ikinci kez iptal edilemez; iptal hareketi iptal edilemez', async () => {
+    const central = await centralId();
+    const a = await material();
+    const inn = await stockIn(central, [{ materialId: a.id, quantity: 4 }]);
+    const out = await owner.post('/stock/movements', { type: 'OUT', sourceDepotId: central, reason: 'İade', lines: [{ materialId: a.id, quantity: 3 }] });
+
+    // Girişin iptali eksiye düşürür (1 − 4): eksi stok kapalıyken reddedilir.
+    expect((await owner.post(`/stock/movements/${inn.body.id}/reverse`, { reason: 'Yanlış giriş' })).body.code).toBe('INSUFFICIENT_STOCK');
+    expect((await owner.post(`/stock/movements/${out.body.id}/reverse`, { reason: '' })).body.fields.reason).toBe('errors.reason_required');
+
+    const rev = await owner.post(`/stock/movements/${out.body.id}/reverse`, { reason: 'Yanlış çıkış' });
+    expect(rev.status).toBe(201);
+    expect(rev.body).toMatchObject({ type: 'REVERSAL', reversalOfId: out.body.id, reason: 'Yanlış çıkış' });
+    expect(rev.body.lines[0].quantity).toBe(3);
+    expect(await balance(a.id, central)).toBe(4);
+    expect((await owner.get(`/stock/movements/${out.body.id}`)).body.reversedById).toBe(rev.body.id);
+
+    expect((await owner.post(`/stock/movements/${out.body.id}/reverse`, { reason: 'Tekrar' })).body.code).toBe('MOVEMENT_ALREADY_REVERSED');
+    expect((await owner.post(`/stock/movements/${rev.body.id}/reverse`, { reason: 'Tekrar' })).body.code).toBe('MOVEMENT_NOT_REVERSIBLE');
+    expect(await balance(a.id, central)).toBe(4);
+    expect((await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action)).toContain('stock.reverse');
+    expect(await ledgerMismatches()).toBe(0);
+  });
+
+  it('sayım yalnızca farkları yazar; fark yoksa hareket açılmaz', async () => {
+    const central = await centralId();
+    const a = await material({ name: 'A' });
+    const b = await material({ name: 'B' });
+    const c = await material({ name: 'C' });
+    await stockIn(central, [
+      { materialId: a.id, quantity: 10 },
+      { materialId: b.id, quantity: 5 },
+    ]);
+    const cnt = await owner.post('/stock/counts', {
+      depotId: central,
+      lines: [
+        { materialId: a.id, countedQuantity: 8 },
+        { materialId: b.id, countedQuantity: 5 },
+        { materialId: c.id, countedQuantity: 2.25 },
+      ],
+    });
+    expect(cnt.status).toBe(201);
+    expect(cnt.body).toMatchObject({ counted: 3, differences: 2 });
+    expect(cnt.body.movement.type).toBe('COUNT');
+    const lines = cnt.body.movement.lines as { material: { id: string }; quantity: number; expectedQuantity: number; countedQuantity: number }[];
+    expect(lines.find((l) => l.material.id === a.id)).toMatchObject({ quantity: -2, expectedQuantity: 10, countedQuantity: 8 });
+    expect(lines.find((l) => l.material.id === c.id)).toMatchObject({ quantity: 2.25, expectedQuantity: 0, countedQuantity: 2.25 });
+    expect(await balance(a.id, central)).toBe(8);
+    expect(await balance(c.id, central)).toBe(2.25);
+
+    const same = await owner.post('/stock/counts', { depotId: central, lines: [{ materialId: a.id, countedQuantity: 8 }] });
+    expect(same.body).toMatchObject({ differences: 0, movement: null });
+    expect((await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action)).toContain('stock.count');
+    expect(await ledgerMismatches()).toBe(0);
+  });
+});
+
+describe('Saha bağlantısı', () => {
+  it('bakım tamamlanınca seçilen parça teknisyenin araç deposundan düşer; tekrar gönderim çift düşmez; eksiye düşünce bildirim', async () => {
+    const { tech, vehicleId } = await techWithVehicle();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const a = await material({ name: 'Kapı kontağı' });
+    const b = await material({ name: 'Halat', unit: 'METER' });
+    const archived = await material({ name: 'Eski parça' });
+    await owner.post(`/materials/${archived.id}/archive`);
+    await stockIn(vehicleId, [{ materialId: a.id, quantity: 1 }]);
+    const elevator = await elevatorFor(tech.id);
+
+    // Parça seçici: araçtakiler önce (miktarıyla), sonra katalog; fiyat yok.
+    const picker = await tech.client.get('/stock/parts');
+    expect(picker.status).toBe(200);
+    expect(picker.body.depot.id).toBe(vehicleId);
+    expect(picker.body.items[0]).toMatchObject({ id: a.id, inMyStock: true, myQuantity: 1 });
+    expect(picker.body.items.map((i: { id: string }) => i.id)).toEqual([a.id, b.id]);
+    expect(picker.body.items[0].purchasePrice).toBeUndefined();
+    expect((await tech.client.get('/stock/parts?q=halat')).body.items.map((i: { id: string }) => i.id)).toEqual([b.id]);
+
+    await tech.client.get('/maintenance/mine');
+    const start = await tech.client.post('/maintenance/start', { code: elevator.code, method: 'QR', location: HERE });
+    expect(start.status).toBe(201);
+    const parts = [
+      { materialId: a.id, name: 'Kapı kontağı', quantity: 2 },
+      { materialId: b.id, name: 'Halat', quantity: 1.5, unit: 'PIECE' },
+      { materialId: archived.id, name: 'Eski parça', quantity: 1 },
+      { name: 'Kayıtsız vida', quantity: 4, unit: 'PIECE' },
+    ];
+    const done = await completeMaintenance(tech.client, start.body.id, { parts });
+    expect(done.status).toBe(201);
+
+    // Stok yetmese de form kaydedildi; araçtan düştü ve eksiye indi.
+    expect(await balance(a.id, vehicleId)).toBe(-1);
+    expect(await balance(b.id, vehicleId)).toBe(-1.5);
+    const usage = (await owner.get(`/stock/movements?type=USAGE`)).body.items;
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({ sourceDepot: { id: vehicleId }, ref: { type: 'MAINTENANCE', id: start.body.id, number: done.body.number } });
+    expect(usage[0].lines).toHaveLength(2);
+
+    // Kayıttaki liste formun anlık görüntüsü: arşivdeki malzeme elle yazılmış sayılır; birim malzemeden gelir.
+    const m = await owner.get(`/maintenance/${start.body.id}`);
+    expect(m.body.parts).toEqual([
+      { materialId: a.id, name: 'Kapı kontağı', quantity: 2, unit: 'PIECE' },
+      { materialId: b.id, name: 'Halat', quantity: 1.5, unit: 'METER' },
+      { materialId: null, name: 'Eski parça', quantity: 1, unit: null },
+      { materialId: null, name: 'Kayıtsız vida', quantity: 4, unit: 'PIECE' },
+    ]);
+    expect((await owner.get(`/maintenance/${start.body.id}/pdf`)).status).toBe(200);
+
+    // Tekrar gönderim (çevrimdışı kuyruk) ikinci kez düşmez.
+    const again = await completeMaintenance(tech.client, start.body.id, { parts });
+    expect(again.status).toBe(409);
+    expect(await balance(a.id, vehicleId)).toBe(-1);
+
+    // Eksiye düşme: stok yöneticisine (yetkili) bildirim; stok.manage olmayan ofis personeline gitmez.
+    const notes = (await owner.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'stock.negative');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ title: 'notifications.stock.negative', data: { depot: '16 ABC 123 Araç', count: 2 } });
+    expect((await office.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'stock.negative')).toHaveLength(0);
+
+    // Araç stoğu eksi görünür; teknisyen kendi stoğunu görür.
+    const my = await tech.client.get('/stock/my');
+    expect(my.status).toBe(200);
+    expect(my.body.depot.id).toBe(vehicleId);
+    expect(my.body.items.find((i: { material: { id: string } }) => i.material.id === a.id).quantity).toBe(-1);
+    expect((await owner.get(`/depots/${vehicleId}`)).body.negativeCount).toBe(2);
+    expect(await ledgerMismatches()).toBe(0);
+  });
+
+  it('servis düzeyinde aynı kayıt için kullanım ikinci kez yazılmaz', async () => {
+    const { StockService } = await import('../src/stock/stock.service.js');
+    const { PrismaService } = await import('../src/db/prisma.service.js');
+    const { tech, vehicleId } = await techWithVehicle();
+    const a = await material();
+    await stockIn(vehicleId, [{ materialId: a.id, quantity: 5 }]);
+    const svc = app.get(StockService);
+    const prisma = app.get(PrismaService);
+    const auth = { userId: tech.id, tenantId, sessionId: '', permissions: new Set<string>(), isOwner: false, mustChangePassword: false, twoFactorSetupRequired: false };
+    const refId = '01900000-0000-7000-8000-000000000001';
+    const part = [{ materialId: a.id, name: 'Kontak', quantity: 2, unit: null }];
+    await prisma.tx(tenantId, (tx) => svc.recordUsage(tx, auth, { type: 'FAULT', id: refId }, part, ''));
+    await prisma.tx(tenantId, (tx) => svc.recordUsage(tx, auth, { type: 'FAULT', id: refId }, part, ''));
+    expect(await balance(a.id, vehicleId)).toBe(3);
+  });
+
+  it('arıza kapatılınca parça düşer; aracı olmayan teknisyende varsayılan merkez depodan', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 333 33 33');
+    const central = await centralId();
+    const a = await material({ name: 'Fren balatası' });
+    await stockIn(central, [{ materialId: a.id, quantity: 3 }]);
+    const elevator = await elevatorFor(tech.id);
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Fren sesi', assigneeId: tech.id });
+    expect(f.status).toBe(201);
+    const arrive = await tech.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, faultId: f.body.id });
+    expect(arrive.status).toBe(201);
+    const done = await completeFault(tech.client, f.body.id, { parts: [{ materialId: a.id, name: 'Fren balatası', quantity: 1 }] });
+    expect(done.status).toBe(201);
+    expect(await balance(a.id, central)).toBe(2);
+    const usage = (await owner.get('/stock/movements?type=USAGE')).body.items;
+    expect(usage[0]).toMatchObject({ sourceDepot: { id: central }, ref: { type: 'FAULT', id: f.body.id, number: f.body.number } });
+    // Teknisyenin aracı yok: /stock/my boş döner.
+    expect((await tech.client.get('/stock/my')).body).toEqual({ depot: null, items: [] });
+    expect((await owner.get(`/faults/${f.body.id}/pdf`)).status).toBe(200);
+  });
+});
+
+describe('Stok yetkileri ve firma izolasyonu', () => {
+  it('ofis: okur, hareket ve sayım yapar; malzeme/depo yönetemez; alış fiyatını görmez', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const central = await centralId();
+    const a = await material({ purchasePrice: 50, salePrice: 80 });
+    await stockIn(central, [{ materialId: a.id, quantity: 2, unitCost: 45 }]);
+
+    expect((await office.client.post('/materials', { name: 'Yeni' })).status).toBe(403);
+    expect((await office.client.patch(`/materials/${a.id}`, { name: 'Değişti', version: 1 })).status).toBe(403);
+    expect((await office.client.post(`/materials/${a.id}/archive`)).status).toBe(403);
+    expect((await office.client.post('/depots', { type: 'CENTRAL', name: 'Ofis deposu' })).status).toBe(403);
+    expect((await office.client.post(`/depots/${central}/archive`)).status).toBe(403);
+    expect((await office.client.get('/materials/import/template')).status).toBe(403);
+    expect((await office.client.put('/settings/stock', { allowNegative: true })).status).toBe(403);
+
+    const list = await office.client.get('/materials');
+    expect(list.status).toBe(200);
+    expect(list.body.items[0]).toMatchObject({ id: a.id, salePrice: '80.00', totalQuantity: 2 });
+    expect(list.body.items[0]).not.toHaveProperty('purchasePrice');
+    expect(list.body.items[0]).not.toHaveProperty('stockValue');
+    const detail = await office.client.get(`/materials/${a.id}`);
+    expect(detail.body).not.toHaveProperty('purchasePrice');
+    expect(detail.body.balances[0]).not.toHaveProperty('value');
+    const depots = await office.client.get('/depots');
+    expect(depots.body[0]).not.toHaveProperty('stockValue');
+    expect((await office.client.get(`/depots/${central}`)).body.items[0]).not.toHaveProperty('value');
+    const mv = await office.client.get('/stock/movements');
+    expect(mv.body.items[0].lines[0]).not.toHaveProperty('unitCost');
+    expect(JSON.stringify(mv.body)).not.toContain('45.00');
+
+    // Ofis hareket ve sayım yapabilir; alış fiyatı gönderse de yazılmaz.
+    const inn = await office.client.post('/stock/movements', { type: 'IN', targetDepotId: central, lines: [{ materialId: a.id, quantity: 1, unitCost: 999 }] });
+    expect(inn.status).toBe(201);
+    expect((await owner.get(`/stock/movements/${inn.body.id}`)).body.lines[0].unitCost).toBeNull();
+    expect((await office.client.post('/stock/counts', { depotId: central, lines: [{ materialId: a.id, countedQuantity: 3 }] })).status).toBe(201);
+
+    // Yetkili maliyeti görür.
+    expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ purchasePrice: '50.00', stockValue: '150.00' });
+  });
+
+  it('teknisyen: katalog ve depolar 403; yalnızca kendi aracı ve parça seçici', async () => {
+    const { tech, vehicleId } = await techWithVehicle();
+    const other = await techWithVehicle('0533 555 55 55');
+    const central = await centralId();
+    const a = await material({ purchasePrice: 50 });
+    await stockIn(vehicleId, [{ materialId: a.id, quantity: 2 }]);
+    await stockIn(other.vehicleId, [{ materialId: a.id, quantity: 7 }]);
+
+    expect((await tech.client.get('/materials')).status).toBe(403);
+    expect((await tech.client.get(`/materials/${a.id}`)).status).toBe(403);
+    expect((await tech.client.get('/depots')).status).toBe(403);
+    expect((await tech.client.get(`/depots/${other.vehicleId}`)).status).toBe(403);
+    expect((await tech.client.get(`/depots/${central}`)).status).toBe(403);
+    expect((await tech.client.get('/stock/movements')).status).toBe(403);
+    expect((await tech.client.post('/stock/movements', { type: 'OUT', sourceDepotId: vehicleId, reason: 'Kendim', lines: [{ materialId: a.id, quantity: 1 }] })).status).toBe(403);
+    expect((await tech.client.post('/stock/counts', { depotId: vehicleId, lines: [{ materialId: a.id, countedQuantity: 9 }] })).status).toBe(403);
+
+    const my = await tech.client.get('/stock/my');
+    expect(my.status).toBe(200);
+    expect(my.body.depot.id).toBe(vehicleId);
+    expect(my.body.items).toEqual([{ material: expect.objectContaining({ id: a.id }), quantity: 2 }]);
+    expect(JSON.stringify(my.body)).not.toMatch(/purchasePrice|value/);
+    const picker = await tech.client.get('/stock/parts');
+    expect(picker.body.items[0]).toMatchObject({ id: a.id, myQuantity: 2 });
+
+    // Stok ve saha izni olmayan personel stok uçlarına erişemez.
+    const none = await owner.post('/roles', { name: 'Sadece cari', side: 'COMPANY', permissions: ['customer.read'] });
+    const plain = await createStaff(app, owner, 'Sadece cari', '0533 666 66 66');
+    expect(none.status).toBe(201);
+    expect((await plain.client.get('/stock/my')).status).toBe(403);
+    expect((await plain.client.get('/stock/parts')).status).toBe(403);
+  });
+
+  it('başka firmanın malzemesi ve deposu görünmez (404) ve harekette kullanılamaz', async () => {
+    const a = await material();
+    const central = await centralId();
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    const otherCentral = await centralId(other);
+    expect(otherCentral).not.toBe(central);
+    expect((await other.get(`/materials/${a.id}`)).status).toBe(404);
+    expect((await other.get(`/depots/${central}`)).status).toBe(404);
+    expect((await other.get('/materials')).body.items).toHaveLength(0);
+    expect((await other.post(`/materials/${a.id}/archive`)).status).toBe(404);
+    expect((await other.post('/stock/movements', { type: 'IN', targetDepotId: otherCentral, lines: [{ materialId: a.id, quantity: 1 }] })).body.code).toBe('MATERIAL_NOT_FOUND');
+    expect((await other.post('/stock/movements', { type: 'IN', targetDepotId: central, lines: [{ materialId: a.id, quantity: 1 }] })).body.code).toBe('DEPOT_NOT_FOUND');
+    // Kod sırası firmaya özel.
+    expect((await other.post('/materials', { name: 'Başka' })).body.code).toBe('MZ-0001');
+  });
+});
+
+describe('Malzeme Excel aktarımı', () => {
+  it('şablon indirilir; doldurulan dosya önizlenir, hatalar gösterilir; kaydedilince açılış sayımı merkez depoya girer', async () => {
+    const tpl = await owner.get('/materials/import/template').buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(tpl.status).toBe(200);
+    expect(tpl.headers['content-type']).toContain('spreadsheetml');
+    expect((tpl.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+
+    await material({ name: 'Var olan', code: 'K-1' });
+    const head = [...MATERIAL_IMPORT_COLUMNS];
+    const bad = buildXlsx('Malzemeler', [head, ['', 'Kontak', 'Elektrik', 'ton', '', '', '', '', '', '', ''], ['', '', 'Elektrik', '', '', '', '', '', '', '', '']]);
+    const upload = (path: string, buf: Buffer) =>
+      owner.agent.post(`/api/v1/materials/import/${path}`).set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' }).attach('file', buf, { filename: 'malzemeler.xlsx' });
+    const badPreview = await upload('preview', bad);
+    expect(badPreview.status).toBe(201);
+    expect(badPreview.body.errors).toEqual([
+      { row: 2, column: 'Birim', messageKey: 'errors.invalid_unit' },
+      { row: 3, column: 'Ad', messageKey: 'errors.required' },
+    ]);
+    expect((await upload('commit', bad)).body.code).toBe('IMPORT_HAS_ERRORS');
+
+    const good = buildXlsx('Malzemeler', [
+      head,
+      ['K-1', 'Var olan', '', '', '', '', '', '', '', '', ''],
+      ['K-2', 'Kapı kontağı', 'Elektrik', 'adet', 'Schaefer', '869000', '120,50', '200', '20', '5', '12'],
+      ['', 'Halat 8 mm', 'Mekanik', 'metre', '', '', '', '', '', '', '150,5'],
+      ['', 'Buton', '', '', '', '', '', '', '', '', ''],
+    ]);
+    const preview = await upload('preview', good);
+    expect(preview.body).toMatchObject({ total: 4, toCreate: 3, withOpening: 2, skipped: [{ row: 2, code: 'K-1' }], errors: [] });
+    const commit = await upload('commit', good);
+    expect(commit.status).toBe(201);
+    expect(commit.body).toMatchObject({ created: 3, skipped: 1 });
+    expect(commit.body.openingMovement).toMatch(/^SH-/);
+
+    const list = (await owner.get('/materials?limit=10')).body.items as { code: string; name: string; unit: string; totalQuantity: number; purchasePrice: string | null }[];
+    expect(list.map((m) => m.code).sort()).toEqual(['K-1', 'K-2', 'MZ-0001', 'MZ-0002']);
+    expect(list.find((m) => m.code === 'K-2')).toMatchObject({ unit: 'PIECE', totalQuantity: 12, purchasePrice: '120.50' });
+    expect(list.find((m) => m.name === 'Halat 8 mm')).toMatchObject({ unit: 'METER', totalQuantity: 150.5 });
+    const opening = (await owner.get('/stock/movements?type=COUNT')).body.items[0];
+    expect(opening).toMatchObject({ reason: 'Açılış (Excel)', targetDepot: { id: await centralId() } });
+
+    // Aynı dosya tekrar: hepsi atlanır.
+    expect((await upload('commit', good)).body).toMatchObject({ created: 0, skipped: 4 });
+    expect((await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action)).toEqual(expect.arrayContaining(['material.import', 'stock.opening']));
+  });
+});

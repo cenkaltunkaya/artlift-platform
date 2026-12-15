@@ -359,6 +359,15 @@
       "report": "Portaldan arıza bildirme",
       "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
       "manage": "Portal kullanıcıları ve davet kodları (ofis)"
+    },
+    "stock": {
+      "_title": "Malzeme ve stok",
+      "read": "Malzemeleri, depoları ve stok hareketlerini görme",
+      "manage": "Malzeme kartı, depo ve stok ayarı yönetimi",
+      "move": "Stok girişi, çıkışı, transferi ve hareket iptali",
+      "count": "Stok sayımı girme",
+      "view_cost": "Alış fiyatını ve stok değerini görme",
+      "read_own": "Kendi araç stoğunu görme (teknisyen)"
     }
   },
   "settings": {
@@ -455,6 +464,9 @@
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})"
+    },
+    "stock": {
+      "negative": "Stok eksiye düştü: {material} ({depot})"
     }
   },
   "audit": {
@@ -652,7 +664,22 @@
     "not_pending": "Bu kayıt onay beklemiyor.",
     "scope_not_found": "Bina veya cari bulunamadı.",
     "kvkk_required": "Devam etmek için KVKK aydınlatma metnini onaylayın.",
-    "invite_customer_manager_only": "Cari düzeyinde yalnızca bina yöneticisi daveti verilebilir."
+    "invite_customer_manager_only": "Cari düzeyinde yalnızca bina yöneticisi daveti verilebilir.",
+    "material_code_taken": "Bu malzeme kodu zaten kullanılıyor.",
+    "material_not_found": "Malzeme bulunamadı.",
+    "material_archived": "{name} arşivde; önce arşivden çıkarın.",
+    "depot_not_found": "Depo bulunamadı.",
+    "depot_archived": "Depo arşivde.",
+    "depot_has_stock": "Depoda stok var; arşivlemeden önce boşaltın (transfer veya sayım).",
+    "depot_default_locked": "Varsayılan merkez depo arşivlenemez; önce başka bir merkez depoyu varsayılan yapın.",
+    "depot_default_central_only": "Yalnızca aktif bir merkez depo varsayılan olabilir.",
+    "depot_user_has_vehicle": "Bu personelin zaten aktif bir araç deposu var.",
+    "insufficient_stock": "Stok yetersiz: {name} (depoda {available}, istenen {requested}).",
+    "movement_already_reversed": "Bu hareket zaten iptal edilmiş.",
+    "movement_not_reversible": "İptal hareketi tekrar iptal edilemez.",
+    "import_has_errors": "Dosyada {count} hata var; önizlemedeki hataları düzeltip tekrar yükleyin.",
+    "invalid_unit": "Geçersiz birim (adet, metre, kg, litre, takım, paket).",
+    "same_depot": "Kaynak ve hedef depo aynı olamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -1601,5 +1628,27 @@
     "copy": "{code} kayıt bağlantısını kopyala",
     "copied": "Kayıt bağlantısı kopyalandı.",
     "remove": "{code} kodunu kaldır"
+  },
+  "stock": {
+    "unit": {
+      "PIECE": "adet",
+      "METER": "metre",
+      "KG": "kg",
+      "LITER": "litre",
+      "SET": "takım",
+      "PACK": "paket"
+    },
+    "depotType": {
+      "CENTRAL": "Merkez depo",
+      "VEHICLE": "Araç deposu"
+    },
+    "movementType": {
+      "IN": "Giriş",
+      "OUT": "Çıkış",
+      "TRANSFER": "Transfer",
+      "COUNT": "Sayım",
+      "USAGE": "Kullanım",
+      "REVERSAL": "İptal"
+    }
   }
 }

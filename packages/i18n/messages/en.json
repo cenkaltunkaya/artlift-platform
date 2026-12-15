@@ -359,6 +359,15 @@
       "report": "Report faults from the portal",
       "approve": "Approve registrations in own building (manager)",
       "manage": "Portal users and invitation codes (office)"
+    },
+    "stock": {
+      "_title": "Materials and stock",
+      "read": "View materials, depots and stock movements",
+      "manage": "Manage material cards, depots and stock settings",
+      "move": "Stock in, out, transfer and movement reversal",
+      "count": "Enter stock counts",
+      "view_cost": "View purchase price and stock value",
+      "read_own": "View own vehicle stock (technician)"
     }
   },
   "settings": {
@@ -455,6 +464,9 @@
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})"
+    },
+    "stock": {
+      "negative": "Stock went negative: {material} ({depot})"
     }
   },
   "audit": {
@@ -652,7 +664,22 @@
     "not_pending": "This registration is not awaiting approval.",
     "scope_not_found": "Building or customer not found.",
     "kvkk_required": "Accept the privacy notice to continue.",
-    "invite_customer_manager_only": "Customer-level invitations are for building managers only."
+    "invite_customer_manager_only": "Customer-level invitations are for building managers only.",
+    "material_code_taken": "This material code is already in use.",
+    "material_not_found": "Material not found.",
+    "material_archived": "{name} is archived; restore it first.",
+    "depot_not_found": "Depot not found.",
+    "depot_archived": "Depot is archived.",
+    "depot_has_stock": "The depot has stock; empty it before archiving (transfer or count).",
+    "depot_default_locked": "The default central depot cannot be archived; make another central depot the default first.",
+    "depot_default_central_only": "Only an active central depot can be the default.",
+    "depot_user_has_vehicle": "This staff member already has an active vehicle depot.",
+    "insufficient_stock": "Insufficient stock: {name} (available {available}, requested {requested}).",
+    "movement_already_reversed": "This movement has already been reversed.",
+    "movement_not_reversible": "A reversal cannot be reversed.",
+    "import_has_errors": "The file has {count} errors; fix the errors shown in the preview and upload again.",
+    "invalid_unit": "Invalid unit (piece, metre, kg, litre, set, pack).",
+    "same_depot": "Source and target depot cannot be the same."
   },
   "customers": {
     "title": "Customers",
@@ -1601,5 +1628,27 @@
     "copy": "Copy registration link for {code}",
     "copied": "Registration link copied.",
     "remove": "Remove code {code}"
+  },
+  "stock": {
+    "unit": {
+      "PIECE": "pcs",
+      "METER": "m",
+      "KG": "kg",
+      "LITER": "L",
+      "SET": "set",
+      "PACK": "pack"
+    },
+    "depotType": {
+      "CENTRAL": "Central depot",
+      "VEHICLE": "Vehicle depot"
+    },
+    "movementType": {
+      "IN": "Stock in",
+      "OUT": "Stock out",
+      "TRANSFER": "Transfer",
+      "COUNT": "Count",
+      "USAGE": "Usage",
+      "REVERSAL": "Reversal"
+    }
   }
 }

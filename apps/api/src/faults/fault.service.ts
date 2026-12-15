@@ -20,6 +20,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { StockService } from '../stock/stock.service.js';
 import { OnCallService, staffWhere } from '../oncall/oncall.service.js';
 import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
@@ -109,6 +110,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     private readonly storage: StorageService,
     private readonly onCall: OnCallService,
     private readonly notify: ManagerNotifyService,
+    private readonly stock: StockService,
   ) {}
 
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
@@ -517,6 +519,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         const photoIds: string[] = [];
         for (const [i, p] of photos.entries()) photoIds.push(await storeUpload(tx, this.storage, auth, `faults/${id}`, p, `foto-${i + 1}`));
         const signatureFileId = signature ? await storeUpload(tx, this.storage, auth, `faults/${id}`, signature, 'imza') : null;
+        // Listeden seçilen parçalar aynı işlemde stoktan düşer (Aşama 6).
+        const parts = await this.stock.recordUsage(tx, auth, { type: 'FAULT', id, number: f.number }, input.parts, ip);
         await tx.fault.update({
           where: { id },
           data: {
@@ -526,7 +530,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             faultyItems,
             runState: input.runState,
             cause: input.cause,
-            parts: input.parts,
+            parts,
             note: input.note,
             photoFileIds: photoIds,
             signatureFileId,

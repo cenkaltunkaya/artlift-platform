@@ -19,7 +19,7 @@ export type FaultPdfData = {
   faultyItems: string[];
   runState: string;
   cause: string;
-  parts: { name: string; quantity: number }[];
+  parts: { name: string; quantity: number; unit?: string | null }[];
   note: string;
   signature: Buffer | null;
   signerName: string;
@@ -105,7 +105,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
     if (list.length) doc.font('regular').fontSize(9).fillColor('#c0262d').list(list, { bulletRadius: 1.5 });
     else doc.font('regular').fontSize(9).fillColor(muted).text(t.f_noneMarked!);
   });
-  if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(9).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}`), { bulletRadius: 1.5 }));
+  if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(9).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`), { bulletRadius: 1.5 }));
   if (d.note) section(t.note!, () => doc.font('regular').fontSize(9).fillColor(ink).text(d.note, { width: W }));
 
   if (y > doc.page.height - 130) {

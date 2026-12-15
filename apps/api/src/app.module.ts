@@ -42,6 +42,11 @@ import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
 import { PortalService } from './portal/portal.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
+import { DepotsController, MaterialsController, StockController } from './stock/stock.controller.js';
+import { MaterialsService } from './stock/materials.service.js';
+import { DepotsService } from './stock/depots.service.js';
+import { StockService } from './stock/stock.service.js';
+import { MaterialImportService } from './stock/material-import.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -69,6 +74,9 @@ import { OnCallService } from './oncall/oncall.service.js';
     PublicPortalController,
     PortalController,
     PortalAdminController,
+    MaterialsController,
+    DepotsController,
+    StockController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -100,6 +108,10 @@ import { OnCallService } from './oncall/oncall.service.js';
     FaultPdfService,
     ManagerNotifyService,
     PortalService,
+    MaterialsService,
+    DepotsService,
+    StockService,
+    MaterialImportService,
   ],
 })
 export class AppModule implements NestModule {

@@ -53,6 +53,9 @@ importers:
       dejavu-fonts-ttf:
         specifier: ^2.37.3
         version: 2.37.3
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       helmet:
         specifier: ^8.3.0
         version: 8.3.0

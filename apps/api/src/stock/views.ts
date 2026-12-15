@@ -1,0 +1,137 @@
+import { searchKey } from '@artlift/shared';
+import type { AuthContext } from '../common/request.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { money, qty, ZERO, type Dec } from './ledger.js';
+
+/**
+ * Stok yanıtları. Alış fiyatı ve stok değeri yalnızca `stock.view_cost` olan isteğe eklenir;
+ * diğer yanıtlar bu alanları hiç içermez (ayrı DTO, mimari §6 Aşama 6).
+ */
+export const canViewCost = (auth: AuthContext) => auth.permissions.has('stock.view_cost');
+
+export const materialSelect = {
+  id: true,
+  code: true,
+  name: true,
+  category: true,
+  unit: true,
+  brand: true,
+  model: true,
+  barcode: true,
+  criticalLevel: true,
+  note: true,
+  purchasePrice: true,
+  salePrice: true,
+  vatRate: true,
+  currency: true,
+  archivedAt: true,
+  version: true,
+  createdAt: true,
+} satisfies Prisma.MaterialSelect;
+export type MaterialRow = Prisma.MaterialGetPayload<{ select: typeof materialSelect }>;
+
+export function materialSearch(m: { code: string; name: string; category?: string | null; brand?: string | null; model?: string | null; barcode?: string | null }) {
+  return searchKey(m.code, m.name, m.category, m.brand, m.model, m.barcode);
+}
+
+/** Maliyet içermeyen malzeme görünümü (teknisyen, ofis). */
+export function materialPublic(m: MaterialRow, total: Dec) {
+  const critical = m.criticalLevel;
+  return {
+    id: m.id,
+    code: m.code,
+    name: m.name,
+    category: m.category,
+    unit: m.unit,
+    brand: m.brand,
+    model: m.model,
+    barcode: m.barcode,
+    criticalLevel: qty(critical),
+    note: m.note,
+    salePrice: money(m.salePrice),
+    vatRate: m.vatRate === null ? null : Number(m.vatRate.toFixed(2)),
+    currency: m.currency,
+    archivedAt: m.archivedAt,
+    version: m.version,
+    createdAt: m.createdAt,
+    totalQuantity: qty(total)!,
+    belowCritical: critical !== null && total.lessThan(critical),
+    negative: total.isNegative(),
+  };
+}
+
+export function materialView(m: MaterialRow, total: Dec, withCost: boolean) {
+  const base = materialPublic(m, total);
+  if (!withCost) return base;
+  return { ...base, purchasePrice: money(m.purchasePrice), stockValue: m.purchasePrice ? money(m.purchasePrice.times(total.isNegative() ? ZERO : total)) : null };
+}
+
+export const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
+
+export const depotSelect = {
+  id: true,
+  name: true,
+  type: true,
+  isDefault: true,
+  plate: true,
+  note: true,
+  archivedAt: true,
+  version: true,
+  createdAt: true,
+  user: userRef,
+} satisfies Prisma.DepotSelect;
+export type DepotRow = Prisma.DepotGetPayload<{ select: typeof depotSelect }>;
+
+export const depotRef = { select: { id: true, name: true, type: true, plate: true, user: userRef } } as const;
+export const materialRef = { select: { id: true, code: true, name: true, unit: true } } as const;
+
+export const movementSelect = {
+  id: true,
+  number: true,
+  type: true,
+  reason: true,
+  supplier: true,
+  documentNo: true,
+  refType: true,
+  refId: true,
+  reversedById: true,
+  reversalOfId: true,
+  createdAt: true,
+  createdBy: userRef,
+  sourceDepot: depotRef,
+  targetDepot: depotRef,
+  lines: {
+    select: { id: true, depotId: true, quantity: true, unitCost: true, expectedQuantity: true, countedQuantity: true, material: materialRef },
+    orderBy: { id: 'asc' },
+  },
+} satisfies Prisma.StockMovementSelect;
+export type MovementRow = Prisma.StockMovementGetPayload<{ select: typeof movementSelect }>;
+
+export function movementView(m: MovementRow, withCost: boolean, refNumber: string | null = null) {
+  return {
+    id: m.id,
+    number: m.number,
+    type: m.type,
+    sourceDepot: m.sourceDepot,
+    targetDepot: m.targetDepot,
+    reason: m.reason,
+    supplier: m.supplier,
+    documentNo: m.documentNo,
+    ref: m.refType && m.refId ? { type: m.refType, id: m.refId, number: refNumber } : null,
+    reversedById: m.reversedById,
+    reversalOfId: m.reversalOfId,
+    createdBy: m.createdBy,
+    createdAt: m.createdAt,
+    lines: m.lines.map((l) => {
+      const line = {
+        id: l.id,
+        material: l.material,
+        depotId: l.depotId,
+        quantity: qty(l.quantity)!,
+        expectedQuantity: qty(l.expectedQuantity),
+        countedQuantity: qty(l.countedQuantity),
+      };
+      return withCost ? { ...line, unitCost: money(l.unitCost) } : line;
+    }),
+  };
+}

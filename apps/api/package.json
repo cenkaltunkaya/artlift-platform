@@ -25,6 +25,7 @@
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
     "dejavu-fonts-ttf": "^2.37.3",
+    "fflate": "^0.8.4",
     "helmet": "^8.3.0",
     "jose": "^6.3.0",
     "otplib": "^13.6.0",

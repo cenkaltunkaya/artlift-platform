@@ -1,0 +1,262 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { BackLink } from '@/components/registry/back-link';
+import { MaterialSearch, type PickedMaterial } from '@/components/stock/material-search';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
+import { api, ApiError, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { useCan } from '@/lib/session';
+import { depotOption, toNumber, useStockFormat, type Depot, type DepotDetail, type MaterialDetail, type Movement } from '@/lib/stock';
+
+type Kind = 'IN' | 'OUT' | 'TRANSFER';
+const KINDS: { k: Kind; icon: typeof ArrowDownToLine }[] = [
+  { k: 'IN', icon: ArrowDownToLine },
+  { k: 'OUT', icon: ArrowUpFromLine },
+  { k: 'TRANSFER', icon: ArrowLeftRight },
+];
+type Line = PickedMaterial & { quantity: string; unitCost: string };
+
+function NewMovement() {
+  const t = useTranslations('stock.newMovement');
+  const ts = useTranslations('stock');
+  const router = useRouter();
+  const params = useSearchParams();
+  const qc = useQueryClient();
+  const can = useCan();
+  const errorText = useErrorText();
+  const f = useStockFormat();
+  const withCost = can('stock.view_cost');
+  const initialKind = (['IN', 'OUT', 'TRANSFER'] as const).find((k) => k === params.get('type')) ?? 'IN';
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [source, setSource] = useState(params.get('source') ?? '');
+  const [target, setTarget] = useState(params.get('target') ?? '');
+  const [supplier, setSupplier] = useState('');
+  const [documentNo, setDocumentNo] = useState('');
+  const [reason, setReason] = useState('');
+  const [lines, setLines] = useState<Line[]>([]);
+  const [error, setError] = useState<{ text: string; code?: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false') });
+  const def = depots.data?.find((d) => d.isDefault) ?? depots.data?.[0];
+  // Varsayılan merkez depo ön seçili gelir (en kısa yol).
+  useEffect(() => {
+    if (!def) return;
+    const src = source || def.id;
+    if (!source) setSource(src);
+    // Transferde hedef, kaynaktan farklı ilk depo (genelde merkez → araç veya araç → merkez).
+    if (!target) setTarget(initialKind === 'TRANSFER' ? (depots.data!.find((d) => d.id !== src)?.id ?? '') : def.id);
+  }, [def]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Malzeme sayfasından gelindiyse ilk satır hazır.
+  const preMaterial = params.get('material');
+  const pre = useQuery({ queryKey: ['material', preMaterial], queryFn: () => api<MaterialDetail>(`/materials/${preMaterial}`), enabled: !!preMaterial });
+  useEffect(() => {
+    if (pre.data && !lines.length) setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: '' }]);
+  }, [pre.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const usesSource = kind !== 'IN';
+  const usesTarget = kind !== 'OUT';
+  const sourceDepot = useQuery({ queryKey: ['depot', source], queryFn: () => api<DepotDetail>(`/depots/${source}`), enabled: usesSource && !!source });
+  const available = (id: string) => (usesSource && sourceDepot.data ? (sourceDepot.data.items.find((i) => i.material.id === id)?.quantity ?? 0) : null);
+
+  const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const sameDepot = kind === 'TRANSFER' && source && source === target;
+  const linesOk = lines.length > 0 && lines.every((l) => toNumber(l.quantity) > 0);
+  const ready = linesOk && !sameDepot && (!usesSource || source) && (!usesTarget || target) && (kind !== 'OUT' || reason.trim().length >= 3);
+
+  const submit = async () => {
+    setError(null);
+    setFieldErrors({});
+    setBusy(true);
+    const ls = lines.map((l) => ({
+      materialId: l.id,
+      quantity: toNumber(l.quantity),
+      ...(kind === 'IN' && withCost && l.unitCost.trim() ? { unitCost: l.unitCost.trim() } : {}),
+    }));
+    const body =
+      kind === 'IN'
+        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls }
+        : kind === 'OUT'
+          ? { type: kind, sourceDepotId: source, reason: reason.trim(), lines: ls }
+          : { type: kind, sourceDepotId: source, targetDepotId: target, reason: reason.trim(), lines: ls };
+    try {
+      const m = await post<Movement>('/stock/movements', body);
+      void qc.invalidateQueries({ queryKey: ['materials'] });
+      void qc.invalidateQueries({ queryKey: ['material'] });
+      void qc.invalidateQueries({ queryKey: ['depots'] });
+      void qc.invalidateQueries({ queryKey: ['depot'] });
+      void qc.invalidateQueries({ queryKey: ['stock-movements'] });
+      toast.success(t('saved', { number: m.number }));
+      router.replace(`/stock/movements/${m.id}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields && Object.keys(e.body.fields).length) setFieldErrors(e.body.fields);
+      else setError({ text: errorText(e), code: e instanceof ApiError ? (e.body.meta?.code as string | undefined) : undefined });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const depotSelect = (label: string, value: string, onChange: (v: string) => void, err?: string) => (
+    <Field label={label} error={err}>
+      {(id, d) => (
+        <Select id={id} aria-describedby={d} aria-invalid={!!err} value={value} onChange={(e) => onChange(e.target.value)}>
+          {(depots.data ?? []).map((dp) => (
+            <option key={dp.id} value={dp.id}>
+              {depotOption(dp)}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
+  );
+
+  return (
+    <div className="pb-24">
+      <BackLink href="/stock/movements">{t('back')}</BackLink>
+      <PageHeader title={t('title')} />
+      <div className="flex flex-col gap-5">
+        <div role="tablist" aria-label={t('type')} className="grid grid-cols-3 gap-2">
+          {KINDS.map(({ k, icon: Icon }) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={kind === k}
+              onClick={() => {
+                setKind(k);
+                setError(null);
+                // Transfere geçince hedef kaynakla aynıysa başka bir depo önerilir.
+                if (k === 'TRANSFER' && target === source) setTarget(depots.data?.find((d) => d.id !== source)?.id ?? target);
+                if (k === 'IN' && def && !target) setTarget(def.id);
+              }}
+              className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-sm font-medium transition-colors sm:flex-row sm:gap-2',
+                kind === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line bg-surface text-muted hover:text-ink',
+              )}
+            >
+              <Icon className="size-5" aria-hidden />
+              {ts(`movementType.${k}`)}
+            </button>
+          ))}
+        </div>
+        <p className="-mt-2 text-sm text-muted">{t(`hint.${kind}`)}</p>
+
+        <Card className="p-4 sm:p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {usesSource && depotSelect(t('source'), source, setSource, fieldErrors.sourceDepotId)}
+            {usesTarget && depotSelect(kind === 'IN' ? t('intoDepot') : t('target'), target, setTarget, sameDepot ? 'errors.same_depot' : fieldErrors.targetDepotId)}
+            {kind === 'IN' && (
+              <>
+                <Field label={t('supplier')} error={fieldErrors.supplier}>
+                  {(id, d) => <Input id={id} aria-describedby={d} value={supplier} onChange={(e) => setSupplier(e.target.value)} autoComplete="off" />}
+                </Field>
+                <Field label={t('documentNo')} error={fieldErrors.documentNo}>
+                  {(id, d) => <Input id={id} aria-describedby={d} value={documentNo} onChange={(e) => setDocumentNo(e.target.value)} autoComplete="off" dir="ltr" className="text-start rtl:text-end" />}
+                </Field>
+              </>
+            )}
+            <Field label={kind === 'OUT' ? t('reasonRequired') : t('reason')} error={fieldErrors.reason} className="sm:col-span-2" hint={kind === 'OUT' ? t('reasonHint') : undefined}>
+              {(id, d) => (
+                <div className="flex flex-col gap-2">
+                  {kind === 'OUT' && (
+                    <div className="flex flex-wrap gap-2">
+                      {(['scrap', 'return', 'lost', 'sale'] as const).map((r) => (
+                        <button key={r} type="button" onClick={() => setReason(t(`reasons.${r}`))} className="h-9 rounded-full border border-line px-3 text-sm hover:bg-canvas">
+                          {t(`reasons.${r}`)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <Textarea id={id} aria-describedby={d} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+                </div>
+              )}
+            </Field>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title={t('lines')} description={t('linesHint')} />
+          <div className="flex flex-col gap-3 p-4 sm:p-5">
+            {lines.length > 0 && (
+              <ul className="divide-y divide-line rounded-lg border border-line">
+                {lines.map((l, i) => {
+                  const avail = available(l.id);
+                  const q = toNumber(l.quantity);
+                  const short = avail !== null && q > avail;
+                  const flagged = error?.code && error.code === l.code;
+                  return (
+                    <li key={l.id} className={cn('flex flex-col gap-2 p-3 sm:flex-row sm:items-center', (short || flagged) && 'bg-danger-soft/50')}>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{l.name}</p>
+                        <p className="text-xs text-muted">
+                          {l.code}
+                          {avail !== null && (
+                            <span className={cn('ms-2', short && 'font-medium text-danger')}>{t('available', { qty: f.qtyUnit(avail, l.unit) })}</span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="flex items-center gap-2">
+                          <Input
+                            aria-label={t('quantityOf', { name: l.name })}
+                            inputMode="decimal"
+                            value={l.quantity}
+                            onChange={(e) => setLine(i, { quantity: e.target.value })}
+                            className="h-11 w-24! text-end tabular-nums"
+                            aria-invalid={l.quantity !== '' && !(q > 0)}
+                            placeholder="0"
+                          />
+                          <span className="w-12 text-sm text-muted">{f.unit(l.unit)}</span>
+                        </span>
+                        {kind === 'IN' && withCost && (
+                          <Input aria-label={t('unitCostOf', { name: l.name })} inputMode="decimal" value={l.unitCost} onChange={(e) => setLine(i, { unitCost: e.target.value })} className="h-11 w-28! text-end" placeholder={t('unitCost')} />
+                        )}
+                        <Button variant="ghost" className="h-11" aria-label={t('removeLine', { name: l.name })} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                          <Trash2 className="size-4" aria-hidden />
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <MaterialSearch
+              label={t('addMaterial')}
+              exclude={lines.map((l) => l.id)}
+              hint={usesSource ? (m) => t('available', { qty: f.qtyUnit(available(m.id), m.unit) }) : undefined}
+              onPick={(m) => setLines((ls) => [...ls, { ...m, quantity: '', unitCost: '' }])}
+            />
+          </div>
+        </Card>
+
+        {error && <Alert>{error.text}</Alert>}
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+          <div className="flex items-center justify-end gap-3">
+            {!ready && <p className="me-auto text-[13px] text-muted">{lines.length ? (kind === 'OUT' && reason.trim().length < 3 ? t('needReason') : t('needQuantity')) : t('needLines')}</p>}
+            <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>
+              {t(`submit.${kind}`)}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function NewMovementPage() {
+  return (
+    <Suspense>
+      <NewMovement />
+    </Suspense>
+  );
+}

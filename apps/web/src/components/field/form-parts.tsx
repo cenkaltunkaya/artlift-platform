@@ -1,23 +1,70 @@
 'use client';
-import { Camera, CheckCircle2, Phone, Plus, Trash2, X } from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SignaturePad } from '@/components/maintenance/signature-pad';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
-import { Alert, Card, CardHeader } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatPhone } from '@/lib/format';
 import { compressImage, type Draft } from '@/lib/maintenance';
+import { toNumber, useStockFormat, type PartOption } from '@/lib/stock';
 
 const PHOTO_MAX = 3;
 type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
 
+/**
+ * Kullanılan parçalar. Parça listeden seçilir (aracımdakiler önce, "araçta: N"); dokununca 1 eklenir,
+ * miktar −/+ ile değişir. Listede olmayan parça elle yazılabilir (stoktan düşmez, ofiste "kayıtsız parça").
+ * Çekim yoksa liste gelmez; elle yazma açılır ve taslak telefonda kalır.
+ */
 export function PartsCard({ draft, update }: Props) {
   const t = useTranslations('field.form');
+  const f = useStockFormat();
+  const [q, setQ] = useState('');
+  const [manual, setManual] = useState(false);
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [qty, setQty] = useState('1');
+  const query = useDeferredValue(q.trim());
+  const options = useQuery({
+    queryKey: ['stock-parts', query],
+    queryFn: () =>
+      api<{ depot: { name: string } | null; items: PartOption[] }>(
+        `/stock/parts?limit=20${query ? `&q=${encodeURIComponent(query)}` : ''}`,
+      ),
+    retry: false,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const offline = options.isError && !options.data;
+  const showManual = manual || offline;
+
+  const setParts = (parts: Draft['parts']) => update({ parts });
+  const changeQty = (i: number, next: number) => {
+    const qn = Math.round(next * 1000) / 1000;
+    if (qn <= 0) return setParts(draft.parts.filter((_, j) => j !== i));
+    setParts(draft.parts.map((p, j) => (j === i ? { ...p, quantity: qn } : p)));
+  };
+  const pick = (o: PartOption) => {
+    const i = draft.parts.findIndex((p) => p.materialId === o.id);
+    if (i >= 0) changeQty(i, draft.parts[i]!.quantity + 1);
+    else setParts([...draft.parts, { materialId: o.id, name: o.name, quantity: 1, unit: o.unit }]);
+    setQ('');
+  };
+  const addManual = () => {
+    const n = toNumber(qty);
+    if (!name.trim() || !(n > 0)) return;
+    setParts([...draft.parts, { materialId: null, name: name.trim(), quantity: n, unit: null }]);
+    setName('');
+    setQty('1');
+    setManual(false);
+  };
+
   return (
     <Card>
       <CardHeader title={t('parts')} description={t('partsHint')} />
@@ -25,32 +72,157 @@ export function PartsCard({ draft, update }: Props) {
         {draft.parts.length > 0 && (
           <ul className="divide-y divide-line rounded-lg border border-line">
             {draft.parts.map((p, i) => (
-              <li key={i} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <span className="flex-1">{p.name}</span>
-                <span className="text-muted tabular-nums">× {p.quantity}</span>
-                <Button size="sm" variant="ghost" aria-label={t('removePart', { name: p.name })} onClick={() => update({ parts: draft.parts.filter((_, j) => j !== i) })}>
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
+              <li key={`${p.materialId ?? 'm'}-${i}`} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block font-medium">{p.name}</span>
+                  {!p.materialId && <span className="text-xs text-warning">{t('manualPart')}</span>}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    className="size-11 px-0"
+                    aria-label={t('decrease', { name: p.name })}
+                    onClick={() => changeQty(i, p.quantity - 1)}
+                  >
+                    <Minus className="size-4" aria-hidden />
+                  </Button>
+                  <Input
+                    aria-label={t('quantityOf', { name: p.name })}
+                    inputMode="decimal"
+                    defaultValue={f.qty(p.quantity)}
+                    key={p.quantity}
+                    onBlur={(e) => {
+                      const n = toNumber(e.target.value);
+                      if (n > 0) changeQty(i, n);
+                      else e.target.value = f.qty(p.quantity);
+                    }}
+                    className="h-11 w-16! text-center tabular-nums"
+                  />
+                  <Button
+                    variant="secondary"
+                    className="size-11 px-0"
+                    aria-label={t('increase', { name: p.name })}
+                    onClick={() => changeQty(i, p.quantity + 1)}
+                  >
+                    <Plus className="size-4" aria-hidden />
+                  </Button>
+                  <span className="w-12 text-sm text-muted">{p.unit ? f.unit(p.unit) : ''}</span>
+                  <Button
+                    variant="ghost"
+                    className="size-11 px-0"
+                    aria-label={t('removePart', { name: p.name })}
+                    onClick={() => setParts(draft.parts.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>
         )}
-        <div className="flex gap-2">
-          <Input aria-label={t('partName')} placeholder={t('partName')} value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />
-          <Input aria-label={t('partQty')} type="number" inputMode="decimal" min={1} value={qty} onChange={(e) => setQty(e.target.value)} className="w-20!" />
-          <Button
-            variant="secondary"
-            aria-label={t('addPart')}
-            disabled={!name.trim() || !(Number(qty) > 0)}
-            onClick={() => {
-              update({ parts: [...draft.parts, { name: name.trim(), quantity: Number(qty) }] });
-              setName('');
-              setQty('1');
-            }}
-          >
-            <Plus className="size-4" aria-hidden />
+
+        {offline && <Alert tone="warning">{t('partsOffline')}</Alert>}
+        {!offline && (
+          <>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={q}
+                onFocus={() => setOpen(true)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setOpen(true);
+                }}
+                placeholder={t('searchPart')}
+                aria-label={t('searchPart')}
+                className="h-12 ps-9"
+                autoComplete="off"
+              />
+            </div>
+            {open && options.data && (
+              <>
+                <ul
+                  className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line"
+                  aria-label={t('partOptions')}
+                >
+                  {options.data.items.length === 0 ? (
+                    <li className="px-3 py-3 text-sm text-muted">{t('noPartFound')}</li>
+                  ) : (
+                    options.data.items.map((o) => (
+                      <li key={o.id}>
+                        <button
+                          type="button"
+                          onClick={() => pick(o)}
+                          className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start active:bg-canvas"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{o.name}</span>
+                            <span className="block truncate text-xs text-muted">
+                              {[o.code, o.brand].filter(Boolean).join(' · ')}
+                            </span>
+                          </span>
+                          {o.inMyStock ? (
+                            <Badge tone="success">
+                              {t('inVehicle', { qty: f.qtyUnit(o.myQuantity, o.unit) })}
+                            </Badge>
+                          ) : (
+                            o.myQuantity !== null && (
+                              <span className="text-xs text-muted">{t('notInVehicle')}</span>
+                            )
+                          )}
+                          <Plus className="size-5 shrink-0 text-brand" aria-hidden />
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+                <Button variant="secondary" className="h-11" onClick={() => setOpen(false)}>
+                  {t('partsDone')}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+
+        {showManual ? (
+          <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line p-3">
+            <p className="text-[13px] text-muted">{t('manualHint')}</p>
+            <div className="flex gap-2">
+              <Input
+                aria-label={t('partName')}
+                placeholder={t('partName')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-12 flex-1"
+              />
+              <Input
+                aria-label={t('partQty')}
+                inputMode="decimal"
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+                className="h-12 w-20!"
+              />
+              <Button
+                variant="secondary"
+                className="h-12"
+                aria-label={t('addPart')}
+                disabled={!name.trim() || !(toNumber(qty) > 0)}
+                onClick={addManual}
+              >
+                <Plus className="size-4" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="ghost" className="h-11 self-start" onClick={() => setManual(true)}>
+            <PencilLine className="size-4" aria-hidden />
+            {t('notInList')}
           </Button>
-        </div>
+        )}
       </div>
     </Card>
   );

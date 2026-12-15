@@ -1,0 +1,131 @@
+'use client';
+import type { DepotType, StockMovementType, StockRefType, StockUnit } from '@artlift/shared';
+import { useFormatter, useTranslations } from 'next-intl';
+import type { StaffRef } from './types';
+
+/** Malzeme listesi satırı. Maliyet alanları yalnızca stock.view_cost olan isteğe döner. */
+export type Material = {
+  id: string;
+  code: string;
+  name: string;
+  category: string | null;
+  unit: StockUnit;
+  brand: string | null;
+  model: string | null;
+  barcode: string | null;
+  criticalLevel: number | null;
+  note: string | null;
+  salePrice: number | null;
+  vatRate: number | null;
+  currency: 'TRY' | 'USD' | 'EUR';
+  archivedAt: string | null;
+  version: number;
+  createdAt: string;
+  totalQuantity: number;
+  belowCritical: boolean;
+  negative: boolean;
+  purchasePrice?: number | null;
+  stockValue?: number | null;
+};
+
+export type DepotRef = { id: string; name: string; type: DepotType; plate: string | null; user: StaffRef | null };
+
+export type MaterialDetail = Material & {
+  balances: { depot: DepotRef & { isDefault: boolean }; quantity: number; value?: number | null }[];
+};
+
+export type Depot = {
+  id: string;
+  name: string;
+  type: DepotType;
+  isDefault: boolean;
+  plate: string | null;
+  note: string | null;
+  archivedAt: string | null;
+  version: number;
+  createdAt: string;
+  user: StaffRef | null;
+  itemCount: number;
+  negativeCount: number;
+  stockValue?: number | null;
+};
+
+export type DepotItem = {
+  material: { id: string; code: string; name: string; unit: StockUnit; category: string | null; brand: string | null; criticalLevel: number | null; archivedAt: string | null };
+  quantity: number;
+  value?: number | null;
+};
+
+export type DepotDetail = Depot & { items: DepotItem[] };
+
+export type MovementLine = {
+  id: string;
+  material: { id: string; code: string; name: string; unit: StockUnit };
+  depotId: string;
+  quantity: number;
+  expectedQuantity: number | null;
+  countedQuantity: number | null;
+  unitCost?: number | null;
+};
+
+export type Movement = {
+  id: string;
+  number: string;
+  type: StockMovementType;
+  sourceDepot: DepotRef | null;
+  targetDepot: DepotRef | null;
+  reason: string;
+  supplier: string | null;
+  documentNo: string | null;
+  ref: { type: StockRefType; id: string; number: string | null } | null;
+  reversedById: string | null;
+  reversalOfId: string | null;
+  createdBy: StaffRef | null;
+  createdAt: string;
+  lines: MovementLine[];
+};
+
+export type PartOption = {
+  id: string;
+  code: string;
+  name: string;
+  unit: StockUnit;
+  category: string | null;
+  brand: string | null;
+  inMyStock: boolean;
+  myQuantity: number | null;
+};
+
+export type MyStock = { depot: { id: string; name: string; plate: string | null } | null; items: DepotItem[] };
+
+/** Miktar (en fazla 3 ondalık) ve para; rakamlar her dilde Latin (formlarla aynı). */
+export function useStockFormat() {
+  const f = useFormatter();
+  const tu = useTranslations('stock.unit');
+  const qty = (n: number | null | undefined) => (n === null || n === undefined ? '—' : f.number(n, { maximumFractionDigits: 3, numberingSystem: 'latn' }));
+  return {
+    qty,
+    unit: (u: StockUnit | null | undefined) => (u ? tu(u) : ''),
+    /** "12,5 metre" */
+    qtyUnit: (n: number | null | undefined, u: StockUnit | null | undefined) => `${qty(n)}${u ? ` ${tu(u)}` : ''}`,
+    money: (n: number | null | undefined, currency = 'TRY') =>
+      n === null || n === undefined ? '—' : f.number(n, { style: 'currency', currency, numberingSystem: 'latn', maximumFractionDigits: 2 }),
+  };
+}
+
+/** Depo adı + (araç ise) plaka. */
+export const depotLabel = (d: { name: string; plate?: string | null } | null | undefined) => (d ? (d.plate ? `${d.name} (${d.plate})` : d.name) : '—');
+
+/** Depo seçim listesi: araç deposunda (adında yoksa) teknisyen adı da yazılır. */
+export function depotOption(d: { name: string; plate?: string | null; user?: StaffRef | null }) {
+  const who = d.user ? `${d.user.firstName} ${d.user.lastName}` : '';
+  return who && !d.name.includes(who) ? `${depotLabel(d)} · ${who}` : depotLabel(d);
+}
+
+/** Formdaki "12,5" gibi metni sayıya çevirir; geçersizse NaN. */
+export function toNumber(s: string): number {
+  const t = s.replace(/\s/g, '');
+  if (!t) return NaN;
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  return Number.isFinite(n) ? n : NaN;
+}

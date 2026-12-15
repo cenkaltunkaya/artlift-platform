@@ -118,6 +118,17 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Görünürlük (bu aşama):** kendi binalarının asansörleri, çalışma durumu, etiket durumu, bakım ve arıza geçmişi ile formların PDF'leri. Fatura/ödeme ve teklifler ilgili aşamalarda (7, 10) eklenir.
 - Müşteri kullanıcıları şirket ekranlarını görmez; yalnızca portal ekranlarını görür (yetkiler ayrı: `portal.*`).
 
+### Aşama 6 kararları (15.12.2026) — malzeme ve stok
+> Liftdesk stok ekranları ve stok Excel'i henüz gelmediği için aşağıdakiler **varsayımdır**; proje sahibi gördükten sonra değişebilir. Değişen maddeler burada güncellenir.
+- **Malzeme kartı:** kod (firma içinde tekil; boş bırakılırsa sistem `MZ-0001` verir), ad, kategori (serbest), birim (adet, metre, kg, litre, takım, paket), marka/model, barkod (isteğe bağlı), kritik stok seviyesi, not. Fiyat: alış fiyatı (**iç bilgi**, yalnızca `stock.view_cost` görür), satış fiyatı ve KDV oranı (teklif aşamasında kullanılacak). Malzeme silinmez, arşivlenir.
+- **Depolar:** firma kurulurken bir **Merkez Depo** açılır; istenirse başka merkez depolar eklenir. **Araç deposu** bir teknisyene bağlıdır (plaka isteğe bağlı); bir teknisyenin tek aktif araç deposu olur.
+- **Hareketler** (silinmez, değiştirilemez, numarası `SH-YYYY-NNNN`): **Giriş** (alım; tedarikçi ve belge no isteğe bağlı), **Çıkış** (gerekçe zorunlu: fire, iade, kayıp vb.), **Transfer** (depodan araca, araçtan depoya, depodan depoya), **Sayım** (sayılan miktar girilir, fark hareket olarak yazılır), **Kullanım** (bakım/arıza formundan otomatik). Hatalı hareket silinmez; **iptal** edilir ve ters hareket yazılır (gerekçeli).
+- **Açılış:** Liftdesk stok verisi taşınmaz. Malzeme listesi Excel şablonuyla yüklenebilir (isteğe bağlı merkez depo açılış miktarıyla); miktarlar ilk **sayım** ile girilir.
+- **Saha kullanımı:** bakım ve arıza formunda parça artık listeden seçilir (teknisyenin araç stoğundakiler önce, sonra tüm katalog); seçilen parça **o teknisyenin araç deposundan** düşer, aracı yoksa merkez depodan. Listede olmayan parça yine elle yazılabilir (stoktan düşmez, ofise "kayıtsız parça" olarak görünür).
+- **Eksi stok:** firma ayarıyla açılıp kapanır (varsayılan kapalı). Kapalıyken ofisteki çıkış/transfer stoğu eksiye düşüremez. **Saha formu stok yüzünden asla reddedilmez** (form çekimsiz telefonda bekliyor olabilir): kullanım yine yazılır, stok eksiye düşerse ofise uyarı gider ve stok ekranında işaretlenir.
+- **Kritik stok:** bakiyesi kritik seviyenin altına düşen malzeme listede işaretlenir ve filtrelenir.
+- **Kim ne görür:** ofis tüm depoları görür, hareket ve sayım yapar; alış fiyatı ve stok değeri yalnızca yetkiliye görünür. Teknisyen yalnızca **kendi aracının stoğunu** görür (salt okunur).
+
 ## 5. Modüller ve İş Kuralları
 
 ### 5.1 Bakım
@@ -227,7 +238,7 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [ ] Google Cloud'da harita anahtarının alan adı kısıtlamasına `panel.artlift.com.tr` eklenmeli
 - [ ] Yedeklerin sunucu dışına kopyası (Aşama 15'ten önce)
 - [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
-- [ ] Excel stok dosyaları (stok aşamasında)
+- [ ] Excel stok dosyaları ve Liftdesk stok ekran görüntüleri (Aşama 6 varsayımla başladı; gelince uyarlanır)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları
 - [x] Google Haritalar API anahtarı (08.12.2026 alındı; site kısıtlamalı tarayıcı anahtarı). Repoya girmez; canlı sunucuda `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` ortam değişkeni olarak tanımlanır (Aşama 15). Google Cloud'da alan adı kısıtlaması ve aylık bütçe uyarısı açık tutulmalı.
 - [ ] Liftdesk'teki bakım personeli (ör. Nihat Kürşat, Onur Durdu) sisteme personel olarak eklenmeli; sonra Veri aktarımı ekranındaki "Liftdesk personelini eşleştirin" kartından eşleştirilir (aktarımı tekrarlamaya gerek yok).

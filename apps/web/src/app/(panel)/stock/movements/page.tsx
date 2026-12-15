@@ -1,0 +1,131 @@
+'use client';
+import { STOCK_MOVEMENT_TYPES } from '@artlift/shared';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight, Plus, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { MovementList } from '@/components/stock/movement-list';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { useCan } from '@/lib/session';
+import { depotOption, type Depot, type MaterialDetail, type Movement } from '@/lib/stock';
+import type { Page } from '@/lib/types';
+
+function Movements() {
+  const t = useTranslations('stock.movements');
+  const ts = useTranslations('stock');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const params = useSearchParams();
+  const [type, setType] = useState('');
+  const [depotId, setDepotId] = useState(params.get('depot') ?? '');
+  const [materialId, setMaterialId] = useState(params.get('material') ?? '');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const depots = useQuery({ queryKey: ['depots', 'all'], queryFn: () => api<Depot[]>('/depots?archived=all'), staleTime: 60_000 });
+  const material = useQuery({ queryKey: ['material', materialId], queryFn: () => api<MaterialDetail>(`/materials/${materialId}`), enabled: !!materialId });
+  const list = useInfiniteQuery({
+    queryKey: ['stock-movements', type, depotId, materialId, from, to],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ limit: '50' });
+      if (type) p.set('type', type);
+      if (depotId) p.set('depotId', depotId);
+      if (materialId) p.set('materialId', materialId);
+      if (from) p.set('from', from);
+      if (to) p.set('to', to);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<Movement>>(`/stock/movements?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const filtered = Boolean(type || depotId || materialId || from || to);
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          can('stock.move') && (
+            <Link href="/stock/movements/new">
+              <Button>
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </Button>
+            </Link>
+          )
+        }
+      />
+      <Card>
+        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Select aria-label={t('filterType')} value={type} onChange={(e) => setType(e.target.value)} className="sm:w-40">
+            <option value="">{t('allTypes')}</option>
+            {STOCK_MOVEMENT_TYPES.map((m) => (
+              <option key={m} value={m}>
+                {ts(`movementType.${m}`)}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label={t('filterDepot')} value={depotId} onChange={(e) => setDepotId(e.target.value)} className="sm:w-56">
+            <option value="">{t('allDepots')}</option>
+            {(depots.data ?? []).map((d) => (
+              <option key={d.id} value={d.id}>
+                {depotOption(d)}
+              </option>
+            ))}
+          </Select>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Input type="date" aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
+            <Input type="date" aria-label={t('to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+          </div>
+          {materialId && (
+            <button
+              type="button"
+              onClick={() => setMaterialId('')}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 text-sm font-medium text-brand-strong"
+              aria-label={t('clearMaterial', { name: material.data?.name ?? '' })}
+            >
+              {material.data?.name ?? '…'}
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<ArrowLeftRight className="size-8" />} title={filtered ? t('emptyFiltered') : t('empty')} />
+        ) : (
+          <>
+            <MovementList items={rows} materialId={materialId || undefined} />
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export default function MovementsPage() {
+  return (
+    <Suspense>
+      <Movements />
+    </Suspense>
+  );
+}

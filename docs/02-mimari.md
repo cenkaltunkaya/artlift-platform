@@ -152,6 +152,16 @@ portal.read  portal.report  portal.approve  portal.manage
 ```
 Müşteri tarafı roller (bina yöneticisi: read/report/approve; görevli ve sakin: read/report) yalnızca `/portal/*` uç noktalarını kullanır; şirket uç noktalarının izinleri bu rollerde yoktur (403). Kapsam: rol ataması `BUILDING` (tek bina) veya `CUSTOMER` (carinin tüm binaları); her portal isteği kişinin bina kümesiyle süzülür, kapsam dışı kayıt 404 döner. Kayıt `/public/portal/register` (asansör kodu veya davet kodu) → kullanıcı `PENDING`; onay ofis (`portal.manage`) veya kendi binasının yöneticisi (`portal.approve`, yönetici kayıtları hariç). Portal arıza bildirimi `FaultService.create`'e `source=PORTAL` ile girer.
 
+Aşama 6'da eklenenler:
+```
+stock.read  stock.manage  stock.move  stock.count  stock.view_cost  stock.read_own
+```
+Ofis şablonu: read/move/count; teknisyen: read_own (yalnızca kendi araç deposu, `GET /stock/my`). `stock.manage`: malzeme kartı, depo ve stok ayarı. `stock.view_cost` olmayan isteğe alış fiyatı ve stok değeri alanları **hiç dönmez** (ayrı DTO).
+
+**Stok** (`material`, `depot`, `stock_balance`, `stock_movement`, `stock_movement_line`): miktarlar `numeric(18,3)`; alış fiyatı `numeric(18,2)` + `currency`. `stock_balance(tenant_id, depot_id, material_id)` tekildir ve yalnızca hareket servisi tarafından, hareketle **aynı işlemde** güncellenir (`SELECT … FOR UPDATE` ile kilit; satır sırası malzeme kimliğine göre — kilitlenme olmasın). Hareket başlığı: tip (`IN`, `OUT`, `TRANSFER`, `COUNT`, `USAGE`, `REVERSAL`), kaynak/hedef depo, numara `SH-YYYY-NNNN` (belge sırası), gerekçe, kaynak kayıt (`ref_type` = MAINTENANCE/FAULT, `ref_id`), `reversed_by_id`. Satırlar imzalı değişim miktarı tutar; bakiye = satırların toplamı (tutarlılık testi var). Eksi stok kontrolü `tenant.settings.stock.allowNegative`; `USAGE` bu kontrolden muaftır, eksiye düşen malzeme için `stock.manage` sahiplerine bildirim yazılır.
+
+**Saha bağlantısı:** bakım/arıza tamamlama isteğindeki `parts` öğesi `{ materialId?, name, quantity, unit? }` olur; `materialId` olanlar tamamlama işleminin içinde `USAGE` hareketine dönüşür (depo: tamamlayanın aktif araç deposu, yoksa varsayılan merkez depo). Kayıttaki `parts` JSON'u formun anlık görüntüsüdür (PDF ondan basılır). Aynı form tekrar gönderilirse (çevrimdışı kuyruk) hareket ikinci kez yazılmaz (`ref_type`+`ref_id` tekil).
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

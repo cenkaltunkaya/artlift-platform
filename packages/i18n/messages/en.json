@@ -1587,5 +1587,21 @@
     "copy": "Copy registration link for {code}",
     "copied": "Registration link copied.",
     "remove": "Remove code {code}"
+  },
+  "smsTest": {
+    "title": "SMS test",
+    "text": "Sends a test SMS to your own phone. If it fails, the SMS provider's error appears here.",
+    "send": "Send test SMS",
+    "sending": "Sending…",
+    "sent": "SMS sent ({phone}). It should arrive within a few seconds.",
+    "sentConsole": "No real SMS is sent in this environment; the message was only written to the server log.",
+    "failed": "The SMS could not be sent.",
+    "detail": "SMS provider response",
+    "hints": {
+      "INVALID_SOURCE_ADDRESS": "The sender name does not exactly match the approved one at the SMS provider (including upper/lower case).",
+      "WRONG_PASSWORD": "The API username or password is wrong.",
+      "NETWORK_ERROR": "The SMS provider could not be reached. Try again shortly.",
+      "IP": "The server's IP address is not in the provider's allowed addresses."
+    }
   }
 }

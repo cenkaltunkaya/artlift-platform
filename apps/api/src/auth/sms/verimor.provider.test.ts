@@ -19,7 +19,7 @@ describe('Verimor SMS', () => {
     expect(body).toMatchObject({ source_addr: 'ARTLIFT', datacoding: '0', messages: [{ dest: '905321112233', msg: 'Bakiminiz yapildi' }] });
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('WRONG_PASSWORD', { status: 400 })));
-    await expect(new VerimorSmsProvider(env).send('+905321112233', 'x')).rejects.toThrow(/400/);
+    await expect(new VerimorSmsProvider(env).send('+905321112233', 'x')).rejects.toMatchObject({ status: 400, detail: 'WRONG_PASSWORD' });
   });
 
   it('Arapça metin Unicode gönderilir', async () => {

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../../config/env.js';
-import type { SmsProvider } from './sms.provider.js';
+import { SmsSendError, type SmsProvider } from './sms.provider.js';
 
 const ENDPOINT = 'https://sms.verimor.com.tr/v2/send.json';
 
@@ -19,6 +19,7 @@ const needsUnicode = (text: string) => /[^\u0000-ÿ€]/.test(text);
  */
 @Injectable()
 export class VerimorSmsProvider implements SmsProvider {
+  readonly name = 'verimor' as const;
   private readonly logger = new Logger('SMS');
 
   constructor(@Inject(ENV) private readonly env: Env) {}
@@ -36,7 +37,7 @@ export class VerimorSmsProvider implements SmsProvider {
     if (!res.ok) {
       const detail = (await res.text()).slice(0, 200);
       this.logger.error(`Verimor ${res.status}: ${detail}`);
-      throw new Error(`SMS gönderilemedi (${res.status})`);
+      throw new SmsSendError(res.status, detail.replace(/\s+/g, ' ').trim());
     }
   }
 }

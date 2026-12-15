@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { FaultSettingsCard } from '@/components/faults/settings-card';
 import { MaintenanceSettingsCard } from '@/components/maintenance/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
+import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -199,6 +200,7 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
 
 export default function SettingsPage() {
   const t = useTranslations('settings');
+  const can = useCan();
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings') });
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
@@ -210,6 +212,7 @@ export default function SettingsPage() {
           <WorkHoursCard />
           <MaintenanceSettingsCard />
           <FaultSettingsCard />
+          {can('settings.manage') && <SmsTestCard />}
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>
       ) : (

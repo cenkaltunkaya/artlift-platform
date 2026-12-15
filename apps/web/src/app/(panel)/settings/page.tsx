@@ -16,6 +16,7 @@ import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -149,11 +150,12 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  const upload = async (file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
+  const upload = async (picked: File) => {
     setBusy(true);
     try {
+      const file = await trimImageMargins(picked);
+      const fd = new FormData();
+      fd.append('file', file);
       const saved = await api<TenantSettingsView>('/settings/logo', { method: 'POST', form: fd });
       qc.setQueryData(['settings'], saved);
       void qc.invalidateQueries({ queryKey: ['me'] });

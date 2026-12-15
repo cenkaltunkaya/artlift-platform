@@ -50,6 +50,7 @@ function Movements() {
   return (
     <div>
       <PageHeader
+        icon={<ArrowLeftRight />}
         title={t('title')}
         description={t('description')}
         actions={

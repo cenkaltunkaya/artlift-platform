@@ -82,11 +82,30 @@ export function FormActions({ children }: { children: ReactNode }) {
   );
 }
 
+/** Boş ekran görseli: asansör kapısı motifi üzerinde konu ikonu. Süs amaçlıdır, ekran okuyucudan gizlenir. */
+function EmptyArt({ icon }: { icon: ReactNode }) {
+  return (
+    <div aria-hidden className="relative mb-5 h-28 w-36">
+      <svg viewBox="0 0 144 112" className="absolute inset-0 size-full text-line" fill="none">
+        <rect x="30" y="6" width="84" height="100" rx="10" className="fill-canvas" stroke="currentColor" strokeWidth="2" />
+        <rect x="40" y="18" width="31" height="88" rx="3" className="fill-surface" stroke="currentColor" strokeWidth="2" />
+        <rect x="73" y="18" width="31" height="88" rx="3" className="fill-surface" stroke="currentColor" strokeWidth="2" />
+        <circle cx="122" cy="40" r="3" className="fill-brand/30" />
+        <circle cx="122" cy="52" r="3" className="fill-brand/60" />
+        <path d="M14 106h116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/30 ring-4 ring-surface rtl:translate-x-1/2 [&>svg]:size-7">
+        {icon}
+      </span>
+    </div>
+  );
+}
+
 export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      {icon && <div className="mb-3 text-muted">{icon}</div>}
-      <p className="font-medium">{title}</p>
+      {icon && <EmptyArt icon={icon} />}
+      <p className="text-[15px] font-semibold">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

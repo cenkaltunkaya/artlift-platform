@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckCircle2, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Trash2, ClipboardList } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -65,7 +65,7 @@ function CountForm() {
   if (result)
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t('title')} />
+        <PageHeader icon={<ClipboardList />} title={t('title')} />
         <Card className="p-6">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-success" aria-hidden />
@@ -108,7 +108,7 @@ function CountForm() {
   return (
     <div className="flex flex-col gap-5 pb-24">
       {dialog}
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<ClipboardList />} title={t('title')} description={t('description')} />
       <Card className="p-4 sm:p-5">
         <Field label={t('depot')}>
           {(id) => (

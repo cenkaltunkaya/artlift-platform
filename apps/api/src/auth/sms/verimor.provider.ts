@@ -39,5 +39,8 @@ export class VerimorSmsProvider implements SmsProvider {
       this.logger.error(`Verimor ${res.status}: ${detail}`);
       throw new SmsSendError(res.status, detail.replace(/\s+/g, ' ').trim());
     }
+    // Verimor kabul ettiğinde kampanya numarası döner; teslim sorunlarında Verimor raporunda bu numarayla aranır.
+    const campaign = (await res.text()).trim().slice(0, 40);
+    this.logger.log(`Verimor kabul etti: kampanya ${campaign}, alıcı ***${phone.slice(-2)}`);
   }
 }

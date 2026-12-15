@@ -18,9 +18,15 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 💻 Liftdesk müşteri ve asansör dosyalarını Veri aktarımı ekranından sunucuya aktar; sonra "Liftdesk personelini eşleştirin" kartından teknisyenleri eşleştir
 - [ ] 📱 GitHub'da `claude/teshis-sms` dalını sil (isteğe bağlı, zararsız)
 
-### Aşama 6 (stok) için
+### Aşama 6 (stok) için — modül canlıda (15.12.2026), kararlar varsayım
+- [ ] 📱 Panelde Stok menüsüne göz at; "Aşama 6 kararları"ndaki varsayımlardan değişmesini istediğin var mı söyle
 - [ ] 📱/💻 Liftdesk stok ekranlarının görüntüleri: ürün listesi, ürün kartı, giriş/çıkış hareketleri, depo/araç stoku
-- [ ] 💻 Stok Excel dosyası
+- [ ] 💻 Stok Excel dosyası (Stok > Malzemeler > Excel'den yükle ekranındaki şablona uyarlanır)
+- [ ] 📱 Teknisyenlere araç deposu aç (Stok > Depolar > Yeni depo > Araç deposu)
+
+### Aşama 7 (teklif + sözleşme) için
+- [ ] 📱/💻 Liftdesk teklif ekranlarının görüntüleri: teklif listesi, teklif hazırlama, teklif PDF'i, sözleşme kartı
+- [ ] 💻 Örnek bir bakım, revizyon ve yedek parça teklifi PDF'i (Liftdesk'ten veya Word'den)
 
 ### Daha sonra
 - [ ] KVKK aydınlatma metnini avukata kontrol ettir (müşterilere açmadan önce)
@@ -36,5 +42,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ## Claude'un yapacakları
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [ ] Yayın iş akışında sunucu SSH anahtarını sabitle (bu güncellemeyle anahtar yayın sayfasına yazılacak; sonraki güncellemede sabitlenecek)
-- [ ] Aşama 6: malzeme ve stok (sahibin ekran görüntüleri ve Excel'i gelince)
+- [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)
+- [ ] Aşama 6 canlı uçtan uca testi (test hesabı şifresi bekleniyor)
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

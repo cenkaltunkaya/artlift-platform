@@ -24,6 +24,7 @@ import { assertStartAllowed, checkSite, locationData } from '../field/site-check
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { StockService } from '../stock/stock.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 type StartInput = z.output<typeof startMaintenanceSchema>;
@@ -104,6 +105,7 @@ export class MaintenanceService {
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
     private readonly notify: ManagerNotifyService,
+    private readonly stock: StockService,
   ) {}
 
   /**
@@ -368,6 +370,8 @@ export class MaintenanceService {
         const price = typeof priceRaw === 'string' && /^\d+(\.\d{1,2})?$/.test(priceRaw) ? new Prisma.Decimal(priceRaw) : null;
         const number = await nextDocumentNumber(tx, auth.tenantId, 'MAINTENANCE', 'BK', completedAt);
         const faultCount = Object.values(answers).filter((v) => v === 'FAULT').length;
+        // Listeden seçilen parçalar aynı işlemde stoktan düşer (Aşama 6); kayıttaki liste formun anlık görüntüsü.
+        const parts = await this.stock.recordUsage(tx, auth, { type: 'MAINTENANCE', id, number }, input.parts, ip);
 
         await tx.maintenance.update({
           where: { id },
@@ -378,7 +382,7 @@ export class MaintenanceService {
             receivedAt: now,
             answers,
             faultCount,
-            parts: input.parts,
+            parts,
             note: input.note,
             photoFileIds: photoIds,
             signatureFileId,

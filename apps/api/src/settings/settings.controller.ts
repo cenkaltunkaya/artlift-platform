@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { faultSettingsSchema, type FaultSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -71,6 +71,18 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateFaults(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(faultSettingsSchema)) body: FaultSettings, @Req() req: AppRequest) {
     return this.settings.updateFaultSettings(auth, body, requestMeta(req).ip);
+  }
+
+  /** Stok ayarı (eksi stok): stok ekranları ve saha okur. */
+  @Get('settings/stock')
+  stock(@CurrentAuth() auth: AuthContext) {
+    return this.settings.stockSettings(auth.tenantId);
+  }
+
+  /** Yetki serviste: settings.manage veya stock.manage (mimari §6, Aşama 6). */
+  @Put('settings/stock')
+  updateStock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(stockSettingsSchema)) body: StockSettings, @Req() req: AppRequest) {
+    return this.settings.updateStockSettings(auth, body, requestMeta(req).ip);
   }
 
   /** Deneme SMS'i: kendi numaranıza gönderilir, sağlayıcının yanıtı ekranda görünür. */

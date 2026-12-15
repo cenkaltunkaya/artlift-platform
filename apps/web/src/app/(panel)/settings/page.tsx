@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import type { z } from 'zod';
 import { FaultSettingsCard } from '@/components/faults/settings-card';
 import { MaintenanceSettingsCard } from '@/components/maintenance/settings-card';
+import { StockSettingsCard } from '@/components/stock/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
 import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { Button } from '@/components/ui/button';
@@ -212,6 +213,7 @@ export default function SettingsPage() {
           <WorkHoursCard />
           <MaintenanceSettingsCard />
           <FaultSettingsCard />
+          <StockSettingsCard />
           {can('settings.manage') && <SmsTestCard />}
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>

@@ -24,6 +24,7 @@ export function pdfMessages(locale: string): Messages {
       pdf: { maintenance: Messages; fault: Messages };
       elevators: { type: Messages };
       faults: { runState: Messages; cause: Messages };
+      stock: { unit: Messages };
     };
     const prefix = (p: string, o: Messages) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${p}${k}`, v]));
     // Asansör tipi, çalışma durumu ve arıza sebebi adları ekranla aynı çeviriden gelir.
@@ -33,6 +34,7 @@ export function pdfMessages(locale: string): Messages {
       ...prefix('type_', all.elevators.type),
       ...prefix('run_', all.faults.runState),
       ...prefix('cause_', all.faults.cause),
+      ...prefix('unit_', all.stock.unit),
     };
     cache.set(loc, m);
   }
@@ -53,7 +55,7 @@ export type MaintenancePdfData = {
   technician: string;
   checklist: Checklist;
   answers: Record<string, CheckResult>;
-  parts: { name: string; quantity: number }[];
+  parts: { name: string; quantity: number; unit?: string | null }[];
   note: string;
   signature: Buffer | null;
   signerName: string;
@@ -180,7 +182,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
 
   const faults = d.checklist.flatMap((g) => g.items.filter((i) => d.answers[i.id] === 'FAULT').map((i) => `${g.title}: ${i.title}`));
   if (faults.length) section(t.faults!, () => doc.font('regular').fontSize(8.5).fillColor('#c0262d').list(faults, { bulletRadius: 1.5 }));
-  if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(8.5).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}`), { bulletRadius: 1.5 }));
+  if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(8.5).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`), { bulletRadius: 1.5 }));
   if (d.note) section(t.note!, () => doc.font('regular').fontSize(8.5).fillColor(ink).text(d.note, { width: W }));
 
   // İmza alanı

@@ -20,6 +20,7 @@ import { durationText, type FaultDetail } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
+import { FieldPartsList } from '@/components/stock/parts-list';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
   const d = useDate();
@@ -219,13 +220,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 )}
               </div>
               {f.parts.length > 0 && (
-                <ul className="list-inside list-disc">
-                  {f.parts.map((p, i) => (
-                    <li key={i}>
-                      {p.name} × {p.quantity}
-                    </li>
-                  ))}
-                </ul>
+                <FieldPartsList parts={f.parts} linkable={can('stock.read')} />
               )}
               {f.note && <p className="whitespace-pre-wrap">{f.note}</p>}
               {f.photoFileIds.length > 0 && (

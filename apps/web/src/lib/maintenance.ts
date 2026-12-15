@@ -1,5 +1,5 @@
 'use client';
-import type { Checklist, CheckResult, FaultCause, LocationStatus, MaintenanceStatus, RunState } from '@artlift/shared';
+import type { Checklist, CheckResult, FaultCause, LocationStatus, MaintenanceStatus, RunState, StockUnit } from '@artlift/shared';
 import { api, ApiError } from './api';
 
 export type MaintenanceRow = {
@@ -47,7 +47,7 @@ export type MaintenanceDetail = MaintenanceRow & {
   accuracyM: number | null;
   checklist: Checklist | null;
   answers: Record<string, CheckResult> | null;
-  parts: { name: string; quantity: number }[];
+  parts: FieldPartView[];
   note: string;
   photoFileIds: string[];
   signatureFileId: string | null;
@@ -58,6 +58,12 @@ export type MaintenanceDetail = MaintenanceRow & {
   receivedAt: string | null;
 };
 
+/**
+ * Formdaki parça: listeden seçildiyse materialId (stoktan düşer); elle yazıldıysa yalnızca ad
+ * (ofiste "kayıtsız parça" görünür). Taslakta ve gönderim kuyruğunda aynı biçimde saklanır.
+ */
+export type FieldPartView = { materialId?: string | null; name: string; quantity: number; unit?: StockUnit | null };
+
 /** Saha kaydı türü: bakım veya arıza (taslak ve gönderim kuyruğu ortak). */
 export type FieldKind = 'maintenance' | 'fault';
 
@@ -67,7 +73,7 @@ export type Draft = {
   faultyItems: string[]; // arızada sorunlu bulunan maddeler
   runState: RunState | null;
   cause: FaultCause | null;
-  parts: { name: string; quantity: number }[];
+  parts: FieldPartView[];
   note: string;
   photos: string[]; // data URL (küçültülmüş JPEG)
   signature: string | null; // data URL (PNG); isteğe bağlı

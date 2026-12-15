@@ -1,0 +1,37 @@
+'use client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { BackLink } from '@/components/registry/back-link';
+import { emptyMaterial, MaterialForm } from '@/components/stock/material-form';
+import { Card, PageHeader } from '@/components/ui/misc';
+import { post } from '@/lib/api';
+import type { Material } from '@/lib/stock';
+
+export default function NewMaterialPage() {
+  const t = useTranslations('stock.materials');
+  const tc = useTranslations('common');
+  const router = useRouter();
+  const qc = useQueryClient();
+  return (
+    <div>
+      <BackLink href="/stock/materials">{t('title')}</BackLink>
+      <PageHeader title={t('new')} />
+      <Card className="p-5 sm:p-6">
+        <MaterialForm
+          isNew
+          defaultValues={emptyMaterial}
+          submitLabel={t('create')}
+          onSubmit={async (v) => {
+            const m = await post<Material>('/materials', v);
+            await qc.invalidateQueries({ queryKey: ['materials'] });
+            void qc.invalidateQueries({ queryKey: ['material-categories'] });
+            toast.success(t('created', { code: m.code }));
+            router.replace(`/stock/materials/${m.id}`);
+          }}
+        />
+      </Card>
+    </div>
+  );
+}

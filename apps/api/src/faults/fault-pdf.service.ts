@@ -52,7 +52,7 @@ export class FaultPdfService {
       faultyItems: f.faultyItems,
       runState: f.runState ?? 'WORKING',
       cause: f.cause ?? '',
-      parts: (f.parts ?? []) as { name: string; quantity: number }[],
+      parts: (f.parts ?? []) as { name: string; quantity: number; unit?: string | null }[],
       note: f.note,
       signature: sig && (sig.mime === 'image/png' || sig.mime === 'image/jpeg') ? sig.buffer : null,
       signerName: f.signerName,

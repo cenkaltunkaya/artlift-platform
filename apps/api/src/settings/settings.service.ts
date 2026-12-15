@@ -7,6 +7,9 @@ import {
   DEFAULT_MAINTENANCE_SETTINGS,
   DEFAULT_WORK_HOURS,
   maintenanceSettingsSchema,
+  DEFAULT_STOCK_SETTINGS,
+  stockSettingsSchema,
+  type StockSettings,
   tenantSettingsSchema,
   workHoursSchema,
   type MaintenanceSettings,
@@ -136,6 +139,24 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.fault', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.faultSettings(auth.tenantId);
+  }
+
+  /** Stok ayarları (Aşama 6): eksi stoka izin. */
+  async stockSettings(tenantId: string): Promise<StockSettings> {
+    const parsed = stockSettingsSchema.safeParse((await this.storedSettings(tenantId)).stock ?? {});
+    return parsed.success ? parsed.data : DEFAULT_STOCK_SETTINGS;
+  }
+
+  /** Stok ayarı firma ayarı (settings.manage) veya stok yönetimi (stock.manage) yetkisiyle değişir. */
+  async updateStockSettings(auth: AuthContext, input: StockSettings, ip: string) {
+    if (!auth.permissions.has('settings.manage') && !auth.permissions.has('stock.manage')) throw Errors.forbidden();
+    const before = await this.stockSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, stock: input } as Prisma.InputJsonValue } });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.stock', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.stockSettings(auth.tenantId);
   }
 
   /** Logo dosyası (PDF başlığı için). */

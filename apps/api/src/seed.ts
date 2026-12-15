@@ -1,5 +1,5 @@
 /**
- * İlk kurulum: Artlift firması, hazır rol şablonları ve ilk yetkili kullanıcı.
+ * İlk kurulum: Artlift firması, hazır rol şablonları, varsayılan merkez depo ve ilk yetkili kullanıcı.
  * Tekrar çalıştırılabilir: var olan kayıtları değiştirmez, eksikleri ekler.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -58,6 +58,10 @@ export async function seed(opts: {
           },
         });
         roles[t.key] = role.id;
+      }
+      // Aşama 6: her firmanın bir varsayılan merkez deposu olur.
+      if (!(await tx.depot.count({ where: { tenantId: tenant.id, isDefault: true } }))) {
+        await tx.depot.create({ data: { tenantId: tenant.id, name: 'Merkez Depo', type: 'CENTRAL', isDefault: true } });
       }
       let ownerId: string | null = null;
       if (opts.owner) {

@@ -1,0 +1,203 @@
+'use client';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, TriangleAlert, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useDeferredValue, useState } from 'react';
+import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { Qty, StockFlags } from '@/components/stock/badges';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useCan } from '@/lib/session';
+import { useStockFormat, type Material } from '@/lib/stock';
+import type { Page } from '@/lib/types';
+
+export default function MaterialsPage() {
+  const t = useTranslations('stock.materials');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const f = useStockFormat();
+  const withCost = can('stock.view_cost');
+  const [archived, setArchived] = useState<ArchiveFilter>('false');
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('');
+  const [critical, setCritical] = useState(false);
+  const query = useDeferredValue(q.trim());
+
+  const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000 });
+  const list = useInfiniteQuery({
+    queryKey: ['materials', archived, query, category, critical],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ archived, limit: '50' });
+      if (query) p.set('q', query);
+      if (category) p.set('category', category);
+      if (critical) p.set('belowCritical', 'true');
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<Material>>(`/materials?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const filtered = Boolean(query || category || critical);
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          <>
+            {can('stock.move') && (
+              <Link href="/stock/movements/new">
+                <Button variant="secondary">
+                  <ArrowLeftRight className="size-4" aria-hidden />
+                  {t('newMovement')}
+                </Button>
+              </Link>
+            )}
+            {can('stock.count') && (
+              <Link href="/stock/count">
+                <Button variant="secondary">
+                  <ClipboardList className="size-4" aria-hidden />
+                  {t('count')}
+                </Button>
+              </Link>
+            )}
+            {can('stock.manage') && (
+              <Link href="/stock/materials/import">
+                <Button variant="secondary">
+                  <Upload className="size-4" aria-hidden />
+                  {t('import')}
+                </Button>
+              </Link>
+            )}
+            {can('stock.manage') && (
+              <Link href="/stock/materials/new">
+                <Button>
+                  <Plus className="size-4" aria-hidden />
+                  {t('new')}
+                </Button>
+              </Link>
+            )}
+          </>
+        }
+      />
+      <Card>
+        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+          <Select aria-label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-auto min-w-36">
+            <option value="">{t('allCategories')}</option>
+            {(categories.data ?? []).map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+          <button
+            type="button"
+            aria-pressed={critical}
+            onClick={() => setCritical((v) => !v)}
+            className={cn(
+              'inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium',
+              critical ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink',
+            )}
+          >
+            <TriangleAlert className="size-4" aria-hidden />
+            {t('belowCriticalFilter')}
+          </button>
+        </ListToolbar>
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={<Package className="size-8" />}
+            title={filtered ? t('emptySearch') : t('empty')}
+            description={filtered ? undefined : t('emptyHint')}
+            action={
+              !filtered &&
+              can('stock.manage') && (
+                <Link href="/stock/materials/new">
+                  <Button>
+                    <Plus className="size-4" aria-hidden />
+                    {t('new')}
+                  </Button>
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <>
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-line text-xs text-muted">
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.category')}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                  {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((m) => (
+                  <tr key={m.id} className="relative hover:bg-canvas/60">
+                    <td className="px-4 py-3 font-mono text-[13px] text-muted">{m.code}</td>
+                    <td className="px-4 py-3">
+                      <Link href={`/stock/materials/${m.id}`} className="font-medium after:absolute after:inset-0">
+                        {m.name}
+                      </Link>
+                      {m.brand && <span className="ms-2 text-muted">{m.brand}</span>}
+                      <StockFlags belowCritical={m.belowCritical} negative={m.negative} className="ms-2 align-middle" />
+                      {m.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                    </td>
+                    <td className="px-4 py-3 text-muted">{m.category ?? '—'}</td>
+                    <td className="px-4 py-3 text-end">
+                      <Qty value={m.totalQuantity} unit={m.unit} />
+                    </td>
+                    {withCost && <td className="px-4 py-3 text-end tabular-nums text-muted">{f.money(m.stockValue, m.currency)}</td>}
+                    <td className="pe-3 text-muted">
+                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((m) => (
+                <li key={m.id}>
+                  <Link href={`/stock/materials/${m.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{m.name}</span>
+                      <span className="block truncate text-sm text-muted">{[m.code, m.category, m.brand].filter(Boolean).join(' · ')}</span>
+                      <StockFlags belowCritical={m.belowCritical} negative={m.negative} className="mt-1" />
+                      {m.archivedAt && <Badge className="mt-1">{tc('archived')}</Badge>}
+                    </span>
+                    <span className="flex flex-col items-end text-end">
+                      <Qty value={m.totalQuantity} unit={m.unit} className="font-medium" />
+                      {withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

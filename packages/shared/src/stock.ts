@@ -1,0 +1,258 @@
+import { z } from 'zod';
+
+/**
+ * Malzeme ve stok (Aşama 6). Kararlar: docs/01-gereksinimler.md "Aşama 6 kararları".
+ * Miktarlar 3 ondalık (metre, kg), para 2 ondalık. Sabit listeler kodda; ekranda çeviriden (stock.unit.*).
+ */
+export const STOCK_UNITS = ['PIECE', 'METER', 'KG', 'LITER', 'SET', 'PACK'] as const;
+export type StockUnit = (typeof STOCK_UNITS)[number];
+
+export const DEPOT_TYPES = ['CENTRAL', 'VEHICLE'] as const;
+export type DepotType = (typeof DEPOT_TYPES)[number];
+
+export const STOCK_MOVEMENT_TYPES = ['IN', 'OUT', 'TRANSFER', 'COUNT', 'USAGE', 'REVERSAL'] as const;
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+
+/** Saha formundan gelen kullanımın kaynağı. */
+export const STOCK_REF_TYPES = ['MAINTENANCE', 'FAULT'] as const;
+export type StockRefType = (typeof STOCK_REF_TYPES)[number];
+
+export const MATERIAL_CODE_PREFIX = 'MZ-';
+export function formatMaterialCode(no: number): string {
+  return `${MATERIAL_CODE_PREFIX}${String(no).padStart(4, '0')}`;
+}
+
+export const CURRENCIES = ['TRY', 'USD', 'EUR'] as const;
+
+/** Sayı metni: "1.234,50", "12,5", "12.5" veya sayı. Boş → null. */
+export function parseDecimalText(v: unknown): number | null | 'invalid' {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 'invalid';
+  const s = String(v).replace(/\s/g, '').replace(/₺|TL$/i, '');
+  if (!s) return null;
+  const normalized = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return 'invalid';
+  return Number(normalized);
+}
+
+const decimal = (min: number, max: number, scale: number) =>
+  z
+    .union([z.number(), z.string()])
+    .nullish()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      const n = parseDecimalText(v);
+      if (n === null) return null;
+      if (n === 'invalid' || n < min || n > max) {
+        ctx.addIssue({ code: 'custom', message: 'errors.invalid_number' });
+        return z.NEVER;
+      }
+      const f = 10 ** scale;
+      return Math.round(n * f) / f;
+    });
+
+/** Para: 2 ondalık, en fazla 1 milyar. */
+export const moneySchema = decimal(0, 1_000_000_000, 2);
+/** Miktar: 3 ondalık. */
+const quantityValue = (min: number) =>
+  z.coerce
+    .number('errors.invalid_number')
+    .min(min, 'errors.invalid_number')
+    .max(1_000_000, 'errors.invalid_number')
+    .transform((n) => Math.round(n * 1000) / 1000);
+export const positiveQuantitySchema = quantityValue(0).refine((n) => n > 0, 'errors.invalid_number');
+
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, 'errors.too_long')
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v : null));
+
+const materialFields = {
+  /** Boş bırakılırsa sunucu MZ-0001 biçiminde verir. */
+  code: text(40),
+  name: z.string().trim().min(1, 'errors.required').max(200, 'errors.too_long'),
+  category: text(80),
+  unit: z.enum(STOCK_UNITS, 'errors.invalid_unit'),
+  brand: text(80),
+  model: text(80),
+  barcode: text(60),
+  criticalLevel: decimal(0, 1_000_000, 3),
+  note: text(1000),
+  /** İç bilgi: yalnızca stock.view_cost yazar ve görür. */
+  purchasePrice: moneySchema,
+  salePrice: moneySchema,
+  vatRate: decimal(0, 100, 2),
+  currency: z.enum(CURRENCIES),
+};
+
+export const createMaterialSchema = z.object({
+  ...materialFields,
+  unit: materialFields.unit.default('PIECE'),
+  currency: materialFields.currency.default('TRY'),
+});
+export type CreateMaterialInput = z.input<typeof createMaterialSchema>;
+
+export const updateMaterialSchema = z.object(materialFields).partial().extend({ version: z.number().int() });
+export type UpdateMaterialInput = z.input<typeof updateMaterialSchema>;
+
+export const materialListSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(80).optional(),
+  belowCritical: z.enum(['true']).optional(),
+  archived: z.enum(['true', 'false', 'all']).default('false'),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+const depotFields = {
+  name: z.string().trim().min(1, 'errors.required').max(120, 'errors.too_long'),
+  /** Araç deposunun sorumlu teknisyeni. */
+  userId: z.uuid().nullish(),
+  plate: text(20),
+  note: text(500),
+};
+
+export const createDepotSchema = z
+  .object({ ...depotFields, type: z.enum(DEPOT_TYPES) })
+  .superRefine((d, ctx) => {
+    if (d.type === 'VEHICLE' && !d.userId) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['userId'] });
+  });
+
+export const updateDepotSchema = z
+  .object({ ...depotFields, isDefault: z.literal(true) })
+  .partial()
+  .extend({ version: z.number().int() });
+
+export const depotListSchema = z.object({
+  archived: z.enum(['true', 'false', 'all']).default('false'),
+  type: z.enum(DEPOT_TYPES).optional(),
+});
+
+const movementLine = z.object({ materialId: z.uuid(), quantity: positiveQuantitySchema });
+const uniqueLines = <T extends { materialId: string }>(lines: T[], ctx: z.RefinementCtx) => {
+  const seen = new Set<string>();
+  lines.forEach((l, i) => {
+    if (seen.has(l.materialId)) ctx.addIssue({ code: 'custom', message: 'errors.duplicate_item', path: ['lines', i, 'materialId'] });
+    seen.add(l.materialId);
+  });
+};
+const lines = <T extends z.ZodType>(line: T) => z.array(line).min(1, 'errors.required').max(200);
+
+/** Ofiste stok hareketi: giriş (alım), çıkış (gerekçeli), transfer. Sayım ve kullanım ayrı yollardan gelir. */
+export const createMovementSchema = z
+  .discriminatedUnion('type', [
+    z.object({
+      type: z.literal('IN'),
+      targetDepotId: z.uuid(),
+      supplier: text(200),
+      documentNo: text(60),
+      reason: z.string().trim().max(300, 'errors.too_long').default(''),
+      /** Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost). */
+      lines: lines(movementLine.extend({ unitCost: moneySchema })),
+    }),
+    z.object({
+      type: z.literal('OUT'),
+      sourceDepotId: z.uuid(),
+      reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
+      lines: lines(movementLine),
+    }),
+    z.object({
+      type: z.literal('TRANSFER'),
+      sourceDepotId: z.uuid(),
+      targetDepotId: z.uuid(),
+      reason: z.string().trim().max(300, 'errors.too_long').default(''),
+      lines: lines(movementLine),
+    }),
+  ])
+  .superRefine((m, ctx) => {
+    uniqueLines(m.lines, ctx);
+    if (m.type === 'TRANSFER' && m.sourceDepotId === m.targetDepotId)
+      ctx.addIssue({ code: 'custom', message: 'errors.same_depot', path: ['targetDepotId'] });
+  });
+export type CreateMovementInput = z.input<typeof createMovementSchema>;
+
+export const reverseMovementSchema = z.object({ reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
+
+/** Sayım: depodaki sayılan miktarlar. Yalnızca farklar hareket olarak yazılır; listede olmayan malzeme değişmez. */
+export const stockCountSchema = z
+  .object({
+    depotId: z.uuid(),
+    reason: z.string().trim().max(300, 'errors.too_long').default(''),
+    lines: z.array(z.object({ materialId: z.uuid(), countedQuantity: quantityValue(0) })).min(1, 'errors.required').max(2000),
+  })
+  .superRefine((m, ctx) => uniqueLines(m.lines, ctx));
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date');
+export const movementListSchema = z.object({
+  depotId: z.uuid().optional(),
+  materialId: z.uuid().optional(),
+  type: z.enum(STOCK_MOVEMENT_TYPES).optional(),
+  /** Türkiye saatine göre gün (dahil). */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const partPickerSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+
+/** Bakım/arıza formundaki parça: listeden seçildiyse materialId; elle yazıldıysa yalnızca ad. */
+export const fieldPartSchema = z.object({
+  materialId: z.uuid().nullish(),
+  name: z.string().trim().min(1, 'errors.required').max(200, 'errors.too_long'),
+  quantity: z.coerce.number().positive().max(10000).transform((n) => Math.round(n * 1000) / 1000),
+  unit: z.enum(STOCK_UNITS).nullish(),
+});
+export type FieldPart = z.output<typeof fieldPartSchema>;
+export const fieldPartsSchema = z.array(fieldPartSchema).max(30).default([]);
+
+export const stockSettingsSchema = z.object({
+  /** Açıkken ofisteki çıkış/transfer stoğu eksiye düşürebilir. Saha kullanımı her zaman yazılır. */
+  allowNegative: z.boolean().default(false),
+});
+export type StockSettings = z.output<typeof stockSettingsSchema>;
+export const DEFAULT_STOCK_SETTINGS: StockSettings = { allowNegative: false };
+
+/** Excel şablonu başlıkları (sırasıyla). */
+export const MATERIAL_IMPORT_COLUMNS = [
+  'Kod',
+  'Ad',
+  'Kategori',
+  'Birim',
+  'Marka',
+  'Barkod',
+  'Alış fiyatı',
+  'Satış fiyatı',
+  'KDV',
+  'Kritik seviye',
+  'Merkez depo açılış miktarı',
+] as const;
+
+/** Excel'deki birim yazımı → birim kodu (sadeleştirilmiş: "takım" → "takim"). */
+export const UNIT_ALIASES: Record<string, StockUnit> = {
+  adet: 'PIECE',
+  ad: 'PIECE',
+  piece: 'PIECE',
+  pcs: 'PIECE',
+  metre: 'METER',
+  m: 'METER',
+  mt: 'METER',
+  meter: 'METER',
+  kg: 'KG',
+  kilogram: 'KG',
+  litre: 'LITER',
+  lt: 'LITER',
+  l: 'LITER',
+  liter: 'LITER',
+  takim: 'SET',
+  set: 'SET',
+  paket: 'PACK',
+  pk: 'PACK',
+  pack: 'PACK',
+};

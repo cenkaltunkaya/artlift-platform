@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldPartsSchema } from './stock.js';
 import { checklistSchema, type Checklist } from './maintenance.js';
 import { optionalPhoneSchema } from './registry.js';
 
@@ -81,10 +82,8 @@ export const completeFaultSchema = z.object({
   faultyItems: z.array(z.string().max(40)).max(100).default([]),
   runState: z.enum(RUN_STATES, 'errors.required'),
   cause: z.enum(FAULT_CAUSES, 'errors.required'),
-  parts: z
-    .array(z.object({ name: z.string().trim().min(1, 'errors.required').max(120), quantity: z.coerce.number().positive().max(10000) }))
-    .max(30)
-    .default([]),
+  /** Kullanılan parçalar; listeden seçilenler (materialId) stoktan düşer (Aşama 6). */
+    parts: fieldPartsSchema,
   note: z.string().trim().max(2000, 'errors.too_long').default(''),
   signerName: z.string().trim().max(120, 'errors.too_long').default(''),
   managerInformed: z.boolean().default(false),

@@ -364,7 +364,8 @@
       "read": "Portalda kendi binalarını görme",
       "report": "Portaldan arıza bildirme",
       "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
-      "manage": "Portal kullanıcıları ve davet kodları (ofis)"
+      "manage": "Portal kullanıcıları ve davet kodları (ofis)",
+      "quote": "Portalda teklifleri görme ve onaylama/reddetme (bina yöneticisi)"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -374,6 +375,19 @@
       "count": "Stok sayımı girme",
       "view_cost": "Alış fiyatını ve stok değerini görme",
       "read_own": "Kendi araç stoğunu görme (teknisyen)"
+    },
+    "quote": {
+      "_title": "Teklifler",
+      "read": "Teklifleri görme",
+      "create": "Teklif hazırlama, düzenleme, revizyon ve iptal",
+      "send": "Teklif gönderme ve süre uzatma",
+      "record_decision": "Müşteri onayını/reddini işaretleme",
+      "view_cost": "Teklifte maliyet ve kârı görme"
+    },
+    "contract": {
+      "_title": "Sözleşmeler",
+      "read": "Sözleşmeleri görme",
+      "manage": "Sözleşme açma, fiyat değişikliği, fesih, yenileme ve teklifi sözleşmeye dönüştürme"
     }
   },
   "settings": {
@@ -473,6 +487,13 @@
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})"
+    },
+    "quote": {
+      "reminder": "Cevap bekleyen teklif: {number} ({customer}), {days} gündür yanıt yok",
+      "decided": "Teklif portaldan yanıtlandı: {number} ({customer})"
+    },
+    "contract": {
+      "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}"
     }
   },
   "audit": {
@@ -685,7 +706,33 @@
     "movement_not_reversible": "İptal hareketi tekrar iptal edilemez.",
     "import_has_errors": "Dosyada {count} hata var; önizlemedeki hataları düzeltip tekrar yükleyin.",
     "invalid_unit": "Geçersiz birim (adet, metre, kg, litre, takım, paket).",
-    "same_depot": "Kaynak ve hedef depo aynı olamaz."
+    "same_depot": "Kaynak ve hedef depo aynı olamaz.",
+    "contract_elevator_has_active": "Bu asansörün başka bir aktif sözleşmesi var. Önce o sözleşmeden çıkarın veya feshedin.",
+    "customer_is_prospect": "Bu cari aday müşteri. Önce \"Müşteriye dönüştür\" ile müşteri yapın.",
+    "customer_not_prospect": "Bu cari zaten müşteri.",
+    "customer_archived": "Cari arşivde.",
+    "contract_not_draft": "Yalnızca taslak sözleşme bu şekilde değiştirilebilir.",
+    "end_before_start": "Bitiş tarihi başlangıçtan önce olamaz.",
+    "contract_no_elevators": "Sözleşmede asansör yok.",
+    "contract_closed": "Sözleşme kapalı (süresi doldu veya feshedildi).",
+    "contract_elevator_exists": "Bu asansör zaten sözleşmede.",
+    "contract_elevator_removed": "Bu asansör sözleşmeden zaten çıkarılmış.",
+    "contract_price_date_exists": "Bu tarihten geçerli bir fiyat zaten var. Başka bir tarih seçin.",
+    "contract_elevator_not_found": "Asansör bu sözleşmede bulunamadı.",
+    "contract_not_active": "Sözleşme aktif değil.",
+    "contract_not_renewable": "Bu sözleşme yenilenemez (taslak veya feshedilmiş).",
+    "quote_closed": "Teklif kapalı (işe dönüştü, iptal edildi veya yerine yenisi geldi).",
+    "quote_not_draft": "Gönderilmiş teklif düzenlenemez. Değişiklik için yeni revizyon açın.",
+    "quote_empty": "Teklifte kalem yok.",
+    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin.",
+    "quote_not_sent": "Teklif gönderilmiş durumda değil.",
+    "quote_not_revisable": "Bu teklif için revizyon açılamaz.",
+    "quote_already_converted": "Teklif zaten işe dönüştürüldü.",
+    "quote_not_approved": "Yalnızca onaylanmış teklif işe dönüştürülür.",
+    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde.",
+    "quote_not_convertible": "Tamirat ve yedek parça teklifi dönüştürülmez; onaylı işler listesinde görünür.",
+    "quote_duplicate_elevator": "Aynı asansör için birden fazla aylık ücret kalemi var.",
+    "quote_expired": "Teklifin geçerlilik süresi doldu. Firma ile iletişime geçin."
   },
   "customers": {
     "title": "Cariler",
@@ -739,7 +786,11 @@
     "archiveTitle": "Cari arşivlensin mi?",
     "archiveText": "Cari, bağlı {buildings} bina ve {elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
     "archived": "Cari arşivlendi",
-    "restored": "Cari arşivden çıkarıldı"
+    "restored": "Cari arşivden çıkarıldı",
+    "status": {
+      "ACTIVE": "Müşteri",
+      "PROSPECT": "Aday"
+    }
   },
   "buildings": {
     "title": "Bina",
@@ -1095,6 +1146,32 @@
       "checked": "Arızalı bulunan bölümler",
       "noneMarked": "İşaretlenen bölüm yok.",
       "performer": "Arızayı gideren"
+    },
+    "quote": {
+      "title": "TEKLİF",
+      "type": "Teklif tipi",
+      "date": "Tarih",
+      "validUntil": "Geçerlilik",
+      "tax": "Vergi dairesi / no",
+      "elevators": "Asansörler",
+      "item": "Açıklama",
+      "quantity": "Miktar",
+      "unitPrice": "Birim fiyat",
+      "discount": "İndirim",
+      "vatRate": "KDV",
+      "amount": "Tutar",
+      "gross": "Ara toplam",
+      "lineDiscount": "Kalem indirimleri",
+      "generalDiscount": "Genel indirim",
+      "net": "KDV matrahı",
+      "vat": "KDV",
+      "totalWithVat": "KDV dahil toplam",
+      "withholding": "KDV tevkifatı",
+      "grandTotal": "GENEL TOPLAM",
+      "terms": "Şartlar",
+      "companySignature": "Firma kaşe / imza",
+      "customerApproval": "Müşteri onayı (kaşe / imza)",
+      "signatureHint": "Ad soyad, tarih"
     }
   },
   "maintenance": {
@@ -1960,6 +2037,53 @@
       "WRONG_PASSWORD": "API kullanıcı adı veya şifresi hatalı.",
       "NETWORK_ERROR": "SMS firmasına ulaşılamadı. Biraz sonra tekrar deneyin.",
       "IP": "Sunucunun IP adresi SMS firmasında izinli adresler arasında değil."
+    }
+  },
+  "quotes": {
+    "type": {
+      "MAINTENANCE": "Bakım",
+      "REVISION": "Revizyon",
+      "REPAIR": "Tamirat",
+      "INSTALLATION": "Montaj",
+      "PARTS": "Yedek parça"
+    },
+    "status": {
+      "DRAFT": "Hazırlanıyor",
+      "SENT": "Gönderildi",
+      "APPROVED": "Onaylandı",
+      "REJECTED": "Reddedildi",
+      "EXPIRED": "Süresi doldu",
+      "CONVERTED": "İşe dönüştü",
+      "CANCELLED": "İptal",
+      "SUPERSEDED": "Yerine yenisi geldi"
+    },
+    "unit": {
+      "MONTH": "ay",
+      "HOUR": "saat",
+      "LUMP": "götürü"
+    },
+    "channel": {
+      "PHONE": "Telefon",
+      "WRITTEN": "Yazılı",
+      "EMAIL": "E-posta",
+      "IN_PERSON": "Yüz yüze"
+    },
+    "decisionSource": {
+      "PORTAL": "Portaldan",
+      "OFFICE": "Ofis işaretledi"
+    }
+  },
+  "contracts": {
+    "status": {
+      "DRAFT": "Taslak",
+      "ACTIVE": "Aktif",
+      "EXPIRED": "Süresi doldu",
+      "TERMINATED": "Feshedildi"
+    },
+    "source": {
+      "QUOTE": "Tekliften",
+      "LIFTDESK": "Liftdesk'ten aktarıldı",
+      "MANUAL": "Elle"
     }
   }
 }

@@ -1,0 +1,781 @@
+import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
+import {
+  addDays,
+  createQuoteSchema,
+  increaseByPercent,
+  istanbulDate,
+  monthlyPriceOf,
+  quoteDecisionSchema,
+  quoteListSchema,
+  searchKey,
+  updateQuoteSchema,
+  type QuoteType,
+} from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { nextDocumentNumber } from '../db/document-sequence.js';
+import { AppError, Errors } from '../common/errors.js';
+import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
+import { toPage } from '../common/pagination.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { PortalService } from '../portal/portal.service.js';
+import { ContractService } from '../contracts/contract.service.js';
+import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
+
+type CreateInput = z.output<typeof createQuoteSchema>;
+type UpdateInput = z.output<typeof updateQuoteSchema>;
+type LineInput = CreateInput['lines'][number];
+type ListQuery = z.output<typeof quoteListSchema>;
+type DecisionInput = z.output<typeof quoteDecisionSchema>;
+
+export const QUOTE_SEQUENCE = 'QUOTE';
+export const QUOTE_PREFIX = 'TKL';
+/** Portalda görünen durumlar (taslak, iptal ve eski revizyon görünmez). */
+const PORTAL_STATUSES = ['SENT', 'APPROVED', 'REJECTED', 'EXPIRED', 'CONVERTED'] as const;
+const DECISION_FILE_MAX = 10 * 1024 * 1024;
+
+export const canViewCost = (auth: AuthContext) => auth.permissions.has('quote.view_cost');
+const dec = (v: string | null | undefined) => (v === null || v === undefined ? null : new Prisma.Decimal(v));
+
+interface CreateOptions {
+  faultId?: string | null;
+  contractId?: string | null;
+  renewalPeriodStart?: string | null;
+}
+
+@Injectable()
+export class QuoteService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('Teklif');
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly settings: SettingsService,
+    private readonly storage: StorageService,
+    private readonly notify: ManagerNotifyService,
+    private readonly portal: PortalService,
+    private readonly contracts: ContractService,
+  ) {}
+
+  /** Süre dolumu ve cevapsız teklif hatırlatması: saatte bir taranır (tekrar çalıştırmak güvenli; testte kapalı). */
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    const run = () => void this.dailyScan().catch((e) => this.logger.error(e));
+    setTimeout(run, 20_000).unref();
+    this.timer = setInterval(run, 60 * 60_000);
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  // ---------- Okuma ----------
+
+  private async load(tx: Tx, id: string): Promise<QuoteRow> {
+    const q = await tx.quote.findUnique({ where: { id }, select: quoteSelect });
+    if (!q) throw Errors.notFound();
+    return q;
+  }
+
+  list(auth: AuthContext, q: ListQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const day = today();
+      const where: Prisma.QuoteWhereInput = {};
+      if (q.status) where.status = q.status;
+      else if (!q.superseded) where.status = { not: 'SUPERSEDED' };
+      if (q.type) where.type = q.type;
+      if (q.customerId) where.customerId = q.customerId;
+      if (q.buildingId) where.buildingId = q.buildingId;
+      if (q.elevatorId) where.elevatorIds = { has: q.elevatorId };
+      if (q.view === 'awaiting') where.status = 'SENT';
+      if (q.view === 'expiring') Object.assign(where, { status: 'SENT', validUntil: { gte: toDay(day), lte: toDay(addDays(day, q.days)) } });
+      if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] } });
+      if (q.view === 'approved_work') Object.assign(where, { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] } });
+      if (q.q) {
+        const words = searchKey(q.q).split(' ').filter(Boolean);
+        where.AND = words.map((w) => ({
+          OR: [
+            { number: { contains: w, mode: 'insensitive' } },
+            { title: { contains: w, mode: 'insensitive' } },
+            { customer: { search: { contains: w } } },
+            { building: { search: { contains: w } } },
+          ],
+        }));
+      }
+      const orderBy: Prisma.QuoteOrderByWithRelationInput[] =
+        q.view === 'awaiting' ? [{ sentAt: 'asc' }, { id: 'asc' }] : q.view === 'expiring' ? [{ validUntil: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }];
+      const rows = await tx.quote.findMany({ where, select: listSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
+      const page = toPage(rows, q.limit);
+      const withCost = canViewCost(auth);
+      return { ...page, items: page.items.map((r) => listView(r, withCost, day)) };
+    });
+  }
+
+  /** Rapor özeti: duruma ve tipe göre sayılar, kabul oranı (eski revizyonlar hariç). */
+  stats(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const g = await tx.quote.groupBy({ by: ['status', 'type'], where: { status: { not: 'SUPERSEDED' } }, _count: { _all: true } });
+      const byStatus: Record<string, number> = {};
+      const byType: Record<string, number> = {};
+      for (const r of g) {
+        byStatus[r.status] = (byStatus[r.status] ?? 0) + r._count._all;
+        byType[r.type] = (byType[r.type] ?? 0) + r._count._all;
+      }
+      const approved = (byStatus.APPROVED ?? 0) + (byStatus.CONVERTED ?? 0);
+      const decided = approved + (byStatus.REJECTED ?? 0);
+      return { byStatus, byType, approved, decided, acceptanceRate: decided ? Math.round((approved / decided) * 1000) / 10 : null };
+    });
+  }
+
+  get(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => this.detail(tx, auth, await this.load(tx, id)));
+  }
+
+  private async detail(tx: Tx, auth: AuthContext, q: QuoteRow) {
+    const revisions = await tx.quote.findMany({ where: { number: q.number }, select: { id: true, revision: true, status: true, createdAt: true }, orderBy: { revision: 'asc' } });
+    const elevators = q.elevatorIds.length
+      ? await tx.elevator.findMany({ where: { id: { in: q.elevatorIds } }, select: { id: true, code: true, name: true, building: { select: { id: true, name: true } } } })
+      : [];
+    return { ...officeView(q, canViewCost(auth), today()), elevators, revisions };
+  }
+
+  /** PDF ve portal için maliyetsiz görünüm (kapsam denetimi çağırandadır). */
+  async customerView(tenantId: string, id: string) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      const elevators = q.elevatorIds.length
+        ? await tx.elevator.findMany({ where: { id: { in: q.elevatorIds } }, select: { id: true, code: true, name: true, identityNo: true, building: { select: { name: true } } } })
+        : [];
+      return { quote: portalView(q, today()), customer: q.customer, building: q.building, elevators, createdAt: q.createdAt };
+    });
+  }
+
+  // ---------- Taslak ----------
+
+  /** Cari/bina/asansör tutarlılığı: bina ve asansörler carinin olmalı (bina seçildiyse o binanın). */
+  private async assertParties(tx: Tx, customerId: string, buildingId: string | null | undefined, elevatorIds: string[]) {
+    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { id: true, archivedAt: true, addVat: true, status: true } });
+    if (!c || c.archivedAt) throw Errors.badRequest('CUSTOMER_NOT_FOUND');
+    if (buildingId) {
+      const b = await tx.building.findUnique({ where: { id: buildingId }, select: { customerId: true, archivedAt: true } });
+      if (!b || b.archivedAt || b.customerId !== customerId) throw Errors.badRequest('BUILDING_NOT_FOUND');
+    }
+    const ids = [...new Set(elevatorIds)];
+    if (ids.length) {
+      const n = await tx.elevator.count({ where: { id: { in: ids }, archivedAt: null, building: { customerId, ...(buildingId ? { id: buildingId } : {}) } } });
+      if (n !== ids.length) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
+    }
+    return c;
+  }
+
+  /**
+   * Kalemleri kayda hazırlar. Malzeme kalemi kartın o anki ad/birim/satış fiyatı/KDV'si ve alış fiyatı (maliyet)
+   * ile doldurulur; gönderilen değer önceliklidir. Maliyet yetkisi olmayanın gönderdiği maliyet yok sayılır,
+   * düzenlenen kalemin kayıtlı maliyeti korunur.
+   */
+  private async resolveLines(tx: Tx, auth: AuthContext, input: LineInput[], existing: Map<string, { materialId: string | null; unitCost: Prisma.Decimal | null; laborCost: Prisma.Decimal | null }>) {
+    const settings = await this.settings.quoteSettings(auth.tenantId);
+    const materialIds = [...new Set(input.map((l) => l.materialId).filter((v): v is string => Boolean(v)))];
+    const materials = new Map(
+      (await tx.material.findMany({ where: { id: { in: materialIds }, archivedAt: null }, select: { id: true, name: true, unit: true, salePrice: true, vatRate: true, purchasePrice: true } })).map((m) => [m.id, m]),
+    );
+    if (materials.size !== materialIds.length) throw Errors.badRequest('MATERIAL_NOT_FOUND');
+    const elevatorIds = [...new Set(input.map((l) => l.elevatorId).filter((v): v is string => Boolean(v)))];
+    const elevators = new Map((await tx.elevator.findMany({ where: { id: { in: elevatorIds } }, select: { id: true, code: true, name: true } })).map((e) => [e.id, e]));
+    const withCost = canViewCost(auth);
+    return input.map((l, i) => {
+      const m = l.materialId ? materials.get(l.materialId)! : null;
+      const e = l.elevatorId ? elevators.get(l.elevatorId) : null;
+      const prev = l.id ? existing.get(l.id) : undefined;
+      const unitCost =
+        withCost && l.unitCost !== undefined ? dec(l.unitCost) : prev && prev.materialId === (l.materialId ?? null) ? prev.unitCost : (m?.purchasePrice ?? null);
+      const laborCost = withCost && l.laborCost !== undefined ? dec(l.laborCost) : (prev?.laborCost ?? null);
+      return {
+        id: uuidv7(),
+        tenantId: auth.tenantId,
+        position: i + 1,
+        materialId: m?.id ?? null,
+        elevatorId: l.elevatorId ?? null,
+        name: l.name || m?.name || (e ? `${e.name} (${e.code})` : ''),
+        description: l.description ?? null,
+        quantity: new Prisma.Decimal(l.quantity),
+        unit: l.unit ?? m?.unit ?? (e ? 'MONTH' : 'PIECE'),
+        unitPrice: l.unitPrice !== undefined ? new Prisma.Decimal(l.unitPrice) : (m?.salePrice ?? new Prisma.Decimal(0)),
+        discountType: l.discountType && l.discountValue ? l.discountType : null,
+        discountValue: l.discountType && l.discountValue ? new Prisma.Decimal(l.discountValue) : null,
+        vatRate: l.vatRate !== undefined ? new Prisma.Decimal(l.vatRate) : (m?.vatRate ?? new Prisma.Decimal(settings.defaultVatRate)),
+        unitCost,
+        laborCost,
+      };
+    });
+  }
+
+  /** Toplamların anlık görüntüsünü günceller (liste/rapor için). */
+  private async refreshTotals(tx: Tx, id: string) {
+    const q = await this.load(tx, id);
+    const t = totalsOf(q);
+    await tx.quote.update({
+      where: { id },
+      data: { netTotal: dec(t.net)!, vatTotal: dec(t.vat)!, withholdingTotal: dec(t.withholding)!, grandTotal: dec(t.grandTotal)!, costTotal: dec(t.cost) },
+    });
+    return { ...q, netTotal: dec(t.net)!, grandTotal: dec(t.grandTotal)! };
+  }
+
+  private lineElevators(type: QuoteType, lines: LineInput[]) {
+    return type === 'MAINTENANCE' || lines.some((l) => l.elevatorId) ? lines.map((l) => l.elevatorId).filter((v): v is string => Boolean(v)) : [];
+  }
+
+  /** Taslak teklif (aynı işlem içinde; arızadan ve yenilemeden de çağrılır). */
+  async createInTx(tx: Tx, auth: AuthContext, input: CreateInput, ip: string, opts: CreateOptions = {}) {
+    const elevatorIds = [...new Set([...input.elevatorIds, ...this.lineElevators(input.type, input.lines)])];
+    const customer = await this.assertParties(tx, input.customerId, input.buildingId, elevatorIds);
+    const settings = await this.settings.quoteSettings(auth.tenantId);
+    const number = await nextDocumentNumber(tx, auth.tenantId, QUOTE_SEQUENCE, QUOTE_PREFIX);
+    const q = await tx.quote.create({
+      data: {
+        tenantId: auth.tenantId,
+        number,
+        type: input.type,
+        customerId: input.customerId,
+        buildingId: input.buildingId ?? null,
+        elevatorIds,
+        faultId: opts.faultId ?? null,
+        contractId: opts.contractId ?? null,
+        renewalPeriodStart: opts.renewalPeriodStart ? toDay(opts.renewalPeriodStart) : null,
+        title: input.title,
+        note: input.note,
+        terms: input.terms ?? settings.terms[input.type],
+        addVat: customer.addVat,
+        withholdingTenths: input.withholdingTenths,
+        discountType: input.discountType && input.discountValue ? input.discountType : null,
+        discountValue: input.discountType && input.discountValue ? dec(input.discountValue) : null,
+        validityDays: input.validityDays ?? settings.validityDays,
+        createdById: auth.userId,
+      },
+    });
+    const lines = await this.resolveLines(tx, auth, input.lines, new Map());
+    if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: q.id })) });
+    const after = await this.refreshTotals(tx, q.id);
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'quote.create',
+      entityType: 'quote',
+      entityId: q.id,
+      after: { number, type: input.type, customerId: input.customerId, buildingId: input.buildingId, faultId: opts.faultId, contractId: opts.contractId, lines: lines.length, netTotal: after.netTotal.toFixed(2) },
+      ip,
+    });
+    return q;
+  }
+
+  create(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.createInTx(tx, auth, input, ip);
+      return this.detail(tx, auth, await this.load(tx, q.id));
+    });
+  }
+
+  /** Arıza kaydından parça teklifi: asansör, bina, cari ve arızada kullanılan parçalar dolu taslak. */
+  fromFault(auth: AuthContext, faultId: string, type: 'PARTS' | 'REPAIR', ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({
+        where: { id: faultId },
+        select: { id: true, number: true, description: true, parts: true, elevator: { select: { id: true, archivedAt: true, buildingId: true, building: { select: { customerId: true } } } } },
+      });
+      if (!f) throw Errors.notFound();
+      const parts = (Array.isArray(f.parts) ? f.parts : []) as { materialId?: string | null; name?: string; quantity?: number; unit?: string | null }[];
+      const materialIds = parts.map((p) => p.materialId).filter((v): v is string => Boolean(v));
+      const live = new Set((await tx.material.findMany({ where: { id: { in: materialIds }, archivedAt: null }, select: { id: true } })).map((m) => m.id));
+      const lines: LineInput[] = parts
+        .filter((p) => p.name && Number(p.quantity) > 0)
+        .map((p) => ({
+          materialId: p.materialId && live.has(p.materialId) ? p.materialId : null,
+          name: p.name,
+          description: null,
+          quantity: Number(p.quantity).toFixed(3),
+          unit: (p.unit ?? undefined) as LineInput['unit'],
+        }));
+      const q = await this.createInTx(
+        tx,
+        auth,
+        {
+          type,
+          customerId: f.elevator.building.customerId,
+          buildingId: f.elevator.buildingId,
+          elevatorIds: f.elevator.archivedAt ? [] : [f.elevator.id],
+          title: `${f.number}${f.description ? ` – ${f.description.slice(0, 120)}` : ''}`,
+          note: '',
+          withholdingTenths: 0,
+          lines,
+        },
+        ip,
+        { faultId: f.id },
+      );
+      return this.detail(tx, auth, await this.load(tx, q.id));
+    });
+  }
+
+  /** Yalnızca taslak düzenlenir. `lines` gönderilirse kalemler bu listeyle değiştirilir. */
+  update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await this.load(tx, id);
+      if (before.version !== input.version) throw Errors.versionConflict();
+      if (before.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
+      const type = input.type ?? before.type;
+      const customerId = input.customerId ?? before.customerId;
+      const buildingId = input.buildingId !== undefined ? input.buildingId : before.buildingId;
+      const lineEls = input.lines ? this.lineElevators(type, input.lines) : before.lines.map((l) => l.elevatorId).filter((v): v is string => Boolean(v));
+      const elevatorIds = [...new Set([...(input.elevatorIds ?? before.elevatorIds), ...lineEls])];
+      const customer = await this.assertParties(tx, customerId, buildingId, elevatorIds);
+      const discountType = input.discountType !== undefined ? input.discountType : before.discountType;
+      const discountValue = input.discountValue !== undefined ? input.discountValue : before.discountValue?.toFixed(2);
+      await tx.quote.update({
+        where: { id },
+        data: {
+          type,
+          customerId,
+          buildingId: buildingId ?? null,
+          elevatorIds,
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.note !== undefined ? { note: input.note } : {}),
+          ...(input.terms !== undefined ? { terms: input.terms } : {}),
+          ...(input.validityDays !== undefined ? { validityDays: input.validityDays } : {}),
+          ...(input.withholdingTenths !== undefined ? { withholdingTenths: input.withholdingTenths } : {}),
+          ...(customerId !== before.customerId ? { addVat: customer.addVat } : {}),
+          discountType: discountType && discountValue ? discountType : null,
+          discountValue: discountType && discountValue ? dec(discountValue) : null,
+          version: { increment: 1 },
+        },
+      });
+      if (input.lines) {
+        const existing = new Map(before.lines.map((l) => [l.id, { materialId: l.materialId, unitCost: l.unitCost, laborCost: l.laborCost }]));
+        const lines = await this.resolveLines(tx, auth, input.lines, existing);
+        await tx.quoteLine.deleteMany({ where: { quoteId: id } });
+        if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: id })) });
+      }
+      const after = await this.refreshTotals(tx, id);
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'quote.update',
+        entityType: 'quote',
+        entityId: id,
+        before: { customerId: before.customerId, type: before.type, lines: before.lines.length, netTotal: before.netTotal.toFixed(2) },
+        after: { customerId, type, lines: input.lines?.length ?? before.lines.length, netTotal: after.netTotal.toFixed(2) },
+        ip,
+      });
+      return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  // ---------- Gönderim ve karar ----------
+
+  /** Taslak → Gönderildi. Geçerlilik bugünden başlar. Bina yöneticisine (carinin SMS ayarı açıksa) portal bağlantılı SMS. */
+  async send(auth: AuthContext, id: string, validityDays: number | undefined, ip: string) {
+    const r = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
+      if (!q.lines.length) throw Errors.conflict('QUOTE_EMPTY');
+      if (q.type === 'MAINTENANCE' && !q.lines.some((l) => l.elevatorId)) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+      const days = validityDays ?? q.validityDays;
+      const validUntil = addDays(today(), days);
+      const { count } = await tx.quote.updateMany({
+        where: { id, status: 'DRAFT', version: q.version },
+        data: { status: 'SENT', sentAt: new Date(), sentById: auth.userId, validityDays: days, validUntil: toDay(validUntil), reminderSentAt: null, version: { increment: 1 } },
+      });
+      if (!count) throw Errors.versionConflict();
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
+      return { q, detail: await this.detail(tx, auth, await this.load(tx, id)) };
+    });
+    // SMS işlem kaydedildikten sonra (gönderim hatası kaydı bozmaz, loglanır). Tutar ve iç bilgi SMS'e girmez.
+    const q = r.q;
+    if (q.customer.smsEnabled && q.customer.status === 'ACTIVE') {
+      const phone = q.building?.managerPhone ?? q.customer.phone;
+      if (phone) {
+        const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
+        await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
+      }
+    }
+    return r.detail;
+  }
+
+  /** Süresi dolan veya dolmak üzere olan teklifin süresini uzatır (yeniden gönderim). */
+  extend(auth: AuthContext, id: string, validityDays: number, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.status !== 'SENT' && q.status !== 'EXPIRED') throw Errors.conflict('QUOTE_NOT_SENT');
+      const validUntil = addDays(today(), validityDays);
+      await tx.quote.update({ where: { id }, data: { status: 'SENT', validUntil: toDay(validUntil), validityDays, reminderSentAt: null, version: { increment: 1 } } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'quote.extend',
+        entityType: 'quote',
+        entityId: id,
+        before: { status: q.status, validUntil: q.validUntil ? dayText(q.validUntil) : null },
+        after: { status: 'SENT', validUntil },
+        ip,
+      });
+      return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  /** Yeni revizyon: aynı numara, revizyon +1, taslak; eski sürüm "yerine yenisi geldi" olur ve görünür kalır. */
+  revise(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (!['SENT', 'REJECTED', 'EXPIRED'].includes(q.status)) throw Errors.conflict('QUOTE_NOT_REVISABLE');
+      const { count } = await tx.quote.updateMany({ where: { id, status: q.status }, data: { status: 'SUPERSEDED', version: { increment: 1 } } });
+      if (!count) throw Errors.versionConflict();
+      const max = await tx.quote.aggregate({ where: { number: q.number }, _max: { revision: true } });
+      const rev = await tx.quote.create({
+        data: {
+          tenantId: auth.tenantId,
+          number: q.number,
+          revision: (max._max.revision ?? q.revision) + 1,
+          type: q.type,
+          customerId: q.customerId,
+          buildingId: q.buildingId,
+          elevatorIds: q.elevatorIds,
+          faultId: q.faultId,
+          contractId: q.contractId,
+          renewalPeriodStart: q.renewalPeriodStart,
+          title: q.title,
+          note: q.note,
+          terms: q.terms,
+          currency: q.currency,
+          addVat: q.addVat,
+          withholdingTenths: q.withholdingTenths,
+          discountType: q.discountType,
+          discountValue: q.discountValue,
+          validityDays: q.validityDays,
+          createdById: auth.userId,
+        },
+      });
+      if (q.lines.length) {
+        await tx.quoteLine.createMany({
+          data: q.lines.map((l) => ({
+            id: uuidv7(),
+            tenantId: auth.tenantId,
+            quoteId: rev.id,
+            position: l.position,
+            materialId: l.materialId,
+            elevatorId: l.elevatorId,
+            name: l.name,
+            description: l.description,
+            quantity: l.quantity,
+            unit: l.unit,
+            unitPrice: l.unitPrice,
+            discountType: l.discountType,
+            discountValue: l.discountValue,
+            vatRate: l.vatRate,
+            unitCost: l.unitCost,
+            laborCost: l.laborCost,
+            currency: l.currency,
+          })),
+        });
+      }
+      await this.refreshTotals(tx, rev.id);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.supersede', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'SUPERSEDED', by: rev.id }, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
+      return this.detail(tx, auth, await this.load(tx, rev.id));
+    });
+  }
+
+  /**
+   * Ofis "müşteri onayladı/reddetti" işaretler: kanal (telefon, yazılı, e-posta, yüz yüze), not ve
+   * isteğe bağlı imzalı belge (fotoğraf veya PDF). Gönderilmiş veya süresi dolmuş teklifte.
+   */
+  async recordDecision(auth: AuthContext, id: string, input: DecisionInput, file: UploadedFile | undefined, ip: string) {
+    if (file) assertDecisionFile(file);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.status !== 'SENT' && q.status !== 'EXPIRED') throw Errors.conflict('QUOTE_NOT_SENT');
+      let fileId: string | null = null;
+      if (file) {
+        fileId = uuidv7();
+        const ext = file.mimetype === 'application/pdf' ? 'pdf' : IMAGE_TYPES[file.mimetype]!;
+        const key = `${auth.tenantId}/quotes/${id}/${fileId}.${ext}`;
+        await this.storage.put(key, file.buffer);
+        await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: file.originalname.slice(0, 200) || `belge.${ext}`, mime: file.mimetype, size: file.size, uploadedBy: auth.userId } });
+      }
+      const { count } = await tx.quote.updateMany({
+        where: { id, status: q.status },
+        data: {
+          status: input.decision,
+          decisionSource: 'OFFICE',
+          decisionChannel: input.channel,
+          decidedById: auth.userId,
+          decidedAt: new Date(),
+          decisionNote: input.note,
+          decisionUserAgent: '',
+          decisionIp: ip,
+          decisionFileId: fileId,
+          version: { increment: 1 },
+        },
+      });
+      if (!count) throw Errors.versionConflict();
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: input.decision === 'APPROVED' ? 'quote.approve' : 'quote.reject',
+        entityType: 'quote',
+        entityId: id,
+        before: { status: q.status },
+        after: { status: input.decision, source: 'OFFICE', channel: input.channel, note: input.note, fileId },
+        ip,
+      });
+      return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  cancel(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(q.status)) throw Errors.conflict('QUOTE_CLOSED');
+      await tx.quote.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.cancel', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'CANCELLED', reason }, ip });
+      return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  /**
+   * Onaylı teklifi işe dönüştürür (bir kez). Bakım → aktif sözleşme (yenileme teklifiyse mevcut sözleşmeye
+   * yeni dönem fiyatları). Revizyon/montaj iş emri Aşama 8'de; tamirat/parça dönüştürülmez (onaylı iş listesinde görünür).
+   */
+  convert(auth: AuthContext, id: string, startDate: string | undefined, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.status === 'CONVERTED') throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
+      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+      if (q.type === 'REVISION' || q.type === 'INSTALLATION') throw Errors.conflict('QUOTE_WORK_ORDER_LATER');
+      if (q.type !== 'MAINTENANCE') throw Errors.conflict('QUOTE_NOT_CONVERTIBLE');
+      if (!auth.permissions.has('contract.manage')) throw Errors.forbidden();
+      const t = totalsOf(q);
+      const elevators = q.lines
+        .map((l, i) => ({ l, net: t.lines[i]!.net }))
+        .filter((x) => x.l.elevatorId)
+        .map((x) => ({ elevatorId: x.l.elevatorId!, monthlyPrice: monthlyPriceOf(x.net, x.l.quantity.toString()) }));
+      if (!elevators.length) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+      if (new Set(elevators.map((e) => e.elevatorId)).size !== elevators.length) throw Errors.conflict('QUOTE_DUPLICATE_ELEVATOR');
+      // Önce durumu kilitle: aynı anda iki dönüştürme isteğinden yalnızca biri geçer.
+      const { count } = await tx.quote.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'CONVERTED', convertedAt: new Date(), version: { increment: 1 } } });
+      if (!count) throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
+      let contractId: string;
+      let renewal = false;
+      if (q.contractId && q.renewalPeriodStart) {
+        renewal = true;
+        contractId = q.contractId;
+        await this.contracts.applyRenewal(tx, auth, q.contractId, q.id, dayText(q.renewalPeriodStart), elevators);
+      } else {
+        const c = await this.contracts.createFromQuote(tx, auth, q, elevators, startDate ?? today());
+        contractId = c.id;
+        await tx.quote.update({ where: { id }, data: { contractId } });
+      }
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.convert', entityType: 'quote', entityId: id, after: { contractId, renewal, elevators }, ip });
+      const contract = await tx.contract.findUniqueOrThrow({ where: { id: contractId }, select: { id: true, number: true, status: true } });
+      return { quote: await this.detail(tx, auth, await this.load(tx, id)), contract, renewal };
+    });
+  }
+
+  /**
+   * Yenileme teklifi: seçilen sözleşmelerin her biri için mevcut asansörler ve dönem sonundaki ücretler
+   * artış yüzdesiyle bakım teklifi taslağı olur. Açık yenileme teklifi olan sözleşme atlanır.
+   */
+  renewalQuotes(auth: AuthContext, contractIds: string[], increasePercent: string, ip: string) {
+    return this.prisma.tx(
+      auth.tenantId,
+      async (tx) => {
+        const created: { contractId: string; contractNumber: string; quoteId: string; number: string; periodStart: string }[] = [];
+        const skipped: { contractId: string; reason: string; quoteId?: string }[] = [];
+        for (const contractId of [...new Set(contractIds)]) {
+          const basis = await this.contracts.renewalBasis(tx, contractId);
+          if (!basis) {
+            skipped.push({ contractId, reason: 'NOT_FOUND' });
+            continue;
+          }
+          const c = basis.contract;
+          if (c.status !== 'ACTIVE' && c.status !== 'EXPIRED') {
+            skipped.push({ contractId, reason: 'CONTRACT_NOT_RENEWABLE' });
+            continue;
+          }
+          const open = await tx.quote.findFirst({ where: { contractId, renewalPeriodStart: { not: null }, status: { in: ['DRAFT', 'SENT', 'APPROVED'] } }, select: { id: true } });
+          if (open) {
+            skipped.push({ contractId, reason: 'OPEN_RENEWAL_QUOTE', quoteId: open.id });
+            continue;
+          }
+          if (!basis.elevators.length) {
+            skipped.push({ contractId, reason: 'CONTRACT_NO_ELEVATORS' });
+            continue;
+          }
+          const q = await this.createInTx(
+            tx,
+            auth,
+            {
+              type: 'MAINTENANCE',
+              customerId: c.customer.id,
+              buildingId: undefined,
+              elevatorIds: [],
+              title: `${c.number} yenileme`,
+              note: '',
+              withholdingTenths: 0,
+              lines: basis.elevators.map((e) => ({
+                elevatorId: e.elevator.id,
+                description: null,
+                quantity: '1.000',
+                unit: 'MONTH',
+                unitPrice: increaseByPercent(e.price.monthlyPrice.toFixed(2), increasePercent),
+              })),
+            },
+            ip,
+            { contractId, renewalPeriodStart: basis.periodStart },
+          );
+          created.push({ contractId, contractNumber: c.number, quoteId: q.id, number: q.number, periodStart: basis.periodStart });
+        }
+        return { created, skipped };
+      },
+      { timeoutMs: 60_000 },
+    );
+  }
+
+  async decisionFile(auth: AuthContext, id: string) {
+    const q = await this.prisma.tx(auth.tenantId, (tx) => tx.quote.findUnique({ where: { id }, select: { decisionFileId: true } }));
+    if (!q?.decisionFileId) throw Errors.notFound();
+    const f = await this.prisma.tx(auth.tenantId, (tx) => tx.storedFile.findUnique({ where: { id: q.decisionFileId! } }));
+    if (!f) throw Errors.notFound();
+    return { mime: f.mime, stream: this.storage.read(f.storageKey) };
+  }
+
+  // ---------- Portal ----------
+
+  /** Kişinin görebileceği teklifler: kapsamındaki binalar; cari düzeyi yöneticisi binasız (cari geneli) teklifleri de. */
+  private async portalWhere(tx: Tx, auth: AuthContext): Promise<Prisma.QuoteWhereInput> {
+    const { buildingIds } = await this.portal.scope(tx, auth.userId);
+    const customerIds = (
+      await tx.roleAssignment.findMany({ where: { userId: auth.userId, scopeType: 'CUSTOMER', role: { side: 'CUSTOMER', archivedAt: null } }, select: { scopeId: true } })
+    ).map((a) => a.scopeId!);
+    return {
+      status: { in: [...PORTAL_STATUSES] },
+      OR: [{ buildingId: { in: buildingIds } }, { buildingId: null, customerId: { in: customerIds } }],
+    };
+  }
+
+  portalList(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const day = today();
+      const rows = await tx.quote.findMany({ where: await this.portalWhere(tx, auth), select: quoteSelect, orderBy: [{ sentAt: 'desc' }, { id: 'desc' }], take: 200 });
+      return rows.map((q) => {
+        const { lines: _l, terms: _t, ...rest } = portalView(q, day);
+        return rest;
+      });
+    });
+  }
+
+  /** Kapsam dışı kayıt 404 (varlığı bile sızmaz). */
+  async portalGet(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await tx.quote.findFirst({ where: { id, ...(await this.portalWhere(tx, auth)) }, select: quoteSelect });
+      if (!q) throw Errors.notFound();
+      return portalView(q, today());
+    });
+  }
+
+  /** Bina yöneticisinin portaldan onay/reddi: yalnızca gönderilmiş ve süresi geçmemiş teklif; kim, ne zaman, hangi cihaz kaydedilir. */
+  async portalDecide(auth: AuthContext, id: string, approve: boolean, reason: string, meta: { ip: string; userAgent: string }) {
+    const r = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await tx.quote.findFirst({ where: { id, ...(await this.portalWhere(tx, auth)) }, select: quoteSelect });
+      if (!q) throw Errors.notFound();
+      if (q.status !== 'SENT') throw Errors.conflict('QUOTE_NOT_SENT');
+      if (!q.validUntil || dayText(q.validUntil) < today()) throw Errors.conflict('QUOTE_EXPIRED');
+      const status = approve ? 'APPROVED' : 'REJECTED';
+      const { count } = await tx.quote.updateMany({
+        where: { id, status: 'SENT' },
+        data: {
+          status,
+          decisionSource: 'PORTAL',
+          decisionChannel: null,
+          decidedById: auth.userId,
+          decidedAt: new Date(),
+          decisionNote: approve ? '' : reason,
+          decisionUserAgent: meta.userAgent,
+          decisionIp: meta.ip,
+          version: { increment: 1 },
+        },
+      });
+      if (!count) throw Errors.conflict('QUOTE_NOT_SENT');
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: approve ? 'quote.approve' : 'quote.reject',
+        entityType: 'quote',
+        entityId: id,
+        before: { status: 'SENT' },
+        after: { status, source: 'PORTAL', reason: approve ? undefined : reason, userAgent: meta.userAgent },
+        ip: meta.ip,
+      });
+      const office = await usersWithPermission(tx, 'quote.send');
+      await notifyUsers(tx, auth.tenantId, [q.createdBy.id, ...office], 'quote.decided', {
+        quoteId: id,
+        number: quoteNumber(q),
+        customer: q.customer.name,
+        decision: status,
+      });
+      return portalView(await tx.quote.findUniqueOrThrow({ where: { id }, select: quoteSelect }), today());
+    });
+    return r;
+  }
+
+  // ---------- Günlük tarama ----------
+
+  /**
+   * Geçerlilik tarihi geçen gönderilmiş teklifler "süresi doldu" olur; gönderimden ayardaki gün kadar sonra
+   * cevapsız teklif için hazırlayana ve gönderme yetkililerine bir kez hatırlatma gider.
+   */
+  async dailyScan(now = new Date()) {
+    const result = { expired: 0, reminded: 0 };
+    const day = istanbulDate(now);
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      const cfg = await this.settings.quoteSettings(t.id);
+      await this.prisma.tx(t.id, async (tx) => {
+        const expired = await tx.quote.findMany({ where: { status: 'SENT', validUntil: { lt: toDay(day) } }, select: { id: true, number: true, revision: true, validUntil: true } });
+        for (const q of expired) {
+          const { count } = await tx.quote.updateMany({ where: { id: q.id, status: 'SENT' }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+          if (!count) continue;
+          await this.audit.log(tx, { tenantId: t.id, action: 'quote.expire', entityType: 'quote', entityId: q.id, after: { number: q.number, revision: q.revision, validUntil: dayText(q.validUntil!) } });
+          result.expired++;
+        }
+        const due = await tx.quote.findMany({
+          where: { status: 'SENT', reminderSentAt: null, sentAt: { lte: new Date(now.getTime() - cfg.reminderDays * 86_400_000) } },
+          select: { id: true, number: true, revision: true, sentAt: true, createdById: true, customer: { select: { name: true } } },
+        });
+        if (!due.length) return;
+        const office = await usersWithPermission(tx, 'quote.send');
+        for (const q of due) {
+          await tx.quote.update({ where: { id: q.id }, data: { reminderSentAt: now } });
+          await notifyUsers(tx, t.id, [q.createdById, ...office], 'quote.reminder', { quoteId: q.id, number: quoteNumber(q), customer: q.customer.name, days: cfg.reminderDays });
+          result.reminded++;
+        }
+      });
+    }
+    return result;
+  }
+}
+
+const quoteNumber = (q: { number: string; revision: number }) => (q.revision ? `${q.number} / Rev.${q.revision}` : q.number);
+
+/** İmzalı onay belgesi: fotoğraf (PNG/JPEG/WEBP) veya PDF, en fazla 10 MB; içerik imzası denetlenir. */
+function assertDecisionFile(f: UploadedFile) {
+  const isPdf = f.mimetype === 'application/pdf' && f.buffer.subarray(0, 5).toString() === '%PDF-';
+  const isImage = Boolean(IMAGE_TYPES[f.mimetype]) && matchesImageSignature(f.buffer, f.mimetype);
+  if (!isPdf && !isImage) throw Errors.badRequest('INVALID_FILE_TYPE');
+  if (f.size > DECISION_FILE_MAX) throw new AppError(HttpStatus.BAD_REQUEST, 'FILE_TOO_LARGE');
+}

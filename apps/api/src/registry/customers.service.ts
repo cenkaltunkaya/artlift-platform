@@ -7,7 +7,7 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { customerSearch, customerSelect, searchWhere } from './views.js';
+import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
 type UpdateInput = z.output<typeof updateCustomerSchema>;
@@ -27,7 +27,7 @@ export class CustomersService {
   list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.customer.findMany({
-        where: { ...archivedWhere(q.archived), AND: searchWhere(q.q) },
+        where: { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: searchWhere(q.q) },
         select: customerSelect,
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take: q.limit + 1,
@@ -79,6 +79,31 @@ export class CustomersService {
       );
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.update', entityType: 'customer', entityId: id, before, after, ip });
       return after;
+    });
+  }
+
+  /**
+   * Aday cariyi müşteriye dönüştürür (teklif onayından sonra, eksik bilgiler tamamlanınca).
+   * Mükerrer kayıt uyarısı burada da çalışır: olası mükerrerler yanıtta döner (engellemez).
+   */
+  convert(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!before) throw Errors.notFound();
+      if (before.archivedAt) throw Errors.conflict('CUSTOMER_ARCHIVED');
+      if (before.status !== 'PROSPECT') throw Errors.conflict('CUSTOMER_NOT_PROSPECT');
+      const after = await tx.customer.update({ where: { id }, data: { status: 'ACTIVE', version: { increment: 1 } }, select: customerSelect });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.convert', entityType: 'customer', entityId: id, before: { status: 'PROSPECT' }, after: { status: 'ACTIVE' }, ip });
+      const or: Prisma.CustomerWhereInput[] = [];
+      if (after.taxNumber) or.push({ taxNumber: after.taxNumber });
+      if (after.phone) or.push({ phone: after.phone });
+      if (after.code) or.push({ code: { equals: after.code, mode: 'insensitive' } });
+      const key = searchKey(after.name);
+      if (key.length >= 3) or.push({ search: { startsWith: key } });
+      const duplicates = or.length
+        ? await tx.customer.findMany({ where: { OR: or, id: { not: id } }, select: { id: true, name: true, code: true, phone: true, taxNumber: true, status: true, archivedAt: true }, take: 5 })
+        : [];
+      return { ...after, duplicates };
     });
   }
 

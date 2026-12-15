@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -83,6 +83,29 @@ export class SettingsController {
   @Put('settings/stock')
   updateStock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(stockSettingsSchema)) body: StockSettings, @Req() req: AppRequest) {
     return this.settings.updateStockSettings(auth, body, requestMeta(req).ip);
+  }
+
+  /** Teklif ayarları (Aşama 7): teklif ekranı varsayılanları okur. */
+  @Get('settings/quotes')
+  quotes(@CurrentAuth() auth: AuthContext) {
+    return this.settings.quoteSettings(auth.tenantId);
+  }
+
+  @Put('settings/quotes')
+  @RequirePermission('settings.manage')
+  updateQuotes(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(quoteSettingsSchema)) body: QuoteSettings, @Req() req: AppRequest) {
+    return this.settings.updateSection(auth, 'quote', body, requestMeta(req).ip);
+  }
+
+  @Get('settings/contracts')
+  contracts(@CurrentAuth() auth: AuthContext) {
+    return this.settings.contractSettings(auth.tenantId);
+  }
+
+  @Put('settings/contracts')
+  @RequirePermission('settings.manage')
+  updateContracts(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractSettingsSchema)) body: ContractSettings, @Req() req: AppRequest) {
+    return this.settings.updateSection(auth, 'contract', body, requestMeta(req).ip);
   }
 
   /** Deneme SMS'i: kendi numaranıza gönderilir, sağlayıcının yanıtı ekranda görünür. */

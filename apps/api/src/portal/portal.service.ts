@@ -96,7 +96,11 @@ export class PortalService {
           : (await tx.building.findUnique({ where: { id: invite.scopeId! }, select: { name: true } }))?.name;
       return { kind: 'invite' as const, id: invite.id, roleId: invite.roleId, roleKey: role?.systemKey as CustomerRoleKey, scopeType: invite.scopeType as 'BUILDING' | 'CUSTOMER', scopeId: invite.scopeId!, name: name ?? '' };
     }
-    const e = await tx.elevator.findFirst({ where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null }, select: { building: { select: { id: true, name: true } } } });
+    // Aday carinin asansörüyle portal kaydı yapılamaz.
+    const e = await tx.elevator.findFirst({
+      where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null, building: { customer: { status: 'ACTIVE' } } },
+      select: { building: { select: { id: true, name: true } } },
+    });
     if (e) return { kind: 'elevator' as const, scopeId: e.building.id, name: e.building.name };
     return null;
   }
@@ -326,11 +330,13 @@ export class PortalService {
 
   async createInvite(auth: AuthContext, input: InviteInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const exists =
+      const target =
         input.scopeType === 'BUILDING'
-          ? await tx.building.count({ where: { id: input.scopeId, archivedAt: null } })
-          : await tx.customer.count({ where: { id: input.scopeId, archivedAt: null } });
-      if (!exists) throw Errors.badRequest('SCOPE_NOT_FOUND');
+          ? (await tx.building.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { customer: { select: { status: true } } } }))?.customer
+          : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true } });
+      if (!target) throw Errors.badRequest('SCOPE_NOT_FOUND');
+      // Aday cari portala giremez (davet kodu verilmez).
+      if (target.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
       const role = await tx.role.findFirst({ where: { systemKey: input.roleKey, archivedAt: null }, select: { id: true } });
       if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
       let code = inviteCode();

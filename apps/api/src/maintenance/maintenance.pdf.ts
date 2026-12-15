@@ -21,10 +21,11 @@ export function pdfMessages(locale: string): Messages {
   let m = cache.get(loc);
   if (!m) {
     const all = JSON.parse(readFileSync(require.resolve(`@artlift/i18n/messages/${loc}.json`), 'utf8')) as {
-      pdf: { maintenance: Messages; fault: Messages };
+      pdf: { maintenance: Messages; fault: Messages; quote: Messages };
       elevators: { type: Messages };
       faults: { runState: Messages; cause: Messages };
       stock: { unit: Messages };
+      quotes: { unit: Messages; type: Messages };
     };
     const prefix = (p: string, o: Messages) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${p}${k}`, v]));
     // Asansör tipi, çalışma durumu ve arıza sebebi adları ekranla aynı çeviriden gelir.
@@ -35,6 +36,9 @@ export function pdfMessages(locale: string): Messages {
       ...prefix('run_', all.faults.runState),
       ...prefix('cause_', all.faults.cause),
       ...prefix('unit_', all.stock.unit),
+      ...prefix('unit_', all.quotes.unit),
+      ...prefix('q_', all.pdf.quote),
+      ...prefix('qtype_', all.quotes.type),
     };
     cache.set(loc, m);
   }

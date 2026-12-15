@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   completeMaintenanceSchema,
   distanceM,
+  istanbulDate,
   maintenanceListSchema,
   periodOf,
   searchKey,
@@ -26,6 +27,7 @@ import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { contractPriceOn } from '../contracts/common.js';
 
 type StartInput = z.output<typeof startMaintenanceSchema>;
 type CompleteInput = z.output<typeof completeMaintenanceSchema>;
@@ -114,8 +116,9 @@ export class MaintenanceService {
    */
   async ensurePeriod(tenantId: string, period: string) {
     return this.prisma.tx(tenantId, async (tx) => {
+      // Aday carinin (teklif aşamasındaki) asansörü bakım listesine girmez.
       const missing = await tx.elevator.findMany({
-        where: { archivedAt: null, maintenances: { none: { period: periodDate(period) } } },
+        where: { archivedAt: null, building: { customer: { status: 'ACTIVE' } }, maintenances: { none: { period: periodDate(period) } } },
         select: { id: true },
       });
       if (!missing.length) return 0;
@@ -244,10 +247,14 @@ export class MaintenanceService {
     const loc = input.location;
     const period = periodOf(new Date());
     const elevator = await this.prisma.tx(auth.tenantId, (tx) =>
-      tx.elevator.findFirst({ where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } }, select: { id: true, archivedAt: true } }),
+      tx.elevator.findFirst({
+        where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } },
+        select: { id: true, archivedAt: true, building: { select: { customer: { select: { status: true } } } } },
+      }),
     );
     if (!elevator) throw Errors.badRequest('ELEVATOR_CODE_NOT_FOUND');
     if (elevator.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
+    if (elevator.building.customer.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
     await this.ensurePeriod(auth.tenantId, period);
 
     return this.prisma.tx(auth.tenantId, async (tx) => {
@@ -366,8 +373,15 @@ export class MaintenanceService {
         for (const [i, p] of photos.entries()) photoIds.push(await store(p, `foto-${i + 1}`));
         const signatureFileId = signature ? await store(signature, 'imza') : null;
 
+        // Ücret: bakımın yapıldığı günde (Türkiye saati) geçerli sözleşme fiyatı; sözleşme yoksa
+        // geçiş dönemi için Liftdesk aktarımındaki değer (Aşama 7).
+        const contractPrice = await contractPriceOn(tx, m.elevatorId, istanbulDate(completedAt));
         const priceRaw = ((m.elevator.importData ?? {}) as Record<string, unknown>).maintenancePrice;
-        const price = typeof priceRaw === 'string' && /^\d+(\.\d{1,2})?$/.test(priceRaw) ? new Prisma.Decimal(priceRaw) : null;
+        const price = contractPrice
+          ? contractPrice.price
+          : typeof priceRaw === 'string' && /^\d+(\.\d{1,2})?$/.test(priceRaw)
+            ? new Prisma.Decimal(priceRaw)
+            : null;
         const number = await nextDocumentNumber(tx, auth.tenantId, 'MAINTENANCE', 'BK', completedAt);
         const faultCount = Object.values(answers).filter((v) => v === 'FAULT').length;
         // Listeden seçilen parçalar aynı işlemde stoktan düşer (Aşama 6); kayıttaki liste formun anlık görüntüsü.

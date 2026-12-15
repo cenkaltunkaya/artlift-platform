@@ -19,6 +19,7 @@ export const customerSelect = {
   emailEnabled: true,
   eInvoice: true,
   addVat: true,
+  status: true,
   notes: true,
   archivedAt: true,
   version: true,
@@ -41,7 +42,7 @@ export const buildingSelect = {
   archivedAt: true,
   version: true,
   createdAt: true,
-  customer: { select: { id: true, name: true, code: true, archivedAt: true } },
+  customer: { select: { id: true, name: true, code: true, status: true, archivedAt: true } },
 } satisfies Prisma.BuildingSelect;
 
 const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
@@ -84,7 +85,7 @@ export const elevatorSelect = {
       latitude: true,
       longitude: true,
       archivedAt: true,
-      customer: { select: { id: true, name: true, code: true } },
+      customer: { select: { id: true, name: true, code: true, status: true } },
     },
   },
 } satisfies Prisma.ElevatorSelect;
@@ -126,4 +127,12 @@ export function searchWhere(q: string | undefined): { search: { contains: string
   // Telefon araması: "0532 740" → rakamlar birleşik aranır.
   const words = digits.length >= 4 && /^[\d\s()+-]+$/.test(q) ? [digits.replace(/^90/, '0')] : searchKey(q).split(' ');
   return words.filter(Boolean).map((w) => ({ search: { contains: w } }));
+}
+
+/** Cari durumu süzgeci: varsayılan yalnızca müşteriler; belirli bir cari/bina istendiyse süzülmez. */
+export function customerStatusWhere(q: { customerStatus?: 'ACTIVE' | 'PROSPECT' | 'all'; customerId?: string; buildingId?: string }) {
+  if (q.customerStatus === 'all') return {};
+  if (q.customerStatus) return { status: q.customerStatus };
+  if (q.customerId || q.buildingId) return {};
+  return { status: 'ACTIVE' as const };
 }

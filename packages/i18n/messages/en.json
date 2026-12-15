@@ -364,7 +364,8 @@
       "read": "View own buildings in the portal",
       "report": "Report faults from the portal",
       "approve": "Approve registrations in own building (manager)",
-      "manage": "Portal users and invitation codes (office)"
+      "manage": "Portal users and invitation codes (office)",
+      "quote": "View and approve/reject quotes in the portal (building manager)"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -374,6 +375,19 @@
       "count": "Enter stock counts",
       "view_cost": "View purchase price and stock value",
       "read_own": "View own vehicle stock (technician)"
+    },
+    "quote": {
+      "_title": "Quotes",
+      "read": "View quotes",
+      "create": "Prepare, edit, revise and cancel quotes",
+      "send": "Send quotes and extend validity",
+      "record_decision": "Record customer approval/rejection",
+      "view_cost": "View cost and profit on quotes"
+    },
+    "contract": {
+      "_title": "Contracts",
+      "read": "View contracts",
+      "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts"
     }
   },
   "settings": {
@@ -473,6 +487,13 @@
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})"
+    },
+    "quote": {
+      "reminder": "Quote awaiting reply: {number} ({customer}), no answer for {days} days",
+      "decided": "Quote answered in the portal: {number} ({customer})"
+    },
+    "contract": {
+      "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}"
     }
   },
   "audit": {
@@ -685,7 +706,33 @@
     "movement_not_reversible": "A reversal cannot be reversed.",
     "import_has_errors": "The file has {count} errors; fix the errors shown in the preview and upload again.",
     "invalid_unit": "Invalid unit (piece, metre, kg, litre, set, pack).",
-    "same_depot": "Source and target depot cannot be the same."
+    "same_depot": "Source and target depot cannot be the same.",
+    "contract_elevator_has_active": "This elevator already has another active contract. Remove it from that contract or terminate it first.",
+    "customer_is_prospect": "This account is a prospect. Convert it to a customer first.",
+    "customer_not_prospect": "This account is already a customer.",
+    "customer_archived": "The account is archived.",
+    "contract_not_draft": "Only a draft contract can be changed this way.",
+    "end_before_start": "The end date cannot be before the start date.",
+    "contract_no_elevators": "The contract has no elevators.",
+    "contract_closed": "The contract is closed (expired or terminated).",
+    "contract_elevator_exists": "This elevator is already in the contract.",
+    "contract_elevator_removed": "This elevator has already been removed from the contract.",
+    "contract_price_date_exists": "A price valid from this date already exists. Choose another date.",
+    "contract_elevator_not_found": "The elevator was not found in this contract.",
+    "contract_not_active": "The contract is not active.",
+    "contract_not_renewable": "This contract cannot be renewed (draft or terminated).",
+    "quote_closed": "The quote is closed (converted, cancelled or superseded).",
+    "quote_not_draft": "A sent quote cannot be edited. Create a new revision to make changes.",
+    "quote_empty": "The quote has no items.",
+    "quote_maintenance_needs_elevator": "A maintenance quote needs at least one elevator line with a monthly fee.",
+    "quote_not_sent": "The quote has not been sent.",
+    "quote_not_revisable": "A revision cannot be created for this quote.",
+    "quote_already_converted": "The quote has already been converted.",
+    "quote_not_approved": "Only an approved quote can be converted.",
+    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list.",
+    "quote_not_convertible": "Repair and spare parts quotes are not converted; they appear in the approved work list.",
+    "quote_duplicate_elevator": "There is more than one monthly fee line for the same elevator.",
+    "quote_expired": "The quote has expired. Please contact the company."
   },
   "customers": {
     "title": "Customers",
@@ -739,7 +786,11 @@
     "archiveTitle": "Archive this customer?",
     "archiveText": "The customer will be removed from lists together with {buildings} buildings and {elevators} elevators. Nothing is deleted; you can restore it from the archive.",
     "archived": "Customer archived",
-    "restored": "Customer restored"
+    "restored": "Customer restored",
+    "status": {
+      "ACTIVE": "Customer",
+      "PROSPECT": "Prospect"
+    }
   },
   "buildings": {
     "title": "Building",
@@ -1095,6 +1146,32 @@
       "checked": "Faulty parts found",
       "noneMarked": "No parts marked.",
       "performer": "Fixed by"
+    },
+    "quote": {
+      "title": "QUOTATION",
+      "type": "Quote type",
+      "date": "Date",
+      "validUntil": "Valid until",
+      "tax": "Tax office / no",
+      "elevators": "Elevators",
+      "item": "Description",
+      "quantity": "Qty",
+      "unitPrice": "Unit price",
+      "discount": "Discount",
+      "vatRate": "VAT",
+      "amount": "Amount",
+      "gross": "Subtotal",
+      "lineDiscount": "Line discounts",
+      "generalDiscount": "General discount",
+      "net": "Net amount",
+      "vat": "VAT",
+      "totalWithVat": "Total incl. VAT",
+      "withholding": "VAT withholding",
+      "grandTotal": "GRAND TOTAL",
+      "terms": "Terms",
+      "companySignature": "Company stamp / signature",
+      "customerApproval": "Customer approval (stamp / signature)",
+      "signatureHint": "Name, date"
     }
   },
   "maintenance": {
@@ -1960,6 +2037,53 @@
       "WRONG_PASSWORD": "The API username or password is wrong.",
       "NETWORK_ERROR": "The SMS provider could not be reached. Try again shortly.",
       "IP": "The server's IP address is not in the provider's allowed addresses."
+    }
+  },
+  "quotes": {
+    "type": {
+      "MAINTENANCE": "Maintenance",
+      "REVISION": "Modernisation",
+      "REPAIR": "Repair",
+      "INSTALLATION": "Installation",
+      "PARTS": "Spare parts"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired",
+      "CONVERTED": "Converted",
+      "CANCELLED": "Cancelled",
+      "SUPERSEDED": "Superseded"
+    },
+    "unit": {
+      "MONTH": "month",
+      "HOUR": "hour",
+      "LUMP": "lump sum"
+    },
+    "channel": {
+      "PHONE": "Phone",
+      "WRITTEN": "Written",
+      "EMAIL": "Email",
+      "IN_PERSON": "In person"
+    },
+    "decisionSource": {
+      "PORTAL": "Via portal",
+      "OFFICE": "Recorded by office"
+    }
+  },
+  "contracts": {
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "TERMINATED": "Terminated"
+    },
+    "source": {
+      "QUOTE": "From quote",
+      "LIFTDESK": "Imported from Liftdesk",
+      "MANUAL": "Manual"
     }
   }
 }

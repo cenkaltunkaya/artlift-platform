@@ -69,4 +69,21 @@ describe('Firma izolasyonu', () => {
       await db.end();
     }
   });
+
+  it('tenant_id sütunu olan her tabloda RLS açık ve zorunlu (teklif/sözleşme tabloları dahil)', async () => {
+    const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+    await db.connect();
+    try {
+      const r = await db.query(`
+        SELECT c.relname, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind = 'r'
+          AND EXISTS (SELECT 1 FROM information_schema.columns k WHERE k.table_schema = 'public' AND k.table_name = c.relname AND k.column_name = 'tenant_id')`);
+      const names = r.rows.map((x) => x.relname);
+      expect(names).toEqual(expect.arrayContaining(['quote', 'quote_line', 'contract', 'contract_elevator', 'contract_price']));
+      expect(r.rows.filter((x) => !x.rls || !x.forced).map((x) => x.relname)).toEqual([]);
+    } finally {
+      await db.end();
+    }
+  });
 });

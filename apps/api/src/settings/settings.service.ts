@@ -12,6 +12,12 @@ import {
   type StockSettings,
   tenantSettingsSchema,
   workHoursSchema,
+  contractSettingsSchema,
+  quoteSettingsSchema,
+  DEFAULT_CONTRACT_SETTINGS,
+  DEFAULT_QUOTE_SETTINGS,
+  type ContractSettings,
+  type QuoteSettings,
   type MaintenanceSettings,
   type TenantSettings,
   type WorkHours,
@@ -157,6 +163,28 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.stock', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.stockSettings(auth.tenantId);
+  }
+
+  /** Teklif ayarları (Aşama 7): geçerlilik, hatırlatma, varsayılan KDV, tipe göre şartlar metni. */
+  async quoteSettings(tenantId: string): Promise<QuoteSettings> {
+    const parsed = quoteSettingsSchema.safeParse((await this.storedSettings(tenantId)).quote ?? {});
+    return parsed.success ? parsed.data : DEFAULT_QUOTE_SETTINGS;
+  }
+
+  /** Sözleşme ayarları (Aşama 7): yenileme uyarısı, varsayılan şartlar. */
+  async contractSettings(tenantId: string): Promise<ContractSettings> {
+    const parsed = contractSettingsSchema.safeParse((await this.storedSettings(tenantId)).contract ?? {});
+    return parsed.success ? parsed.data : DEFAULT_CONTRACT_SETTINGS;
+  }
+
+  async updateSection(auth: AuthContext, key: 'quote' | 'contract', input: QuoteSettings | ContractSettings, ip: string) {
+    const before = key === 'quote' ? await this.quoteSettings(auth.tenantId) : await this.contractSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, [key]: input } as Prisma.InputJsonValue } });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: `settings.${key}`, entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return key === 'quote' ? this.quoteSettings(auth.tenantId) : this.contractSettings(auth.tenantId);
   }
 
   /** Logo dosyası (PDF başlığı için). */

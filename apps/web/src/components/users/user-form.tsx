@@ -18,12 +18,15 @@ export type UserFormOutput = z.output<typeof userFormSchema>;
 
 /** Personel bilgileri + rol seçimi. Oluşturma ve düzenlemede ortak. */
 export function UserForm({
+  isNew,
   defaultValues,
   onSubmit,
   submitLabel,
   disabled,
   lockOwnerRole,
 }: {
+  /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
+  isNew?: boolean;
   defaultValues: UserFormValues;
   onSubmit: (v: UserFormOutput) => Promise<void>;
   submitLabel: string;
@@ -128,7 +131,7 @@ export function UserForm({
 
       {!disabled && (
         <div className="flex justify-end">
-          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
             {submitLabel}
           </Button>
         </div>

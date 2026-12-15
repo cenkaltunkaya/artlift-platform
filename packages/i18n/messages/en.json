@@ -829,7 +829,9 @@
       "maintenanceTechnicianHint": "Shown in the maintenance plan and on the technician's screen.",
       "faultTechnician": "Fault technician",
       "faultTechnicianHint": "Default assignee for fault reports.",
-      "unassigned": "Unassigned"
+      "unassigned": "Unassigned",
+      "noBuilding": "No building matches. Add a building with \"Add building\" on the customer page.",
+      "goCustomers": "Go to customers"
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",

@@ -4,6 +4,7 @@ import { createElevatorSchema, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES }
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -96,7 +97,15 @@ function BuildingPicker({ value, onChange, error }: { value: string; onChange: (
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                 <Input id={id} aria-describedby={d} aria-invalid={!!error} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevators.form.buildingSearch')} className="ps-9" type="search" autoComplete="off" />
               </div>
-              <ul className="max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+              {list.isSuccess && list.data.items.length === 0 && (
+                <p className="rounded-lg border border-dashed border-line px-3 py-3 text-sm text-muted" role="status">
+                  {t('elevators.form.noBuilding')}{' '}
+                  <Link href="/customers" className="text-brand underline-offset-2 hover:underline">
+                    {t('elevators.form.goCustomers')}
+                  </Link>
+                </p>
+              )}
+              <ul className={cn('max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line', !list.data?.items.length && 'hidden')}>
                 {list.data?.items.map((b) => (
                   <li key={b.id}>
                     <button
@@ -125,6 +134,7 @@ function BuildingPicker({ value, onChange, error }: { value: string; onChange: (
 }
 
 export function ElevatorForm({
+  isNew,
   defaultValues,
   onSubmit,
   submitLabel,
@@ -132,6 +142,8 @@ export function ElevatorForm({
   excludeId,
   pickBuilding,
 }: {
+  /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
+  isNew?: boolean;
   defaultValues: ElevatorFormValues;
   onSubmit: (v: ElevatorFormOutput) => Promise<void>;
   submitLabel: string;
@@ -280,7 +292,7 @@ export function ElevatorForm({
 
       {!disabled && (
         <div className="flex justify-end">
-          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
             {submitLabel}
           </Button>
         </div>

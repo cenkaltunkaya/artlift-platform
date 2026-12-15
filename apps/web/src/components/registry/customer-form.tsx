@@ -61,12 +61,15 @@ export function customerToForm(c: Customer): CustomerFormValues {
 type Dup = { id: string; name: string; code: string | null };
 
 export function CustomerForm({
+  isNew,
   defaultValues,
   onSubmit,
   submitLabel,
   disabled,
   excludeId,
 }: {
+  /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
+  isNew?: boolean;
   defaultValues: CustomerFormValues;
   onSubmit: (v: CustomerFormOutput) => Promise<void>;
   submitLabel: string;
@@ -177,7 +180,7 @@ export function CustomerForm({
 
       {!disabled && (
         <div className="flex justify-end">
-          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
             {submitLabel}
           </Button>
         </div>

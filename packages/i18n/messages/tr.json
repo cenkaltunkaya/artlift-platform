@@ -829,7 +829,9 @@
       "maintenanceTechnicianHint": "Bakım planında ve teknisyenin ekranında bu kişi görünür.",
       "faultTechnician": "Arıza teknisyeni",
       "faultTechnicianHint": "Arıza kayıtlarında varsayılan sorumlu.",
-      "unassigned": "Atanmadı"
+      "unassigned": "Atanmadı",
+      "noBuilding": "Bu aramaya uyan bina yok. Bina, carinin sayfasındaki \"Bina ekle\" ile eklenir.",
+      "goCustomers": "Carilere git"
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",

@@ -25,6 +25,7 @@ function NewElevator() {
       <PageHeader title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
       <Card className="p-5 sm:p-6">
         <ElevatorForm
+          isNew
           pickBuilding={!building.data}
           defaultValues={emptyElevator(building.data?.id ?? '')}
           submitLabel={t('create')}

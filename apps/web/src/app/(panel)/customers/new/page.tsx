@@ -20,6 +20,7 @@ export default function NewCustomerPage() {
       <PageHeader title={t('new')} />
       <Card className="p-5 sm:p-6">
         <CustomerForm
+          isNew
           defaultValues={emptyCustomer}
           submitLabel={t('create')}
           onSubmit={async (v) => {

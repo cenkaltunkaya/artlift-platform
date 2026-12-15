@@ -9,6 +9,7 @@ Kapsam ve kararlar: `docs/01-gereksinimler.md`. Mimari: `docs/02-mimari.md`. Bu 
 - Aşamalar sırayla ilerler; bir aşama sahibin onayı olmadan kapanmaz, sonrakine geçilmez.
 - Her yeni modüle başlamadan önce sahibinden ilgili Liftdesk ekran görüntülerini iste (fikir için; birebir kopya yok).
 - Bekleyen dış bağımlılıkları (BAYT API, Meta doğrulaması, SMS sağlayıcı) ilgili aşamadan önce hatırlat.
+- Sahibe verilen her iş ve Claude'un kendi bekleyen işleri `docs/03-yapilacaklar.md`'de tutulur (telefon 📱 / bilgisayar 💻 işaretiyle). Sahip "bana düşen işler / sıradaki işler" diye sorduğunda bu liste madde madde verilir. Sahip çoğunlukla sahada ve telefondan çalışır: önce telefondan yapılabilecek işler ve Claude'un kendi başına bitirebileceği işler öne alınır.
 
 ## Ekip (`.claude/agents/`)
 urun-analisti → yazilim-mimari → backend-gelistirici / web-gelistirici / ui-ux-tasarimci → test-qa → guvenlik-devops. mobil-gelistirici 14. aşamada devreye girer. Koordinasyon ana oturumdadır.

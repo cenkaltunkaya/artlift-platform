@@ -139,7 +139,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           </MenuContent>
         </Menu>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
+      <main id="main" className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:p-0">
         {children}
       </main>
     </div>

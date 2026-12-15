@@ -18,3 +18,6 @@ apps/api/.test-storage/
 # Next.js üretilen dosyalar
 next-env.d.ts
 *.tsbuildinfo
+
+# Next.js geliştirme sunucusunun ürettiği dosya
+apps/web/AGENTS.md

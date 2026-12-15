@@ -29,6 +29,7 @@ function NewBuilding() {
       <PageHeader title={t('new')} description={customer.data.name} />
       <Card className="p-5 sm:p-6">
         <BuildingForm
+          isNew
           defaultValues={{ ...emptyBuilding(customerId, customer.data.city ?? 'Bursa'), name: customer.data.buildingCount ? '' : customer.data.name, address: customer.data.buildingCount ? '' : (customer.data.address ?? '') }}
           submitLabel={t('create')}
           onSubmit={async (v) => {

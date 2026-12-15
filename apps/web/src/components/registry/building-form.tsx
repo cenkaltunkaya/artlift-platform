@@ -48,11 +48,14 @@ export function buildingToForm(b: Building): BuildingFormValues {
 }
 
 export function BuildingForm({
+  isNew,
   defaultValues,
   onSubmit,
   submitLabel,
   disabled,
 }: {
+  /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
+  isNew?: boolean;
   defaultValues: BuildingFormValues;
   onSubmit: (v: BuildingFormOutput) => Promise<void>;
   submitLabel: string;
@@ -134,7 +137,7 @@ export function BuildingForm({
 
       {!disabled && (
         <div className="flex justify-end">
-          <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
             {submitLabel}
           </Button>
         </div>

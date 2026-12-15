@@ -28,6 +28,7 @@ export default function NewUserPage() {
       <PageHeader title={t('new')} description={t('newDescription')} />
       <Card className="p-5 sm:p-6">
         <UserForm
+          isNew
           submitLabel={t('create')}
           defaultValues={{ firstName: '', lastName: '', phone: '', email: '', locale: 'tr', roleAssignments: [] }}
           onSubmit={async (v) => {

@@ -61,3 +61,28 @@ test('cari, bina ve asansör eklenir; QR etiketi hazırlanır; arşivlenen cari 
   await page.getByRole('searchbox').fill(`e2e sitesi ${tag}`);
   await expect(page.getByText('Aramanıza uyan asansör bulunamadı')).toBeVisible();
 });
+
+/** Kullanıcının yolu: ön doldurulan bina adı değiştirilmeden kaydedilir; Asansörler > Yeni'de bina cari adıyla bulunur. */
+test('ön dolu bina hiç değiştirilmeden kaydedilir ve asansör ekranında aranınca bulunur', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  const name = `E2E Gençsa ${tag}`;
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  await page.getByLabel('Firma / bina adı').fill(name);
+  await page.getByRole('button', { name: 'Cariyi kaydet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Bina ekle' }).click();
+  await expect(page.getByLabel('Bina adı')).toHaveValue(name);
+  await page.getByRole('button', { name: 'Binayı kaydet' }).click();
+  await expect(page.getByRole('link', { name: 'Asansör ekle' })).toBeVisible();
+
+  await page.goto('/elevators/new');
+  await page.getByPlaceholder('Bina veya cari adı yazın…').fill('yok-boyle-bina-' + tag);
+  await expect(page.getByText(/Bu aramaya uyan bina yok/)).toBeVisible();
+  await page.getByPlaceholder('Bina veya cari adı yazın…').fill(`gencsa ${tag}`);
+  await page.getByRole('button', { name: new RegExp(name) }).first().click();
+  await page.getByLabel('Asansör adı').fill('B Blok');
+  await page.getByRole('button', { name: 'Asansörü kaydet' }).click();
+  await expect(page.getByText(/^AL-\d{5}$/).first()).toBeVisible();
+});

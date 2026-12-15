@@ -1,0 +1,176 @@
+'use client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { createMaterialSchema, CURRENCIES, STOCK_UNITS } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { api } from '@/lib/api';
+import { useApplyServerError } from '@/lib/errors';
+import { useCan } from '@/lib/session';
+import type { Material } from '@/lib/stock';
+
+export type MaterialFormValues = z.input<typeof createMaterialSchema>;
+export type MaterialFormOutput = z.output<typeof createMaterialSchema>;
+
+export const emptyMaterial: MaterialFormValues = {
+  code: '',
+  name: '',
+  category: '',
+  unit: 'PIECE',
+  brand: '',
+  model: '',
+  barcode: '',
+  criticalLevel: '',
+  note: '',
+  purchasePrice: '',
+  salePrice: '',
+  vatRate: '20',
+  currency: 'TRY',
+};
+
+const num = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
+
+export function materialToForm(m: Material): MaterialFormValues {
+  return {
+    code: m.code,
+    name: m.name,
+    category: m.category ?? '',
+    unit: m.unit,
+    brand: m.brand ?? '',
+    model: m.model ?? '',
+    barcode: m.barcode ?? '',
+    criticalLevel: num(m.criticalLevel),
+    note: m.note ?? '',
+    purchasePrice: num(m.purchasePrice),
+    salePrice: num(m.salePrice),
+    vatRate: num(m.vatRate),
+    currency: m.currency,
+  };
+}
+
+/** Malzeme kartı. Yalnızca ad zorunlu; kod boşsa sunucu MZ-0001 biçiminde verir. Alış fiyatı yalnızca stock.view_cost. */
+export function MaterialForm({
+  isNew,
+  defaultValues,
+  onSubmit,
+  submitLabel,
+  disabled,
+}: {
+  isNew?: boolean;
+  defaultValues: MaterialFormValues;
+  onSubmit: (v: MaterialFormOutput) => Promise<void>;
+  submitLabel: string;
+  disabled?: boolean;
+}) {
+  const t = useTranslations('stock.materialForm');
+  const tu = useTranslations('stock.unit');
+  const can = useCan();
+  const withCost = can('stock.view_cost');
+  const form = useForm<MaterialFormValues, unknown, MaterialFormOutput>({ resolver: zodResolver(createMaterialSchema), defaultValues });
+  const apply = useApplyServerError(form.setError);
+  const e = form.formState.errors;
+  const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000, enabled: !disabled });
+
+  const submit = form.handleSubmit(async (v) => {
+    try {
+      const body = { ...v };
+      if (!withCost) delete body.purchasePrice;
+      await onSubmit(body);
+      form.reset(form.getValues());
+    } catch (err) {
+      apply(err);
+    }
+  });
+
+  type K = keyof MaterialFormValues;
+  const text = (k: K, opts: { hint?: string; ltr?: boolean; decimal?: boolean; className?: string; list?: string } = {}) => (
+    <Field label={t(k)} error={e[k]?.message as string | undefined} hint={opts.hint} className={opts.className}>
+      {(id, d) => (
+        <Input
+          id={id}
+          aria-describedby={d}
+          aria-invalid={!!e[k]}
+          inputMode={opts.decimal ? 'decimal' : undefined}
+          dir={opts.ltr ? 'ltr' : undefined}
+          className={opts.ltr ? 'text-start rtl:text-end' : undefined}
+          autoComplete="off"
+          list={opts.list}
+          {...form.register(k)}
+        />
+      )}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <fieldset disabled={disabled} className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('name', { className: 'sm:col-span-2' })}
+          {text('code', { hint: isNew ? t('codeHint') : undefined, ltr: true })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('category', { list: 'material-categories' })}
+          <datalist id="material-categories">
+            {(categories.data ?? []).map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          <Field label={t('unit')} error={e.unit?.message}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} {...form.register('unit')}>
+                {STOCK_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {tu(u)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {text('criticalLevel', { decimal: true, hint: t('criticalLevelHint') })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('brand')}
+          {text('model')}
+          {text('barcode', { ltr: true })}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="flex flex-col gap-4 border-t border-line pt-5">
+        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('prices')}</legend>
+        <div className="clear-both grid gap-4 sm:grid-cols-4">
+          {withCost && text('purchasePrice', { decimal: true, hint: t('purchasePriceHint') })}
+          {text('salePrice', { decimal: true })}
+          {text('vatRate', { decimal: true })}
+          <Field label={t('currency')} error={e.currency?.message}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} {...form.register('currency')}>
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </div>
+      </fieldset>
+
+      <fieldset disabled={disabled} className="border-t border-line pt-5">
+        <Field label={t('note')} error={e.note?.message}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
+        </Field>
+      </fieldset>
+
+      {!disabled && (
+        <div className="flex justify-end">
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty} className="w-full sm:w-auto">
+            {submitLabel}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}

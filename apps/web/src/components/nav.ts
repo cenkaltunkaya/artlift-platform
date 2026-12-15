@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission; audience?: 'customer' };
@@ -33,6 +33,16 @@ export const NAV: NavGroup[] = [
       { href: '/customers', key: 'customers', icon: Building, permission: 'customer.read' },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
       { href: '/import', key: 'import', icon: Upload, permission: 'customer.import' },
+    ],
+  },
+  {
+    key: 'stock',
+    items: [
+      { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own' },
+      { href: '/stock/materials', key: 'materials', icon: Package, permission: 'stock.read' },
+      { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
+      { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
+      { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },
     ],
   },
   {

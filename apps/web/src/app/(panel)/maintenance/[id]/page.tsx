@@ -18,6 +18,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceDetail } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
+import { FieldPartsList } from '@/components/stock/parts-list';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -150,13 +151,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             <CardHeader title={t('partsAndNote')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
               {m.parts.length ? (
-                <ul className="list-inside list-disc">
-                  {m.parts.map((p, i) => (
-                    <li key={i}>
-                      {p.name} × {p.quantity}
-                    </li>
-                  ))}
-                </ul>
+                <FieldPartsList parts={m.parts} linkable={can('stock.read')} />
               ) : (
                 <p className="text-muted">{t('noParts')}</p>
               )}

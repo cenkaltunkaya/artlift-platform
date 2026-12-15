@@ -1,5 +1,6 @@
 'use client';
 import type { Checklist, FaultCause, FaultStatus, LocationStatus, RunState } from '@artlift/shared';
+import type { FieldPartView } from './maintenance';
 
 type UserRef = { id: string; firstName: string; lastName: string; phone: string };
 
@@ -53,7 +54,7 @@ export type FaultRow = {
 export type FaultDetail = FaultRow & {
   checklist: Checklist | null;
   faultyItems: string[];
-  parts: { name: string; quantity: number }[];
+  parts: FieldPartView[];
   note: string;
   photoFileIds: string[];
   signatureFileId: string | null;

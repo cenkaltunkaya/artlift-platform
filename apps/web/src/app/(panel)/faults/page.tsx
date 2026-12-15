@@ -54,6 +54,7 @@ export default function FaultsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        icon={<TriangleAlert />}
         title={t('title')}
         description={t('description')}
         actions={

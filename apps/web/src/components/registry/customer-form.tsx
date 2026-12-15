@@ -2,12 +2,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createCustomerSchema, CUSTOMER_TYPES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
+import { BellRing, Building2, Check, Phone, Receipt, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useDeferredValue } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useApplyServerError } from '@/lib/errors';
@@ -67,6 +70,7 @@ export function CustomerForm({
   submitLabel,
   disabled,
   excludeId,
+  cancelHref,
 }: {
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
   isNew?: boolean;
@@ -75,6 +79,8 @@ export function CustomerForm({
   submitLabel: string;
   disabled?: boolean;
   excludeId?: string;
+  /** Verilirse kaydet çubuğunda Vazgeç bağlantısı gösterilir. */
+  cancelHref?: string;
 }) {
   const t = useTranslations();
   const form = useForm<CustomerFormValues, unknown, CustomerFormOutput>({ resolver: zodResolver(createCustomerSchema), defaultValues });
@@ -122,68 +128,87 @@ export function CustomerForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label={t('customers.form.type')} className="flex gap-2">
-          {CUSTOMER_TYPES.map((ct) => (
-            <label key={ct} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium', type === ct ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line')}>
-              <input type="radio" value={ct} className="sr-only" {...form.register('type')} />
-              {t(`customers.type.${ct}`)}
-            </label>
-          ))}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('name', individual ? t('customers.form.nameIndividual') : t('customers.form.name'), { className: 'sm:col-span-2' })}
-          {text('code', t('customers.form.code'), { hint: t('customers.form.codeHint') })}
-        </div>
-        <DuplicateHint
-          title={t('common.duplicateWarning')}
-          items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))}
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('contactName', t('customers.form.contactName'))}
-          {text('phone', t('customers.form.phone'), { type: 'tel', ltr: true })}
-          {text('email', t('customers.form.email'), { type: 'email', ltr: true })}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('city', t('customers.form.city'))}
-          {text('district', t('customers.form.district'))}
-        </div>
-        <Field label={t('customers.form.address')} error={e.address?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('address')} />}
-        </Field>
-      </fieldset>
+    <form onSubmit={submit} noValidate>
+      <fieldset disabled={disabled}>
+        <FormSection icon={<Building2 />} title={t('customers.form.sectionIdentity')} description={t('customers.form.sectionIdentityHint')}>
+          <div className="flex flex-col gap-4">
+            <div role="radiogroup" aria-label={t('customers.form.type')} className="grid grid-cols-2 gap-2 sm:max-w-sm">
+              {CUSTOMER_TYPES.map((ct) => (
+                <label
+                  key={ct}
+                  className={cn(
+                    'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-sm font-medium transition-colors',
+                    type === ct ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50',
+                  )}
+                >
+                  <input type="radio" value={ct} className="sr-only" {...form.register('type')} />
+                  {ct === 'INDIVIDUAL' ? <UserRound className="size-4" aria-hidden /> : <Building2 className="size-4" aria-hidden />}
+                  {t(`customers.type.${ct}`)}
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {text('name', individual ? t('customers.form.nameIndividual') : t('customers.form.name'), { className: 'sm:col-span-2' })}
+              {text('code', t('customers.form.code'), { hint: t('customers.form.codeHint') })}
+            </div>
+            <DuplicateHint
+              title={t('common.duplicateWarning')}
+              items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))}
+            />
+          </div>
+        </FormSection>
 
-      <fieldset disabled={disabled} className="flex flex-col gap-4 border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('customers.form.tax')}</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text('taxNumber', individual ? t('customers.form.taxNumberIndividual') : t('customers.form.taxNumber'), { ltr: true })}
-          {text('taxOffice', t('customers.form.taxOffice'))}
-        </div>
-      </fieldset>
+        <FormSection icon={<Phone />} title={t('customers.form.sectionContact')} description={t('customers.form.sectionContactHint')}>
+          <div className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {text('contactName', t('customers.form.contactName'))}
+              {text('phone', t('customers.form.phone'), { type: 'tel', ltr: true })}
+              {text('email', t('customers.form.email'), { type: 'email', ltr: true })}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text('city', t('customers.form.city'))}
+              {text('district', t('customers.form.district'))}
+            </div>
+            <Field label={t('customers.form.address')} error={e.address?.message}>
+              {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('address')} />}
+            </Field>
+          </div>
+        </FormSection>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('customers.form.preferences')}</legend>
-        <div className="clear-both grid gap-3 sm:grid-cols-2">
-          <Checkbox label={t('customers.form.smsEnabled')} {...form.register('smsEnabled')} />
-          <Checkbox label={t('customers.form.emailEnabled')} {...form.register('emailEnabled')} />
-          <Checkbox label={t('customers.form.addVat')} {...form.register('addVat')} />
-          <Checkbox label={t('customers.form.eInvoice')} {...form.register('eInvoice')} />
-        </div>
-      </fieldset>
+        <FormSection icon={<Receipt />} title={t('customers.form.tax')} description={t('customers.form.sectionTaxHint')}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('taxNumber', individual ? t('customers.form.taxNumberIndividual') : t('customers.form.taxNumber'), { ltr: true })}
+            {text('taxOffice', t('customers.form.taxOffice'))}
+          </div>
+        </FormSection>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <Field label={t('common.notes')} error={e.notes?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
-        </Field>
+        <FormSection icon={<BellRing />} title={t('customers.form.preferences')} description={t('customers.form.sectionPrefsHint')}>
+          <div className="flex flex-col gap-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Checkbox label={t('customers.form.smsEnabled')} {...form.register('smsEnabled')} />
+              <Checkbox label={t('customers.form.emailEnabled')} {...form.register('emailEnabled')} />
+              <Checkbox label={t('customers.form.addVat')} {...form.register('addVat')} />
+              <Checkbox label={t('customers.form.eInvoice')} {...form.register('eInvoice')} />
+            </div>
+            <Field label={t('common.notes')} error={e.notes?.message}>
+              {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
+            </Field>
+          </div>
+        </FormSection>
       </fieldset>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <FormActions>
+          {cancelHref && (
+            <Link href={cancelHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+              {t('common.cancel')}
+            </Link>
+          )}
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
+            <Check className="size-4" aria-hidden />
             {submitLabel}
           </Button>
-        </div>
+        </FormActions>
       )}
     </form>
   );

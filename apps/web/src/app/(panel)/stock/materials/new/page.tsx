@@ -1,4 +1,5 @@
 'use client';
+import { Package } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -17,7 +18,7 @@ export default function NewMaterialPage() {
   return (
     <div>
       <BackLink href="/stock/materials">{t('title')}</BackLink>
-      <PageHeader title={t('new')} />
+      <PageHeader icon={<Package />} title={t('new')} />
       <Card className="p-5 sm:p-6">
         <MaterialForm
           isNew

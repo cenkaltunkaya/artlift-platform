@@ -32,6 +32,7 @@ export default function DepotsPage() {
     <div>
       {creating && <DepotDialog open onOpenChange={setCreating} onSaved={(d) => router.push(`/stock/depots/${d.id}`)} />}
       <PageHeader
+        icon={<Warehouse />}
         title={t('title')}
         description={t('description')}
         actions={

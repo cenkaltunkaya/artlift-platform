@@ -98,7 +98,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <Card>
           <CardHeader title={t('info')} />
-          <div className="p-5 sm:p-6">
+          <div>
             <ElevatorForm
               key={e.version}
               excludeId={e.id}

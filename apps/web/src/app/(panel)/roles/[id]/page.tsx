@@ -1,7 +1,8 @@
 'use client';
+import { BackLink } from '@/components/registry/back-link';
 import type { Permission } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArrowLeft, Copy, Lock } from 'lucide-react';
+import { Archive, Copy, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -92,10 +93,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ id: strin
     <div className="flex flex-col gap-6 pb-20">
       {dialog}
       <div>
-        <Link href="/roles" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t('title')}
-        </Link>
+        <BackLink href="/roles">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="flex flex-1 flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
             {r.name}

@@ -40,6 +40,7 @@ export default function CustomersPage() {
   return (
     <div>
       <PageHeader
+        icon={<Building />}
         title={t('title')}
         description={t('description')}
         actions={

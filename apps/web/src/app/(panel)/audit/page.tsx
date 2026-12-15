@@ -43,7 +43,7 @@ export default function AuditPage() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <div>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<History />} title={t('title')} description={t('description')} />
       <Card>
         {list.isLoading ? (
           <div className="p-4">

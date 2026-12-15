@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LOCALES, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageUp } from 'lucide-react';
+import { ImageUp, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -17,6 +17,7 @@ import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -150,11 +151,12 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  const upload = async (file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
+  const upload = async (picked: File) => {
     setBusy(true);
     try {
+      const file = await trimImageMargins(picked);
+      const fd = new FormData();
+      fd.append('file', file);
       const saved = await api<TenantSettingsView>('/settings/logo', { method: 'POST', form: fd });
       qc.setQueryData(['settings'], saved);
       void qc.invalidateQueries({ queryKey: ['me'] });
@@ -207,7 +209,7 @@ export default function SettingsPage() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
       {settings.data && roles.data ? (
         <div className="flex flex-col gap-6">
           <LogoCard logoFileId={settings.data.logoFileId} />

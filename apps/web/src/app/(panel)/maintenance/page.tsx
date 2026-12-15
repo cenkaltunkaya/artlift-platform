@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, periodOf, type MaintenanceStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search, Wrench } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, Wrench, ClipboardCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -64,6 +64,7 @@ export default function MaintenanceListPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        icon={<ClipboardCheck />}
         title={t('title')}
         description={t('description')}
         actions={

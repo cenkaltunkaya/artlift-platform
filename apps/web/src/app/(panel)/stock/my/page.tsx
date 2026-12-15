@@ -22,6 +22,7 @@ export default function MyStockPage() {
   return (
     <div>
       <PageHeader
+        icon={<Truck />}
         title={t('title')}
         description={my.data?.depot ? [my.data.depot.name, my.data.depot.plate].filter(Boolean).join(' · ') : undefined}
       />

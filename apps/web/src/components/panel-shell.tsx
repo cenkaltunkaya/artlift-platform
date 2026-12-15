@@ -49,11 +49,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                         aria-current={active ? 'page' : undefined}
                         className={cn(
                           'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                          active ? 'bg-white/10 font-medium text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
+                          active ? 'bg-brand font-medium text-white shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
                         )}
                       >
-                        {active && <span aria-hidden className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-brand" />}
-                        <i.icon className="size-4.5 shrink-0" aria-hidden />
+                                                <i.icon className="size-4.5 shrink-0" aria-hidden />
                         {t(i.key)}
                       </Link>
                     </li>

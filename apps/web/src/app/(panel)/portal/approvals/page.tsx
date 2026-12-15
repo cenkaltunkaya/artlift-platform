@@ -1,4 +1,5 @@
 'use client';
+import { UserCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { CustomerUserList } from '@/components/portal/user-list';
@@ -13,7 +14,7 @@ export default function PortalApprovalsPage() {
   const q = useQuery({ queryKey: key, queryFn: () => api<CustomerUser[]>('/portal/approvals') });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('approvalsTitle')} description={t('approvalsText')} />
+      <PageHeader icon={<UserCheck />} title={t('approvalsTitle')} description={t('approvalsText')} />
       <Card>{q.data ? <CustomerUserList users={q.data} queryKey={key} /> : <Skeleton className="m-5 h-32" />}</Card>
     </div>
   );

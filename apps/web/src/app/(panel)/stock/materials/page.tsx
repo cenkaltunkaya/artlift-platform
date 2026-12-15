@@ -47,6 +47,7 @@ export default function MaterialsPage() {
   return (
     <div>
       <PageHeader
+        icon={<Package />}
         title={t('title')}
         description={t('description')}
         actions={

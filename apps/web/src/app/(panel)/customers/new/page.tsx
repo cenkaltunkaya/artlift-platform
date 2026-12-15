@@ -1,5 +1,5 @@
 'use client';
-import { Building2 } from 'lucide-react';
+import { Building } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,7 @@ export default function NewCustomerPage() {
   return (
     <div>
       <BackLink href="/customers">{t('title')}</BackLink>
-      <PageHeader icon={<Building2 />} title={t('new')} description={t('newDescription')} />
+      <PageHeader icon={<Building />} title={t('new')} description={t('newDescription')} />
       <Card>
         <CustomerForm
           isNew

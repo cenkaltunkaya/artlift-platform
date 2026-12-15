@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ChevronRight, Siren, UserCheck } from 'lucide-react';
+import { Building2, ChevronRight, Siren, UserCheck, Home } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
@@ -22,7 +22,7 @@ export default function PortalHomePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('title', { name: me.user.firstName })} description={t('description')} />
+      <PageHeader icon={<Home />} title={t('title', { name: me.user.firstName })} description={t('description')} />
       {!!q.data?.pendingApprovals && (
         <Alert tone="warning">
           <Link href="/portal/approvals" className="flex items-center gap-2 font-medium">

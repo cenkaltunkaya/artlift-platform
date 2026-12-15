@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Printer } from 'lucide-react';
+import { Printer, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
@@ -41,6 +41,7 @@ export default function LabelsPage() {
       <div className="print:hidden">
         <BackLink href="/elevators">{te('title')}</BackLink>
         <PageHeader
+        icon={<QrCode />}
           title={t('title')}
           description={t('description')}
           actions={

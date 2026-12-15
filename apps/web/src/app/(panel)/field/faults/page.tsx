@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Hand, Navigation, Play, QrCode, TriangleAlert } from 'lucide-react';
+import { Hand, Navigation, Play, QrCode, TriangleAlert, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -77,7 +77,7 @@ export default function FieldFaultsPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-24">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Siren />} title={t('title')} description={t('description')} />
       {data?.active && (
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>

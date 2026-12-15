@@ -1,4 +1,5 @@
 'use client';
+import { ArrowUpDown } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,10 +23,11 @@ function NewElevator() {
   return (
     <div>
       {building.data ? <BackLink href={`/buildings/${buildingId}`}>{building.data.name}</BackLink> : <BackLink href="/elevators">{t('title')}</BackLink>}
-      <PageHeader title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
-      <Card className="p-5 sm:p-6">
+      <PageHeader icon={<ArrowUpDown />} title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
+      <Card>
         <ElevatorForm
           isNew
+          cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
           pickBuilding={!building.data}
           defaultValues={emptyElevator(building.data?.id ?? '')}
           submitLabel={t('create')}

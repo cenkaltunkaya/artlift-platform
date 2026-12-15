@@ -149,7 +149,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
 
       <Card>
         <CardHeader title={t('info')} />
-        <div className="p-5 sm:p-6">
+        <div>
           <BuildingForm
             key={b.version}
             disabled={archived || !can('building.update')}

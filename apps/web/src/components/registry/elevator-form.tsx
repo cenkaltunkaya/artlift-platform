@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createElevatorSchema, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Search } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useApplyServerError } from '@/lib/errors';
@@ -141,6 +142,7 @@ export function ElevatorForm({
   disabled,
   excludeId,
   pickBuilding,
+  cancelHref,
 }: {
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
   isNew?: boolean;
@@ -151,6 +153,8 @@ export function ElevatorForm({
   excludeId?: string;
   /** Bina önceden belli değilse (Asansörler > Yeni) bina seçici gösterilir. */
   pickBuilding?: boolean;
+  /** Verilirse kaydet çubuğunda Vazgeç bağlantısı gösterilir. */
+  cancelHref?: string;
 }) {
   const t = useTranslations();
   const form = useForm<ElevatorFormValues, unknown, ElevatorFormOutput>({ resolver: zodResolver(createElevatorSchema), defaultValues });
@@ -201,8 +205,10 @@ export function ElevatorForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="flex flex-col gap-4">
+    <form onSubmit={submit} noValidate>
+      <fieldset disabled={disabled}>
+        <FormSection icon={<ArrowUpDown />} title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
+        <div className="flex flex-col gap-4">
         {pickBuilding && (
           <BuildingPicker
             value={form.watch('buildingId')}
@@ -229,22 +235,25 @@ export function ElevatorForm({
           title={t('elevators.duplicateIdentity')}
           items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/elevators/${d.id}`, label: `${d.code} · ${d.building.name} – ${d.name}` }))}
         />
+        </div>
+        </FormSection>
       </fieldset>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.technical')}</legend>
-        <div className="clear-both grid gap-4 sm:grid-cols-3">
+      <fieldset disabled={disabled}>
+        <FormSection icon={<Cog />} title={t('elevators.form.technical')} description={t('elevators.form.technicalHint')}>
+        <div className="grid gap-4 sm:grid-cols-3">
           {text('brand', t('elevators.form.brand'))}
           {text('installYear', t('elevators.form.installYear'), { numeric: true })}
           {text('installerCompany', t('elevators.form.installerCompany'))}
           {text('capacityKg', t('elevators.form.capacityKg'), { numeric: true })}
           {text('stopCount', t('elevators.form.stopCount'), { numeric: true })}
         </div>
+        </FormSection>
       </fieldset>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.inspection')}</legend>
-        <div className="clear-both grid gap-4 sm:grid-cols-3">
+      <fieldset disabled={disabled}>
+        <FormSection icon={<BadgeCheck />} title={t('elevators.form.inspection')} description={t('elevators.form.inspectionHint')}>
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('elevators.label._label')}>
             {(id) => (
               <Select id={id} {...form.register('labelColor')}>
@@ -274,28 +283,38 @@ export function ElevatorForm({
             <Checkbox label={t('elevators.form.detectionReportDone')} {...form.register('detectionReportDone')} />
           </div>
         </div>
+        </FormSection>
       </fieldset>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('elevators.form.assignment')}</legend>
-        <div className="clear-both grid gap-4 sm:grid-cols-2">
+      <fieldset disabled={disabled}>
+        <FormSection icon={<UsersRound />} title={t('elevators.form.assignment')} description={t('elevators.form.assignmentHint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
           {staffSelect('maintenanceTechnicianId', t('elevators.form.maintenanceTechnician'), t('elevators.form.maintenanceTechnicianHint'))}
           {staffSelect('faultTechnicianId', t('elevators.form.faultTechnician'), t('elevators.form.faultTechnicianHint'))}
         </div>
+        </FormSection>
       </fieldset>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <Field label={t('common.notes')} error={e.notes?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
-        </Field>
+      <fieldset disabled={disabled}>
+        <FormSection icon={<StickyNote />} title={t('common.extraInfo')}>
+          <Field label={t('common.notes')} error={e.notes?.message}>
+            {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
+          </Field>
+        </FormSection>
       </fieldset>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <FormActions>
+          {cancelHref && (
+            <Link href={cancelHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+              {t('common.cancel')}
+            </Link>
+          )}
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
+            <Check className="size-4" aria-hidden />
             {submitLabel}
           </Button>
-        </div>
+        </FormActions>
       )}
     </form>
   );

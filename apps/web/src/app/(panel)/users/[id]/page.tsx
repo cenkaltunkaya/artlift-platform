@@ -1,7 +1,8 @@
 'use client';
+import { BackLink } from '@/components/registry/back-link';
 import type { Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Archive, KeyRound, LogOut, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { Archive, KeyRound, LogOut, MoreHorizontal, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -78,10 +79,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     <div className="flex flex-col gap-6">
       {dialog}
       <div>
-        <Link href="/users" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-          {t('title')}
-        </Link>
+        <BackLink href="/users">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white">{initials(u)}</span>
           <div className="min-w-0 flex-1">
@@ -180,7 +178,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
       <Card>
         <CardHeader title={t('infoTitle')} />
-        <div className="p-5">
+        <div>
           <UserForm
             key={u.version}
             disabled={!canEdit}

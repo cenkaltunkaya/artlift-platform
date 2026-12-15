@@ -189,6 +189,7 @@ export default function OnCallPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        icon={<CalendarClock />}
         title={t('title')}
         description={t('description')}
         actions={

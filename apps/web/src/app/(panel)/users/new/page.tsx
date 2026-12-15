@@ -1,6 +1,7 @@
 'use client';
+import { UserPlus } from 'lucide-react';
+import { BackLink } from '@/components/registry/back-link';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,14 +22,12 @@ export default function NewUserPage() {
 
   return (
     <div>
-      <Link href="/users" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-        {t('title')}
-      </Link>
-      <PageHeader title={t('new')} description={t('newDescription')} />
-      <Card className="p-5 sm:p-6">
+      <BackLink href="/users">{t('title')}</BackLink>
+      <PageHeader icon={<UserPlus />} title={t('new')} description={t('newDescription')} />
+      <Card>
         <UserForm
           isNew
+          cancelHref="/users"
           submitLabel={t('create')}
           defaultValues={{ firstName: '', lastName: '', phone: '', email: '', locale: 'tr', roleAssignments: [] }}
           onSubmit={async (v) => {

@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState } from 'react';
 import { CustomerUserList } from '@/components/portal/user-list';
@@ -22,7 +22,7 @@ export default function PortalUsersPage() {
   const list = useQuery({ queryKey: key, queryFn: () => api<CustomerUser[]>(`/customer-users?status=${tab}${query ? `&q=${encodeURIComponent(query)}` : ''}`) });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<UsersRound />} title={t('title')} description={t('description')} />
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">

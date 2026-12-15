@@ -7,6 +7,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ## Sahibin yapacakları
 
 ### Şimdi
+- [ ] 📱 **Personel > Ata Test Altunkaya: şifreyi sıfırla ve geçici şifreyi Claude'a yaz.** Canlı uçtan uca testler (Aşama 6, 7) ve tasarım biriminin canlı kontrolleri bunu bekliyor.
+- [ ] 📱 Firma ayarları > Logo: logoyu bir kez yeniden yükle (beyaz kenarlar artık otomatik kırpılıyor)
 - [ ] 💻/📱 **Sunucuda henüz hiç asansör yok**: arıza/bakım açabilmek için önce Liftdesk listesini Veri aktarımı ekranından aktar (bilgisayar) ya da denemek için Asansörler > Asansör ekle ile birkaç tane elle ekle (telefon)
 - [ ] 📱 Giriş ekranında "Şifremi unuttum" ile SMS'i dene; kod **Artlift** başlığıyla geldi mi, Claude'a yaz (giriş yaptıktan sonra Firma ayarları > SMS denemesi düğmesi de var)
 - [ ] 📱 İlk girişi yap (GitHub'a girilen telefon + geçici şifre), kalıcı şifreni belirle
@@ -45,5 +47,5 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [ ] Yayın iş akışında sunucu SSH anahtarını sabitle (bu güncellemeyle anahtar yayın sayfasına yazılacak; sonraki güncellemede sabitlenecek)
 - [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)
-- [ ] Aşama 6 canlı uçtan uca testi (test hesabı şifresi bekleniyor)
+- [ ] Aşama 6 ve 7 canlı uçtan uca testi (test hesabı şifresi bekleniyor)
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

@@ -1,0 +1,21 @@
+name: Teshis (gecici)
+on:
+  push:
+    branches: ['claude/teshis-sms']
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kayitlar
+        run: |
+          sudo apt-get install -y -q sshpass >/dev/null
+          . deploy/server.conf
+          SSH="sshpass -e ssh -p $SERVER_PORT -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR root@$SERVER_HOST"
+          $SSH 'cd /opt/artlift && docker compose ps --format "{{.Service}} {{.Status}}"; grep -E "^(SMS_PROVIDER|VERIMOR_USERNAME|VERIMOR_SOURCE_ADDR)=" .env; echo "VERIMOR_PASSWORD uzunluk: $(grep "^VERIMOR_PASSWORD=" .env | cut -d= -f2- | tr -d "\x27" | wc -c)"; docker compose logs --since 30h --no-color api 2>&1 | grep -v -iE "Mapped|RoutesResolver|InstanceLoader|RouterExplorer" | tail -n 60' > out.txt 2>&1 || true
+          sed -E 's/(\+?90)?5[0-9]{2}[0-9]{5}([0-9]{2})/5XX*****\2/g' out.txt > red.txt
+          body=$(sed 's/%/%25/g' red.txt | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::warning title=kayit::$body"

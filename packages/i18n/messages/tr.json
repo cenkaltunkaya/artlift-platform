@@ -2632,7 +2632,11 @@
       "smsConfirmTitle": "Teklif gönderilsin mi?",
       "smsConfirmText": "Carinin SMS ayarı açık: {phone} numarasına teklifin portal bağlantısı SMS ile gidecek.",
       "smsConfirmCancel": "Vazgeç",
-      "smsConfirmSend": "Gönder"
+      "smsConfirmSend": "Gönder",
+      "sectionMain": "Teklif bilgileri",
+      "sectionMainHint": "Kime ve ne için teklif verdiğinizi seçin.",
+      "sectionTerms": "İndirim, vergi ve şartlar",
+      "sectionTermsHint": "Genel indirim, tevkifat, geçerlilik süresi ve müşterinin göreceği notlar."
     },
     "list": {
       "title": "Teklifler",

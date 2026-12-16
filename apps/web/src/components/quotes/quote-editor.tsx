@@ -1,7 +1,7 @@
 'use client';
 import { calculateQuoteTotals, formatDecimalInput, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, ChevronDown, Clock, ListOrdered, Lock, PenLine, Send, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Calculator, ChevronDown, Clock, FileText, ListOrdered, Lock, PenLine, ReceiptText, Send, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -372,8 +372,9 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   return (
     <div className="flex flex-col gap-5 pb-28">
       {/* 1) Kime, ne için */}
-      <Card className="p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Card>
+        <CardHeader icon={<FileText />} title={t('sectionMain')} description={t('sectionMainHint')} />
+        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="text-sm font-medium">{t('customer')}</span>
             <CustomerPicker
@@ -661,9 +662,10 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       )}
 
       {/* 4) Genel indirim, tevkifat, toplamlar */}
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-        <Card className="p-4 sm:p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+        <Card>
+          <CardHeader icon={<ReceiptText />} title={t('sectionTerms')} description={t('sectionTermsHint')} />
+          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
             <Field label={t('generalDiscountType')}>
               {(id) => (
                 <Select
@@ -749,9 +751,12 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             </Field>
           </div>
         </Card>
-        <Card className="h-fit p-4 sm:p-5">
-          <h2 className="mb-3 text-[15px] font-semibold">{t('totals')}</h2>
-          {preview ? <QuoteTotals totals={preview} currency="TRY" addVat={addVat} withCost={withCost} /> : <p className="text-sm text-muted">—</p>}
+        {/* Toplamlar uzun formda göz önünde kalsın. */}
+        <Card className="lg:sticky lg:top-20">
+          <CardHeader icon={<Calculator />} title={t('totals')} />
+          <div className="p-4 sm:p-5">
+            {preview ? <QuoteTotals totals={preview} currency="TRY" addVat={addVat} withCost={withCost} /> : <p className="text-sm text-muted">—</p>}
+          </div>
         </Card>
       </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { CircleHelp, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { Button } from './ui/button';
@@ -22,6 +23,8 @@ export function useConfirm() {
       onOpenChange={(o) => !o && !busy && setState(null)}
       title={state?.title}
       description={state?.description}
+      icon={state?.danger ? <TriangleAlert /> : <CircleHelp />}
+      tone={state?.danger ? 'danger' : 'brand'}
       footer={
         <>
           <Button variant="secondary" onClick={() => setState(null)} disabled={busy}>

@@ -65,6 +65,7 @@ export function DepotDialog({ open, onOpenChange, depot, onSaved }: { open: bool
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      icon={<Warehouse />}
       title={depot ? t('edit') : t('new')}
       size="md"
       footer={

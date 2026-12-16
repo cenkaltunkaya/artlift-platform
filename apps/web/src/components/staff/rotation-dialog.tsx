@@ -1,7 +1,7 @@
 'use client';
 import { addDays } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Repeat } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -57,6 +57,7 @@ export function RotationDialog({ open, onOpenChange, current, staff }: { open: b
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      icon={<Repeat />}
       size="md"
       title={t('title')}
       description={t('description')}

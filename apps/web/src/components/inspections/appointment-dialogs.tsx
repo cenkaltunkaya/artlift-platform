@@ -124,6 +124,7 @@ export function AppointmentDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      icon={<CalendarClock />}
       size="md"
       title={t(`title.${mode}`)}
       description={elevator.label}

@@ -37,6 +37,7 @@ function NewRoleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      icon={<ShieldCheck />}
       title={t('new')}
       description={t('newText')}
       footer={

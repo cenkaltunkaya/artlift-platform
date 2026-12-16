@@ -35,6 +35,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
     expect(overflow, `${path} yatay taşıyor`).toBeLessThanOrEqual(0);
   }
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yönetim' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Roller ve yetkiler' }).click();
   await expect(page).toHaveURL(/\/roles$/);
 

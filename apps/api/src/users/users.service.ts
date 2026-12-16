@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { createUserSchema, listQuerySchema, updateUserSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import { temporaryPassword } from '../common/crypto.js';
 import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { PermissionService } from '../auth/permission.service.js';
 import { hashPassword } from '../auth/password.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { offboardingChecklist } from '../staff/offboarding.js';
 
 type CreateInput = z.output<typeof createUserSchema>;
 type UpdateInput = z.output<typeof updateUserSchema>;
@@ -170,11 +171,18 @@ export class UsersService {
   }
 
   /** Pasife alma: giriş yapamaz, açık oturumları kapanır, geçmiş kayıtları korunur. */
-  archive(auth: AuthContext, id: string, ip: string) {
+  /**
+   * Aşama 12: işten ayrılış kontrol listesinde açık madde (zimmet, avans borcu, kasa...) varsa gerekçe zorunludur
+   * (409 OFFBOARDING_REASON_REQUIRED, meta.items); liste ve gerekçe audit'e yazılır. Engel değil, bilinçli onay.
+   */
+  archive(auth: AuthContext, id: string, ip: string, reason = '') {
     if (id === auth.userId) throw Errors.badRequest('CANNOT_ARCHIVE_SELF');
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const user = await tx.user.findUnique({ where: { id }, select: userSelect });
       if (!user) throw Errors.notFound();
+      const checklist = await offboardingChecklist(tx, id);
+      const open = checklist.filter((c) => c.key !== 'REMAINING_LEAVE'); // kalan izin bilgi amaçlıdır
+      if (open.length && reason.trim().length < 3) throw new AppError(HttpStatus.CONFLICT, 'OFFBOARDING_REASON_REQUIRED', { meta: { items: open.map((c) => c.key) } });
       const after = await tx.user.update({
         where: { id },
         data: { status: 'INACTIVE', archivedAt: new Date(), version: { increment: 1 } },
@@ -182,7 +190,7 @@ export class UsersService {
       });
       await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
       await this.ensureOwnerRemains(tx);
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.archive', entityType: 'user', entityId: id, before: user, after, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.archive', entityType: 'user', entityId: id, before: user, after: { ...after, reason: reason.trim(), checklist }, ip });
       return after;
     });
   }

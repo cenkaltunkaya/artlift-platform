@@ -527,6 +527,44 @@
       "read": "View message history and SMS usage",
       "resend": "Resend undelivered messages",
       "settings": "Quiet hours, SMS limit, message texts and e-mail sender settings"
+    },
+    "staff": {
+      "_title": "Staff",
+      "read": "Staff list and profiles",
+      "manage": "Staff profile, leave opening, documents, offboarding",
+      "sensitive": "Sensitive details such as birth date and emergency contact"
+    },
+    "leave": {
+      "_title": "Leave",
+      "request": "Request own leave",
+      "read": "View all leave",
+      "approve": "Approve, reject, cancel and shorten leave"
+    },
+    "attendance": {
+      "_title": "Working hours",
+      "record": "Record own check-in/out",
+      "read": "View all timesheets",
+      "manage": "Correct entries and lock months"
+    },
+    "advance": {
+      "_title": "Advances and staff account",
+      "request": "Request own advance",
+      "manage": "Approve, pay and deduct advances; staff account"
+    },
+    "expense": {
+      "_title": "Expenses",
+      "submit": "Submit own expenses",
+      "approve": "Approve and reject expenses"
+    },
+    "asset": {
+      "_title": "Assets and assignments",
+      "read": "View assets and assignments",
+      "manage": "Add assets, assign and take back (including value)"
+    },
+    "performance": {
+      "_title": "Performance",
+      "read_own": "Own performance figures",
+      "read": "All staff performance"
     }
   },
   "settings": {
@@ -681,7 +719,53 @@
       "payment_cheque_due": "Cheque due soon: {chequeNo}, {dueOn}",
       "payment_cheque_bounced": "Bounced cheque: {chequeNo} ({number})",
       "payment_online_received": "Online payment received ({number})",
-      "fallback": "You have a new notification"
+      "fallback": "You have a new notification",
+      "leave_requested": "New leave request ({number})",
+      "leave_starts_tomorrow": "Someone goes on leave tomorrow; hand over their pending maintenance",
+      "leave_oncall_unresolved": "On-call duty of a person on leave was not handed over ({weekStart})",
+      "attendance_correction_requested": "New timesheet correction request ({workDate})",
+      "advance_requested": "New advance request ({number})",
+      "expense_over_cash": "An expense exceeded the staff cash ({number})",
+      "asset_returned_damaged": "An assignment was returned damaged or missing ({number})"
+    },
+    "leave": {
+      "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
+      "approved": "Your leave was approved: {startDate} – {endDate} ({number})",
+      "rejected": "Your leave request was rejected: {startDate} – {endDate} ({number})",
+      "cancelled": "Your leave was cancelled: {startDate} – {endDate} ({number})",
+      "accrued": "{days} days were added to your annual leave (year {years})",
+      "starts_tomorrow": "{name} is on leave from tomorrow (until {endDate}); {pendingMaintenance} maintenance visits pending this month",
+      "oncall_unresolved": "{name} is on leave but is still on call for the week of {weekStart}; hand it over"
+    },
+    "attendance": {
+      "correction_requested": "Timesheet correction request: {name}, {workDate} — {note}",
+      "forgot_checkout": "You forgot to end your day ({date})",
+      "estimated_pending": "{count, plural, one {# check-out time was} other {# check-out times were}} estimated; awaiting your approval",
+      "month_unlocked": "The {month} timesheet has not been locked yet"
+    },
+    "advance": {
+      "requested": "Advance request: {name}, {amount} ({number})",
+      "approved": "Your advance request was approved ({number})",
+      "rejected": "Your advance request was rejected ({number})",
+      "paid": "Your advance was paid ({number})",
+      "deductions_due": "{month} advance deductions: {count} people, total {total}"
+    },
+    "expense": {
+      "over_cash": "Expense exceeded cash: {name}, {number} — {amount} ({cashPart} from cash, {ownPart} out of pocket)",
+      "approved": "Your expense was approved ({number})",
+      "rejected": "Your expense was rejected ({number})",
+      "pending_digest": "{count, plural, one {# expense is} other {# expenses are}} awaiting approval"
+    },
+    "asset": {
+      "signature_pending": "Your signature is needed for an assignment: {asset} ({number})",
+      "returned_damaged": "Assignment returned damaged or missing: {asset} ({number}) — {name}",
+      "expiring": "{count, plural, one {# asset has} other {# assets have}} a calibration / inspection / insurance date coming up"
+    },
+    "staff": {
+      "documents_expiring": "{count, plural, one {# staff document is} other {# staff documents are}} expiring or expired"
+    },
+    "maintenance": {
+      "reassigned": "{count} maintenance visits for {period} were handed over to you"
     }
   },
   "audit": {
@@ -1037,7 +1121,45 @@
     "push_not_available": "Push notifications are only available for staff.",
     "customer_no_email": "The customer has no e-mail address.",
     "email_suppressed": "This e-mail address is marked invalid or has unsubscribed.",
-    "invalid_link": "The link is invalid or has expired."
+    "invalid_link": "The link is invalid or has expired.",
+    "fault_not_assigned": "This fault is not assigned to you.",
+    "signature_required": "A signature is required.",
+    "signature_or_reason": "Collect a signature or write why it could not be collected.",
+    "vehicle_depot_decision_required": "The vehicle depot has stock: should it move to the new holder or stay with the previous one? Choose one.",
+    "asset_assigned": "The asset is assigned; take it back first.",
+    "asset_not_available": "The asset cannot be assigned right now (assigned, in repair, lost or scrapped).",
+    "asset_already_signed": "This assignment is already signed.",
+    "asset_returned": "This assignment has been returned.",
+    "asset_not_signed": "The handover record cannot be produced before it is signed.",
+    "timesheet_locked": "This month's timesheet is locked; it cannot be changed.",
+    "client_id_reused": "This record was sent for a different person.",
+    "attendance_already_corrected": "This entry has already been corrected; correct the latest version.",
+    "attendance_not_pending": "This entry is not awaiting approval.",
+    "timesheet_month_open": "Only a finished month can be locked.",
+    "receipt_or_reason": "Attach a receipt photo or write why there is no receipt.",
+    "ref_not_found": "The linked record was not found.",
+    "expense_not_pending": "This expense is not awaiting approval.",
+    "leave_oncall_decision_required": "The leave overlaps on-call weeks: choose who takes over each week.",
+    "leave_no_workdays": "There are no working days in the selected dates.",
+    "leave_opening_exists": "An opening balance already exists for this person; use an adjustment.",
+    "leave_not_pending": "This leave request is not awaiting approval.",
+    "oncall_same_user": "On-call duty cannot be handed to the person going on leave.",
+    "leave_started": "A leave that has started cannot be cancelled; shorten it for an early return.",
+    "leave_not_approved": "Only approved leave can be shortened.",
+    "leave_invalid_end": "The new end date must be within the leave and before the old end date.",
+    "unknown_metric": "Unknown metric.",
+    "advance_not_pending": "This advance request is not awaiting approval.",
+    "advance_not_approved": "An advance cannot be paid before approval.",
+    "advance_not_paid": "The advance has not been paid.",
+    "deduction_exists": "A deduction is already marked for this month.",
+    "nothing_due": "Nothing is due for deduction this month.",
+    "amount_exceeds_debt": "The amount exceeds the remaining debt.",
+    "staff_ledger_reversed": "This entry has already been reversed.",
+    "staff_ledger_not_reversible": "This entry cannot be reversed; correct it from the related transaction.",
+    "already_archived": "This person is already archived.",
+    "offboarding_reason_required": "There are open items (assets, debts, cash, etc.). Write a reason to archive.",
+    "same_user": "You selected the same person.",
+    "date_range": "The end date cannot be before the start date, or the range is too long."
   },
   "customers": {
     "title": "Customers",
@@ -1653,6 +1775,27 @@
       "online": "Online payment {number}",
       "reversal": "Reversal: {number} – {text}",
       "bounced": "Bounced cheque {chequeNo}"
+    },
+    "asset": {
+      "title": "Asset Handover Record",
+      "number": "Document no",
+      "asset": "Asset",
+      "type": "Type",
+      "serial": "Serial no",
+      "plate": "Plate",
+      "person": "Received by",
+      "givenAt": "Handover date",
+      "givenBy": "Handed over by",
+      "conditionOut": "Condition at handover",
+      "unsigned": "Signature could not be collected",
+      "receiverSignature": "Recipient signature",
+      "returnTitle": "Return",
+      "returnedAt": "Return date",
+      "receivedBy": "Taken back by",
+      "conditionIn": "Condition at return",
+      "note": "Note",
+      "returnerSignature": "Returner signature",
+      "footer": "This document was generated electronically by Artlift."
     }
   },
   "maintenance": {
@@ -5132,6 +5275,58 @@
       "move": "move",
       "open": "open",
       "close": "close"
+    }
+  },
+  "staff": {
+    "assetType": {
+      "TOOL": "Tool",
+      "MEASURING": "Measuring instrument",
+      "VEHICLE": "Vehicle",
+      "PHONE": "Phone / tablet",
+      "SAFETY": "Safety equipment",
+      "OTHER": "Other"
+    },
+    "returnCondition": {
+      "OK": "Intact",
+      "DAMAGED": "Damaged",
+      "LOST": "Lost"
+    },
+    "leaveType": {
+      "ANNUAL": "Annual leave",
+      "EXCUSE": "Excused leave",
+      "SICK": "Sick leave",
+      "UNPAID": "Unpaid leave",
+      "ADMIN": "Administrative leave"
+    },
+    "documentType": {
+      "MYK": "MYK certificate",
+      "ISG": "OHS training",
+      "DRIVING_LICENSE": "Driving licence",
+      "WORK_AT_HEIGHT": "Work at height",
+      "HEALTH_CHECK": "Health check",
+      "OTHER": "Other"
+    },
+    "paymentSource": {
+      "OWN": "Out of pocket",
+      "COLLECTION_CASH": "From collected cash",
+      "COMPANY_CARD": "Company card"
+    },
+    "offboarding": {
+      "OPEN_ASSETS": "Unreturned assets",
+      "ADVANCE_DEBT": "Advance debt",
+      "OWED_TO_STAFF": "Company owes the person",
+      "PENDING_EXPENSES": "Expenses awaiting approval",
+      "STAFF_CASH": "Money in staff cash",
+      "VEHICLE_STOCK": "Stock in vehicle depot",
+      "FUTURE_ON_CALL": "Future on-call weeks",
+      "REMAINING_LEAVE": "Remaining leave days"
+    },
+    "warning": {
+      "BALANCE_NEGATIVE": "Balance goes negative (leave in advance)",
+      "ONCALL_CONFLICT": "Overlaps an on-call week",
+      "CONCURRENT_LIMIT": "Too many people on leave the same day",
+      "OPEN_ADVANCE": "Has an open advance",
+      "ASSIGNEE_ON_LEAVE": "The selected person is on leave today"
     }
   }
 }

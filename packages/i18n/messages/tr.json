@@ -527,6 +527,44 @@
       "read": "Mesaj geçmişini ve SMS kullanımını görme",
       "resend": "Ulaşmayan mesajı yeniden gönderme",
       "settings": "Sessiz saat, SMS sınırı, mesaj metinleri ve e-posta gönderen ayarları"
+    },
+    "staff": {
+      "_title": "Personel",
+      "read": "Personel listesi ve kartları",
+      "manage": "Personel kartı, izin açılışı, belgeler, işten ayrılış",
+      "sensitive": "Doğum tarihi ve acil durum kişisi gibi hassas bilgiler"
+    },
+    "leave": {
+      "_title": "İzin",
+      "request": "Kendi izin talebi",
+      "read": "Tüm izinleri görme",
+      "approve": "İzin onayı, reddi, iptali ve kısaltma"
+    },
+    "attendance": {
+      "_title": "Mesai",
+      "record": "Kendi giriş-çıkış kaydı",
+      "read": "Tüm puantajları görme",
+      "manage": "Giriş-çıkış düzeltme ve ay kilidi"
+    },
+    "advance": {
+      "_title": "Avans ve personel hesabı",
+      "request": "Kendi avans talebi",
+      "manage": "Avans onayı, ödeme, kesinti ve personel hesabı"
+    },
+    "expense": {
+      "_title": "Harcama",
+      "submit": "Kendi harcamasını girme",
+      "approve": "Harcama onayı ve reddi"
+    },
+    "asset": {
+      "_title": "Demirbaş ve zimmet",
+      "read": "Demirbaş ve zimmetleri görme",
+      "manage": "Demirbaş ekleme, zimmet verme ve iade alma (değer dahil)"
+    },
+    "performance": {
+      "_title": "Performans",
+      "read_own": "Kendi performans sayıları",
+      "read": "Tüm personelin performansı"
     }
   },
   "settings": {
@@ -681,7 +719,53 @@
       "payment_cheque_due": "Çek vadesi yaklaşıyor: {chequeNo}, {dueOn}",
       "payment_cheque_bounced": "Karşılıksız çek: {chequeNo} ({number})",
       "payment_online_received": "Online ödeme geldi ({number})",
-      "fallback": "Yeni bildiriminiz var"
+      "fallback": "Yeni bildiriminiz var",
+      "leave_requested": "Yeni izin talebi ({number})",
+      "leave_starts_tomorrow": "Yarın izne çıkan personel var; bekleyen bakımlarını devredin",
+      "leave_oncall_unresolved": "İzindeki personelin nöbeti devredilmedi ({weekStart})",
+      "attendance_correction_requested": "Yeni mesai düzeltme isteği ({workDate})",
+      "advance_requested": "Yeni avans talebi ({number})",
+      "expense_over_cash": "Harcama personel kasasını aştı ({number})",
+      "asset_returned_damaged": "Zimmet hasarlı veya eksik iade edildi ({number})"
+    },
+    "leave": {
+      "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
+      "approved": "İzniniz onaylandı: {startDate} – {endDate} ({number})",
+      "rejected": "İzin talebiniz reddedildi: {startDate} – {endDate} ({number})",
+      "cancelled": "İzniniz iptal edildi: {startDate} – {endDate} ({number})",
+      "accrued": "Yıllık izin hakkınıza {days} gün eklendi ({years}. yıl)",
+      "starts_tomorrow": "Yarın {name} izinde ({endDate} tarihine kadar); bu ay bekleyen {pendingMaintenance} bakımı var",
+      "oncall_unresolved": "{name} izinde ama {weekStart} haftasının nöbetçisi hâlâ o; nöbeti devredin"
+    },
+    "attendance": {
+      "correction_requested": "Mesai düzeltme isteği: {name}, {workDate} — {note}",
+      "forgot_checkout": "Günü bitirmeyi unuttunuz ({date})",
+      "estimated_pending": "{count, plural, one {# çıkış saati} other {# çıkış saati}} tahmin edildi; onayınızı bekliyor",
+      "month_unlocked": "{month} puantajı henüz kilitlenmedi"
+    },
+    "advance": {
+      "requested": "Avans talebi: {name}, {amount} ({number})",
+      "approved": "Avans talebiniz onaylandı ({number})",
+      "rejected": "Avans talebiniz reddedildi ({number})",
+      "paid": "Avansınız ödendi ({number})",
+      "deductions_due": "{month} avans kesintileri: {count} kişi, toplam {total}"
+    },
+    "expense": {
+      "over_cash": "Harcama kasayı aştı: {name}, {number} — {amount} (kasadan {cashPart}, kendi cebinden {ownPart})",
+      "approved": "Harcamanız onaylandı ({number})",
+      "rejected": "Harcamanız reddedildi ({number})",
+      "pending_digest": "{count, plural, one {# harcama} other {# harcama}} onay bekliyor"
+    },
+    "asset": {
+      "signature_pending": "Zimmet imzanız bekleniyor: {asset} ({number})",
+      "returned_damaged": "Zimmet hasarlı veya eksik iade edildi: {asset} ({number}) — {name}",
+      "expiring": "{count, plural, one {# demirbaşın} other {# demirbaşın}} kalibrasyon / muayene / sigorta tarihi yaklaşıyor"
+    },
+    "staff": {
+      "documents_expiring": "{count, plural, one {# personel belgesinin} other {# personel belgesinin}} süresi doluyor veya doldu"
+    },
+    "maintenance": {
+      "reassigned": "{period} için size {count} bakım devredildi"
     }
   },
   "audit": {
@@ -1037,7 +1121,45 @@
     "push_not_available": "Anlık bildirim yalnızca personel için kullanılabilir.",
     "customer_no_email": "Carinin e-posta adresi yok.",
     "email_suppressed": "Bu e-posta adresi hatalı olarak işaretli veya abonelikten çıkmış.",
-    "invalid_link": "Bağlantı geçersiz veya süresi dolmuş."
+    "invalid_link": "Bağlantı geçersiz veya süresi dolmuş.",
+    "fault_not_assigned": "Bu arıza size atanmış durumda değil.",
+    "signature_required": "İmza gerekli.",
+    "signature_or_reason": "İmza alın ya da imza alınamama gerekçesini yazın.",
+    "vehicle_depot_decision_required": "Araç deposunda stok var: stok yeni sahibine mi geçsin, eski sahibinde mi kalsın? Seçin.",
+    "asset_assigned": "Demirbaş zimmetli; önce iade alın.",
+    "asset_not_available": "Demirbaş şu an zimmetlenemez (zimmetli, tamirde, kayıp veya hurda).",
+    "asset_already_signed": "Bu zimmet zaten imzalanmış.",
+    "asset_returned": "Bu zimmet iade edilmiş.",
+    "asset_not_signed": "Zimmet tutanağı imza atılmadan oluşturulamaz.",
+    "timesheet_locked": "Bu ayın puantajı kilitli; değişiklik yapılamaz.",
+    "client_id_reused": "Bu kayıt başka bir kişiye ait olarak gönderilmiş.",
+    "attendance_already_corrected": "Bu kayıt zaten düzeltilmiş; son hali üzerinde düzeltme yapın.",
+    "attendance_not_pending": "Bu kayıt onay beklemiyor.",
+    "timesheet_month_open": "Yalnızca bitmiş ay kilitlenebilir.",
+    "receipt_or_reason": "Fiş fotoğrafı ekleyin ya da fiş olmama gerekçesini yazın.",
+    "ref_not_found": "Bağlanan kayıt bulunamadı.",
+    "expense_not_pending": "Bu harcama onay beklemiyor.",
+    "leave_oncall_decision_required": "İzin nöbet haftasına denk geliyor: her hafta için nöbeti kime devredeceğinizi seçin.",
+    "leave_no_workdays": "Seçilen tarihlerde iş günü yok.",
+    "leave_opening_exists": "Bu personelin açılış bakiyesi zaten girilmiş; düzeltme kullanın.",
+    "leave_not_pending": "Bu izin talebi onay beklemiyor.",
+    "oncall_same_user": "Nöbet izne çıkan kişiye devredilemez.",
+    "leave_started": "Başlamış izin iptal edilemez; erken dönüş için kısaltın.",
+    "leave_not_approved": "Yalnızca onaylı izin kısaltılabilir.",
+    "leave_invalid_end": "Yeni bitiş tarihi izin aralığının içinde ve eskisinden önce olmalı.",
+    "unknown_metric": "Bilinmeyen ölçüt.",
+    "advance_not_pending": "Bu avans talebi onay beklemiyor.",
+    "advance_not_approved": "Avans onaylanmadan ödenemez.",
+    "advance_not_paid": "Avans ödenmemiş.",
+    "deduction_exists": "Bu ay için kesinti zaten işaretlenmiş.",
+    "nothing_due": "Bu ay kesilecek tutar yok.",
+    "amount_exceeds_debt": "Tutar kalan borçtan fazla.",
+    "staff_ledger_reversed": "Bu satır zaten ters kaydedilmiş.",
+    "staff_ledger_not_reversible": "Bu satır ters kaydedilemez; ilgili işlemden düzeltin.",
+    "already_archived": "Bu kişi zaten arşivde.",
+    "offboarding_reason_required": "Açık maddeler var (zimmet, borç, kasa vb.). Arşive almak için gerekçe yazın.",
+    "same_user": "Aynı kişiyi seçtiniz.",
+    "date_range": "Bitiş tarihi başlangıçtan önce olamaz veya aralık çok uzun."
   },
   "customers": {
     "title": "Cariler",
@@ -1653,6 +1775,27 @@
       "online": "Online ödeme {number}",
       "reversal": "Ters kayıt: {number} – {text}",
       "bounced": "Karşılıksız çek {chequeNo}"
+    },
+    "asset": {
+      "title": "Zimmet Tutanağı",
+      "number": "Belge no",
+      "asset": "Demirbaş",
+      "type": "Tür",
+      "serial": "Seri no",
+      "plate": "Plaka",
+      "person": "Teslim alan",
+      "givenAt": "Teslim tarihi",
+      "givenBy": "Teslim eden",
+      "conditionOut": "Teslimdeki durum",
+      "unsigned": "İmza alınamadı",
+      "receiverSignature": "Teslim alan imzası",
+      "returnTitle": "İade",
+      "returnedAt": "İade tarihi",
+      "receivedBy": "İadeyi alan",
+      "conditionIn": "İadedeki durum",
+      "note": "Not",
+      "returnerSignature": "İade eden imzası",
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     }
   },
   "maintenance": {
@@ -5132,6 +5275,58 @@
       "move": "gezin",
       "open": "aç",
       "close": "kapat"
+    }
+  },
+  "staff": {
+    "assetType": {
+      "TOOL": "Alet",
+      "MEASURING": "Ölçü aleti",
+      "VEHICLE": "Araç",
+      "PHONE": "Telefon / tablet",
+      "SAFETY": "İş güvenliği ekipmanı",
+      "OTHER": "Diğer"
+    },
+    "returnCondition": {
+      "OK": "Sağlam",
+      "DAMAGED": "Hasarlı",
+      "LOST": "Kayıp"
+    },
+    "leaveType": {
+      "ANNUAL": "Yıllık izin",
+      "EXCUSE": "Mazeret izni",
+      "SICK": "Raporlu",
+      "UNPAID": "Ücretsiz izin",
+      "ADMIN": "İdari izin"
+    },
+    "documentType": {
+      "MYK": "MYK belgesi",
+      "ISG": "İSG eğitimi",
+      "DRIVING_LICENSE": "Ehliyet",
+      "WORK_AT_HEIGHT": "Yüksekte çalışma",
+      "HEALTH_CHECK": "Sağlık muayenesi",
+      "OTHER": "Diğer"
+    },
+    "paymentSource": {
+      "OWN": "Kendi cebimden",
+      "COLLECTION_CASH": "Tahsilat parasından",
+      "COMPANY_CARD": "Firma kartı"
+    },
+    "offboarding": {
+      "OPEN_ASSETS": "İade edilmemiş zimmet",
+      "ADVANCE_DEBT": "Avans borcu",
+      "OWED_TO_STAFF": "Firmanın personele borcu",
+      "PENDING_EXPENSES": "Onay bekleyen harcama",
+      "STAFF_CASH": "Personel kasasında para",
+      "VEHICLE_STOCK": "Araç deposunda stok",
+      "FUTURE_ON_CALL": "İleri tarihli nöbet",
+      "REMAINING_LEAVE": "Kalan izin günü"
+    },
+    "warning": {
+      "BALANCE_NEGATIVE": "Bakiye eksiye düşüyor (önden izin)",
+      "ONCALL_CONFLICT": "Nöbet haftasına denk geliyor",
+      "CONCURRENT_LIMIT": "Aynı gün izinli personel sınırı aşılıyor",
+      "OPEN_ADVANCE": "Kapanmamış avansı var",
+      "ASSIGNEE_ON_LEAVE": "Seçilen kişi bugün izinde"
     }
   }
 }

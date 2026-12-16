@@ -71,6 +71,28 @@ import { createPaymentGateway, PAYMENT_GATEWAY } from './account/payment-provide
 import { MeNotificationsController, MessagesController, PublicEmailController } from './messaging/message.controller.js';
 import { MessageService } from './messaging/message.service.js';
 import { MessageWorker } from './messaging/message.worker.js';
+import {
+  AdvanceController,
+  AssetAssignmentController,
+  AssetController,
+  AttendanceController,
+  ExpenseController,
+  LeaveController,
+  MeStaffController,
+  PerformanceController,
+  StaffAccountController,
+  StaffController,
+  StaffDocumentController,
+  StaffLedgerController,
+} from './staff/staff.controller.js';
+import { StaffService } from './staff/staff.service.js';
+import { LeaveService } from './staff/leave.service.js';
+import { AttendanceService } from './staff/attendance.service.js';
+import { StaffAccountService } from './staff/staff-account.service.js';
+import { ExpenseService } from './staff/expense.service.js';
+import { AssetService } from './staff/asset.service.js';
+import { PerformanceService } from './staff/performance.service.js';
+import { StaffScanService } from './staff/staff-scan.service.js';
 import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
 
 @Module({
@@ -118,6 +140,19 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     MessagesController,
     MeNotificationsController,
     PublicEmailController,
+    // Aşama 12: personel
+    StaffController,
+    StaffDocumentController,
+    LeaveController,
+    AttendanceController,
+    AdvanceController,
+    StaffAccountController,
+    StaffLedgerController,
+    ExpenseController,
+    AssetController,
+    AssetAssignmentController,
+    PerformanceController,
+    MeStaffController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -176,6 +211,15 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     { provide: WHATSAPP_PROVIDER, useValue: new DisabledWhatsAppProvider() },
     MessageService,
     MessageWorker,
+    // Aşama 12: personel (izin, mesai, avans, harcama, zimmet, belgeler, performans) + günlük taramalar
+    StaffService,
+    LeaveService,
+    AttendanceService,
+    StaffAccountService,
+    ExpenseService,
+    AssetService,
+    PerformanceService,
+    StaffScanService,
   ],
 })
 export class AppModule implements NestModule {

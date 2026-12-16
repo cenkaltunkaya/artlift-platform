@@ -74,6 +74,8 @@ function officeView(p: PaymentRow, users: Map<string, { id: string; firstName: s
     reversedAt: p.reversedAt,
     reverseReason: p.reverseReason,
     handedOverAt: p.handedOverAt,
+    /** Aşama 12: tahsilat parasından onaylanan harcamaya giden kısım (teslim edilecek = tutar − bu) */
+    spentAmount: money(p.spentAmount),
     undelivered: staff,
     daysAtStaff: staff ? Math.floor((Date.now() - p.createdAt.getTime()) / 86_400_000) : null,
     exportBatchId: p.exportBatchId,
@@ -355,17 +357,20 @@ export class PaymentService {
         if (p.cashAccount.type !== 'STAFF') throw Errors.conflict('PAYMENT_NOT_AT_STAFF');
         if (p.reversedAt) throw Errors.conflict('PAYMENT_REVERSED');
         if (p.handedOverAt) throw Errors.conflict('PAYMENT_ALREADY_HANDED_OVER');
+        // Aşama 12: tahsilat parasından onaylanan harcama bu tahsilattan düştüyse teslim edilecek olan kalanıdır.
+        const rest = p.amount.minus(p.spentAmount);
         const group = uuidv7();
-        await tx.cashMovement.createMany({
-          data: [
-            { id: uuidv7(), tenantId: auth.tenantId, cashAccountId: p.cashAccountId, amount: p.amount.negated(), kind: 'HANDOVER_OUT', paymentId: p.id, transferGroupId: group, movedOn, createdById: auth.userId },
-            { id: uuidv7(), tenantId: auth.tenantId, cashAccountId: target.id, amount: p.amount, kind: 'HANDOVER_IN', paymentId: p.id, transferGroupId: group, movedOn, createdById: auth.userId },
-          ],
-        });
+        if (rest.gt(ZERO))
+          await tx.cashMovement.createMany({
+            data: [
+              { id: uuidv7(), tenantId: auth.tenantId, cashAccountId: p.cashAccountId, amount: rest.negated(), kind: 'HANDOVER_OUT', paymentId: p.id, transferGroupId: group, movedOn, createdById: auth.userId },
+              { id: uuidv7(), tenantId: auth.tenantId, cashAccountId: target.id, amount: rest, kind: 'HANDOVER_IN', paymentId: p.id, transferGroupId: group, movedOn, createdById: auth.userId },
+            ],
+          });
         await tx.payment.update({ where: { id: p.id }, data: { handedOverAt: now, handedOverById: auth.userId, handoverAccountId: target.id, version: { increment: 1 } } });
         await tx.notification.updateMany({ where: { type: 'payment.handover_overdue', readAt: null, data: { path: ['paymentId'], equals: p.id } }, data: { readAt: now } });
       }
-      const total = pays.reduce((s, p) => s.plus(p.amount), ZERO);
+      const total = pays.reduce((s, p) => s.plus(p.amount.minus(p.spentAmount)), ZERO);
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.handover', entityType: 'cash_account', entityId: target.id, after: { payments: pays.map((p) => p.number), total: total.toFixed(2) }, ip });
       return { count: pays.length, total: money(total), targetAccountId: target.id };
     });
@@ -588,7 +593,7 @@ export class PaymentService {
       const und = rows.filter((p) => p.cashAccount.type === 'STAFF' && !p.handedOverAt && !p.reversedAt);
       return {
         account: { id: a.id, name: a.name, balance: money(sum._sum.amount ?? ZERO) },
-        undelivered: { count: und.length, total: money(und.reduce((s, p) => s.plus(p.amount), ZERO)) },
+        undelivered: { count: und.length, total: money(und.reduce((s, p) => s.plus(p.amount.minus(p.spentAmount)), ZERO)) },
         payments: rows.map(fieldView),
       };
     });

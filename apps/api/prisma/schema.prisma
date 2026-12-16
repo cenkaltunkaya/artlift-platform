@@ -484,6 +484,10 @@ model Maintenance {
   period                 DateTime          @db.Date
   status                 MaintenanceStatus @default(PLANNED)
   performedById          String?           @map("performed_by_id") @db.Uuid
+  /// Aşama 12: ay listesi açılırken asansörün bakım teknisyeni (anlık görüntü). İzin devri bu alanı o ay için değiştirir.
+  assignedTechnicianId   String?           @map("assigned_technician_id") @db.Uuid
+  /// İzin devriyle o ay için başka teknisyene verildiği an (asansör kartındaki kalıcı teknisyen değişmez)
+  reassignedAt           DateTime?         @map("reassigned_at") @db.Timestamptz(3)
   performedBy            User?             @relation("MaintenancePerformer", fields: [performedById], references: [id], onDelete: Restrict)
   startedAt              DateTime?         @map("started_at") @db.Timestamptz(3)
   completedAt            DateTime?         @map("completed_at") @db.Timestamptz(3)
@@ -560,6 +564,8 @@ model Fault {
   /// CLAIM: havuzdan üstlendi; ASSIGN: ofis atadı; ON_CALL: mesai dışı nöbetçiye düştü; FIELD: sahada açtı
   assignMethod    String?     @map("assign_method")
   assignedAt      DateTime?   @map("assigned_at") @db.Timestamptz(3)
+  /// Aşama 12: nöbet arızasında "Yola çıktım" anı (çağrı süresi buradan başlar)
+  departedAt      DateTime?   @map("departed_at") @db.Timestamptz(3)
   arrivedAt       DateTime?   @map("arrived_at") @db.Timestamptz(3)
   resolvedAt      DateTime?   @map("resolved_at") @db.Timestamptz(3)
   receivedAt      DateTime?   @map("received_at") @db.Timestamptz(3)
@@ -1533,6 +1539,11 @@ enum CashMovementKind {
   HANDOVER_OUT
   HANDOVER_IN
   REVERSAL
+  /// Aşama 12: avans ödemesi, tahsilat parasından harcama, harcama iadesi, avansın nakit iadesi
+  ADVANCE_OUT
+  EXPENSE
+  REIMBURSE_OUT
+  CASH_REPAY_IN
 }
 
 enum ChequeStatus {
@@ -1644,6 +1655,9 @@ model CashMovement {
   kind            CashMovementKind
   paymentId       String?          @map("payment_id") @db.Uuid
   transferGroupId String?          @map("transfer_group_id") @db.Uuid
+  /// Aşama 12: kaynak kayıt (ADVANCE / EXPENSE / STAFF_LEDGER)
+  refType         String?          @map("ref_type")
+  refId           String?          @map("ref_id") @db.Uuid
   movedOn         DateTime         @map("moved_on") @db.Date
   description     String           @default("")
   createdById     String?          @map("created_by_id") @db.Uuid
@@ -1686,6 +1700,8 @@ model Payment {
   handedOverAt    DateTime?     @map("handed_over_at") @db.Timestamptz(3)
   handedOverById  String?       @map("handed_over_by_id") @db.Uuid
   handoverAccountId String?     @map("handover_account_id") @db.Uuid
+  /// Aşama 12: personel kasasındaki bu tahsilattan "tahsilat parasından" harcamaya giden tutar (FIFO). Teslimde kalan taşınır.
+  spentAmount     Decimal       @default(0) @map("spent_amount") @db.Decimal(18, 2)
   exportBatchId   String?       @map("export_batch_id") @db.Uuid
   /// Makbuz bağlantısının anahtarı (tahmin edilemez)
   publicToken     String?       @unique @map("public_token")
@@ -1961,4 +1977,422 @@ model EmailSuppression {
 
   @@index([tenantId, email])
   @@map("email_suppression")
+}
+
+// ============================================================
+// Aşama 12 — Personel: izin, mesai, avans, harcama, zimmet, belgeler
+// Hareket tabloları (leave_ledger, attendance_event, staff_ledger) yalnızca eklenir (tetikleyici); hata ters/düzeltme
+// kaydıyla giderilir. Para numeric(18,2), izin günü numeric(5,1).
+// ============================================================
+
+enum LeaveType {
+  ANNUAL
+  EXCUSE
+  SICK
+  UNPAID
+  ADMIN
+}
+
+enum LeaveStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveLedgerKind {
+  OPENING
+  ACCRUAL
+  USAGE
+  ADJUSTMENT
+  REVERSAL
+}
+
+enum AttendanceKind {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum AdvanceStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+  CLOSED
+  CANCELLED
+}
+
+enum StaffLedgerKind {
+  ADVANCE
+  DEDUCTION
+  CASH_REPAY
+  EXPENSE_OWED
+  REIMBURSED
+  OFFSET
+  ASSET_DAMAGE
+  ADJUSTMENT
+  REVERSAL
+}
+
+enum ExpenseStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum ExpensePaymentSource {
+  OWN
+  COLLECTION_CASH
+  COMPANY_CARD
+}
+
+enum AssetType {
+  TOOL
+  MEASURING
+  VEHICLE
+  PHONE
+  SAFETY
+  OTHER
+}
+
+enum AssetStatus {
+  IN_STOCK
+  ASSIGNED
+  IN_REPAIR
+  LOST
+  SCRAPPED
+}
+
+enum StaffDocumentType {
+  MYK
+  ISG
+  DRIVING_LICENSE
+  WORK_AT_HEIGHT
+  HEALTH_CHECK
+  OTHER
+}
+
+/// Personel kartı (kullanıcıya 1–1). TC kimlik, maaş, banka ve sağlık bilgisi tutulmaz.
+model StaffProfile {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  hireDate       DateTime  @map("hire_date") @db.Date
+  seniorityStart DateTime  @map("seniority_start") @db.Date
+  /// Hassas: yalnızca staff.sensitive
+  birthDate      DateTime? @map("birth_date") @db.Date
+  jobTitle       String    @default("") @map("job_title")
+  employmentType String    @default("FULL_TIME") @map("employment_type")
+  extraLeaveDays Decimal   @default(0) @map("extra_leave_days") @db.Decimal(5, 1)
+  /// Hassas: yalnızca staff.sensitive
+  emergencyName  String?   @map("emergency_name")
+  emergencyPhone String?   @map("emergency_phone")
+  terminatedOn   DateTime? @map("terminated_on") @db.Date
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId])
+  @@map("staff_profile")
+}
+
+/// İzin talebi (IZN-2027-0001).
+model LeaveRequest {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  tenantId       String      @map("tenant_id") @db.Uuid
+  number         String
+  userId         String      @map("user_id") @db.Uuid
+  type           LeaveType
+  subtype        String      @default("")
+  startDate      DateTime    @map("start_date") @db.Date
+  endDate        DateTime    @map("end_date") @db.Date
+  startHalf      Boolean     @default(false) @map("start_half")
+  endHalf        Boolean     @default(false) @map("end_half")
+  /// Sunucu hesaplar (iş günü, yarım gün 0,5)
+  days           Decimal     @db.Decimal(5, 1)
+  status         LeaveStatus @default(REQUESTED)
+  note           String      @default("")
+  requestedById  String      @map("requested_by_id") @db.Uuid
+  decidedById    String?     @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?   @map("decided_at") @db.Timestamptz(3)
+  decisionNote   String      @default("") @map("decision_note")
+  /// NONE / HANDED_OVER / LEFT_EMPTY
+  onCallDecision String      @default("NONE") @map("oncall_decision")
+  cancelledById  String?     @map("cancelled_by_id") @db.Uuid
+  cancelledAt    DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason   String      @default("") @map("cancel_reason")
+  clientId       String?     @map("client_id") @db.Uuid
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
+  @@index([tenantId, userId, startDate])
+  @@index([tenantId, status])
+  @@map("leave_request")
+}
+
+/// Yıllık izin bakiyesi hareketleri (ekleme-yalnız). Bakiye = toplam.
+model LeaveLedger {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  kind           LeaveLedgerKind
+  days           Decimal         @db.Decimal(5, 1)
+  effectiveOn    DateTime        @map("effective_on") @db.Date
+  leaveRequestId String?         @map("leave_request_id") @db.Uuid
+  reason         String          @default("")
+  createdById    String?         @map("created_by_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId])
+  @@map("leave_ledger")
+}
+
+/// Giriş-çıkış (ekleme-yalnız). Düzeltme yeni satırdır (supersedes_id + gerekçe); yalnızca onay alanları güncellenir.
+model AttendanceEvent {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  tenantId     String         @map("tenant_id") @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  kind         AttendanceKind
+  /// Telefonun bildirdiği an (çevrimdışı beklemiş olabilir)
+  at           DateTime       @db.Timestamptz(3)
+  receivedAt   DateTime       @default(now()) @map("received_at") @db.Timestamptz(3)
+  /// Kaydın ait olduğu gün (Türkiye saati)
+  workDate     DateTime       @map("work_date") @db.Date
+  latitude     Decimal?       @db.Decimal(10, 7)
+  longitude    Decimal?       @db.Decimal(10, 7)
+  accuracyM    Int?           @map("accuracy_m")
+  /// BUTTON / AUTO / OFFICE
+  source       String         @default("BUTTON")
+  estimated    Boolean        @default(false)
+  /// Telefon saati sunucudan ayardaki dakikadan fazla farklı
+  clockSkew    Boolean        @default(false) @map("clock_skew")
+  supersedesId String?        @map("supersedes_id") @db.Uuid
+  reason       String         @default("")
+  createdById  String?        @map("created_by_id") @db.Uuid
+  clientId     String?        @map("client_id") @db.Uuid
+  approvedAt   DateTime?      @map("approved_at") @db.Timestamptz(3)
+  approvedById String?        @map("approved_by_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, clientId])
+  @@index([tenantId, userId, workDate])
+  @@map("attendance_event")
+}
+
+/// Kilitli ay (puantaj anlık görüntüsüyle; kilitli ay değişmez).
+model TimesheetMonth {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  month      DateTime @db.Date
+  lockedAt   DateTime @default(now()) @map("locked_at") @db.Timestamptz(3)
+  lockedById String?  @map("locked_by_id") @db.Uuid
+  snapshot   Json
+
+  @@unique([tenantId, userId, month])
+  @@map("timesheet_month")
+}
+
+/// Avans (AVN-2027-0001).
+model Advance {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  tenantId          String        @map("tenant_id") @db.Uuid
+  number            String
+  userId            String        @map("user_id") @db.Uuid
+  amount            Decimal       @db.Decimal(18, 2)
+  currency          String        @default("TRY")
+  reason            String        @default("")
+  installments      Int           @default(1)
+  status            AdvanceStatus @default(REQUESTED)
+  requestedById     String        @map("requested_by_id") @db.Uuid
+  decidedById       String?       @map("decided_by_id") @db.Uuid
+  decidedAt         DateTime?     @map("decided_at") @db.Timestamptz(3)
+  decisionNote      String        @default("") @map("decision_note")
+  paidFromAccountId String?       @map("paid_from_account_id") @db.Uuid
+  paidById          String?       @map("paid_by_id") @db.Uuid
+  paidAt            DateTime?     @map("paid_at") @db.Timestamptz(3)
+  paidOn            DateTime?     @map("paid_on") @db.Date
+  /// İlk taksitin düşüleceği ay (ayın ilk günü)
+  firstDeductionMonth DateTime?   @map("first_deduction_month") @db.Date
+  closedAt          DateTime?     @map("closed_at") @db.Timestamptz(3)
+  clientId          String?       @map("client_id") @db.Uuid
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
+  @@index([tenantId, userId, status])
+  @@map("advance")
+}
+
+/// Personel hesabı (ekleme-yalnız). + personel firmaya borçlu, − firma personele borçlu. Bakiye = toplam.
+model StaffLedger {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  kind           StaffLedgerKind
+  amount         Decimal         @db.Decimal(18, 2)
+  currency       String          @default("TRY")
+  entryDate      DateTime        @map("entry_date") @db.Date
+  /// ADVANCE / EXPENSE / ASSET_ASSIGNMENT / STAFF_LEDGER
+  refType        String?         @map("ref_type")
+  refId          String?         @map("ref_id") @db.Uuid
+  /// Maaştan düşmede ay (ayın ilk günü); aynı avans için aynı ay bir kez
+  period         DateTime?       @db.Date
+  cashMovementId String?         @map("cash_movement_id") @db.Uuid
+  reason         String          @default("")
+  createdById    String?         @map("created_by_id") @db.Uuid
+  reversedById   String?         @map("reversed_by_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId])
+  @@index([tenantId, refType, refId])
+  @@map("staff_ledger")
+}
+
+/// Harcama (MSR-2027-0001).
+model Expense {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  tenantId        String               @map("tenant_id") @db.Uuid
+  number          String
+  userId          String               @map("user_id") @db.Uuid
+  spentOn         DateTime             @map("spent_on") @db.Date
+  category        String
+  amount          Decimal              @db.Decimal(18, 2)
+  vatAmount       Decimal?             @map("vat_amount") @db.Decimal(18, 2)
+  currency        String               @default("TRY")
+  paymentSource   ExpensePaymentSource @map("payment_source")
+  /// Onayda: personel kasasından düşen ve "kendi cebinden" sayılan kısımlar
+  cashPart        Decimal?             @map("cash_part") @db.Decimal(18, 2)
+  ownPart         Decimal?             @map("own_part") @db.Decimal(18, 2)
+  refType         String?              @map("ref_type")
+  refId           String?              @map("ref_id") @db.Uuid
+  fileIds         String[]             @default([]) @map("file_ids") @db.Uuid
+  noReceiptReason String               @default("") @map("no_receipt_reason")
+  note            String               @default("")
+  status          ExpenseStatus        @default(SUBMITTED)
+  createdById     String               @map("created_by_id") @db.Uuid
+  decidedById     String?              @map("decided_by_id") @db.Uuid
+  decidedAt       DateTime?            @map("decided_at") @db.Timestamptz(3)
+  decisionNote    String               @default("") @map("decision_note")
+  clientId        String?              @map("client_id") @db.Uuid
+  receivedAt      DateTime             @default(now()) @map("received_at") @db.Timestamptz(3)
+  version         Int                  @default(1)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
+  @@index([tenantId, userId, spentOn])
+  @@index([tenantId, status])
+  @@map("expense")
+}
+
+/// Demirbaş (DMR-0001). Değer iç bilgidir: yalnızca asset.manage.
+model Asset {
+  id                     String      @id @default(uuid(7)) @db.Uuid
+  tenantId               String      @map("tenant_id") @db.Uuid
+  code                   String
+  name                   String
+  type                   AssetType
+  serial                 String?
+  plate                  String?
+  purchasedOn            DateTime?   @map("purchased_on") @db.Date
+  value                  Decimal?    @db.Decimal(18, 2)
+  currency               String      @default("TRY")
+  calibrationUntil       DateTime?   @map("calibration_until") @db.Date
+  vehicleInspectionUntil DateTime?   @map("vehicle_inspection_until") @db.Date
+  insuranceUntil         DateTime?   @map("insurance_until") @db.Date
+  cascoUntil             DateTime?   @map("casco_until") @db.Date
+  status                 AssetStatus @default(IN_STOCK)
+  note                   String      @default("")
+  photoFileIds           String[]    @default([]) @map("photo_file_ids") @db.Uuid
+  /// Araç: araç deposu (plakadan eşlenir)
+  depotId                String?     @map("depot_id") @db.Uuid
+  archivedAt             DateTime?   @map("archived_at") @db.Timestamptz(3)
+  version                Int         @default(1)
+  createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  assignments AssetAssignment[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, type])
+  @@map("asset")
+}
+
+/// Zimmet (ZMT-2027-0001): teslim ve iade tutanağı aynı numarada. Demirbaşın aynı anda tek açık zimmeti olur.
+model AssetAssignment {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  number              String
+  assetId             String    @map("asset_id") @db.Uuid
+  asset               Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  userId              String    @map("user_id") @db.Uuid
+  givenAt             DateTime  @map("given_at") @db.Timestamptz(3)
+  givenById           String    @map("given_by_id") @db.Uuid
+  conditionOut        String    @default("") @map("condition_out")
+  outFileIds          String[]  @default([]) @map("out_file_ids") @db.Uuid
+  outSignatureFileId  String?   @map("out_signature_file_id") @db.Uuid
+  outSignerName       String    @default("") @map("out_signer_name")
+  outSignedAt         DateTime? @map("out_signed_at") @db.Timestamptz(3)
+  outClientId         String?   @map("out_client_id") @db.Uuid
+  returnedAt          DateTime? @map("returned_at") @db.Timestamptz(3)
+  receivedById        String?   @map("received_by_id") @db.Uuid
+  /// OK / DAMAGED / LOST
+  conditionIn         String?   @map("condition_in")
+  inNote              String    @default("") @map("in_note")
+  inFileIds           String[]  @default([]) @map("in_file_ids") @db.Uuid
+  inSignatureFileId   String?   @map("in_signature_file_id") @db.Uuid
+  inSignerName        String    @default("") @map("in_signer_name")
+  inSignatureMissing  String    @default("") @map("in_signature_missing")
+  inClientId          String?   @map("in_client_id") @db.Uuid
+  version             Int       @default(1)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, outClientId])
+  @@unique([tenantId, inClientId])
+  @@index([tenantId, userId])
+  @@map("asset_assignment")
+}
+
+/// Personel belgesi (MYK, İSG, ehliyet...). Sağlık muayenesinde yalnızca tarih tutulur.
+model StaffDocument {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  tenantId    String            @map("tenant_id") @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  type        StaffDocumentType
+  title       String            @default("")
+  docNo       String            @default("") @map("doc_no")
+  issuedOn    DateTime?         @map("issued_on") @db.Date
+  validUntil  DateTime?         @map("valid_until") @db.Date
+  fileIds     String[]          @default([]) @map("file_ids") @db.Uuid
+  createdById String?           @map("created_by_id") @db.Uuid
+  archivedAt  DateTime?         @map("archived_at") @db.Timestamptz(3)
+  version     Int               @default(1)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId])
+  @@index([tenantId, validUntil])
+  @@map("staff_document")
+}
+
+/// Personel taramaları günlüğü (Aşama 9 inspection_reminder deseni): aynı uyarı ikinci kez yazılmaz.
+model StaffReminder {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  kind      String
+  refId     String?  @map("ref_id") @db.Uuid
+  refDate   DateTime @map("ref_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, kind])
+  @@map("staff_reminder")
 }

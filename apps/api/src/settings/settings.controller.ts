@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { staffSettingsSchema, type StaffSettings, inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
@@ -37,6 +37,18 @@ export class SettingsController {
     @Req() req: AppRequest,
   ) {
     return this.settings.update(auth, body, requestMeta(req).ip);
+  }
+
+  /** Personel ayarları (Aşama 12): personel ekranları ve saha (harcama türleri, izin sayımı) okur. */
+  @Get('settings/staff')
+  staffSettings(@CurrentAuth() auth: AuthContext) {
+    return this.settings.staffSettings(auth.tenantId);
+  }
+
+  /** settings.manage veya staff.manage (serviste denetlenir). */
+  @Put('settings/staff')
+  updateStaffSettings(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(staffSettingsSchema)) body: StaffSettings, @Req() req: AppRequest) {
+    return this.settings.updateStaffSettings(auth, body, requestMeta(req).ip);
   }
 
   /** Mesai saatleri gizli değildir: oturum açmış her personel okuyabilir (nöbet ekranı, ayarlar). */

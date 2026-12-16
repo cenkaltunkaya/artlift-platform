@@ -6,6 +6,7 @@ import {
   distanceM,
   istanbulDate,
   maintenanceListSchema,
+  maintenanceReassignSchema,
   periodOf,
   searchKey,
   startMaintenanceSchema,
@@ -29,12 +30,23 @@ import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { contractPriceOn } from '../contracts/common.js';
+import { staffWhere } from '../oncall/oncall.service.js';
+import { notifyUsers } from '../messaging/outbox.js';
 
 type StartInput = z.output<typeof startMaintenanceSchema>;
 type CompleteInput = z.output<typeof completeMaintenanceSchema>;
 type ListQuery = z.output<typeof maintenanceListSchema> & { elevatorId?: string };
 
 export { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
+
+type ViewCheck = { performedById: string | null; assignedTechnicianId: string | null; reassignedAt: Date | null; elevator: { maintenanceTechnicianId: string | null } };
+
+/** "Bakımlarım": kartta benim olan (devredilmemiş), bana devredilen ve benim yaptığım bakımlar. */
+const mineOr = (userId: string): Prisma.MaintenanceWhereInput[] => [
+  { reassignedAt: null, elevator: { maintenanceTechnicianId: userId } },
+  { reassignedAt: { not: null }, assignedTechnicianId: userId },
+  { performedById: userId },
+];
 
 const periodDate = (p: string) => new Date(`${p}-01T00:00:00Z`);
 const periodText = (d: Date) => d.toISOString().slice(0, 7);
@@ -83,6 +95,8 @@ const listSelect = {
   signatureFileId: true,
   signatureMissingReason: true,
   version: true,
+  assignedTechnicianId: true,
+  reassignedAt: true,
   performedBy: userRef,
   elevator: elevatorRef,
 } satisfies Prisma.MaintenanceSelect;
@@ -130,11 +144,12 @@ export class MaintenanceService {
           maintenances: { none: { period: periodDate(period) } },
           ...(installed.length ? { id: { notIn: installed.flatMap((w) => w.elevatorIds) } } : {}),
         },
-        select: { id: true },
+        select: { id: true, maintenanceTechnicianId: true },
       });
       if (!missing.length) return 0;
+      // Aşama 12: o anki bakım teknisyeni kayda yazılır (performans "atanan bakım" ölçütü bu alandan hesaplanır).
       const r = await tx.maintenance.createMany({
-        data: missing.map((e) => ({ id: uuidv7(), tenantId, elevatorId: e.id, period: periodDate(period) })),
+        data: missing.map((e) => ({ id: uuidv7(), tenantId, elevatorId: e.id, period: periodDate(period), assignedTechnicianId: e.maintenanceTechnicianId })),
         skipDuplicates: true,
       });
       return r.count;
@@ -196,7 +211,7 @@ export class MaintenanceService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const base = this.where({ period, region: q.region, q: q.q, limit: 500 });
       const rows = await tx.maintenance.findMany({
-        where: { AND: [base, { OR: [{ elevator: { maintenanceTechnicianId: auth.userId } }, { performedById: auth.userId }] }] },
+        where: { AND: [base, { OR: mineOr(auth.userId) }] },
         select: listSelect,
         orderBy: [{ elevator: { building: { region: 'asc' } } }, { elevator: { building: { name: 'asc' } } }, { elevator: { name: 'asc' } }],
         take: 500,
@@ -225,7 +240,7 @@ export class MaintenanceService {
   private async load(
     tenantId: string,
     where: Prisma.MaintenanceWhereUniqueInput,
-    check: (m: { status: string; performedById: string | null; elevator: { maintenanceTechnicianId: string | null } }) => void,
+    check: (m: ViewCheck & { status: string }) => void,
     canSeePrice: boolean,
   ) {
     return this.prisma.tx(tenantId, async (tx) => {
@@ -245,10 +260,45 @@ export class MaintenanceService {
   }
 
   /** Ofis (maintenance.read) her bakımı görür; teknisyen kendi yaptığını veya kendisine atanmışı. */
-  private assertCanView(auth: AuthContext, m: { performedById: string | null; elevator: { maintenanceTechnicianId: string | null } }) {
+  private assertCanView(auth: AuthContext, m: ViewCheck) {
     if (auth.permissions.has('maintenance.read')) return;
-    if (auth.permissions.has('maintenance.perform') && (m.performedById === auth.userId || m.elevator.maintenanceTechnicianId === auth.userId)) return;
+    if (!auth.permissions.has('maintenance.perform')) throw Errors.notFound();
+    if (m.performedById === auth.userId) return;
+    // İzin devri yapılmışsa o ay yalnızca devralan görür; yapılmamışsa asansör kartındaki teknisyen.
+    if (m.reassignedAt ? m.assignedTechnicianId === auth.userId : m.elevator.maintenanceTechnicianId === auth.userId) return;
     throw Errors.notFound();
+  }
+
+  /**
+   * Aşama 12: izindeki teknisyenin o ayki bekleyen (PLANNED) bakımlarını başka teknisyene devreder. Asansör kartındaki
+   * kalıcı teknisyen değişmez; devralan "Bakımlarım" listesinde görür. Devralana uygulama bildirimi gider.
+   */
+  async reassign(auth: AuthContext, input: z.output<typeof maintenanceReassignSchema>, ip: string) {
+    const period = input.period ?? periodOf(new Date());
+    await this.ensurePeriod(auth.tenantId, period);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const ok = await tx.user.count({ where: { ...staffWhere, id: input.toUserId } });
+      if (!ok) throw Errors.badRequest('STAFF_NOT_FOUND');
+      const where: Prisma.MaintenanceWhereInput = {
+        period: periodDate(period),
+        status: 'PLANNED',
+        OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: input.fromUserId } }, { reassignedAt: { not: null }, assignedTechnicianId: input.fromUserId }],
+        ...(input.elevatorIds ? { elevatorId: { in: input.elevatorIds } } : {}),
+      };
+      const rows = await tx.maintenance.findMany({ where, select: { id: true, elevator: { select: { code: true } } } });
+      if (!rows.length) return { moved: 0 };
+      await tx.maintenance.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { assignedTechnicianId: input.toUserId, reassignedAt: new Date(), version: { increment: 1 } } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'maintenance.reassign',
+        entityType: 'maintenance',
+        after: { period, fromUserId: input.fromUserId, toUserId: input.toUserId, elevators: rows.map((r) => r.elevator.code) },
+        ip,
+      });
+      await notifyUsers(tx, auth.tenantId, [input.toUserId], 'maintenance.reassigned', { period, count: rows.length });
+      return { moved: rows.length };
+    });
   }
 
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
@@ -444,7 +494,7 @@ export class MaintenanceService {
   /** Bakıma ait fotoğraf/imza dosyası (yalnızca bu bakımın dosyaları). */
   async file(auth: AuthContext, id: string, fileId: string) {
     const m = await this.prisma.tx(auth.tenantId, (tx) =>
-      tx.maintenance.findUnique({ where: { id }, select: { performedById: true, photoFileIds: true, signatureFileId: true, elevator: { select: { maintenanceTechnicianId: true } } } }),
+      tx.maintenance.findUnique({ where: { id }, select: { performedById: true, assignedTechnicianId: true, reassignedAt: true, photoFileIds: true, signatureFileId: true, elevator: { select: { maintenanceTechnicianId: true } } } }),
     );
     if (!m) throw Errors.notFound();
     this.assertCanView(auth, m);

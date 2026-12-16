@@ -1,0 +1,159 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { addDays, istanbulDate, localParts, periodOf, weeksOverlapping } from '@artlift/shared';
+import { PrismaService } from '../db/prisma.service.js';
+import { notifyUsers, usersWithPermission } from '../contracts/common.js';
+import { MaintenanceService } from '../maintenance/maintenance.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { AttendanceService } from './attendance.service.js';
+import { AssetService } from './asset.service.js';
+import { ExpenseService } from './expense.service.js';
+import { LeaveService } from './leave.service.js';
+import { StaffAccountService } from './staff-account.service.js';
+import { dayText, fullName, remember, toDay, userRef } from './common.js';
+
+export type StaffScanResult = {
+  accruals: number;
+  leaveTomorrow: number;
+  onCallUnresolved: number;
+  documents: number;
+  assets: number;
+  forgot: number;
+  autoClosed: number;
+  lockReminders: number;
+  deductionReminders: number;
+  expenseDigests: number;
+};
+
+/**
+ * Personel taramaları (Aşama 12; mevcut desen: saatlik setInterval + açılışta gecikme, testte kapalı — testler elle
+ * çağırır). Hepsi idempotenttir (staff_reminder / leave_ledger tekil anahtarları): aynı gün tekrar çalışmak ikinci
+ * bildirim veya ikinci hak yazmaz.
+ */
+@Injectable()
+export class StaffScanService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('Personel');
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+    private readonly leave: LeaveService,
+    private readonly attendance: AttendanceService,
+    private readonly assets: AssetService,
+    private readonly expenses: ExpenseService,
+    private readonly accounts: StaffAccountService,
+    private readonly maintenance: MaintenanceService,
+  ) {}
+
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    const run = () => void this.scan().catch((e) => this.logger.error(e));
+    setTimeout(run, 50_000).unref();
+    this.timer = setInterval(run, 60 * 60_000);
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /**
+   * Tüm firmalar. Gece işleri (unutulan çıkış tahmini, hak yazımı, bakım ayı açılışı) her saat; gündüz bildirimleri
+   * (belge/demirbaş bitişi, yarın izne çıkacaklar, harcama özeti, ay sonu) Türkiye saatiyle 08:00'den sonra.
+   */
+  async scan(now = new Date()): Promise<StaffScanResult> {
+    const r: StaffScanResult = { accruals: 0, leaveTomorrow: 0, onCallUnresolved: 0, documents: 0, assets: 0, forgot: 0, autoClosed: 0, lockReminders: 0, deductionReminders: 0, expenseDigests: 0 };
+    const daytime = localParts(now).minutes >= 8 * 60;
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      try {
+        // Ay başında bakım listesi açılır: o anki bakım teknisyeni kayda yazılır (performans "atanan" ölçütü).
+        await this.maintenance.ensurePeriod(t.id, periodOf(now));
+        r.accruals += await this.leave.accrue(t.id, now);
+        r.autoClosed += await this.attendance.autoClose(t.id, now);
+        r.forgot += await this.attendance.forgotReminders(t.id, now);
+        if (!daytime) continue;
+        r.leaveTomorrow += await this.leaveTomorrow(t.id, now);
+        r.onCallUnresolved += await this.onCallUnresolved(t.id, now);
+        r.documents += await this.documents(t.id, now);
+        r.assets += await this.assets.expiryScan(t.id, now);
+        r.lockReminders += await this.attendance.lockReminder(t.id, now);
+        r.deductionReminders += await this.accounts.deductionReminder(t.id, now);
+        r.expenseDigests += await this.expenses.digest(t.id, now);
+      } catch (e) {
+        this.logger.error(`Firma ${t.id}: ${(e as Error).message}`);
+      }
+    }
+    return r;
+  }
+
+  /**
+   * İzin başlamadan 1 gün önce ofise: "Yarın X izinde; bu ay bekleyen N bakımı var". Ofis bu bakımları o ay için
+   * başka teknisyene toplu devredebilir (POST /maintenance/reassign).
+   */
+  async leaveTomorrow(tenantId: string, now = new Date()) {
+    const tomorrow = addDays(istanbulDate(now), 1);
+    const period = periodOf(now);
+    return this.prisma.tx(tenantId, async (tx) => {
+      const leaves = await tx.leaveRequest.findMany({ where: { status: 'APPROVED', startDate: toDay(tomorrow) }, select: { id: true, userId: true, number: true, endDate: true } });
+      let n = 0;
+      for (const l of leaves) {
+        if (!(await remember(tx, tenantId, 'LEAVE_TOMORROW', l.id, tomorrow))) continue;
+        const u = await tx.user.findUniqueOrThrow({ where: { id: l.userId }, ...userRef });
+        const pending = await tx.maintenance.count({ where: { period: toDay(`${period}-01`), status: { not: 'COMPLETED' }, OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: l.userId } }, { reassignedAt: { not: null }, assignedTechnicianId: l.userId }] } });
+        const office = [...new Set([...(await usersWithPermission(tx, 'leave.approve')), ...(await usersWithPermission(tx, 'maintenance.manage'))])].filter((id) => id !== l.userId);
+        await notifyUsers(tx, tenantId, office, 'leave.starts_tomorrow', { leaveId: l.id, userId: l.userId, name: fullName(u), endDate: dayText(l.endDate), pendingMaintenance: pending, period });
+        n++;
+      }
+      return n;
+    });
+  }
+
+  /** Onaylı izin ama nöbet haftası hâlâ izinli kişide (izin onayından sonra nöbet atanmış): ofise bir kez uyarı. */
+  async onCallUnresolved(tenantId: string, now = new Date()) {
+    const today = istanbulDate(now);
+    return this.prisma.tx(tenantId, async (tx) => {
+      const leaves = await tx.leaveRequest.findMany({ where: { status: 'APPROVED', endDate: { gte: toDay(today) } }, select: { id: true, userId: true, number: true, startDate: true, endDate: true } });
+      let n = 0;
+      for (const l of leaves) {
+        const weeks = weeksOverlapping(dayText(l.startDate), dayText(l.endDate));
+        const hit = await tx.onCallWeek.findMany({ where: { userId: l.userId, weekStart: { in: weeks.map(toDay) } }, select: { weekStart: true } });
+        for (const w of hit) {
+          if (!(await remember(tx, tenantId, 'LEAVE_ONCALL', l.id, dayText(w.weekStart)))) continue;
+          const u = await tx.user.findUniqueOrThrow({ where: { id: l.userId }, ...userRef });
+          await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'oncall.manage'), 'leave.oncall_unresolved', { leaveId: l.id, name: fullName(u), weekStart: dayText(w.weekStart) });
+          n++;
+        }
+      }
+      return n;
+    });
+  }
+
+  /**
+   * Personel belgesi bitişine 60 ve 30 gün kala ve bitiş günü ofise uyarı: her belge ve eşik için bir kez, günde tek
+   * toplu bildirim. Dönen: yeni uyarılan belge-eşik sayısı.
+   */
+  async documents(tenantId: string, now = new Date()) {
+    const today = istanbulDate(now);
+    const s = await this.settings.staffSettings(tenantId);
+    const thresholds = [...new Set(s.documentWarnDays)].sort((a, b) => b - a);
+    if (!thresholds.length) return 0;
+    const maxDays = thresholds[0]!;
+    return this.prisma.tx(tenantId, async (tx) => {
+      const docs = await tx.staffDocument.findMany({ where: { archivedAt: null, validUntil: { not: null, lte: toDay(addDays(today, maxDays)) } }, select: { id: true, userId: true, type: true, validUntil: true } });
+      const items: { documentId: string; userId: string; type: string; validUntil: string; threshold: number }[] = [];
+      for (const d of docs) {
+        const valid = dayText(d.validUntil!);
+        const left = Math.round((Date.parse(`${valid}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+        // En küçük geçilmiş eşik (60 → 30 → 0); bitişi geçmiş belge için yalnızca "0" eşiği.
+        const reached = thresholds.filter((th) => left <= th);
+        if (!reached.length) continue;
+        const th = Math.min(...reached);
+        if (await remember(tx, tenantId, `DOC_D${th}`, d.id, valid)) items.push({ documentId: d.id, userId: d.userId, type: d.type, validUntil: valid, threshold: th });
+      }
+      if (!items.length) return 0;
+      // Yeni eşiğe giren belgeler tek bildirimde toplanır (tarama günde bir kez yeni eşik bulur).
+      await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'staff.manage'), 'staff.documents_expiring', { count: items.length, items: items.slice(0, 20) });
+      return items.length;
+    });
+  }
+}

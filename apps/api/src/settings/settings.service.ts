@@ -38,6 +38,9 @@ import {
   type OnlinePaymentSettings,
   openingMappingSchema,
   type OpeningMapping,
+  staffSettingsSchema,
+  DEFAULT_STAFF_SETTINGS,
+  type StaffSettings,
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
@@ -284,6 +287,26 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.account', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.accountSettings(auth.tenantId);
+  }
+
+  /**
+   * Personel ayarları (Aşama 12): izin kademeleri, yaş istisnası, cumartesi sayımı, aynı anda izin sınırı, haftalık
+   * çalışma süresi (ofis mesai saatinden ayrı), uyarı eşikleri, harcama türleri. Yasal sayılar mali müşavir teyidine bağlıdır.
+   */
+  async staffSettings(tenantId: string): Promise<StaffSettings> {
+    const parsed = staffSettingsSchema.safeParse((await this.storedSettings(tenantId)).staff ?? {});
+    return parsed.success ? parsed.data : DEFAULT_STAFF_SETTINGS;
+  }
+
+  /** Firma ayarı (settings.manage) veya personel yönetimi (staff.manage) yetkisiyle değişir. */
+  async updateStaffSettings(auth: AuthContext, input: StaffSettings, ip: string) {
+    if (!auth.permissions.has('settings.manage') && !auth.permissions.has('staff.manage')) throw Errors.forbidden();
+    const before = await this.staffSettings(auth.tenantId);
+    await this.writeKey(auth.tenantId, 'staff', input);
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.staff', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.staffSettings(auth.tenantId);
   }
 
   /** Online ödeme açık/kapalı ve mod (deneme/canlı). Anahtarlar burada değil, ortam değişkenindedir. */

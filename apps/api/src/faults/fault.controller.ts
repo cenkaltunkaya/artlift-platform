@@ -87,6 +87,13 @@ export class FaultController {
     return this.faults.assign(auth, id, body.userId, requestMeta(req).ip);
   }
 
+  /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */
+  @Post(':id/depart')
+  @RequirePermission('fault.claim')
+  depart(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.depart(auth, id, requestMeta(req).ip);
+  }
+
   @Post(':id/cancel')
   @RequirePermission('fault.manage')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelFaultSchema)) body: { reason: string }, @Req() req: AppRequest) {

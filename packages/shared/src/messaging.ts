@@ -263,10 +263,26 @@ export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
 
 /** Zil bildirim türü → kategori. Mahsur kalma, kendisine atanan arıza ve acil mesaj hatası kapatılamaz. */
+const STAFF_OWN_NOTIFICATIONS = [
+  'leave.approved',
+  'leave.rejected',
+  'leave.cancelled',
+  'leave.accrued',
+  'advance.approved',
+  'advance.rejected',
+  'advance.paid',
+  'expense.approved',
+  'expense.rejected',
+  'asset.signature_pending',
+  'attendance.forgot_checkout',
+  'maintenance.reassigned',
+];
 export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
+  // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, mesai hatırlatması, bakım devri)
+  if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
   return 'OFFICE_ALERTS';
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */

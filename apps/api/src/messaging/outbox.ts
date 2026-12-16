@@ -308,6 +308,11 @@ function pushUrl(data: Record<string, unknown>): string {
   if (typeof data.quoteId === 'string') return `/quotes/${data.quoteId}`;
   if (typeof data.contractId === 'string') return `/contracts/${data.contractId}`;
   if (typeof data.inspectionId === 'string') return `/inspections/${data.inspectionId}`;
+  // Aşama 12 (web ekran yolları web aşamasında kesinleşir)
+  if (typeof data.leaveId === 'string') return `/staff/leave/${data.leaveId}`;
+  if (typeof data.advanceId === 'string') return `/staff/advances/${data.advanceId}`;
+  if (typeof data.expenseId === 'string') return `/staff/expenses/${data.expenseId}`;
+  if (typeof data.assignmentId === 'string') return `/staff/asset-assignments/${data.assignmentId}`;
   return '/';
 }
 

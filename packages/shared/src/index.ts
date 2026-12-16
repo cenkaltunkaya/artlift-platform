@@ -14,3 +14,4 @@ export * from './workorder.js';
 export * from './inspection.js';
 export * from './account.js';
 export * from './messaging.js';
+export * from './staff.js';

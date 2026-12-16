@@ -93,6 +93,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Aşama 10 web ekranları: ofis (Cari ve tahsilat menüsü), saha (Tahsilatlarım / Tahsilat al), portal (Hesabım); sahibin telefondan bakıp onaylaması bekleniyor
 - [x] Aşama 11 sunucu (giden kutusu, e-posta, anlık bildirim, mesaj geçmişi, mesaj metinleri, bildirim tercihleri; WhatsApp kapalı yer tutucu)
 - [x] Aşama 11 web ekranları (mesaj geçmişi, mesaj ayarları ve metinleri, bildirim tercihleri, anlık bildirim izni, şifre sıfırlama ve abonelikten çıkış sayfaları); sahibin telefondan bakıp onaylaması bekleniyor
+- [x] 💻 Aşama 12 sunucu (izin, giriş-çıkış ve puantaj, avans ve personel hesabı, harcama, zimmet, personel belgeleri, performans; günlük taramalar)
+- [ ] 💻 Aşama 12 web ekranları (ofis personel menüsü, saha "Günü başlat/bitir", İzinlerim, Harcamalarım, Zimmetlerim, Performansım)
 - [ ] Canlı sunucuda anlık bildirim için VAPID anahtarlarını üret ve GitHub gizli ayarına ekle (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); yoksa "Bildirimleri aç" düğmesi "hazır değil" der
 - [ ] Verimor dokümanından "ticari değil" alanının adını ve teslim raporu yöntemini doğrula
 - [ ] Satış öncesi destek hazırlığı (Aşama 15'e kadar): kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, dışarıdan erişim izleme (site çökünce sahibin telefonuna bildirim), yedeklerin sunucu dışı kopyası ve geri yükleme denemesi, arıza durumunda ne yapılacağını anlatan kısa el kitabı

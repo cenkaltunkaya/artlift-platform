@@ -6,6 +6,7 @@ import {
   createFaultSchema,
   faultListSchema,
   isWorkingTime,
+  localParts,
   OPEN_FAULT_STATUSES,
   searchKey,
   type Checklist,
@@ -79,6 +80,7 @@ const listSelect = {
   createdAt: true,
   assignedAt: true,
   arrivedAt: true,
+  departedAt: true,
   resolvedAt: true,
   runState: true,
   cause: true,
@@ -244,8 +246,17 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   // ---------- Açma ve yönlendirme ----------
 
   /** Üstlenebilecek personel (havuz bildirimleri). */
-  private claimers(tx: Tx) {
-    return tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { permissions: { some: { permission: 'fault.claim' } } } } } }, select: { id: true } });
+  private async claimers(tx: Tx, tenantId: string, now = new Date()) {
+    // Aşama 12: bugün onaylı izinde olan personel havuz / mahsur kalma bildirimi almaz.
+    const away = await this.onCall.onLeaveIds(tenantId, localParts(now).date, tx);
+    const rows = await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { permissions: { some: { permission: 'fault.claim' } } } } } }, select: { id: true } });
+    return rows.filter((u) => !away.has(u.id));
+  }
+
+  /** Nöbetçi (izindeyse yok sayılır; arıza yetkililere düşer). */
+  private async onCallUser(tenantId: string, now: Date) {
+    const r = await this.onCall.now({ tenantId } as AuthContext, now);
+    return r.onLeave ? null : r.user;
   }
 
   /** Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri. */
@@ -275,7 +286,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     if (input.assigneeId && !auth.permissions.has('fault.assign')) throw Errors.forbidden();
     const now = new Date();
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
-    const onCall = outOfHours && !input.assigneeId ? (await this.onCall.now(auth, now)).user : null;
+    const onCall = outOfHours && !input.assigneeId ? await this.onCallUser(auth.tenantId, now) : null;
     // Personele SMS yalnızca mesai dışında (proje sahibinin kararı, 09.12.2026); mesai içinde uygulama + anlık bildirim.
     const smsKind = input.trapped ? (outOfHours ? 'FAULT_TRAPPED' : null) : onCall ? 'FAULT_ON_CALL' : outOfHours && !input.assigneeId ? 'FAULT_NO_ON_CALL' : null;
     const smsTo = !smsKind ? [] : smsKind === 'FAULT_ON_CALL' ? [onCall!.id] : [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(auth.tenantId))];
@@ -311,7 +322,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const data = { faultId: f.id, number, building: e.building.name, elevator: e.name, trapped: input.trapped };
       if (assigneeId) await this.notifyUsers(tx, auth.tenantId, [assigneeId], input.trapped ? 'fault.trapped' : 'fault.assigned', data);
       if (!assigneeId || input.trapped) {
-        const all = (await this.claimers(tx)).map((u) => u.id).filter((id) => id !== assigneeId);
+        const all = (await this.claimers(tx, auth.tenantId, now)).map((u) => u.id).filter((id) => id !== assigneeId);
         await this.notifyUsers(tx, auth.tenantId, all, input.trapped ? 'fault.trapped' : 'fault.new', data);
       }
       // SMS'ler aynı işlemde giden kutusuna yazılır; işçi gönderir (istek SMS'i beklemez).
@@ -373,7 +384,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (!f) throw Errors.notFound();
       if (f.status !== 'OPEN' && f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNABLE');
       await this.assertStaff(tx, userId);
-      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', assigneeId: userId, assignedAt: new Date(), assignMethod: 'ASSIGN', version: { increment: 1 } } });
+      const onLeave = (await this.onCall.onLeaveIds(auth.tenantId, localParts(new Date()).date, tx)).has(userId);
+      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', assigneeId: userId, assignedAt: new Date(), departedAt: null, assignMethod: 'ASSIGN', version: { increment: 1 } } });
       await this.notifyUsers(tx, auth.tenantId, [userId], f.trapped ? 'fault.trapped' : 'fault.assigned', {
         faultId: id,
         number: f.number,
@@ -381,8 +393,26 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         elevator: f.elevator.name,
         trapped: f.trapped,
       });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.assign', entityType: 'fault', entityId: id, before: { assigneeId: f.assigneeId }, after: { assigneeId: userId }, ip });
-      return { ok: true };
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.assign', entityType: 'fault', entityId: id, before: { assigneeId: f.assigneeId }, after: { assigneeId: userId, onLeave }, ip });
+      // İzindeki kişiye atama engellenmez (ofis bilerek yapabilir) ama uyarı döner.
+      return { ok: true, warnings: onLeave ? ['ASSIGNEE_ON_LEAVE'] : [] };
+    });
+  }
+
+  /**
+   * "Yola çıktım" (Aşama 12): nöbet çağrısının çalışma süresi buradan başlar. Yalnızca atanan kişi, ASSIGNED
+   * durumunda; tekrar basılırsa ilk an korunur (idempotent).
+   */
+  async depart(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, departedAt: true } });
+      if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
+      if (f.departedAt) return { ok: true, departedAt: f.departedAt.toISOString() };
+      if (f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNED');
+      const departedAt = new Date();
+      await tx.fault.update({ where: { id }, data: { departedAt } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.depart', entityType: 'fault', entityId: id, after: { number: f.number, departedAt }, ip });
+      return { ok: true, departedAt: departedAt.toISOString() };
     });
   }
 
@@ -609,14 +639,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         for (const f of due) {
           await this.prisma.tx(t.id, async (tx) => {
             await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
-            const ids = (await this.claimers(tx)).map((u) => u.id);
+            const ids = (await this.claimers(tx, t.id, now)).map((u) => u.id);
             await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
           });
           sent++;
         }
         continue;
       }
-      const onCall = (await this.onCall.now({ tenantId: t.id } as AuthContext, now)).user;
+      const onCall = await this.onCallUser(t.id, now);
       const recipients = [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(t.id))];
       const origin = await this.notify.origin(t.id);
       for (const f of due) {

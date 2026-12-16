@@ -1,5 +1,6 @@
-export const LOCALES = ['tr', 'en', 'ar'] as const;
+export const LOCALES = ['tr', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'tr';
-export const RTL_LOCALES: readonly Locale[] = ['ar'];
-export const isRtl = (l: Locale) => RTL_LOCALES.includes(l);
+/** Desteklenmeyen (ör. kaldırılan Arapça) veya boş dil değerini Türkçeye düşürür. */
+export const toLocale = (value: string | null | undefined): Locale =>
+  value && (LOCALES as readonly string[]).includes(value) ? (value as Locale) : DEFAULT_LOCALE;

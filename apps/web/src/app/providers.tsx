@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { ApiError } from '@/lib/api';
 
-export function Providers({ children, dir }: { children: ReactNode; dir: 'ltr' | 'rtl' }) {
+export function Providers({ children }: { children: ReactNode }) {
   const [qc] = useState(
     () =>
       new QueryClient({
@@ -19,7 +19,7 @@ export function Providers({ children, dir }: { children: ReactNode; dir: 'ltr' |
   return (
     <QueryClientProvider client={qc}>
       {children}
-      <Toaster position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'} dir={dir} richColors closeButton />
+      <Toaster position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   );
 }

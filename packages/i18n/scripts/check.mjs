@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(root, '..', '..');
-const LOCALES = ['tr', 'en', 'ar'];
+const LOCALES = ['tr', 'en'];
 const BASE = 'tr';
 
 const flatten = (obj, prefix = '') =>

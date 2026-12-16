@@ -55,9 +55,9 @@ describe('Personel yönetimi', () => {
   it('yalnızca gönderilen alanlar değişir; kişisel izinler ve dil korunur', async () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 333 33 34');
     let u = (await owner.get(`/users/${office.id}`)).body;
-    u = (await owner.patch(`/users/${office.id}`, { version: u.version, locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] })).body;
+    u = (await owner.patch(`/users/${office.id}`, { version: u.version, locale: 'en', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] })).body;
     const after = (await owner.patch(`/users/${office.id}`, { version: u.version, firstName: 'Yeni' })).body;
-    expect(after).toMatchObject({ firstName: 'Yeni', locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] });
+    expect(after).toMatchObject({ firstName: 'Yeni', locale: 'en', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] });
     // Boş e-posta gönderilirse silinir.
     const cleared = (await owner.patch(`/users/${office.id}`, { version: after.version, email: null })).body;
     expect(cleared.email).toBeNull();

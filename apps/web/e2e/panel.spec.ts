@@ -55,14 +55,18 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech).toHaveURL(/\/login/);
 });
 
-test('dil Arapçaya çevrilince sayfa sağdan sola akar', async ({ page }) => {
+test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context }) => {
   await loginOwner(page);
   await page.getByRole('button', { name: 'Dil seçin' }).click();
-  await page.getByRole('menuitem', { name: 'العربية' }).click();
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByRole('link', { name: 'الموظفون', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'اختر اللغة' }).click();
+  await expect(page.getByRole('menuitem')).toHaveCount(2);
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(page.getByRole('link', { name: 'Staff', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Choose language' }).click();
   await page.getByRole('menuitem', { name: 'Türkçe' }).click();
+  await expect(page.getByRole('link', { name: 'Personel', exact: true })).toBeVisible();
+  await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });
 

@@ -1,6 +1,6 @@
 'use client';
 import { BackLink } from '@/components/registry/back-link';
-import type { Permission } from '@artlift/shared';
+import { toLocale, type Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -189,7 +189,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               lastName: u.lastName,
               phone: formatPhone(u.phone),
               email: u.email ?? '',
-              locale: u.locale,
+              locale: toLocale(u.locale),
               roleAssignments: u.roleAssignments.map((r) => ({ roleId: r.role.id, scopeType: r.scopeType, scopeId: r.scopeId })),
             }}
             onSubmit={async (v) => {

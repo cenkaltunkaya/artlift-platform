@@ -11,6 +11,7 @@ import {
   stockSettingsSchema,
   type StockSettings,
   tenantSettingsSchema,
+  toLocale,
   workHoursSchema,
   contractSettingsSchema,
   quoteSettingsSchema,
@@ -70,7 +71,9 @@ export class SettingsService {
   async get(tenantId: string): Promise<TenantSettings & { logoFileId: string | null }> {
     const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const stored = (t.settings ?? {}) as Record<string, unknown>;
-    const parsed = tenantSettingsSchema.safeParse({ companyName: t.name, ...stored });
+    // Kaldırılmış bir dil (ör. 'ar') kayıtta kalmışsa tüm ayarlar düşmesin: Türkçeye çevrilir.
+    const defaultLocale = 'defaultLocale' in stored ? toLocale(stored.defaultLocale as string) : undefined;
+    const parsed = tenantSettingsSchema.safeParse({ companyName: t.name, ...stored, ...(defaultLocale ? { defaultLocale } : {}) });
     const base = parsed.success ? parsed.data : tenantSettingsSchema.parse({ companyName: t.name });
     return { ...base, logoFileId: t.logoFileId };
   }

@@ -37,8 +37,7 @@
   "locale": {
     "choose": "Dil seçin",
     "tr": "Türkçe",
-    "en": "English",
-    "ar": "العربية"
+    "en": "English"
   },
   "nav": {
     "main": "Ana menü",
@@ -448,8 +447,7 @@
     "saved": "Ayarlar kaydedildi.",
     "locales": {
       "tr": "Türkçe",
-      "en": "İngilizce",
-      "ar": "Arapça"
+      "en": "İngilizce"
     },
     "form": {
       "companyName": "Firma adı",

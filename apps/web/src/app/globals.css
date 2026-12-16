@@ -2,16 +2,13 @@
 @import '@fontsource/ibm-plex-sans/400.css';
 @import '@fontsource/ibm-plex-sans/500.css';
 @import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-sans-arabic/400.css';
-@import '@fontsource/ibm-plex-sans-arabic/500.css';
-@import '@fontsource/ibm-plex-sans-arabic/600.css';
 
 /*
  * Tasarım belirteçleri. Marka rengi firma ayarından gelir (--brand), diğer tonlar ondan türetilir.
  * Yön bağımsız (logical) sınıflar kullanılır: ms-/me-/ps-/pe-/start-/end-.
  */
 @theme {
-  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --color-brand: var(--brand, #3e6cbd);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
@@ -26,10 +23,6 @@
   --color-success-soft: #e9f7ef;
   --color-warning: #a15c07;
   --color-warning-soft: #fdf4e3;
-}
-
-html[dir='rtl'] {
-  --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

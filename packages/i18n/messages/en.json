@@ -37,8 +37,7 @@
   "locale": {
     "choose": "Choose language",
     "tr": "Türkçe",
-    "en": "English",
-    "ar": "العربية"
+    "en": "English"
   },
   "nav": {
     "main": "Main menu",
@@ -448,8 +447,7 @@
     "saved": "Settings saved.",
     "locales": {
       "tr": "Turkish",
-      "en": "English",
-      "ar": "Arabic"
+      "en": "English"
     },
     "form": {
       "companyName": "Company name",

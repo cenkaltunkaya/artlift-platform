@@ -1,7 +1,7 @@
 'use client';
 import { calculateQuoteTotals, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Clock, Lock, PenLine, Send, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Clock, ListOrdered, Lock, PenLine, Send, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -424,7 +424,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       {/* 2) Asansörler */}
       {customer && (
         <Card>
-          <CardHeader title={maintenance ? t('maintenanceElevators') : t('elevators')} description={maintenance ? t('maintenanceElevatorsHint') : t('elevatorsHint')} />
+          <CardHeader icon={<ArrowUpDown />} title={maintenance ? t('maintenanceElevators') : t('elevators')} description={maintenance ? t('maintenanceElevatorsHint') : t('elevatorsHint')} />
           {elevators.isLoading ? (
             <p className="px-5 py-4 text-sm text-muted">{t('loading')}</p>
           ) : elevatorList.length === 0 ? (
@@ -458,7 +458,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
 
       {/* 3) Kalemler */}
       <Card>
-        <CardHeader title={t('lines')} description={maintenance ? t('linesHintMaintenance') : t('linesHint')} />
+        <CardHeader icon={<ListOrdered />} title={t('lines')} description={maintenance ? t('linesHintMaintenance') : t('linesHint')} />
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           {lines.length > 0 && (
             <ol className="flex flex-col gap-3">

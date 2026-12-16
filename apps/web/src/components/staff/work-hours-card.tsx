@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FIXED_NATIONAL_HOLIDAYS, WEEKDAYS, workHoursSchema, type WorkHours } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Clock, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -158,7 +158,7 @@ export function WorkHoursCard() {
   const q = useQuery({ queryKey: ['work-hours'], queryFn: () => api<WorkHours>('/settings/work-hours') });
   return (
     <Card id="work-hours">
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<Clock />} title={t('title')} description={t('description')} />
       {q.data ? <WorkHoursForm initial={q.data} /> : <Skeleton className="m-5 h-64" />}
     </Card>
   );

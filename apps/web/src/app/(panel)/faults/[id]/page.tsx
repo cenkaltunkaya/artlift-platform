@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FilePlus2, FileText, MapPin, Phone, TriangleAlert } from 'lucide-react';
+import { ClipboardCheck, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -161,7 +161,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card>
-          <CardHeader title={t('info')} />
+          <CardHeader icon={<Info />} title={t('info')} />
           <div className="flex flex-col gap-3 p-5 text-sm">
             <p className="text-base">{f.description || '—'}</p>
             <p className="text-muted">
@@ -195,7 +195,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </div>
         </Card>
         <Card>
-          <CardHeader title={t('timeline')} />
+          <CardHeader icon={<History />} title={t('timeline')} />
           <ol className="p-5">
             <Step label={t('step.opened')} time={f.createdAt} />
             <Step
@@ -223,7 +223,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       {f.status === 'RESOLVED' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <CardHeader title={t('result')} />
+            <CardHeader icon={<ClipboardCheck />} title={t('result')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
               <p className="flex flex-wrap gap-2">
                 {f.runState && <RunStateBadge state={f.runState} />}
@@ -258,7 +258,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           </Card>
           <Card>
-            <CardHeader title={t('signature')} />
+            <CardHeader icon={<PenLine />} title={t('signature')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
               <p>{f.managerInformed ? t('managerInformed') : t('managerNotInformed')}</p>
               {f.signatureFileId ? (

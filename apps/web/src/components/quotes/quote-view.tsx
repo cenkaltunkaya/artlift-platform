@@ -1,5 +1,5 @@
 'use client';
-import { Lock } from 'lucide-react';
+import { ListOrdered, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
@@ -22,7 +22,7 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
   const disc = useDiscountText();
   return (
     <Card>
-      <CardHeader title={t('lines', { count: lines.length })} />
+      <CardHeader icon={<ListOrdered />} title={t('lines', { count: lines.length })} />
       {lines.length === 0 ? (
         <p className="px-5 py-6 text-sm text-muted">{t('noLines')}</p>
       ) : (

@@ -1,7 +1,7 @@
 'use client';
 import { maintenanceSettingsSchema, type Checklist, type MaintenanceSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardCheck, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -197,7 +197,7 @@ export function MaintenanceSettingsCard() {
   const q = useQuery({ queryKey: ['maintenance-settings'], queryFn: () => api<MaintenanceSettings>('/settings/maintenance') });
   return (
     <Card id="maintenance">
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<ClipboardCheck />} title={t('title')} description={t('description')} />
       {q.data ? <Editor key={`${q.data.locationRequired}${q.data.qrRequired}`} initial={q.data} /> : <Skeleton className="m-5 h-64" />}
     </Card>
   );

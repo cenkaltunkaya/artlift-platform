@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, FileSignature, FileText, GitBranch, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarPlus, ClipboardCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -309,7 +309,7 @@ function QuoteDetailView({ id }: { id: string }) {
                 <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.addVat} withCost={withCost} />
               </Card>
               <Card>
-                <CardHeader title={t('timeline')} />
+                <CardHeader icon={<History />} title={t('timeline')} />
                 <ol className="p-5">
                   <Step label={t('step.created', { name: x.createdBy ? fullName(x.createdBy) : '—' })} time={x.createdAt} />
                   <Step label={t('step.sent')} time={x.sentAt} extra={x.validUntil ? t('until', { date: day(x.validUntil) }) : null} />
@@ -323,7 +323,7 @@ function QuoteDetailView({ id }: { id: string }) {
               </Card>
               {x.decision && (
                 <Card>
-                  <CardHeader title={t('decisionTitle')} />
+                  <CardHeader icon={<Gavel />} title={t('decisionTitle')} />
                   <dl className="flex flex-col gap-2 p-5 text-sm">
                     <div>
                       <dt className="text-muted">{t('decidedBy')}</dt>

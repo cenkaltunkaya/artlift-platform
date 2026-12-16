@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePasswordSchema, LOCALES, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, UserRound } from 'lucide-react';
+import { KeyRound, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
@@ -54,7 +54,7 @@ function ProfileCard() {
   });
   return (
     <Card>
-      <CardHeader title={t('infoTitle')} />
+      <CardHeader icon={<UserRound />} title={t('infoTitle')} />
       <form onSubmit={submit} noValidate className="grid gap-4 p-5 sm:grid-cols-2">
         <Field label={t('firstName')} error={e.firstName?.message}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.firstName} {...form.register('firstName')} />}
@@ -110,7 +110,7 @@ function PasswordCard() {
   });
   return (
     <Card>
-      <CardHeader title={t('passwordTitle')} description={t('passwordText')} />
+      <CardHeader icon={<KeyRound />} title={t('passwordTitle')} description={t('passwordText')} />
       <form onSubmit={submit} noValidate className="grid gap-4 p-5 sm:grid-cols-3">
         <Field label={ta('currentPassword')} error={e.currentPassword?.message}>
           {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.currentPassword} autoComplete="current-password" {...form.register('currentPassword')} />}
@@ -260,7 +260,7 @@ function SessionsCard() {
   const sessions = useQuery({ queryKey: ['my-sessions'], queryFn: () => api<SessionRow[]>('/me/sessions') });
   return (
     <Card>
-      <CardHeader title={t('sessionsTitle')} description={t('sessionsText')} />
+      <CardHeader icon={<MonitorSmartphone />} title={t('sessionsTitle')} description={t('sessionsText')} />
       <div className="p-5">
         {sessions.data ? (
           <SessionList

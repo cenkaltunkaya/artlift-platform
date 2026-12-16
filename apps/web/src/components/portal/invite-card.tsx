@@ -1,7 +1,7 @@
 'use client';
 import { CUSTOMER_ROLE_KEYS, type CustomerRoleKey } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Trash2, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -45,7 +45,7 @@ export function InviteCard({ scopeType, scopeId }: { scopeType: 'BUILDING' | 'CU
 
   return (
     <Card>
-      <CardHeader title={t('title')} description={scopeType === 'CUSTOMER' ? t('descriptionCustomer') : t('descriptionBuilding')} />
+      <CardHeader icon={<UserPlus />} title={t('title')} description={scopeType === 'CUSTOMER' ? t('descriptionCustomer') : t('descriptionBuilding')} />
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t('role')} className="min-w-44">

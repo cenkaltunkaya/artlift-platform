@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LOCALES, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageUp, Settings } from 'lucide-react';
+import { Building2, Image as ImageIcon, ImageUp, Palette, Settings, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -61,7 +61,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6 pb-20">
       <Card>
-        <CardHeader title={t('companyTitle')} description={t('companyText')} />
+        <CardHeader icon={<Building2 />} title={t('companyTitle')} description={t('companyText')} />
         <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
           {text('companyName')}
           {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' })}
@@ -75,7 +75,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
       </Card>
 
       <Card>
-        <CardHeader title={t('appearanceTitle')} description={t('appearanceText')} />
+        <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
         <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label={t('form.primaryColor')} error={e.primaryColor?.message}>
             {(id, d) => (
@@ -106,7 +106,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
       </Card>
 
       <Card>
-        <CardHeader title={t('securityTitle')} description={t('securityText')} />
+        <CardHeader icon={<ShieldCheck />} title={t('securityTitle')} description={t('securityText')} />
         <fieldset disabled={!editable} className="grid gap-2.5 p-5 sm:grid-cols-2">
           {roles
             .filter((r) => !r.archivedAt)
@@ -173,7 +173,7 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
 
   return (
     <Card>
-      <CardHeader title={t('logoTitle')} description={t('logoText')} />
+      <CardHeader icon={<ImageIcon />} title={t('logoTitle')} description={t('logoText')} />
       <div className="flex flex-wrap items-center gap-5 p-5">
         <div className="flex h-20 w-44 items-center justify-center rounded-lg border border-dashed border-line bg-canvas p-2">
           {logoFileId ? (

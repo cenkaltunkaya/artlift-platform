@@ -266,8 +266,16 @@ describe('Performans', () => {
     const mine = await t1.client.get(`/me/performance?month=${month}`);
     expect(mine.status).toBe(200);
     expect(mine.body.metrics).toMatchObject({ maintCompleted: 1, maintAssigned: 1, maintAssignedDone: 1, maintAvgMinutes: 30 });
-    expect(mine.body.companyAverage).toMatchObject({ maintCompleted: 1, maintAvgMinutes: 20 });
-    expect(mine.body.companyAverageCount).toBe(2);
+    // İki kişilik ekipte ortalama gösterilmez: kendi sayısından ötekinin sayısı çıkarılabilirdi.
+    expect(mine.body.companyAverage).toBeNull();
+    expect(mine.body.companyAverageCount).toBe(0);
+    const t3 = await createStaff(app, owner, 'Teknisyen', '0533 333 33 33');
+    const e3 = await elevator(t3.id, 'E3');
+    await owner.get('/maintenance');
+    await sql(`UPDATE maintenance SET status = 'COMPLETED', performed_by_id = $1, started_at = $2, completed_at = $3 WHERE elevator_id = $4`, [t3.id, local(day, '00:10'), local(day, '00:30'), e3.id]);
+    const mine3 = await t1.client.get(`/me/performance?month=${month}`);
+    expect(mine3.body.companyAverage).toMatchObject({ maintCompleted: 1, maintAvgMinutes: 20 });
+    expect(mine3.body.companyAverageCount).toBe(3);
     const text = JSON.stringify(mine.body);
     expect(text).not.toContain(t2.id);
     expect(text).not.toContain('Zeynep');

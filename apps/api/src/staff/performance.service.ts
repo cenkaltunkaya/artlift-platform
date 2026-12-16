@@ -18,6 +18,8 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { staffWhere } from '../oncall/oncall.service.js';
+
+const MIN_AVERAGE_GROUP = 3;
 import { dayText, toDay, userRef } from './common.js';
 
 type Rec = { type: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER' | 'PAYMENT' | 'STOCK_MOVEMENT'; id: string; number: string | null };
@@ -264,8 +266,9 @@ export class PerformanceService {
           version: PERFORMANCE_VERSION,
           metrics: own.metrics,
           context: own.context,
-          companyAverage: active.length ? averageMetrics(active.map((r) => r.metrics)) : null,
-          companyAverageCount: active.length,
+          // Küçük ekipte ortalamadan başkasının sayıları çıkarılmasın diye en az 3 aktif personel gerekir (KVKK).
+          companyAverage: active.length >= MIN_AVERAGE_GROUP ? averageMetrics(active.map((r) => r.metrics)) : null,
+          companyAverageCount: active.length >= MIN_AVERAGE_GROUP ? active.length : 0,
         };
       },
       { timeoutMs: 60_000 },

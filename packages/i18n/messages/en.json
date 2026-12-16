@@ -2632,7 +2632,11 @@
       "smsConfirmTitle": "Send the quote?",
       "smsConfirmText": "The customer's SMS setting is on: a portal link to the quote will be sent by SMS to {phone}.",
       "smsConfirmCancel": "Cancel",
-      "smsConfirmSend": "Send"
+      "smsConfirmSend": "Send",
+      "sectionMain": "Quote details",
+      "sectionMainHint": "Choose who the quote is for and what it covers.",
+      "sectionTerms": "Discount, tax and terms",
+      "sectionTermsHint": "Overall discount, withholding, validity and notes the customer will see."
     },
     "list": {
       "title": "Quotes",

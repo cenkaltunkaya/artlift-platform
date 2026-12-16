@@ -22,5 +22,7 @@ export default getRequestConfig(async () => {
     locale,
     messages: (await loaders[locale]()).default,
     timeZone: 'Europe/Istanbul',
+    // Göreli zaman ("2 saat önce") sunucu ve istemcide aynı andan hesaplansın.
+    now: new Date(),
   };
 });

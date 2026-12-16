@@ -734,12 +734,41 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
             ip,
             { contractId, renewalPeriodStart: basis.periodStart },
           );
+          await this.carryOverCosts(tx, q.id, c.id, c.quoteId);
           created.push({ contractId, contractNumber: c.number, quoteId: q.id, number: q.number, periodStart: basis.periodStart });
         }
         return { created, skipped };
       },
       { timeoutMs: 60_000 },
     );
+  }
+
+  /**
+   * Yenileme teklifinin asansör kalemlerine, sözleşmeyi doğuran (veya en son uygulanan yenileme) teklifindeki
+   * iç maliyet taşınır; kâr önizlemesi boş kalmasın. Eski kalemde miktar 1'den farklıysa işçilik aylığa bölünür.
+   */
+  private async carryOverCosts(tx: Tx, quoteId: string, contractId: string, originQuoteId: string | null) {
+    const lines = await tx.quoteLine.findMany({ where: { quoteId, elevatorId: { not: null } }, select: { id: true, elevatorId: true } });
+    if (!lines.length) return;
+    const sources = await tx.quoteLine.findMany({
+      where: {
+        elevatorId: { in: lines.map((l) => l.elevatorId!) },
+        OR: [{ unitCost: { not: null } }, { laborCost: { not: null } }],
+        quote: { id: { not: quoteId }, status: { in: ['APPROVED', 'CONVERTED'] }, OR: [...(originQuoteId ? [{ id: originQuoteId }] : []), { contractId }] },
+      },
+      select: { elevatorId: true, quantity: true, unitCost: true, laborCost: true },
+      orderBy: [{ quote: { createdAt: 'desc' } }, { position: 'asc' }],
+    });
+    let changed = false;
+    for (const l of lines) {
+      const src = sources.find((x) => x.elevatorId === l.elevatorId);
+      if (!src) continue;
+      const qty = src.quantity.isZero() ? new Prisma.Decimal(1) : src.quantity;
+      const laborCost = src.laborCost ? src.laborCost.dividedBy(qty).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP) : null;
+      await tx.quoteLine.update({ where: { id: l.id }, data: { unitCost: src.unitCost, laborCost } });
+      changed = true;
+    }
+    if (changed) await this.refreshTotals(tx, quoteId);
   }
 
   async decisionFile(auth: AuthContext, id: string) {

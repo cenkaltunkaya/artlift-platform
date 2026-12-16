@@ -7,6 +7,7 @@ import { Popover } from 'radix-ui';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
+import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
 type Notification = { id: string; type: string; title: string; body: string; data: Record<string, string | number | boolean>; readAt: string | null; createdAt: string };
@@ -16,8 +17,12 @@ export function NotificationBell() {
   const tAll = useTranslations();
   const can = useCan();
   const d = useDate();
+  const day = useDay();
+  // Veride takvim günleri "2026-12-16" olarak saklanır; metinde kullanıcının dilinde gösterilir ("16 Ara 2026").
+  const params = (data: Notification['data']) =>
+    Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]));
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
-  const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, n.data as Record<string, string>) : n.title);
+  const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);
   const href = (n: Notification) =>
     n.type === 'portal.pending'
       ? can('portal.manage')

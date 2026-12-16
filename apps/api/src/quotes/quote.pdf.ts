@@ -132,10 +132,10 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   ];
   const header = ['#', t.q_item!, t.q_quantity!, t.q_unitPrice!, t.q_discount!, t.q_vatRate!, t.q_amount!];
   const drawHeader = () => {
-    doc.rect(40, y, W, 18).fill('#F3F4F6');
+    doc.save().rect(40, y, W, 18).fillOpacity(0.08).fill(brand).restore();
     let cx = 40;
     header.forEach((h, i) => {
-      doc.font('bold').fontSize(7.5).fillColor(muted).text(h, cx + 3, y + 5, { width: cols[i]!.w - 6, align: cols[i]!.align });
+      doc.font('bold').fontSize(7.5).fillColor(brand).text(h, cx + 3, y + 5, { width: cols[i]!.w - 6, align: cols[i]!.align });
       cx += cols[i]!.w;
     });
     y += 20;
@@ -223,14 +223,24 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
     }
     doc.font('bold').fontSize(10).fillColor(ink).text(t.q_en81Title!, 40, y);
     y = doc.y + 2;
-    const legend = (['RED', 'YELLOW', 'BLUE'] as const).map((c) => `■ ${t[`q_en81_${c}`]}`).join('    ');
-    doc.font('regular').fontSize(7.5).fillColor(muted).text(legend, 40, y, { width: W });
-    y = doc.y + 6;
+    let lx = 40;
+    for (const c of ['RED', 'YELLOW', 'BLUE'] as const) {
+      const label = t[`q_en81_${c}`] ?? c;
+      doc.rect(lx, y + 1.5, 6, 6).fill(EN81_PDF_COLORS[c]!);
+      doc.font('regular').fontSize(7.5).fillColor(muted).text(label, lx + 9, y, { lineBreak: false });
+      lx += 9 + doc.widthOfString(label) + 16;
+    }
+    y += 16;
     let group = '';
     for (const it of d.en81Items) {
       const body = [`${it.title}${it.elevator ? ` (${it.elevator.name} – ${it.elevator.code})` : ''}`, it.description, it.note].filter(Boolean).join('\n');
       doc.font('regular').fontSize(8.5);
-      const h = doc.heightOfString(body, { width: W - 90 }) + 6 + (it.group !== group ? 14 : 0);
+      const labelText = t[`q_en81_${it.color}`] ?? it.color;
+      const bodyH = doc.heightOfString(body, { width: W - 96 });
+      doc.font('bold').fontSize(7.5);
+      const labelH = doc.heightOfString(labelText, { width: 74 });
+      doc.font('regular').fontSize(8.5);
+      const h = Math.max(bodyH, labelH) + 6 + (it.group !== group ? 18 : 0);
       if (y + h > bottom) {
         doc.addPage();
         y = 40;
@@ -238,14 +248,14 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       }
       if (it.group !== group) {
         group = it.group;
-        doc.font('bold').fontSize(8.5).fillColor(muted).text(pdfUpper(group, loc), 40, y, { width: W });
-        y = doc.y + 3;
+        doc.font('bold').fontSize(8).fillColor(muted).text(pdfUpper(group, loc), 40, y + 4, { width: W });
+        y = doc.y + 4;
       }
       const color = EN81_PDF_COLORS[it.color] ?? muted;
-      doc.rect(40, y + 1, 8, 8).fill(color);
-      doc.font('bold').fontSize(7.5).fillColor(color).text(t[`q_en81_${it.color}`] ?? it.color, 52, y + 1, { width: 70 });
-      doc.font('regular').fontSize(8.5).fillColor(ink).text(body, 126, y, { width: W - 86 });
-      y = Math.max(doc.y, y + 10) + 4;
+      doc.rect(40, y + 1.5, 8, 8).fill(color);
+      doc.font('bold').fontSize(7.5).fillColor(color).text(labelText, 52, y + 1, { width: 74 });
+      doc.font('regular').fontSize(8.5).fillColor(ink).text(body, 136, y, { width: W - 96 });
+      y += Math.max(bodyH, labelH, 10) + 6;
     }
     y += 6;
   }
@@ -267,6 +277,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
+    doc.rect(0, 0, doc.page.width, 4).fill(brand);
     doc.page.margins.bottom = 0;
     doc.font('regular').fontSize(7).fillColor(muted).text(`${t.footer}  ·  ${d.displayNumber}  ·  ${i + 1}/${range.count}`, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
   }

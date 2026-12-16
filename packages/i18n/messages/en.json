@@ -631,6 +631,9 @@
         "deactivate": "Portal user deactivated",
         "invite_create": "Portal invitation code created",
         "invite_archive": "Portal invitation code removed"
+      },
+      "material": {
+        "purchase_price_from_stock_in": "Purchase price filled from stock receipt"
       }
     }
   },

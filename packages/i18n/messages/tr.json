@@ -631,6 +631,9 @@
         "deactivate": "Portal kullanıcısı pasife alındı",
         "invite_create": "Portal davet kodu oluşturuldu",
         "invite_archive": "Portal davet kodu kaldırıldı"
+      },
+      "material": {
+        "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu"
       }
     }
   },

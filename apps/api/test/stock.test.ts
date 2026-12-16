@@ -260,6 +260,20 @@ describe('Stok hareketleri', () => {
     expect(await ledgerMismatches()).toBe(0);
   });
 
+  it('girişteki birim maliyet alış fiyatı boş olan karta yazılır; dolu fiyat değişmez', async () => {
+    const central = await centralId();
+    const empty = await material({ name: 'Fiyatsız' });
+    const priced = await material({ name: 'Fiyatlı', purchasePrice: 50 });
+    expect((await stockIn(central, [{ materialId: empty.id, quantity: 2, unitCost: 45.5 }, { materialId: priced.id, quantity: 1, unitCost: 70 }])).status).toBe(201);
+    expect((await owner.get(`/materials/${empty.id}`)).body).toMatchObject({ purchasePrice: '45.50', stockValue: '91.00' });
+    expect((await owner.get(`/materials/${priced.id}`)).body.purchasePrice).toBe('50.00');
+    // İkinci giriş artık dolu fiyatı değiştirmez.
+    await stockIn(central, [{ materialId: empty.id, quantity: 1, unitCost: 60 }]);
+    expect((await owner.get(`/materials/${empty.id}`)).body.purchasePrice).toBe('45.50');
+    const audit = await owner.get(`/audit-logs?entityType=material&entityId=${empty.id}`);
+    expect(audit.body.items.filter((i: { action: string }) => i.action === 'material.purchase_price_from_stock_in')).toHaveLength(1);
+  });
+
   it('iptal ters hareket yazar; ikinci kez iptal edilemez; iptal hareketi iptal edilemez', async () => {
     const central = await centralId();
     const a = await material();

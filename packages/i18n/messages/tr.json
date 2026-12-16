@@ -393,7 +393,8 @@
       "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
       "manage": "Portal kullanıcıları ve davet kodları (ofis)",
       "quote": "Portalda teklifleri görme ve onaylama/reddetme (bina yöneticisi)",
-      "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)"
+      "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)",
+      "inspection": "Portalda denetim geçmişini, raporları ve kusurları görme (bina yöneticisi)"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -424,6 +425,12 @@
       "perform": "Sahada adım, fotoğraf ve malzeme girişi (yalnızca ekibindeki işler)",
       "deliver": "İşi tamamlama ve teslim etme",
       "view_cost": "İş emrinde malzeme maliyeti ve kârı görme"
+    },
+    "inspection": {
+      "_title": "Yıllık denetim",
+      "read": "Denetim listesini ve kayıtları görme",
+      "manage": "Denetim kaydı girme, onaylama, düzeltme; randevu, kusur ve ayarlar",
+      "record": "Sahadan denetim kaydı ve fotoğraf girme (kendi asansörleri)"
     }
   },
   "settings": {
@@ -537,6 +544,18 @@
       "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
       "material_missing": "Malzeme eksik: {number} ({building}) — {material}",
       "extra_work": "Ek iş gerekiyor: {number} ({building}) — {text}"
+    },
+    "inspection": {
+      "label_due": "{count, plural, one {# asansörün} other {# asansörün}} etiket süresi yaklaşıyor veya doldu",
+      "weekly_expired": "Haftalık özet: {count, plural, one {# asansörün} other {# asansörün}} etiket süresi geçti ve randevusu yok",
+      "pending_approval": "Onay bekleyen denetim kaydı: {number} — {elevator} ({building})",
+      "bad_label": "Sarı/kırmızı etiket girildi: {number} — {elevator} ({building})",
+      "fix_due": "Kusur giderme son tarihi yaklaşıyor ({fixDeadline}): {elevator} ({building})",
+      "fix_overdue": "Kusur giderme son tarihi geçti ({fixDeadline}): {elevator} ({building})",
+      "appointment_assigned": "Denetim randevusuna atandınız: {elevator} ({building}), {plannedOn}",
+      "appointment_reminder": "Yarın denetim randevusu: {elevator} ({building}) {timeWindow}",
+      "no_result": "Denetim randevusunun sonucu girilmedi: {elevator} ({building}), {plannedOn}",
+      "follow_up_suggested": "{number} teslim edildi, {defects} kusur giderildi: takip denetimi randevusu girin ({building})"
     }
   },
   "audit": {
@@ -803,7 +822,22 @@
     "drive_type_required": "Muayene formu için tahrik tipini seçin (hidrolik / makine daireli / makine dairesiz).",
     "inspection_not_started": "Son muayene formu henüz başlatılmadı.",
     "work_order_inspection_required": "Montaj işinde son muayene formu doldurulmadan iş tamamlanamaz.",
-    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde."
+    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde.",
+    "date_in_future": "Tarih bugünden sonra olamaz.",
+    "date_in_past": "Tarih bugünden önce olamaz.",
+    "photo_required": "En az bir fotoğraf veya dosya ekleyin.",
+    "defect_already_quoted": "Bu kusurlar için açık bir teklif var ({quotes}). Yine de yeni teklif hazırlamak istiyor musunuz?",
+    "inspection_approved_use_correction": "Onaylı denetim kaydı değiştirilemez; gerekçeli düzeltme yapın.",
+    "follow_up_target_invalid": "Takip denetimi, bu asansörün onaylı sarı veya kırmızı etiketli bir kaydına bağlanmalı.",
+    "inspection_already_approved": "Bu denetim kaydı zaten onaylı.",
+    "inspection_not_approved": "Yalnızca onaylı kayıt düzeltilir; onay bekleyen kaydı doğrudan düzenleyin.",
+    "inspection_no_change": "Değişiklik yok.",
+    "inspection_not_red": "Bu işlem yalnızca onaylı kırmızı etiketli kayıtta yapılır.",
+    "defect_not_found": "Seçilen kusur bu denetim kaydında yok.",
+    "defect_not_open": "Giderilmiş veya müşterinin yaptırmadığı kusurdan teklif hazırlanamaz.",
+    "defect_quote_no_items": "Teklif için \"Bizim işimiz\" olan en az bir kusur seçin.",
+    "appointment_exists": "Bu asansörün açık bir denetim randevusu zaten var.",
+    "appointment_closed": "Bu randevu sonuçlanmış veya iptal edilmiş."
   },
   "customers": {
     "title": "Cariler",
@@ -3287,6 +3321,57 @@
       "down": "{title} aşağı",
       "remove": "{title} sil",
       "save": "Kaydet"
+    }
+  },
+  "inspections": {
+    "labelStatus": {
+      "VALID": "Geçerli",
+      "DUE_SOON": "Yaklaşıyor",
+      "EXPIRED": "Süresi geçti",
+      "NONE": "Etiket yok"
+    },
+    "labelColor": {
+      "GREEN": "Yeşil",
+      "BLUE": "Mavi",
+      "YELLOW": "Sarı",
+      "RED": "Kırmızı",
+      "NONE": "Yok"
+    },
+    "kind": {
+      "ANNUAL": "Yıllık",
+      "FOLLOW_UP": "Takip denetimi",
+      "BASELINE": "Başlangıç kaydı"
+    },
+    "status": {
+      "PENDING_APPROVAL": "Onay bekliyor",
+      "APPROVED": "Onaylı"
+    },
+    "source": {
+      "OFFICE": "Ofis",
+      "TECHNICIAN": "Saha",
+      "WORK_ORDER": "İş emri",
+      "BASELINE": "Aktarıldı"
+    },
+    "defectStatus": {
+      "OPEN": "Açık",
+      "QUOTED": "Teklif verildi",
+      "FIXED": "Giderildi",
+      "DECLINED": "Müşteri yaptırmıyor"
+    },
+    "responsibility": {
+      "OURS": "Bizim işimiz",
+      "CUSTOMER": "Müşteriye ait"
+    },
+    "appointmentStatus": {
+      "PLANNED": "Planlandı",
+      "DONE": "Yapıldı",
+      "POSTPONED": "Ertelendi",
+      "CANCELLED": "İptal"
+    },
+    "fixState": {
+      "OPEN": "Takip bekliyor",
+      "SOON": "Son tarih yaklaşıyor",
+      "OVERDUE": "Son tarih geçti"
     }
   }
 }

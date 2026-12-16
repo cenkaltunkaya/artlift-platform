@@ -46,7 +46,7 @@ export class WorkOrderPdfService {
       for await (const c of this.storage.read(signature.storageKey)) chunks.push(c as Buffer);
       sig = Buffer.concat(chunks);
     }
-    const ins = inspectionView(w.inspection);
+    const ins = inspectionView(w);
     const b = w.building;
     return {
       locale: s.defaultLocale,

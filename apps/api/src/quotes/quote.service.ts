@@ -467,6 +467,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         data: { status: 'SENT', sentAt: new Date(), sentById: auth.userId, validityDays: days, validUntil: toDay(validUntil), reminderSentAt: null, version: { increment: 1 } },
       });
       if (!count) throw Errors.versionConflict();
+      // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
+      await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
       return { q, detail: await this.detail(tx, auth, await this.load(tx, id)) };
     });
@@ -587,6 +589,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           data: q.customerTasks.map((t) => ({ id: uuidv7(), tenantId: auth.tenantId, quoteId: rev.id, position: t.position, templateId: t.templateId, title: t.title })),
         });
       await this.refreshTotals(tx, rev.id);
+      // Aşama 9: kusurlar yeni revizyona bağlanır (gönderilince "Teklif verildi" olur).
+      await tx.inspectionDefect.updateMany({ where: { quoteId: id }, data: { quoteId: rev.id, updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.supersede', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'SUPERSEDED', by: rev.id }, ip });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
       return this.detail(tx, auth, await this.load(tx, rev.id));

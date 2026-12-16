@@ -53,6 +53,7 @@ import { postMovement, type LedgerLine } from '../stock/ledger.js';
 import { dayOrNull, dayText, moneyText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { upsertQuoted } from './extra-quote.js';
+import { InspectionService } from '../inspections/inspection.service.js';
 import {
   detailSelect,
   entrySelect,
@@ -135,6 +136,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     private readonly quotes: QuoteService,
     private readonly portal: PortalService,
     private readonly notify: ManagerNotifyService,
+    private readonly inspections: InspectionService,
   ) {}
 
   /** Hatırlatma ve uyarı taraması saatte bir (tekrar çalıştırmak güvenli; testte kapalı, elle çağrılır). */
@@ -307,7 +309,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       (await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, firstName: true, lastName: true } })).map((u) => [u.id, u]),
     );
     const byId = (id: string | null | undefined) => (id ? (users.get(id) ?? null) : null);
-    const inspection = inspectionView(w.inspection);
+    const inspection = inspectionView(w);
     const base = {
       id: w.id,
       number: w.number,
@@ -1196,7 +1198,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       this.assertStatus(w, FIELD_OPEN);
       if (!w.inspection) throw Errors.conflict('INSPECTION_NOT_STARTED');
       await tx.workOrderInspection.update({ where: { id: w.inspection.id }, data: { overrideReason: reason, overrideById: auth.userId, overrideAt: new Date(), updatedAt: new Date() } });
-      const v = inspectionView(w.inspection)!;
+      const v = inspectionView(w)!;
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -1210,7 +1212,11 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** Onaylanmış kuruluş muayenesi: tarih, kuruluş, sonuç (etiket rengi), isteğe bağlı belge fotoğrafı. */
+  /**
+   * Onaylanmış kuruluş muayenesi: tarih, kuruluş, sonuç (etiket rengi), isteğe bağlı belge fotoğrafı. Aşama 9'dan beri
+   * tek kaynak denetim kaydıdır (inspection, work_order_id tekil): ilk girişte kayıt açılır, tekrar girişte aynı kayıt
+   * güncellenir; asansör kartındaki etiket onaylı kayıttan gelir.
+   */
   async notifiedBody(auth: AuthContext, id: string, input: z.output<typeof notifiedBodySchema>, file: UploadedFile | undefined, ip: string) {
     if (file) assertPhotos([file], 1);
     return this.run(auth.tenantId, async (tx) => {
@@ -1218,12 +1224,15 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       if (!access.field && !has(auth, 'workorder.deliver')) throw Errors.forbidden();
       this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED']);
       if (!w.inspection) throw Errors.conflict('INSPECTION_NOT_STARTED');
-      const fileId = file ? await storeUpload(tx, this.storage, auth, `work-orders/${id}`, file, 'muayene-belgesi') : w.inspection.nbFileId;
-      await tx.workOrderInspection.update({
-        where: { id: w.inspection.id },
-        data: { nbDate: toDay(input.date), nbBodyName: input.bodyName, nbResult: input.result, nbNote: input.note, nbFileId: fileId, updatedAt: new Date() },
-      });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.notified_body', entityType: 'work_order', entityId: id, after: { ...input, fileId }, ip });
+      const r = await this.inspections.fromWorkOrder(
+        tx,
+        auth,
+        { id, number: w.number },
+        { elevatorId: w.inspection.elevatorId, date: input.date, bodyName: input.bodyName, result: input.result, note: input.note },
+        file,
+        ip,
+      );
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.notified_body', entityType: 'work_order', entityId: id, after: { ...input, inspectionId: r.id, number: r.number }, ip });
       return this.reload(tx, auth, id);
     });
   }
@@ -1239,7 +1248,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const pending = w.steps.filter((s) => s.required && s.status === 'TODO');
       if (pending.length) throw new AppError(HttpStatus.CONFLICT, 'WORK_ORDER_STEPS_PENDING', { meta: { count: pending.length, steps: pending.map((s) => s.title) } });
       if (w.type === 'INSTALLATION' && !w.inspection) throw Errors.conflict('WORK_ORDER_INSPECTION_REQUIRED');
-      const v = inspectionView(w.inspection);
+      const v = inspectionView(w);
       if (v) {
         if (v.summary.unanswered) throw new AppError(HttpStatus.CONFLICT, 'WORK_ORDER_INSPECTION_INCOMPLETE', { meta: { count: v.summary.unanswered } });
         if (v.summary.notOk && !v.override)
@@ -1314,6 +1323,20 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       } else {
         await tx.elevator.updateMany({ where: { id: { in: w.elevatorIds } }, data: { lastRevisionAt: toDay(day), lastRevisionWorkOrderId: id, version: { increment: 1 } } });
       }
+      // Aşama 9: kusurdan açılan teklifin iş emri teslim edilince bağlı kusurlar "Giderildi"; ofise takip denetimi önerisi.
+      if (w.quote) {
+        const fixed = await tx.inspectionDefect.updateMany({ where: { quoteId: w.quote.id, status: { in: ['OPEN', 'QUOTED'] } }, data: { status: 'FIXED', fixedAt: deliveredAt, updatedAt: new Date() } });
+        if (fixed.count) {
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.defects_fixed', entityType: 'work_order', entityId: id, after: { quoteId: w.quote.id, count: fixed.count }, ip });
+          await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'inspection.manage'), 'inspection.follow_up_suggested', {
+            workOrderId: id,
+            number: w.number,
+            building: w.building.name,
+            elevatorIds: w.elevatorIds,
+            defects: fixed.count,
+          });
+        }
+      }
       const publicToken = newPublicToken();
       await tx.workOrder.update({
         where: { id },
@@ -1384,7 +1407,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   async file(auth: AuthContext, id: string, fileId: string) {
     const ok = await this.prisma.tx(auth.tenantId, async (tx) => {
       const { w } = await this.loadWithAccess(tx, auth, id);
-      if (w.signatureFileId === fileId || w.inspection?.nbFileId === fileId || w.steps.some((s) => s.photoFileIds.includes(fileId))) return true;
+      if (w.signatureFileId === fileId || w.notifiedBodyInspection?.files.some((f) => f.fileId === fileId) || w.steps.some((s) => s.photoFileIds.includes(fileId))) return true;
       return (await tx.workOrderEntry.count({ where: { workOrderId: id, photoFileIds: { has: fileId } } })) > 0;
     });
     if (!ok) throw Errors.notFound();

@@ -393,7 +393,8 @@
       "approve": "Approve registrations in own building (manager)",
       "manage": "Portal users and invitation codes (office)",
       "quote": "View and approve/reject quotes in the portal (building manager)",
-      "workorder": "View work orders and confirm handover in the portal (building manager)"
+      "workorder": "View work orders and confirm handover in the portal (building manager)",
+      "inspection": "View inspection history, reports and defects in the portal (building manager)"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -424,6 +425,12 @@
       "perform": "Record steps, photos and materials on site (own team's jobs only)",
       "deliver": "Complete and deliver jobs",
       "view_cost": "View material cost and profit on work orders"
+    },
+    "inspection": {
+      "_title": "Annual inspection",
+      "read": "View inspection list and records",
+      "manage": "Enter, approve and correct inspection records; appointments, defects and settings",
+      "record": "Enter inspection results and photos in the field (own elevators)"
     }
   },
   "settings": {
@@ -537,6 +544,18 @@
       "quote_pending": "Approved quote not converted to a work order for {days} days: {number} ({customer})",
       "material_missing": "Material missing: {number} ({building}) — {material}",
       "extra_work": "Extra work needed: {number} ({building}) — {text}"
+    },
+    "inspection": {
+      "label_due": "{count, plural, one {# elevator's} other {# elevators'}} inspection label is expiring or expired",
+      "weekly_expired": "Weekly summary: {count, plural, one {# elevator has} other {# elevators have}} an expired label and no appointment",
+      "pending_approval": "Inspection record awaiting approval: {number} — {elevator} ({building})",
+      "bad_label": "Yellow/red label entered: {number} — {elevator} ({building})",
+      "fix_due": "Defect fix deadline approaching ({fixDeadline}): {elevator} ({building})",
+      "fix_overdue": "Defect fix deadline passed ({fixDeadline}): {elevator} ({building})",
+      "appointment_assigned": "You were assigned to an inspection appointment: {elevator} ({building}), {plannedOn}",
+      "appointment_reminder": "Inspection appointment tomorrow: {elevator} ({building}) {timeWindow}",
+      "no_result": "No result entered for the inspection appointment: {elevator} ({building}), {plannedOn}",
+      "follow_up_suggested": "{number} was handed over, {defects} defects fixed: schedule a follow-up inspection ({building})"
     }
   },
   "audit": {
@@ -803,7 +822,22 @@
     "drive_type_required": "Select the drive type for the inspection form (hydraulic / machine room / machine-room-less).",
     "inspection_not_started": "The final inspection form has not been started.",
     "work_order_inspection_required": "An installation cannot be completed without the final inspection form.",
-    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list."
+    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list.",
+    "date_in_future": "The date cannot be in the future.",
+    "date_in_past": "The date cannot be in the past.",
+    "photo_required": "Add at least one photo or file.",
+    "defect_already_quoted": "There is already an open quote for these defects ({quotes}). Do you still want to prepare a new quote?",
+    "inspection_approved_use_correction": "An approved inspection record cannot be edited; make a correction with a reason.",
+    "follow_up_target_invalid": "A follow-up inspection must be linked to an approved yellow or red label record of this elevator.",
+    "inspection_already_approved": "This inspection record is already approved.",
+    "inspection_not_approved": "Only approved records are corrected; edit a pending record directly.",
+    "inspection_no_change": "Nothing has changed.",
+    "inspection_not_red": "This is only possible for an approved red label record.",
+    "defect_not_found": "The selected defect is not in this inspection record.",
+    "defect_not_open": "A quote cannot be prepared for a fixed or declined defect.",
+    "defect_quote_no_items": "Select at least one defect that is our responsibility.",
+    "appointment_exists": "This elevator already has an open inspection appointment.",
+    "appointment_closed": "This appointment is already completed or cancelled."
   },
   "customers": {
     "title": "Customers",
@@ -3287,6 +3321,57 @@
       "down": "Move {title} down",
       "remove": "Delete {title}",
       "save": "Save"
+    }
+  },
+  "inspections": {
+    "labelStatus": {
+      "VALID": "Valid",
+      "DUE_SOON": "Due soon",
+      "EXPIRED": "Expired",
+      "NONE": "No label"
+    },
+    "labelColor": {
+      "GREEN": "Green",
+      "BLUE": "Blue",
+      "YELLOW": "Yellow",
+      "RED": "Red",
+      "NONE": "None"
+    },
+    "kind": {
+      "ANNUAL": "Annual",
+      "FOLLOW_UP": "Follow-up inspection",
+      "BASELINE": "Initial record"
+    },
+    "status": {
+      "PENDING_APPROVAL": "Awaiting approval",
+      "APPROVED": "Approved"
+    },
+    "source": {
+      "OFFICE": "Office",
+      "TECHNICIAN": "Field",
+      "WORK_ORDER": "Work order",
+      "BASELINE": "Imported"
+    },
+    "defectStatus": {
+      "OPEN": "Open",
+      "QUOTED": "Quoted",
+      "FIXED": "Fixed",
+      "DECLINED": "Customer declined"
+    },
+    "responsibility": {
+      "OURS": "Our work",
+      "CUSTOMER": "Customer's responsibility"
+    },
+    "appointmentStatus": {
+      "PLANNED": "Planned",
+      "DONE": "Done",
+      "POSTPONED": "Postponed",
+      "CANCELLED": "Cancelled"
+    },
+    "fixState": {
+      "OPEN": "Awaiting follow-up",
+      "SOON": "Deadline approaching",
+      "OVERDUE": "Deadline passed"
     }
   }
 }

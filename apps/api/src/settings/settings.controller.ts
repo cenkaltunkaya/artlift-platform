@@ -4,7 +4,8 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -106,6 +107,19 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateContracts(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractSettingsSchema)) body: ContractSettings, @Req() req: AppRequest) {
     return this.settings.updateSection(auth, 'contract', body, requestMeta(req).ip);
+  }
+
+  /** Denetim ayarları (Aşama 9). Personel okur (kuruluş listesi formda kullanılır). */
+  @Get('settings/inspections')
+  inspections(@CurrentAuth() auth: AuthContext) {
+    if (!['settings.read', 'inspection.read', 'inspection.manage', 'inspection.record'].some((p) => auth.permissions.has(p))) throw Errors.forbidden();
+    return this.settings.inspectionSettings(auth.tenantId);
+  }
+
+  /** settings.manage veya inspection.manage (serviste denetlenir). */
+  @Put('settings/inspections')
+  updateInspections(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(inspectionSettingsSchema)) body: InspectionSettings, @Req() req: AppRequest) {
+    return this.settings.updateInspectionSettings(auth, body, requestMeta(req).ip);
   }
 
   /** İş emri ayarları (Aşama 8): teklif ve iş emri ekranları okur (fiyat içermez). */

@@ -18,6 +18,8 @@ export type FaultRow = {
   createdAt: string;
   assignedAt: string | null;
   arrivedAt: string | null;
+  /** Aşama 12: nöbet çağrısında "Yola çıktım" anı */
+  departedAt?: string | null;
   resolvedAt: string | null;
   runState: RunState | null;
   cause: FaultCause | null;

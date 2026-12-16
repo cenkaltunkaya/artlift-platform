@@ -6,6 +6,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles';
+import { ReassignButton } from '@/components/staff/reassign-dialog';
+import { useCan } from '@/lib/session';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
@@ -26,6 +28,7 @@ function shiftPeriod(p: string, n: number) {
 export default function MaintenanceListPage() {
   const t = useTranslations('maintenance');
   const tc = useTranslations('common');
+  const can = useCan();
   const f = useFormatter();
   const d = useDate();
   const current = periodOf(new Date());
@@ -68,16 +71,30 @@ export default function MaintenanceListPage() {
         description={t('description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-          <MaintenanceQuickToggles />
-          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
-            <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))}>
-              <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
-            </Button>
-            <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
-            <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= current} onClick={() => setPeriod(shiftPeriod(period, 1))}>
-              <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-            </Button>
-          </div>
+            <MaintenanceQuickToggles />
+            {can('maintenance.manage') && period >= current && (
+              <ReassignButton period={period} defaultFrom={tech || undefined} />
+            )}
+            <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('prevMonth')}
+                onClick={() => setPeriod(shiftPeriod(period, -1))}
+              >
+                <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+              </Button>
+              <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('nextMonth')}
+                disabled={period >= current}
+                onClick={() => setPeriod(shiftPeriod(period, 1))}
+              >
+                <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+              </Button>
+            </div>
           </div>
         }
       />

@@ -1,7 +1,17 @@
 'use client';
 import { FAULT_CAUSES, RUN_STATES, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileText, Hand, HandCoins, Navigation, Phone, QrCode, TriangleAlert } from 'lucide-react';
+import {
+  Car,
+  CheckCircle2,
+  FileText,
+  Hand,
+  HandCoins,
+  Navigation,
+  Phone,
+  QrCode,
+  TriangleAlert,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -204,6 +214,22 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <Hand className="size-5" aria-hidden />
           {t('claim')}
         </Button>
+      )}
+      {f.status === 'ASSIGNED' && mine && !f.departedAt && (
+        <Button
+          variant="secondary"
+          className="h-12 w-full text-base"
+          onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}
+        >
+          <Car className="size-5" aria-hidden />
+          {t('depart')}
+        </Button>
+      )}
+      {f.status === 'ASSIGNED' && mine && f.departedAt && (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <Car className="size-4" aria-hidden />
+          {t('departedAt', { time: d.dateTime(f.departedAt) })}
+        </p>
       )}
       {f.status === 'ASSIGNED' && mine && (
         <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} className="h-12 w-full">

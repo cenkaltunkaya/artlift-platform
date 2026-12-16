@@ -146,7 +146,14 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
     { href: '/field/faults', label: t('faults'), icon: Siren, show: can('fault.claim') },
     { href: '/field', label: t('maintenance'), icon: Wrench, show: can('maintenance.perform') },
     { href: '/stock/my', label: t('stock'), icon: Truck, show: can('stock.read_own') },
-    { href: '/field/payments', label: t('payments'), icon: HandCoins, show: can('payment.collect') && !can('payment.read') },
+    {
+      href: '/field/payments',
+      label: t('payments'),
+      icon: HandCoins,
+      show: can('payment.collect') && !can('payment.read'),
+    },
+    // Aşama 12: "Ben" (günü başlat/bitir, izin, harcama, zimmet...)
+    { href: '/me', label: t('me'), icon: UserRound, show: can('attendance.record') || can('expense.submit') },
   ].filter((x) => x.show);
   const current = activeHref(pathname, tabs.map((x) => x.href));
   return (
@@ -161,12 +168,15 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
             key={x.href}
             href={x.href}
             aria-current={active ? 'page' : undefined}
-            className={cn('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', active ? 'text-white' : 'text-white/55')}
+            className={cn(
+              'flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight font-medium',
+              active ? 'text-white' : 'text-white/55',
+            )}
           >
             <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand')}>
               <x.icon className="size-5" aria-hidden />
             </span>
-            {x.label}
+            <span className="max-w-full truncate">{x.label}</span>
           </Link>
         );
       })}
@@ -185,8 +195,15 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
  * saha ekranları telefon düzeninde dar, formlar orta, listeler geniş kalır.
  */
 function pageWidth(pathname: string) {
-  if (pathname.startsWith('/field') || pathname === '/profile') return '48rem';
-  if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/')) return '60rem';
+  if (
+    pathname.startsWith('/field') ||
+    pathname === '/profile' ||
+    pathname === '/me' ||
+    pathname.startsWith('/me/')
+  )
+    return '48rem';
+  if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/'))
+    return '60rem';
   return '80rem';
 }
 

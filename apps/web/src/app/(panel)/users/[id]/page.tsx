@@ -50,6 +50,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') void user.refetch();
     toast.error(errorText(e));
+    // Aşama 12: açık maddeler (zimmet, borç, kasa...) varsa gerekçe personel kartındaki ayrılış listesinde yazılır.
+    if (e instanceof ApiError && e.code === 'OFFBOARDING_REASON_REQUIRED' && can('staff.read'))
+      window.location.assign(`/staff/${id}?tab=offboarding`);
   };
 
   const revokeSessions = useMutation({

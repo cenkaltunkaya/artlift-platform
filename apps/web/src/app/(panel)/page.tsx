@@ -1,9 +1,10 @@
 'use client';
-import { ArrowUpRight, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ArrowUpRight, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
+import { AttendanceCard } from '@/components/staff/parts';
 import { DashboardOverview } from '@/components/dashboard/overview';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
@@ -75,6 +76,11 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {!isCustomer && can('attendance.record') && (
+        <div className="mb-6 max-w-xl">
+          <AttendanceCard />
+        </div>
+      )}
       {!isCustomer && <DashboardOverview />}
       {!isCustomer && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
@@ -86,6 +92,9 @@ export default function DashboardPage() {
         {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
         {can('maintenance.perform') && <Shortcut href="/field" icon={<Wrench />} title={t('field.title')} text={t('field.text')} />}
         {can('maintenance.read') && <Shortcut href="/maintenance" icon={<ClipboardCheck />} title={t('maintenance.title')} text={t('maintenance.text')} />}
+        {!isCustomer && (can('leave.request') || can('expense.submit')) && <Shortcut href="/me" icon={<UserRound />} title={t('me.title')} text={t('me.text')} />}
+        {(can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage')) && <Shortcut href="/staff/approvals" icon={<Inbox />} title={t('approvals.title')} text={t('approvals.text')} />}
+        {can('staff.read') && <Shortcut href="/staff" icon={<IdCard />} title={t('staffCards.title')} text={t('staffCards.text')} />}
         {can('oncall.read') && <Shortcut href="/on-call" icon={<CalendarClock />} title={t('onCall.title')} text={t('onCall.text')} />}
         {can('role.read') && <Shortcut href="/roles" icon={<ShieldCheck />} title={t('roles.title')} text={t('roles.text')} />}
         {can('settings.read') && <Shortcut href="/settings" icon={<Settings />} title={t('settings.title')} text={t('settings.text')} />}

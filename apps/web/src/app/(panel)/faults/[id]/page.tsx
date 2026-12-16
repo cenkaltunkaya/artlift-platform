@@ -43,6 +43,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params);
   const t = useTranslations('faults');
   const tdur = useTranslations('faults.duration');
+  const tw = useTranslations('staff.warning');
   const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -52,8 +53,25 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const [busy, setBusy] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const router = useRouter();
-  const q = useQuery({ queryKey: ['faults', id], queryFn: () => api<FaultDetail>(`/faults/${id}`), refetchInterval: 30_000 });
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
+  const q = useQuery({
+    queryKey: ['faults', id],
+    queryFn: () => api<FaultDetail>(`/faults/${id}`),
+    refetchInterval: 30_000,
+  });
+  const staff = useQuery({
+    queryKey: ['staff-options'],
+    queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
+    enabled: can('fault.assign'),
+    staleTime: 60_000,
+  });
+  // Aşama 12: bugün izinde olan personel atama listesinde "izinde" yazar.
+  const away = useQuery({
+    queryKey: ['on-call', 'staff'],
+    queryFn: () => api<(StaffRef & { onLeave: boolean })[]>('/on-call/staff'),
+    enabled: can('fault.assign') && can('oncall.read'),
+    staleTime: 60_000,
+  });
+  const onLeave = new Set((away.data ?? []).filter((s) => s.onLeave).map((s) => s.id));
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
   const f = q.data;
@@ -65,8 +83,9 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
 
   const assign = async (userId: string) => {
     try {
-      await post(`/faults/${id}/assign`, { userId });
-      toast.success(t('assigned'));
+      const r = await post<{ warnings?: string[] }>(`/faults/${id}/assign`, { userId });
+      if (r?.warnings?.includes('ASSIGNEE_ON_LEAVE')) toast.warning(tw('ASSIGNEE_ON_LEAVE'));
+      else toast.success(t('assigned'));
       void qc.invalidateQueries({ queryKey: ['faults'] });
     } catch (e) {
       toast.error(errorText(e));
@@ -123,6 +142,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                   .map((s) => (
                     <option key={s.id} value={s.id}>
                       {fullName(s)}
+                      {onLeave.has(s.id) ? ` (${tw('onLeaveTag')})` : ''}
                     </option>
                   ))}
               </Select>

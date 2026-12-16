@@ -20,8 +20,18 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 11 (bildirim kanalları: e-posta, SMS, anlık bildirim, WhatsApp) için
+- [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
+- [ ] 💻 E-posta servisi hesabını aç (soru 1 "Servis" ise; ekip adım adım tarif eder; kart bilgisi gerekebilir). Anahtar GitHub gizli ayarına girilir, sohbete yazılmaz.
+- [ ] 📱 Turhost DNS: ekibin vereceği SPF, DKIM, DMARC kayıtlarını ekle. Önce mevcut DNS kayıtlarının ekran görüntüsünü gönder (alan adında e-posta kullanılıyor mu görmek için).
+- [ ] 📱 Firma ayarlarına ofis e-posta adresini yaz (müşteri "yanıtla" deyince buraya gelir).
+- [ ] 💻 Meta işletme doğrulaması (WhatsApp; soru 3 "Sonra" ise acelesi yok ama uzun sürebildiği için erken başlanması iyi olur).
+- [ ] 📱 Avukata: aydınlatma metnine iletişim maddesi + bilgilendirme/ticari ayrımı.
+- [ ] 📱 Paralel dönemde Liftdesk'in müşteriye SMS gönderip göndermediğini bildir.
+- [ ] 📱 Aşama bitince: teknisyenlerin telefonunda bildirim iznini sahada birlikte aç (özellikle iPhone'larda ana ekrana ekleme).
+
 ### Aşama 10 (cari, tahsilat, online ödeme, BAYT) için
-- [ ] 📱 8 soruyu cevapla (docs/taslak-asama-10.md)
+- [x] 📱 8 soruyu cevapla (16.12.2026; 6. madde: BAYT bakiye Excel'i Açılış Fişi olarak yüklenecek)
 - [ ] 📱/💻 iyzico üye işyeri başvurusu (vergi levhası, imza sirküleri, IBAN; sitede mesafeli satış/iade/KVKK sayfaları istenir). Canlı anahtarlar GitHub gizli ayarına girilir, sohbete yazılmaz.
 - [ ] 💻 BAYT bayisinden API/web servis dokümanı; olmazsa BAYT'ın içe aldığı örnek Excel/XML (fatura, tahsilat, cari kartı)
 - [ ] 📱 Muhasebeciyle: "KDV ekle" kapalı carilerin durumu ve tevkifat uygulanan kurumsal cariler

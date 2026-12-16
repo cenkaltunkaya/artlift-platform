@@ -2063,9 +2063,12 @@
     },
     "picker": {
       "loading": "Loading…",
-      "noResults": "No material found",
+      "noResults": "No matching material",
       "empty": "No materials yet; create a material card first.",
-      "total": "total {qty}"
+      "total": "total {qty}",
+      "allAdded": "All materials have been added.",
+      "allMatchesAdded": "All matching materials are already added.",
+      "shownAdded": "All listed materials are added; search to find others."
     },
     "newMovement": {
       "back": "Stock movements",

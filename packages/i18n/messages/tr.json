@@ -2063,9 +2063,12 @@
     },
     "picker": {
       "loading": "Yükleniyor…",
-      "noResults": "Malzeme bulunamadı",
+      "noResults": "Eşleşen malzeme yok",
       "empty": "Henüz malzeme yok; önce malzeme kartı açın.",
-      "total": "toplam {qty}"
+      "total": "toplam {qty}",
+      "allAdded": "Tüm malzemeler eklendi.",
+      "allMatchesAdded": "Eşleşen malzemelerin hepsi zaten eklendi.",
+      "shownAdded": "Listelenen malzemelerin hepsi eklendi; diğerleri için arayın."
     },
     "newMovement": {
       "back": "Stok hareketleri",

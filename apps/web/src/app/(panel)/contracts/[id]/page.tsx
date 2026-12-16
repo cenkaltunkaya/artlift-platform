@@ -1,7 +1,7 @@
 'use client';
 import { increaseByPercent } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Ban, ChevronDown, CirclePlay, FileSignature, FileText, Pencil, Plus, Tags, X } from 'lucide-react';
+import { Archive, ArrowUpDown, Ban, ChevronDown, CirclePlay, FileSignature, FileText, Info, Pencil, Plus, Tags, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -118,6 +118,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card>
           <CardHeader
+            icon={<ArrowUpDown />}
             title={t('elevators', { count: current.length })}
             description={t('monthlyTotal', { total: f.money(x.monthlyTotal) })}
             actions={
@@ -189,6 +190,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader
+              icon={<Info />}
               title={t('info')}
               actions={
                 manage &&
@@ -231,7 +233,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
             </dl>
           </Card>
           <Card>
-            <CardHeader title={t('quotes')} />
+            <CardHeader icon={<FileText />} title={t('quotes')} />
             {x.quotes.length ? (
               <ul className="divide-y divide-line">
                 {x.quotes.map((q) => (

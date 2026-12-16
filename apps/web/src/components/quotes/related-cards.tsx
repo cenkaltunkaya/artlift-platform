@@ -26,6 +26,7 @@ export function QuotesCard({ customerId, elevatorId, newHref }: { customerId?: s
   return (
     <Card>
       <CardHeader
+        icon={<FileSignature />}
         title={t('title')}
         actions={
           newHref &&

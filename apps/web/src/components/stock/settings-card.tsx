@@ -1,4 +1,5 @@
 'use client';
+import { Package } from 'lucide-react';
 import type { StockSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -36,7 +37,7 @@ export function StockSettingsCard() {
 
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<Package />} title={t('title')} description={t('description')} />
       <div className="p-5">
         {cfg.isLoading ? (
           <Skeleton className="h-12" />

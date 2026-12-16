@@ -1,4 +1,5 @@
 'use client';
+import { TriangleAlert } from 'lucide-react';
 import type { FaultSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -122,7 +123,7 @@ export function FaultSettingsCard() {
   const q = useQuery({ queryKey: ['fault-settings'], queryFn: () => api<FaultSettings>('/settings/faults') });
   return (
     <Card id="faults">
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<TriangleAlert />} title={t('title')} description={t('description')} />
       {q.data ? <Editor initial={q.data} /> : <Skeleton className="m-5 h-48" />}
     </Card>
   );

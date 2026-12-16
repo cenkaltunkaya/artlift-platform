@@ -2,7 +2,7 @@
 import { BackLink } from '@/components/registry/back-link';
 import type { Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, KeyRound, LogOut, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { Archive, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -177,7 +177,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       {archived && <Alert tone="warning">{t('archivedInfo', { date: d.dateTime(u.archivedAt) })}</Alert>}
 
       <Card>
-        <CardHeader title={t('infoTitle')} />
+        <CardHeader icon={<UserRound />} title={t('infoTitle')} />
         <div>
           <UserForm
             key={u.version}
@@ -209,7 +209,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       </Card>
 
       <Card>
-        <CardHeader title={t('overrides.title')} description={t('overrides.description')} />
+        <CardHeader icon={<SlidersHorizontal />} title={t('overrides.title')} description={t('overrides.description')} />
         <div className="p-5">
           <PermissionOverrides
             key={`${u.version}-${roles.dataUpdatedAt}`}
@@ -231,7 +231,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
 
       {can('user.manage_sessions') && (
         <Card>
-          <CardHeader title={t('sessionsTitle')} description={t('sessionsDescription')} />
+          <CardHeader icon={<MonitorSmartphone />} title={t('sessionsTitle')} description={t('sessionsDescription')} />
           <div className="p-5">{sessions.data ? <SessionList sessions={sessions.data} /> : <Skeleton className="h-12" />}</div>
         </Card>
       )}

@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, MapPin } from 'lucide-react';
+import { FileText, Info, ListChecks, MapPin, Package, PenLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
@@ -100,7 +100,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
       </div>
 
       <Card>
-        <CardHeader title={t('info')} />
+        <CardHeader icon={<Info />} title={t('info')} />
         <dl className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
           <Row label={t('field.customer')}>{b.customer.name}</Row>
           <Row label={t('field.technician')}>
@@ -138,7 +138,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
 
       {m.checklist && (
         <Card>
-          <CardHeader title={t('checklist')} description={m.status === 'COMPLETED' ? t('faults', { count: m.faultCount }) : undefined} />
+          <CardHeader icon={<ListChecks />} title={t('checklist')} description={m.status === 'COMPLETED' ? t('faults', { count: m.faultCount }) : undefined} />
           <div className="p-5">
             <ChecklistView checklist={m.checklist as Checklist} answers={m.answers ?? {}} />
           </div>
@@ -148,7 +148,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
       {m.status === 'COMPLETED' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <CardHeader title={t('partsAndNote')} />
+            <CardHeader icon={<Package />} title={t('partsAndNote')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
               {m.parts.length ? (
                 <FieldPartsList parts={m.parts} linkable={can('stock.read')} />
@@ -169,7 +169,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             </div>
           </Card>
           <Card>
-            <CardHeader title={t('signature')} />
+            <CardHeader icon={<PenLine />} title={t('signature')} />
             <div className="p-5">
               {m.status === 'COMPLETED' && (
                 <p className="mb-3 text-sm">{m.managerInformed ? t('managerInformed') : t('managerNotInformed')}</p>

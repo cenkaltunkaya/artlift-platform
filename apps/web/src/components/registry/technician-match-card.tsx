@@ -68,6 +68,7 @@ export function TechnicianMatchCard() {
   return (
     <Card>
       <CardHeader
+        icon={<UserCheck />}
         title={
           <span className="flex items-center gap-2">
             <UserCheck className="size-4.5 text-brand" aria-hidden />

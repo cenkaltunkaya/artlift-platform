@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Card, CardHeader } from '@/components/ui/misc';
@@ -17,7 +17,7 @@ export function FaultHistoryCard({ elevatorId }: { elevatorId: string }) {
   const q = useQuery({ queryKey: ['faults', 'history', elevatorId], queryFn: () => api<Page<FaultRow>>(`/faults?tab=all&elevatorId=${elevatorId}&limit=20`) });
   return (
     <Card>
-      <CardHeader title={t('history')} />
+      <CardHeader icon={<History />} title={t('history')} />
       {q.data && q.data.items.length === 0 ? (
         <p className="px-5 pb-5 text-sm text-muted">{t('historyEmpty')}</p>
       ) : (

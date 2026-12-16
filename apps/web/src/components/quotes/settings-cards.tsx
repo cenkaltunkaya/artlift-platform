@@ -1,4 +1,5 @@
 'use client';
+import { FileSignature, FileText } from 'lucide-react';
 import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -20,7 +21,7 @@ export function QuoteSettingsCard() {
   const t = useTranslations('quotes.settings');
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<FileText />} title={t('title')} description={t('description')} />
       <div className="p-5">{q.data ? <QuoteSettingsForm initial={q.data} /> : <Skeleton className="h-40" />}</div>
     </Card>
   );
@@ -86,7 +87,7 @@ export function ContractSettingsCard() {
   const t = useTranslations('contracts.settings');
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<FileSignature />} title={t('title')} description={t('description')} />
       <div className="p-5">{q.data ? <ContractSettingsForm initial={q.data} /> : <Skeleton className="h-24" />}</div>
     </Card>
   );

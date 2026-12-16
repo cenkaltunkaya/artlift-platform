@@ -1,4 +1,5 @@
 'use client';
+import { MessageSquare } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export function SmsTestCard() {
 
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('text')} />
+      <CardHeader icon={<MessageSquare />} title={t('title')} description={t('text')} />
       <div className="flex flex-col gap-3 p-5">
         <div>
           <Button onClick={send} disabled={busy}>

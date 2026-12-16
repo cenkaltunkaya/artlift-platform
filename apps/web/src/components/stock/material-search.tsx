@@ -19,11 +19,15 @@ export function MaterialSearch({
   exclude,
   hint,
   label,
+  allowRepeat,
 }: {
-  onPick: (m: PickedMaterial) => void;
+  /** İkinci değer: listedeki tam kart (satış fiyatı, KDV; yetkiliyse alış fiyatı). */
+  onPick: (m: PickedMaterial, full: Material) => void;
   exclude: string[];
   hint?: (m: PickedMaterial) => string | null;
   label: string;
+  /** Listede tekrar seçilebilsin (teklifte aynı malzeme iki kalemde olabilir). */
+  allowRepeat?: boolean;
 }) {
   const t = useTranslations('stock.picker');
   const f = useStockFormat();
@@ -36,7 +40,7 @@ export function MaterialSearch({
     enabled: open,
     staleTime: 15_000,
   });
-  const items = (results.data?.items ?? []).filter((m) => !exclude.includes(m.id));
+  const items = (results.data?.items ?? []).filter((m) => allowRepeat || !exclude.includes(m.id));
 
   return (
     <div className="flex flex-col gap-2">
@@ -71,7 +75,7 @@ export function MaterialSearch({
                     <button
                       type="button"
                       onClick={() => {
-                        onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit });
+                        onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit }, m);
                         setQ('');
                       }}
                       className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"

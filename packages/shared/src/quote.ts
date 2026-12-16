@@ -1,0 +1,447 @@
+import { z } from 'zod';
+import { FX_ZERO, fx, fxAdd, fxAllocate, fxCmp, fxDiv, fxIsZero, fxMin, fxMul, fxPercent, fxRound, fxSub, fxText, type Fixed } from './decimal.js';
+import { STOCK_UNITS } from './stock.js';
+import { addDays } from './workhours.js';
+
+/**
+ * Teklif motoru ve sözleşmeler (Aşama 7). Kararlar: docs/01-gereksinimler.md "Aşama 7 kararları",
+ * mimari §6 "Aşama 7'de eklenenler". Tutarlar metin ("1250.50") olarak taşınır; hesap kayan noktasız.
+ */
+export const QUOTE_TYPES = ['MAINTENANCE', 'REVISION', 'REPAIR', 'INSTALLATION', 'PARTS'] as const;
+export type QuoteType = (typeof QUOTE_TYPES)[number];
+
+export const QUOTE_STATUSES = ['DRAFT', 'SENT', 'APPROVED', 'REJECTED', 'EXPIRED', 'CONVERTED', 'CANCELLED', 'SUPERSEDED'] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+export const DISCOUNT_TYPES = ['PERCENT', 'AMOUNT'] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+/** KDV tevkifatı: onda kaç (0 = yok, 2 = 2/10 ...). */
+export const WITHHOLDING_TENTHS = [0, 2, 5, 7, 9] as const;
+export type WithholdingTenths = (typeof WITHHOLDING_TENTHS)[number];
+
+export const DECISION_SOURCES = ['PORTAL', 'OFFICE'] as const;
+export const DECISION_CHANNELS = ['PHONE', 'WRITTEN', 'EMAIL', 'IN_PERSON'] as const;
+export type DecisionChannel = (typeof DECISION_CHANNELS)[number];
+
+export const CONTRACT_STATUSES = ['DRAFT', 'ACTIVE', 'EXPIRED', 'TERMINATED'] as const;
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
+export const CONTRACT_SOURCES = ['QUOTE', 'LIFTDESK', 'MANUAL'] as const;
+export type ContractSource = (typeof CONTRACT_SOURCES)[number];
+
+/** Teklif kalemi birimleri: stok birimleri + ay (bakım), saat (işçilik), götürü (hizmet). Çeviri: stock.unit.* ve quotes.unit.* */
+export const QUOTE_UNITS = [...STOCK_UNITS, 'MONTH', 'HOUR', 'LUMP'] as const;
+export type QuoteUnit = (typeof QUOTE_UNITS)[number];
+
+/** Tekrarlanan "Rev." gösterimi: TKL-2026-0012 / Rev.1 */
+export const quoteDisplayNumber = (number: string, revision: number) => (revision > 0 ? `${number} / Rev.${revision}` : number);
+
+// ---------------------------------------------------------------- Toplamlar
+
+export interface QuoteLineCalcInput {
+  quantity: string | number;
+  unitPrice: string | number;
+  discountType?: DiscountType | null;
+  discountValue?: string | number | null;
+  vatRate: string | number;
+  /** İç maliyet: birim maliyet (malzemede alış fiyatı) ve kalem işçilik maliyeti. */
+  unitCost?: string | number | null;
+  laborCost?: string | number | null;
+}
+
+export interface QuoteCalcInput {
+  lines: QuoteLineCalcInput[];
+  discountType?: DiscountType | null;
+  discountValue?: string | number | null;
+  withholdingTenths: number;
+  /** Carinin "KDV ekle" ayarı kapalıysa KDV hesaplanmaz. */
+  addVat: boolean;
+}
+
+export interface QuoteLineTotals {
+  /** miktar × birim fiyat */
+  gross: string;
+  lineDiscount: string;
+  /** Genel indirimden bu kaleme düşen pay */
+  generalDiscount: string;
+  /** KDV matrahı */
+  net: string;
+  vatRate: string;
+  vat: string;
+  total: string;
+  /** İç bilgi */
+  cost: string | null;
+  profit: string | null;
+}
+
+export interface QuoteTotals {
+  gross: string;
+  lineDiscount: string;
+  /** Kalem indirimlerinden sonra, genel indirimden önce */
+  subtotal: string;
+  generalDiscount: string;
+  /** KDV matrahı toplamı */
+  net: string;
+  vatBreakdown: { rate: string; base: string; vat: string }[];
+  vat: string;
+  totalWithVat: string;
+  withholdingTenths: number;
+  withholding: string;
+  /** Ödenecek tutar = matrah + KDV − tevkifat */
+  grandTotal: string;
+  /** İç bilgi */
+  cost: string | null;
+  profit: string | null;
+  profitRate: string | null;
+  lines: QuoteLineTotals[];
+}
+
+const HUNDRED = fx(100);
+const opt = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? null : fx(v));
+
+function discountOf(base: Fixed, type: DiscountType | null | undefined, value: string | number | null | undefined): Fixed {
+  const v = opt(value);
+  if (!type || !v || fxIsZero(v)) return { v: 0n, s: 2 };
+  if (type === 'PERCENT') return fxPercent(base, fxMin(v, HUNDRED));
+  return fxRound(fxMin(v, base));
+}
+
+/** Oran gösterimi: "20", "1", "8.5". */
+const rateText = (r: Fixed) => fxText(r, 2).replace(/\.?0+$/, '');
+
+/**
+ * Teklif toplamları. Kalem tutarları 2 haneye yuvarlanır; genel indirim kalemlere oranla
+ * paylaştırılır (toplamı birebir tutar), KDV kalem bazında hesaplanıp toplanır.
+ */
+export function calculateQuoteTotals(input: QuoteCalcInput): QuoteTotals {
+  const rows = input.lines.map((l) => {
+    const gross = fxRound(fxMul(fx(l.quantity), fx(l.unitPrice)));
+    const lineDiscount = discountOf(gross, l.discountType, l.discountValue);
+    return { l, gross, lineDiscount, subtotal: fxSub(gross, lineDiscount) };
+  });
+  const sum = (xs: Fixed[]) => xs.reduce(fxAdd, FX_ZERO);
+  const subtotal = sum(rows.map((r) => r.subtotal));
+  const generalDiscount = discountOf(subtotal, input.discountType, input.discountValue);
+  const shares = fxAllocate(generalDiscount, rows.map((r) => r.subtotal));
+
+  const breakdown = new Map<string, { rate: Fixed; base: Fixed; vat: Fixed }>();
+  let anyCost = false;
+  const lines = rows.map((r, i) => {
+    const net = fxSub(r.subtotal, shares[i]!);
+    const rate = input.addVat ? fx(r.l.vatRate) : FX_ZERO;
+    const vat = fxPercent(net, rate);
+    const key = rateText(rate);
+    const b = breakdown.get(key) ?? { rate, base: FX_ZERO, vat: FX_ZERO };
+    breakdown.set(key, { rate, base: fxAdd(b.base, net), vat: fxAdd(b.vat, vat) });
+    const unitCost = opt(r.l.unitCost);
+    const labor = opt(r.l.laborCost);
+    let cost: Fixed | null = null;
+    if (unitCost || labor) {
+      anyCost = true;
+      cost = fxAdd(unitCost ? fxRound(fxMul(fx(r.l.quantity), unitCost)) : FX_ZERO, labor ?? FX_ZERO);
+    }
+    return { gross: r.gross, lineDiscount: r.lineDiscount, generalDiscount: shares[i]!, net, rate, vat, cost };
+  });
+
+  const net = sum(lines.map((l) => l.net));
+  const vat = sum(lines.map((l) => l.vat));
+  const tenths = input.withholdingTenths;
+  const withholding = fxRound(fxDiv(fxMul(vat, fx(tenths)), fx(10), 4));
+  const cost = anyCost ? sum(lines.map((l) => l.cost ?? FX_ZERO)) : null;
+  const profit = cost ? fxSub(net, cost) : null;
+  const t = (x: Fixed) => fxText(x);
+  return {
+    gross: t(sum(rows.map((r) => r.gross))),
+    lineDiscount: t(sum(rows.map((r) => r.lineDiscount))),
+    subtotal: t(subtotal),
+    generalDiscount: t(generalDiscount),
+    net: t(net),
+    vatBreakdown: [...breakdown.values()]
+      .sort((a, b) => fxCmp(b.rate, a.rate))
+      .map((b) => ({ rate: rateText(b.rate), base: t(b.base), vat: t(b.vat) })),
+    vat: t(vat),
+    totalWithVat: t(fxAdd(net, vat)),
+    withholdingTenths: tenths,
+    withholding: t(withholding),
+    grandTotal: t(fxSub(fxAdd(net, vat), withholding)),
+    cost: cost ? t(cost) : null,
+    profit: profit ? t(profit) : null,
+    profitRate: profit && fxCmp(net, FX_ZERO) > 0 ? fxText(fxDiv(fxMul(profit, HUNDRED), net, 2)) : null,
+    lines: lines.map((l) => ({
+      gross: t(l.gross),
+      lineDiscount: t(l.lineDiscount),
+      generalDiscount: t(l.generalDiscount),
+      net: t(l.net),
+      vatRate: rateText(l.rate),
+      vat: t(l.vat),
+      total: t(fxAdd(l.net, l.vat)),
+      cost: l.cost ? t(l.cost) : null,
+      profit: l.cost ? t(fxSub(l.net, l.cost)) : null,
+    })),
+  };
+}
+
+/** Fiyata yüzde artış (yenileme teklifi): 2 haneye yuvarlanır. */
+export const increaseByPercent = (price: string, percent: string | number) => fxText(fxAdd(fx(price), fxPercent(fx(price), fx(percent))));
+
+/** Bakım teklifinde asansörün aylık ücreti: kalem matrahı ÷ miktar (ay). */
+export const monthlyPriceOf = (lineNet: string, quantity: string | number) => fxText(fxDiv(fx(lineNet), fx(quantity), 2));
+
+// ---------------------------------------------------------------- Tarih yardımcıları
+
+/** ISO gün + n yıl (29 Şubat → 1 Mart). */
+export function addYears(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y + n, m - 1, d)).toISOString().slice(0, 10);
+}
+
+/** Varsayılan sözleşme bitişi: başlangıçtan 1 yıl sonranın bir gün öncesi (01.01 → 31.12, bitiş günü dahil). */
+export const defaultContractEnd = (start: string) => addDays(addYears(start, 1), -1);
+
+/** Türkiye saatine göre gün ("2026-12-30"). */
+export function istanbulDate(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+/** İki ISO gün arasındaki gün farkı (b − a). */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+// ---------------------------------------------------------------- Şemalar
+
+/**
+ * Ondalık metin alanı: sayı veya "1.234,50" / "1234.50" kabul edilir, "1234.50" biçiminde metne çevrilir.
+ * Kayan nokta kullanılmaz; fazla hane `scale`'e yuvarlanır.
+ */
+export const decimalText = (scale: number, min: number, max: number) =>
+  z.union([z.number(), z.string()]).transform((v, ctx) => {
+    let s = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'x') : v.replace(/\s/g, '').replace(/₺|TL$/i, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    if (/e/i.test(s) && typeof v === 'number') s = v.toFixed(scale + 2);
+    if (!/^-?\d+(\.\d+)?$/.test(s)) {
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_number' });
+      return z.NEVER;
+    }
+    const f = fxRound(fx(s), scale);
+    if (fxCmp(f, fx(min)) < 0 || fxCmp(f, fx(max)) > 0) {
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_number' });
+      return z.NEVER;
+    }
+    return fxText(f, scale);
+  });
+
+export const moneyText = decimalText(2, 0, 1_000_000_000);
+const quantityText = decimalText(3, 0, 1_000_000).refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number');
+const rateField = decimalText(2, 0, 100);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
+
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, 'errors.too_long')
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v : null));
+
+/**
+ * Teklif kalemi. Malzeme seçildiyse ad, birim, satış fiyatı ve KDV karttan gelir (gönderilen değer önceliklidir).
+ * Birim fiyat boşsa 0 (taslakta sonra girilir); KDV boşsa firma ayarındaki varsayılan oran.
+ */
+export const quoteLineSchema = z
+  .object({
+    /** Var olan kalem (düzenleme); maliyet yetkisi olmayan kullanıcıda kayıtlı maliyet korunur. */
+    id: z.uuid().optional(),
+    materialId: z.uuid().nullish(),
+    /** Bakım teklifinde kalem bir asansörün aylık ücretidir. */
+    elevatorId: z.uuid().nullish(),
+    name: z.string().trim().max(200, 'errors.too_long').optional(),
+    description: text(1000),
+    quantity: quantityText.default('1.000'),
+    unit: z.enum(QUOTE_UNITS, 'errors.invalid_unit').optional(),
+    unitPrice: moneyText.optional(),
+    discountType: z.enum(DISCOUNT_TYPES).nullish(),
+    discountValue: moneyText.nullish(),
+    vatRate: rateField.optional(),
+    /** İç bilgi (quote.view_cost) */
+    unitCost: moneyText.nullish(),
+    laborCost: moneyText.nullish(),
+  })
+  .superRefine((l, ctx) => {
+    if (!l.materialId && !l.elevatorId && !l.name) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['name'] });
+    if (l.discountType === 'PERCENT' && l.discountValue && fxCmp(fx(l.discountValue), HUNDRED) > 0)
+      ctx.addIssue({ code: 'custom', message: 'errors.invalid_number', path: ['discountValue'] });
+  });
+export type QuoteLineInput = z.input<typeof quoteLineSchema>;
+
+const quoteFields = {
+  type: z.enum(QUOTE_TYPES),
+  customerId: z.uuid(),
+  buildingId: z.uuid().nullish(),
+  /** Teklifin ilgili olduğu asansörler (bakım teklifinde kalemlerden de gelir). */
+  elevatorIds: z.array(z.uuid()).max(200),
+  title: z.string().trim().max(200, 'errors.too_long'),
+  /** Müşterinin göreceği not */
+  note: z.string().trim().max(2000, 'errors.too_long'),
+  /** Şartlar metni (boşsa firma ayarındaki tipe göre şablon) */
+  terms: z.string().trim().max(5000, 'errors.too_long'),
+  validityDays: z.coerce.number().int().min(1).max(365),
+  withholdingTenths: z.coerce.number().int().refine((n) => (WITHHOLDING_TENTHS as readonly number[]).includes(n), 'errors.invalid_number'),
+  discountType: z.enum(DISCOUNT_TYPES).nullable(),
+  discountValue: moneyText.nullable(),
+  lines: z.array(quoteLineSchema).max(200),
+};
+
+const generalDiscountCheck = (q: { discountType?: DiscountType | null; discountValue?: string | null }, ctx: z.RefinementCtx) => {
+  if (q.discountType === 'PERCENT' && q.discountValue && fxCmp(fx(q.discountValue), HUNDRED) > 0)
+    ctx.addIssue({ code: 'custom', message: 'errors.invalid_number', path: ['discountValue'] });
+};
+
+export const createQuoteSchema = z
+  .object({
+    ...quoteFields,
+    buildingId: quoteFields.buildingId.optional(),
+    elevatorIds: quoteFields.elevatorIds.default([]),
+    title: quoteFields.title.default(''),
+    note: quoteFields.note.default(''),
+    terms: quoteFields.terms.optional(),
+    validityDays: quoteFields.validityDays.optional(),
+    withholdingTenths: quoteFields.withholdingTenths.default(0),
+    discountType: quoteFields.discountType.optional(),
+    discountValue: quoteFields.discountValue.optional(),
+    lines: quoteFields.lines.default([]),
+  })
+  .superRefine(generalDiscountCheck);
+export type CreateQuoteInput = z.input<typeof createQuoteSchema>;
+
+/** Yalnızca taslak düzenlenir. `lines` gönderilirse kalemlerin tamamı bu liste olur. */
+export const updateQuoteSchema = z
+  .object(quoteFields)
+  .partial()
+  .extend({ version: z.number().int() })
+  .superRefine(generalDiscountCheck);
+export type UpdateQuoteInput = z.input<typeof updateQuoteSchema>;
+
+export const fromFaultQuoteSchema = z.object({ type: z.enum(['PARTS', 'REPAIR']).default('PARTS') });
+
+export const sendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
+export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365) });
+
+export const quoteDecisionSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED']),
+  channel: z.enum(DECISION_CHANNELS),
+  note: z.string().trim().max(1000, 'errors.too_long').default(''),
+});
+export const portalQuoteRejectSchema = z.object({ reason: z.string().trim().max(1000, 'errors.too_long').default('') });
+export const cancelQuoteSchema = z.object({ reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
+/** Bakım teklifinden sözleşme: başlangıç (varsayılan bugün). */
+export const convertQuoteSchema = z.object({ startDate: isoDate.optional() });
+
+export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
+export const quoteListSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(QUOTE_STATUSES).optional(),
+  type: z.enum(QUOTE_TYPES).optional(),
+  customerId: z.uuid().optional(),
+  buildingId: z.uuid().optional(),
+  elevatorId: z.uuid().optional(),
+  /** awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça */
+  view: z.enum(QUOTE_VIEWS).optional(),
+  /** expiring görünümünde kaç gün içinde */
+  days: z.coerce.number().int().min(0).max(365).default(7),
+  /** Eski revizyonlar da listelensin */
+  superseded: z.enum(['true']).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+// ---------------------------------------------------------------- Sözleşme şemaları
+
+const contractElevator = z.object({ elevatorId: z.uuid(), monthlyPrice: moneyText });
+
+const contractFields = {
+  customerId: z.uuid(),
+  startDate: isoDate,
+  endDate: isoDate,
+  autoRenew: z.boolean(),
+  paymentNote: z.string().trim().max(500, 'errors.too_long'),
+  terms: z.string().trim().max(5000, 'errors.too_long'),
+};
+const datesCheck = (c: { startDate?: string; endDate?: string }, ctx: z.RefinementCtx) => {
+  if (c.startDate && c.endDate && c.endDate < c.startDate) ctx.addIssue({ code: 'custom', message: 'errors.end_before_start', path: ['endDate'] });
+};
+
+export const createContractSchema = z
+  .object({
+    ...contractFields,
+    /** Boşsa başlangıç + 1 yıl − 1 gün */
+    endDate: contractFields.endDate.optional(),
+    autoRenew: contractFields.autoRenew.default(true),
+    paymentNote: contractFields.paymentNote.default(''),
+    terms: contractFields.terms.default(''),
+    elevators: z.array(contractElevator).max(500).default([]),
+  })
+  .superRefine((c, ctx) => {
+    datesCheck(c, ctx);
+    const seen = new Set<string>();
+    c.elevators.forEach((e, i) => {
+      if (seen.has(e.elevatorId)) ctx.addIssue({ code: 'custom', message: 'errors.duplicate_item', path: ['elevators', i, 'elevatorId'] });
+      seen.add(e.elevatorId);
+    });
+  });
+export type CreateContractInput = z.input<typeof createContractSchema>;
+
+export const updateContractSchema = z.object(contractFields).omit({ customerId: true }).partial().extend({ version: z.number().int() }).superRefine(datesCheck);
+export const addContractElevatorSchema = z.object({ elevatorId: z.uuid(), monthlyPrice: moneyText, validFrom: isoDate.optional() });
+export const removeContractElevatorSchema = z.object({ date: isoDate.optional() });
+/** Fiyat değişikliği: seçilen asansörlere aynı tarihten geçerli yeni aylık ücret (eski fiyat korunur). */
+export const contractPriceChangeSchema = z.object({
+  validFrom: isoDate,
+  prices: z.array(z.object({ contractElevatorId: z.uuid(), monthlyPrice: moneyText })).min(1, 'errors.required').max(500),
+});
+export const terminateContractSchema = z.object({
+  date: isoDate,
+  reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long'),
+});
+export const renewalQuoteSchema = z.object({
+  contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
+  increasePercent: decimalText(2, 0, 1000),
+});
+export const contractListSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(CONTRACT_STATUSES).optional(),
+  customerId: z.uuid().optional(),
+  elevatorId: z.uuid().optional(),
+  source: z.enum(CONTRACT_SOURCES).optional(),
+  /** Bitişi N gün içinde olan aktif sözleşmeler */
+  expiringWithin: z.coerce.number().int().min(0).max(366).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export const uncoveredElevatorsSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  customerId: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
+// ---------------------------------------------------------------- Ayarlar
+
+const termsByType = z.object(Object.fromEntries(QUOTE_TYPES.map((t) => [t, z.string().max(5000, 'errors.too_long').default('')])) as Record<QuoteType, z.ZodDefault<z.ZodString>>);
+
+export const quoteSettingsSchema = z.object({
+  /** Geçerlilik (gün) */
+  validityDays: z.coerce.number().int().min(1).max(365).default(30),
+  /** Cevapsız teklif hatırlatması: gönderimden kaç gün sonra */
+  reminderDays: z.coerce.number().int().min(1).max(90).default(7),
+  defaultVatRate: z.coerce.number().min(0).max(100).default(20),
+  /** Tipe göre şartlar metni şablonu */
+  terms: termsByType.default({ MAINTENANCE: '', REVISION: '', REPAIR: '', INSTALLATION: '', PARTS: '' }),
+});
+export type QuoteSettings = z.output<typeof quoteSettingsSchema>;
+export const DEFAULT_QUOTE_SETTINGS: QuoteSettings = quoteSettingsSchema.parse({});
+
+export const contractSettingsSchema = z.object({
+  /** Bitişe kaç gün kala ofise uyarı */
+  renewalWarningDays: z.coerce.number().int().min(1).max(180).default(30),
+  defaultTerms: z.string().max(5000, 'errors.too_long').default(''),
+});
+export type ContractSettings = z.output<typeof contractSettingsSchema>;
+export const DEFAULT_CONTRACT_SETTINGS: ContractSettings = contractSettingsSchema.parse({});

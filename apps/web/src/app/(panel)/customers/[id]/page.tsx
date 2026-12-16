@@ -4,14 +4,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
+import { ProspectBadge } from '@/components/quotes/badges';
+import { QuotesCard } from '@/components/quotes/related-cards';
 import { ArchiveButton } from '@/components/registry/archive-button';
+import { DuplicateHint } from '@/components/registry/duplicate-hint';
+import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
 import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
-import { api, ApiError, patch } from '@/lib/api';
+import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 import type { Building, Customer, Page } from '@/lib/types';
@@ -24,6 +28,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const [dups, setDups] = useState<{ id: string; name: string; code: string | null }[]>([]);
 
   const key = ['customer', id];
   const customer = useQuery({ queryKey: key, queryFn: () => api<Customer>(`/customers/${id}`) });
@@ -44,6 +50,23 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     void qc.invalidateQueries({ queryKey: ['buildings'] });
     void qc.invalidateQueries({ queryKey: ['elevators'] });
   };
+  const prospect = c.status === 'PROSPECT';
+  const convert = () =>
+    confirm({
+      title: t('convertTitle'),
+      description: t('convertText'),
+      confirmLabel: t('convert'),
+      run: async () => {
+        try {
+          const r = await post<Customer & { duplicates: { id: string; name: string; code: string | null }[] }>(`/customers/${id}/convert`);
+          setDups(r.duplicates);
+          toast.success(t('converted'));
+          refresh();
+        } catch (e) {
+          toast.error(errorText(e));
+        }
+      },
+    });
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,12 +76,15 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           <div className="min-w-0">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {c.name}
+              <ProspectBadge status={c.status} />
               {archived && <Badge>{tc('archived')}</Badge>}
             </h1>
             <p className="mt-1 text-sm text-muted">
               {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
           {can('customer.archive') && (
             <ArchiveButton
               path={`/customers/${id}`}
@@ -70,9 +96,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               onDone={refresh}
             />
           )}
+          </div>
         </div>
       </div>
+      {dialog}
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+      {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
+      <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
 
       <Card>
         <CardHeader
@@ -141,7 +171,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
-      <InviteCard scopeType="CUSTOMER" scopeId={id} />
+      {can('quote.read') && <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />}
+      {!prospect && <InviteCard scopeType="CUSTOMER" scopeId={id} />}
     </div>
   );
 }

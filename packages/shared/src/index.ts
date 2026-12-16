@@ -8,3 +8,5 @@ export * from './maintenance.js';
 export * from './fault.js';
 export * from './portal.js';
 export * from './stock.js';
+export * from './decimal.js';
+export * from './quote.js';

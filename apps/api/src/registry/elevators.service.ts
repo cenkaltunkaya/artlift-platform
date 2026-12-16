@@ -10,7 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { archivedWhere } from './customers.service.js';
 import { staffWhere } from '../oncall/oncall.service.js';
-import { elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
+import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
@@ -43,8 +43,9 @@ export class ElevatorsService {
       const buildingWhere: Prisma.BuildingWhereInput = {
         ...(q.customerId ? { customerId: q.customerId } : {}),
         ...(q.region ? { region: q.region } : {}),
+        customer: customerStatusWhere(q),
       };
-      if (Object.keys(buildingWhere).length) where.building = buildingWhere;
+      where.building = buildingWhere;
       // Arama: asansörün kendi alanları ya da bina/cari adı.
       const words = searchWhere(q.q);
       if (words.length) {
@@ -207,8 +208,9 @@ export class ElevatorsService {
   /** QR etiketi için gereken bilgiler. Sıra, istenen sırayla aynıdır. */
   labels(auth: AuthContext, ids: string[]) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Aday carinin asansörüne QR etiketi basılmaz.
       const rows = await tx.elevator.findMany({
-        where: { id: { in: ids } },
+        where: { id: { in: ids }, building: { customer: { status: 'ACTIVE' } } },
         select: { id: true, code: true, name: true, building: { select: { name: true, address: true, district: true, city: true } } },
       });
       const byId = new Map(rows.map((r) => [r.id, r]));

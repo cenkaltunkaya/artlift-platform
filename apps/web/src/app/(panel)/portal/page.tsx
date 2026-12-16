@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ChevronRight, Siren, UserCheck, Home } from 'lucide-react';
+import { Building2, ChevronRight, FileText, Home, Siren, UserCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
@@ -18,6 +18,8 @@ export default function PortalHomePage() {
   const me = useMe();
   const can = useCan();
   const d = useDate();
+  const quotes = useQuery({ queryKey: ['portal', 'quotes'], queryFn: () => api<{ id: string; canDecide: boolean }[]>('/portal/quotes'), enabled: can('portal.quote') });
+  const awaiting = quotes.data?.filter((x) => x.canDecide).length ?? 0;
   const q = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), refetchInterval: 60_000 });
 
   return (
@@ -28,6 +30,14 @@ export default function PortalHomePage() {
           <Link href="/portal/approvals" className="flex items-center gap-2 font-medium">
             <UserCheck className="size-4" aria-hidden />
             {t('pendingApprovals', { count: q.data.pendingApprovals })}
+          </Link>
+        </Alert>
+      )}
+      {awaiting > 0 && (
+        <Alert tone="brand">
+          <Link href="/portal/quotes" className="flex items-center gap-2 font-medium">
+            <FileText className="size-4" aria-hidden />
+            {t('quotesAwaiting', { count: awaiting })}
           </Link>
         </Alert>
       )}

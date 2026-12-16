@@ -116,6 +116,8 @@ export type Customer = {
   eInvoice: boolean;
   addVat: boolean;
   notes: string | null;
+  /** Aday cari (PROSPECT) teklif alabilir; bakım, portal ve QR'a girmez. */
+  status: 'ACTIVE' | 'PROSPECT';
   archivedAt: string | null;
   version: number;
   createdAt: string;

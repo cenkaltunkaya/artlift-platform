@@ -32,6 +32,10 @@ const T = {
     tr: (p: P) => `${p.company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: ${p.link}`,
     en: (p: P) => `${p.company}: your customer portal registration was approved. Sign in with your phone number and password: ${p.link}`,
   },
+  QUOTE_SENT: {
+    tr: (p: P) => `${p.company}: ${p.building} için ${p.number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: ${p.link}`,
+    en: (p: P) => `${p.company}: our quote ${p.number} for ${p.building} is ready. Review and approve: ${p.link}`,
+  },
 } as const;
 
 export type SmsKind = keyof typeof T;

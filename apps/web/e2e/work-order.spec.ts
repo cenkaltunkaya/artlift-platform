@@ -297,8 +297,16 @@ test('montaj: "Uygun değil" madde tamamlamayı durdurur; ofis gerekçeyle onayl
     'aria-checked',
     'true',
   );
-  const detail = await (await p.request.get(`/api/v1/work-orders/${w.id}`, { headers: H })).json();
-  const items = detail.inspection.items as { id: string; unit: string | null; result: string | null }[];
+  // "Uygun değil" cevabı saha kuyruğundan gönderilir; sunucuya ulaşmasını bekle, yoksa aşağıdaki
+  // toplu "Uygun" cevabı o maddeyi de kapsar (yarış).
+  let detail: { inspection: { items: { id: string; unit: string | null; result: string | null }[] } } | undefined;
+  await expect
+    .poll(async () => {
+      detail = await (await p.request.get(`/api/v1/work-orders/${w.id}`, { headers: H })).json();
+      return detail!.inspection.items.some((i) => i.result === 'NOT_OK');
+    })
+    .toBe(true);
+  const items = detail!.inspection.items as { id: string; unit: string | null; result: string | null }[];
   const answers = Object.fromEntries(
     items
       .filter((i) => i.result !== 'NOT_OK')

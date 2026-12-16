@@ -30,7 +30,9 @@
     },
     "duplicateWarning": "A similar record exists. Make sure this is not a duplicate:",
     "archivedBanner": "This record is archived. Restore it to edit.",
-    "extraInfo": "Additional information"
+    "extraInfo": "Additional information",
+    "noAccessTitle": "You don't have access to this page",
+    "noAccessText": "Your role does not allow access to this page. Ask your administrator if you need it."
   },
   "locale": {
     "choose": "Choose language",

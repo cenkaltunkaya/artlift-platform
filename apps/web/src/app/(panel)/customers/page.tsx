@@ -8,7 +8,7 @@ import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-tool
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -97,12 +97,17 @@ export default function CustomersPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((c) => (
                   <tr key={c.id} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3">
-                      <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
-                        {c.name}
-                      </Link>
-                      <ProspectBadge status={c.status} className="ms-2" />
-                      {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <InitialsTile name={c.name} />
+                        <div className="min-w-0">
+                          <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
+                            {c.name}
+                          </Link>
+                          <ProspectBadge status={c.status} className="ms-2" />
+                          {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-muted">{c.code ?? '—'}</td>
                     <td className="px-4 py-3 text-muted">{c.contactName ?? '—'}</td>

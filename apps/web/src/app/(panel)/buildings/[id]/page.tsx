@@ -1,7 +1,7 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Navigation, Plus, QrCode } from 'lucide-react';
+import { ChevronRight, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { BuildingForm, buildingToForm } from '@/components/registry/building-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -56,7 +56,10 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       <div>
         <BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+            <HeaderIcon>
+              <Building2 />
+            </HeaderIcon>
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {b.name}
               {archived && <Badge>{tc('archived')}</Badge>}
@@ -148,7 +151,6 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       </Card>
 
       <Card>
-        <CardHeader title={t('info')} />
         <div>
           <BuildingForm
             key={b.version}

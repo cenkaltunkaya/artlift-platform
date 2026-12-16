@@ -53,6 +53,30 @@ export function PageHeader({ title, description, actions, icon }: { title: React
   );
 }
 
+/** Detay sayfası başlığının yanındaki marka renkli ikon kutusu. Kapsayan öğe `grid-cols-[auto_1fr]` olmalı. */
+export function HeaderIcon({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden className="row-span-3 flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
+      {children}
+    </span>
+  );
+}
+
+/** Listede kaydın baş harfleri: satırları göz ucuyla ayırt etmeyi kolaylaştırır. */
+export function InitialsTile({ name, className }: { name: string; className?: string }) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toLocaleUpperCase('tr'))
+    .join('');
+  return (
+    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-strong ring-1 ring-brand/15', className)}>
+      {letters}
+    </span>
+  );
+}
+
 /** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
 export function FormSection({ icon, title, description, children }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; children: ReactNode }) {
   return (

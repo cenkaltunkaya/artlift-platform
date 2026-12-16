@@ -42,6 +42,9 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('heading', { name: /Deneme/ })).toBeVisible();
   await expect(tech.getByRole('link', { name: 'Personel' })).toHaveCount(0);
   await expect(tech.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
+  // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
+  await tech.goto('/settings');
+  await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
 
   // Yetkili pasife alınca teknisyenin oturumu düşer.
   await page.getByRole('button', { name: 'İşlemler' }).click();

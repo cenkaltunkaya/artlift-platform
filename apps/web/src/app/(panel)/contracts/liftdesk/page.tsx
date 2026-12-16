@@ -66,7 +66,7 @@ export default function LiftdeskContractsPage() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/contracts">{t('back')}</BackLink>
-        <PageHeader title={t('title')} description={t('description')} />
+        <PageHeader icon={<Upload />} title={t('title')} description={t('description')} />
       </div>
       <Card className="p-5">
         <ul className="mb-4 list-disc ps-5 text-sm text-muted">

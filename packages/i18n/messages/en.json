@@ -2627,7 +2627,11 @@
       "needCustomer": "Choose a customer first",
       "needPrice": "Check the fees",
       "save": "Save draft",
-      "editTitle": "Contract details"
+      "editTitle": "Contract details",
+      "sectionMain": "Customer and term",
+      "sectionMainHint": "Who the contract belongs to and the dates it covers.",
+      "sectionTerms": "Payment and terms",
+      "sectionTermsHint": "The payment note and terms the customer will see on the contract."
     },
     "detail": {
       "notFound": "Contract not found",

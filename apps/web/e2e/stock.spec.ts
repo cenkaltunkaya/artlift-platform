@@ -68,6 +68,9 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await expect(page.getByText('depoda: 10 adet').first()).toBeVisible();
+    // Aranan malzeme zaten eklendi: "henüz malzeme yok" değil, doğru mesaj görünür.
+    await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
+    await expect(page.getByText('Eşleşen malzemelerin hepsi zaten eklendi.')).toBeVisible();
     await page.getByLabel(`${name} miktarı`, { exact: true }).fill('4');
     await page.getByRole('button', { name: 'Transferi kaydet' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /SH-\d{4}-\d{4}/ })).toBeVisible();

@@ -72,6 +72,8 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Firma / kişi adı').fill(`E2E Aday Site ${tag}`);
   await dlg.getByLabel('Telefon').fill(randomPhone());
+  // Aday için SMS varsayılan kapalıdır ve pencerede görünür.
+  await expect(dlg.getByRole('checkbox', { name: 'SMS gönderilsin' })).not.toBeChecked();
   await dlg.getByRole('button', { name: 'Adayı kaydet' }).click();
   await expect(page.getByText(`E2E Aday Site ${tag}`)).toBeVisible();
   await expect(page.getByText('Aday', { exact: true }).first()).toBeVisible();
@@ -80,14 +82,20 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await page.getByPlaceholder('Malzeme ara ve ekle').fill(material);
   await page.getByRole('button', { name: new RegExp(material) }).click();
   const line1 = page.getByRole('listitem', { name: /^Kalem 1:/ });
-  await expect(line1.getByLabel('Birim fiyat')).toHaveValue('150.00');
+  await expect(line1.getByLabel('Birim fiyat')).toHaveValue('150,00');
   await line1.getByLabel('Miktar').fill('2');
   await page.getByRole('button', { name: 'Serbest kalem' }).click();
   const line2 = page.getByRole('listitem', { name: /^Kalem 2:/ });
   await line2.getByLabel('Kalem 2 adı').fill('Montaj hizmeti');
+  // Türkçe yazımda nokta binlik ayracıdır: "1.500" bin beş yüzdür.
+  await line2.getByLabel('Birim fiyat').fill('1.500');
+  // 2 × 150 + 1500 = 1800 + %20 KDV = 2160
+  await expect(page.getByTestId('grand-total')).toHaveText(/2\.160,00/);
   await line2.getByLabel('Birim fiyat').fill('400');
   // 2 × 150 + 400 = 700 + %20 KDV = 840
   await expect(page.getByTestId('grand-total')).toHaveText(/840,00/);
+  // Maliyet boşken önizleme karttaki alış fiyatını kullanır (2 × 100), kayıttan sonra sunucu da aynısını hesaplar.
+  await expect(page.locator('dl div').filter({ has: page.getByText('Maliyet', { exact: true }) }).getByText('200,00')).toBeVisible();
   // Yetkilide maliyet ve kâr iç bilgi olarak görünür (malzeme alış fiyatı 100).
   await expect(page.getByText('İç bilgi – müşteriye görünmez').first()).toBeVisible();
 
@@ -121,6 +129,8 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await page.getByRole('link', { name: 'Cariyi aç' }).click();
   await expect(page.getByText(/Bu cari aday/)).toBeVisible();
   await page.getByRole('button', { name: 'Müşteriye dönüştür' }).first().click();
+  // Dönüştürmede SMS ayarı görünür (aday hızlı eklenirken kapalı kalmıştı).
+  await expect(page.getByRole('dialog').getByRole('checkbox', { name: /SMS gönderilsin/ })).not.toBeChecked();
   await page.getByRole('dialog').getByRole('button', { name: 'Müşteriye dönüştür' }).click();
   await expect(page.getByText('Cari artık müşteri')).toBeVisible();
   await expect(page.getByText(/Bu cari aday/)).toHaveCount(0);
@@ -145,6 +155,10 @@ test('bakım teklifi → portalda yönetici onayı → sözleşme → fiyat değ
   await line.getByLabel('Aylık ücret').fill('1500');
   await expect(page.getByTestId('grand-total')).toHaveText(/1\.800,00/);
   await page.getByRole('button', { name: 'Gönder' }).click();
+  // Carinin SMS ayarı açık: gönderimden önce SMS'in gideceği (gizlenmiş) numara gösterilip onay istenir.
+  const smsAsk = page.getByRole('dialog', { name: 'Teklif gönderilsin mi?' });
+  await expect(smsAsk.getByText(/\+90 5\d\d \*\*\* \*\* \d\d/)).toBeVisible();
+  await smsAsk.getByRole('button', { name: 'Gönder' }).click();
   await expect(page.getByRole('dialog').getByText('Bina yöneticisine portal bağlantılı SMS gönderildi.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Kapat' }).click();
   const quoteUrl = page.url();
@@ -202,7 +216,7 @@ test('bakım teklifi → portalda yönetici onayı → sözleşme → fiyat değ
   await expect(res.getByText('Hazırlanan teklifler (1)')).toBeVisible();
   await res.getByRole('link', { name: /TKL-/ }).click();
   await expect(page.getByText(new RegExp(`${contractNo} sözleşmesinin yenileme teklifi`))).toBeVisible();
-  await expect(page.getByRole('listitem', { name: /^Kalem 1:/ }).getByLabel('Aylık ücret')).toHaveValue('1925.00');
+  await expect(page.getByRole('listitem', { name: /^Kalem 1:/ }).getByLabel('Aylık ücret')).toHaveValue('1.925,00');
 
   // Sözleşmede bağlı teklifler.
   await page.goto(contractUrl);

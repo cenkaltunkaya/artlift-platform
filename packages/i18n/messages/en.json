@@ -1258,8 +1258,7 @@
       "discount": "Discount",
       "vatRate": "VAT",
       "amount": "Amount",
-      "gross": "Subtotal",
-      "lineDiscount": "Line discounts",
+      "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "Net amount",
       "vat": "VAT",
@@ -2260,8 +2259,7 @@
       "profitShort": "Profit: {value}"
     },
     "totals": {
-      "gross": "Subtotal",
-      "lineDiscount": "Item discounts",
+      "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "VAT base",
       "vatRate": "VAT {rate}%",

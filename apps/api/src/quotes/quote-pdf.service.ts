@@ -35,7 +35,7 @@ export class QuotePdfService {
       building: b ? { name: b.name, address: [b.address, b.district, b.city].filter(Boolean).join(', ') } : null,
       elevators: v.elevators.map((e) => ({ code: e.code, name: e.name, building: e.building.name })),
       currency: q.currency,
-      lines: q.lines.map((l) => ({ name: l.name, description: l.description, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice, lineDiscount: l.lineDiscount, vatRate: l.vatRate, net: l.net, elevator: l.elevator })),
+      lines: q.lines.map((l) => ({ name: l.name, description: l.description, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice, lineDiscount: l.lineDiscount, vatRate: l.vatRate, amount: l.amount, elevator: l.elevator })),
       totals: q.totals,
       note: q.note,
       terms: q.terms,

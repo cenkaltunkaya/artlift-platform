@@ -1258,8 +1258,7 @@
       "discount": "İndirim",
       "vatRate": "KDV",
       "amount": "Tutar",
-      "gross": "Ara toplam",
-      "lineDiscount": "Kalem indirimleri",
+      "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
       "vat": "KDV",
@@ -2260,8 +2259,7 @@
       "profitShort": "Kâr: {value}"
     },
     "totals": {
-      "gross": "Ara toplam",
-      "lineDiscount": "Kalem indirimleri",
+      "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
       "vatRate": "KDV %{rate}",

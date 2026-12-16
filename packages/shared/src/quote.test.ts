@@ -68,6 +68,8 @@ describe('teklif toplamları', () => {
     expect(t.subtotal).toBe('300.00');
     expect(t.generalDiscount).toBe('30.00');
     expect(t.lines.map((l) => l.generalDiscount)).toEqual(['10.00', '20.00']);
+    // Gösterilen satır tutarı genel indirimden öncedir; satırların toplamı ara toplamdır.
+    expect(t.lines.map((l) => l.amount)).toEqual(['100.00', '200.00']);
     expect(t.net).toBe('270.00');
     expect(t.vat).toBe('54.00');
     expect(t.grandTotal).toBe('324.00');

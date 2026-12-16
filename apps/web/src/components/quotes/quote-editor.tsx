@@ -536,7 +536,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                       </button>
                       <p className="text-sm">
                         <span className="text-muted">{t('lineNet')}: </span>
-                        <span className="font-semibold tabular-nums">{tot ? f.money(tot.net) : '—'}</span>
+                        <span className="font-semibold tabular-nums">{tot ? f.money(tot.amount) : '—'}</span>
                       </p>
                     </div>
                     {l.open && (

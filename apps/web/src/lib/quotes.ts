@@ -64,6 +64,8 @@ export type QuoteLine = {
   vatRate: string;
   gross: Money;
   lineDiscount: Money;
+  /** Kalem indirimi sonrası, genel indirim öncesi satır tutarı (gösterilen tutar) */
+  amount: Money;
   generalDiscount: Money;
   net: Money;
   vat: Money;

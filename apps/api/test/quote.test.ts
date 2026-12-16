@@ -102,6 +102,30 @@ async function getPdf(c: Client, url: string) {
 }
 
 describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
+  it('genel indirim satır tutarlarına gömülmez: satırlar ara toplamı verir, genel indirim bir kez düşülür (ekran ve PDF)', async () => {
+    const { c, b1, m } = await setup();
+    const q = (
+      await repairQuote(c.id, b1.id, m.id, {
+        withholdingTenths: 0,
+        discountType: 'AMOUNT',
+        discountValue: '100',
+        lines: [
+          { materialId: m.id, quantity: 2, discountType: 'PERCENT', discountValue: '10' },
+          { name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '400' },
+        ],
+      })
+    ).body;
+    // 2×150=300, %10 kalem indirimi → 270; işçilik 400; ara toplam 670; genel indirim 100 → matrah 570.
+    expect(q.lines.map((l: { amount: string }) => l.amount)).toEqual(['270.00', '400.00']);
+    expect(q.totals).toMatchObject({ subtotal: '670.00', generalDiscount: '100.00', net: '570.00', vat: '114.00', grandTotal: '684.00' });
+    const data = await app.get(QuotePdfService).data(tenantId, q.id);
+    expect(data.lines.map((l) => l.amount)).toEqual(['270.00', '400.00']);
+    expect(data.lines[0]).not.toHaveProperty('net');
+    const sum = data.lines.reduce((a, l) => a + Number(l.amount), 0);
+    expect(sum.toFixed(2)).toBe(data.totals.subtotal);
+    expect((Number(data.totals.subtotal) - Number(data.totals.generalDiscount)).toFixed(2)).toBe(data.totals.net);
+  });
+
   it('malzeme kalemi karttan dolar; toplamlar tevkifatla sunucuda hesaplanır; maliyet yalnızca yetkiliye döner', async () => {
     const { c, b1, m } = await setup();
     const res = await repairQuote(c.id, b1.id, m.id);

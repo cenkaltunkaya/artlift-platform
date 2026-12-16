@@ -140,6 +140,7 @@ function publicLine(l: LineRow, t: QuoteLineTotals) {
     vatRate: t.vatRate,
     gross: t.gross,
     lineDiscount: t.lineDiscount,
+    amount: t.amount,
     generalDiscount: t.generalDiscount,
     net: t.net,
     vat: t.vat,

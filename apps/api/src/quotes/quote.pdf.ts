@@ -14,10 +14,10 @@ export type QuotePdfData = {
   building: { name: string; address: string } | null;
   elevators: { code: string; name: string; building: string }[];
   currency: string;
-  lines: { name: string; description: string | null; quantity: number; unit: string; unitPrice: string; lineDiscount: string; vatRate: string; net: string; elevator: { code: string } | null }[];
+  /** amount: kalem indirimi düşülmüş, genel indirimden önceki satır tutarı (satırların toplamı = ara toplam). */
+  lines: { name: string; description: string | null; quantity: number; unit: string; unitPrice: string; lineDiscount: string; vatRate: string; amount: string; elevator: { code: string } | null }[];
   totals: {
-    gross: string;
-    lineDiscount: string;
+    subtotal: string;
     generalDiscount: string;
     net: string;
     vatBreakdown: { rate: string; base: string; vat: string }[];
@@ -157,7 +157,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       money(l.unitPrice),
       l.lineDiscount === '0.00' ? '' : money(l.lineDiscount),
       `%${l.vatRate}`,
-      money(l.net),
+      money(l.amount),
     ];
     let cx = 40;
     cells.forEach((c, k) => {
@@ -170,9 +170,11 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
 
   // Toplamlar (sağda)
   const rows: [string, string, boolean?][] = [];
-  if (d.totals.lineDiscount !== '0.00' || d.totals.generalDiscount !== '0.00') rows.push([t.q_gross!, money(d.totals.gross)]);
-  if (d.totals.lineDiscount !== '0.00') rows.push([t.q_lineDiscount!, `-${money(d.totals.lineDiscount)}`]);
-  if (d.totals.generalDiscount !== '0.00') rows.push([t.q_generalDiscount!, `-${money(d.totals.generalDiscount)}`]);
+  // Satır tutarları kalem indirimi düşülmüş hâldedir; toplamları ara toplamdır. Genel indirim yalnızca burada bir kez düşülür.
+  if (d.totals.generalDiscount !== '0.00') {
+    rows.push([t.q_subtotal!, money(d.totals.subtotal)]);
+    rows.push([t.q_generalDiscount!, `-${money(d.totals.generalDiscount)}`]);
+  }
   rows.push([t.q_net!, money(d.totals.net)]);
   for (const v of d.totals.vatBreakdown) if (v.vat !== '0.00' || d.totals.vatBreakdown.length > 1) rows.push([`${t.q_vat} (%${v.rate})`, money(v.vat)]);
   if (d.totals.vat === '0.00' && d.totals.vatBreakdown.every((v) => v.vat === '0.00')) rows.push([t.q_vat!, money('0.00')]);

@@ -38,7 +38,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-white.svg" alt="Artlift" className="h-8 w-auto" />
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
+      <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {NAV.map((g) => {
           const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
           if (!items.length) return null;
@@ -121,6 +121,16 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
+/**
+ * Sayfa içeriğinin en geniş hali. Geniş ekranda içerik ortalanır, kenarlara yayılmaz:
+ * saha ekranları telefon düzeninde dar, formlar orta, listeler geniş kalır.
+ */
+function pageWidth(pathname: string) {
+  if (pathname.startsWith('/field') || pathname === '/profile') return '48rem';
+  if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/')) return '60rem';
+  return '80rem';
+}
+
 export function PanelShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const me = useMe();
@@ -201,7 +211,8 @@ export function PanelShell({ children }: { children: ReactNode }) {
           </MenuContent>
         </Menu>
       </header>
-      <main id="main" className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+        <div className="mx-auto w-full max-w-(--page-w)">
         {blocked ? (
           <EmptyState
             icon={<Lock />}
@@ -216,6 +227,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         ) : (
           children
         )}
+        </div>
       </main>
       {showTabs && <MobileTabBar onMenu={() => setOpen(true)} />}
     </div>

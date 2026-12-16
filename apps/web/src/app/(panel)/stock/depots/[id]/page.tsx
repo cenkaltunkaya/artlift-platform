@@ -10,7 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Qty } from '@/components/stock/badges';
 import { DepotDialog } from '@/components/stock/depot-dialog';
 import { MovementList } from '@/components/stock/movement-list';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, patch } from '@/lib/api';
@@ -75,20 +75,16 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
           </div>
           <div className="flex flex-wrap gap-2">
             {can('stock.move') && !archived && (
-              <Link href={`/stock/movements/new?type=TRANSFER&source=${id}`}>
-                <Button variant="secondary">
-                  <ArrowLeftRight className="size-4" aria-hidden />
-                  {t('transfer')}
-                </Button>
-              </Link>
+              <LinkButton href={`/stock/movements/new?type=TRANSFER&source=${id}`} variant="secondary">
+                <ArrowLeftRight className="size-4" aria-hidden />
+                {t('transfer')}
+              </LinkButton>
             )}
             {can('stock.count') && !archived && (
-              <Link href={`/stock/count?depot=${id}`}>
-                <Button variant="secondary">
-                  <ClipboardList className="size-4" aria-hidden />
-                  {t('count')}
-                </Button>
-              </Link>
+              <LinkButton href={`/stock/count?depot=${id}`} variant="secondary">
+                <ClipboardList className="size-4" aria-hidden />
+                {t('count')}
+              </LinkButton>
             )}
             {can('stock.manage') && !archived && (
               <Button variant="secondary" onClick={() => setEditing(true)}>

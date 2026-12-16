@@ -20,7 +20,7 @@ import { useConfirm } from '@/components/confirm';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import {
@@ -198,11 +198,9 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               </Button>
             )}
             {delivered && (
-              <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer">
-                <Button variant="secondary">
-                  <FileText className="size-4" aria-hidden />
-                  {t('deliveryPdf')}
-                </Button>
+              <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+                <FileText className="size-4" aria-hidden />
+                {t('deliveryPdf')}
               </a>
             )}
             {delivered && (manage || w.permissions.deliver) && (

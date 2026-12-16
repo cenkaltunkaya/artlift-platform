@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import {
   ElevatorWorkBadge,
@@ -58,12 +58,10 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
         }
       />
       <div className="grid gap-2 p-4 sm:grid-cols-2">
-        <Link href={`/field/scan?mode=workorder&wo=${w.id}`}>
-          <Button variant={mine ? 'secondary' : 'primary'} className="h-12 w-full text-base">
-            <QrCode className="size-5" aria-hidden />
-            {t('scanQr')}
-          </Button>
-        </Link>
+        <LinkButton href={`/field/scan?mode=workorder&wo=${w.id}`} variant={mine ? 'secondary' : 'primary'} className="h-12 w-full text-base">
+          <QrCode className="size-5" aria-hidden />
+          {t('scanQr')}
+        </LinkButton>
         {installing && (
           <Button
             variant="secondary"

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
-import { Button } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -92,11 +92,9 @@ export default function PortalHomePage() {
                   </Link>
                   <div className="flex shrink-0 gap-2">
                     {can('portal.report') && (
-                      <Link href={`/portal/elevators/${e.id}?report=1`}>
-                        <Button size="sm" variant="secondary">
-                          {t('reportFault')}
-                        </Button>
-                      </Link>
+                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} size="sm" variant="secondary">
+                        {t('reportFault')}
+                      </LinkButton>
                     )}
                     <Link href={`/portal/elevators/${e.id}`} aria-label={t('details', { name: e.name })} className="hidden items-center text-muted sm:flex">
                       <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />

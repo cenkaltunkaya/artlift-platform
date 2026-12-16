@@ -10,7 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Qty, StockFlags } from '@/components/stock/badges';
 import { MaterialForm, materialToForm } from '@/components/stock/material-form';
 import { MovementList } from '@/components/stock/movement-list';
-import { Button } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -63,12 +63,10 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
             {can('stock.move') && !archived && (
-              <Link href={`/stock/movements/new?material=${id}`}>
-                <Button variant="secondary">
-                  <ArrowLeftRight className="size-4" aria-hidden />
-                  {t('newMovement')}
-                </Button>
-              </Link>
+              <LinkButton href={`/stock/movements/new?material=${id}`} variant="secondary">
+                <ArrowLeftRight className="size-4" aria-hidden />
+                {t('newMovement')}
+              </LinkButton>
             )}
             {can('stock.manage') && (
               <ArchiveButton

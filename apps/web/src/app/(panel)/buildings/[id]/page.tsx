@@ -12,7 +12,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { BuildingForm, buildingToForm } from '@/components/registry/building-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -112,12 +112,10 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                 </Button>
               )}
               {can('elevator.create') && !archived && (
-                <Link href={`/elevators/new?building=${id}`}>
-                  <Button size="sm" variant="secondary">
-                    <Plus className="size-4" aria-hidden />
-                    {t('addElevator')}
-                  </Button>
-                </Link>
+                <LinkButton href={`/elevators/new?building=${id}`} size="sm" variant="secondary">
+                  <Plus className="size-4" aria-hidden />
+                  {t('addElevator')}
+                </LinkButton>
               )}
             </>
           }

@@ -82,12 +82,10 @@ export default function FieldFaultsPage() {
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>
           <p className="font-semibold">{elevatorLabel(data.active.elevator)}</p>
-          <Link href={`/field/faults/${data.active.id}`}>
-            <Button className="w-full">
-              <Play className="size-4" aria-hidden />
-              {t('continue')}
-            </Button>
-          </Link>
+          <LinkButton href={`/field/faults/${data.active.id}`} className="w-full">
+            <Play className="size-4" aria-hidden />
+            {t('continue')}
+          </LinkButton>
         </Card>
       )}
       {!!data?.pool.some((f) => f.trapped) && (
@@ -125,12 +123,10 @@ export default function FieldFaultsPage() {
                       {t('claim')}
                     </Button>
                   ) : f.status === 'ASSIGNED' ? (
-                    <Link href={`/field/scan?mode=fault&fault=${f.id}`}>
-                      <Button size="sm">
-                        <QrCode className="size-4" aria-hidden />
-                        {t('arrive')}
-                      </Button>
-                    </Link>
+                    <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} size="sm">
+                      <QrCode className="size-4" aria-hidden />
+                      {t('arrive')}
+                    </LinkButton>
                   ) : null
                 }
               />

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { ContractStatusBadge } from '@/components/quotes/badges';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -65,11 +65,9 @@ export default function UncoveredElevatorsPage() {
                   )}
                 </Link>
                 {can('quote.create') && (
-                  <Link href={`/quotes/new?type=MAINTENANCE&customer=${e.building.customer.id}&building=${e.building.id}&elevator=${e.id}`}>
-                    <Button size="sm" variant="secondary">
-                      {t('quote')}
-                    </Button>
-                  </Link>
+                  <LinkButton href={`/quotes/new?type=MAINTENANCE&customer=${e.building.customer.id}&building=${e.building.id}&elevator=${e.id}`} size="sm" variant="secondary">
+                    {t('quote')}
+                  </LinkButton>
                 )}
                 <ChevronRight className="hidden size-4 shrink-0 text-muted sm:block rtl:rotate-180" aria-hidden />
               </li>

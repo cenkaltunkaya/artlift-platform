@@ -12,7 +12,7 @@ import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -199,12 +199,10 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </Button>
       )}
       {f.status === 'ASSIGNED' && mine && (
-        <Link href={`/field/scan?mode=fault&fault=${f.id}`}>
-          <Button className="h-12 w-full">
-            <QrCode className="size-5" aria-hidden />
-            {t('arrive')}
-          </Button>
-        </Link>
+        <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} className="h-12 w-full">
+          <QrCode className="size-5" aria-hidden />
+          {t('arrive')}
+        </LinkButton>
       )}
       {f.status === 'IN_PROGRESS' && mine && <Form f={f} />}
       {f.status === 'RESOLVED' && (
@@ -212,11 +210,9 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <CheckCircle2 className="size-10 text-success" aria-hidden />
           <p className="font-semibold">{t('resolved', { number: f.number })}</p>
           <p className="text-sm text-muted">{d.dateTime(f.resolvedAt)}</p>
-          <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer">
-            <Button variant="secondary">
-              <FileText className="size-4" aria-hidden />
-              {t('pdf')}
-            </Button>
+          <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+            <FileText className="size-4" aria-hidden />
+            {t('pdf')}
           </a>
         </Card>
       )}

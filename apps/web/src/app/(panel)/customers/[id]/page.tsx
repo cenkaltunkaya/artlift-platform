@@ -12,7 +12,7 @@ import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
@@ -136,12 +136,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           actions={
             can('building.create') &&
             !archived && (
-              <Link href={`/buildings/new?customer=${id}`}>
-                <Button size="sm" variant="secondary">
-                  <Plus className="size-4" aria-hidden />
-                  {t('addBuilding')}
-                </Button>
-              </Link>
+              <LinkButton href={`/buildings/new?customer=${id}`} size="sm" variant="secondary">
+                <Plus className="size-4" aria-hidden />
+                {t('addBuilding')}
+              </LinkButton>
             )
           }
         />

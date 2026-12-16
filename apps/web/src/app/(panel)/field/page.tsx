@@ -125,12 +125,10 @@ export default function FieldPage() {
               <X className="size-4" aria-hidden />
               {t('active.cancel')}
             </Button>
-            <Link href={`/field/${active.id}`}>
-              <Button className="w-full">
-                <Play className="size-4" aria-hidden />
-                {t('active.continue')}
-              </Button>
-            </Link>
+            <LinkButton href={`/field/${active.id}`} className="w-full">
+              <Play className="size-4" aria-hidden />
+              {t('active.continue')}
+            </LinkButton>
           </div>
         </Card>
       )}
@@ -203,9 +201,7 @@ export default function FieldPage() {
                     </span>
                   </Link>
                   {m.status === 'PLANNED' && cfg?.qrRequired === false && (
-                    <Link href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`}>
-                      <Button size="sm">{t('start')}</Button>
-                    </Link>
+                    <LinkButton href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`} size="sm">{t('start')}</LinkButton>
                   )}
                   {b.latitude !== null && b.longitude !== null && m.status !== 'COMPLETED' && (
                     <a

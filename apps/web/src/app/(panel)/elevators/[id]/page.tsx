@@ -16,7 +16,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
@@ -70,9 +70,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
             {can('fault.open') && !archived && (
-              <Link href={`/faults/new?elevator=${e.id}`}>
-                <Button variant="secondary">{t('openFault')}</Button>
-              </Link>
+              <LinkButton href={`/faults/new?elevator=${e.id}`} variant="secondary">{t('openFault')}</LinkButton>
             )}
             {b.latitude !== null && b.longitude !== null && (
               <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>

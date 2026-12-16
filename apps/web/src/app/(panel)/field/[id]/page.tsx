@@ -13,7 +13,7 @@ import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -159,11 +159,9 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           <CheckCircle2 className="size-10 text-success" aria-hidden />
           <p className="font-semibold">{t('completed', { number: m.number ?? '' })}</p>
           <p className="text-sm text-muted">{d.dateTime(m.completedAt)}</p>
-          <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer">
-            <Button variant="secondary">
-              <FileText className="size-4" aria-hidden />
-              {t('pdf')}
-            </Button>
+          <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+            <FileText className="size-4" aria-hidden />
+            {t('pdf')}
           </a>
         </Card>
       ) : (

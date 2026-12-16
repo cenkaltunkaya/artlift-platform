@@ -4,7 +4,7 @@ import { ChevronRight, FileSignature, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
-import { Button, LinkButton } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
@@ -94,11 +94,9 @@ export function ElevatorContractCard({ elevatorId, customerId, buildingId }: { e
         <>
           <p className="mt-2 text-sm text-warning">{t('none')}</p>
           {can('quote.create') && (
-            <Link href={`/quotes/new?type=MAINTENANCE&customer=${customerId}&building=${buildingId}&elevator=${elevatorId}`}>
-              <Button variant="secondary" size="sm" className="mt-3">
-                {t('quote')}
-              </Button>
-            </Link>
+            <LinkButton href={`/quotes/new?type=MAINTENANCE&customer=${customerId}&building=${buildingId}&elevator=${elevatorId}`} variant="secondary" size="sm" className="mt-3">
+              {t('quote')}
+            </LinkButton>
           )}
         </>
       )}

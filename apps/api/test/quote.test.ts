@@ -174,6 +174,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const msg = sms(app).outbox.find((x) => x.phone === '+905329998877');
     expect(msg?.text).toContain(q.number);
     expect(msg?.text).toContain(`/portal/quotes/${q.id}`);
+    // Tutar SMS'te olmamalı; bağlantıdaki rastgele kimlik bu rakamları içerebileceği için bağlantı çıkarılarak bakılır.
     expect(msg?.text.replace(/https?:\/\/\S+/g, '')).not.toContain('742');
     expect((await owner.patch(`/quotes/${q.id}`, { version: sent.body.version, title: 'x' })).body.code).toBe('QUOTE_NOT_DRAFT');
     expect((await owner.post(`/quotes/${q.id}/send`)).body.code).toBe('QUOTE_NOT_DRAFT');

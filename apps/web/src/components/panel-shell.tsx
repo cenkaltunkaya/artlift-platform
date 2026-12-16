@@ -4,7 +4,7 @@ import { Bell, ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as Me
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -25,6 +25,8 @@ function activeHref(pathname: string, hrefs: string[]) {
   return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0];
 }
 
+const NAV_OPEN_KEY = 'artlift.nav.open';
+
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
   const me = useMe();
@@ -32,6 +34,29 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const isCustomer = useIsCustomer();
   const pathname = usePathname();
   const current = activeHref(pathname, NAV.flatMap((g) => g.items.map((i) => i.href)));
+  const activeGroup = NAV.find((g) => g.items.some((i) => i.href === current))?.key;
+  // Gruplar açılıp kapanır; seçim tarayıcıda hatırlanır. Bulunulan sayfanın grubu her zaman açık gelir.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let saved: Record<string, boolean> = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? '{}') as Record<string, boolean>;
+    } catch {
+      /* bozuk kayıt: varsayılana dön */
+    }
+    setOpen(activeGroup ? { ...saved, [activeGroup]: true } : saved);
+  }, [activeGroup]);
+  const toggle = (key: string) =>
+    setOpen((o) => {
+      const next = { ...o, [key]: !isOpen(o, key) };
+      try {
+        localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
+      } catch {
+        /* gizli sekme vb.: yalnızca bu oturumda hatırlanır */
+      }
+      return next;
+    });
+  const isOpen = (o: Record<string, boolean>, key: string) => o[key] ?? key === activeGroup;
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
@@ -42,30 +67,63 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         {NAV.map((g) => {
           const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
           if (!items.length) return null;
+          // Tek satırlık grup (ana sayfa) ve müşteri menüsü katlanmaz.
+          const collapsible = items.length > 1 && g.key !== 'portal';
+          const expanded = !collapsible || isOpen(open, g.key);
+          const listId = `nav-group-${g.key}`;
+          const list = (
+            <ul className="flex flex-col gap-0.5 pb-3">
+              {items.map((i) => {
+                const active = i.href === current;
+                return (
+                  <li key={i.href}>
+                    <Link
+                      href={i.href}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+                        active ? 'bg-brand font-medium text-white shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
+                      )}
+                    >
+                      <i.icon className="size-4.5 shrink-0" aria-hidden />
+                      {t(i.key)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          );
+          if (!collapsible)
+            return (
+              <div key={g.key} className="mb-2">
+                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
+                {list}
+              </div>
+            );
           return (
-            <div key={g.key} className="mb-5">
-              <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
-              <ul className="flex flex-col gap-0.5">
-                {items.map((i) => {
-                  const active = i.href === current;
-                  return (
-                    <li key={i.href}>
-                      <Link
-                        href={i.href}
-                        onClick={onNavigate}
-                        aria-current={active ? 'page' : undefined}
-                        className={cn(
-                          'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                          active ? 'bg-brand font-medium text-white shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
-                        )}
-                      >
-                                                <i.icon className="size-4.5 shrink-0" aria-hidden />
-                        {t(i.key)}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+            <div key={g.key} className="mb-1">
+              <button
+                type="button"
+                onClick={() => toggle(g.key)}
+                aria-expanded={expanded}
+                aria-controls={listId}
+                className={cn(
+                  'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-[11px] font-semibold tracking-wider uppercase transition-colors hover:text-white/85',
+                  g.key === activeGroup ? 'text-white/80' : 'text-white/50',
+                )}
+              >
+                <span className="flex-1 text-start">{t(`group.${g.key}`)}</span>
+                {!expanded && g.key === activeGroup && <span aria-hidden className="size-1.5 rounded-full bg-brand" />}
+                <ChevronDown aria-hidden className={cn('size-3.5 transition-transform duration-200', !expanded && '-rotate-90 rtl:rotate-90')} />
+              </button>
+              <div
+                id={listId}
+                inert={!expanded}
+                className={cn('grid transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none', expanded ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]')}
+              >
+                <div className="min-h-0 overflow-hidden">{list}</div>
+              </div>
             </div>
           );
         })}

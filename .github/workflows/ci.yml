@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:17-alpine
+        image: public.ecr.aws/docker/library/postgres:17-alpine  # Docker Hub oran sınırına (429) takılmamak için aynı resmi imajın AWS kopyası
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift

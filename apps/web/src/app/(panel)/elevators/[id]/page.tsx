@@ -20,6 +20,7 @@ import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
+import { ElevatorInspectionCard } from '@/components/inspections/elevator-card';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { setLabelIds } from '@/lib/labels';
@@ -152,6 +153,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         </Card>
         </div>
       </div>
+      {(can('inspection.read') || can('inspection.manage')) && <ElevatorInspectionCard elevator={e} />}
       {can('workorder.read') && <ElevatorWorkOrdersCard elevator={e} />}
       {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
       {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}

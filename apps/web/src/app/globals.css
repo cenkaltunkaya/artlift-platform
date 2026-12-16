@@ -23,6 +23,12 @@
   --color-success-soft: #e9f7ef;
   --color-warning: #a15c07;
   --color-warning-soft: #fdf4e3;
+  /* TSE periyodik kontrol etiketi renkleri (EN 81-20 kusur renkleri de bunları kullanır). Renk tek başına anlam
+     taşımaz: yanında her zaman adı yazılır. */
+  --color-label-green: #2e9b4f;
+  --color-label-blue: #2f6fd6;
+  --color-label-yellow: #e2b200;
+  --color-label-red: #d33b32;
 }
 
 @layer base {

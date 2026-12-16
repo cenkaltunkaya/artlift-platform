@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
+import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -71,6 +72,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {!isCustomer && (can('inspection.read') || can('inspection.manage')) && (
+        <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
+      )}
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}

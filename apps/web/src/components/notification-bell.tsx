@@ -23,7 +23,28 @@ export function NotificationBell() {
     Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]));
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
   const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);
-  const href = (n: Notification) =>
+  const href = (n: Notification) => inspectionHref(n) ?? otherHref(n);
+  // Aşama 9: toplu etiket bildirimleri listeye (durum süzgeciyle), kayda bağlı olanlar kaydın sayfasına gider.
+  const inspectionHref = (n: Notification): string | null => {
+    if (!n.type.startsWith('inspection.')) return null;
+    const office = can('inspection.manage') || can('inspection.read');
+    switch (n.type) {
+      case 'inspection.label_due':
+        return '/inspections?labelStatus=DUE_SOON';
+      case 'inspection.weekly_expired':
+        return '/inspections?labelStatus=EXPIRED';
+      case 'inspection.follow_up_suggested':
+        return '/inspections?followUp=true';
+      case 'inspection.appointment_assigned':
+      case 'inspection.appointment_reminder':
+        return can('inspection.manage') ? '/inspections?tab=appointments' : '/field/inspections';
+      case 'inspection.no_result':
+        return '/inspections?tab=appointments';
+      default:
+        return n.data?.inspectionId && office ? `/inspections/${n.data.inspectionId}` : '/inspections';
+    }
+  };
+  const otherHref = (n: Notification) =>
     n.type === 'portal.pending'
       ? can('portal.manage')
         ? '/portal-users'

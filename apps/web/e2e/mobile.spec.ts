@@ -4,6 +4,7 @@ import { loginOwner } from './helpers';
 const H = { 'x-requested-with': 'artlift' };
 
 test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ page }) => {
+  test.setTimeout(240_000);
   await loginOwner(page);
   // Teklif ve sözleşme ayrıntı sayfaları için örnek kayıtlar.
   const mk = async (url: string, data: object) => {
@@ -19,8 +20,15 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   const sent = await mk('/api/v1/quotes', { type: 'REPAIR', customerId: c.id, title: 'Kapı tamiri ve kontak değişimi', lines: [{ name: 'Kapı kontağı değişimi ve ayarı', quantity: 2, unitPrice: '1250.50' }, { name: 'İşçilik', unit: 'HOUR', unitPrice: '400' }] });
   await mk(`/api/v1/quotes/${sent.id}/send`, {});
   const contract = await mk('/api/v1/contracts', { customerId: c.id, startDate: '2026-01-01', elevators: [{ elevatorId: e.id, monthlyPrice: '1500' }] });
+  const insRes = await page.request.post('/api/v1/inspections', {
+    headers: H,
+    multipart: { data: JSON.stringify({ elevatorId: e.id, inspectedOn: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()), labelColor: 'RED', bodyName: 'Uzun Adlı Muayene Kuruluşu Anonim Şirketi', note: 'Mobil iç not' }) },
+  });
+  expect(insRes.status(), await insRes.text()).toBe(201);
+  const ins = await insRes.json();
+  await mk(`/api/v1/inspections/${ins.id}/defects`, { defects: [{ title: 'Kabin kapısı kilit kontağı ve kapı eşiği arasındaki boşluk standart dışı', color: 'RED', note: 'Uzun bir not metni burada' }] });
   const wo = await mk('/api/v1/work-orders', { type: 'REVISION', customerId: c.id, buildingId: b.id, elevatorIds: [e.id], title: 'Kabin ve kapı revizyonu', reason: 'Garanti kapsamında' });
-  for (const path of ['/', '/users', '/roles', '/settings', '/profile', '/audit', '/customers', '/customers/new', '/elevators', '/elevators/new', '/import', '/on-call', '/field', '/maintenance', '/faults', '/faults/new', '/field/faults', '/portal-users', '/stock/materials', '/stock/materials/new', '/stock/materials/import', '/stock/depots', '/stock/movements', '/stock/movements/new', '/stock/count', '/stock/my', '/quotes', '/quotes?view=awaiting', '/quotes/new', `/quotes/${draft.id}`, `/quotes/${sent.id}`, '/contracts', '/contracts/new', `/contracts/${contract.id}`, '/contracts/uncovered', '/contracts/liftdesk', `/customers/${c.id}`, `/elevators/${e.id}`, '/work-orders', '/work-orders?tab=quotes', `/work-orders/${wo.id}`, '/field/work-orders', `/field/work-orders/${wo.id}`]) {
+  for (const path of ['/', '/users', '/roles', '/settings', '/profile', '/audit', '/customers', '/customers/new', '/elevators', '/elevators/new', '/import', '/on-call', '/field', '/maintenance', '/faults', '/faults/new', '/field/faults', '/portal-users', '/stock/materials', '/stock/materials/new', '/stock/materials/import', '/stock/depots', '/stock/movements', '/stock/movements/new', '/stock/count', '/stock/my', '/quotes', '/quotes?view=awaiting', '/quotes/new', `/quotes/${draft.id}`, `/quotes/${sent.id}`, '/contracts', '/contracts/new', `/contracts/${contract.id}`, '/contracts/uncovered', '/contracts/liftdesk', `/customers/${c.id}`, `/elevators/${e.id}`, '/work-orders', '/work-orders?tab=quotes', `/work-orders/${wo.id}`, '/field/work-orders', `/field/work-orders/${wo.id}`, '/inspections', '/inspections?tab=records', '/inspections?tab=pending', '/inspections?tab=appointments', '/inspections/new', `/inspections/new?elevator=${e.id}`, `/inspections/${ins.id}`, '/field/inspections', `/field/inspections/new?elevator=${e.id}`]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

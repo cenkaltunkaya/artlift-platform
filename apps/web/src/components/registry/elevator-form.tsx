@@ -268,19 +268,25 @@ export function ElevatorForm({
       <fieldset disabled={disabled}>
         <FormSection icon={<BadgeCheck />} title={t('elevators.form.inspection')} description={t('elevators.form.inspectionHint')}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label={t('elevators.label._label')}>
-            {(id) => (
-              <Select id={id} {...form.register('labelColor')}>
-                {LABEL_COLORS.map((v) => (
-                  <option key={v} value={v}>
-                    {t(`elevators.label.${v}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          {text('labelDate', t('elevators.form.labelDate'), { type: 'date' })}
-          {text('labelValidUntil', t('elevators.form.labelValidUntil'), { type: 'date' })}
+          {isNew ? (
+            <>
+              <Field label={t('elevators.label._label')} hint={t('elevators.form.labelBaselineHint')}>
+                {(id, d) => (
+                  <Select id={id} aria-describedby={d} {...form.register('labelColor')}>
+                    {LABEL_COLORS.map((v) => (
+                      <option key={v} value={v}>
+                        {t(`elevators.label.${v}`)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              {text('labelDate', t('elevators.form.labelDate'), { type: 'date' })}
+              {text('labelValidUntil', t('elevators.form.labelValidUntil'), { type: 'date' })}
+            </>
+          ) : (
+            <p className="text-[13px] text-muted sm:col-span-3">{t('elevators.form.labelFromInspections')}</p>
+          )}
           <Field label={t('elevators.warranty._label')}>
             {(id) => (
               <Select id={id} {...form.register('warrantyStatus')}>

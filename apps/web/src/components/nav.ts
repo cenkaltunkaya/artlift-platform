@@ -1,8 +1,16 @@
 import type { Permission } from '@artlift/shared';
-import { HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
-export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission; audience?: 'customer' };
+export type NavItem = {
+  href: string;
+  key: string;
+  icon: LucideIcon;
+  permission?: Permission;
+  audience?: 'customer';
+  /** İzne ek görünürlük kuralı (yalnızca menü içindir; sunucu her isteği ayrıca denetler). */
+  when?: (can: (p: Permission) => boolean) => boolean;
+};
 export type NavGroup = { key: string; items: NavItem[] };
 
 /**
@@ -34,6 +42,14 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform' },
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
+    ],
+  },
+  {
+    key: 'inspections',
+    items: [
+      { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record' },
+      // Ofis listesi: denetim yöneten veya yalnızca okuyan (sahadan kayıt girmeyen) personel; teknisyen saha ekranını kullanır.
+      { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: (can) => can('inspection.manage') || !can('inspection.record') },
     ],
   },
   {

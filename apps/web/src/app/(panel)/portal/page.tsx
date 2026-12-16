@@ -4,7 +4,7 @@ import { Building2, ChevronRight, FileText, HardHat, Home, Siren, UserCheck } fr
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
-import { LabelBadge } from '@/components/registry/label-badge';
+import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LinkButton } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -76,7 +76,10 @@ export default function PortalHomePage() {
                       <ElevatorWorkBadge status={e.workStatus} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-                      <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                      <span className="inline-flex items-center gap-2 text-ink">
+                        <ColorName color={e.labelColor} />
+                        {e.labelStatus && e.labelStatus !== 'NONE' && <LabelStatusBadge status={e.labelStatus} />}
+                      </span>
                       <span>{e.lastMaintenanceAt ? t('lastMaintenance', { date: d.date(e.lastMaintenanceAt) }) : t('noMaintenance')}</span>
                     </span>
                     {e.openFaults.length > 0 && (

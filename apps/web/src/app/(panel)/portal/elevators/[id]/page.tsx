@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { LabelBadge } from '@/components/registry/label-badge';
+import { PortalInspectionCard } from '@/components/inspections/portal';
 import { Button } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Field, Textarea } from '@/components/ui/field';
@@ -101,6 +102,7 @@ function ElevatorPage({ id }: { id: string }) {
         </p>
       </div>
       {can('portal.report') && <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />}
+      <PortalInspectionCard elevator={e} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={t('faults')} />

@@ -498,6 +498,20 @@ describe('Stok yetkileri ve firma izolasyonu', () => {
     expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ purchasePrice: '50.00', stockValue: '150.00' });
   });
 
+  it('teklif maliyetini gören (stok maliyeti yok): malzeme listesinde alış fiyatı var, stok değeri yok', async () => {
+    const a = await material({ name: 'Teklifçi malzemesi', purchasePrice: 50, salePrice: 80 });
+    await stockIn(await centralId(), [{ materialId: a.id, quantity: 2 }]);
+    const role = await owner.post('/roles', { name: 'Teklif maliyetçisi', side: 'COMPANY', permissions: ['stock.read', 'quote.read', 'quote.create', 'quote.view_cost'] });
+    expect(role.status).toBe(201);
+    const seller = await createStaff(app, owner, 'Teklif maliyetçisi', '0533 777 77 70');
+    const item = (await seller.client.get('/materials?q=Teklifçi')).body.items[0];
+    expect(item).toMatchObject({ id: a.id, purchasePrice: '50.00' });
+    expect(item).not.toHaveProperty('stockValue');
+    const detail = (await seller.client.get(`/materials/${a.id}`)).body;
+    expect(detail).not.toHaveProperty('stockValue');
+    expect(detail.balances[0]).not.toHaveProperty('value');
+  });
+
   it('teknisyen: katalog ve depolar 403; yalnızca kendi aracı ve parça seçici', async () => {
     const { tech, vehicleId } = await techWithVehicle();
     const other = await techWithVehicle('0533 555 55 55');

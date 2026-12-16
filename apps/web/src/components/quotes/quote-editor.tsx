@@ -39,6 +39,8 @@ type LineState = {
   laborCost: string;
   /** Kayıtlı maliyeti olan kalem: alan boşaltılırsa maliyet silinir. */
   hadCost: boolean;
+  /** Yeni seçilen malzemenin kart alış fiyatı ("1500.00"); maliyet boşsa sunucu bunu kullanır, önizleme de. */
+  cardCost: string | null;
   open: boolean;
 };
 
@@ -68,6 +70,7 @@ function fromDetail(q: QuoteDetail, locale: string): LineState[] {
     unitCost: moneyIn(l.unitCost, locale),
     laborCost: moneyIn(l.laborCost, locale),
     hadCost: Boolean(l.unitCost || l.laborCost),
+    cardCost: null,
     open: Boolean(l.description || l.discountValue),
   }));
 }
@@ -153,6 +156,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       unitCost: '',
       laborCost: '',
       hadCost: false,
+      cardCost: null,
       open: false,
     };
   }
@@ -197,7 +201,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           discountType: normDecimal(l.discountValue) ? l.discountType : null,
           discountValue: normDecimal(l.discountValue),
           vatRate: normDecimal(l.vatRate) ?? defaultVat,
-          unitCost: withCost ? normDecimal(l.unitCost) : null,
+          // Boş maliyet: sunucu kayıtta kartın alış fiyatını kullanır; önizleme de aynısını yapar.
+          unitCost: withCost ? (normDecimal(l.unitCost) ?? (l.hadCost ? null : l.cardCost)) : null,
           laborCost: withCost ? normDecimal(l.laborCost) : null,
         })),
         discountType: normDecimal(discountValue) ? discountType : null,
@@ -580,6 +585,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                   unitCost: '',
                   laborCost: '',
                   hadCost: false,
+                  cardCost: withCost && full.purchasePrice !== null && full.purchasePrice !== undefined ? String(full.purchasePrice) : null,
                   open: false,
                 },
               ]);
@@ -591,7 +597,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
               className="h-11 sm:h-10"
               onClick={() => {
                 touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, open: false }]);
+                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
               }}
             >
               <Clock className="size-4" aria-hidden />
@@ -602,7 +608,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
               className="h-11 sm:h-10"
               onClick={() => {
                 touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, open: false }]);
+                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
               }}
             >
               <PenLine className="size-4" aria-hidden />

@@ -9,7 +9,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dec, money, qty, ZERO, type Dec } from './ledger.js';
-import { canViewCost, depotRef, materialSearch, materialSelect, materialView } from './views.js';
+import { canViewCost, canViewPurchasePrice, depotRef, materialSearch, materialSelect, materialView } from './views.js';
 
 type CreateInput = z.output<typeof createMaterialSchema>;
 type UpdateInput = z.output<typeof updateMaterialSchema>;
@@ -79,7 +79,8 @@ export class MaterialsService {
       const page = toPage(rows, q.limit);
       const totals = await materialTotals(tx, page.items.map((m) => m.id));
       const withCost = canViewCost(auth);
-      return { ...page, items: page.items.map((m) => materialView(m, totals.get(m.id) ?? ZERO, withCost)) };
+      const withPurchase = canViewPurchasePrice(auth);
+      return { ...page, items: page.items.map((m) => materialView(m, totals.get(m.id) ?? ZERO, withCost, withPurchase)) };
     });
   }
 

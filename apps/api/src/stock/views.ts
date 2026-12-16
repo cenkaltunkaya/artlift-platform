@@ -8,6 +8,11 @@ import { money, qty, ZERO, type Dec } from './ledger.js';
  * diğer yanıtlar bu alanları hiç içermez (ayrı DTO, mimari §6 Aşama 6).
  */
 export const canViewCost = (auth: AuthContext) => auth.permissions.has('stock.view_cost');
+/**
+ * Teklifte kalem maliyetini görebilen kullanıcı, malzeme seçerken kartın alış fiyatını da görür
+ * (boş maliyet kayıtta zaten bu fiyattan dolar; önizleme kayıtla aynı kârı göstersin). Stok değeri görünmez.
+ */
+export const canViewPurchasePrice = (auth: AuthContext) => canViewCost(auth) || auth.permissions.has('quote.view_cost');
 
 export const materialSelect = {
   id: true,
@@ -68,9 +73,9 @@ export function materialPublic(m: MaterialRow, total: Dec) {
   };
 }
 
-export function materialView(m: MaterialRow, total: Dec, withCost: boolean) {
+export function materialView(m: MaterialRow, total: Dec, withCost: boolean, withPurchasePrice = withCost) {
   const base = materialPublic(m, total);
-  if (!withCost) return base;
+  if (!withCost) return withPurchasePrice ? { ...base, purchasePrice: money(m.purchasePrice) } : base;
   return { ...base, purchasePrice: money(m.purchasePrice), stockValue: m.purchasePrice ? money(m.purchasePrice.times(total.isNegative() ? ZERO : total)) : null };
 }
 

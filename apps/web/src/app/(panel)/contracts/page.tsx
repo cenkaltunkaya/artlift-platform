@@ -1,20 +1,48 @@
 'use client';
-import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
+import {
+  CONTRACT_SOURCES,
+  CONTRACT_STATUSES,
+  type ContractSource,
+  type ContractStatus,
+} from '@artlift/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, ChevronRight, FileSignature, Plus, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
+import {
+  Ban,
+  CalendarClock,
+  CalendarX,
+  ChevronRight,
+  CircleCheckBig,
+  FilePen,
+  FileSignature,
+  Plus,
+  RefreshCw,
+  Search,
+  Unlink,
+  Upload,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { type ReactNode, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
-import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+
+const STAT_ICON: Record<
+  ContractStatus,
+  { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }
+> = {
+  DRAFT: { icon: <FilePen />, tone: 'neutral' },
+  ACTIVE: { icon: <CircleCheckBig />, tone: 'success' },
+  EXPIRED: { icon: <CalendarX />, tone: 'warning' },
+  TERMINATED: { icon: <Ban />, tone: 'danger' },
+};
 
 export default function ContractsPage() {
   const t = useTranslations('contracts.list');
@@ -57,14 +85,18 @@ export default function ContractsPage() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
   const renewable = (s: ContractStatus) => s === 'ACTIVE' || s === 'EXPIRED';
-  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id: string) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const number = (id: string) => rows.find((r) => r.id === id)?.number ?? '';
 
   const renew = async () => {
     setBusy(true);
     setRenewError(null);
     try {
-      const r = await post<RenewalResult>('/contracts/renewal-quotes', { contractIds: selected, increasePercent: normDecimal(percent) ?? '0' });
+      const r = await post<RenewalResult>('/contracts/renewal-quotes', {
+        contractIds: selected,
+        increasePercent: normDecimal(percent) ?? '0',
+      });
       setResult(r);
       setRenewOpen(false);
       setSelected([]);
@@ -78,11 +110,18 @@ export default function ContractsPage() {
   };
 
   const ends = (r: (typeof rows)[number]) =>
-    r.daysToEnd === null ? day(r.endDate) : r.daysToEnd < 0 ? t('ended', { date: day(r.endDate) }) : r.daysToEnd <= 30 ? t('endsIn', { days: r.daysToEnd }) : day(r.endDate);
+    r.daysToEnd === null
+      ? day(r.endDate)
+      : r.daysToEnd < 0
+        ? t('ended', { date: day(r.endDate) })
+        : r.daysToEnd <= 30
+          ? t('endsIn', { days: r.daysToEnd })
+          : day(r.endDate);
 
   return (
     <div className="pb-20">
       <PageHeader
+        icon={<FileSignature />}
         title={t('title')}
         description={t('description')}
         actions={
@@ -114,19 +153,18 @@ export default function ContractsPage() {
       />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {CONTRACT_STATUSES.map((s) => (
-          <button
+          <StatTile
             key={s}
-            type="button"
+            icon={STAT_ICON[s].icon}
+            tone={STAT_ICON[s].tone}
+            label={ts(s)}
+            value={counts ? counts[s] : '…'}
+            pressed={status === s && !expiring}
             onClick={() => {
               setExpiring(false);
               setStatus(status === s ? '' : s);
             }}
-            aria-pressed={status === s && !expiring}
-            className={cn('rounded-xl border bg-surface p-4 text-start', status === s && !expiring ? 'border-brand' : 'border-line hover:border-brand/40')}
-          >
-            <span className="block text-[13px] text-muted">{ts(s)}</span>
-            <span className="mt-1 block text-2xl font-semibold tabular-nums">{counts ? counts[s] : '…'}</span>
-          </button>
+          />
         ))}
       </div>
       <Card>
@@ -135,13 +173,23 @@ export default function ContractsPage() {
             type="button"
             aria-pressed={expiring}
             onClick={() => setExpiring((v) => !v)}
-            className={cn('inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium', expiring ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink')}
+            className={cn(
+              'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium',
+              expiring
+                ? 'border-warning/50 bg-warning-soft text-warning'
+                : 'border-line text-muted hover:text-ink',
+            )}
           >
             <CalendarClock className="size-4" aria-hidden />
             {t('expiring')}
           </button>
           {!expiring && (
-            <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as ContractStatus | '')} className="sm:w-auto sm:min-w-36">
+            <Select
+              aria-label={t('status')}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as ContractStatus | '')}
+              className="sm:w-auto sm:min-w-36"
+            >
               <option value="">{t('allStatuses')}</option>
               {CONTRACT_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -150,7 +198,12 @@ export default function ContractsPage() {
               ))}
             </Select>
           )}
-          <Select aria-label={t('source')} value={source} onChange={(e) => setSource(e.target.value as ContractSource | '')} className="sm:w-auto sm:min-w-36">
+          <Select
+            aria-label={t('source')}
+            value={source}
+            onChange={(e) => setSource(e.target.value as ContractSource | '')}
+            className="sm:w-auto sm:min-w-36"
+          >
             <option value="">{t('allSources')}</option>
             {CONTRACT_SOURCES.map((s) => (
               <option key={s} value={s}>
@@ -159,11 +212,23 @@ export default function ContractsPage() {
             ))}
           </Select>
           <div className="relative sm:ms-auto sm:w-80">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="ps-9"
+              type="search"
+            />
           </div>
         </div>
-        {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint')}</p>}
+        {expiring && (
+          <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint')}</p>
+        )}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
@@ -171,29 +236,49 @@ export default function ContractsPage() {
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState icon={<FileSignature className="size-8" />} title={query || status || source || expiring ? t('emptySearch') : t('empty')} description={query || status || source || expiring ? undefined : t('emptyHint')} />
+          <EmptyState
+            icon={<FileSignature className="size-8" />}
+            title={query || status || source || expiring ? t('emptySearch') : t('empty')}
+            description={query || status || source || expiring ? undefined : t('emptyHint')}
+          />
         ) : (
           <>
             <ul className="divide-y divide-line">
               {rows.map((r) => (
                 <li key={r.id} className="flex items-center gap-1 hover:bg-canvas/60">
                   {canRenew && (
-                    <label className="flex min-h-14 shrink-0 cursor-pointer items-center ps-4 pe-1" aria-label={t('select', { number: r.number })}>
-                      <Checkbox checked={selected.includes(r.id)} disabled={!renewable(r.status)} onChange={() => toggle(r.id)} aria-label={t('select', { number: r.number })} />
+                    <label
+                      className="flex min-h-14 shrink-0 cursor-pointer items-center ps-4 pe-1"
+                      aria-label={t('select', { number: r.number })}
+                    >
+                      <Checkbox
+                        checked={selected.includes(r.id)}
+                        disabled={!renewable(r.status)}
+                        onChange={() => toggle(r.id)}
+                        aria-label={t('select', { number: r.number })}
+                      />
                     </label>
                   )}
-                  <Link href={`/contracts/${r.id}`} className={cn('flex min-w-0 flex-1 items-center gap-3 py-3 pe-4', !canRenew && 'ps-4')}>
+                  <Link
+                    href={`/contracts/${r.id}`}
+                    className={cn('flex min-w-0 flex-1 items-center gap-3 py-3 pe-4', !canRenew && 'ps-4')}
+                  >
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate font-medium">{r.customer.name}</span>
                         <ProspectBadge status={r.customer.status} />
                       </span>
                       <span className="block truncate text-[13px] text-muted">
-                        <span className="font-mono">{r.number}</span> · {tsrc(r.source)} · {t('elevatorCount', { count: r.elevatorCount })}
+                        <span className="font-mono">{r.number}</span> · {tsrc(r.source)} ·{' '}
+                        {t('elevatorCount', { count: r.elevatorCount })}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                         <ContractStatusBadge status={r.status} />
-                        <span className={cn(r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning')}>
+                        <span
+                          className={cn(
+                            r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning',
+                          )}
+                        >
                           {day(r.startDate)} – {ends(r)}
                         </span>
                       </span>
@@ -209,7 +294,11 @@ export default function ContractsPage() {
             </ul>
             {list.hasNextPage && (
               <div className="border-t border-line p-3 text-center">
-                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                <Button
+                  variant="ghost"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => list.fetchNextPage()}
+                >
                   {tc('loadMore')}
                 </Button>
               </div>
@@ -251,7 +340,18 @@ export default function ContractsPage() {
       >
         <div className="flex flex-col gap-3">
           <Field label={tr('percent')} hint={tr('percentHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} placeholder="25" dir="ltr" className="text-end" />}
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                inputMode="decimal"
+                value={percent}
+                onChange={(e) => setPercent(e.target.value)}
+                placeholder="25"
+                dir="ltr"
+                className="text-end"
+              />
+            )}
           </Field>
           {renewError && <Alert>{renewError}</Alert>}
         </div>
@@ -266,10 +366,15 @@ export default function ContractsPage() {
                 <ul className="divide-y divide-line rounded-lg border border-line">
                   {result.created.map((c) => (
                     <li key={c.quoteId}>
-                      <Link href={`/quotes/${c.quoteId}`} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-canvas">
+                      <Link
+                        href={`/quotes/${c.quoteId}`}
+                        className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-canvas"
+                      >
                         <span>
                           <span className="font-mono font-medium">{c.number}</span>
-                          <span className="block text-xs text-muted">{tr('createdRow', { contract: c.contractNumber, date: day(c.periodStart) })}</span>
+                          <span className="block text-xs text-muted">
+                            {tr('createdRow', { contract: c.contractNumber, date: day(c.periodStart) })}
+                          </span>
                         </span>
                         <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                       </Link>
@@ -284,7 +389,8 @@ export default function ContractsPage() {
                 <ul className="mt-1 list-disc ps-5">
                   {result.skipped.map((s) => (
                     <li key={s.contractId}>
-                      {number(s.contractId) || s.contractId.slice(0, 8)}: {tr.has(`skip.${s.reason}`) ? tr(`skip.${s.reason}`) : s.reason}
+                      {number(s.contractId) || s.contractId.slice(0, 8)}:{' '}
+                      {tr.has(`skip.${s.reason}`) ? tr(`skip.${s.reason}`) : s.reason}
                       {s.quoteId && (
                         <Link href={`/quotes/${s.quoteId}`} className="ms-1 underline">
                           {tr('openQuote')}

@@ -1,6 +1,16 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, FileSignature, FileText, GitBranch, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import {
+  Ban,
+  CalendarPlus,
+  ClipboardCheck,
+  FileSignature,
+  FileText,
+  GitBranch,
+  Paperclip,
+  Share2,
+  TriangleAlert,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,7 +22,7 @@ import { QuoteEditor } from '@/components/quotes/quote-editor';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -22,11 +32,27 @@ import { useCan } from '@/lib/session';
 
 type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | null;
 
-function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
+function Step({
+  label,
+  time,
+  extra,
+  done,
+}: {
+  label: string;
+  time: string | null;
+  extra?: string | null;
+  done?: boolean;
+}) {
   const d = useDate();
   return (
     <li className="relative flex gap-3 pb-4 ps-5 last:pb-0">
-      <span className={cn('absolute start-0 top-1.5 size-2.5 rounded-full', done ?? time ? 'bg-brand' : 'bg-line')} aria-hidden />
+      <span
+        className={cn(
+          'absolute start-0 top-1.5 size-2.5 rounded-full',
+          (done ?? time) ? 'bg-brand' : 'bg-line',
+        )}
+        aria-hidden
+      />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
         <span className="block text-[13px] text-muted">
@@ -66,7 +92,17 @@ function QuoteDetailView({ id }: { id: string }) {
   }, [params, q.data?.status, id, router]);
 
   if (q.isLoading) return <Skeleton className="h-96" />;
-  if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/quotes" className="text-brand hover:underline">{t('back')}</Link>} />;
+  if (!q.data)
+    return (
+      <EmptyState
+        title={t('notFound')}
+        action={
+          <Link href="/quotes" className="text-brand hover:underline">
+            {t('back')}
+          </Link>
+        }
+      />
+    );
   const x = q.data;
   const withCost = can('quote.view_cost');
   const editable = x.status === 'DRAFT' && can('quote.create');
@@ -106,36 +142,44 @@ function QuoteDetailView({ id }: { id: string }) {
       <div>
         <BackLink href="/quotes">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
-              <span className="font-mono">{x.displayNumber}</span>
-              <QuoteStatusBadge status={x.status} />
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span>{tt(x.type)}</span>·
-              <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
-                {x.customer.name}
-              </Link>
-              <ProspectBadge status={x.customer.status} />
-              {x.building && (
-                <>
-                  ·
-                  <Link href={`/buildings/${x.building.id}`} className="hover:underline">
-                    {x.building.name}
-                  </Link>
-                </>
-              )}
-              {x.fault && (
-                <>
-                  ·
-                  <Link href={`/faults/${x.fault.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
-                    <TriangleAlert className="size-3.5" aria-hidden />
-                    {t('fromFault', { number: x.fault.number })}
-                  </Link>
-                </>
-              )}
-            </p>
-            {x.title && <p className="mt-1 text-sm">{x.title}</p>}
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4">
+            <HeaderIcon>
+              <FileText />
+            </HeaderIcon>
+            <div className="min-w-0">
+              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+                <span className="font-mono">{x.displayNumber}</span>
+                <QuoteStatusBadge status={x.status} />
+              </h1>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                <span>{tt(x.type)}</span>·
+                <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
+                  {x.customer.name}
+                </Link>
+                <ProspectBadge status={x.customer.status} />
+                {x.building && (
+                  <>
+                    ·
+                    <Link href={`/buildings/${x.building.id}`} className="hover:underline">
+                      {x.building.name}
+                    </Link>
+                  </>
+                )}
+                {x.fault && (
+                  <>
+                    ·
+                    <Link
+                      href={`/faults/${x.fault.id}`}
+                      className="inline-flex items-center gap-1 text-brand hover:underline"
+                    >
+                      <TriangleAlert className="size-3.5" aria-hidden />
+                      {t('fromFault', { number: x.fault.number })}
+                    </Link>
+                  </>
+                )}
+              </p>
+              {x.title && <p className="mt-1 text-sm">{x.title}</p>}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {x.status === 'SENT' && (
@@ -166,7 +210,12 @@ function QuoteDetailView({ id }: { id: string }) {
                 key={r.id}
                 href={`/quotes/${r.id}`}
                 aria-current={r.id === id ? 'page' : undefined}
-                className={cn('inline-flex h-8 items-center rounded-full border px-3', r.id === id ? 'border-brand bg-brand-soft font-medium text-brand-strong' : 'border-line text-muted hover:text-ink')}
+                className={cn(
+                  'inline-flex h-8 items-center rounded-full border px-3',
+                  r.id === id
+                    ? 'border-brand bg-brand-soft font-medium text-brand-strong'
+                    : 'border-line text-muted hover:text-ink',
+                )}
               >
                 {r.revision === 0 ? t('original') : `Rev.${r.revision}`}
               </Link>
@@ -183,8 +232,14 @@ function QuoteDetailView({ id }: { id: string }) {
           </Link>
         </Alert>
       )}
-      {x.status === 'CANCELLED' && <Alert tone="warning">{t('cancelled', { reason: x.cancelReason ?? '' })}</Alert>}
-      {renewal && <Alert tone="brand">{t('renewalInfo', { number: x.contract!.number, date: day(x.renewalPeriodStart) })}</Alert>}
+      {x.status === 'CANCELLED' && (
+        <Alert tone="warning">{t('cancelled', { reason: x.cancelReason ?? '' })}</Alert>
+      )}
+      {renewal && (
+        <Alert tone="brand">
+          {t('renewalInfo', { number: x.contract!.number, date: day(x.renewalPeriodStart) })}
+        </Alert>
+      )}
 
       {editable ? (
         <QuoteEditor key={x.version} initial={x} />
@@ -194,8 +249,16 @@ function QuoteDetailView({ id }: { id: string }) {
           {(canDecide || canExtend || canRevise || canConvert || x.status === 'APPROVED') && (
             <Card className="p-4 sm:p-5">
               <div className="flex flex-col gap-3">
-                {x.status === 'SENT' && x.daysLeft !== null && <p className="text-sm">{x.daysLeft >= 0 ? t('validLeft', { days: x.daysLeft, date: day(x.validUntil) }) : t('expiredOn', { date: day(x.validUntil) })}</p>}
-                {x.status === 'EXPIRED' && <p className="text-sm text-warning">{t('expiredOn', { date: day(x.validUntil) })}</p>}
+                {x.status === 'SENT' && x.daysLeft !== null && (
+                  <p className="text-sm">
+                    {x.daysLeft >= 0
+                      ? t('validLeft', { days: x.daysLeft, date: day(x.validUntil) })
+                      : t('expiredOn', { date: day(x.validUntil) })}
+                  </p>
+                )}
+                {x.status === 'EXPIRED' && (
+                  <p className="text-sm text-warning">{t('expiredOn', { date: day(x.validUntil) })}</p>
+                )}
                 {x.status === 'APPROVED' && x.customer.status === 'PROSPECT' && (
                   <Alert tone="warning">
                     {t('prospectApproved')}{' '}
@@ -204,8 +267,12 @@ function QuoteDetailView({ id }: { id: string }) {
                     </Link>
                   </Alert>
                 )}
-                {x.status === 'APPROVED' && (x.type === 'REVISION' || x.type === 'INSTALLATION') && <p className="text-sm text-muted">{t('workOrderLater')}</p>}
-                {x.status === 'APPROVED' && (x.type === 'REPAIR' || x.type === 'PARTS') && <p className="text-sm text-muted">{t('approvedWork')}</p>}
+                {x.status === 'APPROVED' && (x.type === 'REVISION' || x.type === 'INSTALLATION') && (
+                  <p className="text-sm text-muted">{t('workOrderLater')}</p>
+                )}
+                {x.status === 'APPROVED' && (x.type === 'REPAIR' || x.type === 'PARTS') && (
+                  <p className="text-sm text-muted">{t('approvedWork')}</p>
+                )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   {canDecide && (
                     <Button className="h-12 sm:h-10" onClick={() => setDialog('decision')}>
@@ -279,14 +346,35 @@ function QuoteDetailView({ id }: { id: string }) {
               <Card>
                 <CardHeader title={t('timeline')} />
                 <ol className="p-5">
-                  <Step label={t('step.created', { name: x.createdBy ? fullName(x.createdBy) : '—' })} time={x.createdAt} />
-                  <Step label={t('step.sent')} time={x.sentAt} extra={x.validUntil ? t('until', { date: day(x.validUntil) }) : null} />
                   <Step
-                    label={x.decision ? t(`step.${x.status === 'REJECTED' ? 'rejected' : 'approved'}`) : t('step.decision')}
-                    time={x.decision?.decidedAt ?? null}
-                    extra={x.decision ? [tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ') : null}
+                    label={t('step.created', { name: x.createdBy ? fullName(x.createdBy) : '—' })}
+                    time={x.createdAt}
                   />
-                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : x.type === 'MAINTENANCE' && <Step label={t('step.converted')} time={x.convertedAt} />}
+                  <Step
+                    label={t('step.sent')}
+                    time={x.sentAt}
+                    extra={x.validUntil ? t('until', { date: day(x.validUntil) }) : null}
+                  />
+                  <Step
+                    label={
+                      x.decision
+                        ? t(`step.${x.status === 'REJECTED' ? 'rejected' : 'approved'}`)
+                        : t('step.decision')
+                    }
+                    time={x.decision?.decidedAt ?? null}
+                    extra={
+                      x.decision
+                        ? [tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : null
+                    }
+                  />
+                  {x.status === 'CANCELLED' ? (
+                    <Step label={t('step.cancelled')} time={x.cancelledAt} />
+                  ) : (
+                    x.type === 'MAINTENANCE' && <Step label={t('step.converted')} time={x.convertedAt} />
+                  )}
                 </ol>
               </Card>
               {x.decision && (
@@ -296,12 +384,17 @@ function QuoteDetailView({ id }: { id: string }) {
                     <div>
                       <dt className="text-muted">{t('decidedBy')}</dt>
                       <dd>
-                        {x.decision.decidedBy ? fullName(x.decision.decidedBy) : '—'} · {d.dateTime(x.decision.decidedAt)}
+                        {x.decision.decidedBy ? fullName(x.decision.decidedBy) : '—'} ·{' '}
+                        {d.dateTime(x.decision.decidedAt)}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-muted">{t('how')}</dt>
-                      <dd>{[tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ')}</dd>
+                      <dd>
+                        {[tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </dd>
                     </div>
                     {x.decision.note && (
                       <div>
@@ -318,7 +411,12 @@ function QuoteDetailView({ id }: { id: string }) {
                       </div>
                     )}
                     {x.decision.hasFile && (
-                      <a href={`/api/v1/quotes/${id}/decision-file`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline">
+                      <a
+                        href={`/api/v1/quotes/${id}/decision-file`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
+                      >
                         <Paperclip className="size-4" aria-hidden />
                         {t('document')}
                       </a>
@@ -331,7 +429,12 @@ function QuoteDetailView({ id }: { id: string }) {
         </>
       )}
 
-      <ShareDialog quote={x} open={dialog === 'share'} onOpenChange={(o) => setDialog(o ? 'share' : null)} justSent={justSent} />
+      <ShareDialog
+        quote={x}
+        open={dialog === 'share'}
+        onOpenChange={(o) => setDialog(o ? 'share' : null)}
+        justSent={justSent}
+      />
       <DecisionDialog
         quote={x}
         open={dialog === 'decision'}
@@ -379,7 +482,10 @@ function QuoteDetailView({ id }: { id: string }) {
         hint={renewal ? t('startDateRenewalHint') : t('startDateHint')}
         confirmLabel={renewal ? t('applyRenewal') : t('convertConfirm')}
         onSubmit={async (v) => {
-          const r = await post<{ quote: QuoteDetail; contract: { id: string; number: string } }>(`/quotes/${id}/convert`, renewal ? {} : { startDate: v });
+          const r = await post<{ quote: QuoteDetail; contract: { id: string; number: string } }>(
+            `/quotes/${id}/convert`,
+            renewal ? {} : { startDate: v },
+          );
           set(r.quote);
           void qc.invalidateQueries({ queryKey: ['contracts'] });
           toast.success(t('converted', { number: r.contract.number }));

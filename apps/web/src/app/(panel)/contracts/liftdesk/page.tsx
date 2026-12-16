@@ -43,7 +43,10 @@ export default function LiftdeskContractsPage() {
         <ul className="divide-y divide-line">
           {rows.map((r) => (
             <li key={r.elevatorId}>
-              <Link href={`/elevators/${r.elevatorId}`} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60">
+              <Link
+                href={`/elevators/${r.elevatorId}`}
+                className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60"
+              >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">
                     {r.name} <span className="font-mono text-xs text-muted">{r.code}</span>
@@ -66,7 +69,7 @@ export default function LiftdeskContractsPage() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/contracts">{t('back')}</BackLink>
-        <PageHeader title={t('title')} description={t('description')} />
+        <PageHeader icon={<Upload />} title={t('title')} description={t('description')} />
       </div>
       <Card className="p-5">
         <ul className="mb-4 list-disc ps-5 text-sm text-muted">
@@ -83,7 +86,11 @@ export default function LiftdeskContractsPage() {
       {report && (
         <>
           <Alert tone={report.created ? 'success' : 'brand'}>
-            {t('summary', { created: report.created, elevators: report.elevatorCount, already: report.alreadyGenerated })}
+            {t('summary', {
+              created: report.created,
+              elevators: report.elevatorCount,
+              already: report.alreadyGenerated,
+            })}
           </Alert>
           {report.contracts.length > 0 && (
             <Card>
@@ -91,11 +98,15 @@ export default function LiftdeskContractsPage() {
               <ul className="divide-y divide-line">
                 {report.contracts.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/contracts/${c.id}`} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60">
+                    <Link
+                      href={`/contracts/${c.id}`}
+                      className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60"
+                    >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{c.customer}</span>
                         <span className="block text-xs text-muted">
-                          <span className="font-mono">{c.number}</span> · {day(c.startDate)} – {day(c.endDate)} · {t('elevatorCount', { count: c.elevatorCount })}
+                          <span className="font-mono">{c.number}</span> · {day(c.startDate)} –{' '}
+                          {day(c.endDate)} · {t('elevatorCount', { count: c.elevatorCount })}
                         </span>
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />

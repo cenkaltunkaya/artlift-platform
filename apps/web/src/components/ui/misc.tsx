@@ -5,7 +5,15 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)} {...rest} />;
 }
 
-export function CardHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+export function CardHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div className="min-w-0">
@@ -26,20 +34,47 @@ const tones: Record<Tone, string> = {
   danger: 'bg-danger-soft text-danger ring-danger/20',
 };
 
-export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Badge({
+  tone = 'neutral',
+  children,
+  className,
+}: {
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <span className={cn('inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap ring-1 ring-inset', tones[tone], className)}>
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+        tones[tone],
+        className,
+      )}
+    >
       {children}
     </span>
   );
 }
 
-export function PageHeader({ title, description, actions, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  icon,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {icon && (
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
+          <span
+            aria-hidden
+            className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6"
+          >
             {icon}
           </span>
         )}
@@ -56,7 +91,10 @@ export function PageHeader({ title, description, actions, icon }: { title: React
 /** Detay sayfası başlığının yanındaki marka renkli ikon kutusu. Kapsayan öğe `grid-cols-[auto_1fr]` olmalı. */
 export function HeaderIcon({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden className="row-span-3 flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
+    <span
+      aria-hidden
+      className="row-span-3 flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6"
+    >
       {children}
     </span>
   );
@@ -71,19 +109,127 @@ export function InitialsTile({ name, className }: { name: string; className?: st
     .map((w) => w[0]!.toLocaleUpperCase('tr'))
     .join('');
   return (
-    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-strong ring-1 ring-brand/15', className)}>
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-strong ring-1 ring-brand/15',
+        className,
+      )}
+    >
       {letters}
     </span>
   );
 }
 
+const tileIcon: Record<Tone, string> = {
+  neutral: 'bg-canvas text-muted ring-line',
+  brand: 'bg-brand-soft text-brand ring-brand/15',
+  success: 'bg-success-soft text-success ring-success/15',
+  warning: 'bg-warning-soft text-warning ring-warning/15',
+  danger: 'bg-danger-soft text-danger ring-danger/15',
+};
+
+const valueTone: Record<Tone, string> = {
+  neutral: '',
+  brand: 'text-brand',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+};
+
+/**
+ * Liste sayfalarının üstündeki özet kartı: renkli ikon, büyük sayı, kısa etiket.
+ * `onClick` verilirse filtre düğmesi gibi çalışır; `pressed` seçili hali gösterir.
+ */
+export function StatTile({
+  icon,
+  label,
+  value,
+  tone = 'brand',
+  alert,
+  pressed,
+  onClick,
+  children,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  tone?: Tone;
+  /** Sayı dikkat istiyorsa sayı tonun rengini alır; `danger` tonunda kart çerçevesi de kırmızılaşır. */
+  alert?: boolean;
+  pressed?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="flex items-center gap-3.5">
+        <span
+          aria-hidden
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
+            tileIcon[tone],
+          )}
+        >
+          {icon}
+        </span>
+        <span className="min-w-0">
+          <span
+            className={cn(
+              'block text-2xl leading-tight font-semibold tabular-nums',
+              alert && tone === 'danger' && 'text-danger',
+            )}
+          >
+            {value}
+          </span>
+          <span className="block truncate text-[13px] text-muted">{label}</span>
+        </span>
+      </span>
+      {children}
+    </>
+  );
+  const base = cn(
+    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-xs transition-colors',
+    pressed
+      ? 'border-brand ring-1 ring-brand'
+      : alert && tone === 'danger'
+        ? 'border-danger/40'
+        : 'border-line',
+  );
+  return onClick ? (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(base, !pressed && 'hover:border-brand/40')}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={base}>{body}</div>
+  );
+}
+
 /** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
-export function FormSection({ icon, title, description, children }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; children: ReactNode }) {
+export function FormSection({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
       <div className="flex items-start gap-3">
         {icon && (
-          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]"
+          >
             {icon}
           </span>
         )}
@@ -111,9 +257,36 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
   return (
     <div aria-hidden className="relative mb-5 h-28 w-36">
       <svg viewBox="0 0 144 112" className="absolute inset-0 size-full text-line" fill="none">
-        <rect x="30" y="6" width="84" height="100" rx="10" className="fill-canvas" stroke="currentColor" strokeWidth="2" />
-        <rect x="40" y="18" width="31" height="88" rx="3" className="fill-surface" stroke="currentColor" strokeWidth="2" />
-        <rect x="73" y="18" width="31" height="88" rx="3" className="fill-surface" stroke="currentColor" strokeWidth="2" />
+        <rect
+          x="30"
+          y="6"
+          width="84"
+          height="100"
+          rx="10"
+          className="fill-canvas"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <rect
+          x="40"
+          y="18"
+          width="31"
+          height="88"
+          rx="3"
+          className="fill-surface"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <rect
+          x="73"
+          y="18"
+          width="31"
+          height="88"
+          rx="3"
+          className="fill-surface"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
         <circle cx="122" cy="40" r="3" className="fill-brand/30" />
         <circle cx="122" cy="52" r="3" className="fill-brand/60" />
         <path d="M14 106h116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -125,7 +298,17 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
   );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {icon && <EmptyArt icon={icon} />}
@@ -140,7 +323,13 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-md bg-line/70', className)} />;
 }
 
-export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'warning' | 'success' | 'brand'; children: ReactNode }) {
+export function Alert({
+  tone = 'danger',
+  children,
+}: {
+  tone?: 'danger' | 'warning' | 'success' | 'brand';
+  children: ReactNode;
+}) {
   const map = {
     danger: 'bg-danger-soft text-danger border-danger/20',
     warning: 'bg-warning-soft text-warning border-warning/25',
@@ -148,7 +337,10 @@ export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'warnin
     brand: 'bg-brand-soft text-brand-strong border-brand/20',
   };
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cn('rounded-lg border px-3.5 py-2.5 text-sm', map[tone])}>
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={cn('rounded-lg border px-3.5 py-2.5 text-sm', map[tone])}
+    >
       {children}
     </div>
   );

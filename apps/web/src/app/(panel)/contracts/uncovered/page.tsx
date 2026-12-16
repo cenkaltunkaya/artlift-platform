@@ -22,18 +22,31 @@ export default function UncoveredElevatorsPage() {
   const query = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ['contracts', 'uncovered', query],
-    queryFn: () => api<UncoveredElevator[]>(`/contracts/uncovered-elevators?limit=500${query ? `&q=${encodeURIComponent(query)}` : ''}`),
+    queryFn: () =>
+      api<UncoveredElevator[]>(
+        `/contracts/uncovered-elevators?limit=500${query ? `&q=${encodeURIComponent(query)}` : ''}`,
+      ),
   });
   const rows = list.data ?? [];
   return (
     <div>
       <BackLink href="/contracts">{t('back')}</BackLink>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Unlink />} title={t('title')} description={t('description')} />
       <Card>
         <div className="border-b border-line p-3">
           <div className="relative sm:w-80">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="ps-9"
+              type="search"
+            />
           </div>
         </div>
         {list.isLoading ? (
@@ -58,20 +71,28 @@ export default function UncoveredElevatorsPage() {
                   {e.lastContract ? (
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                       <ContractStatusBadge status={e.lastContract.status} />
-                      {t('lastContract', { number: e.lastContract.number, date: day(e.lastContract.endDate) })}
+                      {t('lastContract', {
+                        number: e.lastContract.number,
+                        date: day(e.lastContract.endDate),
+                      })}
                     </span>
                   ) : (
                     <span className="mt-1 block text-[13px] text-warning">{t('never')}</span>
                   )}
                 </Link>
                 {can('quote.create') && (
-                  <Link href={`/quotes/new?type=MAINTENANCE&customer=${e.building.customer.id}&building=${e.building.id}&elevator=${e.id}`}>
+                  <Link
+                    href={`/quotes/new?type=MAINTENANCE&customer=${e.building.customer.id}&building=${e.building.id}&elevator=${e.id}`}
+                  >
                     <Button size="sm" variant="secondary">
                       {t('quote')}
                     </Button>
                   </Link>
                 )}
-                <ChevronRight className="hidden size-4 shrink-0 text-muted sm:block rtl:rotate-180" aria-hidden />
+                <ChevronRight
+                  className="hidden size-4 shrink-0 text-muted sm:block rtl:rotate-180"
+                  aria-hidden
+                />
               </li>
             ))}
           </ul>

@@ -1,7 +1,16 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, periodOf, type MaintenanceStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search, Wrench, ClipboardCheck } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheckBig,
+  ClipboardList,
+  Search,
+  Wrench,
+  ClipboardCheck,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -9,7 +18,7 @@ import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles'
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -38,8 +47,16 @@ export default function MaintenanceListPage() {
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
 
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
-  const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
+  const staff = useQuery({
+    queryKey: ['staff-options'],
+    queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
+    staleTime: 60_000,
+  });
+  const regions = useQuery({
+    queryKey: ['regions'],
+    queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'),
+    staleTime: 60_000,
+  });
   const list = useInfiniteQuery({
     queryKey: ['maintenance', 'list', period, status, tech, region, flag, query],
     queryFn: ({ pageParam }) => {
@@ -59,7 +76,11 @@ export default function MaintenanceListPage() {
   const counts = list.data?.pages[0]?.counts;
   const total = counts ? counts.PLANNED + counts.IN_PROGRESS + counts.COMPLETED : 0;
   const pct = total && counts ? Math.round((counts.COMPLETED / total) * 100) : 0;
-  const monthLabel = f.dateTime(new Date(`${period}-01T00:00:00Z`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const monthLabel = f.dateTime(new Date(`${period}-01T00:00:00Z`), {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,16 +90,27 @@ export default function MaintenanceListPage() {
         description={t('description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-          <MaintenanceQuickToggles />
-          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
-            <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))}>
-              <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
-            </Button>
-            <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
-            <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= current} onClick={() => setPeriod(shiftPeriod(period, 1))}>
-              <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-            </Button>
-          </div>
+            <MaintenanceQuickToggles />
+            <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('prevMonth')}
+                onClick={() => setPeriod(shiftPeriod(period, -1))}
+              >
+                <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+              </Button>
+              <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('nextMonth')}
+                disabled={period >= current}
+                onClick={() => setPeriod(shiftPeriod(period, 1))}
+              >
+                <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+              </Button>
+            </div>
           </div>
         }
       />
@@ -86,22 +118,29 @@ export default function MaintenanceListPage() {
       <div className="grid gap-3 sm:grid-cols-4">
         {(['', ...MAINTENANCE_STATUSES] as const).map((s) => {
           const n = s === '' ? total : (counts?.[s] ?? 0);
+          const look = {
+            '': [<ClipboardList key="i" />, 'brand'],
+            PLANNED: [<CalendarDays key="i" />, 'neutral'],
+            IN_PROGRESS: [<Wrench key="i" />, 'warning'],
+            COMPLETED: [<CircleCheckBig key="i" />, 'success'],
+          } as const;
           return (
-            <button
+            <StatTile
               key={s || 'all'}
-              type="button"
-              aria-pressed={status === s}
+              icon={look[s][0]}
+              tone={look[s][1]}
+              alert={s === 'COMPLETED'}
+              pressed={status === s}
               onClick={() => setStatus(s)}
-              className={cn('rounded-xl border bg-surface p-4 text-start transition-colors', status === s ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-brand/40')}
+              label={s === '' ? t('all') : t(`statusPlural.${s}`)}
+              value={counts ? n : '–'}
             >
-              <span className={cn('block text-2xl font-semibold tabular-nums', s === 'COMPLETED' && 'text-success')}>{counts ? n : '–'}</span>
-              <span className="block text-sm text-muted">{s === '' ? t('all') : t(`statusPlural.${s}`)}</span>
               {s === 'COMPLETED' && counts && total > 0 && (
-                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-canvas">
+                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
                   <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${pct}%` }} />
                 </span>
               )}
-            </button>
+            </StatTile>
           );
         })}
       </div>
@@ -109,10 +148,25 @@ export default function MaintenanceListPage() {
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="relative min-w-56 flex-1">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
+            <Search
+              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="h-9 ps-9"
+            />
           </div>
-          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+          <Select
+            aria-label={t('filter.technician')}
+            value={tech}
+            onChange={(e) => setTech(e.target.value)}
+            className="h-9 w-auto! max-w-56 text-sm"
+          >
             <option value="">
               {t('filter.technician')}: {tc('all')}
             </option>
@@ -122,7 +176,12 @@ export default function MaintenanceListPage() {
               </option>
             ))}
           </Select>
-          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+          <Select
+            aria-label={t('filter.region')}
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+            className="h-9 w-auto! max-w-56 text-sm"
+          >
             <option value="">
               {t('filter.region')}: {tc('all')}
             </option>
@@ -132,7 +191,12 @@ export default function MaintenanceListPage() {
               </option>
             ))}
           </Select>
-          <Select aria-label={t('filter.flag')} value={flag} onChange={(e) => setFlag(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+          <Select
+            aria-label={t('filter.flag')}
+            value={flag}
+            onChange={(e) => setFlag(e.target.value)}
+            className="h-9 w-auto! max-w-56 text-sm"
+          >
             <option value="">
               {t('filter.flag')}: {tc('all')}
             </option>
@@ -171,11 +235,20 @@ export default function MaintenanceListPage() {
                   return (
                     <tr key={m.id} className="relative hover:bg-canvas/60">
                       <td className="px-4 py-3">
-                        <Link href={`/maintenance/${m.id}`} className="font-medium after:absolute after:inset-0">
+                        <Link
+                          href={`/maintenance/${m.id}`}
+                          className="font-medium after:absolute after:inset-0"
+                        >
                           {elevatorLabel(m.elevator)}
                         </Link>
                         <span className="block text-xs text-muted">
-                          {[m.number ?? m.elevator.code, b.region, b.customer.name !== b.name ? b.customer.name : null].filter(Boolean).join(' · ')}
+                          {[
+                            m.number ?? m.elevator.code,
+                            b.region,
+                            b.customer.name !== b.name ? b.customer.name : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-muted">{who ? fullName(who) : t('unassigned')}</td>
@@ -185,7 +258,13 @@ export default function MaintenanceListPage() {
                           <MaintenanceFlags m={m} />
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-muted tabular-nums">{m.completedAt ? d.dateTime(m.completedAt) : m.startedAt ? d.dateTime(m.startedAt) : '—'}</td>
+                      <td className="px-4 py-3 text-muted tabular-nums">
+                        {m.completedAt
+                          ? d.dateTime(m.completedAt)
+                          : m.startedAt
+                            ? d.dateTime(m.startedAt)
+                            : '—'}
+                      </td>
                       <td className="pe-3 text-muted">
                         <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                       </td>
@@ -198,9 +277,7 @@ export default function MaintenanceListPage() {
               {rows.map((m) => (
                 <li key={m.id}>
                   <Link href={`/maintenance/${m.id}`} className="flex flex-col gap-1 px-4 py-3">
-                    <span className="font-medium">
-                      {elevatorLabel(m.elevator)}
-                    </span>
+                    <span className="font-medium">{elevatorLabel(m.elevator)}</span>
                     <span className="flex flex-wrap items-center gap-2">
                       <MaintenanceStatusBadge status={m.status} />
                       <MaintenanceFlags m={m} />
@@ -211,7 +288,11 @@ export default function MaintenanceListPage() {
             </ul>
             {list.hasNextPage && (
               <div className="border-t border-line p-3 text-center">
-                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                <Button
+                  variant="ghost"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => list.fetchNextPage()}
+                >
                   {tc('loadMore')}
                 </Button>
               </div>

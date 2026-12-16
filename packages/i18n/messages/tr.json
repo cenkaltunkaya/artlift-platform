@@ -2482,7 +2482,11 @@
       "needCustomer": "Önce cari seçin",
       "needPrice": "Ücretleri kontrol edin",
       "save": "Taslağı kaydet",
-      "editTitle": "Sözleşme bilgileri"
+      "editTitle": "Sözleşme bilgileri",
+      "sectionMain": "Cari ve süre",
+      "sectionMainHint": "Sözleşmenin kime ait olduğu ve hangi tarihler arasında geçerli olacağı.",
+      "sectionTerms": "Ödeme ve şartlar",
+      "sectionTermsHint": "Müşterinin sözleşmede göreceği ödeme notu ve şartlar."
     },
     "detail": {
       "notFound": "Sözleşme bulunamadı",

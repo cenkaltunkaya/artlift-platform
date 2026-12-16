@@ -186,7 +186,50 @@
     },
     "heroText": "Bugünkü arızalar, bakımlar ve ekibiniz bir bakışta.",
     "quickFault": "Arıza aç",
-    "quickCustomer": "Yeni cari"
+    "quickCustomer": "Yeni cari",
+    "overview": {
+      "tile": {
+        "openFaults": "Açık arıza",
+        "maintenance": "Bu ay yapılan bakım",
+        "awaitingQuotes": "Cevap bekleyen teklif",
+        "activeContracts": "Aktif sözleşme"
+      },
+      "attention": {
+        "title": "Dikkat isteyenler",
+        "description": "Şu an ilgilenilmesi gereken işler; tıklayınca ilgili liste açılır.",
+        "allClear": "Şu an dikkat isteyen bir iş yok.",
+        "trapped": "İçeride mahsur kalma bildirimi",
+        "pool": "Havuzda bekleyen arıza (kimse üstlenmedi)",
+        "labelExpired": "Muayene etiketi süresi geçmiş asansör",
+        "overdueWork": "Süresi geçmiş iş emri",
+        "quotesExpiring": "7 gün içinde süresi dolacak teklif",
+        "contractsEnding": "30 gün içinde bitecek sözleşme",
+        "labelDueSoon": "Muayenesi yaklaşan asansör",
+        "stockCritical": "Kritik seviyenin altındaki malzeme"
+      },
+      "month": {
+        "title": "Bu ayın bakımları",
+        "done": "tamamlandı",
+        "COMPLETED": "Yapıldı",
+        "IN_PROGRESS": "Devam eden",
+        "PLANNED": "Kalan",
+        "open": "Bakım listesini aç"
+      },
+      "faults": {
+        "title": "Açık arızalar",
+        "empty": "Açık arıza yok."
+      },
+      "upcoming": {
+        "title": "Yaklaşan bitişler",
+        "description": "Süresi dolacak teklifler ve bitecek sözleşmeler, en yakın önce.",
+        "empty": "Yakın zamanda biten teklif veya sözleşme yok.",
+        "quote": "Teklif",
+        "contract": "Sözleşme",
+        "daysLeft": "{days} gün",
+        "passed": "Geçti"
+      },
+      "seeAll": "Tümünü gör"
+    }
   },
   "users": {
     "title": "Personel",

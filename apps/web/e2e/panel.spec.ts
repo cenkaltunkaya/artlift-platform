@@ -42,6 +42,10 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('heading', { name: /Deneme/ })).toBeVisible();
   await expect(tech.getByRole('link', { name: 'Personel' })).toHaveCount(0);
   await expect(tech.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
+  // Ana sayfa özet panelinde yetkisi olmayan birimin (teklif, sözleşme) sayısı görünmez.
+  await expect(tech.getByText('Dikkat isteyenler')).toBeVisible();
+  await expect(tech.getByText('Cevap bekleyen teklif')).toHaveCount(0);
+  await expect(tech.getByText('Aktif sözleşme')).toHaveCount(0);
   // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
   await tech.goto('/settings');
   await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
@@ -106,4 +110,17 @@ test('sözleşme özet kartı tıklanınca listeyi süzer ve seçili görünür'
   await expect(page.getByRole('combobox', { name: 'Durum' })).toHaveValue('ACTIVE');
   await active.click();
   await expect(active).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('ana sayfa özet paneli birimlerin sayılarını ve yaklaşan bitişleri gösterir', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/');
+  for (const label of ['Açık arıza', 'Bu ay yapılan bakım', 'Cevap bekleyen teklif', 'Aktif sözleşme']) {
+    await expect(page.getByRole('link', { name: new RegExp(`\\d+(/\\d+)?\\s*${label}$`) })).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'Dikkat isteyenler' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bu ayın bakımları' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Yaklaşan bitişler' })).toBeVisible();
+  await page.getByRole('link', { name: /\d+\s*Açık arıza$/ }).click();
+  await expect(page).toHaveURL(/\/faults$/);
 });

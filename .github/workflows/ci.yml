@@ -52,7 +52,7 @@ jobs:
       - name: Ortak paket
         run: pnpm --filter @artlift/shared build
 
-      - name: Çeviri denetimi (TR/EN/AR)
+      - name: Çeviri denetimi (TR/EN)
         run: pnpm i18n:check
 
       - name: Tip kontrolü

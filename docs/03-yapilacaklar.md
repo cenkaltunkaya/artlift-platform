@@ -45,7 +45,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 📱 Personel: Liftdesk teknisyenleri (Nihat Kürşat, Onur Durdu vb.)
 - [ ] 📱 Teknisyenlere araç deposu (Stok > Depolar > Yeni depo > Araç deposu)
 - [ ] 📱 Bakım sözleşmeleri (Sözleşmeler > Yeni sözleşme; Liftdesk'ten otomatik üretim kullanılmayacak)
-- [ ] 💻 Cariler girildikten sonra BAYT'tan güncel cari bakiyeleri Excel'i alınıp Cari > Açılış Fişi yükleme ekranından yüklenecek (Claude eşleştirmeye yardım eder)
+- [ ] 💻 Cariler girildikten sonra BAYT'tan güncel cari bakiyeleri Excel'i alınıp Cari ve tahsilat > Açılış Fişi yükle ekranından yüklenecek (Claude eşleştirmeye yardım eder)
 - [ ] 📱 Carileri girerken "Cari kodu" alanına BAYT'taki cari kodunu yaz (Açılış Fişi eşleştirmesi buna göre yapılır)
 
 ### Daha sonra
@@ -70,5 +70,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Aşama 6, 7, 8 canlı uçtan uca testi (16.12.2026)
 - [x] Aşama 9: yıllık denetim takibi (PR #25)
 - [ ] Aşama 9 canlı uçtan uca testi
+- [x] Aşama 10 sunucu (cari, tahsilat, kasa/banka, çek, Açılış Fişi, online ödeme altyapısı, BAYT aktarımı)
+- [x] Aşama 10 web ekranları: ofis (Cari ve tahsilat menüsü), saha (Tahsilatlarım / Tahsilat al), portal (Hesabım); sahibin telefondan bakıp onaylaması bekleniyor
 - [ ] Satış öncesi destek hazırlığı (Aşama 15'e kadar): kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, dışarıdan erişim izleme (site çökünce sahibin telefonuna bildirim), yedeklerin sunucu dışı kopyası ve geri yükleme denemesi, arıza durumunda ne yapılacağını anlatan kısa el kitabı
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

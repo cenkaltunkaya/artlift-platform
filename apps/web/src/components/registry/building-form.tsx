@@ -9,7 +9,7 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
@@ -32,6 +32,7 @@ export const emptyBuilding = (customerId: string, city = 'Bursa'): BuildingFormV
   managerName: '',
   managerPhone: '',
   notes: '',
+  residentsSeeBalance: false,
 });
 
 export function buildingToForm(b: Building): BuildingFormValues {
@@ -47,6 +48,7 @@ export function buildingToForm(b: Building): BuildingFormValues {
     managerName: b.managerName ?? '',
     managerPhone: b.managerPhone ? formatPhone(b.managerPhone) : '',
     notes: b.notes ?? '',
+    residentsSeeBalance: b.residentsSeeBalance ?? false,
   };
 }
 
@@ -117,6 +119,10 @@ export function BuildingForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {text('managerName', t('buildings.form.managerName'))}
             {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
+            <div className="sm:col-span-2">
+              <Checkbox label={t('buildings.form.residentsSeeBalance')} {...form.register('residentsSeeBalance')} />
+              <p className="mt-1 text-[13px] text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>
+            </div>
           </div>
         </FormSection>
       </fieldset>

@@ -1,7 +1,7 @@
 'use client';
 import { unansweredItems, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Clock, FileText, Navigation } from 'lucide-react';
+import { CheckCircle2, Clock, FileText, HandCoins, Navigation } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,13 +13,13 @@ import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button, LinkButton, buttonClass } from '@/components/ui/button';
 import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import { completeOrQueue, loadDraft, saveDraft, type Draft, type MaintenanceDetail, elevatorLabel } from '@/lib/maintenance';
-import { useMe } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
 
 function Form({ m }: { m: MaintenanceDetail }) {
   const t = useTranslations('field.form');
@@ -87,6 +87,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const t = useTranslations('field');
   const me = useMe();
+  const can = useCan();
   const d = useDate();
   const qc = useQueryClient();
   const router = useRouter();
@@ -151,6 +152,12 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
         )}
       </Card>
       {m.locationStatus === 'FAR' && <Alert tone="warning">{t('scan.far', { distance: m.distanceM ?? 0 })}</Alert>}
+      {can('payment.collect') && (mineActive || (m.status === 'COMPLETED' && m.performedBy?.id === me.user.id)) && (
+        <LinkButton href={`/field/payments/new?maintenanceId=${m.id}`} variant="secondary" className="h-12 w-full">
+          <HandCoins className="size-5" aria-hidden />
+          {t('collectPayment')}
+        </LinkButton>
+      )}
 
       {mineActive ? (
         <Form m={m} />

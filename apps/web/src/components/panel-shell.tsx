@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { ChevronDown, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -87,6 +87,7 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
     { href: '/field/faults', label: t('faults'), icon: Siren, show: can('fault.claim') },
     { href: '/field', label: t('maintenance'), icon: Wrench, show: can('maintenance.perform') },
     { href: '/stock/my', label: t('stock'), icon: Truck, show: can('stock.read_own') },
+    { href: '/field/payments', label: t('payments'), icon: HandCoins, show: can('payment.collect') && !can('payment.read') },
   ].filter((x) => x.show);
   const current = activeHref(pathname, tabs.map((x) => x.href));
   return (

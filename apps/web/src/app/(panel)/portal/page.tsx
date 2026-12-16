@@ -1,6 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ChevronRight, FileText, HardHat, Home, Siren, UserCheck } from 'lucide-react';
+import { Building2, ChevronRight, FileText, HardHat, Home, Siren, UserCheck, Wallet } from 'lucide-react';
+import { BalanceText } from '@/components/account/parts';
+import type { PortalAccountHome } from '@/lib/account';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
@@ -25,11 +27,29 @@ export default function PortalHomePage() {
   const works = useQuery({ queryKey: ['portal', 'work-orders'], queryFn: () => api<PortalWorkOrder[]>('/portal/work-orders'), enabled: can('portal.workorder') });
   const waitingTasks = works.data?.reduce((n, w) => n + (w.status === 'DELIVERED' ? 0 : w.pendingCustomerTasks.length), 0) ?? 0;
   const toAck = works.data?.filter((w) => w.canAcknowledge).length ?? 0;
+  const account = useQuery({ queryKey: ['portal', 'account'], queryFn: () => api<PortalAccountHome>('/portal/account') });
+  const ta = useTranslations('account.portal');
   const q = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), refetchInterval: 60_000 });
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Home />} title={t('title', { name: me.user.firstName })} description={t('description')} />
+      {account.data?.customers.map((c) => (
+        <Card key={c.id} className="flex items-center gap-4 p-4">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <Wallet className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] text-muted">{ta('balanceOf', { name: c.name })}</span>
+            <BalanceText value={c.balance} size="lg" />
+          </span>
+          {c.level === 'FULL' && can('portal.account') && (
+            <LinkButton href="/portal/account" size="sm" variant="secondary">
+              {c.canPay && Number(c.balance) > 0 ? ta('pay') : ta('details')}
+            </LinkButton>
+          )}
+        </Card>
+      ))}
       {!!q.data?.pendingApprovals && (
         <Alert tone="warning">
           <Link href="/portal/approvals" className="flex items-center gap-2 font-medium">

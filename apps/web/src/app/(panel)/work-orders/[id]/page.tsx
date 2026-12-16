@@ -23,6 +23,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { WorkOrderBillingCard } from '@/components/account/customer-cards';
+import { useCan } from '@/lib/session';
 import {
   ElevatorWorkBadge,
   StepProgress,
@@ -65,6 +67,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
   const open = FIELD_OPEN.includes(w.status);
   const delivered = w.status === 'DELIVERED';
   const manage = w.permissions.manage;
+  const can = useCan();
   const pendingTasks = w.customerTasks.filter((x) => x.status === 'PENDING').length;
   const extraEntries = w.entries.filter((e) => e.kind === 'EXTRA_WORK').length;
 
@@ -360,6 +363,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               )}
             </div>
           </Card>
+          {can('account.read') && <WorkOrderBillingCard workOrderId={w.id} billingStatus={w.billingStatus} canPartial={can('account.manage')} />}
           <Card className="p-5">
             <p className="mb-2 text-sm font-medium">{t('manager')}</p>
             <CallManager w={w} />

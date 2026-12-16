@@ -1,0 +1,225 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpenCheck, ClipboardCheck, FileText, HardHat } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { toast } from 'sonner';
+import { MoneyInput, useMoney } from '@/components/account/parts';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Textarea } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import type { MissingPrice, RepairQuote, WorkOrderBilling } from '@/lib/account';
+import { api, ApiError, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { useDate } from '@/lib/format';
+import { normDecimal, todayIso, useDay } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+
+type Tab = 'maintenance' | 'repair' | 'workOrders';
+
+function MissingPriceList() {
+  const t = useTranslations('account.pending');
+  const can = useCan();
+  const qc = useQueryClient();
+  const d = useDate();
+  const errorText = useErrorText();
+  const q = useQuery({ queryKey: ['account', 'missing-price'], queryFn: () => api<MissingPrice[]>('/account/missing-price') });
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const save = async (m: MissingPrice) => {
+    setBusy(m.id);
+    try {
+      await post(`/account/maintenance/${m.id}/price`, { price: normDecimal(prices[m.id]) ?? prices[m.id] });
+      toast.success(t('priceSaved'));
+      void qc.invalidateQueries({ queryKey: ['account'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (q.isLoading) return <Skeleton className="m-4 h-32" />;
+  if (!q.data?.length) return <EmptyState icon={<ClipboardCheck />} title={t('noMissing')} />;
+  return (
+    <ul className="divide-y divide-line">
+      {q.data.map((m) => (
+        <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{m.customer.name}</span>
+            <span className="block text-[13px] text-muted">
+              {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
+            </span>
+          </span>
+          {can('account.manage') && (
+            <span className="flex gap-2">
+              <MoneyInput aria-label={t('priceFor', { name: `${m.building.name} ${m.elevator.name}` })} placeholder={t('price')} value={prices[m.id] ?? ''} onChange={(e) => setPrices({ ...prices, [m.id]: e.target.value })} className="w-36" />
+              <Button loading={busy === m.id} disabled={!prices[m.id]} onClick={() => save(m)}>
+                {t('savePrice')}
+              </Button>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RepairQuotes() {
+  const t = useTranslations('account.pending');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const qc = useQueryClient();
+  const money = useMoney();
+  const d = useDate();
+  const errorText = useErrorText();
+  const q = useQuery({ queryKey: ['account', 'repair-quotes'], queryFn: () => api<RepairQuote[]>('/account/repair-quotes') });
+  const [open, setOpen] = useState<RepairQuote | null>(null);
+  const [net, setNet] = useState('');
+  const [reason, setReason] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!open) return;
+    setBusy(true);
+    setErrors({});
+    try {
+      const n = normDecimal(net);
+      await post(`/account/quotes/${open.id}/work-done`, { ...(n && n !== Number(open.netTotal).toFixed(2) ? { netAmount: n } : {}), reason, entryDate: date });
+      toast.success(t('workDoneSaved'));
+      void qc.invalidateQueries({ queryKey: ['account'] });
+      setOpen(null);
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
+      else toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (q.isLoading) return <Skeleton className="m-4 h-32" />;
+  if (!q.data?.length) return <EmptyState icon={<FileText />} title={t('noRepair')} />;
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {q.data.map((r) => (
+          <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+            <Link href={`/quotes/${r.id}`} className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-muted">{r.revision ? `${r.number} / Rev.${r.revision}` : r.number}</span>
+                <span className="font-medium">{r.customer.name}</span>
+                {r.faultId && <Badge>{t('fromFault')}</Badge>}
+              </span>
+              <span className="block truncate text-[13px] text-muted">
+                {[r.title, r.building?.name, r.decidedAt ? t('approvedOn', { date: d.date(r.decidedAt) }) : null].filter(Boolean).join(' · ')}
+              </span>
+            </Link>
+            <span className="font-semibold tabular-nums">{money(r.grandTotal)}</span>
+            {can('account.manage') && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setOpen(r);
+                  setNet(r.netTotal);
+                  setReason('');
+                  setDate(todayIso());
+                }}
+              >
+                {t('workDone')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Dialog
+        open={!!open}
+        onOpenChange={(o) => !o && !busy && setOpen(null)}
+        title={t('workDoneTitle', { number: open?.number ?? '' })}
+        description={t('workDoneText')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(null)} disabled={busy}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={save}>
+              {t('workDoneConfirm')}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Field label={t('netAmount')} hint={open ? t('netAmountHint', { amount: money(open.netTotal) }) : undefined} error={errors.netAmount}>
+            {(id, dd) => <MoneyInput id={id} aria-describedby={dd} value={net} onChange={(e) => setNet(e.target.value)} />}
+          </Field>
+          <Field label={t('reducedReason')} error={errors.reason}>
+            {(id, dd) => <Textarea id={id} aria-describedby={dd} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
+          </Field>
+          <Field label={t('date')}>{(id) => <Input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+function WorkOrders() {
+  const t = useTranslations('account.pending');
+  const money = useMoney();
+  const q = useQuery({ queryKey: ['account', 'work-orders'], queryFn: () => api<WorkOrderBilling[]>('/account/work-orders') });
+  if (q.isLoading) return <Skeleton className="m-4 h-32" />;
+  if (!q.data?.length) return <EmptyState icon={<HardHat />} title={t('noWorkOrders')} />;
+  return (
+    <ul className="divide-y divide-line">
+      {q.data.map((w) => (
+        <li key={w.id}>
+          <Link href={`/work-orders/${w.id}`} className="flex flex-col gap-1 px-4 py-3 hover:bg-canvas/60 sm:flex-row sm:items-center sm:gap-4">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-muted">{w.number}</span>
+                <span className="font-medium">{w.customer?.name}</span>
+                <Badge tone={w.billingStatus === 'PENDING' ? 'warning' : 'brand'}>{t(`billing.${w.billingStatus}`)}</Badge>
+              </span>
+              <span className="block truncate text-[13px] text-muted">{w.title}</span>
+            </span>
+            <span className="text-sm tabular-nums text-muted">
+              {t('woAmounts', { total: money(w.total.total), charged: money(w.charged.total), remaining: money(w.remaining.total) })}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Pending() {
+  const t = useTranslations('account.pending');
+  const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'maintenance');
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader icon={<BookOpenCheck />} title={t('title')} description={t('description')} />
+      <div role="tablist" className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
+        {(['maintenance', 'repair', 'workOrders'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-10 shrink-0 flex-1 rounded-md px-3 text-sm font-medium whitespace-nowrap', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
+            {t(`tab.${k}`)}
+          </button>
+        ))}
+      </div>
+      <Card>
+        {tab === 'maintenance' && <MissingPriceList />}
+        {tab === 'repair' && <RepairQuotes />}
+        {tab === 'workOrders' && <WorkOrders />}
+      </Card>
+    </div>
+  );
+}
+
+export default function PendingPage() {
+  return (
+    <Suspense>
+      <Pending />
+    </Suspense>
+  );
+}

@@ -1,0 +1,220 @@
+'use client';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useDeferredValue, useState } from 'react';
+import { toast } from 'sonner';
+import { BalanceText, useMoney } from '@/components/account/parts';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Checkbox, Input, Select } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { fetchPage, type BalanceRow } from '@/lib/account';
+import { ApiError, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { useDay } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+
+const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
+const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
+type ReminderResult = { sent: { id: string; name: string }[]; skipped: { id: string; name: string; reason: string }[] };
+
+/** Cari bakiyeleri: yaşlandırma, süzgeç, çoklu seçip ödeme hatırlatması. */
+export default function AccountBalancesPage() {
+  const t = useTranslations('account');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const money = useMoney();
+  const day = useDay();
+  const errorText = useErrorText();
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('nonzero');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [repeat, setRepeat] = useState<{ days: number; names: string[] } | null>(null);
+  const [result, setResult] = useState<ReminderResult | null>(null);
+  const query = useDeferredValue(q.trim());
+  const list = useInfiniteQuery({
+    queryKey: ['account', 'balances', filter, query],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ filter, limit: '50' });
+      if (query) p.set('q', query);
+      if (pageParam) p.set('cursor', pageParam);
+      return fetchPage<BalanceRow>(`/account/customers?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const canRemind = can('account.manage');
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  const send = async (confirm: boolean) => {
+    setBusy(true);
+    try {
+      const r = await post<ReminderResult>('/account/reminders', { customerIds: picked, confirm });
+      setRepeat(null);
+      setResult(r);
+      setPicked([]);
+      void list.refetch();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'REMINDER_RECENTLY_SENT') {
+        const meta = e.body.meta as { days: number; customers: { name: string }[] };
+        setRepeat({ days: meta.days, names: meta.customers.map((c) => c.name) });
+      } else toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4 pb-20">
+      <PageHeader
+        icon={<Wallet />}
+        title={t('balances.title')}
+        description={t('balances.description')}
+        actions={
+          can('payment.collect') &&
+          can('payment.read') && (
+            <LinkButton href="/account/payments/new">{t('payments.new')}</LinkButton>
+          )
+        }
+      />
+      <Card>
+        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('balances.search')} placeholder={t('balances.search')} className="ps-9" />
+          </div>
+          <Select aria-label={t('balances.filter')} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="sm:w-48">
+            {FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`balances.filters.${f}`)}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<Wallet />} title={t('balances.empty')} description={t('balances.emptyText')} />
+        ) : (
+          <>
+            <div className="hidden grid-cols-[2rem_minmax(0,2fr)_repeat(5,minmax(0,1fr))_1.5rem] gap-3 border-b border-line px-4 py-2 text-xs font-medium text-muted lg:grid">
+              <span />
+              <span>{t('balances.customer')}</span>
+              <span className="text-end">{t('balances.balance')}</span>
+              {BUCKETS.map((b) => (
+                <span key={b} className="text-end">
+                  {t(`aging.${b}`)}
+                </span>
+              ))}
+              <span />
+            </div>
+            <ul className="divide-y divide-line">
+              {rows.map((r) => (
+                <li key={r.customer.id} className="grid grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-center gap-3 px-4 py-3 lg:grid-cols-[2rem_minmax(0,2fr)_repeat(5,minmax(0,1fr))_1.5rem]">
+                  <span>
+                    {canRemind && (
+                      <Checkbox aria-label={t('balances.select', { name: r.customer.name })} checked={picked.includes(r.customer.id)} onChange={() => toggle(r.customer.id)} />
+                    )}
+                  </span>
+                  <Link href={`/account/customers/${r.customer.id}`} className="min-w-0 lg:contents">
+                    <span className="block min-w-0">
+                      <span className="flex flex-wrap items-center gap-2 font-medium">
+                        <span className="truncate">{r.customer.name}</span>
+                        {r.customer.deactivatedAt && <Badge>{t('inactive')}</Badge>}
+                      </span>
+                      <span className="block truncate text-[13px] text-muted">
+                        {[r.customer.code, r.lastPaymentOn ? t('balances.lastPayment', { date: day(r.lastPaymentOn) }) : null, r.lastReminderAt ? t('balances.lastReminder', { date: day(r.lastReminderAt.slice(0, 10)) }) : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      <span className="mt-1 block lg:hidden">
+                        <BalanceText value={r.balance} />
+                      </span>
+                    </span>
+                    <span className="hidden text-end lg:block">
+                      <BalanceText value={r.balance} />
+                    </span>
+                    {BUCKETS.map((b) => (
+                      <span key={b} className={`hidden text-end text-sm tabular-nums lg:block ${Number(r.aging[b]) > 0 && b !== 'd0_30' ? 'text-warning' : 'text-muted'}`}>
+                        {Number(r.aging[b]) > 0 ? money(r.aging[b]) : '—'}
+                      </span>
+                    ))}
+                  </Link>
+                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      {canRemind && picked.length > 0 && (
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
+          <div className="flex items-center justify-end gap-2">
+            <p className="me-auto text-sm text-muted">{t('balances.selected', { count: picked.length })}</p>
+            <Button variant="ghost" onClick={() => setPicked([])}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void send(false)}>
+              <BellRing className="size-4" aria-hidden />
+              {t('balances.remind')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <Dialog
+        open={!!repeat}
+        onOpenChange={(o) => !o && setRepeat(null)}
+        title={t('balances.remindAgainTitle')}
+        description={repeat ? t('balances.remindAgainText', { days: repeat.days }) : undefined}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRepeat(null)}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void send(true)}>
+              {t('balances.remindAnyway')}
+            </Button>
+          </>
+        }
+      >
+        <ul className="list-disc ps-5 text-sm">
+          {repeat?.names.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </Dialog>
+
+      <Dialog open={!!result} onOpenChange={(o) => !o && setResult(null)} title={t('balances.remindDone', { count: result?.sent.length ?? 0 })}>
+        {result && result.skipped.length > 0 && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="text-muted">{t('balances.remindSkipped')}</p>
+            <ul className="flex flex-col gap-1">
+              {result.skipped.map((s) => (
+                <li key={s.id}>
+                  {s.name}: <span className="text-muted">{t(`balances.skip.${s.reason as 'NO_PHONE'}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Dialog>
+    </div>
+  );
+}

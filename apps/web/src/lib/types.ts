@@ -115,6 +115,12 @@ export type Customer = {
   emailEnabled: boolean;
   eInvoice: boolean;
   addVat: boolean;
+  /** Aşama 10: bakım borcunda varsayılan tevkifat (onda kaç) ve vade günü */
+  defaultWithholdingTenths: number;
+  paymentTermDays: number;
+  openingDate: string | null;
+  /** Pasife alınmış (bakiyesi olan cari arşivlenmez, pasife alınır) */
+  deactivatedAt: string | null;
   notes: string | null;
   /** Aday cari (PROSPECT) teklif alabilir; bakım, portal ve QR'a girmez. */
   status: 'ACTIVE' | 'PROSPECT';
@@ -137,6 +143,7 @@ export type Building = {
   longitude: number | null;
   managerName: string | null;
   managerPhone: string | null;
+  residentsSeeBalance?: boolean;
   notes: string | null;
   archivedAt: string | null;
   version: number;

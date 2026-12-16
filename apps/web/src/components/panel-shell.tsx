@@ -15,8 +15,13 @@ import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from './ui/menu';
 
-function isActive(pathname: string, href: string) {
+function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Menüde yalnızca en uzun eşleşen bağlantı seçili görünür (/field/faults açıkken /field seçili olmaz). */
+function activeHref(pathname: string, hrefs: string[]) {
+  return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0];
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -25,6 +30,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const can = useCan();
   const isCustomer = useIsCustomer();
   const pathname = usePathname();
+  const current = activeHref(pathname, NAV.flatMap((g) => g.items.map((i) => i.href)));
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
@@ -40,7 +46,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
               <ul className="flex flex-col gap-0.5">
                 {items.map((i) => {
-                  const active = isActive(pathname, i.href);
+                  const active = i.href === current;
                   return (
                     <li key={i.href}>
                       <Link

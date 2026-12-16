@@ -45,7 +45,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 📱 Personel: Liftdesk teknisyenleri (Nihat Kürşat, Onur Durdu vb.)
 - [ ] 📱 Teknisyenlere araç deposu (Stok > Depolar > Yeni depo > Araç deposu)
 - [ ] 📱 Bakım sözleşmeleri (Sözleşmeler > Yeni sözleşme; Liftdesk'ten otomatik üretim kullanılmayacak)
-- [ ] 📱 Her cari için BAYT'taki güncel bakiye (açılış bakiyesi; Aşama 10 6. soru onaylanırsa)
+- [ ] 💻 Cariler girildikten sonra BAYT'tan güncel cari bakiyeleri Excel'i alınıp Cari > Açılış Fişi yükleme ekranından yüklenecek (Claude eşleştirmeye yardım eder)
+- [ ] 📱 Carileri girerken "Cari kodu" alanına BAYT'taki cari kodunu yaz (Açılış Fişi eşleştirmesi buna göre yapılır)
 
 ### Daha sonra
 - [ ] Programı satmadan önce: yedek bir insan geliştirici/sistem yöneticisiyle (serbest çalışan da olur) acil durum anlaşması; müşterilerle hizmet sözleşmesi ve KVKK veri işleyen sözleşmesi

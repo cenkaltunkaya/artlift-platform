@@ -17,7 +17,9 @@ import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { ElevatorWorkBadge } from '@/components/work-orders/badges';
+import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { setLabelIds } from '@/lib/labels';
@@ -55,6 +57,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {e.name}
               {archived && <Badge>{tc('archived')}</Badge>}
+              {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
               <span className="font-mono">{e.code}</span>·<span>{t(`type.${e.type}`)}</span>·<LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
@@ -97,6 +100,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+      {e.lifecycle === 'INSTALLING' && <Alert tone="brand">{t('installingInfo')}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <Card>
@@ -152,6 +156,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         </Card>
         </div>
       </div>
+      {can('workorder.read') && <ElevatorWorkOrdersCard elevator={e} />}
       {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
       {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}
       {can('quote.read') && <QuotesCard elevatorId={e.id} newHref={`/quotes/new?customer=${b.customer.id}&building=${b.id}&elevator=${e.id}&type=REPAIR`} />}

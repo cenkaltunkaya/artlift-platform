@@ -10,6 +10,7 @@ import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { Button } from '@/components/ui/button';
+import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -95,6 +96,7 @@ function ElevatorPage({ id }: { id: string }) {
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{e.code}</span>
           <RunStateBadge state={e.runState} />
+          <ElevatorWorkBadge status={e.workStatus} />
           <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
         </p>
       </div>

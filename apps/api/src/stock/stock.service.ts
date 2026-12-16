@@ -20,7 +20,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { balanceOf, dec, lockBalances, postMovement, qty, type LedgerLine, type NegativeBalance } from './ledger.js';
-import { canViewCost, movementSelect, movementView, type MovementRow } from './views.js';
+import { canViewCost, movementSelect, movementView, type MovementRow, type RefInfo } from './views.js';
 import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
 
 type MovementInput = z.output<typeof createMovementSchema>;
@@ -80,14 +80,19 @@ export class StockService {
     });
   }
 
-  /** Kullanım hareketlerinin bağlı olduğu bakım/arıza numaraları (BK-…, AR-…). */
+  /** Hareketlerin bağlı olduğu bakım/arıza (BK-…, AR-…) ve iş emri (RVZ-…, MNT-…; kayıt kimliğinden) numaraları. */
   private async refNumbers(tx: Tx, rows: MovementRow[]) {
     const ids = (t: string) => rows.filter((r) => r.refType === t && r.refId).map((r) => r.refId!);
-    const [m, f] = await Promise.all([
+    const woIds = rows.filter((r) => r.refType?.startsWith('WORK_ORDER_') && r.refId).map((r) => r.refId!);
+    const [m, f, w] = await Promise.all([
       ids('MAINTENANCE').length ? tx.maintenance.findMany({ where: { id: { in: ids('MAINTENANCE') } }, select: { id: true, number: true } }) : [],
       ids('FAULT').length ? tx.fault.findMany({ where: { id: { in: ids('FAULT') } }, select: { id: true, number: true } }) : [],
+      woIds.length ? tx.workOrderEntry.findMany({ where: { id: { in: woIds } }, select: { id: true, workOrder: { select: { id: true, number: true } } } }) : [],
     ]);
-    return new Map<string, string | null>([...m, ...f].map((r) => [r.id, r.number]));
+    return new Map<string, RefInfo>([
+      ...[...m, ...f].map((r) => [r.id, { number: r.number }] as const),
+      ...w.map((e) => [e.id, { number: e.workOrder.number, workOrderId: e.workOrder.id }] as const),
+    ]);
   }
 
   /** Giriş, çıkış, transfer. Eksi stok ayarı kapalıyken çıkış/transfer bakiyeyi eksiye düşüremez. */
@@ -252,7 +257,8 @@ export class StockService {
   }
 
   /**
-   * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra tüm katalog.
+   * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra "Arıza ve bakım listesinde göster"
+   * işaretli malzemeler, sonra kalan katalog (her grup kendi içinde ada göre).
    * Bakım/arıza yapan herkes kullanır; fiyat dönmez.
    */
   async parts(auth: AuthContext, q: PickerQuery) {
@@ -261,7 +267,7 @@ export class StockService {
       const depot = await vehicleDepotOf(tx, auth.userId);
       const words = searchKey(q.q ?? '').split(' ').filter(Boolean);
       const where: Prisma.MaterialWhereInput = { archivedAt: null, AND: words.map((w) => ({ search: { contains: w } })) };
-      const select = { id: true, code: true, name: true, unit: true, category: true, brand: true } as const;
+      const select = { id: true, code: true, name: true, unit: true, category: true, brand: true, showInField: true } as const;
       const own = depot
         ? await tx.stockBalance.findMany({
             where: { depotId: depot.id, quantity: { gt: 0 }, material: where },
@@ -273,7 +279,7 @@ export class StockService {
       const ownIds = own.map((o) => o.material.id);
       const rest =
         own.length < q.limit
-          ? await tx.material.findMany({ where: { ...where, id: { notIn: ownIds } }, select, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: q.limit - own.length })
+          ? await tx.material.findMany({ where: { ...where, id: { notIn: ownIds } }, select, orderBy: [{ showInField: 'desc' }, { name: 'asc' }, { id: 'asc' }], take: q.limit - own.length })
           : [];
       // Katalogdakilerin araçtaki (sıfır veya eksi) miktarı da gösterilir.
       const restBalances = depot && rest.length

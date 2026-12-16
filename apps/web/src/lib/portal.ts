@@ -7,6 +7,8 @@ export type PortalElevator = {
   name: string;
   type: string;
   runState: RunState;
+  /** Aşama 8: montajda / revizyonda (tüm portal rolleri görür) */
+  workStatus?: 'INSTALLING' | 'REVISION' | null;
   labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
   labelValidUntil: string | null;
   lastMaintenanceAt: string | null;

@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
   CurrentAuth,
@@ -106,6 +106,18 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateContracts(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractSettingsSchema)) body: ContractSettings, @Req() req: AppRequest) {
     return this.settings.updateSection(auth, 'contract', body, requestMeta(req).ip);
+  }
+
+  /** İş emri ayarları (Aşama 8): teklif ve iş emri ekranları okur (fiyat içermez). */
+  @Get('settings/work-orders')
+  workOrders(@CurrentAuth() auth: AuthContext) {
+    return this.settings.workOrderSettings(auth.tenantId);
+  }
+
+  @Put('settings/work-orders')
+  @RequirePermission('settings.manage')
+  updateWorkOrders(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(workOrderSettingsSchema)) body: WorkOrderSettings, @Req() req: AppRequest) {
+    return this.settings.updateWorkOrderSettings(auth, body, requestMeta(req).ip);
   }
 
   /** Deneme SMS'i: kendi numaranıza gönderilir, sağlayıcının yanıtı ekranda görünür. */

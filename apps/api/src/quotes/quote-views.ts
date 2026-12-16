@@ -74,6 +74,14 @@ export const quoteSelect = {
   contract: { select: { id: true, number: true, status: true } },
   fault: { select: { id: true, number: true } },
   lines: { select: lineSelect, orderBy: { position: 'asc' } },
+  workOrderId: true,
+  workOrder: { select: { id: true, number: true, status: true } },
+  sourceOf: { select: { id: true, number: true, status: true } },
+  en81Items: {
+    select: { id: true, position: true, itemId: true, elevator: { select: { id: true, code: true, name: true } }, groupTitle: true, title: true, description: true, color: true, note: true, linePosition: true },
+    orderBy: { position: 'asc' },
+  },
+  customerTasks: { select: { id: true, position: true, templateId: true, title: true }, orderBy: { position: 'asc' } },
 } satisfies Prisma.QuoteSelect;
 export type QuoteRow = Prisma.QuoteGetPayload<{ select: typeof quoteSelect }>;
 
@@ -95,6 +103,25 @@ export function totalsOf(q: Pick<QuoteRow, 'lines' | 'discountType' | 'discountV
     withholdingTenths: q.withholdingTenths,
     addVat: q.addVat,
   });
+}
+
+/** EN 81-20 maddeleri ve müşteriye ait işler (Aşama 8): iç bilgi içermez, portal ve PDF'te de aynı. */
+export function workItemsView(q: Pick<QuoteRow, 'en81Items' | 'customerTasks'>) {
+  return {
+    en81Items: q.en81Items.map((i) => ({
+      id: i.id,
+      position: i.position,
+      itemId: i.itemId,
+      elevator: i.elevator,
+      group: i.groupTitle,
+      title: i.title,
+      description: i.description,
+      color: i.color,
+      note: i.note,
+      linePosition: i.linePosition,
+    })),
+    customerTasks: q.customerTasks.map((t) => ({ id: t.id, position: t.position, templateId: t.templateId, title: t.title })),
+  };
 }
 
 /** Müşteriye açık kalem görünümü (maliyet yok). */
@@ -183,12 +210,16 @@ export function officeView(q: QuoteRow, withCost: boolean, day: string) {
     convertedAt: q.convertedAt,
     contract: q.contract,
     renewalPeriodStart: dayOrNull(q.renewalPeriodStart),
+    /** Ek teklifin bağlı olduğu iş emri / teklifden açılan iş emri (Aşama 8) */
+    workOrder: q.workOrder,
+    sourceOfWorkOrder: q.sourceOf,
     createdBy: q.createdBy,
     createdAt: q.createdAt,
     updatedAt: q.updatedAt,
     version: q.version,
     lines,
     totals,
+    ...workItemsView(q),
   };
 }
 
@@ -215,6 +246,8 @@ export const listSelect = {
   customer: { select: { id: true, name: true, status: true } },
   building: { select: { id: true, name: true } },
   contract: { select: { id: true, number: true } },
+  workOrderId: true,
+  sourceOf: { select: { id: true, number: true } },
   createdBy: userRef,
 } satisfies Prisma.QuoteSelect;
 type ListRow = Prisma.QuoteGetPayload<{ select: typeof listSelect }>;
@@ -245,6 +278,8 @@ export function listView(q: ListRow, withCost: boolean, day: string) {
     decisionSource: q.decisionSource,
     convertedAt: q.convertedAt,
     contract: q.contract,
+    workOrderId: q.workOrderId,
+    sourceOfWorkOrder: q.sourceOf,
     createdBy: q.createdBy,
     createdAt: q.createdAt,
     version: q.version,
@@ -276,5 +311,6 @@ export function portalView(q: QuoteRow, day: string) {
     decision: q.decidedAt ? { source: q.decisionSource, decidedAt: q.decidedAt, decidedBy: q.decisionSource === 'PORTAL' ? q.decidedBy : null, note: q.decisionSource === 'PORTAL' ? q.decisionNote : '' } : null,
     lines: q.lines.map((l, i) => publicLine(l, t.lines[i]!)),
     totals: publicTotals(t),
+    ...workItemsView(q),
   };
 }

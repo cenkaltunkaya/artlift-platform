@@ -15,12 +15,18 @@ export const PERMISSION_CATALOG = {
   maintenance: ['read', 'perform', 'skip_qr', 'manage'],
   fault: ['read', 'open', 'claim', 'assign', 'manage'],
   /** Aşama 7: quote — bina yöneticisi kapsamındaki teklifleri görür, onaylar/reddeder. */
-  portal: ['read', 'report', 'approve', 'manage', 'quote'],
+  /** Aşama 8: workorder — bina yöneticisi kapsamındaki iş emirlerini görür (salt okuma + "Teslim aldım"). */
+  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
   quote: ['read', 'create', 'send', 'record_decision', 'view_cost'],
   contract: ['read', 'manage'],
+  /**
+   * Aşama 8. manage: açma, planlama, iptal, malzeme sevki/iadesi; perform: sahada adım/foto/malzeme (yalnızca ekibinde
+   * olduğu işler); deliver: tamamlama ve teslim (sorumlu teknisyen kendi işinde perform ile de yapar); view_cost: maliyet.
+   */
+  workorder: ['read', 'manage', 'perform', 'deliver', 'view_cost'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -91,10 +97,19 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'quote.record_decision',
       'contract.read',
       'contract.manage',
+      'workorder.read',
+      'workorder.manage',
+      'workorder.deliver',
     ],
   },
-  { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own'] },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote'] },
+  {
+    key: 'technician',
+    side: 'COMPANY',
+    web: true,
+    mobile: true,
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform'],
+  },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

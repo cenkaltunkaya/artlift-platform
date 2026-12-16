@@ -23,15 +23,19 @@ export function NotificationBell() {
       ? can('portal.manage')
         ? '/portal-users'
         : '/portal/approvals'
-      : n.data?.faultId
-        ? can('fault.read')
-          ? `/faults/${n.data.faultId}`
-          : `/field/faults/${n.data.faultId}`
-        : n.data?.quoteId
-          ? `/quotes/${n.data.quoteId}`
-          : n.data?.contractId
-            ? `/contracts/${n.data.contractId}`
-            : null;
+      : n.data?.workOrderId
+        ? can('workorder.read')
+          ? `/work-orders/${n.data.workOrderId}`
+          : `/field/work-orders/${n.data.workOrderId}`
+        : n.data?.faultId
+          ? can('fault.read')
+            ? `/faults/${n.data.faultId}`
+            : `/field/faults/${n.data.faultId}`
+          : n.data?.quoteId
+            ? `/quotes/${n.data.quoteId}`
+            : n.data?.contractId
+              ? `/contracts/${n.data.contractId}`
+              : null;
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ['notifications'],

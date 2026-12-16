@@ -39,6 +39,8 @@ export class QuotePdfService {
       totals: q.totals,
       note: q.note,
       terms: q.terms,
+      en81Items: q.en81Items.map((i) => ({ group: i.group, title: i.title, description: i.description, color: i.color, note: i.note, elevator: i.elevator ? { code: i.elevator.code, name: i.elevator.name } : null })),
+      customerTasks: q.customerTasks.map((x) => x.title),
     };
   }
 

@@ -166,6 +166,11 @@ export type Elevator = {
   detectionReportDone: boolean;
   warrantyStatus: 'UNKNOWN' | 'IN_WARRANTY' | 'OUT_OF_WARRANTY';
   warrantyUntil: string | null;
+  /** Aşama 8 */
+  driveType: 'HYDRAULIC' | 'TRACTION_MR' | 'TRACTION_MRL' | null;
+  lifecycle: 'ACTIVE' | 'INSTALLING';
+  lastRevisionAt: string | null;
+  lastRevisionWorkOrderId: string | null;
   maintenanceTechnicianId: string | null;
   faultTechnicianId: string | null;
   notes: string | null;

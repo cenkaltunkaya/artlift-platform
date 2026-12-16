@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { loginOwner, randomPhone } from './helpers';
 
@@ -6,7 +7,9 @@ const PASS = 'Sakin2026x';
 
 /** QR'dan kayıt → ofis onayı → sakin girişi → portalda asansör → arıza bildirimi → ofiste görünür. */
 test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', async ({ page, browser }) => {
-  const tag = String(Date.now()).slice(-6);
+  // Her koşuda tekil, harf içeren etiket: arıza araması kelimeleri numara/kod/bina alanlarında "içerir" diye arar;
+  // kısa, yalnızca rakamlı etiket önceki koşuların kayıtlarıyla çakışabilir.
+  const tag = `p${randomUUID().replace(/-/g, '').slice(0, 10)}`;
   await loginOwner(page);
   const mk = async (url: string, data: object) => {
     const r = await page.request.post(url, { headers: H, data });
@@ -60,5 +63,8 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   // Ofiste arıza listesinde
   await page.goto('/faults');
   await page.getByLabel('Arıza no, asansör, bina veya cari ara').fill(`E2E Portal Blok ${tag}`);
-  await expect(page.getByText('Kapı kapanmıyor')).toBeVisible();
+  // Liste önce süzülmeden gelir (önceki koşuların arızalarıyla); arama uygulanınca tek sonuç kalmalı.
+  // toHaveCount yeniden dener; doğrudan getByText çoklu eşleşmede beklemeden düşüyordu.
+  await expect(page.getByText('Kapı kapanmıyor')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) })).toContainText('Kapı kapanmıyor');
 });

@@ -52,6 +52,9 @@ import { QuoteService } from './quotes/quote.service.js';
 import { QuotePdfService } from './quotes/quote-pdf.service.js';
 import { ContractController } from './contracts/contract.controller.js';
 import { ContractService } from './contracts/contract.service.js';
+import { PortalWorkOrderController, WorkOrderController } from './work-orders/work-order.controller.js';
+import { WorkOrderService } from './work-orders/work-order.service.js';
+import { WorkOrderPdfService } from './work-orders/work-order-pdf.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -85,6 +88,8 @@ import { ContractService } from './contracts/contract.service.js';
     QuoteController,
     PortalQuoteController,
     ContractController,
+    WorkOrderController,
+    PortalWorkOrderController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -123,6 +128,8 @@ import { ContractService } from './contracts/contract.service.js';
     QuoteService,
     QuotePdfService,
     ContractService,
+    WorkOrderService,
+    WorkOrderPdfService,
   ],
 })
 export class AppModule implements NestModule {

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
-import { MATERIAL_IMPORT_COLUMNS, parseDecimalText, searchKey, UNIT_ALIASES, type StockUnit } from '@artlift/shared';
+import {
+  MATERIAL_IMPORT_COLUMNS,
+  MATERIAL_RECEIPT_NAME_MAX,
+  MATERIAL_WARRANTY_MAX_YEARS,
+  parseDecimalText, searchKey, UNIT_ALIASES, type StockUnit } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
@@ -17,8 +21,40 @@ export type UploadedFile = { buffer: Buffer; originalname: string; size: number 
 
 export const MATERIAL_IMPORT_MAX_ROWS = 5000;
 
-type Field = 'code' | 'name' | 'category' | 'unit' | 'brand' | 'barcode' | 'purchasePrice' | 'salePrice' | 'vatRate' | 'criticalLevel' | 'opening';
-const FIELDS: Field[] = ['code', 'name', 'category', 'unit', 'brand', 'barcode', 'purchasePrice', 'salePrice', 'vatRate', 'criticalLevel', 'opening'];
+type Field =
+  | 'code'
+  | 'name'
+  | 'category'
+  | 'unit'
+  | 'brand'
+  | 'barcode'
+  | 'purchasePrice'
+  | 'salePrice'
+  | 'vatRate'
+  | 'criticalLevel'
+  | 'opening'
+  | 'accountingCode'
+  | 'receiptName'
+  | 'warrantyYears'
+  | 'showInField';
+/** MATERIAL_IMPORT_COLUMNS ile aynı sırada. Son dört sütun isteğe bağlıdır (eski şablonlar da kabul edilir). */
+const FIELDS: Field[] = [
+  'code',
+  'name',
+  'category',
+  'unit',
+  'brand',
+  'barcode',
+  'purchasePrice',
+  'salePrice',
+  'vatRate',
+  'criticalLevel',
+  'opening',
+  'accountingCode',
+  'receiptName',
+  'warrantyYears',
+  'showInField',
+];
 /** Başlık (sadeleştirilmiş) → alan. Şablondaki başlıklar ve sık kullanılan yazımlar. */
 const HEADERS: Record<string, Field> = {
   ...Object.fromEntries(MATERIAL_IMPORT_COLUMNS.map((h, i) => [searchKey(h), FIELDS[i]!])),
@@ -31,7 +67,16 @@ const HEADERS: Record<string, Field> = {
   'kritik stok': 'criticalLevel',
   'acilis miktari': 'opening',
   miktar: 'opening',
+  'parasut id': 'accountingCode',
+  'garanti': 'warrantyYears',
+  'garanti yil': 'warrantyYears',
+  'bakimda goster': 'showInField',
+  'ariza ve bakim listesinde goster': 'showInField',
 };
+
+/** "Evet / E / X / 1 / true" → işaretli; boş → işaretsiz; başka değer hata. */
+const YES = new Set(['evet', 'e', 'x', '1', 'true', 'yes', 'var']);
+const NO = new Set(['hayir', 'h', '0', 'false', 'no', 'yok']);
 
 interface ParsedRow {
   row: number;
@@ -46,6 +91,10 @@ interface ParsedRow {
   vatRate: number | null;
   criticalLevel: number | null;
   opening: number | null;
+  accountingCode: string | null;
+  receiptName: string | null;
+  warrantyYears: number | null;
+  showInField: boolean;
 }
 interface RowError {
   row: number;
@@ -72,7 +121,7 @@ export class MaterialImportService {
   ) {}
 
   template(): Buffer {
-    return buildXlsx('Malzemeler', [[...MATERIAL_IMPORT_COLUMNS]], [14, 36, 18, 10, 16, 16, 12, 12, 8, 12, 24]);
+    return buildXlsx('Malzemeler', [[...MATERIAL_IMPORT_COLUMNS]], [14, 36, 18, 10, 16, 16, 12, 12, 8, 12, 24, 16, 20, 12, 22]);
   }
 
   async preview(auth: AuthContext, file: UploadedFile | undefined) {
@@ -114,6 +163,10 @@ export class MaterialImportService {
             salePrice: r.salePrice,
             vatRate: r.vatRate,
             criticalLevel: r.criticalLevel,
+            accountingCode: r.accountingCode,
+            receiptName: r.receiptName,
+            warrantyYears: r.warrantyYears,
+            showInField: r.showInField,
             search: materialSearch({ ...r, code }),
             opening: r.opening,
           };
@@ -198,6 +251,13 @@ export class MaterialImportService {
       const unitText = str(cell('unit'), 20);
       const unit = unitText ? UNIT_ALIASES[searchKey(unitText).replace(/\.$/, '')] : 'PIECE';
       if (!unit) err('unit', 'errors.invalid_unit');
+      const receiptName = str(cell('receiptName'), 1000);
+      if (receiptName && receiptName.length > MATERIAL_RECEIPT_NAME_MAX) err('receiptName', 'errors.too_long');
+      const warranty = num('warrantyYears', MATERIAL_WARRANTY_MAX_YEARS);
+      if (warranty !== null && !Number.isInteger(warranty)) err('warrantyYears', 'errors.invalid_number');
+      const showText = str(cell('showInField'), 20);
+      const showKey = showText ? searchKey(showText) : '';
+      if (showKey && !YES.has(showKey) && !NO.has(showKey)) err('showInField', 'errors.invalid');
       if (code) {
         const prev = seen.get(code.toUpperCase());
         if (prev) err('code', 'errors.duplicate_item');
@@ -216,6 +276,10 @@ export class MaterialImportService {
         vatRate: num('vatRate', 100),
         criticalLevel: num('criticalLevel', 1_000_000),
         opening: num('opening', 1_000_000),
+        accountingCode: str(cell('accountingCode'), 60),
+        receiptName: receiptName ? receiptName.slice(0, MATERIAL_RECEIPT_NAME_MAX) : null,
+        warrantyYears: warranty,
+        showInField: YES.has(showKey),
       });
     }
     return { rows, errors };

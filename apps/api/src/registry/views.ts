@@ -67,6 +67,10 @@ export const elevatorSelect = {
   warrantyUntil: true,
   maintenanceTechnicianId: true,
   runState: true,
+  driveType: true,
+  lifecycle: true,
+  lastRevisionAt: true,
+  lastRevisionWorkOrderId: true,
   faultTechnicianId: true,
   notes: true,
   archivedAt: true,
@@ -106,6 +110,7 @@ export function elevatorView(e: Prisma.ElevatorGetPayload<{ select: typeof eleva
     labelDate: day(e.labelDate),
     labelValidUntil: day(e.labelValidUntil),
     warrantyUntil: day(e.warrantyUntil),
+    lastRevisionAt: day(e.lastRevisionAt),
     building: buildingView(e.building),
   };
 }

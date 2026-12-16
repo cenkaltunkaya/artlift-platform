@@ -31,6 +31,16 @@ export function StockFlags({ belowCritical, negative, className }: { belowCritic
   );
 }
 
+/** "Arıza ve bakım listesinde göster" işaretli malzeme etiketi. */
+export function FieldListTag({ className }: { className?: string }) {
+  const t = useTranslations('stock');
+  return (
+    <Badge tone="brand" className={className}>
+      {t('fieldListTag')}
+    </Badge>
+  );
+}
+
 /** Miktar ve birim: eksi kırmızı, sıfır soluk. Rakam her dilde soldan sağa okunur. */
 export function Qty({ value, unit, className }: { value: number; unit?: StockUnit | null; className?: string }) {
   const f = useStockFormat();

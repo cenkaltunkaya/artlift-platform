@@ -1,4 +1,4 @@
-import { normalizePhone, searchKey, type ElevatorType, type LabelColor } from '@artlift/shared';
+import { normalizePhone, searchKey, type DriveType, type ElevatorType, type LabelColor } from '@artlift/shared';
 import type { Cell, Table } from './table.js';
 
 /**
@@ -39,6 +39,8 @@ export interface PlannedElevator {
   data: {
     name: string;
     type: ElevatorType;
+    /** Aşama 8: tahrik sütunundan; yoksa tipten (hidrolik / makine dairesiz) */
+    driveType: DriveType | null;
     identityNo: string | null;
     brand: string | null;
     installYear: number | null;
@@ -103,6 +105,7 @@ const CUSTOMER_COLS = {
 const ELEVATOR_COLS = {
   name: ['asansor adi'],
   type: ['asansor tipi', 'tip'],
+  drive: ['tahrik', 'tahrik tipi', 'tahrik sistemi'],
   building: ['bina adi'],
   manager: ['yonetici adi'],
   code: ['cari kod', 'cari kodu'],
@@ -368,6 +371,19 @@ export function buildPlan(customersTable: Table | null, elevatorsTable: Table | 
     if (!typeText) type = 'PASSENGER';
     else if (type === 'OTHER') warnings.push({ code: 'UNKNOWN_TYPE', file: 'elevators', row: r.__row, params: { name, value: typeText } });
 
+    const driveText = searchKey(str(pick(r, ELEVATOR_COLS, 'drive')));
+    const driveType: DriveType | null = driveText.includes('hidrolik')
+      ? 'HYDRAULIC'
+      : driveText.includes('dairesiz')
+        ? 'TRACTION_MRL'
+        : driveText.includes('daireli') || driveText.includes('halat') || driveText.includes('elektrik')
+          ? 'TRACTION_MR'
+          : type === 'HYDRAULIC'
+            ? 'HYDRAULIC'
+            : type === 'MRL'
+              ? 'TRACTION_MRL'
+              : null;
+
     const labelText = searchKey(str(pick(r, ELEVATOR_COLS, 'label')));
     const identityNo = orNull(str(pick(r, ELEVATOR_COLS, 'identityNo')));
     if (identityNo) {
@@ -386,6 +402,7 @@ export function buildPlan(customersTable: Table | null, elevatorsTable: Table | 
       data: {
         name,
         type,
+        driveType,
         identityNo,
         brand: orNull(str(pick(r, ELEVATOR_COLS, 'brand'))),
         installYear: int(pick(r, ELEVATOR_COLS, 'installYear'), 'elevators', r.__row, 'installYear', 1900, thisYear + 1),

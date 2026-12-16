@@ -28,10 +28,15 @@ import { ContractService } from '../contracts/contract.service.js';
 import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
+import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
 type LineInput = CreateInput['lines'][number];
+type En81Input = CreateInput['en81Items'][number];
+type TaskInput = CreateInput['customerTasks'][number];
+/** EN 81-20 maddeleri ve müşteriye ait işler yalnızca bu tiplerde (Aşama 8). */
+const WORK_ITEM_TYPES: QuoteType[] = ['REVISION', 'INSTALLATION'];
 type ListQuery = z.output<typeof quoteListSchema>;
 type DecisionInput = z.output<typeof quoteDecisionSchema>;
 
@@ -46,6 +51,8 @@ const dec = (v: string | null | undefined) => (v === null || v === undefined ? n
 
 interface CreateOptions {
   faultId?: string | null;
+  /** Aşama 8: iş emrine bağlı ek teklif */
+  workOrderId?: string | null;
   contractId?: string | null;
   renewalPeriodStart?: string | null;
 }
@@ -97,7 +104,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (q.elevatorId) where.elevatorIds = { has: q.elevatorId };
       if (q.view === 'awaiting') where.status = 'SENT';
       if (q.view === 'expiring') Object.assign(where, { status: 'SENT', validUntil: { gte: toDay(day), lte: toDay(addDays(day, q.days)) } });
-      if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] } });
+      // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
+      if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null });
       if (q.view === 'approved_work') Object.assign(where, { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] } });
       if (q.q) {
         const words = searchKey(q.q).split(' ').filter(Boolean);
@@ -250,6 +258,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         faultId: opts.faultId ?? null,
         contractId: opts.contractId ?? null,
         renewalPeriodStart: opts.renewalPeriodStart ? toDay(opts.renewalPeriodStart) : null,
+        workOrderId: opts.workOrderId ?? null,
         title: input.title,
         note: input.note,
         terms: input.terms ?? settings.terms[input.type],
@@ -263,6 +272,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     });
     const lines = await this.resolveLines(tx, auth, input.lines, new Map());
     if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: q.id })) });
+    await this.writeWorkItems(tx, auth, q.id, input.type, elevatorIds, lines.length, input.en81Items, input.customerTasks);
     const after = await this.refreshTotals(tx, q.id);
     await this.audit.log(tx, {
       tenantId: auth.tenantId,
@@ -274,6 +284,61 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       ip,
     });
     return q;
+  }
+
+  /**
+   * EN 81-20 maddeleri ve müşteriye ait işler (Aşama 8): verilen listeyle değiştirilir (yalnızca taslak; tetikleyici de
+   * denetler). Firma listesindeki madde/şablon kimliğiyle gelenler ayardan doldurulur; renk teklifte değiştirilebilir.
+   * `undefined` liste dokunulmaz. Teklif tipi bunları desteklemiyorsa ve liste doluysa hata.
+   */
+  private async writeWorkItems(
+    tx: Tx,
+    auth: AuthContext,
+    quoteId: string,
+    type: QuoteType,
+    elevatorIds: string[],
+    lineCount: number,
+    en81: En81Input[] | undefined,
+    tasks: TaskInput[] | undefined,
+  ) {
+    if ((en81?.length || tasks?.length) && !WORK_ITEM_TYPES.includes(type)) throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
+    if (en81 === undefined && tasks === undefined) return;
+    const cfg = await this.settings.workOrderSettings(auth.tenantId);
+    if (en81 !== undefined) {
+      const catalog = new Map(cfg.en81Items.map((i) => [i.id, i]));
+      const rows = en81.map((i, idx) => {
+        const base = i.itemId ? catalog.get(i.itemId) : undefined;
+        if (i.itemId && !base) throw Errors.badRequest('EN81_ITEM_NOT_FOUND', { itemId: i.itemId });
+        if (i.elevatorId && !elevatorIds.includes(i.elevatorId)) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
+        if (i.linePosition && i.linePosition > lineCount) throw Errors.badRequest('QUOTE_LINE_NOT_FOUND', { linePosition: i.linePosition });
+        return {
+          id: uuidv7(),
+          tenantId: auth.tenantId,
+          quoteId,
+          position: idx + 1,
+          itemId: base?.id ?? null,
+          elevatorId: i.elevatorId ?? null,
+          groupTitle: i.group ?? base?.group ?? '',
+          title: i.title || base?.title || '',
+          description: i.description ?? base?.description ?? '',
+          color: i.color ?? base?.color ?? 'YELLOW',
+          note: i.note,
+          linePosition: i.linePosition ?? null,
+        };
+      });
+      await tx.quoteEn81Item.deleteMany({ where: { quoteId } });
+      if (rows.length) await tx.quoteEn81Item.createMany({ data: rows });
+    }
+    if (tasks !== undefined) {
+      const templates = new Map(cfg.customerTaskTemplates.map((t) => [t.id, t]));
+      const rows = tasks.map((t, idx) => {
+        const base = t.templateId ? templates.get(t.templateId) : undefined;
+        if (t.templateId && !base) throw Errors.badRequest('CUSTOMER_TASK_NOT_FOUND', { templateId: t.templateId });
+        return { id: uuidv7(), tenantId: auth.tenantId, quoteId, position: idx + 1, templateId: base?.id ?? null, title: t.title || base!.title };
+      });
+      await tx.quoteCustomerTask.deleteMany({ where: { quoteId } });
+      if (rows.length) await tx.quoteCustomerTask.createMany({ data: rows });
+    }
   }
 
   create(auth: AuthContext, input: CreateInput, ip: string) {
@@ -315,6 +380,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           note: '',
           withholdingTenths: 0,
           lines,
+          en81Items: [],
+          customerTasks: [],
         },
         ip,
         { faultId: f.id },
@@ -361,6 +428,10 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         await tx.quoteLine.deleteMany({ where: { quoteId: id } });
         if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: id })) });
       }
+      const lineCount = input.lines ? input.lines.length : before.lines.length;
+      if (!WORK_ITEM_TYPES.includes(type) && input.en81Items === undefined && input.customerTasks === undefined && (before.en81Items.length || before.customerTasks.length))
+        throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
+      await this.writeWorkItems(tx, auth, id, type, elevatorIds, lineCount, input.en81Items, input.customerTasks);
       const after = await this.refreshTotals(tx, id);
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
@@ -448,6 +519,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           faultId: q.faultId,
           contractId: q.contractId,
           renewalPeriodStart: q.renewalPeriodStart,
+          workOrderId: q.workOrderId,
           title: q.title,
           note: q.note,
           terms: q.terms,
@@ -483,6 +555,27 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           })),
         });
       }
+      if (q.en81Items.length)
+        await tx.quoteEn81Item.createMany({
+          data: q.en81Items.map((i) => ({
+            id: uuidv7(),
+            tenantId: auth.tenantId,
+            quoteId: rev.id,
+            position: i.position,
+            itemId: i.itemId,
+            elevatorId: i.elevator?.id ?? null,
+            groupTitle: i.groupTitle,
+            title: i.title,
+            description: i.description,
+            color: i.color,
+            note: i.note,
+            linePosition: i.linePosition,
+          })),
+        });
+      if (q.customerTasks.length)
+        await tx.quoteCustomerTask.createMany({
+          data: q.customerTasks.map((t) => ({ id: uuidv7(), tenantId: auth.tenantId, quoteId: rev.id, position: t.position, templateId: t.templateId, title: t.title })),
+        });
       await this.refreshTotals(tx, rev.id);
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.supersede', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'SUPERSEDED', by: rev.id }, ip });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
@@ -533,6 +626,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         after: { status: input.decision, source: 'OFFICE', channel: input.channel, note: input.note, fileId },
         ip,
       });
+      if (input.decision === 'APPROVED' && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id);
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -556,7 +650,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const q = await this.load(tx, id);
       if (q.status === 'CONVERTED') throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
       if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
-      if (q.type === 'REVISION' || q.type === 'INSTALLATION') throw Errors.conflict('QUOTE_WORK_ORDER_LATER');
+      if (q.type === 'REVISION' || q.type === 'INSTALLATION') throw Errors.conflict('QUOTE_USE_WORK_ORDER');
       if (q.type !== 'MAINTENANCE') throw Errors.conflict('QUOTE_NOT_CONVERTIBLE');
       if (!auth.permissions.has('contract.manage')) throw Errors.forbidden();
       const t = totalsOf(q);
@@ -634,6 +728,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
                 unit: 'MONTH',
                 unitPrice: increaseByPercent(e.price.monthlyPrice.toFixed(2), increasePercent),
               })),
+              en81Items: [],
+              customerTasks: [],
             },
             ip,
             { contractId, renewalPeriodStart: basis.periodStart },
@@ -673,7 +769,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const day = today();
       const rows = await tx.quote.findMany({ where: await this.portalWhere(tx, auth), select: quoteSelect, orderBy: [{ sentAt: 'desc' }, { id: 'desc' }], take: 200 });
       return rows.map((q) => {
-        const { lines: _l, terms: _t, ...rest } = portalView(q, day);
+        const { lines: _l, terms: _t, en81Items: _e, customerTasks: _c, ...rest } = portalView(q, day);
         return rest;
       });
     });
@@ -721,6 +817,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         after: { status, source: 'PORTAL', reason: approve ? undefined : reason, userAgent: meta.userAgent },
         ip: meta.ip,
       });
+      if (approve && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id);
       const office = await usersWithPermission(tx, 'quote.send');
       await notifyUsers(tx, auth.tenantId, [q.createdBy.id, ...office], 'quote.decided', {
         quoteId: id,

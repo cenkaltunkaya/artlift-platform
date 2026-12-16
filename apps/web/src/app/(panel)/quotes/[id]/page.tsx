@@ -10,6 +10,8 @@ import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { DecisionDialog, ShareDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { QuoteEditor } from '@/components/quotes/quote-editor';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
+import { WorkItemsView } from '@/components/quotes/work-items';
+import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -20,7 +22,7 @@ import { fullName, useDate } from '@/lib/format';
 import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
-type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | null;
+type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | null;
 
 function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
   const d = useDate();
@@ -98,6 +100,8 @@ function QuoteDetailView({ id }: { id: string }) {
   const canRevise = ['SENT', 'REJECTED', 'EXPIRED'].includes(x.status) && can('quote.create');
   const canCancel = !['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.create');
   const canConvert = x.status === 'APPROVED' && x.type === 'MAINTENANCE' && can('contract.manage');
+  const workType = x.type === 'REVISION' || x.type === 'INSTALLATION';
+  const canOpenWorkOrder = x.status === 'APPROVED' && workType && !x.workOrder && can('workorder.manage');
   const renewal = !!(x.contract && x.renewalPeriodStart);
   const elevatorNames = x.elevators.map((e) => `${e.name} (${e.code})`).join(', ');
 
@@ -191,7 +195,7 @@ function QuoteDetailView({ id }: { id: string }) {
       ) : (
         <>
           {/* Sıradaki iş: duruma göre öne çıkan işlemler */}
-          {(canDecide || canExtend || canRevise || canConvert || x.status === 'APPROVED') && (
+          {(canDecide || canExtend || canRevise || canConvert || canOpenWorkOrder || x.status === 'APPROVED') && (
             <Card className="p-4 sm:p-5">
               <div className="flex flex-col gap-3">
                 {x.status === 'SENT' && x.daysLeft !== null && <p className="text-sm">{x.daysLeft >= 0 ? t('validLeft', { days: x.daysLeft, date: day(x.validUntil) }) : t('expiredOn', { date: day(x.validUntil) })}</p>}
@@ -211,6 +215,12 @@ function QuoteDetailView({ id }: { id: string }) {
                     <Button className="h-12 sm:h-10" onClick={() => setDialog('decision')}>
                       <ClipboardCheck className="size-4" aria-hidden />
                       {t('recordDecision')}
+                    </Button>
+                  )}
+                  {canOpenWorkOrder && (
+                    <Button className="h-12 sm:h-10" onClick={() => setDialog('workOrder')}>
+                      <ClipboardCheck className="size-4" aria-hidden />
+                      {t('openWorkOrder')}
                     </Button>
                   )}
                   {canConvert && (
@@ -235,6 +245,22 @@ function QuoteDetailView({ id }: { id: string }) {
               </div>
             </Card>
           )}
+          {x.workOrder && (
+            <Alert tone="brand">
+              {t('extraOf')}{' '}
+              <Link href={`/work-orders/${x.workOrder.id}`} className="font-medium underline">
+                {x.workOrder.number}
+              </Link>
+            </Alert>
+          )}
+          {x.sourceOfWorkOrder && (
+            <Alert tone="success">
+              {t('workOrderOpened')}{' '}
+              <Link href={`/work-orders/${x.sourceOfWorkOrder.id}`} className="font-medium underline">
+                {x.sourceOfWorkOrder.number}
+              </Link>
+            </Alert>
+          )}
           {x.status === 'CONVERTED' && x.contract && (
             <Alert tone="success">
               {t('convertedTo')}{' '}
@@ -247,6 +273,7 @@ function QuoteDetailView({ id }: { id: string }) {
           <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
             <div className="flex flex-col gap-6">
               <QuoteLinesCard lines={x.lines} currency={x.currency} withCost={withCost} />
+              <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} />
               {(x.note || x.terms || elevatorNames) && (
                 <Card>
                   <div className="flex flex-col gap-4 p-5 text-sm">
@@ -286,7 +313,7 @@ function QuoteDetailView({ id }: { id: string }) {
                     time={x.decision?.decidedAt ?? null}
                     extra={x.decision ? [tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ') : null}
                   />
-                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : x.type === 'MAINTENANCE' && <Step label={t('step.converted')} time={x.convertedAt} />}
+                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : (x.type === 'MAINTENANCE' || workType) && <Step label={workType ? t('step.workOrder') : t('step.converted')} time={x.convertedAt} />}
                 </ol>
               </Card>
               {x.decision && (
@@ -331,6 +358,13 @@ function QuoteDetailView({ id }: { id: string }) {
         </>
       )}
 
+      {canOpenWorkOrder && (
+        <OpenFromQuoteDialog
+          quote={{ id: x.id, displayNumber: x.displayNumber, type: x.type, title: x.title, customer: x.customer, building: x.building }}
+          open={dialog === 'workOrder'}
+          onOpenChange={(o) => setDialog(o ? 'workOrder' : null)}
+        />
+      )}
       <ShareDialog quote={x} open={dialog === 'share'} onOpenChange={(o) => setDialog(o ? 'share' : null)} justSent={justSent} />
       <DecisionDialog
         quote={x}

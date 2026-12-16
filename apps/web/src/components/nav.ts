@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
+import { HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = { href: string; key: string; icon: LucideIcon; permission?: Permission; audience?: 'customer' };
@@ -15,6 +15,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/portal', key: 'portalHome', icon: Home, permission: 'portal.read', audience: 'customer' },
       { href: '/portal/quotes', key: 'portalQuotes', icon: FileText, permission: 'portal.quote', audience: 'customer' },
+      { href: '/portal/work-orders', key: 'portalWorkOrders', icon: HardHat, permission: 'portal.workorder', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
     ],
   },
@@ -26,6 +27,13 @@ export const NAV: NavGroup[] = [
       { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform' },
       { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
+    ],
+  },
+  {
+    key: 'projects',
+    items: [
+      { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform' },
+      { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
     ],
   },
   {

@@ -33,6 +33,10 @@ export type ContractSource = (typeof CONTRACT_SOURCES)[number];
 export const QUOTE_UNITS = [...STOCK_UNITS, 'MONTH', 'HOUR', 'LUMP'] as const;
 export type QuoteUnit = (typeof QUOTE_UNITS)[number];
 
+/** Aşama 8: EN 81-20 madde rengi — mavi hafif kusur, sarı kusurlu, kırmızı güvensiz. */
+export const EN81_COLORS = ['BLUE', 'YELLOW', 'RED'] as const;
+export type En81Color = (typeof EN81_COLORS)[number];
+
 /** Tekrarlanan "Rev." gösterimi: TKL-2026-0012 / Rev.1 */
 export const quoteDisplayNumber = (number: string, revision: number) => (revision > 0 ? `${number} / Rev.${revision}` : number);
 
@@ -272,6 +276,32 @@ export const quoteLineSchema = z
   });
 export type QuoteLineInput = z.input<typeof quoteLineSchema>;
 
+/**
+ * Revizyon/montaj teklifinde EN 81-20 maddesi. `itemId` firma listesindeki madde (grup/başlık/açıklama/varsayılan
+ * renk oradan gelir); serbest madde için başlık yazılır. Renk teklifte değiştirilebilir; `linePosition` maddeye
+ * bağlanan fiyat kaleminin sırası (1'den başlar).
+ */
+export const quoteEn81ItemSchema = z
+  .object({
+    itemId: z.string().trim().max(40).nullish(),
+    elevatorId: z.uuid().nullish(),
+    group: z.string().trim().max(80, 'errors.too_long').optional(),
+    title: z.string().trim().max(200, 'errors.too_long').optional(),
+    description: z.string().trim().max(1000, 'errors.too_long').optional(),
+    color: z.enum(EN81_COLORS).optional(),
+    note: z.string().trim().max(500, 'errors.too_long').default(''),
+    linePosition: z.coerce.number().int().min(1).max(200).nullish(),
+  })
+  .superRefine((i, ctx) => {
+    if (!i.itemId && !i.title) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['title'] });
+  });
+/** Müşteriye ait iş (firma listesinden `templateId` veya serbest başlık). */
+export const quoteCustomerTaskSchema = z
+  .object({ templateId: z.string().trim().max(40).nullish(), title: z.string().trim().max(200, 'errors.too_long').optional() })
+  .superRefine((i, ctx) => {
+    if (!i.templateId && !i.title) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['title'] });
+  });
+
 const quoteFields = {
   type: z.enum(QUOTE_TYPES),
   customerId: z.uuid(),
@@ -288,6 +318,9 @@ const quoteFields = {
   discountType: z.enum(DISCOUNT_TYPES).nullable(),
   discountValue: moneyText.nullable(),
   lines: z.array(quoteLineSchema).max(200),
+  /** Yalnızca revizyon/montaj teklifinde (Aşama 8) */
+  en81Items: z.array(quoteEn81ItemSchema).max(300),
+  customerTasks: z.array(quoteCustomerTaskSchema).max(60),
 };
 
 const generalDiscountCheck = (q: { discountType?: DiscountType | null; discountValue?: string | null }, ctx: z.RefinementCtx) => {
@@ -308,6 +341,8 @@ export const createQuoteSchema = z
     discountType: quoteFields.discountType.optional(),
     discountValue: quoteFields.discountValue.optional(),
     lines: quoteFields.lines.default([]),
+    en81Items: quoteFields.en81Items.default([]),
+    customerTasks: quoteFields.customerTasks.default([]),
   })
   .superRefine(generalDiscountCheck);
 export type CreateQuoteInput = z.input<typeof createQuoteSchema>;

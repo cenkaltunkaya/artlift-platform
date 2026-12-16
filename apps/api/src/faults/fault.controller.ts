@@ -11,6 +11,7 @@ import { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js';
 import { FaultService } from './fault.service.js';
 import { FaultPdfService } from './fault-pdf.service.js';
+import { WorkOrderPdfService } from '../work-orders/work-order-pdf.service.js';
 
 const upload = FileFieldsInterceptor(
   [
@@ -143,13 +144,17 @@ export class PublicFormsController {
   constructor(
     private readonly maintenancePdf: MaintenancePdfService,
     private readonly faultPdf: FaultPdfService,
+    private readonly workOrderPdf: WorkOrderPdfService,
   ) {}
 
   @Public()
   @Get(':token')
   async form(@CurrentTenant() tenant: TenantContext, @Param('token') token: string, @Res() res: Response) {
     if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
-    const r = await this.maintenancePdf.renderPublic(tenant.id, token).catch(() => this.faultPdf.renderPublic(tenant.id, token));
+    const r = await this.maintenancePdf
+      .renderPublic(tenant.id, token)
+      .catch(() => this.faultPdf.renderPublic(tenant.id, token))
+      .catch(() => this.workOrderPdf.renderPublic(tenant.id, token));
     sendPdf(res, r.buffer, r.filename);
   }
 }

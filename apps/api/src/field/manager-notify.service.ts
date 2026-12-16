@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { fieldSms, type SmsKind } from './sms-texts.js';
 
-const dateText = (d: Date, locale: string) =>
+export const dateText = (d: Date, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);
 
 /**
@@ -66,6 +66,28 @@ export class ManagerNotifyService {
     if (!b || !b.customer.smsEnabled) return null;
     const phone = b.managerPhone ?? b.customer.phone;
     return phone ? { phone, building: b.name } : null;
+  }
+
+  /**
+   * Bina yöneticisine (yoksa cariye) SMS; carinin SMS ayarı kapalıysa veya cari aday ise gönderilmez.
+   * Parametrelere bina adı ve firma adı eklenir; tarih için `date` verilirse firmanın diline göre biçimlenir.
+   * Dönen değer: gönderilen telefon veya null. Hata kaydı bozmaz.
+   */
+  async toBuildingManager(tenantId: string, buildingId: string, kind: SmsKind, params: Record<string, string>, date?: Date): Promise<string | null> {
+    try {
+      const b = await this.prisma.tx(tenantId, (tx) =>
+        tx.building.findUnique({ where: { id: buildingId }, select: { name: true, managerPhone: true, customer: { select: { phone: true, smsEnabled: true, status: true } } } }),
+      );
+      if (!b || !b.customer.smsEnabled || b.customer.status !== 'ACTIVE') return null;
+      const phone = b.managerPhone ?? b.customer.phone;
+      if (!phone) return null;
+      const s = await this.settings.get(tenantId);
+      await this.sms.send(phone, fieldSms(kind, s.defaultLocale, { company: s.companyName, building: b.name, ...(date ? { date: dateText(date, s.defaultLocale) } : {}), ...params }));
+      return phone;
+    } catch (e) {
+      this.logger.error(`${kind} SMS gönderilemedi: ${(e as Error).message}`);
+      return null;
+    }
   }
 
   /** İmza alınamayan bakım/arızada yöneticiye forma bağlantıyla SMS. */

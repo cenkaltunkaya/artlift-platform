@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
-import { Qty, StockFlags } from '@/components/stock/badges';
+import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -142,6 +142,7 @@ export default function MaterialsPage() {
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.category')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t('col.warranty')}</th>
                   {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
                   <th className="w-8" />
                 </tr>
@@ -155,6 +156,7 @@ export default function MaterialsPage() {
                         {m.name}
                       </Link>
                       {m.brand && <span className="ms-2 text-muted">{m.brand}</span>}
+                      {m.showInField && <FieldListTag className="ms-2 align-middle" />}
                       <StockFlags belowCritical={m.belowCritical} negative={m.negative} className="ms-2 align-middle" />
                       {m.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
                     </td>
@@ -162,6 +164,7 @@ export default function MaterialsPage() {
                     <td className="px-4 py-3 text-end">
                       <Qty value={m.totalQuantity} unit={m.unit} />
                     </td>
+                    <td className="px-4 py-3 text-end whitespace-nowrap text-muted">{m.warrantyYears === null ? '—' : t('warrantyYears', { years: m.warrantyYears })}</td>
                     {withCost && <td className="px-4 py-3 text-end tabular-nums text-muted">{f.money(m.stockValue, m.currency)}</td>}
                     <td className="pe-3 text-muted">
                       <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
@@ -177,8 +180,11 @@ export default function MaterialsPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{m.name}</span>
                       <span className="block truncate text-sm text-muted">{[m.code, m.category, m.brand].filter(Boolean).join(' · ')}</span>
-                      <StockFlags belowCritical={m.belowCritical} negative={m.negative} className="mt-1" />
-                      {m.archivedAt && <Badge className="mt-1">{tc('archived')}</Badge>}
+                      <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                        {m.showInField && <FieldListTag />}
+                        <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
+                        {m.archivedAt && <Badge>{tc('archived')}</Badge>}
+                      </span>
                     </span>
                     <span className="flex flex-col items-end text-end">
                       <Qty value={m.totalQuantity} unit={m.unit} className="font-medium" />

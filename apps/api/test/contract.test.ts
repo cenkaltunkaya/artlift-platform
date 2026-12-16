@@ -96,12 +96,12 @@ describe('Teklif → sözleşme', () => {
     expect((await owner.post(`/contracts/${manual.body.id}/activate`)).body.code).toBe('CONTRACT_ELEVATOR_HAS_ACTIVE');
     await expect(sql(`UPDATE contract_elevator SET active = true WHERE contract_id = $1`, [manual.body.id])).rejects.toThrow(/contract_elevator_one_active/);
 
-    // Revizyon/montaj onaylanınca "iş emri bekliyor" listesine düşer, dönüşümü Aşama 8'de.
+    // Revizyon/montaj onaylanınca "iş emri bekliyor" listesine düşer, iş emri ile dönüşür (doğrudan dönüştürme reddedilir).
     const rev = (await owner.post('/quotes', { type: 'REVISION', customerId: c.id, lines: [{ name: 'Kabin revizyonu', unitPrice: '50000' }] })).body;
     await owner.post(`/quotes/${rev.id}/send`);
     await owner.post(`/quotes/${rev.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
     expect((await owner.get('/quotes?view=work_order_pending')).body.items.map((i: { id: string }) => i.id)).toEqual([rev.id]);
-    expect((await owner.post(`/quotes/${rev.id}/convert`)).body.code).toBe('QUOTE_WORK_ORDER_LATER');
+    expect((await owner.post(`/quotes/${rev.id}/convert`)).body.code).toBe('QUOTE_USE_WORK_ORDER');
 
     // Bakım teklifi asansörsüz gönderilemez.
     const empty = (await owner.post('/quotes', { type: 'MAINTENANCE', customerId: c.id, lines: [{ name: 'Genel', unitPrice: '1' }] })).body;

@@ -2,6 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, periodOf } from '@artlift/shared';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import type { AppError } from '../src/common/errors.js';
+import { splitUploads } from '../src/field/uploads.js';
 
 // 1×1 PNG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -81,6 +83,15 @@ describe('Aylık bakım', () => {
     const noName = await complete(tech.client, id, { answers: ALL_OK }, { signature: true });
     expect(noName.body.fields.signerName).toBe('errors.required');
     expect((await complete(tech.client, id, { answers: ALL_OK, signerName: 'Ayşe' }, { signature: true, photos: 4 })).status).toBe(400);
+    // Sunucu denetimi hata mesajına bakım/arıza sınırını (3) taşır; iş emri adımında 5'tir (work-order.test).
+    const photo = { fieldname: 'photos', mimetype: 'image/png', buffer: PNG, size: PNG.length, originalname: 'f.png' };
+    let err: unknown;
+    try {
+      splitUploads([photo, photo, photo, photo] as Parameters<typeof splitUploads>[0], '');
+    } catch (e) {
+      err = e;
+    }
+    expect((err as AppError).getResponse()).toMatchObject({ code: 'TOO_MANY_PHOTOS', messageKey: 'errors.too_many_photos', meta: { max: 3 } });
 
     const answers = { ...ALL_OK, 'pit-3': 'FAULT', 'hyd-1': 'NA' };
     const done = await complete(tech.client, id, { answers, signerName: 'Ayşe Yönetici', parts: [{ name: '25A Kaçak Akım', quantity: 1 }], note: 'Kuyu dibi nemli' }, { signature: true, photos: 2 });

@@ -1,12 +1,12 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createMaterialSchema, CURRENCIES, STOCK_UNITS } from '@artlift/shared';
+import { createMaterialSchema, CURRENCIES, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -29,6 +29,10 @@ export const emptyMaterial: MaterialFormValues = {
   salePrice: '',
   vatRate: '20',
   currency: 'TRY',
+  accountingCode: '',
+  receiptName: '',
+  warrantyYears: '',
+  showInField: false,
 };
 
 const num = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
@@ -48,6 +52,10 @@ export function materialToForm(m: Material): MaterialFormValues {
     salePrice: num(m.salePrice),
     vatRate: num(m.vatRate),
     currency: m.currency,
+    accountingCode: m.accountingCode ?? '',
+    receiptName: m.receiptName ?? '',
+    warrantyYears: m.warrantyYears === null ? '' : String(m.warrantyYears),
+    showInField: m.showInField,
   };
 }
 
@@ -86,14 +94,19 @@ export function MaterialForm({
   });
 
   type K = keyof MaterialFormValues;
-  const text = (k: K, opts: { hint?: string; ltr?: boolean; decimal?: boolean; className?: string; list?: string } = {}) => (
+  const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
+  const text = (
+    k: Exclude<K, 'showInField'>,
+    opts: { hint?: string; ltr?: boolean; decimal?: boolean; numeric?: boolean; className?: string; list?: string; maxLength?: number } = {},
+  ) => (
     <Field label={t(k)} error={e[k]?.message as string | undefined} hint={opts.hint} className={opts.className}>
       {(id, d) => (
         <Input
           id={id}
           aria-describedby={d}
           aria-invalid={!!e[k]}
-          inputMode={opts.decimal ? 'decimal' : undefined}
+          inputMode={opts.decimal ? 'decimal' : opts.numeric ? 'numeric' : undefined}
+          maxLength={opts.maxLength}
           dir={opts.ltr ? 'ltr' : undefined}
           className={opts.ltr ? 'text-start rtl:text-end' : undefined}
           autoComplete="off"
@@ -135,6 +148,15 @@ export function MaterialForm({
           {text('brand')}
           {text('model')}
           {text('barcode', { ltr: true })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
+          {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
+          {text('warrantyYears', { numeric: true })}
+        </div>
+        <div className="flex flex-col gap-1">
+          <Checkbox label={t('showInField')} {...form.register('showInField')} />
+          <p className="ps-7 text-[13px] text-muted">{t('showInFieldHint')}</p>
         </div>
       </fieldset>
 

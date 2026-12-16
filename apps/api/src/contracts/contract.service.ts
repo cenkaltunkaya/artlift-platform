@@ -184,6 +184,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       const rows = await tx.elevator.findMany({
         where: {
           archivedAt: null,
+          lifecycle: 'ACTIVE',
           building: { archivedAt: null, customer: { status: 'ACTIVE', archivedAt: null, ...(q.customerId ? { id: q.customerId } : {}) } },
           contractElevators: { none: { active: true } },
           AND: words.map((w) => ({ OR: [{ search: { contains: w } }, { building: { search: { contains: w } } }, { building: { customer: { search: { contains: w } } } }] })),
@@ -239,8 +240,10 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   /** Asansörler carinin aktif binalarına ait olmalı. */
   private async assertCustomerElevators(tx: Tx, customerId: string, elevatorIds: string[]) {
     if (!elevatorIds.length) return new Map<string, { id: string; code: string }>();
-    const rows = await tx.elevator.findMany({ where: { id: { in: elevatorIds }, archivedAt: null, building: { customerId } }, select: { id: true, code: true } });
+    const rows = await tx.elevator.findMany({ where: { id: { in: elevatorIds }, archivedAt: null, building: { customerId } }, select: { id: true, code: true, lifecycle: true } });
     if (rows.length !== new Set(elevatorIds).size) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
+    // Montajdaki asansör sözleşmeye girmez (teslimden sonra aktif olur).
+    if (rows.some((r) => r.lifecycle === 'INSTALLING')) throw Errors.conflict('ELEVATOR_INSTALLING');
     return new Map(rows.map((r) => [r.id, r]));
   }
 
@@ -557,7 +560,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       auth.tenantId,
       async (tx) => {
         const elevators = await tx.elevator.findMany({
-          where: { archivedAt: null, building: { archivedAt: null, customer: { archivedAt: null, status: 'ACTIVE' } } },
+          where: { archivedAt: null, lifecycle: 'ACTIVE', building: { archivedAt: null, customer: { archivedAt: null, status: 'ACTIVE' } } },
           select: {
             id: true,
             code: true,

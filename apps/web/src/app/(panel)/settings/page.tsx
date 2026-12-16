@@ -12,6 +12,7 @@ import { FaultSettingsCard } from '@/components/faults/settings-card';
 import { MaintenanceSettingsCard } from '@/components/maintenance/settings-card';
 import { StockSettingsCard } from '@/components/stock/settings-card';
 import { ContractSettingsCard, QuoteSettingsCard } from '@/components/quotes/settings-cards';
+import { WorkOrderSettingsCard } from '@/components/work-orders/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
 import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { Button } from '@/components/ui/button';
@@ -219,6 +220,7 @@ export default function SettingsPage() {
           <StockSettingsCard />
           {can('quote.read') && <QuoteSettingsCard />}
           {can('contract.read') && <ContractSettingsCard />}
+          {(can('workorder.read') || can('quote.read')) && <WorkOrderSettingsCard />}
           {can('settings.manage') && <SmsTestCard />}
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>

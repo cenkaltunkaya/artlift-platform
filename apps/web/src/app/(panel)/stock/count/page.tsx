@@ -181,7 +181,7 @@ function CountForm() {
       </Card>
       {invalid && <Alert>{t('invalid')}</Alert>}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div className="flex items-center justify-end gap-3">
           <p className="me-auto text-[13px] text-muted">{t('summary', { entered: entered.length, differences: diffs.length })}</p>
           <Button

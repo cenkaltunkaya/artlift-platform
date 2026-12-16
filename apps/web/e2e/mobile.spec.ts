@@ -28,4 +28,10 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Roller ve yetkiler' }).click();
   await expect(page).toHaveURL(/\/roles$/);
+
+  // Sahadaki personel için alt sekme çubuğu: tek dokunuşla Arızalarım'a geçilir.
+  const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
+  await tabs.getByRole('link', { name: 'Arızalar' }).click();
+  await expect(page).toHaveURL(/\/field\/faults$/);
+  await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/field/faults');
 });

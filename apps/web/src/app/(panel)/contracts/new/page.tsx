@@ -148,7 +148,7 @@ export default function NewContractPage() {
         )}
         {error && <Alert>{error}</Alert>}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div className="flex items-center justify-end gap-3">
           {(!customer || bad) && <p className="me-auto text-[13px] text-muted">{!customer ? t('needCustomer') : t('needPrice')}</p>}
           <Button className="h-12 px-6 text-base" disabled={!customer || bad || !validStart} loading={busy} onClick={save}>

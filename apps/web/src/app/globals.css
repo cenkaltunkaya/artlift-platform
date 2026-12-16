@@ -33,6 +33,10 @@ html[dir='rtl'] {
 }
 
 @layer base {
+  :root {
+    /* Telefonda alt sekme çubuğu varken sabit alt çubuklar onun üstüne oturur (bkz. panel-shell). */
+    --tabbar-h: 0px;
+  }
   html {
     -webkit-text-size-adjust: 100%;
   }

@@ -225,7 +225,7 @@ export default function FieldPage() {
         )}
       </Card>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div>
           <Link href="/field/scan">
             <Button className="h-12 w-full text-base">

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Download, MessageCircle, Paperclip, Share2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
@@ -51,17 +51,13 @@ export function ShareDialog({ quote, open, onOpenChange, justSent }: { quote: Qu
           <Share2 className="size-5" aria-hidden />
           {t('share')}
         </Button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="w-full">
-          <Button variant="secondary" className="h-12 w-full text-base">
-            <MessageCircle className="size-5" aria-hidden />
-            {t('whatsapp')}
-          </Button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-12 w-full text-base' })}>
+          <MessageCircle className="size-5" aria-hidden />
+          {t('whatsapp')}
         </a>
-        <a href={pdfUrl} download className="w-full">
-          <Button variant="secondary" className="h-12 w-full text-base">
-            <Download className="size-5" aria-hidden />
-            {t('download')}
-          </Button>
+        <a href={pdfUrl} download className={buttonClass({ variant: 'secondary', className: 'h-12 w-full text-base' })}>
+          <Download className="size-5" aria-hidden />
+          {t('download')}
         </a>
         {note && <p className="text-sm text-muted">{note}</p>}
       </div>

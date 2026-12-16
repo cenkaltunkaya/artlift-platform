@@ -16,7 +16,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
@@ -75,11 +75,9 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
               </Link>
             )}
             {b.latitude !== null && b.longitude !== null && (
-              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer">
-                <Button variant="secondary">
-                  <Navigation className="size-4" aria-hidden />
-                  {tm('directions')}
-                </Button>
+              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+                <Navigation className="size-4" aria-hidden />
+                {tm('directions')}
               </a>
             )}
             {can('elevator.archive') && (

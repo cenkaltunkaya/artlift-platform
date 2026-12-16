@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -140,12 +140,10 @@ export default function FieldFaultsPage() {
       </Card>
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div>
-          <Link href="/field/scan?mode=fault">
-            <Button className="h-12 w-full text-base">
-              <QrCode className="size-5" aria-hidden />
-              {t('openWithQr')}
-            </Button>
-          </Link>
+          <LinkButton href="/field/scan?mode=fault" className="h-12 w-full text-base">
+            <QrCode className="size-5" aria-hidden />
+            {t('openWithQr')}
+          </LinkButton>
         </div>
       </div>
     </div>

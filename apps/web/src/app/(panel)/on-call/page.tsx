@@ -3,11 +3,10 @@ import { WEEKDAYS, addDays, type WorkHours } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, ChevronLeft, ChevronRight, Phone, Repeat, Settings } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { RotationDialog } from '@/components/staff/rotation-dialog';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, put } from '@/lib/api';
@@ -77,12 +76,10 @@ function WorkHoursSummary({ workHours }: { workHours: WorkHours }) {
         description={t('description')}
         actions={
           can('settings.manage') && (
-            <Link href="/settings#work-hours">
-              <Button size="sm" variant="secondary">
-                <Settings className="size-4" aria-hidden />
-                {t('edit')}
-              </Button>
-            </Link>
+            <LinkButton href="/settings#work-hours" size="sm" variant="secondary">
+              <Settings className="size-4" aria-hidden />
+              {t('edit')}
+            </LinkButton>
           )
         }
       />

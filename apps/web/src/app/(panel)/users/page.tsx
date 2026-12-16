@@ -4,7 +4,7 @@ import { ChevronRight, Plus, Search, ShieldCheck, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { UserStatusBadge } from '@/components/users/status-badge';
@@ -45,12 +45,10 @@ export default function UsersPage() {
         description={t('description')}
         actions={
           can('user.create') && (
-            <Link href="/users/new">
-              <Button>
-                <Plus className="size-4" aria-hidden />
-                {t('new')}
-              </Button>
-            </Link>
+            <LinkButton href="/users/new">
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </LinkButton>
           )
         }
       />

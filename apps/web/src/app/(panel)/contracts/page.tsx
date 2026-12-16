@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type ReactNode, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { Alert, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
@@ -95,27 +95,21 @@ export default function ContractsPage() {
         description={t('description')}
         actions={
           <>
-            <Link href="/contracts/uncovered">
-              <Button variant="secondary">
-                <Unlink className="size-4" aria-hidden />
-                {t('uncovered')}
-              </Button>
-            </Link>
+            <LinkButton href="/contracts/uncovered" variant="secondary">
+              <Unlink className="size-4" aria-hidden />
+              {t('uncovered')}
+            </LinkButton>
             {can('contract.manage') && (
-              <Link href="/contracts/liftdesk">
-                <Button variant="secondary">
-                  <Upload className="size-4" aria-hidden />
-                  {t('liftdesk')}
-                </Button>
-              </Link>
+              <LinkButton href="/contracts/liftdesk" variant="secondary">
+                <Upload className="size-4" aria-hidden />
+                {t('liftdesk')}
+              </LinkButton>
             )}
             {can('contract.manage') && (
-              <Link href="/contracts/new">
-                <Button>
-                  <Plus className="size-4" aria-hidden />
-                  {t('new')}
-                </Button>
-              </Link>
+              <LinkButton href="/contracts/new">
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </LinkButton>
             )}
           </>
         }

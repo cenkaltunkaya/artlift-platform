@@ -2,12 +2,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { TechnicianMatchCard } from '@/components/registry/technician-match-card';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -83,9 +82,7 @@ export default function ImportPage() {
             <div>
               <p className="font-medium">{t('done', done)}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/customers">
-                  <Button>{t('goCustomers')}</Button>
-                </Link>
+                <LinkButton href="/customers">{t('goCustomers')}</LinkButton>
                 <Button variant="secondary" onClick={reset}>
                   {t('reset')}
                 </Button>

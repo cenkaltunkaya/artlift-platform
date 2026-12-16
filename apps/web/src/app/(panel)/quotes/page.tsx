@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -80,12 +80,10 @@ function QuotesList() {
         description={t('description')}
         actions={
           can('quote.create') && (
-            <Link href="/quotes/new">
-              <Button>
-                <Plus className="size-4" aria-hidden />
-                {t('new')}
-              </Button>
-            </Link>
+            <LinkButton href="/quotes/new">
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </LinkButton>
           )
         }
       />

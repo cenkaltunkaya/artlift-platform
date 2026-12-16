@@ -4,7 +4,7 @@ import { ChevronRight, FileSignature, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
@@ -31,12 +31,10 @@ export function QuotesCard({ customerId, elevatorId, newHref }: { customerId?: s
         actions={
           newHref &&
           can('quote.create') && (
-            <Link href={newHref}>
-              <Button size="sm" variant="secondary">
-                <Plus className="size-4" aria-hidden />
-                {t('new')}
-              </Button>
-            </Link>
+            <LinkButton href={newHref} size="sm" variant="secondary">
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </LinkButton>
           )
         }
       />

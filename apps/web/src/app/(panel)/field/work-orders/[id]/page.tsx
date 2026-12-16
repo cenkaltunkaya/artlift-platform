@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import {
   ElevatorWorkBadge,
@@ -97,13 +97,11 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
             href={directionsUrl(b.latitude, b.longitude)}
             target="_blank"
             rel="noreferrer"
-            className="sm:col-span-2"
-          >
-            <Button variant="ghost" className="h-11 w-full">
+           
+           className={buttonClass({ variant: 'ghost', className: 'sm:col-span-2 h-11 w-full' })}>
               <Navigation className="size-4" aria-hidden />
               {t('directions')}
-            </Button>
-          </a>
+            </a>
         )}
       </div>
     </Card>

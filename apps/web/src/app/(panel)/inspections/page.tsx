@@ -9,6 +9,7 @@ import { Suspense, useDeferredValue, useState, type ReactNode } from 'react';
 import { NewAppointmentButton } from '@/components/inspections/appointment-dialogs';
 import { AppointmentList, elevatorText, RecordsList, SearchBox } from '@/components/inspections/lists';
 import { ColorName, FixStateBadge, LabelStatusBadge } from '@/components/inspections/badges';
+import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
@@ -40,10 +41,22 @@ function OverviewItem({ r }: { r: OverviewRow }) {
   const e = r.elevator;
   const label = elevatorText(r);
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center">
+    <li className="flex flex-col gap-3 px-4 py-3.5 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 gap-3.5">
+      {/* Etiketin kendisi gibi renkli kutu: listede renk bir bakışta taranır (adı yanında yazılı kalır). */}
+      <span
+        aria-hidden
+        className={cn(
+          'mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5',
+          e.labelColor === 'NONE' ? 'border border-dashed border-ink/20 bg-canvas text-muted' : cn(LABEL_DOT[e.labelColor], 'text-white shadow-sm'),
+        )}
+      >
+        <Tag />
+      </span>
       <div className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <ColorName color={e.labelColor} className="text-sm font-medium" />
+          {/* Etiketsizde "Yok" ile "Etiket yok" yan yana tekrar etmesin. */}
+          {e.labelColor !== 'NONE' && <ColorName color={e.labelColor} className="text-sm font-medium" />}
           <LabelStatusBadge status={e.labelStatus} daysLeft={e.daysLeft} />
           {r.pendingApproval > 0 && <Badge tone="warning">{t('overview.pending', { count: r.pendingApproval })}</Badge>}
           {r.fixState && r.fixDeadline && <FixStateBadge state={r.fixState} deadline={day(r.fixDeadline)} />}
@@ -70,9 +83,10 @@ function OverviewItem({ r }: { r: OverviewRow }) {
           </span>
         </span>
       </div>
+      </div>
       {can('inspection.manage') && (
         <div className="flex shrink-0 flex-wrap gap-2">
-          <LinkButton href={`/inspections/new?elevator=${e.id}`} className="h-11 flex-1 sm:h-9 sm:flex-none" size="sm">
+          <LinkButton href={`/inspections/new?elevator=${e.id}`} variant="secondary" className="h-11 flex-1 sm:h-9 sm:flex-none" size="sm">
             <ClipboardPen className="size-4" aria-hidden />
             {t('overview.record')}
           </LinkButton>

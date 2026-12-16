@@ -116,9 +116,18 @@ export class MaintenanceService {
    */
   async ensurePeriod(tenantId: string, period: string) {
     return this.prisma.tx(tenantId, async (tx) => {
-      // Aday carinin (teklif aşamasındaki) asansörü bakım listesine girmez.
+      // Aday carinin (teklif aşamasındaki) ve montajdaki (Aşama 8) asansör bakım listesine girmez. Montajı bu ay (veya
+      // sonra) teslim edilen asansör bir sonraki ayın listesine girer (İstanbul saatiyle ay başı = UTC 21:00, önceki gün).
+      const monthStart = new Date(periodDate(period).getTime() - 3 * 3_600_000);
+      const installed = await tx.workOrder.findMany({ where: { type: 'INSTALLATION', status: 'DELIVERED', deliveredAt: { gte: monthStart } }, select: { elevatorIds: true } });
       const missing = await tx.elevator.findMany({
-        where: { archivedAt: null, building: { customer: { status: 'ACTIVE' } }, maintenances: { none: { period: periodDate(period) } } },
+        where: {
+          archivedAt: null,
+          lifecycle: 'ACTIVE',
+          building: { customer: { status: 'ACTIVE' } },
+          maintenances: { none: { period: periodDate(period) } },
+          ...(installed.length ? { id: { notIn: installed.flatMap((w) => w.elevatorIds) } } : {}),
+        },
         select: { id: true },
       });
       if (!missing.length) return 0;
@@ -144,8 +153,8 @@ export class MaintenanceService {
     if (q.elevatorId) where.elevatorId = q.elevatorId;
     else {
       where.period = periodDate(q.period ?? periodOf(new Date()));
-      // Arşivlenen asansörün yapılmamış bakımı listede görünmez; yapılmış olan görünür.
-      where.OR = [{ status: 'COMPLETED' }, { elevator: { archivedAt: null } }];
+      // Arşivlenen veya montaja alınan asansörün yapılmamış bakımı listede görünmez; yapılmış olan görünür.
+      where.OR = [{ status: 'COMPLETED' }, { elevator: { archivedAt: null, lifecycle: 'ACTIVE' } }];
     }
     if (q.status) where.status = q.status;
     if (q.flag === 'UNSIGNED') Object.assign(where, { status: 'COMPLETED', signatureFileId: null });
@@ -249,11 +258,12 @@ export class MaintenanceService {
     const elevator = await this.prisma.tx(auth.tenantId, (tx) =>
       tx.elevator.findFirst({
         where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } },
-        select: { id: true, archivedAt: true, building: { select: { customer: { select: { status: true } } } } },
+        select: { id: true, archivedAt: true, lifecycle: true, building: { select: { customer: { select: { status: true } } } } },
       }),
     );
     if (!elevator) throw Errors.badRequest('ELEVATOR_CODE_NOT_FOUND');
     if (elevator.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
+    if (elevator.lifecycle === 'INSTALLING') throw Errors.conflict('ELEVATOR_INSTALLING');
     if (elevator.building.customer.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
     await this.ensurePeriod(auth.tenantId, period);
 

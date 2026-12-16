@@ -379,7 +379,8 @@
       "report": "Report faults from the portal",
       "approve": "Approve registrations in own building (manager)",
       "manage": "Portal users and invitation codes (office)",
-      "quote": "View and approve/reject quotes in the portal (building manager)"
+      "quote": "View and approve/reject quotes in the portal (building manager)",
+      "workorder": "View work orders and confirm handover in the portal (building manager)"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -402,6 +403,14 @@
       "_title": "Contracts",
       "read": "View contracts",
       "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts"
+    },
+    "workorder": {
+      "_title": "Revision and installation work orders",
+      "read": "View work orders",
+      "manage": "Open, plan and cancel work orders; dispatch materials",
+      "perform": "Record steps, photos and materials on site (own team's jobs only)",
+      "deliver": "Complete and deliver jobs",
+      "view_cost": "View material cost and profit on work orders"
     }
   },
   "settings": {
@@ -508,6 +517,14 @@
     },
     "contract": {
       "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}"
+    },
+    "workorder": {
+      "assigned": "You were assigned to work order {number} ({building}), starts {plannedStart}",
+      "start_reminder": "Starts tomorrow: {number} ({building})",
+      "overdue": "Planned end passed: {number} ({building}), end {plannedEnd}",
+      "quote_pending": "Approved quote not converted to a work order for {days} days: {number} ({customer})",
+      "material_missing": "Material missing: {number} ({building}) — {material}",
+      "extra_work": "Extra work needed: {number} ({building}) — {text}"
     }
   },
   "audit": {
@@ -743,10 +760,34 @@
     "quote_not_revisable": "A revision cannot be created for this quote.",
     "quote_already_converted": "The quote has already been converted.",
     "quote_not_approved": "Only an approved quote can be converted.",
-    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list.",
     "quote_not_convertible": "Repair and spare parts quotes are not converted; they appear in the approved work list.",
     "quote_duplicate_elevator": "There is more than one monthly fee line for the same elevator.",
-    "quote_expired": "The quote has expired. Please contact the company."
+    "quote_expired": "The quote has expired. Please contact the company.",
+    "elevator_installing": "This elevator is being installed; maintenance and contracts are available after handover.",
+    "quote_type_no_work_items": "EN 81-20 items and customer tasks can only be added to revision and installation quotes.",
+    "quote_line_not_found": "The quote line to link was not found.",
+    "customer_task_not_found": "Customer task not found.",
+    "quote_use_work_order": "Revision and installation quotes are converted to work orders; use 'Open work order'.",
+    "work_order_return_exceeds": "You cannot return more material than is on site.",
+    "work_order_steps_pending": "The job cannot be completed until all required steps are done.",
+    "work_order_inspection_incomplete": "The final inspection form has unanswered items.",
+    "work_order_inspection_not_ok": "The final inspection has 'Not OK' items; office approval is required.",
+    "work_order_delivered": "The work order has been delivered and cannot be changed. Add an addendum with a reason to correct it.",
+    "work_order_cancelled": "The work order has been cancelled.",
+    "work_order_completed": "The work order is completed; only delivery is possible.",
+    "work_order_invalid_status": "This action is not possible in the work order's current status.",
+    "duplicate_client_id": "This record was already submitted for another job.",
+    "quote_is_extra": "This is an extra quote of a work order; its lines are added to that job when approved.",
+    "quote_not_work_order_type": "Work orders can only be opened from revision and installation quotes.",
+    "work_order_building_required": "Select a building for the work order.",
+    "work_order_elevator_required": "Select at least one elevator for a revision work order.",
+    "work_order_elevator_mismatch": "The scanned elevator does not belong to this work order.",
+    "work_order_not_delivered": "The work order has not been delivered yet.",
+    "work_order_entry_not_found": "The related extra work record was not found.",
+    "work_order_not_on_hold": "The work order is not on hold.",
+    "drive_type_required": "Select the drive type for the inspection form (hydraulic / machine room / machine-room-less).",
+    "inspection_not_started": "The final inspection form has not been started.",
+    "work_order_inspection_required": "An installation cannot be completed without the final inspection form."
   },
   "customers": {
     "title": "Customers",
@@ -1211,7 +1252,53 @@
       "terms": "Terms",
       "companySignature": "Company stamp / signature",
       "customerApproval": "Customer approval (stamp / signature)",
-      "signatureHint": "Name, date"
+      "signatureHint": "Name, date",
+      "en81Title": "EN 81-20 findings",
+      "en81_BLUE": "Blue: minor defect",
+      "en81_YELLOW": "Yellow: defective",
+      "en81_RED": "Red: unsafe",
+      "customerTasks": "Customer's responsibilities"
+    },
+    "workOrder": {
+      "title": "HANDOVER REPORT",
+      "number": "Work order no",
+      "type_REVISION": "Revision",
+      "type_INSTALLATION": "Installation",
+      "customer": "Customer",
+      "building": "Building",
+      "address": "Address",
+      "workTitle": "Job",
+      "elevators": "Elevators",
+      "started": "Started",
+      "completed": "Completed",
+      "delivered": "Delivered",
+      "warrantyUntil": "Warranty until",
+      "steps": "Work done",
+      "notNeeded": "Not needed",
+      "notDone": "Not done",
+      "inspection": "Final inspection",
+      "section_common": "General",
+      "section_HYDRAULIC": "Hydraulic",
+      "section_TRACTION_MR": "Traction with machine room",
+      "section_TRACTION_MRL": "Machine-room-less traction",
+      "ok": "OK",
+      "notOk": "Not OK",
+      "na": "N/A",
+      "inspectionPassed": "All items OK.",
+      "inspectionAccepted": "Items not OK were accepted with company approval.",
+      "inspectionFailed": "There are items that are not OK.",
+      "notifiedBody": "Notified body inspection",
+      "label_GREEN": "Green label",
+      "label_BLUE": "Blue label",
+      "label_YELLOW": "Yellow label",
+      "label_RED": "Red label",
+      "customerTasks": "Customer's responsibilities",
+      "taskDone": "Done",
+      "taskPending": "Pending",
+      "deliveredBy": "Delivered by",
+      "receivedBy": "Received by",
+      "unsigned": "Not signed",
+      "footer": "This report was generated automatically from the work order records."
     }
   },
   "maintenance": {
@@ -2005,7 +2092,10 @@
       "reason": "Description / reason",
       "ref": {
         "MAINTENANCE": "Maintenance form",
-        "FAULT": "Fault form"
+        "FAULT": "Fault form",
+        "WORK_ORDER_DISPATCH": "Dispatch to work order",
+        "WORK_ORDER_RETURN": "Return from work order",
+        "WORK_ORDER_USAGE": "Work order (used from vehicle)"
       },
       "openRef": "Open record",
       "reverse": "Reverse",

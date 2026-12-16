@@ -379,7 +379,8 @@
       "report": "Portaldan arıza bildirme",
       "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
       "manage": "Portal kullanıcıları ve davet kodları (ofis)",
-      "quote": "Portalda teklifleri görme ve onaylama/reddetme (bina yöneticisi)"
+      "quote": "Portalda teklifleri görme ve onaylama/reddetme (bina yöneticisi)",
+      "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -402,6 +403,14 @@
       "_title": "Sözleşmeler",
       "read": "Sözleşmeleri görme",
       "manage": "Sözleşme açma, fiyat değişikliği, fesih, yenileme ve teklifi sözleşmeye dönüştürme"
+    },
+    "workorder": {
+      "_title": "Revizyon ve montaj iş emirleri",
+      "read": "İş emirlerini görme",
+      "manage": "İş emri açma, planlama, iptal ve malzeme sevki",
+      "perform": "Sahada adım, fotoğraf ve malzeme girişi (yalnızca ekibindeki işler)",
+      "deliver": "İşi tamamlama ve teslim etme",
+      "view_cost": "İş emrinde malzeme maliyeti ve kârı görme"
     }
   },
   "settings": {
@@ -508,6 +517,14 @@
     },
     "contract": {
       "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}"
+    },
+    "workorder": {
+      "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
+      "start_reminder": "Yarın başlıyor: {number} ({building})",
+      "overdue": "Planlanan bitiş geçti: {number} ({building}), bitiş {plannedEnd}",
+      "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
+      "material_missing": "Malzeme eksik: {number} ({building}) — {material}",
+      "extra_work": "Ek iş gerekiyor: {number} ({building}) — {text}"
     }
   },
   "audit": {
@@ -743,10 +760,34 @@
     "quote_not_revisable": "Bu teklif için revizyon açılamaz.",
     "quote_already_converted": "Teklif zaten işe dönüştürüldü.",
     "quote_not_approved": "Yalnızca onaylanmış teklif işe dönüştürülür.",
-    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde.",
     "quote_not_convertible": "Tamirat ve yedek parça teklifi dönüştürülmez; onaylı işler listesinde görünür.",
     "quote_duplicate_elevator": "Aynı asansör için birden fazla aylık ücret kalemi var.",
-    "quote_expired": "Teklifin geçerlilik süresi doldu. Firma ile iletişime geçin."
+    "quote_expired": "Teklifin geçerlilik süresi doldu. Firma ile iletişime geçin.",
+    "elevator_installing": "Bu asansör montajda; bakım ve sözleşme işlemleri teslimden sonra yapılabilir.",
+    "quote_type_no_work_items": "EN 81-20 maddeleri ve müşteriye ait işler yalnızca revizyon ve montaj tekliflerine eklenebilir.",
+    "quote_line_not_found": "Bağlanmak istenen teklif kalemi bulunamadı.",
+    "customer_task_not_found": "Müşteriye ait iş bulunamadı.",
+    "quote_use_work_order": "Revizyon ve montaj teklifleri iş emrine dönüştürülür; 'İş emri aç' kullanın.",
+    "work_order_return_exceeds": "İşte olandan fazla malzeme iade edilemez.",
+    "work_order_steps_pending": "Zorunlu adımların hepsi yapılmadan iş tamamlanamaz.",
+    "work_order_inspection_incomplete": "Son muayene formunda cevaplanmamış madde var.",
+    "work_order_inspection_not_ok": "Son muayenede 'Uygun değil' madde var; ofis onayı gerekir.",
+    "work_order_delivered": "İş emri teslim edildi; değişiklik yapılamaz. Düzeltme için gerekçeli ek kayıt ekleyin.",
+    "work_order_cancelled": "İş emri iptal edildi.",
+    "work_order_completed": "İş emri tamamlandı; yalnızca teslim yapılabilir.",
+    "work_order_invalid_status": "İş emrinin şu anki durumunda bu işlem yapılamaz.",
+    "duplicate_client_id": "Bu kayıt başka bir iş için zaten gönderilmiş.",
+    "quote_is_extra": "Bu teklif bir iş emrinin ek teklifi; onaylanınca kalemleri o işe eklenir.",
+    "quote_not_work_order_type": "Yalnızca revizyon ve montaj tekliflerinden iş emri açılır.",
+    "work_order_building_required": "İş emri için bina seçin.",
+    "work_order_elevator_required": "Revizyon iş emri için en az bir asansör seçin.",
+    "work_order_elevator_mismatch": "Okutulan asansör bu iş emrine ait değil.",
+    "work_order_not_delivered": "İş emri henüz teslim edilmedi.",
+    "work_order_entry_not_found": "İlgili ek iş kaydı bulunamadı.",
+    "work_order_not_on_hold": "İş emri beklemede değil.",
+    "drive_type_required": "Muayene formu için tahrik tipini seçin (hidrolik / makine daireli / makine dairesiz).",
+    "inspection_not_started": "Son muayene formu henüz başlatılmadı.",
+    "work_order_inspection_required": "Montaj işinde son muayene formu doldurulmadan iş tamamlanamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -1211,7 +1252,53 @@
       "terms": "Şartlar",
       "companySignature": "Firma kaşe / imza",
       "customerApproval": "Müşteri onayı (kaşe / imza)",
-      "signatureHint": "Ad soyad, tarih"
+      "signatureHint": "Ad soyad, tarih",
+      "en81Title": "EN 81-20 tespitleri",
+      "en81_BLUE": "Mavi: hafif kusur",
+      "en81_YELLOW": "Sarı: kusurlu",
+      "en81_RED": "Kırmızı: güvensiz",
+      "customerTasks": "Müşteriye ait işler"
+    },
+    "workOrder": {
+      "title": "TESLİM TUTANAĞI",
+      "number": "İş emri no",
+      "type_REVISION": "Revizyon",
+      "type_INSTALLATION": "Montaj",
+      "customer": "Müşteri",
+      "building": "Bina",
+      "address": "Adres",
+      "workTitle": "İş",
+      "elevators": "Asansörler",
+      "started": "Başlangıç",
+      "completed": "Tamamlanma",
+      "delivered": "Teslim",
+      "warrantyUntil": "Garanti bitişi",
+      "steps": "Yapılan işler",
+      "notNeeded": "Gerek yok",
+      "notDone": "Yapılmadı",
+      "inspection": "Son muayene",
+      "section_common": "Genel",
+      "section_HYDRAULIC": "Hidrolik",
+      "section_TRACTION_MR": "Makine daireli (halatlı)",
+      "section_TRACTION_MRL": "Makine dairesiz (halatlı)",
+      "ok": "Uygun",
+      "notOk": "Uygun değil",
+      "na": "Yok / uygulanmaz",
+      "inspectionPassed": "Tüm maddeler uygun.",
+      "inspectionAccepted": "Uygun olmayan maddeler firma onayıyla kabul edildi.",
+      "inspectionFailed": "Uygun olmayan madde var.",
+      "notifiedBody": "Onaylanmış kuruluş muayenesi",
+      "label_GREEN": "Yeşil etiket",
+      "label_BLUE": "Mavi etiket",
+      "label_YELLOW": "Sarı etiket",
+      "label_RED": "Kırmızı etiket",
+      "customerTasks": "Müşteriye ait işler",
+      "taskDone": "Yapıldı",
+      "taskPending": "Bekleniyor",
+      "deliveredBy": "Teslim eden",
+      "receivedBy": "Teslim alan",
+      "unsigned": "İmza alınamadı",
+      "footer": "Bu tutanak iş emri kayıtlarından otomatik oluşturulmuştur."
     }
   },
   "maintenance": {
@@ -2005,7 +2092,10 @@
       "reason": "Açıklama / gerekçe",
       "ref": {
         "MAINTENANCE": "Bakım formu",
-        "FAULT": "Arıza formu"
+        "FAULT": "Arıza formu",
+        "WORK_ORDER_DISPATCH": "İş emrine sevk",
+        "WORK_ORDER_RETURN": "İş emrinden iade",
+        "WORK_ORDER_USAGE": "İş emri (araçtan kullanım)"
       },
       "openRef": "Kaydı aç",
       "reverse": "İptal et",

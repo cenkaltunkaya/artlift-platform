@@ -21,7 +21,7 @@ export function pdfMessages(locale: string): Messages {
   let m = cache.get(loc);
   if (!m) {
     const all = JSON.parse(readFileSync(require.resolve(`@artlift/i18n/messages/${loc}.json`), 'utf8')) as {
-      pdf: { maintenance: Messages; fault: Messages; quote: Messages };
+      pdf: { maintenance: Messages; fault: Messages; quote: Messages; workOrder: Messages };
       elevators: { type: Messages };
       faults: { runState: Messages; cause: Messages };
       stock: { unit: Messages };
@@ -39,6 +39,7 @@ export function pdfMessages(locale: string): Messages {
       ...prefix('unit_', all.quotes.unit),
       ...prefix('q_', all.pdf.quote),
       ...prefix('qtype_', all.quotes.type),
+      ...prefix('w_', all.pdf.workOrder),
     };
     cache.set(loc, m);
   }

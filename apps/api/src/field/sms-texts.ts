@@ -36,6 +36,18 @@ const T = {
     tr: (p: P) => `${p.company}: ${p.building} için ${p.number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: ${p.link}`,
     en: (p: P) => `${p.company}: our quote ${p.number} for ${p.building} is ready. Review and approve: ${p.link}`,
   },
+  WORK_ORDER_CUSTOMER_WAIT: {
+    tr: (p: P) => `${p.company}: ${p.building} ${p.number} işinde sizden beklenen işler: ${p.tasks}. Tamamlanınca bize haber verin. ${p.link}`,
+    en: (p: P) => `${p.company}: for job ${p.number} at ${p.building} we are waiting for: ${p.tasks}. Please let us know when done. ${p.link}`,
+  },
+  WORK_ORDER_DELIVERED: {
+    tr: (p: P) => `${p.company}: ${p.building} ${p.number} işi ${p.date} tarihinde teslim edildi. Teslim tutanağı: ${p.link}`,
+    en: (p: P) => `${p.company}: job ${p.number} at ${p.building} was handed over on ${p.date}. Handover report: ${p.link}`,
+  },
+  WORK_ORDER_DELIVERED_UNSIGNED: {
+    tr: (p: P) => `${p.company}: ${p.building} ${p.number} işi ${p.date} tarihinde teslim edildi, imza alınamadı. Tutanak: ${p.pdf} Portaldan "Teslim aldım" diyebilirsiniz: ${p.link}`,
+    en: (p: P) => `${p.company}: job ${p.number} at ${p.building} was handed over on ${p.date}; no signature was obtained. Report: ${p.pdf} Confirm receipt in the portal: ${p.link}`,
+  },
 } as const;
 
 export type SmsKind = keyof typeof T;

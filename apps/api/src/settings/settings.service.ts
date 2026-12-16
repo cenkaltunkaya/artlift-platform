@@ -21,6 +21,9 @@ import {
   type MaintenanceSettings,
   type TenantSettings,
   type WorkHours,
+  DEFAULT_WORK_ORDER_SETTINGS,
+  workOrderSettingsSchema,
+  type WorkOrderSettings,
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
@@ -185,6 +188,25 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: `settings.${key}`, entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return key === 'quote' ? this.quoteSettings(auth.tenantId) : this.contractSettings(auth.tenantId);
+  }
+
+  /**
+   * İş emri ayarları (Aşama 8): adım şablonları, EN 81-20 madde listesi, müşteriye ait işler, son muayene şablonları,
+   * garanti süresi. Kayıtlı değer yoksa (veya bozuksa) firmanın başlangıç listeleri.
+   */
+  async workOrderSettings(tenantId: string): Promise<WorkOrderSettings> {
+    const parsed = workOrderSettingsSchema.safeParse((await this.storedSettings(tenantId)).workorder ?? {});
+    return parsed.success ? parsed.data : DEFAULT_WORK_ORDER_SETTINGS;
+  }
+
+  async updateWorkOrderSettings(auth: AuthContext, input: WorkOrderSettings, ip: string) {
+    const before = await this.workOrderSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, workorder: input } as Prisma.InputJsonValue } });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.workorder', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.workOrderSettings(auth.tenantId);
   }
 
   /** Logo dosyası (PDF başlığı için). */

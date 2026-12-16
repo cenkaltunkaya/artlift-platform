@@ -10,7 +10,8 @@ export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', f
 export const STRONG = 'YeniSifre456';
 
 const TABLES = [
-  'quote_line', 'quote', 'contract_price', 'contract_elevator', 'contract',
+  'work_order_entry', 'work_order_inspection', 'work_order_material', 'work_order_customer_task', 'work_order_step', 'work_order_member', 'work_order',
+  'quote_en81_item', 'quote_customer_task', 'quote_line', 'quote', 'contract_price', 'contract_elevator', 'contract',
   'stock_movement_line', 'stock_movement', 'stock_balance', 'material', 'depot',
   'elevator', 'building', 'customer',
   'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',

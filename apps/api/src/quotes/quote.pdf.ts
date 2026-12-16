@@ -29,7 +29,13 @@ export type QuotePdfData = {
   };
   note: string;
   terms: string;
+  /** Aşama 8: EN 81-20 maddeleri (renkleriyle) ve müşteriye ait işler */
+  en81Items: { group: string; title: string; description: string; color: string; note: string; elevator: { code: string; name: string } | null }[];
+  customerTasks: string[];
 };
+
+/** EN 81-20 renkleri: mavi hafif kusur, sarı kusurlu, kırmızı güvensiz. */
+export const EN81_PDF_COLORS: Record<string, string> = { BLUE: '#2563EB', YELLOW: '#EAB308', RED: '#DC2626' };
 
 /** "1234567.5" → "1.234.567,50 TL" (tr) / "1,234,567.50 TRY" (en). Metin üzerinde; kayan nokta yok. */
 export function formatMoney(value: string, locale: string, currency: string) {
@@ -206,6 +212,42 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
     y = doc.y + 12;
   };
   section(t.note!, d.note);
+
+  // EN 81-20 maddeleri: grup başlığı altında renk kutusu + madde (+ asansör, açıklama, not)
+  if (d.en81Items.length) {
+    if (y + 60 > bottom) {
+      doc.addPage();
+      y = 40;
+    }
+    doc.font('bold').fontSize(10).fillColor(ink).text(t.q_en81Title!, 40, y);
+    y = doc.y + 2;
+    const legend = (['RED', 'YELLOW', 'BLUE'] as const).map((c) => `■ ${t[`q_en81_${c}`]}`).join('    ');
+    doc.font('regular').fontSize(7.5).fillColor(muted).text(legend, 40, y, { width: W });
+    y = doc.y + 6;
+    let group = '';
+    for (const it of d.en81Items) {
+      const body = [`${it.title}${it.elevator ? ` (${it.elevator.name} – ${it.elevator.code})` : ''}`, it.description, it.note].filter(Boolean).join('\n');
+      doc.font('regular').fontSize(8.5);
+      const h = doc.heightOfString(body, { width: W - 90 }) + 6 + (it.group !== group ? 14 : 0);
+      if (y + h > bottom) {
+        doc.addPage();
+        y = 40;
+        group = '';
+      }
+      if (it.group !== group) {
+        group = it.group;
+        doc.font('bold').fontSize(8.5).fillColor(muted).text(group.toLocaleUpperCase(loc), 40, y, { width: W });
+        y = doc.y + 3;
+      }
+      const color = EN81_PDF_COLORS[it.color] ?? muted;
+      doc.rect(40, y + 1, 8, 8).fill(color);
+      doc.font('bold').fontSize(7.5).fillColor(color).text(t[`q_en81_${it.color}`] ?? it.color, 52, y + 1, { width: 70 });
+      doc.font('regular').fontSize(8.5).fillColor(ink).text(body, 126, y, { width: W - 86 });
+      y = Math.max(doc.y, y + 10) + 4;
+    }
+    y += 6;
+  }
+  if (d.customerTasks.length) section(t.q_customerTasks!, d.customerTasks.map((x) => `•  ${x}`).join('\n'));
   section(t.q_terms!, d.terms);
 
   // İmza / kaşe alanları

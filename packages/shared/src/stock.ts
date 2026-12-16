@@ -13,8 +13,11 @@ export type DepotType = (typeof DEPOT_TYPES)[number];
 export const STOCK_MOVEMENT_TYPES = ['IN', 'OUT', 'TRANSFER', 'COUNT', 'USAGE', 'REVERSAL'] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
-/** Saha formundan gelen kullanımın kaynağı. */
-export const STOCK_REF_TYPES = ['MAINTENANCE', 'FAULT'] as const;
+/**
+ * Hareketin kaynak kaydı. Bakım/arıza formu (kullanım); Aşama 8: iş emrine sevk (merkezden çıkış), iş emrinden
+ * iade (merkeze giriş) ve sahada araçtan sarf kullanımı. İş emri kayıtlarında ref_id = iş emri kaydının (sevk/iade/kullanım) kimliği.
+ */
+export const STOCK_REF_TYPES = ['MAINTENANCE', 'FAULT', 'WORK_ORDER_DISPATCH', 'WORK_ORDER_RETURN', 'WORK_ORDER_USAGE'] as const;
 export type StockRefType = (typeof STOCK_REF_TYPES)[number];
 
 export const MATERIAL_CODE_PREFIX = 'MZ-';

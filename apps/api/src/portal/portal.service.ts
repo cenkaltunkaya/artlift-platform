@@ -30,6 +30,21 @@ export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[] 
 
 const customerAssignment = { role: { side: 'CUSTOMER' as const, archivedAt: null } };
 
+/**
+ * Portalda asansörün iş durumu (Aşama 8): montajdaki asansör "Montajda"; revizyon iş emri "Devam ediyor" iken
+ * "Revizyonda". Tüm müşteri rolleri görür (görevli/sakin iş emrinin kendisini görmez).
+ */
+export type ElevatorWorkStatus = 'INSTALLING' | 'REVISION' | null;
+export async function revisionElevatorIds(tx: Tx, elevatorIds: string[]): Promise<Set<string>> {
+  if (!elevatorIds.length) return new Set();
+  const rows = await tx.workOrder.findMany({ where: { type: 'REVISION', status: 'IN_PROGRESS', elevatorIds: { hasSome: elevatorIds } }, select: { elevatorIds: true } });
+  return new Set(rows.flatMap((r) => r.elevatorIds));
+}
+function workStatusOf(e: { id: string; lifecycle: string }, revising: Set<string>): ElevatorWorkStatus {
+  if (e.lifecycle === 'INSTALLING') return 'INSTALLING';
+  return revising.has(e.id) ? 'REVISION' : null;
+}
+
 function inviteCode() {
   return Array.from({ length: 8 }, () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)]).join('');
 }
@@ -96,9 +111,9 @@ export class PortalService {
           : (await tx.building.findUnique({ where: { id: invite.scopeId! }, select: { name: true } }))?.name;
       return { kind: 'invite' as const, id: invite.id, roleId: invite.roleId, roleKey: role?.systemKey as CustomerRoleKey, scopeType: invite.scopeType as 'BUILDING' | 'CUSTOMER', scopeId: invite.scopeId!, name: name ?? '' };
     }
-    // Aday carinin asansörüyle portal kaydı yapılamaz.
+    // Aday carinin ve montajdaki (Aşama 8) asansörle portal kaydı yapılamaz.
     const e = await tx.elevator.findFirst({
-      where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null, building: { customer: { status: 'ACTIVE' } } },
+      where: { code: { equals: code, mode: 'insensitive' }, archivedAt: null, lifecycle: 'ACTIVE', building: { customer: { status: 'ACTIVE' } } },
       select: { building: { select: { id: true, name: true } } },
     });
     if (e) return { kind: 'elevator' as const, scopeId: e.building.id, name: e.building.name };
@@ -392,6 +407,7 @@ export class PortalService {
               name: true,
               type: true,
               runState: true,
+              lifecycle: true,
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
@@ -409,12 +425,14 @@ export class PortalService {
             },
           })
         : 0;
+      const revising = await revisionElevatorIds(tx, buildings.flatMap((b) => b.elevators.map((e) => e.id)));
       return {
         pendingApprovals,
         buildings: buildings.map((b) => ({
           ...b,
           elevators: b.elevators.map(({ maintenances, faults, labelValidUntil, ...e }) => ({
             ...e,
+            workStatus: workStatusOf(e, revising),
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
             openFaults: faults,
@@ -436,6 +454,7 @@ export class PortalService {
           name: true,
           type: true,
           runState: true,
+          lifecycle: true,
           labelColor: true,
           labelValidUntil: true,
           identityNo: true,
@@ -456,6 +475,7 @@ export class PortalService {
       });
       return {
         ...e,
+        workStatus: workStatusOf(e, await revisionElevatorIds(tx, [e.id])),
         labelValidUntil: e.labelValidUntil ? e.labelValidUntil.toISOString().slice(0, 10) : null,
         maintenances: e.maintenances.map(({ signatureFileId, period, ...m }) => ({ ...m, period: period.toISOString().slice(0, 7), signed: !!signatureFileId })),
       };

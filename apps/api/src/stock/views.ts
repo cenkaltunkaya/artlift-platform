@@ -107,7 +107,10 @@ export const movementSelect = {
 } satisfies Prisma.StockMovementSelect;
 export type MovementRow = Prisma.StockMovementGetPayload<{ select: typeof movementSelect }>;
 
-export function movementView(m: MovementRow, withCost: boolean, refNumber: string | null = null) {
+/** Kaynak kaydın numarası; iş emri hareketinde (Aşama 8) iş emrinin kimliği de döner. */
+export type RefInfo = { number: string | null; workOrderId?: string };
+
+export function movementView(m: MovementRow, withCost: boolean, refInfo: RefInfo | null = null) {
   return {
     id: m.id,
     number: m.number,
@@ -117,7 +120,7 @@ export function movementView(m: MovementRow, withCost: boolean, refNumber: strin
     reason: m.reason,
     supplier: m.supplier,
     documentNo: m.documentNo,
-    ref: m.refType && m.refId ? { type: m.refType, id: m.refId, number: refNumber } : null,
+    ref: m.refType && m.refId ? { type: m.refType, id: m.refId, number: refInfo?.number ?? null, ...(refInfo?.workOrderId ? { workOrderId: refInfo.workOrderId } : {}) } : null,
     reversedById: m.reversedById,
     reversalOfId: m.reversalOfId,
     createdBy: m.createdBy,

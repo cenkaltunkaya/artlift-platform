@@ -379,7 +379,8 @@
       "report": "الإبلاغ عن الأعطال من البوابة",
       "approve": "الموافقة على تسجيلات مبناه (المدير)",
       "manage": "مستخدمو البوابة ورموز الدعوة (المكتب)",
-      "quote": "عرض العروض والموافقة عليها/رفضها في البوابة (مدير المبنى)"
+      "quote": "عرض العروض والموافقة عليها/رفضها في البوابة (مدير المبنى)",
+      "workorder": "عرض أوامر العمل وتأكيد الاستلام في البوابة (مدير المبنى)"
     },
     "stock": {
       "_title": "المواد والمخزون",
@@ -402,6 +403,14 @@
       "_title": "العقود",
       "read": "عرض العقود",
       "manage": "إنشاء العقود وتغيير الأسعار والفسخ والتجديد وتحويل العروض إلى عقود"
+    },
+    "workorder": {
+      "_title": "أوامر عمل التحديث والتركيب",
+      "read": "عرض أوامر العمل",
+      "manage": "فتح أوامر العمل وتخطيطها وإلغاؤها وإرسال المواد",
+      "perform": "تسجيل الخطوات والصور والمواد في الموقع (أعمال الفريق فقط)",
+      "deliver": "إكمال الأعمال وتسليمها",
+      "view_cost": "عرض تكلفة المواد والربح في أوامر العمل"
     }
   },
   "settings": {
@@ -508,6 +517,14 @@
     },
     "contract": {
       "expiring": "العقد على وشك الانتهاء: {number} ({customer})، ينتهي في {endDate}"
+    },
+    "workorder": {
+      "assigned": "تم تعيينك في أمر العمل {number} ({building})، يبدأ في {plannedStart}",
+      "start_reminder": "يبدأ غدًا: {number} ({building})",
+      "overdue": "تجاوز موعد الانتهاء المخطط: {number} ({building})، الانتهاء {plannedEnd}",
+      "quote_pending": "عرض معتمد لم يتحول إلى أمر عمل منذ {days} أيام: {number} ({customer})",
+      "material_missing": "مواد ناقصة: {number} ({building}) — {material}",
+      "extra_work": "يلزم عمل إضافي: {number} ({building}) — {text}"
     }
   },
   "audit": {
@@ -743,10 +760,34 @@
     "quote_not_revisable": "لا يمكن إنشاء مراجعة لهذا العرض.",
     "quote_already_converted": "تم تحويل العرض بالفعل.",
     "quote_not_approved": "يمكن تحويل العرض المعتمد فقط.",
-    "quote_work_order_later": "ستتوفر أوامر العمل لعروض التجديد والتركيب مع وحدة أوامر العمل (المرحلة 8). العرض موجود في قائمة \"بانتظار أمر عمل\".",
     "quote_not_convertible": "لا يتم تحويل عروض الإصلاح وقطع الغيار؛ تظهر في قائمة الأعمال المعتمدة.",
     "quote_duplicate_elevator": "يوجد أكثر من بند رسوم شهرية لنفس المصعد.",
-    "quote_expired": "انتهت صلاحية العرض. يرجى التواصل مع الشركة."
+    "quote_expired": "انتهت صلاحية العرض. يرجى التواصل مع الشركة.",
+    "elevator_installing": "هذا المصعد قيد التركيب؛ تتاح الصيانة والعقود بعد التسليم.",
+    "quote_type_no_work_items": "يمكن إضافة بنود EN 81-20 ومهام العميل إلى عروض التحديث والتركيب فقط.",
+    "quote_line_not_found": "لم يتم العثور على بند العرض المراد ربطه.",
+    "customer_task_not_found": "لم يتم العثور على مهمة العميل.",
+    "quote_use_work_order": "تُحوَّل عروض التحديث والتركيب إلى أوامر عمل؛ استخدم 'فتح أمر عمل'.",
+    "work_order_return_exceeds": "لا يمكن إرجاع مواد أكثر مما هو موجود في الموقع.",
+    "work_order_steps_pending": "لا يمكن إكمال العمل قبل إنجاز جميع الخطوات الإلزامية.",
+    "work_order_inspection_incomplete": "يحتوي نموذج الفحص النهائي على بنود لم يُجب عنها.",
+    "work_order_inspection_not_ok": "يحتوي الفحص النهائي على بنود 'غير مطابق'؛ يلزم موافقة المكتب.",
+    "work_order_delivered": "تم تسليم أمر العمل ولا يمكن تعديله. أضف سجلًا إضافيًا مع السبب للتصحيح.",
+    "work_order_cancelled": "تم إلغاء أمر العمل.",
+    "work_order_completed": "اكتمل أمر العمل؛ يمكن التسليم فقط.",
+    "work_order_invalid_status": "لا يمكن تنفيذ هذا الإجراء في الحالة الحالية لأمر العمل.",
+    "duplicate_client_id": "تم إرسال هذا السجل بالفعل لعمل آخر.",
+    "quote_is_extra": "هذا عرض إضافي لأمر عمل؛ تُضاف بنوده إلى ذلك العمل عند الموافقة.",
+    "quote_not_work_order_type": "لا تُفتح أوامر العمل إلا من عروض التحديث والتركيب.",
+    "work_order_building_required": "اختر مبنى لأمر العمل.",
+    "work_order_elevator_required": "اختر مصعدًا واحدًا على الأقل لأمر عمل التحديث.",
+    "work_order_elevator_mismatch": "المصعد الممسوح لا ينتمي إلى أمر العمل هذا.",
+    "work_order_not_delivered": "لم يتم تسليم أمر العمل بعد.",
+    "work_order_entry_not_found": "لم يتم العثور على سجل العمل الإضافي المرتبط.",
+    "work_order_not_on_hold": "أمر العمل ليس معلقًا.",
+    "drive_type_required": "اختر نوع الدفع لنموذج الفحص (هيدروليكي / بغرفة آلات / بدون غرفة آلات).",
+    "inspection_not_started": "لم يبدأ نموذج الفحص النهائي بعد.",
+    "work_order_inspection_required": "لا يمكن إكمال التركيب دون نموذج الفحص النهائي."
   },
   "customers": {
     "title": "العملاء",
@@ -1211,7 +1252,53 @@
       "terms": "الشروط",
       "companySignature": "ختم / توقيع الشركة",
       "customerApproval": "موافقة العميل (ختم / توقيع)",
-      "signatureHint": "الاسم، التاريخ"
+      "signatureHint": "الاسم، التاريخ",
+      "en81Title": "ملاحظات EN 81-20",
+      "en81_BLUE": "أزرق: عيب طفيف",
+      "en81_YELLOW": "أصفر: معيب",
+      "en81_RED": "أحمر: غير آمن",
+      "customerTasks": "مسؤوليات العميل"
+    },
+    "workOrder": {
+      "title": "محضر التسليم",
+      "number": "رقم أمر العمل",
+      "type_REVISION": "تحديث",
+      "type_INSTALLATION": "تركيب",
+      "customer": "العميل",
+      "building": "المبنى",
+      "address": "العنوان",
+      "workTitle": "العمل",
+      "elevators": "المصاعد",
+      "started": "البدء",
+      "completed": "الإكمال",
+      "delivered": "التسليم",
+      "warrantyUntil": "نهاية الضمان",
+      "steps": "الأعمال المنجزة",
+      "notNeeded": "غير لازم",
+      "notDone": "لم يُنجز",
+      "inspection": "الفحص النهائي",
+      "section_common": "عام",
+      "section_HYDRAULIC": "هيدروليكي",
+      "section_TRACTION_MR": "جر بغرفة آلات",
+      "section_TRACTION_MRL": "جر بدون غرفة آلات",
+      "ok": "مطابق",
+      "notOk": "غير مطابق",
+      "na": "لا ينطبق",
+      "inspectionPassed": "جميع البنود مطابقة.",
+      "inspectionAccepted": "تم قبول البنود غير المطابقة بموافقة الشركة.",
+      "inspectionFailed": "توجد بنود غير مطابقة.",
+      "notifiedBody": "فحص الجهة المعتمدة",
+      "label_GREEN": "ملصق أخضر",
+      "label_BLUE": "ملصق أزرق",
+      "label_YELLOW": "ملصق أصفر",
+      "label_RED": "ملصق أحمر",
+      "customerTasks": "مسؤوليات العميل",
+      "taskDone": "منجز",
+      "taskPending": "قيد الانتظار",
+      "deliveredBy": "سلّمه",
+      "receivedBy": "استلمه",
+      "unsigned": "لم يتم التوقيع",
+      "footer": "تم إنشاء هذا المحضر تلقائيًا من سجلات أمر العمل."
     }
   },
   "maintenance": {
@@ -2005,7 +2092,10 @@
       "reason": "الوصف / السبب",
       "ref": {
         "MAINTENANCE": "نموذج الصيانة",
-        "FAULT": "نموذج العطل"
+        "FAULT": "نموذج العطل",
+        "WORK_ORDER_DISPATCH": "إرسال إلى أمر العمل",
+        "WORK_ORDER_RETURN": "إرجاع من أمر العمل",
+        "WORK_ORDER_USAGE": "أمر العمل (استخدام من المركبة)"
       },
       "openRef": "فتح السجل",
       "reverse": "إلغاء",

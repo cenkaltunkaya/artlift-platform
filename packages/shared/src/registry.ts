@@ -30,6 +30,14 @@ export type ElevatorType = (typeof ELEVATOR_TYPES)[number];
 export const LABEL_COLORS = ['GREEN', 'BLUE', 'YELLOW', 'RED', 'NONE'] as const;
 export type LabelColor = (typeof LABEL_COLORS)[number];
 
+/** Aşama 8: tahrik tipi (son muayene formu buna göre gelir). Boş olabilir. */
+export const DRIVE_TYPES = ['HYDRAULIC', 'TRACTION_MR', 'TRACTION_MRL'] as const;
+export type DriveType = (typeof DRIVE_TYPES)[number];
+
+/** Aşama 8: montajdaki asansör (INSTALLING) bakım listesine, sözleşmeye, portal kaydına ve borca girmez. */
+export const ELEVATOR_LIFECYCLES = ['ACTIVE', 'INSTALLING'] as const;
+export type ElevatorLifecycle = (typeof ELEVATOR_LIFECYCLES)[number];
+
 export const WARRANTY_STATUSES = ['UNKNOWN', 'IN_WARRANTY', 'OUT_OF_WARRANTY'] as const;
 export type WarrantyStatus = (typeof WARRANTY_STATUSES)[number];
 
@@ -184,6 +192,7 @@ const elevatorFields = {
   buildingId: z.uuid(),
   name: required(200),
   type: z.enum(ELEVATOR_TYPES),
+  driveType: z.enum(DRIVE_TYPES).nullish(),
   identityNo: text(40),
   brand: text(80),
   installYear: optionalInt(1900, 2100),

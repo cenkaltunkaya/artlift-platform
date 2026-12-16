@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { Checklist } from '@artlift/shared';
-import { FONT, FONT_BOLD, pdfMessages } from '../maintenance/maintenance.pdf.js';
+import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type FaultPdfData = {
   locale: string;
@@ -75,7 +75,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   info.forEach(([k, v], i) => {
     const cx = 40 + (i % 4) * infoW;
     const cy = y + Math.floor(i / 4) * 34;
-    doc.font('regular').fontSize(7).fillColor(muted).text(k.toLocaleUpperCase(d.locale), cx, cy, { width: infoW - 8 });
+    doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
     doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
   });
   y += 2 * 34 + 6;
@@ -92,9 +92,9 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const half = W / 2;
   doc.roundedRect(40, y, half - 6, 40, 4).fill('#F3F4F6');
   doc.roundedRect(40 + half + 6, y, half - 6, 40, 4).fill('#F3F4F6');
-  doc.font('regular').fontSize(7).fillColor(muted).text(t.f_runState!.toLocaleUpperCase(d.locale), 48, y + 7);
+  doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t.f_runState!, d.locale), 48, y + 7);
   doc.font('bold').fontSize(10).fillColor(ink).text(t[`run_${d.runState}`] ?? d.runState, 48, y + 19);
-  doc.font('regular').fontSize(7).fillColor(muted).text(t.f_cause!.toLocaleUpperCase(d.locale), 48 + half + 6, y + 7);
+  doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t.f_cause!, d.locale), 48 + half + 6, y + 7);
   doc.font('bold').fontSize(10).fillColor(ink).text(t[`cause_${d.cause}`] ?? d.cause, 48 + half + 6, y + 19);
   y += 52;
 
@@ -115,9 +115,9 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const boxY = y + 4;
   doc.roundedRect(40, boxY, half - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
   doc.roundedRect(40 + half + 10, boxY, half - 10, 76, 4).stroke();
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.f_performer!.toLocaleUpperCase(d.locale), 48, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.f_performer!, d.locale), 48, boxY + 6);
   doc.font('bold').fontSize(9).fillColor(ink).text(d.technician, 48, boxY + 58);
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.customerSignature!.toUpperCase(), 48 + half + 10, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.customerSignature!, d.locale), 48 + half + 10, boxY + 6);
   if (d.signature) {
     try {
       doc.image(d.signature, 48 + half + 10, boxY + 16, { fit: [half - 30, 40] });

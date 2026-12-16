@@ -12,10 +12,10 @@ export const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
 
-/**
- * PDF metinleri çeviri dosyasından gelir (pdf.maintenance.*). Arapça PDF için sağdan sola
- * yazı şekillendirme gerektiğinden şimdilik Arapça seçili firmada İngilizce basılır.
- */
+/** PDF metinleri çeviri dosyasından gelir (pdf.maintenance.*). Türkçe dışındaki her dil İngilizce basılır. */
+/** PDF başlıklarında büyük harf: Türkçede "i" → "İ" (TESLİM, İMZA), İngilizcede olağan. */
+export const pdfUpper = (text: string, locale: string) => text.toLocaleUpperCase(locale === 'tr' ? 'tr-TR' : 'en-GB');
+
 export function pdfMessages(locale: string): Messages {
   const loc = locale === 'tr' ? 'tr' : 'en';
   let m = cache.get(loc);
@@ -124,7 +124,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   info.forEach(([k, v], i) => {
     const cx = 40 + (i % 4) * infoW;
     const cy = y + Math.floor(i / 4) * 34;
-    doc.font('regular').fontSize(7).fillColor(muted).text(k.toLocaleUpperCase(d.locale), cx, cy, { width: infoW - 8 });
+    doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
     doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
   });
   y += Math.ceil(info.length / 4) * 34 + 4;
@@ -157,7 +157,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     const cx = col[colIdx]!;
     const w = colW - 6;
     doc.rect(cx, colY[colIdx]!, w, 13).fill('#F3F4F6');
-    doc.font('bold').fontSize(8).fillColor(ink).text(g.title.toLocaleUpperCase(d.locale), cx + 4, colY[colIdx]! + 3, { width: w - 8 });
+    doc.font('bold').fontSize(8).fillColor(ink).text(pdfUpper(g.title, d.locale), cx + 4, colY[colIdx]! + 3, { width: w - 8 });
     colY[colIdx]! += 15;
     for (const it of g.items) {
       ensureSpace(rowH);
@@ -198,9 +198,9 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const boxY = y + 4;
   doc.roundedRect(40, boxY, colW - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
   doc.roundedRect(40 + colW + 10, boxY, colW - 10, 76, 4).stroke();
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.technicianSignature!.toUpperCase(), 48, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.technicianSignature!, d.locale), 48, boxY + 6);
   doc.font('bold').fontSize(9).fillColor(ink).text(d.technician, 48, boxY + 58);
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.customerSignature!.toUpperCase(), 48 + colW + 10, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.customerSignature!, d.locale), 48 + colW + 10, boxY + 6);
   if (d.signature) {
     try {
       doc.image(d.signature, 48 + colW + 10, boxY + 16, { fit: [colW - 30, 40] });

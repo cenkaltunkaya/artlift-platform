@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages } from '../maintenance/maintenance.pdf.js';
+import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type WorkOrderPdfData = {
   locale: string;
@@ -15,7 +15,8 @@ export type WorkOrderPdfData = {
   completedAt: Date | null;
   deliveredAt: Date;
   warrantyUntil: string | null;
-  steps: { title: string; status: 'TODO' | 'DONE' | 'NOT_NEEDED'; reason: string }[];
+  /** source: TEMPLATE / EN81 / EXTRA. EN 81 adımlarının başlığı kusuru anlatır ("Kabin kapısı yok"). */
+  steps: { title: string; source: string; status: 'TODO' | 'DONE' | 'NOT_NEEDED'; reason: string }[];
   customerTasks: { title: string; status: 'PENDING' | 'DONE' }[];
   inspection: {
     items: { section: string; title: string; unit: string | null; result: string | null; value: string }[];
@@ -31,6 +32,39 @@ export type WorkOrderPdfData = {
 const fmtDate = (d: Date, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);
 const fmtDay = (s: string, locale: string) => fmtDate(new Date(`${s}T12:00:00Z`), locale);
+
+type StepRow = { sym: string; tone: 'ok' | 'muted' | 'warn'; text: string; extra: string };
+
+/**
+ * Tutanaktaki adım bölümleri. Yapılan işler: yapıldı ✓, gerek yok – (gerekçe), yapılmadı ○.
+ * EN 81-20 adımlarının başlığı kusuru anlatır ("Kabin kapısı yok"); onay işareti kusurun yanına
+ * konmaz, ayrı bölümde "Giderildi: …" yazılır.
+ */
+export function stepSections(steps: WorkOrderPdfData['steps'], t: (k: string) => string): { title: string; rows: StepRow[] }[] {
+  const work = steps.filter((s) => s.source !== 'EN81');
+  const defects = steps.filter((s) => s.source === 'EN81');
+  const notNeeded = (s: WorkOrderPdfData['steps'][number]): StepRow => ({ sym: '–', tone: 'muted', text: s.title, extra: `${t('notNeeded')}: ${s.reason}` });
+  const out: { title: string; rows: StepRow[] }[] = [];
+  if (work.length || !defects.length)
+    out.push({
+      title: t('steps'),
+      rows: work.map((s) =>
+        s.status === 'DONE' ? { sym: '✓', tone: 'ok', text: s.title, extra: '' } : s.status === 'NOT_NEEDED' ? notNeeded(s) : { sym: '○', tone: 'warn', text: s.title, extra: t('notDone') },
+      ),
+    });
+  if (defects.length)
+    out.push({
+      title: t('en81Defects'),
+      rows: defects.map((s) =>
+        s.status === 'DONE'
+          ? { sym: '✓', tone: 'ok', text: `${t('fixed')}: ${s.title}`, extra: '' }
+          : s.status === 'NOT_NEEDED'
+            ? notNeeded(s)
+            : { sym: '○', tone: 'warn', text: s.title, extra: t('notFixed') },
+      ),
+    });
+  return out;
+}
 
 /**
  * Teslim tutanağı (revizyon/montaj). Müşteriye gider: fiyat, maliyet, kâr, malzeme ve iç not (adım notu,
@@ -91,11 +125,11 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   info.forEach(([k, v], i) => {
     const cx = 40 + (i % 4) * infoW;
     const cy = y + Math.floor(i / 4) * 34;
-    doc.font('regular').fontSize(7).fillColor(muted).text(k.toLocaleUpperCase(d.locale), cx, cy, { width: infoW - 8 });
+    doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
     doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
   });
   y += Math.ceil(info.length / 4) * 34 + 2;
-  doc.font('regular').fontSize(7).fillColor(muted).text(t('elevators').toLocaleUpperCase(d.locale), 40, y);
+  doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t('elevators'), d.locale), 40, y);
   doc.font('bold').fontSize(8.5).fillColor(ink).text(elevatorText, 40, y + 9, { width: W });
   y = doc.y + 10;
 
@@ -117,14 +151,12 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     y = doc.y + 2;
   };
 
-  // Yapılan işler (adımlar): yapıldı ✓, gerek yok – (gerekçe), yapılmadı ○
-  heading(t('steps'));
-  for (const s of d.steps) {
-    if (s.status === 'DONE') row('✓', '#127a4b', s.title);
-    else if (s.status === 'NOT_NEEDED') row('–', muted, s.title, `${t('notNeeded')}: ${s.reason}`);
-    else row('○', '#a15c07', s.title, t('notDone'));
+  // Yapılan işler ve EN 81-20 kusurları (bkz. stepSections)
+  for (const sec of stepSections(d.steps, t)) {
+    heading(sec.title);
+    for (const r of sec.rows) row(r.sym, r.tone === 'ok' ? '#127a4b' : r.tone === 'muted' ? muted : '#a15c07', r.text, r.extra);
+    y += 6;
   }
-  y += 6;
 
   // Son muayene
   if (d.inspection) {
@@ -138,7 +170,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
           doc.addPage();
           y = 40;
         }
-        doc.font('bold').fontSize(7.5).fillColor(muted).text(t(`section_${section}`).toLocaleUpperCase(d.locale), 44, y);
+        doc.font('bold').fontSize(7.5).fillColor(muted).text(pdfUpper(t(`section_${section}`), d.locale), 44, y);
         y = doc.y + 2;
       }
       const [s, c] = sym[it.result ?? ''] ?? ['?', muted];
@@ -178,9 +210,9 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   const boxY = y + 4;
   doc.roundedRect(40, boxY, colW - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
   doc.roundedRect(40 + colW + 10, boxY, colW - 10, 76, 4).stroke();
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t('deliveredBy').toUpperCase(), 48, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t('deliveredBy'), d.locale), 48, boxY + 6);
   doc.font('bold').fontSize(9).fillColor(ink).text(d.deliveredBy, 48, boxY + 58);
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t('receivedBy').toUpperCase(), 48 + colW + 10, boxY + 6);
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t('receivedBy'), d.locale), 48 + colW + 10, boxY + 6);
   if (d.signature) {
     try {
       doc.image(d.signature, 48 + colW + 10, boxY + 16, { fit: [colW - 30, 40] });

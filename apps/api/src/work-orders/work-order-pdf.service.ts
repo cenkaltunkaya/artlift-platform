@@ -62,7 +62,7 @@ export class WorkOrderPdfService {
       completedAt: w.completedAt,
       deliveredAt: w.deliveredAt!,
       warrantyUntil: dayOrNull(w.warrantyUntil),
-      steps: w.steps.map((st) => ({ title: st.title, status: st.status as 'TODO' | 'DONE' | 'NOT_NEEDED', reason: st.reason })),
+      steps: w.steps.map((st) => ({ title: st.title, source: st.source, status: st.status as 'TODO' | 'DONE' | 'NOT_NEEDED', reason: st.reason })),
       customerTasks: w.customerTasks.map((c) => ({ title: c.title, status: c.status as 'PENDING' | 'DONE' })),
       inspection: ins
         ? {

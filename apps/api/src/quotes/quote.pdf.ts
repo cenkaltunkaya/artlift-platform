@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages } from '../maintenance/maintenance.pdf.js';
+import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
 export type QuotePdfData = {
@@ -98,13 +98,13 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
 
   // Müşteri ve bina/asansörler
   const half = W / 2;
-  doc.font('regular').fontSize(7).fillColor(muted).text(t.customer!.toLocaleUpperCase(loc), 40, y);
+  doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t.customer!, loc), 40, y);
   doc.font('bold').fontSize(10).fillColor(ink).text(d.customer.name, 40, y + 10, { width: half - 10 });
   const custInfo = [d.customer.address, [d.customer.taxOffice, d.customer.taxNumber].filter(Boolean).join(' / ')].filter(Boolean).join('\n');
   if (custInfo) doc.font('regular').fontSize(8).fillColor(ink).text(custInfo, 40, doc.y + 1, { width: half - 10 });
   const yLeft = doc.y;
   if (d.building || d.elevators.length) {
-    doc.font('regular').fontSize(7).fillColor(muted).text((d.building ? t.building! : t.q_elevators!).toLocaleUpperCase(loc), 40 + half, y);
+    doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper((d.building ? t.building! : t.q_elevators!), loc), 40 + half, y);
     if (d.building) doc.font('bold').fontSize(10).fillColor(ink).text(d.building.name, 40 + half, y + 10, { width: half });
     if (d.building?.address) doc.font('regular').fontSize(8).text(d.building.address, 40 + half, doc.y + 1, { width: half });
     if (d.elevators.length)
@@ -238,7 +238,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       }
       if (it.group !== group) {
         group = it.group;
-        doc.font('bold').fontSize(8.5).fillColor(muted).text(group.toLocaleUpperCase(loc), 40, y, { width: W });
+        doc.font('bold').fontSize(8.5).fillColor(muted).text(pdfUpper(group, loc), 40, y, { width: W });
         y = doc.y + 3;
       }
       const color = EN81_PDF_COLORS[it.color] ?? muted;
@@ -259,9 +259,9 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   }
   doc.roundedRect(40, y, half - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
   doc.roundedRect(40 + half + 10, y, half - 10, 76, 4).stroke();
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.q_companySignature!.toLocaleUpperCase(loc), 48, y + 6, { width: half - 26 });
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.q_companySignature!, loc), 48, y + 6, { width: half - 26 });
   doc.font('bold').fontSize(9).fillColor(ink).text(d.company.name, 48, y + 58, { width: half - 26 });
-  doc.font('regular').fontSize(7.5).fillColor(muted).text(t.q_customerApproval!.toLocaleUpperCase(loc), 48 + half + 10, y + 6, { width: half - 26 });
+  doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.q_customerApproval!, loc), 48 + half + 10, y + 6, { width: half - 26 });
   doc.font('regular').fontSize(7.5).fillColor(muted).text(t.q_signatureHint!, 48 + half + 10, y + 58, { width: half - 26 });
 
   const range = doc.bufferedPageRange();

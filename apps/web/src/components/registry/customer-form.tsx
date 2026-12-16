@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createCustomerSchema, CUSTOMER_TYPES } from '@artlift/shared';
+import { createCustomerSchema, CUSTOMER_TYPES, WITHHOLDING_TENTHS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { BellRing, Building2, Check, Phone, Receipt, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -9,7 +9,7 @@ import { useDeferredValue } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -37,6 +37,8 @@ export const emptyCustomer: CustomerFormValues = {
   emailEnabled: true,
   addVat: true,
   eInvoice: false,
+  defaultWithholdingTenths: 0,
+  paymentTermDays: 0,
   notes: '',
 };
 
@@ -57,6 +59,8 @@ export function customerToForm(c: Customer): CustomerFormValues {
     emailEnabled: c.emailEnabled,
     addVat: c.addVat,
     eInvoice: c.eInvoice,
+    defaultWithholdingTenths: c.defaultWithholdingTenths ?? 0,
+    paymentTermDays: c.paymentTermDays ?? 0,
     notes: c.notes ?? '',
   };
 }
@@ -179,6 +183,20 @@ export function CustomerForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {text('taxNumber', individual ? t('customers.form.taxNumberIndividual') : t('customers.form.taxNumber'), { ltr: true })}
             {text('taxOffice', t('customers.form.taxOffice'))}
+            <Field label={t('customers.form.defaultWithholding')} hint={t('customers.form.defaultWithholdingHint')} error={e.defaultWithholdingTenths?.message}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} {...form.register('defaultWithholdingTenths', { valueAsNumber: true })}>
+                  {WITHHOLDING_TENTHS.map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? t('customers.form.withholdingNone') : `${n}/10`}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label={t('customers.form.paymentTermDays')} hint={t('customers.form.paymentTermDaysHint')} error={e.paymentTermDays?.message}>
+              {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" min={0} max={365} {...form.register('paymentTermDays', { valueAsNumber: true })} />}
+            </Field>
           </div>
         </FormSection>
 

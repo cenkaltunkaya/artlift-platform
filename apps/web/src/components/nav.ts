@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -25,6 +25,7 @@ export const NAV: NavGroup[] = [
       { href: '/portal/quotes', key: 'portalQuotes', icon: FileText, permission: 'portal.quote', audience: 'customer' },
       { href: '/portal/work-orders', key: 'portalWorkOrders', icon: HardHat, permission: 'portal.workorder', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
+      { href: '/portal/account', key: 'portalAccount', icon: Wallet, permission: 'portal.account', audience: 'customer' },
     ],
   },
   { key: 'general', items: [{ href: '/', key: 'dashboard', icon: LayoutDashboard }] },
@@ -50,6 +51,20 @@ export const NAV: NavGroup[] = [
       { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record' },
       // Ofis listesi: denetim yöneten veya yalnızca okuyan (sahadan kayıt girmeyen) personel; teknisyen saha ekranını kullanır.
       { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: (can) => can('inspection.manage') || !can('inspection.record') },
+    ],
+  },
+  {
+    key: 'account',
+    items: [
+      // Teknisyen: kendi kasası ve aldığı tahsilatlar (ofis tahsilat listesini kullanır).
+      { href: '/field/payments', key: 'fieldPayments', icon: HandCoins, permission: 'payment.collect', when: (can) => !can('payment.read') },
+      { href: '/account', key: 'accountBalances', icon: Wallet, permission: 'account.read' },
+      { href: '/account/payments', key: 'payments', icon: ReceiptText, permission: 'payment.read' },
+      { href: '/account/cash', key: 'cashAccounts', icon: Landmark, permission: 'payment.read' },
+      { href: '/account/cheques', key: 'cheques', icon: Banknote, permission: 'payment.read' },
+      { href: '/account/pending', key: 'pendingCharges', icon: BookOpenCheck, permission: 'account.read' },
+      { href: '/account/invoicing', key: 'invoicing', icon: FileSpreadsheet, permission: 'account.read' },
+      { href: '/account/opening', key: 'opening', icon: ScrollText, permission: 'account.manage' },
     ],
   },
   {

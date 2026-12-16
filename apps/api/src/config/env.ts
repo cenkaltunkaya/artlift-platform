@@ -19,6 +19,19 @@ const schema = z.object({
   VERIMOR_PASSWORD: z.string().optional(),
   /** Onaylı SMS başlığı (ör. ARTLIFT) */
   VERIMOR_SOURCE_ADDR: z.string().optional(),
+  /**
+   * Online ödeme sağlayıcısı (Aşama 10): fake (geliştirme/test; para çekilmez) veya iyzico. Anahtarlar repoya ve
+   * firma ayarlarına yazılmaz; yalnızca sunucu ortam değişkeni. Deneme (sandbox) ve canlı anahtarlar ayrıdır.
+   */
+  PAYMENT_PROVIDER: z.enum(['fake', 'iyzico']).default('fake'),
+  IYZICO_SANDBOX_API_KEY: z.string().optional(),
+  IYZICO_SANDBOX_SECRET_KEY: z.string().optional(),
+  IYZICO_LIVE_API_KEY: z.string().optional(),
+  IYZICO_LIVE_SECRET_KEY: z.string().optional(),
+  /** Boşsa moda göre: https://sandbox-api.iyzipay.com / https://api.iyzipay.com */
+  IYZICO_BASE_URL: z.string().optional(),
+  /** Ödeme dönüş adresinin kökü (boşsa firmanın panel adresi); ör. https://panel.artlift.com.tr */
+  PUBLIC_API_ORIGIN: z.string().optional(),
 })
   .refine((e) => e.SMS_PROVIDER !== 'verimor' || (e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD && e.VERIMOR_SOURCE_ADDR), {
     message: 'Verimor için VERIMOR_USERNAME, VERIMOR_PASSWORD ve VERIMOR_SOURCE_ADDR gerekli',

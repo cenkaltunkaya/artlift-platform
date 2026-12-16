@@ -6,6 +6,11 @@ import { AppError } from '../common/errors.js';
 import type { AppRequest, TenantContext } from '../common/request.js';
 
 const CSRF_SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
+/**
+ * Ödeme sağlayıcısının tarayıcı üzerinden yaptığı geri dönüş (form POST): başlık eklenemez. Oturum çerezi kullanılmaz;
+ * adresteki anahtar tahmin edilemez ve sonuç sunucudan sağlayıcıya sorularak doğrulanır.
+ */
+const CSRF_EXEMPT = /^\/api\/v1\/public\/payments\/callback\/[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * Her isteğin hangi firmaya ait olduğunu belirler:
@@ -23,7 +28,7 @@ export class TenantMiddleware implements NestMiddleware {
 
   async use(req: AppRequest, _res: Response, next: NextFunction) {
     try {
-      if (!CSRF_SAFE.has(req.method)) {
+      if (!CSRF_SAFE.has(req.method) && !CSRF_EXEMPT.test((req.originalUrl ?? '').split('?')[0]!)) {
         const bearer = String(req.headers.authorization ?? '').startsWith('Bearer ');
         if (!bearer && req.headers['x-requested-with'] !== 'artlift') {
           throw new AppError(HttpStatus.FORBIDDEN, 'CSRF');

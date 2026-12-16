@@ -17,7 +17,8 @@ export const PERMISSION_CATALOG = {
   /** Aşama 7: quote — bina yöneticisi kapsamındaki teklifleri görür, onaylar/reddeder. */
   /** Aşama 8: workorder — bina yöneticisi kapsamındaki iş emirlerini görür (salt okuma + "Teslim aldım"). */
   /** Aşama 9: inspection — bina yöneticisi denetim geçmişini, raporları ve kusurları görür. */
-  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection'],
+  /** Aşama 10: account — bakiye, hareketler, ekstre ve makbuzlar; pay — online ödeme (bina yöneticisi). */
+  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection', 'account', 'pay'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
@@ -34,6 +35,17 @@ export const PERMISSION_CATALOG = {
    * olduğu veya randevuya atandığı asansörleri görür.
    */
   inspection: ['read', 'manage', 'record'],
+  /**
+   * Aşama 10 (cari). read: bakiye, ekstre, faturalanacaklar; manage: elle borç/alacak, açılış bakiyesi, ters kayıt,
+   * kısmi borç, ücret girme, hatırlatma; export: BAYT aktarımı ve fatura numarası yazma.
+   */
+  account: ['read', 'manage', 'export'],
+  /**
+   * Aşama 10 (tahsilat). read: tahsilat, kasa/banka ve çek listeleri; collect: tahsilat girme (yalnızca bu izinle
+   * sahada: kendi personel kasası, bakım/arıza kapsamındaki cariler, nakit/çek); manage: hesaplar, virman, teslim alma,
+   * ters kayıt, çek durumu; settings: online ödeme ayarları (yalnızca yetkili).
+   */
+  payment: ['read', 'collect', 'manage', 'settings'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -109,6 +121,12 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'workorder.deliver',
       'inspection.read',
       'inspection.manage',
+      'account.read',
+      'account.manage',
+      'account.export',
+      'payment.read',
+      'payment.collect',
+      'payment.manage',
     ],
   },
   {
@@ -116,9 +134,9 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record'],
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect'],
   },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection'] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

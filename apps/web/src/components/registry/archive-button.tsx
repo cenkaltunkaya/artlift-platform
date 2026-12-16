@@ -17,6 +17,7 @@ export function ArchiveButton({
   doneArchive,
   doneRestore,
   onDone,
+  onError,
 }: {
   path: string;
   archived: boolean;
@@ -25,6 +26,8 @@ export function ArchiveButton({
   doneArchive: string;
   doneRestore: string;
   onDone: () => void;
+  /** Hatayı kendisi ele alırsa true döner (ör. bakiyesi olan cari: "pasife al" önerisi). */
+  onError?: (e: unknown) => boolean;
 }) {
   const t = useTranslations('common');
   const errorText = useErrorText();
@@ -35,6 +38,7 @@ export function ArchiveButton({
       toast.success(action === 'archive' ? doneArchive : doneRestore);
       onDone();
     } catch (e) {
+      if (onError?.(e)) return;
       toast.error(errorText(e));
     }
   };

@@ -1,0 +1,909 @@
+import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { v7 as uuidv7 } from 'uuid';
+import { z } from 'zod';
+import {
+  agingBucket,
+  AGING_BUCKETS,
+  calculateCharge,
+  firstWorkdayOfMonth,
+  monthRange,
+  previousPeriod,
+  proportionalTaxes,
+  searchKey,
+  type balanceListSchema,
+  type entryListSchema,
+  type manualEntrySchema,
+  type quoteWorkDoneSchema,
+  type singleOpeningSchema,
+  type workOrderPartialSchema,
+} from '@artlift/shared';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { AppError, Errors } from '../common/errors.js';
+import type { AuthContext } from '../common/request.js';
+import { AuditService } from '../audit/audit.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { notifyUsers, usersWithPermission } from '../contracts/common.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  addDaysIso,
+  autoAllocate,
+  balanceOf,
+  balancesOf,
+  chargeCutoff,
+  D,
+  day,
+  lockCustomer,
+  money,
+  postEntry,
+  REF,
+  reverseEntry,
+  serverText,
+  todayIso,
+  ZERO,
+  type Dec,
+} from './ledger.js';
+
+type ManualInput = z.output<typeof manualEntrySchema>;
+type OpeningInput = z.output<typeof singleOpeningSchema>;
+type PartialInput = z.output<typeof workOrderPartialSchema>;
+type WorkDoneInput = z.output<typeof quoteWorkDoneSchema>;
+type BalanceQuery = z.output<typeof balanceListSchema>;
+type EntryQuery = z.output<typeof entryListSchema>;
+
+const has = (auth: AuthContext, p: string) => auth.permissions.has(p);
+
+/** Ofis görünümü: tüm alanlar (gerekçe, kaynak, aktarım). Müşteri/portal görünümü ayrı (statementRow). */
+export function entryView(e: Prisma.AccountEntryGetPayload<object>, extra: { open?: Dec } = {}) {
+  return {
+    id: e.id,
+    number: e.number,
+    customerId: e.customerId,
+    buildingId: e.buildingId,
+    elevatorId: e.elevatorId,
+    workOrderId: e.workOrderId,
+    entryDate: day(e.entryDate),
+    dueDate: day(e.dueDate),
+    kind: e.kind,
+    direction: e.direction,
+    netAmount: money(e.netAmount),
+    vatAmount: money(e.vatAmount),
+    withholdingAmount: money(e.withholdingAmount),
+    totalAmount: money(e.totalAmount),
+    currency: e.currency,
+    vatRate: e.vatRate ? e.vatRate.toFixed(2) : null,
+    withholdingTenths: e.withholdingTenths,
+    description: e.description,
+    refType: e.refType,
+    refId: e.refId,
+    invoiceStatus: e.invoiceStatus,
+    invoiceNo: e.invoiceNo,
+    invoicedAt: e.invoicedAt,
+    exportBatchId: e.exportBatchId,
+    reversedById: e.reversedById,
+    reversalOfId: e.reversalOfId,
+    reason: e.reason,
+    createdById: e.createdById,
+    createdAt: e.createdAt,
+    ...(extra.open ? { openAmount: money(extra.open) } : {}),
+  };
+}
+
+/** Ekstre satırı (müşteriye de gösterilir): iç gerekçe, oluşturan, kaynak kimliği yok. */
+function statementRow(e: Prisma.AccountEntryGetPayload<object>, balance: Dec) {
+  const debit = e.direction === 'DEBIT' ? e.totalAmount : null;
+  const credit = e.direction === 'CREDIT' ? e.totalAmount : null;
+  return {
+    id: e.id,
+    number: e.number,
+    date: day(e.entryDate),
+    dueDate: day(e.dueDate),
+    kind: e.kind,
+    description: e.description,
+    net: money(e.netAmount),
+    vat: money(e.vatAmount),
+    withholding: money(e.withholdingAmount),
+    debit: money(debit),
+    credit: money(credit),
+    balance: money(balance),
+    invoiceNo: e.invoiceNo,
+    reversed: Boolean(e.reversedById),
+    isReversal: e.kind === 'REVERSAL',
+  };
+}
+export type StatementRow = ReturnType<typeof statementRow>;
+
+export interface Statement {
+  from: string | null;
+  to: string | null;
+  openingBalance: string;
+  closingBalance: string;
+  totalDebit: string;
+  totalCredit: string;
+  rows: StatementRow[];
+}
+
+/**
+ * Cari, borç ve ters kayıtlar, Açılış Fişi, ekstre, bakiye listesi, ücreti eksik bakımlar, iş emri ve tamirat borçları,
+ * ödeme hatırlatması ve günlük taramalar (Aşama 10).
+ */
+@Injectable()
+export class AccountService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('Cari');
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly settings: SettingsService,
+  ) {}
+
+  /** Günlük taramalar saatte bir denenir, Türkiye saatiyle 08:00'den sonra çalışır (testte kapalı, elle çağrılır). */
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    const run = () => {
+      const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+      if (hour >= 8) void this.scan().catch((e) => this.logger.error(e));
+    };
+    setTimeout(run, 50_000).unref();
+    this.timer = setInterval(run, 60 * 60_000);
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Tetikleyici reddi (değiştirilemez satır) 409'a çevrilir. */
+  async run<T>(tenantId: string, fn: (tx: Tx) => Promise<T>, timeoutMs = 30_000): Promise<T> {
+    try {
+      return await this.prisma.tx(tenantId, fn, { timeoutMs });
+    } catch (e) {
+      if (e instanceof Error && !(e instanceof AppError) && /ACCOUNT_ENTRY_IMMUTABLE|PAYMENT_IMMUTABLE|CASH_MOVEMENT_IMMUTABLE/.test(e.message)) throw Errors.conflict('ACCOUNT_ENTRY_IMMUTABLE');
+      throw e;
+    }
+  }
+
+  async locale(tenantId: string) {
+    return (await this.settings.get(tenantId)).defaultLocale;
+  }
+
+  private async customerFor(tx: Tx, id: string) {
+    const c = await tx.customer.findUnique({
+      where: { id },
+      select: { id: true, name: true, code: true, status: true, archivedAt: true, addVat: true, defaultWithholdingTenths: true, paymentTermDays: true, openingDate: true, taxNumber: true, taxOffice: true, address: true, smsEnabled: true, phone: true },
+    });
+    if (!c) throw Errors.notFound();
+    return c;
+  }
+
+  // ---------- Okuma ----------
+
+  /** Cari bakiye listesi + yaşlandırma (0–30 / 31–60 / 61–90 / 90+ gün, açık borçların vadesine göre). */
+  async balances(auth: AuthContext, q: BalanceQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const words = q.q ? searchKey(q.q).split(' ').filter(Boolean) : [];
+      const having = q.filter === 'debt' ? Prisma.sql`HAVING SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END) > 0`
+        : q.filter === 'credit' ? Prisma.sql`HAVING SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END) < 0`
+        : q.filter === 'nonzero' ? Prisma.sql`HAVING SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END) <> 0`
+        : Prisma.empty;
+      const search = words.length ? Prisma.sql`AND ${Prisma.join(words.map((w) => Prisma.sql`c.search LIKE ${`%${w}%`}`), ' AND ')}` : Prisma.empty;
+      const after = q.cursor ? Prisma.sql`AND (c.name, c.id) > (SELECT name, id FROM customer WHERE id = ${q.cursor}::uuid)` : Prisma.empty;
+      const join = q.filter === 'all' ? Prisma.sql`LEFT JOIN` : Prisma.sql`JOIN`;
+      const rows = await tx.$queryRaw<{ id: string; name: string; code: string | null; deactivated_at: Date | null; balance: string | null }[]>`
+        SELECT c.id, c.name, c.code, c.deactivated_at,
+               SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END)::text AS balance
+        FROM customer c ${join} account_entry e ON e.customer_id = c.id
+        WHERE c.status = 'ACTIVE' ${search} ${after}
+        GROUP BY c.id ${having}
+        ORDER BY c.name, c.id
+        LIMIT ${q.limit + 1}`;
+      const hasMore = rows.length > q.limit;
+      const page = hasMore ? rows.slice(0, q.limit) : rows;
+      const ids = page.map((r) => r.id);
+      const aging = await this.agingOf(tx, ids);
+      const lastPay = ids.length
+        ? await tx.payment.groupBy({ by: ['customerId'], where: { customerId: { in: ids }, reversedAt: null }, _max: { paidOn: true } })
+        : [];
+      const lastReminder = ids.length
+        ? await tx.accountReminder.groupBy({ by: ['customerId'], where: { customerId: { in: ids }, kind: 'SMS_REMINDER' }, _max: { createdAt: true } })
+        : [];
+      const lp = new Map(lastPay.map((p) => [p.customerId, p._max.paidOn]));
+      const lr = new Map(lastReminder.map((p) => [p.customerId!, p._max.createdAt]));
+      return {
+        items: page.map((r) => ({
+          customer: { id: r.id, name: r.name, code: r.code, deactivatedAt: r.deactivated_at },
+          balance: money(D(r.balance ?? '0')),
+          aging: aging.get(r.id) ?? Object.fromEntries(AGING_BUCKETS.map((b) => [b, '0.00'])),
+          lastPaymentOn: lp.get(r.id) ? day(lp.get(r.id)!) : null,
+          lastReminderAt: lr.get(r.id) ?? null,
+        })),
+        nextCursor: hasMore ? page[page.length - 1]!.id : null,
+      };
+    });
+  }
+
+  private async agingOf(tx: Tx, customerIds: string[]) {
+    const out = new Map<string, Record<string, string>>();
+    if (!customerIds.length) return out;
+    const today = todayIso();
+    const rows = await tx.$queryRaw<{ customer_id: string; due_date: Date; open: string }[]>`
+      SELECT e.customer_id, e.due_date, (e.total_amount - COALESCE(SUM(a.amount), 0))::text AS open
+      FROM account_entry e
+      LEFT JOIN account_allocation a ON a.released_at IS NULL AND a.debit_entry_id = e.id
+      WHERE e.customer_id = ANY(${customerIds}::uuid[]) AND e.direction = 'DEBIT'
+      GROUP BY e.id
+      HAVING e.total_amount - COALESCE(SUM(a.amount), 0) > 0`;
+    for (const r of rows) {
+      const m = out.get(r.customer_id) ?? Object.fromEntries(AGING_BUCKETS.map((b) => [b, '0.00']));
+      const age = Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - r.due_date.getTime()) / 86_400_000));
+      const b = agingBucket(age);
+      m[b] = D(m[b]!).plus(D(r.open)).toFixed(2);
+      out.set(r.customer_id, m);
+    }
+    return out;
+  }
+
+  /** Cari özeti: bakiye, açık borç, avans, açılış, son tahsilat. */
+  summary(auth: AuthContext, customerId: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await this.customerFor(tx, customerId);
+      const balance = await balanceOf(tx, customerId);
+      const open = await tx.$queryRaw<{ direction: string; open: string }[]>`
+        SELECT e.direction, SUM(e.total_amount - COALESCE((SELECT SUM(a.amount) FROM account_allocation a WHERE a.released_at IS NULL AND (a.debit_entry_id = e.id OR a.credit_entry_id = e.id)), 0))::text AS open
+        FROM account_entry e WHERE e.customer_id = ${customerId}::uuid GROUP BY e.direction`;
+      const opening = await tx.accountEntry.findFirst({ where: { refType: REF.opening, refId: customerId, reversedById: null }, select: { id: true, number: true, entryDate: true, direction: true, totalAmount: true } });
+      const lastPayment = await tx.payment.findFirst({ where: { customerId, reversedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], select: { id: true, number: true, paidOn: true, amount: true, method: true } });
+      const toInvoice = await tx.accountEntry.count({ where: { customerId, invoiceStatus: 'TO_INVOICE' } });
+      return {
+        customer: { id: c.id, name: c.name, code: c.code, addVat: c.addVat, defaultWithholdingTenths: c.defaultWithholdingTenths, paymentTermDays: c.paymentTermDays, openingDate: c.openingDate ? day(c.openingDate) : null },
+        balance: money(balance),
+        openDebit: money(D(open.find((o) => o.direction === 'DEBIT')?.open ?? '0')),
+        unallocatedCredit: money(D(open.find((o) => o.direction === 'CREDIT')?.open ?? '0')),
+        opening: opening ? { id: opening.id, number: opening.number, date: day(opening.entryDate), direction: opening.direction, amount: money(opening.totalAmount) } : null,
+        lastPayment: lastPayment ? { ...lastPayment, paidOn: day(lastPayment.paidOn), amount: money(lastPayment.amount) } : null,
+        toInvoiceCount: toInvoice,
+      };
+    });
+  }
+
+  /** Ekstre: dönem başı bakiye, hareketler (yürüyen bakiye), dönem sonu. Açılış Fişi aynı gündeki satırlardan önce gelir. */
+  async statementTx(tx: Tx, customerId: string, from?: string, to?: string): Promise<Statement> {
+    const before = from
+      ? await tx.$queryRaw<{ b: string | null }[]>`
+          SELECT SUM(CASE WHEN direction = 'DEBIT' THEN total_amount ELSE -total_amount END)::text AS b
+          FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date`
+      : [{ b: '0' }];
+    const rows = await tx.accountEntry.findMany({
+      where: { customerId, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
+      orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: 5000,
+    });
+    rows.sort((a, b) => a.entryDate.getTime() - b.entryDate.getTime() || Number(b.kind === 'OPENING') - Number(a.kind === 'OPENING'));
+    const opening = D(before[0]?.b ?? '0');
+    let bal = opening;
+    let debit = ZERO;
+    let credit = ZERO;
+    const out = rows.map((e) => {
+      if (e.direction === 'DEBIT') {
+        bal = bal.plus(e.totalAmount);
+        debit = debit.plus(e.totalAmount);
+      } else {
+        bal = bal.minus(e.totalAmount);
+        credit = credit.plus(e.totalAmount);
+      }
+      return statementRow(e, bal);
+    });
+    return { from: from ?? null, to: to ?? null, openingBalance: opening.toFixed(2), closingBalance: bal.toFixed(2), totalDebit: debit.toFixed(2), totalCredit: credit.toFixed(2), rows: out };
+  }
+
+  statement(auth: AuthContext, customerId: string, from?: string, to?: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await this.customerFor(tx, customerId);
+      return { customer: { id: c.id, name: c.name, code: c.code }, ...(await this.statementTx(tx, customerId, from, to)) };
+    });
+  }
+
+  listEntries(auth: AuthContext, q: EntryQuery) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.accountEntry.findMany({
+        where: {
+          ...(q.customerId ? { customerId: q.customerId } : {}),
+          ...(q.kind ? { kind: q.kind } : {}),
+          ...(q.invoiceStatus ? { invoiceStatus: q.invoiceStatus } : {}),
+          entryDate: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) },
+        },
+        include: { customer: { select: { id: true, name: true, code: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: q.limit + 1,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+      });
+      const hasMore = rows.length > q.limit;
+      const page = hasMore ? rows.slice(0, q.limit) : rows;
+      return { items: page.map((e) => ({ ...entryView(e), customer: e.customer })), nextCursor: hasMore ? page[page.length - 1]!.id : null };
+    });
+  }
+
+  getEntry(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const e = await tx.accountEntry.findUnique({ where: { id }, include: { customer: { select: { id: true, name: true, code: true } } } });
+      if (!e) throw Errors.notFound();
+      const allocations = await tx.accountAllocation.findMany({ where: { releasedAt: null, OR: [{ creditEntryId: id }, { debitEntryId: id }] }, orderBy: { createdAt: 'asc' } });
+      const otherIds = allocations.map((a) => (a.creditEntryId === id ? a.debitEntryId : a.creditEntryId));
+      const others = new Map((await tx.accountEntry.findMany({ where: { id: { in: otherIds } }, select: { id: true, number: true, kind: true } })).map((o) => [o.id, o]));
+      const used = allocations.reduce((s, a) => s.plus(a.amount), ZERO);
+      return {
+        ...entryView(e, { open: e.totalAmount.minus(used) }),
+        customer: e.customer,
+        allocations: allocations.map((a) => ({ id: a.id, amount: money(a.amount), manual: a.manual, entry: others.get(a.creditEntryId === id ? a.debitEntryId : a.creditEntryId) ?? null })),
+      };
+    });
+  }
+
+  // ---------- Elle borç/alacak, ters kayıt, Açılış Fişi ----------
+
+  async manual(auth: AuthContext, input: ManualInput, ip: string) {
+    return this.run(auth.tenantId, async (tx) => {
+      const c = await this.customerFor(tx, input.customerId);
+      if (c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      if (input.buildingId && !(await tx.building.count({ where: { id: input.buildingId, customerId: c.id } }))) throw Errors.badRequest('BUILDING_NOT_OF_CUSTOMER');
+      if (input.elevatorId && !(await tx.elevator.count({ where: { id: input.elevatorId, building: { customerId: c.id } } }))) throw Errors.badRequest('ELEVATOR_NOT_OF_CUSTOMER');
+      await lockCustomer(tx, c.id);
+      const t = calculateCharge({ amount: input.amount, vatRate: input.vatRate, addVat: true, withholdingTenths: input.withholdingTenths });
+      const entryDate = input.entryDate ?? todayIso();
+      const e = await postEntry(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        customerId: c.id,
+        buildingId: input.buildingId ?? null,
+        elevatorId: input.elevatorId ?? null,
+        entryDate,
+        dueDate: input.dueDate ?? addDaysIso(entryDate, input.direction === 'DEBIT' ? c.paymentTermDays : 0),
+        kind: input.direction === 'DEBIT' ? 'MANUAL_DEBIT' : 'MANUAL_CREDIT',
+        direction: input.direction,
+        net: t.net,
+        vat: t.vat,
+        withholding: t.withholding,
+        total: t.total,
+        vatRate: t.vatRate,
+        withholdingTenths: t.withholdingTenths,
+        description: input.description,
+        invoiceStatus: input.invoice ? 'TO_INVOICE' : 'NOT_INVOICED',
+        reason: input.reason,
+      });
+      await autoAllocate(tx, auth.tenantId, c.id);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.manual_entry', entityType: 'account_entry', entityId: e.id, after: { ...entryView(e) }, ip });
+      return entryView(e);
+    });
+  }
+
+  /** Ters kayıt (gerekçeli). Tahsilatın satırı buradan değil, tahsilat ters kaydıyla geri alınır. */
+  async reverse(auth: AuthContext, id: string, reason: string, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const e = await tx.accountEntry.findUnique({ where: { id }, select: { kind: true, refType: true, workOrderId: true } });
+      if (!e) throw Errors.notFound();
+      if (e.kind === 'PAYMENT') throw Errors.conflict('USE_PAYMENT_REVERSAL');
+      const r = await reverseEntry(tx, { tenantId: auth.tenantId, userId: auth.userId, locale }, id, reason);
+      // Teklif borcu ters kaydedilince teklif "iş yapıldı" listesine döner; iş emri borcu durumu yeniden hesaplanır.
+      if (r.original.refType === REF.quote && r.original.refId) await tx.quote.update({ where: { id: r.original.refId }, data: { workDoneAt: null, status: 'APPROVED', convertedAt: null } });
+      if (r.original.workOrderId) await this.refreshWorkOrderBilling(tx, r.original.workOrderId);
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'account.reverse',
+        entityType: 'account_entry',
+        entityId: id,
+        before: { number: r.original.number, invoiceStatus: r.original.invoiceStatus },
+        after: { reversal: r.reversal.number, reason, baytCorrection: r.baytCorrection },
+        ip,
+      });
+      if (r.baytCorrection) await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'account.export'), 'account.bayt_correction', { entryId: id, number: r.original.number, invoiceNo: r.original.invoiceNo ?? '' });
+      return { reversal: entryView(r.reversal), warning: r.baytCorrection ? 'BAYT_CORRECTION_REQUIRED' : null };
+    });
+  }
+
+  /** Açılış Fişi yazar (cari başına tek etkin fiş). Çağıran cariyi kilitlemiş olmalı. */
+  async writeOpening(tx: Tx, ctx: { tenantId: string; userId: string; locale: string }, customerId: string, date: string, balance: Dec, note: string) {
+    const existing = await tx.accountEntry.findFirst({ where: { refType: REF.opening, refId: customerId, reversedById: null }, select: { id: true, number: true } });
+    if (existing) throw Errors.conflict('OPENING_EXISTS');
+    const amount = balance.abs();
+    const e = await postEntry(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      customerId,
+      entryDate: date,
+      kind: 'OPENING',
+      direction: balance.isNegative() ? 'CREDIT' : 'DEBIT',
+      net: amount.toFixed(2),
+      total: amount.toFixed(2),
+      description: serverText(ctx.locale, 'd_opening'),
+      refType: REF.opening,
+      refId: customerId,
+      // BAYT'ta zaten var: aktarıma girmez.
+      invoiceStatus: 'NOT_INVOICED',
+      reason: note,
+    });
+    // updated_at değişmesin (BAYT "değişen cari kartları" sayfası yalnızca kart değişikliğini izler).
+    await tx.$executeRaw`UPDATE customer SET opening_date = ${date}::date WHERE id = ${customerId}::uuid`;
+    await autoAllocate(tx, ctx.tenantId, customerId);
+    return e;
+  }
+
+  async singleOpening(auth: AuthContext, customerId: string, input: OpeningInput, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const c = await this.customerFor(tx, customerId);
+      if (c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      await lockCustomer(tx, customerId);
+      const e = await this.writeOpening(tx, { tenantId: auth.tenantId, userId: auth.userId, locale }, customerId, input.date, D(input.balance), input.note);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.opening', entityType: 'customer', entityId: customerId, after: { entry: e.number, date: input.date, balance: input.balance }, ip });
+      return entryView(e);
+    });
+  }
+
+  // ---------- Bakım borcu ----------
+
+  /**
+   * Tamamlanan bakımın borcu (aynı bakım için tek satır; çevrimdışı tekrar gönderim ve tarama tekrarı güvenli).
+   * Ücreti boşsa, cari aday ise, asansör montajdaysa veya bakım cari başlangıç/açılış tarihinden önceyse yazılmaz.
+   */
+  async chargeMaintenanceTx(tx: Tx, tenantId: string, maintenanceId: string, userId: string | null, locale: string) {
+    const m = await tx.maintenance.findUnique({
+      where: { id: maintenanceId },
+      select: {
+        id: true, status: true, price: true, completedAt: true, period: true, number: true,
+        elevator: { select: { id: true, code: true, name: true, lifecycle: true, buildingId: true, building: { select: { customerId: true } } } },
+      },
+    });
+    if (!m || m.status !== 'COMPLETED' || !m.completedAt) return { skipped: 'NOT_COMPLETED' as const };
+    if (m.price === null) return { skipped: 'NO_PRICE' as const };
+    if (m.elevator.lifecycle !== 'ACTIVE') return { skipped: 'INSTALLING' as const };
+    const c = await this.customerFor(tx, m.elevator.building.customerId);
+    if (c.status !== 'ACTIVE') return { skipped: 'PROSPECT' as const };
+    const s = await this.settings.accountSettings(tenantId);
+    const done = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(m.completedAt);
+    const cutoff = chargeCutoff(c, s);
+    if (cutoff && done < cutoff) return { skipped: 'BEFORE_OPENING' as const };
+    await lockCustomer(tx, c.id);
+    // Ters kaydedilmiş bir borç varsa da yeniden yazılmaz (düzeltme ofisten bilinçli yapılır).
+    if (await tx.accountEntry.count({ where: { refType: REF.maintenance, refId: m.id } })) return { skipped: 'ALREADY' as const };
+    const vatRate = (await this.settings.quoteSettings(tenantId)).defaultVatRate;
+    const t = calculateCharge({ amount: m.price.toFixed(2), vatRate, addVat: c.addVat, withholdingTenths: c.defaultWithholdingTenths });
+    const period = new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(m.period);
+    const e = await postEntry(tx, {
+      tenantId,
+      userId,
+      customerId: c.id,
+      buildingId: m.elevator.buildingId,
+      elevatorId: m.elevator.id,
+      entryDate: done,
+      dueDate: addDaysIso(done, c.paymentTermDays),
+      kind: 'MAINTENANCE',
+      direction: 'DEBIT',
+      net: t.net,
+      vat: t.vat,
+      withholding: t.withholding,
+      total: t.total,
+      vatRate: t.vatRate,
+      withholdingTenths: t.withholdingTenths,
+      description: serverText(locale, 'd_maintenance', { elevator: `${m.elevator.name} (${m.elevator.code})`, period, number: m.number ?? '' }),
+      refType: REF.maintenance,
+      refId: m.id,
+      invoiceStatus: 'TO_INVOICE',
+    });
+    await autoAllocate(tx, tenantId, c.id);
+    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_maintenance', entityType: 'maintenance', entityId: m.id, after: { entry: e.number, total: t.total } });
+    return { entry: e };
+  }
+
+  /** Bakım tamamlandıktan sonra çağrılır. Bakım cari yüzünden asla reddedilmez: hata loglanır, tarama yeniden dener. */
+  async chargeMaintenanceSafe(tenantId: string, maintenanceId: string, userId: string | null) {
+    try {
+      const locale = await this.locale(tenantId);
+      return await this.run(tenantId, (tx) => this.chargeMaintenanceTx(tx, tenantId, maintenanceId, userId, locale));
+    } catch (e) {
+      this.logger.error(`Bakım borcu yazılamadı (${maintenanceId}): ${(e as Error).message}`);
+      return { skipped: 'ERROR' as const };
+    }
+  }
+
+  /** Ücreti eksik bakımlar: tamamlanmış, ücreti boş, borcu yazılmamış (aday cari ve başlangıçtan öncekiler hariç). */
+  async missingPrice(auth: AuthContext) {
+    const s = await this.settings.accountSettings(auth.tenantId);
+    return this.prisma.tx(auth.tenantId, (tx) => this.missingPriceTx(tx, s.startDate));
+  }
+
+  private async missingPriceTx(tx: Tx, startDate: string | null) {
+    const rows = await tx.$queryRaw<{ id: string; number: string | null; period: Date; completed_at: Date; elevator_id: string; elevator_code: string; elevator_name: string; building_name: string; customer_id: string; customer_name: string }[]>`
+      SELECT m.id, m.number, m.period, m.completed_at, e.id AS elevator_id, e.code AS elevator_code, e.name AS elevator_name,
+             b.name AS building_name, c.id AS customer_id, c.name AS customer_name
+      FROM maintenance m
+      JOIN elevator e ON e.id = m.elevator_id
+      JOIN building b ON b.id = e.building_id
+      JOIN customer c ON c.id = b.customer_id
+      WHERE m.status = 'COMPLETED' AND m.price IS NULL AND c.status = 'ACTIVE' AND e.lifecycle = 'ACTIVE'
+        AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${startDate}::date, '-infinity'::date)
+        AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
+      ORDER BY m.completed_at
+      LIMIT 1000`;
+    return rows.map((r) => ({
+      id: r.id,
+      number: r.number,
+      period: r.period.toISOString().slice(0, 7),
+      completedAt: r.completed_at,
+      elevator: { id: r.elevator_id, code: r.elevator_code, name: r.elevator_name },
+      building: { name: r.building_name },
+      customer: { id: r.customer_id, name: r.customer_name },
+    }));
+  }
+
+  /** Ofis ücreti eksik bakıma ücret girer: ücret bakım kaydına yazılır ve aynı işlemde tek borç satırı oluşur. */
+  async setMaintenancePrice(auth: AuthContext, id: string, price: string, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const m = await tx.maintenance.findUnique({ where: { id }, select: { id: true, status: true, price: true, number: true } });
+      if (!m) throw Errors.notFound();
+      if (m.status !== 'COMPLETED') throw Errors.conflict('MAINTENANCE_NOT_COMPLETED');
+      if (m.price !== null) throw Errors.conflict('MAINTENANCE_PRICE_SET');
+      await tx.maintenance.update({ where: { id }, data: { price: D(price), version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.price', entityType: 'maintenance', entityId: id, before: { price: null }, after: { price }, ip });
+      const r = await this.chargeMaintenanceTx(tx, auth.tenantId, id, auth.userId, locale);
+      return { maintenanceId: id, number: m.number, price, entry: 'entry' in r && r.entry ? entryView(r.entry) : null, skipped: 'skipped' in r ? r.skipped : null };
+    });
+  }
+
+  // ---------- Tamirat / yedek parça teklifi ----------
+
+  /** Onaylı, işi yapılmamış tamirat/parça teklifleri (borç yazılacaklar). */
+  repairQuotes(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.quote.findMany({
+        where: { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] }, workDoneAt: null, workOrderId: null },
+        select: { id: true, number: true, revision: true, type: true, title: true, decidedAt: true, faultId: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, customer: { select: { id: true, name: true } }, building: { select: { id: true, name: true } } },
+        orderBy: [{ decidedAt: 'asc' }],
+        take: 500,
+      });
+      return rows.map((q) => ({ ...q, netTotal: money(q.netTotal), vatTotal: money(q.vatTotal), withholdingTotal: money(q.withholdingTotal), grandTotal: money(q.grandTotal) }));
+    });
+  }
+
+  /**
+   * Tamirat/parça teklifinin işi yapıldı: teklif toplamı borç yazılır (vergiler teklifteki oranlarla). Kısmen yapılan
+   * işte matrah düşürülebilir (gerekçe zorunlu). Bağlı arıza kapatılınca kendiliğinden (auto) çağrılır.
+   */
+  async chargeQuoteTx(tx: Tx, ctx: { tenantId: string; userId: string | null; locale: string; ip?: string }, quoteId: string, input: WorkDoneInput, auto = false) {
+    const q = await tx.quote.findUnique({
+      where: { id: quoteId },
+      select: { id: true, number: true, revision: true, type: true, status: true, title: true, workDoneAt: true, workOrderId: true, buildingId: true, elevatorIds: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true, customerId: true },
+    });
+    if (!q) throw Errors.notFound();
+    if (q.type !== 'REPAIR' && q.type !== 'PARTS') throw Errors.conflict('QUOTE_NOT_REPAIR');
+    if (q.workDoneAt) throw Errors.conflict('QUOTE_WORK_ALREADY_DONE');
+    if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+    if (q.workOrderId) throw Errors.conflict('QUOTE_IS_EXTRA_WORK');
+    const c = await this.customerFor(tx, q.customerId);
+    if (c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+    const date = input.entryDate ?? todayIso();
+    if (auto) {
+      const cutoff = chargeCutoff(c, await this.settings.accountSettings(ctx.tenantId));
+      if (cutoff && date < cutoff) return null;
+    }
+    const net = input.netAmount ? D(input.netAmount) : q.netTotal;
+    if (net.gt(q.netTotal)) throw Errors.badRequest('AMOUNT_EXCEEDS_QUOTE', { max: money(q.netTotal) });
+    const reduced = net.lt(q.netTotal);
+    if (reduced && input.reason.length < 3) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { reason: 'errors.reason_required' } });
+    await lockCustomer(tx, c.id);
+    const t = reduced
+      ? proportionalTaxes(net.toFixed(2), { net: q.netTotal.toFixed(2), vat: q.vatTotal.toFixed(2), withholding: q.withholdingTotal.toFixed(2) })
+      : { net: q.netTotal.toFixed(2), vat: q.vatTotal.toFixed(2), withholding: q.withholdingTotal.toFixed(2), total: q.grandTotal.toFixed(2) };
+    if (D(t.total).lte(0)) throw Errors.badRequest('AMOUNT_EXCEEDS_QUOTE', { max: money(q.netTotal) });
+    const number = q.revision ? `${q.number} / Rev.${q.revision}` : q.number;
+    const e = await postEntry(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      customerId: c.id,
+      buildingId: q.buildingId,
+      elevatorId: q.elevatorIds.length === 1 ? q.elevatorIds[0]! : null,
+      entryDate: date,
+      dueDate: addDaysIso(date, c.paymentTermDays),
+      kind: 'REPAIR',
+      direction: 'DEBIT',
+      net: t.net,
+      vat: t.vat,
+      withholding: t.withholding,
+      total: t.total,
+      withholdingTenths: q.withholdingTenths,
+      description: serverText(ctx.locale, 'd_repair', { number, title: q.title }).trim(),
+      refType: REF.quote,
+      refId: q.id,
+      invoiceStatus: 'TO_INVOICE',
+      reason: reduced ? input.reason : '',
+    });
+    await tx.quote.update({ where: { id: q.id }, data: { workDoneAt: new Date(), status: 'CONVERTED', convertedAt: new Date(), version: { increment: 1 } } });
+    await autoAllocate(tx, ctx.tenantId, c.id);
+    await this.audit.log(tx, { tenantId: ctx.tenantId, userId: ctx.userId, action: 'account.charge_quote', entityType: 'quote', entityId: q.id, after: { entry: e.number, net: t.net, total: t.total, reduced, reason: input.reason, auto }, ip: ctx.ip });
+    return e;
+  }
+
+  async quoteWorkDone(auth: AuthContext, quoteId: string, input: WorkDoneInput, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const e = await this.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, quoteId, input);
+      return entryView(e!);
+    });
+  }
+
+  /** Arıza kapatılınca bağlı onaylı tamirat/parça teklifleri "iş yapıldı" olur (hata arızayı bozmaz). */
+  async chargeFaultQuotesSafe(tenantId: string, faultId: string, userId: string | null) {
+    try {
+      const locale = await this.locale(tenantId);
+      const ids = await this.prisma.tx(tenantId, async (tx) =>
+        (await tx.quote.findMany({ where: { faultId, status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] }, workDoneAt: null, workOrderId: null }, select: { id: true } })).map((q) => q.id),
+      );
+      for (const id of ids) await this.run(tenantId, (tx) => this.chargeQuoteTx(tx, { tenantId, userId, locale }, id, { reason: '' }, true));
+    } catch (e) {
+      this.logger.error(`Arıza teklif borcu yazılamadı (${faultId}): ${(e as Error).message}`);
+    }
+  }
+
+  // ---------- Revizyon / montaj iş emri ----------
+
+  /** Teklif + onaylı ek tekliflerin toplamları (kısmi borç sınırı) ve yazılmış iş emri borçları. */
+  private async workOrderTotals(tx: Tx, workOrderId: string) {
+    const w = await tx.workOrder.findUnique({
+      where: { id: workOrderId },
+      select: {
+        id: true, number: true, title: true, status: true, billingStatus: true, customerId: true, buildingId: true, elevatorIds: true, deliveredAt: true,
+        quote: { select: { id: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true } },
+        extraQuotes: { where: { status: { in: ['APPROVED', 'CONVERTED'] } }, select: { netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true } },
+      },
+    });
+    if (!w) throw Errors.notFound();
+    const all = [...(w.quote ? [w.quote] : []), ...w.extraQuotes];
+    const sum = (k: 'netTotal' | 'vatTotal' | 'withholdingTotal' | 'grandTotal') => all.reduce((s, q) => s.plus(q[k]), ZERO);
+    const base = { net: sum('netTotal'), vat: sum('vatTotal'), withholding: sum('withholdingTotal'), total: sum('grandTotal') };
+    const charged = await tx.accountEntry.findMany({ where: { workOrderId, reversedById: null, kind: { in: ['WORK_ORDER', 'WORK_ORDER_PARTIAL'] } }, select: { netAmount: true, vatAmount: true, withholdingAmount: true, totalAmount: true } });
+    const ch = {
+      net: charged.reduce((s, e) => s.plus(e.netAmount), ZERO),
+      vat: charged.reduce((s, e) => s.plus(e.vatAmount), ZERO),
+      withholding: charged.reduce((s, e) => s.plus(e.withholdingAmount), ZERO),
+      total: charged.reduce((s, e) => s.plus(e.totalAmount), ZERO),
+    };
+    return { w, base, charged: ch, hasQuote: Boolean(w.quote) };
+  }
+
+  private async refreshWorkOrderBilling(tx: Tx, workOrderId: string) {
+    const { w, base, charged } = await this.workOrderTotals(tx, workOrderId);
+    const status = w.status === 'DELIVERED' ? (charged.net.gte(base.net) && base.net.gt(0) ? 'DONE' : 'PENDING') : charged.net.gt(0) ? 'PARTIAL' : 'NONE';
+    if (status !== w.billingStatus) await tx.workOrder.update({ where: { id: workOrderId }, data: { billingStatus: status } });
+  }
+
+  /** İş emri borç listesi (faturalanacak iş emirleri): teklif + ek teklif toplamı, yazılan ve kalan. */
+  workOrderBilling(auth: AuthContext, status?: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.workOrder.findMany({
+        where: { status: { not: 'CANCELLED' }, ...(status ? { billingStatus: status } : { billingStatus: { in: ['PARTIAL', 'PENDING'] } }) },
+        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+      });
+      const out = [];
+      for (const r of rows) {
+        const { w, base, charged, hasQuote } = await this.workOrderTotals(tx, r.id);
+        const customer = await tx.customer.findUnique({ where: { id: w.customerId }, select: { id: true, name: true } });
+        out.push({
+          id: w.id, number: w.number, title: w.title, status: w.status, billingStatus: w.billingStatus, customer, hasQuote,
+          total: { net: money(base.net), total: money(base.total) },
+          charged: { net: money(charged.net), total: money(charged.total) },
+          remaining: { net: money(base.net.minus(charged.net)), total: money(base.total.minus(charged.total)) },
+        });
+      }
+      return out;
+    });
+  }
+
+  /** Kısmi borç (avans, ara ödeme): toplamı teklif + onaylı ek teklif matrahını geçemez. Teslimden önce yazılır. */
+  async workOrderPartial(auth: AuthContext, workOrderId: string, input: PartialInput, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const first = await this.workOrderTotals(tx, workOrderId);
+      await lockCustomer(tx, first.w.customerId);
+      const { w, base, charged, hasQuote } = await this.workOrderTotals(tx, workOrderId);
+      if (w.status === 'CANCELLED') throw Errors.conflict('WORK_ORDER_CANCELLED');
+      if (w.status === 'DELIVERED') throw Errors.conflict('WORK_ORDER_DELIVERED');
+      if (!hasQuote) throw Errors.conflict('WORK_ORDER_NO_QUOTE');
+      const c = await this.customerFor(tx, w.customerId);
+      if (c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      const net = D(input.netAmount);
+      if (charged.net.plus(net).gt(base.net)) throw Errors.conflict('PARTIAL_EXCEEDS_TOTAL');
+      const t = proportionalTaxes(net.toFixed(2), { net: base.net.toFixed(2), vat: base.vat.toFixed(2), withholding: base.withholding.toFixed(2) });
+      const date = input.entryDate ?? todayIso();
+      const e = await postEntry(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        customerId: c.id,
+        buildingId: w.buildingId,
+        workOrderId: w.id,
+        entryDate: date,
+        dueDate: addDaysIso(date, c.paymentTermDays),
+        kind: 'WORK_ORDER_PARTIAL',
+        direction: 'DEBIT',
+        net: t.net,
+        vat: t.vat,
+        withholding: t.withholding,
+        total: t.total,
+        withholdingTenths: w.quote?.withholdingTenths ?? 0,
+        description: serverText(locale, 'd_workOrderPartial', { number: w.number, text: input.description }),
+        refType: REF.workOrderPartial,
+        refId: uuidv7(),
+        invoiceStatus: 'TO_INVOICE',
+      });
+      await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'PARTIAL' } });
+      await autoAllocate(tx, auth.tenantId, c.id);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.work_order_partial', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: t.net, total: t.total, chargedNet: charged.net.plus(net).toFixed(2), capNet: base.net.toFixed(2) }, ip });
+      return entryView(e);
+    });
+  }
+
+  /**
+   * Teslimde kalan tutar kendiliğinden "faturalanacak" borç olur: matrah = toplam − kısmi borçlar; vergiler de toplamdan
+   * kısmi borçların vergileri düşülerek (toplamlar birebir tutar). Teklifsiz iş emri "borç yazılacak" (PENDING) kalır.
+   */
+  async chargeWorkOrderTx(tx: Tx, tenantId: string, workOrderId: string, userId: string | null, locale: string, auto: boolean) {
+    const first = await this.workOrderTotals(tx, workOrderId);
+    if (first.w.status !== 'DELIVERED' || !first.hasQuote) return null;
+    const c = await this.customerFor(tx, first.w.customerId);
+    if (c.status !== 'ACTIVE') return null;
+    if (auto && first.w.deliveredAt) {
+      const cutoff = chargeCutoff(c, await this.settings.accountSettings(tenantId));
+      const delivered = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(first.w.deliveredAt);
+      if (cutoff && delivered < cutoff) return null;
+    }
+    await lockCustomer(tx, c.id);
+    if (await tx.accountEntry.count({ where: { refType: REF.workOrder, refId: workOrderId } })) return null;
+    const { w, base, charged } = await this.workOrderTotals(tx, workOrderId);
+    const net = base.net.minus(charged.net);
+    if (net.lte(0)) {
+      await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
+      return null;
+    }
+    const vat = Prisma.Decimal.max(base.vat.minus(charged.vat), ZERO);
+    const withholding = Prisma.Decimal.max(base.withholding.minus(charged.withholding), ZERO);
+    const date = todayIso();
+    const e = await postEntry(tx, {
+      tenantId,
+      userId,
+      customerId: c.id,
+      buildingId: w.buildingId,
+      workOrderId: w.id,
+      entryDate: date,
+      dueDate: addDaysIso(date, c.paymentTermDays),
+      kind: 'WORK_ORDER',
+      direction: 'DEBIT',
+      net: net.toFixed(2),
+      vat: vat.toFixed(2),
+      withholding: withholding.toFixed(2),
+      total: net.plus(vat).minus(withholding).toFixed(2),
+      withholdingTenths: w.quote?.withholdingTenths ?? 0,
+      description: serverText(locale, charged.net.gt(0) ? 'd_workOrderRest' : 'd_workOrder', { number: w.number, title: w.title }).trim(),
+      refType: REF.workOrder,
+      refId: w.id,
+      invoiceStatus: 'TO_INVOICE',
+    });
+    await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
+    await autoAllocate(tx, tenantId, c.id);
+    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_work_order', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: net.toFixed(2), total: e.totalAmount.toFixed(2) } });
+    return e;
+  }
+
+  async chargeWorkOrderSafe(tenantId: string, workOrderId: string, userId: string | null) {
+    try {
+      const locale = await this.locale(tenantId);
+      return await this.run(tenantId, (tx) => this.chargeWorkOrderTx(tx, tenantId, workOrderId, userId, locale, false));
+    } catch (e) {
+      this.logger.error(`İş emri borcu yazılamadı (${workOrderId}): ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  // ---------- Cari arşiv kuralı ----------
+
+  /** Bakiyesi olan cari arşivlenmez; "pasife al" önerilir. */
+  async assertNoBalance(tx: Tx, customerId: string) {
+    const b = await balanceOf(tx, customerId);
+    if (!b.isZero()) throw new AppError(HttpStatus.CONFLICT, 'CUSTOMER_HAS_BALANCE', { meta: { balance: b.toFixed(2), suggestion: 'DEACTIVATE' } });
+  }
+
+  // ---------- Günlük taramalar ----------
+
+  /**
+   * Tüm firmalar (tekrar çalıştırmak güvenli; tekil günlük kaydı): kaçan borçları yazar (bakım, teslim edilen iş emri),
+   * personel kasasında süresi geçen tahsilat uyarısı (teknisyen + ofis + yetkili, tahsilat başına bir kez), çek vadesi,
+   * ücreti eksik bakımlar (günlük toplu), ayın ilk iş günü "geçen ayın faturalanacakları hazır".
+   */
+  async scan(now = new Date()) {
+    const result = { charged: 0, handover: 0, cheques: 0, missingPrice: 0, invoiceReady: 0 };
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      try {
+        const s = await this.settings.accountSettings(t.id);
+        const locale = await this.locale(t.id);
+        // 1) Kaçan borçlar (sunucu kapanması vb.): ücreti olan, borcu yazılmamış bakımlar ve teslim edilmiş iş emirleri.
+        const pending = await this.prisma.tx(t.id, async (tx) => {
+          const ms = await tx.$queryRaw<{ id: string }[]>`
+            SELECT m.id FROM maintenance m
+            JOIN elevator e ON e.id = m.elevator_id
+            JOIN building b ON b.id = e.building_id
+            JOIN customer c ON c.id = b.customer_id
+            WHERE m.status = 'COMPLETED' AND m.price IS NOT NULL AND e.lifecycle = 'ACTIVE' AND c.status = 'ACTIVE'
+              AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${s.startDate}::date, '-infinity'::date)
+              AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
+            ORDER BY m.completed_at LIMIT 500`;
+          const ws = await tx.workOrder.findMany({ where: { status: 'DELIVERED', billingStatus: { in: ['PENDING', 'PARTIAL'] }, quoteId: { not: null } }, select: { id: true }, take: 200 });
+          return { ms: ms.map((m) => m.id), ws: ws.map((w) => w.id) };
+        });
+        for (const id of pending.ms) {
+          const r = await this.run(t.id, (tx) => this.chargeMaintenanceTx(tx, t.id, id, null, locale));
+          if ('entry' in r) result.charged++;
+        }
+        for (const id of pending.ws) if (await this.run(t.id, (tx) => this.chargeWorkOrderTx(tx, t.id, id, null, locale, true))) result.charged++;
+
+        await this.prisma.tx(t.id, async (tx) => {
+          // 2) Personel kasasında teslim edilmeyen tahsilat
+          const limit = new Date(now.getTime() - s.handoverDays * 86_400_000);
+          const overdue = await tx.payment.findMany({
+            where: { reversedAt: null, handedOverAt: null, cashAccount: { type: 'STAFF' }, createdAt: { lte: limit } },
+            select: { id: true, number: true, amount: true, createdAt: true, collectedById: true, customer: { select: { name: true } } },
+          });
+          if (overdue.length) {
+            const done = new Set((await tx.accountReminder.findMany({ where: { kind: 'HANDOVER_OVERDUE', refId: { in: overdue.map((p) => p.id) } }, select: { refId: true } })).map((r) => r.refId));
+            const office = await usersWithPermission(tx, 'payment.manage');
+            for (const p of overdue.filter((x) => !done.has(x.id))) {
+              await tx.accountReminder.create({ data: { tenantId: t.id, kind: 'HANDOVER_OVERDUE', refId: p.id } });
+              const days = Math.floor((now.getTime() - p.createdAt.getTime()) / 86_400_000);
+              await notifyUsers(tx, t.id, [...(p.collectedById ? [p.collectedById] : []), ...office], 'payment.handover_overdue', { paymentId: p.id, number: p.number, customer: p.customer.name, amount: money(p.amount), days });
+              result.handover++;
+            }
+          }
+          // 3) Çek vadesi
+          const due = addDaysIso(today, s.chequeReminderDays);
+          const cheques = await tx.cheque.findMany({
+            where: { status: { in: ['IN_PORTFOLIO', 'DEPOSITED'] }, dueOn: { lte: new Date(`${due}T00:00:00Z`) }, payment: { reversedAt: null } },
+            select: { id: true, chequeNo: true, dueOn: true, bank: true, payment: { select: { id: true, number: true, amount: true, customer: { select: { name: true } } } } },
+          });
+          if (cheques.length) {
+            const done = new Set((await tx.accountReminder.findMany({ where: { kind: 'CHEQUE_DUE', refId: { in: cheques.map((c) => c.id) } }, select: { refId: true } })).map((r) => r.refId));
+            const office = await usersWithPermission(tx, 'payment.manage');
+            for (const c of cheques.filter((x) => !done.has(x.id))) {
+              await tx.accountReminder.create({ data: { tenantId: t.id, kind: 'CHEQUE_DUE', refId: c.id } });
+              await notifyUsers(tx, t.id, office, 'payment.cheque_due', { chequeId: c.id, chequeNo: c.chequeNo, dueOn: day(c.dueOn), bank: c.bank, number: c.payment.number, customer: c.payment.customer.name, amount: money(c.payment.amount) });
+              result.cheques++;
+            }
+          }
+          // 4) Ücreti eksik bakımlar (günde tek toplu bildirim)
+          const missing = await this.missingPriceTx(tx, s.startDate);
+          if (missing.length && !(await tx.accountReminder.count({ where: { kind: 'MISSING_PRICE', refDate: new Date(`${today}T00:00:00Z`) } }))) {
+            await tx.accountReminder.create({ data: { tenantId: t.id, kind: 'MISSING_PRICE', refDate: new Date(`${today}T00:00:00Z`) } });
+            await notifyUsers(tx, t.id, await usersWithPermission(tx, 'account.manage'), 'account.missing_price', { count: missing.length });
+            result.missingPrice++;
+          }
+          // 5) Ayın ilk iş günü: geçen ayın faturalanacakları hazır
+          const period = today.slice(0, 7);
+          if (today === firstWorkdayOfMonth(period, await this.settings.workHours(t.id))) {
+            const monthStart = new Date(`${period}-01T00:00:00Z`);
+            if (!(await tx.accountReminder.count({ where: { kind: 'INVOICE_READY', refDate: monthStart } }))) {
+              const prev = monthRange(previousPeriod(period));
+              const count = await tx.accountEntry.count({ where: { invoiceStatus: 'TO_INVOICE', entryDate: { gte: new Date(`${prev.from}T00:00:00Z`), lte: new Date(`${prev.to}T00:00:00Z`) } } });
+              await tx.accountReminder.create({ data: { tenantId: t.id, kind: 'INVOICE_READY', refDate: monthStart } });
+              if (count) await notifyUsers(tx, t.id, await usersWithPermission(tx, 'account.export'), 'account.invoice_ready', { period: previousPeriod(period), count });
+              if (count) result.invoiceReady++;
+            }
+          }
+        });
+      } catch (e) {
+        this.logger.error(`Cari taraması hata verdi (${t.id}): ${(e as Error).message}`);
+      }
+    }
+    return result;
+  }
+}

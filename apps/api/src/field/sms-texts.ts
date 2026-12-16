@@ -56,6 +56,16 @@ const T = {
     tr: (p: P) => `${p.company}: ${p.building} ${p.elevator} asansörünüzün periyodik kontrolü ${p.date}${p.window ? ` ${p.window}` : ''} tarihinde yapılacak.${p.body ? ` Kuruluş: ${p.body}.` : ''}`,
     en: (p: P) => `${p.company}: the periodic inspection of the ${p.elevator} elevator at ${p.building} is scheduled for ${p.date}${p.window ? ` ${p.window}` : ''}.${p.body ? ` Inspection body: ${p.body}.` : ''}`,
   },
+  /** Aşama 10: tahsilat makbuzu (carinin SMS ayarı açıksa) */
+  PAYMENT_RECEIPT: {
+    tr: (p: P) => `${p.company}: ${p.amount} tutarındaki ödemeniz alındı, teşekkür ederiz. Makbuz ${p.number}: ${p.link}`,
+    en: (p: P) => `${p.company}: we received your payment of ${p.amount}, thank you. Receipt ${p.number}: ${p.link}`,
+  },
+  /** Aşama 10: ofisin elle gönderdiği ödeme hatırlatması (bakiye + portal ödeme bağlantısı) */
+  PAYMENT_REMINDER: {
+    tr: (p: P) => `${p.company}: ${p.customer} cari hesabınızda ${p.amount} ödenmemiş bakiye bulunmaktadır. Bakiye ve ödeme: ${p.link}`,
+    en: (p: P) => `${p.company}: the account of ${p.customer} has an outstanding balance of ${p.amount}. Balance and payment: ${p.link}`,
+  },
 } as const;
 
 export type SmsKind = keyof typeof T;

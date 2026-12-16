@@ -1,0 +1,206 @@
+'use client';
+import { WITHHOLDING_TENTHS } from '@artlift/shared';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { cn } from '@/lib/cn';
+import { ApiError, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { normDecimal, todayIso } from '@/lib/quotes';
+import { MoneyInput } from './parts';
+
+/** Yön seçimi (borç/alacak) — iki büyük düğme. */
+function SideToggle({ value, onChange, labels, name }: { value: 'DEBIT' | 'CREDIT'; onChange: (v: 'DEBIT' | 'CREDIT') => void; labels: [string, string]; name: string }) {
+  return (
+    <div role="radiogroup" aria-label={name} className="grid grid-cols-2 gap-2">
+      {(['DEBIT', 'CREDIT'] as const).map((v, i) => (
+        <label
+          key={v}
+          className={cn(
+            'flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium',
+            value === v ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50',
+          )}
+        >
+          <input type="radio" className="sr-only" checked={value === v} onChange={() => onChange(v)} />
+          {labels[i]}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Elle borç / alacak (denetim ücreti, nakliye, iskonto, iade). Gerekçe zorunlu; tutar KDV hariç. */
+export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { customerId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const t = useTranslations('account.manual');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const [direction, setDirection] = useState<'DEBIT' | 'CREDIT'>('DEBIT');
+  const [amount, setAmount] = useState('');
+  const [vatRate, setVatRate] = useState('20');
+  const [wh, setWh] = useState(0);
+  const [description, setDescription] = useState('');
+  const [entryDate, setEntryDate] = useState(todayIso());
+  const [reason, setReason] = useState('');
+  const [invoice, setInvoice] = useState(true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    setErrors({});
+    setFormError('');
+    try {
+      await post('/account/entries', {
+        customerId,
+        direction,
+        amount: normDecimal(amount) ?? amount,
+        vatRate: normDecimal(vatRate) ?? vatRate,
+        withholdingTenths: wh,
+        description,
+        entryDate,
+        reason,
+        invoice,
+      });
+      onOpenChange(false);
+      setAmount('');
+      setDescription('');
+      setReason('');
+      onDone();
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
+      else setFormError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      title={t('title')}
+      description={t('text')}
+      size="md"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} onClick={save}>
+            {t('save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <SideToggle value={direction} onChange={setDirection} labels={[t('debit'), t('credit')]} name={t('direction')} />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label={t('amount')} error={errors.amount} className="sm:col-span-1">
+            {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+          </Field>
+          <Field label={t('vatRate')} error={errors.vatRate}>
+            {(id, d) => <Input id={id} aria-describedby={d} inputMode="decimal" value={vatRate} onChange={(e) => setVatRate(e.target.value)} />}
+          </Field>
+          <Field label={t('withholding')}>
+            {(id) => (
+              <Select id={id} value={wh} onChange={(e) => setWh(Number(e.target.value))}>
+                {WITHHOLDING_TENTHS.map((n) => (
+                  <option key={n} value={n}>
+                    {n === 0 ? t('withholdingNone') : `${n}/10`}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </div>
+        <Field label={t('description')} error={errors.description}>
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.description} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionHint')} />}
+        </Field>
+        <Field label={t('date')} error={errors.entryDate}>
+          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />}
+        </Field>
+        <Field label={t('reason')} error={errors.reason}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!errors.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
+        </Field>
+        <Checkbox label={t('invoice')} checked={invoice} onChange={(e) => setInvoice(e.target.checked)} />
+        {formError && (
+          <p role="alert" className="text-[13px] text-danger">
+            {formError}
+          </p>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** Tek cariye Açılış Fişi (sonradan eklenen cari): devir bakiyesi, borçlu veya alacaklı. */
+export function OpeningDialog({ customerId, open, onOpenChange, onDone }: { customerId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const t = useTranslations('account.openingSingle');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const [side, setSide] = useState<'DEBIT' | 'CREDIT'>('DEBIT');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [note, setNote] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setErrors({});
+    setFormError('');
+    const n = normDecimal(amount);
+    if (!n || Number(n) <= 0) {
+      setErrors({ balance: 'errors.amount_positive' });
+      setBusy(false);
+      return;
+    }
+    try {
+      await post(`/account/customers/${customerId}/opening`, { date, balance: side === 'CREDIT' ? `-${n}` : n, note });
+      onOpenChange(false);
+      onDone();
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
+      else setFormError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      title={t('title')}
+      description={t('text')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} onClick={save}>
+            {t('save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <SideToggle value={side} onChange={setSide} labels={[t('debit'), t('credit')]} name={t('side')} />
+        <Field label={t('amount')} error={errors.balance}>
+          {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.balance} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+        </Field>
+        <Field label={t('date')} error={errors.date}>
+          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
+        </Field>
+        <Field label={t('note')}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        {formError && (
+          <p role="alert" className="text-[13px] text-danger">
+            {formError}
+          </p>
+        )}
+      </div>
+    </Dialog>
+  );
+}

@@ -313,6 +313,15 @@ model Customer {
   emailEnabled Boolean        @default(true) @map("email_enabled")
   eInvoice     Boolean        @default(false) @map("e_invoice")
   addVat       Boolean        @default(true) @map("add_vat")
+  /// Aşama 10: bakım borcunda uygulanan varsayılan tevkifat (onda kaç) ve vade günü
+  defaultWithholdingTenths Int       @default(0) @map("default_withholding_tenths")
+  paymentTermDays          Int       @default(0) @map("payment_term_days")
+  /// Aşama 10: Açılış Fişinin tarihi (bu tarihten önceki işler kendiliğinden borç yazılmaz)
+  openingDate              DateTime? @map("opening_date") @db.Date
+  /// Aşama 10: pasif cari (bakiyesi olan cari arşivlenmez, pasife alınır)
+  deactivatedAt            DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  /// Aşama 10: cari kartı en son BAYT aktarım dosyasına girdiği an (yeni/değişen kartlar sayfası)
+  accountingExportedAt     DateTime? @map("accounting_exported_at") @db.Timestamptz(3)
   /// Aday cari bakım listesine, portala ve QR etiketine girmez (Aşama 7).
   status       CustomerStatus @default(ACTIVE)
   notes        String?
@@ -327,6 +336,9 @@ model Customer {
   quotes     Quote[]
   contracts  Contract[]
   workOrders WorkOrder[]
+  accountEntries AccountEntry[]
+  payments       Payment[]
+  onlinePayments OnlinePayment[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -348,6 +360,8 @@ model Building {
   managerName  String?   @map("manager_name")
   managerPhone String?   @map("manager_phone")
   notes        String?
+  /// Aşama 10: sakinler cari bakiyesini portalda görür (varsayılan kapalı; yalnızca tek binalı caride)
+  residentsSeeBalance Boolean @default(false) @map("residents_see_balance")
   search       String    @default("")
   importRef    String?   @map("import_ref")
   archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
@@ -840,6 +854,8 @@ model Quote {
   workOrder           WorkOrder?  @relation("WorkOrderExtraQuote", fields: [workOrderId], references: [id], onDelete: Restrict)
   /// Aşama 8: onaylı revizyon/montaj teklifi iş emrine dönüşmedi hatırlatması
   workOrderReminderAt DateTime?   @map("work_order_reminder_at") @db.Timestamptz(3)
+  /// Aşama 10: tamirat/parça teklifinin işi yapıldı (borç yazıldı)
+  workDoneAt          DateTime?   @map("work_done_at") @db.Timestamptz(3)
   createdById         String      @map("created_by_id") @db.Uuid
   createdBy           User        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
   version             Int         @default(1)
@@ -1081,7 +1097,7 @@ model WorkOrder {
   ackById                String?         @map("ack_by_id") @db.Uuid
   /// Teslimde hazırlanan bakım teklifi taslağı (montaj)
   maintenanceQuoteId     String?         @map("maintenance_quote_id") @db.Uuid
-  /// NONE / PENDING ("borç yazılacak", Aşama 10)
+  /// NONE / PARTIAL (kısmi borç yazıldı) / PENDING (borç yazılacak) / DONE (tamamı borç yazıldı) — Aşama 10
   billingStatus          String          @default("NONE") @map("billing_status")
   cancelledAt            DateTime?       @map("cancelled_at") @db.Timestamptz(3)
   cancelReason           String          @default("") @map("cancel_reason")
@@ -1449,4 +1465,346 @@ model InspectionReminder {
 
   @@index([tenantId, elevatorId])
   @@map("inspection_reminder")
+}
+
+// ============================================================
+// Aşama 10 — Cari, tahsilat, kasa/banka, çek, online ödeme, BAYT aktarımı
+// Cari hareketi (account_entry) ve kasa hareketi (cash_movement) silinmez/değiştirilmez (tetikleyici);
+// hata ters kayıtla düzeltilir. Bakiye = satırların toplamı (borç +, alacak −).
+// ============================================================
+
+enum AccountEntryKind {
+  OPENING
+  MAINTENANCE
+  REPAIR
+  WORK_ORDER
+  WORK_ORDER_PARTIAL
+  MANUAL_DEBIT
+  MANUAL_CREDIT
+  PAYMENT
+  REVERSAL
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+enum InvoiceStatus {
+  TO_INVOICE
+  EXPORTED
+  INVOICED
+  NOT_INVOICED
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
+  CHEQUE
+  ONLINE
+}
+
+enum PaymentSource {
+  OFFICE
+  FIELD
+  PORTAL
+}
+
+enum CashAccountType {
+  CASH
+  BANK
+  STAFF
+  ONLINE
+}
+
+enum CashMovementKind {
+  PAYMENT
+  TRANSFER_OUT
+  TRANSFER_IN
+  HANDOVER_OUT
+  HANDOVER_IN
+  REVERSAL
+}
+
+enum ChequeStatus {
+  IN_PORTFOLIO
+  DEPOSITED
+  COLLECTED
+  BOUNCED
+}
+
+enum OnlinePaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+/// Cari hareketi (CH-2027-0001). Kaynak kayıt (ref_type + ref_id) etkin satırlar arasında tekildir (kısmi indeks).
+model AccountEntry {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  number            String
+  customerId        String         @map("customer_id") @db.Uuid
+  customer          Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId        String?        @map("building_id") @db.Uuid
+  elevatorId        String?        @map("elevator_id") @db.Uuid
+  /// İş emri borcu (kısmi borç ve teslimde kalan tutar)
+  workOrderId       String?        @map("work_order_id") @db.Uuid
+  entryDate         DateTime       @map("entry_date") @db.Date
+  dueDate           DateTime       @map("due_date") @db.Date
+  kind              AccountEntryKind
+  direction         EntryDirection
+  netAmount         Decimal        @map("net_amount") @db.Decimal(18, 2)
+  vatAmount         Decimal        @default(0) @map("vat_amount") @db.Decimal(18, 2)
+  withholdingAmount Decimal        @default(0) @map("withholding_amount") @db.Decimal(18, 2)
+  totalAmount       Decimal        @map("total_amount") @db.Decimal(18, 2)
+  currency          String         @default("TRY")
+  vatRate           Decimal?       @map("vat_rate") @db.Decimal(5, 2)
+  withholdingTenths Int            @default(0) @map("withholding_tenths")
+  description       String         @default("")
+  /// MAINTENANCE / QUOTE / WORK_ORDER / WORK_ORDER_PARTIAL / CUSTOMER_OPENING / PAYMENT / REVERSAL / MANUAL
+  refType           String?        @map("ref_type")
+  refId             String?        @map("ref_id") @db.Uuid
+  invoiceStatus     InvoiceStatus  @default(TO_INVOICE) @map("invoice_status")
+  invoiceNo         String?        @map("invoice_no")
+  invoicedAt        DateTime?      @map("invoiced_at") @db.Timestamptz(3)
+  exportBatchId     String?        @map("export_batch_id") @db.Uuid
+  /// Bu satırı iptal eden ters kayıt / ters kaydın iptal ettiği satır
+  reversedById      String?        @unique @map("reversed_by_id") @db.Uuid
+  reversalOfId      String?        @unique @map("reversal_of_id") @db.Uuid
+  reason            String         @default("")
+  createdById       String?        @map("created_by_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@index([tenantId, customerId, entryDate])
+  @@index([tenantId, invoiceStatus, entryDate])
+  @@index([tenantId, refType, refId])
+  @@index([tenantId, workOrderId])
+  @@map("account_entry")
+}
+
+/// Eşleştirme: alacak satırının (tahsilat, alacak, açılış alacağı) bir borç satırını kapatan kısmı. Serbest bırakılınca released_at.
+model AccountAllocation {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  creditEntryId String    @map("credit_entry_id") @db.Uuid
+  debitEntryId  String    @map("debit_entry_id") @db.Uuid
+  amount        Decimal   @db.Decimal(18, 2)
+  manual        Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  releasedAt    DateTime? @map("released_at") @db.Timestamptz(3)
+
+  @@index([tenantId, creditEntryId])
+  @@index([tenantId, debitEntryId])
+  @@map("account_allocation")
+}
+
+/// Kasa / banka / personel kasası / online ödeme hesabı. Bakiye = hareketlerin toplamı.
+model CashAccount {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  tenantId       String          @map("tenant_id") @db.Uuid
+  type           CashAccountType
+  name           String
+  iban           String?
+  /// STAFF: kasanın sahibi teknisyen (kişi başına tek aktif kasa)
+  userId         String?         @map("user_id") @db.Uuid
+  accountingCode String?         @map("accounting_code")
+  /// Merkez kasa (firmada tek)
+  isDefault      Boolean         @default(false) @map("is_default")
+  archivedAt     DateTime?       @map("archived_at") @db.Timestamptz(3)
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  movements CashMovement[]
+  payments  Payment[]
+
+  @@index([tenantId, type])
+  @@map("cash_account")
+}
+
+/// Kasa hareketi (imzalı tutar). Değiştirilemez; virman iki satırdır (transfer_group_id).
+model CashMovement {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  cashAccountId   String           @map("cash_account_id") @db.Uuid
+  cashAccount     CashAccount      @relation(fields: [cashAccountId], references: [id], onDelete: Restrict)
+  amount          Decimal          @db.Decimal(18, 2)
+  kind            CashMovementKind
+  paymentId       String?          @map("payment_id") @db.Uuid
+  transferGroupId String?          @map("transfer_group_id") @db.Uuid
+  movedOn         DateTime         @map("moved_on") @db.Date
+  description     String           @default("")
+  createdById     String?          @map("created_by_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, cashAccountId, movedOn])
+  @@index([tenantId, paymentId])
+  @@map("cash_movement")
+}
+
+/// Tahsilat (makbuz MKB-2027-0001; sırada boşluk olmaz). İptal edilmez, ters kaydedilir (makbuz "iptal" damgasıyla kalır).
+model Payment {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  number          String
+  customerId      String        @map("customer_id") @db.Uuid
+  customer        Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  paidOn          DateTime      @map("paid_on") @db.Date
+  amount          Decimal       @db.Decimal(18, 2)
+  currency        String        @default("TRY")
+  method          PaymentMethod
+  cashAccountId   String        @map("cash_account_id") @db.Uuid
+  cashAccount     CashAccount   @relation(fields: [cashAccountId], references: [id], onDelete: Restrict)
+  payerName       String        @default("") @map("payer_name")
+  collectedById   String?       @map("collected_by_id") @db.Uuid
+  source          PaymentSource
+  /// Çevrimdışı kuyruktan tekrar gönderimde ikinci kaydı önler (firma içinde tekil)
+  clientId        String?       @map("client_id") @db.Uuid
+  maintenanceId   String?       @map("maintenance_id") @db.Uuid
+  faultId         String?       @map("fault_id") @db.Uuid
+  fileIds         String[]      @default([]) @map("file_ids") @db.Uuid
+  note            String        @default("")
+  /// Cari hareketi (alacak) ve ters kaydı
+  entryId         String?       @unique @map("entry_id") @db.Uuid
+  reversalEntryId String?       @unique @map("reversal_entry_id") @db.Uuid
+  reversedAt      DateTime?     @map("reversed_at") @db.Timestamptz(3)
+  reversedById    String?       @map("reversed_by_id") @db.Uuid
+  reverseReason   String        @default("") @map("reverse_reason")
+  /// Personel kasasından merkez kasaya teslim
+  handedOverAt    DateTime?     @map("handed_over_at") @db.Timestamptz(3)
+  handedOverById  String?       @map("handed_over_by_id") @db.Uuid
+  handoverAccountId String?     @map("handover_account_id") @db.Uuid
+  exportBatchId   String?       @map("export_batch_id") @db.Uuid
+  /// Makbuz bağlantısının anahtarı (tahmin edilemez)
+  publicToken     String?       @unique @map("public_token")
+  smsAt           DateTime?     @map("sms_at") @db.Timestamptz(3)
+  onlinePaymentId String?       @unique @map("online_payment_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  version         Int           @default(1)
+
+  cheque Cheque?
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
+  @@index([tenantId, customerId, paidOn])
+  @@index([tenantId, collectedById])
+  @@map("payment")
+}
+
+/// Çek (tahsilata bağlı). Durum geçmişi audit_log'da.
+model Cheque {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  tenantId        String       @map("tenant_id") @db.Uuid
+  paymentId       String       @unique @map("payment_id") @db.Uuid
+  payment         Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  bank            String       @default("")
+  chequeNo        String       @map("cheque_no")
+  dueOn           DateTime     @map("due_on") @db.Date
+  drawer          String       @default("")
+  status          ChequeStatus @default(IN_PORTFOLIO)
+  statusChangedAt DateTime?    @map("status_changed_at") @db.Timestamptz(3)
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, status, dueOn])
+  @@map("cheque")
+}
+
+/// Online ödeme girişimi (iyzico). Sonuç yalnızca sunucudan sağlayıcıya yapılan doğrulama sorgusuyla kabul edilir.
+model OnlinePayment {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  customerId     String              @map("customer_id") @db.Uuid
+  customer       Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  userId         String              @map("user_id") @db.Uuid
+  amount         Decimal             @db.Decimal(18, 2)
+  currency       String              @default("TRY")
+  provider       String
+  mode           String
+  conversationId String              @unique @map("conversation_id")
+  /// Geri dönüş adresindeki tahmin edilemez anahtar
+  callbackKey    String              @unique @map("callback_key")
+  providerToken  String?             @map("provider_token")
+  status         OnlinePaymentStatus @default(PENDING)
+  paymentId      String?             @map("payment_id") @db.Uuid
+  /// Sağlayıcı yanıtının özeti (kart verisi içermez)
+  rawResult      Json?               @map("raw_result")
+  errorCode      String?             @map("error_code")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt    DateTime?           @map("completed_at") @db.Timestamptz(3)
+
+  @@index([tenantId, customerId])
+  @@map("online_payment")
+}
+
+/// Açılış Fişi yüklemesi (ACL-2027-0001): BAYT bakiye Excel'i, sütun eşlemesi, satır sonuçları.
+model OpeningImport {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  number      String
+  fileId      String?   @map("file_id") @db.Uuid
+  fileName    String    @default("") @map("file_name")
+  headers     Json      @default("[]")
+  /// Dosyadaki ham satırlar (başlık → hücre metni)
+  raw         Json      @default("[]")
+  mapping     Json?
+  openingDate DateTime? @map("opening_date") @db.Date
+  /// Satır sonuçları (eşleşti / elle eşleşti / eşleşmedi / atlandı / zaten var / yazıldı)
+  rows        Json      @default("[]")
+  /// DRAFT / PREVIEWED / COMMITTED
+  status      String    @default("DRAFT")
+  createdById String    @map("created_by_id") @db.Uuid
+  committedAt DateTime? @map("committed_at") @db.Timestamptz(3)
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, number])
+  @@map("opening_import")
+}
+
+/// BAYT aktarımı (AKT-2027-0001). Aktarılan satırlar tekrar aktarılmaz; geri alma gerekçeli.
+model ExportBatch {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  number        String
+  periodFrom    DateTime  @map("period_from") @db.Date
+  periodTo      DateTime  @map("period_to") @db.Date
+  customerIds   String[]  @default([]) @map("customer_ids") @db.Uuid
+  formatVersion String    @map("format_version")
+  fileId        String?   @map("file_id") @db.Uuid
+  entryCount    Int       @default(0) @map("entry_count")
+  paymentCount  Int       @default(0) @map("payment_count")
+  customerCount Int       @default(0) @map("customer_count")
+  total         Decimal   @default(0) @db.Decimal(18, 2)
+  warnings      Json      @default("[]")
+  createdById   String    @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revertedAt    DateTime? @map("reverted_at") @db.Timestamptz(3)
+  revertedById  String?   @map("reverted_by_id") @db.Uuid
+  revertReason  String    @default("") @map("revert_reason")
+
+  @@unique([tenantId, number])
+  @@map("export_batch")
+}
+
+/// Tarama ve hatırlatma günlüğü: aynı uyarı ikinci kez gönderilmez (tekil anahtar). SMS hatırlatmaları da buraya yazılır.
+model AccountReminder {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  /// HANDOVER_OVERDUE / CHEQUE_DUE / MISSING_PRICE / INVOICE_READY / SMS_REMINDER
+  kind        String
+  refId       String?   @map("ref_id") @db.Uuid
+  refDate     DateTime? @map("ref_date") @db.Date
+  customerId  String?   @map("customer_id") @db.Uuid
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, kind, customerId, createdAt])
+  @@map("account_reminder")
 }

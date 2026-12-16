@@ -6,6 +6,7 @@ import { Errors } from '../common/errors.js';
 import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
+import { AccountService } from '../account/account.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
 
@@ -22,6 +23,7 @@ export class CustomersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly account: AccountService,
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
@@ -126,6 +128,8 @@ export class CustomersService {
       const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
       if (!before) throw Errors.notFound();
       if (before.archivedAt) return before;
+      // Bakiyesi olan cari arşivlenmez; "pasife al" önerilir (Aşama 10).
+      await this.account.assertNoBalance(tx, id);
       const now = new Date();
       const elevators = await tx.elevator.updateMany({ where: { building: { customerId: id }, archivedAt: null }, data: { archivedAt: now, version: { increment: 1 } } });
       const buildings = await tx.building.updateMany({ where: { customerId: id, archivedAt: null }, data: { archivedAt: now, version: { increment: 1 } } });
@@ -134,6 +138,19 @@ export class CustomersService {
         tenantId: auth.tenantId, userId: auth.userId, action: 'customer.archive', entityType: 'customer', entityId: id,
         before, after: { ...after, archivedBuildings: buildings.count, archivedElevators: elevators.count }, ip,
       });
+      return after;
+    });
+  }
+
+  /** Pasife al / yeniden etkinleştir (Aşama 10): kayıt ve cari hareketleri yerinde kalır, bakiyesi olan cari için arşiv yerine. */
+  setActive(auth: AuthContext, id: string, active: boolean, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      if (!before) throw Errors.notFound();
+      if (before.archivedAt) throw Errors.conflict('CUSTOMER_ARCHIVED');
+      if (Boolean(before.deactivatedAt) === !active) return before;
+      const after = await tx.customer.update({ where: { id }, data: { deactivatedAt: active ? null : new Date(), version: { increment: 1 } }, select: customerSelect });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: active ? 'customer.reactivate' : 'customer.deactivate', entityType: 'customer', entityId: id, before, after, ip });
       return after;
     });
   }

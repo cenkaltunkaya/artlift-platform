@@ -24,6 +24,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { AccountService } from '../account/account.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -108,6 +109,7 @@ export class MaintenanceService {
     private readonly storage: StorageService,
     private readonly notify: ManagerNotifyService,
     private readonly stock: StockService,
+    private readonly account: AccountService,
   ) {}
 
   /**
@@ -433,6 +435,8 @@ export class MaintenanceService {
     );
     // İmza alınamadıysa bina yöneticisine forma bağlantıyla SMS (işlem kaydedildikten sonra; hata bakımı bozmaz).
     if (!result.signed) await this.notify.unsignedForm(auth.tenantId, 'maintenance', id);
+    // Cariye borç (Aşama 10): tamamlama kaydedildikten sonra; hata bakımı asla bozmaz (günlük tarama yeniden dener).
+    await this.account.chargeMaintenanceSafe(auth.tenantId, id, auth.userId);
     return { id: result.id, number: result.number };
   }
 

@@ -1,7 +1,9 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
+import { BalanceSummaryCard } from '@/components/account/customer-cards';
+import { useConfirm } from '@/components/confirm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon } from 'lucide-react';
+import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon, PauseCircle, PlayCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -19,6 +21,7 @@ import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
+import { useQuoteFormat } from '@/lib/quotes';
 import type { Building, Customer, Page } from '@/lib/types';
 
 export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -33,6 +36,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const [converting, setConverting] = useState(false);
   const [convertSms, setConvertSms] = useState(false);
   const [convertBusy, setConvertBusy] = useState(false);
+  const ta = useTranslations('account');
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const money = useQuoteFormat().money;
 
   const key = ['customer', id];
   const customer = useQuery({ queryKey: key, queryFn: () => api<Customer>(`/customers/${id}`) });
@@ -54,6 +60,23 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     void qc.invalidateQueries({ queryKey: ['elevators'] });
   };
   const prospect = c.status === 'PROSPECT';
+  const inactive = !!c.deactivatedAt;
+  const setActive = async (active: boolean) => {
+    try {
+      await post(`/customers/${id}/${active ? 'reactivate' : 'deactivate'}`);
+      toast.success(active ? ta('customer.reactivated') : ta('customer.deactivated'));
+      refresh();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+  const askDeactivate = (balance?: string) =>
+    confirm({
+      title: ta('customer.deactivateTitle'),
+      description: balance ? ta('customer.hasBalanceText', { balance: money(balance) }) : ta('customer.deactivateText'),
+      confirmLabel: ta('customer.deactivate'),
+      run: () => setActive(false),
+    });
   // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
   const convert = () => {
     setConvertSms(c.smsEnabled);
@@ -87,6 +110,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               {c.name}
               <ProspectBadge status={c.status} />
               {archived && <Badge>{tc('archived')}</Badge>}
+              {inactive && <Badge tone="warning">{ta('inactive')}</Badge>}
             </h1>
             <p className="mt-1 text-sm text-muted">
               {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
@@ -94,8 +118,28 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
           {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
+          {can('customer.archive') && !archived && !prospect && (
+            inactive ? (
+              <Button variant="secondary" onClick={() => void setActive(true)}>
+                <PlayCircle className="size-4" aria-hidden />
+                {ta('customer.reactivate')}
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => askDeactivate()}>
+                <PauseCircle className="size-4" aria-hidden />
+                {ta('customer.deactivate')}
+              </Button>
+            )
+          )}
           {can('customer.archive') && (
             <ArchiveButton
+              onError={(e) => {
+                if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
+                  askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
+                  return true;
+                }
+                return false;
+              }}
               path={`/customers/${id}`}
               archived={archived}
               title={t('archiveTitle')}
@@ -126,7 +170,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       >
         <Checkbox label={t('convertSms')} checked={convertSms} onChange={(e) => setConvertSms(e.target.checked)} />
       </Dialog>
+      {confirmDialog}
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+      {inactive && !archived && <Alert tone="warning">{ta('customer.inactiveBanner')}</Alert>}
+      {!prospect && !archived && can('account.read') && <BalanceSummaryCard customerId={id} />}
       {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
       <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
 

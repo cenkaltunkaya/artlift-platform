@@ -1,0 +1,141 @@
+'use client';
+import { PAYMENT_METHODS, PAYMENT_SOURCES } from '@artlift/shared';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { ChevronRight, Plus, ReceiptText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { PaymentStatusBadge, useMoney } from '@/components/account/parts';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Checkbox, Input, Select } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { fetchPage, type Payment } from '@/lib/account';
+import { fullName } from '@/lib/format';
+import { useDay } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+
+function Payments() {
+  const t = useTranslations('account');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const money = useMoney();
+  const day = useDay();
+  const params = useSearchParams();
+  const customerId = params.get('customer') ?? '';
+  const [method, setMethod] = useState('');
+  const [source, setSource] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [undelivered, setUndelivered] = useState(params.get('undelivered') === '1');
+  const list = useInfiniteQuery({
+    queryKey: ['account', 'payments', customerId, method, source, from, to, undelivered],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ limit: '50' });
+      if (customerId) p.set('customerId', customerId);
+      if (method) p.set('method', method);
+      if (source) p.set('source', source);
+      if (from) p.set('from', from);
+      if (to) p.set('to', to);
+      if (undelivered) p.set('undelivered', 'true');
+      if (pageParam) p.set('cursor', pageParam);
+      return fetchPage<Payment>(`/payments?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        icon={<ReceiptText />}
+        title={t('payments.title')}
+        description={t('payments.description')}
+        actions={
+          can('payment.collect') && (
+            <LinkButton href={`/account/payments/new${customerId ? `?customer=${customerId}` : ''}`}>
+              <Plus className="size-4" aria-hidden />
+              {t('payments.new')}
+            </LinkButton>
+          )
+        }
+      />
+      <Card>
+        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Select aria-label={t('payments.method')} value={method} onChange={(e) => setMethod(e.target.value)} className="sm:w-44">
+            <option value="">{t('payments.allMethods')}</option>
+            {PAYMENT_METHODS.map((m) => (
+              <option key={m} value={m}>
+                {t(`method.${m}`)}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label={t('payments.source')} value={source} onChange={(e) => setSource(e.target.value)} className="sm:w-40">
+            <option value="">{t('payments.allSources')}</option>
+            {PAYMENT_SOURCES.map((m) => (
+              <option key={m} value={m}>
+                {t(`source.${m}`)}
+              </option>
+            ))}
+          </Select>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Input type="date" aria-label={t('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
+            <Input type="date" aria-label={t('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+          </div>
+          <Checkbox label={t('payments.undeliveredOnly')} checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} />
+          {customerId && (
+            <LinkButton href="/account/payments" size="sm" variant="ghost">
+              {t('payments.clearCustomer')}
+            </LinkButton>
+          )}
+        </div>
+        {list.isLoading ? (
+          <Skeleton className="m-4 h-40" />
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<ReceiptText />} title={t('payments.empty')} />
+        ) : (
+          <>
+            <ul className="divide-y divide-line">
+              {rows.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/account/payments/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-muted">{p.number}</span>
+                        <span className="truncate font-medium">{p.customer.name}</span>
+                        <PaymentStatusBadge status={p.status} />
+                        {p.undelivered && <Badge tone="warning">{t('payments.atStaff', { days: p.daysAtStaff ?? 0 })}</Badge>}
+                        {p.cheque && <Badge>{t(`chequeStatus.${p.cheque.status}`)}</Badge>}
+                      </span>
+                      <span className="block truncate text-[13px] text-muted">
+                        {[day(p.paidOn), t(`method.${p.method}`), p.cashAccount.name, p.collectedBy ? fullName(p.collectedBy) : t(`source.${p.source}`)].join(' · ')}
+                      </span>
+                    </span>
+                    <span className={`shrink-0 font-semibold tabular-nums ${p.status === 'REVERSED' ? 'text-muted line-through' : ''}`}>{money(p.amount)}</span>
+                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export default function PaymentsPage() {
+  return (
+    <Suspense>
+      <Payments />
+    </Suspense>
+  );
+}

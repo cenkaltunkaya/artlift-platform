@@ -1,7 +1,7 @@
 'use client';
 import { FAULT_CAUSES, RUN_STATES, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileText, Hand, Navigation, Phone, QrCode, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, FileText, Hand, HandCoins, Navigation, Phone, QrCode, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,7 +20,7 @@ import { useErrorText } from '@/lib/errors';
 import { formatPhone, useDate } from '@/lib/format';
 import type { FaultDetail } from '@/lib/faults';
 import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from '@/lib/maintenance';
-import { useMe } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
 
 /** Tekli seçim düğmeleri (asansör durumu, arıza sebebi). */
 function Choice<T extends string>({ label, options, value, onChange, text }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void; text: (v: T) => string }) {
@@ -124,6 +124,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const t = useTranslations('fieldFaults');
   const me = useMe();
+  const can = useCan();
   const d = useDate();
   const qc = useQueryClient();
   const router = useRouter();
@@ -191,6 +192,12 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </div>
       </Card>
       {f.locationStatus === 'FAR' && <Alert tone="warning">{t('far', { distance: f.distanceM ?? 0 })}</Alert>}
+      {can('payment.collect') && mine && (f.status === 'IN_PROGRESS' || f.status === 'RESOLVED') && (
+        <LinkButton href={`/field/payments/new?faultId=${f.id}`} variant="secondary" className="h-12 w-full">
+          <HandCoins className="size-5" aria-hidden />
+          {t('collectPayment')}
+        </LinkButton>
+      )}
 
       {f.status === 'OPEN' && (
         <Button className="h-12" onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>

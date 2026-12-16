@@ -1,5 +1,5 @@
 'use client';
-import type { DepotType, StockMovementType, StockRefType, StockUnit } from '@artlift/shared';
+import { parseDecimalInput, type DepotType, type StockMovementType, type StockRefType, type StockUnit } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { StaffRef } from './types';
 
@@ -130,10 +130,8 @@ export function depotOption(d: { name: string; plate?: string | null; user?: Sta
   return who && !d.name.includes(who) ? `${depotLabel(d)} · ${who}` : depotLabel(d);
 }
 
-/** Formdaki "12,5" gibi metni sayıya çevirir; geçersizse NaN. */
+/** Formdaki "12,5" / "1.500" gibi metni sayıya çevirir; geçersizse NaN. Kural için bkz. parseDecimalInput. */
 export function toNumber(s: string): number {
-  const t = s.replace(/\s/g, '');
-  if (!t) return NaN;
-  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
-  return Number.isFinite(n) ? n : NaN;
+  const t = parseDecimalInput(s);
+  return t === null ? NaN : Number(t);
 }

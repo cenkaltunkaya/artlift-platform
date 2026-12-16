@@ -1,4 +1,5 @@
 'use client';
+import { fx, fxText } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -13,6 +14,7 @@ import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
+import { normDecimal } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { depotOption, toNumber, useStockFormat, type Depot, type DepotDetail, type MaterialDetail, type Movement } from '@/lib/stock';
 
@@ -81,7 +83,8 @@ function NewMovement() {
     const ls = lines.map((l) => ({
       materialId: l.id,
       quantity: toNumber(l.quantity),
-      ...(kind === 'IN' && withCost && l.unitCost.trim() ? { unitCost: l.unitCost.trim() } : {}),
+      // Para 2 haneye yuvarlanmış makine metni olarak gider ("1500.00"); sunucu yeniden yorumlamaz.
+      ...(kind === 'IN' && withCost && normDecimal(l.unitCost) ? { unitCost: fxText(fx(normDecimal(l.unitCost)!), 2) } : {}),
     }));
     const body =
       kind === 'IN'

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDecimalInput } from './decimal.js';
 
 /**
  * Malzeme ve stok (Aşama 6). Kararlar: docs/01-gereksinimler.md "Aşama 6 kararları".
@@ -27,15 +28,16 @@ export function formatMaterialCode(no: number): string {
 
 export const CURRENCIES = ['TRY', 'USD', 'EUR'] as const;
 
-/** Sayı metni: "1.234,50", "12,5", "12.5" veya sayı. Boş → null. */
+/** Sayı metni: "1.234,50", "1.500", "12,5", "12.5" veya sayı. Boş → null. Kural: parseDecimalInput. */
 export function parseDecimalText(v: unknown): number | null | 'invalid' {
   if (v === null || v === undefined) return null;
   if (typeof v === 'number') return Number.isFinite(v) ? v : 'invalid';
-  const s = String(v).replace(/\s/g, '').replace(/₺|TL$/i, '');
+  const s = String(v).replace(/\s/g, '');
   if (!s) return null;
-  const normalized = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
-  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return 'invalid';
-  return Number(normalized);
+  const neg = s.startsWith('-');
+  const normalized = parseDecimalInput(neg ? s.slice(1) : s);
+  if (normalized === null) return 'invalid';
+  return Number(normalized) * (neg ? -1 : 1);
 }
 
 const decimal = (min: number, max: number, scale: number) =>

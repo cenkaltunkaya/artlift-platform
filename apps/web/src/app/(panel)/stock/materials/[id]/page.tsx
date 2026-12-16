@@ -1,7 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, ChevronRight, Truck, Warehouse } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import { useStockFormat, type Material, type MaterialDetail, type Movement } fro
 import type { Page } from '@/lib/types';
 
 export default function MaterialDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const locale = useLocale();
   const { id } = use(params);
   const t = useTranslations('stock.materials');
   const ts = useTranslations('stock');
@@ -153,7 +154,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           <MaterialForm
             key={m.version}
             disabled={archived || !can('stock.manage')}
-            defaultValues={materialToForm(m)}
+            defaultValues={materialToForm(m, locale)}
             submitLabel={tc('save')}
             onSubmit={async (v) => {
               try {

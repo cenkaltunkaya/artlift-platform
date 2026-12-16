@@ -1,8 +1,8 @@
 'use client';
-import { calculateQuoteTotals, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
+import { calculateQuoteTotals, formatDecimalInput, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, ChevronDown, Clock, ListOrdered, Lock, PenLine, Send, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -44,11 +44,13 @@ type LineState = {
 
 let seq = 0;
 const newKey = () => `l${++seq}`;
-/** Sunucudan gelen "1250.00" → formda "1250.00"; boş değerler boş metin. */
-const s = (v: string | number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+/** Sunucudan gelen "1250.00" → formda "1.250,00" (Türkçe); boş değerler boş metin. */
+const moneyIn = (v: string | number | null | undefined, locale: string) => formatDecimalInput(v, locale, 2);
+/** Miktar ve oranlar: gereksiz ",00" eklenmez ("1", "2,5", "20"). */
+const plainIn = (v: string | number | null | undefined, locale: string) => formatDecimalInput(v, locale, 0);
 const invalid = (v: string, required = false) => (v.trim() === '' ? required : normDecimal(v) === null);
 
-function fromDetail(q: QuoteDetail): LineState[] {
+function fromDetail(q: QuoteDetail, locale: string): LineState[] {
   return q.lines.map((l) => ({
     key: newKey(),
     id: l.id,
@@ -57,14 +59,14 @@ function fromDetail(q: QuoteDetail): LineState[] {
     elevatorId: l.elevator?.id ?? null,
     name: l.name,
     description: l.description ?? '',
-    quantity: s(l.quantity),
+    quantity: plainIn(l.quantity, locale),
     unit: l.unit,
-    unitPrice: l.unitPrice,
+    unitPrice: moneyIn(l.unitPrice, locale),
     discountType: l.discountType ?? 'PERCENT',
-    discountValue: s(l.discountValue),
-    vatRate: l.vatRate,
-    unitCost: s(l.unitCost),
-    laborCost: s(l.laborCost),
+    discountValue: l.discountType === 'AMOUNT' ? moneyIn(l.discountValue, locale) : plainIn(l.discountValue, locale),
+    vatRate: plainIn(l.vatRate, locale),
+    unitCost: moneyIn(l.unitCost, locale),
+    laborCost: moneyIn(l.laborCost, locale),
     hadCost: Boolean(l.unitCost || l.laborCost),
     open: Boolean(l.description || l.discountValue),
   }));
@@ -80,6 +82,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const qc = useQueryClient();
   const errorText = useErrorText();
   const f = useQuoteFormat();
+  const locale = useLocale();
   const withCost = can('quote.view_cost');
 
   const settings = useQuery({ queryKey: ['quote-settings'], queryFn: () => api<QuoteSettingsView>('/settings/quotes'), staleTime: 60_000 });
@@ -97,8 +100,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [validity, setValidity] = useState(initial ? String(initial.validityDays) : '');
   const [withholding, setWithholding] = useState<number>(initial?.withholdingTenths ?? 0);
   const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? 'PERCENT');
-  const [discountValue, setDiscountValue] = useState(s(initial?.discountValue));
-  const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial) : []));
+  const [discountValue, setDiscountValue] = useState(initial?.discountType === 'AMOUNT' ? moneyIn(initial.discountValue, locale) : plainIn(initial?.discountValue, locale));
+  const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial, locale) : []));
   const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items));
   const [tasks, setTasksRaw] = useState<TaskState[]>(() => tasksFromDetail(initial?.customerTasks));
   const [dirty, setDirty] = useState(!initial);
@@ -570,10 +573,10 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                   description: '',
                   quantity: '1',
                   unit: m.unit,
-                  unitPrice: full.salePrice !== null && full.salePrice !== undefined ? (normDecimal(String(full.salePrice)) ?? '') : '',
+                  unitPrice: moneyIn(full.salePrice, locale),
                   discountType: 'PERCENT',
                   discountValue: '',
-                  vatRate: full.vatRate !== null && full.vatRate !== undefined ? String(full.vatRate) : defaultVat,
+                  vatRate: full.vatRate !== null && full.vatRate !== undefined ? plainIn(full.vatRate, locale) : defaultVat,
                   unitCost: '',
                   laborCost: '',
                   hadCost: false,

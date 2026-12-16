@@ -20,6 +20,15 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 12 (personel: izin, mesai, avans, zimmet, performans) için
+- [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
+- [ ] 📱 Her personel için işe giriş tarihi, (aynı işverende önceki çalışma varsa) kıdem başlangıcı, doğum tarihi ve **bugünkü kalan izin günü** — mali müşavirden veya özlük dosyasından. Program bitince elle girilecekler listesine eklenebilir.
+- [ ] 📱 Mali müşavirle: izin sayımında cumartesi, haftalık çalışma süresi ve ara dinlenme, fazla mesai ve nöbet ücreti uygulaması, avans kesintisinin bordroda gösterilişi, puantajı hangi biçimde istediği.
+- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): çalışan aydınlatma metni, fazla çalışma onay yazısı, VERBİS gerekliliği, saklama süreleri.
+- [ ] 📱 Mevcut zimmet listesi: aletler ve ölçü cihazları (kalibrasyon tarihleriyle), araç plakaları (muayene/sigorta/kasko tarihleriyle), şirket telefonları, iş güvenliği malzemeleri. Program bitince elle girilecek.
+- [ ] 📱 personelin MYK belgesi, İSG eğitimi ve ehliyet bitiş tarihleri.
+- [ ] 📱/💻 Liftdesk'te personel, izin veya zimmet ekranı varsa ekran görüntüleri (yoksa "yok" demen yeterli).
+
 ### Aşama 11 (bildirim kanalları: e-posta, SMS, anlık bildirim, WhatsApp) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 💻 E-posta servisi hesabını aç (soru 1 "Servis" ise; ekip adım adım tarif eder; kart bilgisi gerekebilir). Anahtar GitHub gizli ayarına girilir, sohbete yazılmaz.

@@ -454,3 +454,52 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 11 kararları". Adlar öneridir; uy
 - **Personel anlık bildirim özeti** `GET /push-subscriptions/summary` (yol `users/:id` ile çakıştığı için `users/push-status` değil).
 - **Yer tutucular:** Verimor teslim raporu (DLR) yok, durum `SENT`'te kalır; `is_commercial: false` alanının adı Verimor dokümanından doğrulanacak. Bakiye ekranda gösterilir, düşük bakiye uyarısı yok. WhatsApp sağlayıcısı kapalı yer tutucu (`DisabledWhatsAppProvider`), ayarda `whatsappEnabled` false. Ayarlardaki "Test SMS'i" teşhis aracı olduğu için doğrudan gönderir ama mesaj kaydına da yazılır.
 - **Test ortamı:** test fikstürü sessiz saati kapalı başlatır (testler günün her saatinde aynı sonucu versin); sessiz saat testi kendisi açar.
+
+## Aşama 12'de eklenenler (16.12.2026) — personel
+
+Kararlar: `docs/01-gereksinimler.md` "Aşama 12 kararları". Adlar öneridir; uygulamada mevcut desenlere uyulur.
+
+#### C.1 Veri modeli önerisi (adlar mimaride kesinleşir)
+- `staff_profile` (`user_id` tekil): `hire_date`, `seniority_start`, `birth_date` (hassas), `job_title`, `employment_type`, `extra_leave_days`, `emergency_name`, `emergency_phone`, `terminated_on`. `app_user`'a sütun eklemek yerine ayrı tablo: hassas alanlar ayrı DTO ile kolay ayrılır, portal kullanıcılarında boş satır olmaz.
+- `leave_request`: `number` (`IZN-YYYY-NNNN`), `user_id`, `type`, `subtype`, `start_date`, `end_date`, `start_half`, `end_half`, `days numeric(5,1)` (sunucu hesaplar), `status` (`REQUESTED/APPROVED/REJECTED/CANCELLED`), `decided_by_id/at`, `decision_note`, `oncall_decision` (`HANDED_OVER/LEFT_EMPTY/NONE`), `client_id` (tekil).
+- `leave_ledger` (ekleme-yalnız): `user_id`, `kind` (`OPENING/ACCRUAL/USAGE/ADJUSTMENT/REVERSAL`), `days numeric(5,1)`, `effective_on`, `ref_id`, `reason`. Hak ediş tekilliği (`user_id`, `kind=ACCRUAL`, yıl dönümü tarihi). Bakiye = toplam.
+- `attendance_event` (ekleme-yalnız): `user_id`, `kind` (`CHECK_IN/CHECK_OUT/CALLOUT_DEPART`), `at` (telefon), `received_at`, `lat/lng/accuracy_m`, `source` (`BUTTON/AUTO/OFFICE`), `estimated`, `supersedes_id` + `reason` (düzeltme), `client_id`. Günlük özet sorguyla hesaplanır; `timesheet_month(user_id, month, locked_at, locked_by_id)` kilit için.
+- `fault.departed_at` (nöbet "Yola çıktım").
+- `staff_ledger` (personel hesabı, ekleme-yalnız): `user_id`, `kind` (`ADVANCE/DEDUCTION/CASH_REPAY/EXPENSE_OWED/REIMBURSED/OFFSET/ASSET_DAMAGE/REVERSAL`), `amount numeric(18,2)` (imzalı), `currency`, `ref_type/ref_id`, `cash_movement_id`.
+- `advance`: `number` (`AVN-`), `amount`, `reason`, `installments`, `status`, `paid_from_account_id`, `paid_at`, `client_id`.
+- `expense`: `number` (`MSR-`), `user_id`, `spent_on`, `category`, `amount`, `vat_amount` (isteğe bağlı), `payment_source` (`OWN/COLLECTION_CASH/COMPANY_CARD`), `cash_part`/`own_part` (aşım bölünmesi), `ref_type/ref_id`, `file_ids`, `no_receipt_reason`, `status`, `decided_by_id/at`, `client_id`.
+- `cash_movement.kind` genişler: `ADVANCE_OUT`, `EXPENSE`, `REIMBURSE_OUT`, `CASH_REPAY_IN`.
+- `asset` (demirbaş): `code` (`DMR-0001`), `name`, `type`, `serial`, `plate`, `purchased_on`, `value numeric(18,2)` (iç), `calibration_until`, `vehicle_inspection_until`, `insurance_until`, `casco_until`, `status`, `depot_id` (araç), `archived_at`.
+- `asset_assignment`: `number` (`ZMT-`), `asset_id`, `user_id`, `given_at`, `given_by_id`, `condition_out`, `out_file_ids`, `out_signature_file_id`, `returned_at`, `condition_in` (`OK/DAMAGED/LOST`), `in_file_ids`, `in_signature_file_id`, `client_id`. Bir demirbaşın aynı anda tek açık zimmeti (kısmi tekil indeks).
+- `staff_document`: `user_id`, `type`, `doc_no`, `issued_on`, `valid_until`, `file_ids`. Hatırlatma günlüğü Aşama 9 `inspection_reminder` deseniyle (tekil anahtar: belge + bitiş + eşik).
+- **`maintenance.assigned_technician_id`** (yeni, anlık görüntü): ay listesi açılırken asansörün o anki bakım teknisyeni yazılır; izin devri bu alanı o ay için değiştirir. Performansın "atananı tamamlama" ölçütü ve izin devri buna dayanır. Mevcut kayıtlar için geriye dönük doldurma: tamamlanmışlarda `performed_by_id`, açıklarda bugünkü atama.
+- Performans: `packages/shared` içinde saf hesap fonksiyonları (tanımlar tek yerde); canlı sorguyla hesaplanır. Ay kapanınca `performance_month(user_id, month, metrics jsonb)` anlık görüntüsü önerilir (sonradan düzeltilen kayıtlar geçmiş değerlendirmeyi oynatmasın; hangi tanım sürümüyle hesaplandığı da yazılır).
+
+#### C.2 Kurallar ve riskler
+- **Yasal sayılar ayardır:** izin kademeleri (14/20/26, yaş istisnası 20), haftalık 45 saat, günlük 11 saat, yıllık 270 saat, cumartesi sayımı. İş Kanunu md. 41, 53, 56, 63 ve Fazla Çalışma Yönetmeliği'ne göre yazıldı; mali müşavir teyit etmeden "kesin" denmez. Ekranlarda "yasal tavsiye değildir" notu.
+- **Mesai ayarı karışıklığı:** mevcut 09:00–19:00 ayarı arıza yönlendirmesi içindir; puantaj bundan hesaplanırsa herkes günde 10 saat çalışmış görünür. İki ayar ayrı tutulmalı ve ekranda adları net olmalı.
+- **Hafta tatili:** nöbetçi 7 gün sorumlu; pazar gecesi çağrıldıysa 24 saat kesintisiz dinlenme bozulabilir. Sistem yalnızca uyarır.
+- **Fazla çalışma onayı:** işçinin yazılı onayı gerekir (sözleşmede veya yıllık). Sistem tutmaz; dış iş olarak avukata/mali müşavire.
+- **Teslim mekanizması uyumsuzluğu:** Aşama 10'da teslim tahsilat başına (`payment.handed_over_at`) ve personel kasası eksiye düşmez. Harcamanın tahsilat parasından düşmesi, teslimin **tutar bazlı virmana** dönmesini gerektirir (teslim edilen = kasa bakiyesi; eski tahsilatlar FIFO ile "teslim edildi" sayılır). 3 gün uyarısı da bu hesaba geçmeli. Mimar karar vermeli; Aşama 10 testleri kırılmamalı.
+- **Arıza zaman alanlarının anlamı:** nöbet ve ofis atamasında `assigned_at` açılış anına yakın; "üstlenme süresi" yalnızca havuzdan üstlenmede (`CLAIM`) anlamlı. Arızanın el değiştirmesi kayıtta tutulmuyor (yalnızca son atanan); performans son atanana yazılır, el değiştirme geçmişi `audit_log`'dan okunabiliyorsa kullanılmalı.
+- **Bakım bitiş saati telefondan gelir** (sınırlanmış); çevrimdışı gönderimlerde süre güvenilir ama `received_at` gecikmesi performansa girmemeli (çekimsiz makine dairesi teknisyenin suçu değil).
+- **Kısa bakım uyarısı** (10 dk altı) sahte bakım işareti olabilir ama hidrolik/az duraklı asansörde normal de olabilir; eşik ayardır ve yalnızca bilgi.
+- **Saat sahteciliği:** telefon saati değiştirilerek giriş saati oynanabilir; `received_at` ve fark işareti bu yüzden zorunlu.
+- **Performans tanımları değişirse** geçmiş aylar farklı görünür; ay anlık görüntüsü ve tanım sürümü bu yüzden önemli.
+- **İzindeki kişiye bildirim kesme** mevcut bildirim alıcı seçimine (havuz, mahsur) tek bir "bugün izinli mi" süzgeci olarak eklenmeli; nöbet devri yapılmadan nöbetçi izinliyse mesai dışı arıza **izinli nöbetçiye değil yetkililere** gitmeli.
+- **Yetki testleri zorunlu:** teknisyen başkasının izin/puantaj/avans/harcama/performans verisini alamaz (404); ofis `performance.read` olmadan performans alamaz; `staff.sensitive` olmadan doğum tarihi dönmez; `asset.manage` olmadan demirbaş değeri dönmez; müşteri rolleri hiçbir `staff/leave/attendance/advance/expense/asset/performance` ucuna erişemez (403).
+- **Çevrimdışı tekrar gönderim:** giriş-çıkış, harcama, zimmet imzası `client_id` ile tekil; ikinci kez yazılmaz.
+
+#### C.3 KVKK
+- **Çalışan aydınlatma metni** ayrı hazırlanmalı (müşteri metninden farklı): konum (yalnızca günü başlat/bitir ve iş başlatma anında), giriş-çıkış, iş kayıtlarından performans çıkarımı, fotoğraf ve imza, avans/harcama, zimmet, belge tarihleri. Hukuki dayanak çoğunlukla iş sözleşmesinin ifası, hukuki yükümlülük ve meşru menfaat; açık rıza gerekmeyebilir, avukat belirler. Personel ilk girişte metni görür, okuduğu sürüm ve tarih saklanır (`kvkk_consent_*` alanları mevcut).
+- **Sürekli konum takibi yok;** mesai dışında ve izinde konum alınmaz.
+- **Sağlık verisi** (özel nitelikli) tutulmaz: rapor fotoğrafı, tanı, muayene sonucu yok; yalnızca tarih.
+- **Doğum tarihi ve acil durum kişisi** yalnızca `staff.sensitive` ile görünür.
+- **Otomatik karar yok:** performans sayıları kişi aleyhine otomatik sonuç üretmez (KVKK md. 11/1-g itiraz hakkı).
+- **Saklama süresi:** personel ayrıldıktan sonra özlük niteliğindeki kayıtlar (izin, puantaj, avans, zimmet) için öneri 10 yıl, konum noktaları için daha kısa (ör. 2 yıl) ve sonra silme/anonimleştirme; avukatla teyit.
+- **VERBİS** kaydı gerekip gerekmediği avukata sorulmalı.
+
+#### C.4 Bağımlılıklar
+- Aşama 2 (mesai ayarı, tatil listesi, nöbet takvimi), Aşama 3–4 (bakım/arıza zaman ve konum alanları), Aşama 6 (araç deposu), Aşama 8 (iş emri ekip ve varış kayıtları), Aşama 10 (kasa, personel kasası, teslim), Aşama 11 (anlık bildirim, kişisel tercih, imza/foto yükleme).
+- Aşama 13: Excel çıktıları (puantaj, avans kesintileri, harcamalar) ve yönetim paneline performans özeti.
+- Aşama 14: mobil uygulamada giriş-çıkış ve harcama ekranları aynı uçları kullanır.

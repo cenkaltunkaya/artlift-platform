@@ -2696,7 +2696,7 @@
       "title": "Price change",
       "description": "The old price is kept; the new price applies from the date you choose.",
       "saved": "New prices saved",
-      "save": "Save {count, plural, one {# price} other {# prices}}",
+      "save": "{count, plural, =0 {Save price} =1 {Save price} other {Save prices for # elevators}}",
       "validFrom": "Valid from",
       "mode": "How?",
       "mode_each": "Per elevator",

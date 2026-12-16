@@ -2696,7 +2696,7 @@
       "title": "Fiyat değişikliği",
       "description": "Eski fiyat silinmez; seçtiğiniz tarihten itibaren yeni fiyat geçerli olur.",
       "saved": "Yeni fiyatlar kaydedildi",
-      "save": "{count} fiyatı kaydet",
+      "save": "{count, plural, =0 {Fiyatı kaydet} =1 {Fiyatı kaydet} other {# asansörün fiyatını kaydet}}",
       "validFrom": "Geçerlilik başlangıcı",
       "mode": "Nasıl?",
       "mode_each": "Asansör başına",

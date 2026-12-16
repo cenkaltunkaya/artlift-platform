@@ -180,7 +180,7 @@ test('bakım teklifi → portalda yönetici onayı → sözleşme → fiyat değ
   await page.getByRole('button', { name: 'Fiyat değişikliği' }).click();
   const pd = page.getByRole('dialog');
   await pd.getByLabel(`Yolcu ${tag} yeni aylık ücret`).fill('1750');
-  await pd.getByRole('button', { name: /fiyatı kaydet/ }).click();
+  await pd.getByRole('button', { name: /[Ff]iyatı(nı)? kaydet/ }).click();
   await expect(page.getByText('Yeni fiyatlar kaydedildi')).toBeVisible();
   await expect(page.getByText('1.750,00').first()).toBeVisible();
   await page.getByRole('button', { name: /Fiyat geçmişi \(2\)/ }).click();

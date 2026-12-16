@@ -167,6 +167,9 @@ export const createCustomerSchema = z
     if (c.status === 'PROSPECT' && !c.phone) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['phone'] });
   });
 export type CreateCustomerInput = z.input<typeof createCustomerSchema>;
+/** Aday → müşteri dönüştürme: SMS ayarı onay penceresinde görülür ve istenirse değiştirilir. */
+export const convertCustomerSchema = z.object({ smsEnabled: z.boolean().optional() });
+
 export const updateCustomerSchema = z.object(customerFields).partial().extend({ version: z.number().int() });
 export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>;
 

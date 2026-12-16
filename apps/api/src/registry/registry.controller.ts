@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  convertCustomerSchema,
   createBuildingSchema,
   createCustomerSchema,
   createElevatorSchema,
@@ -73,8 +74,8 @@ export class CustomersController {
   /** Aday cari → müşteri. */
   @Post(':id/convert')
   @RequirePermission('customer.update')
-  convert(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
-    return this.customers.convert(auth, id, requestMeta(req).ip);
+  convert(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(convertCustomerSchema)) body: z.output<typeof convertCustomerSchema>, @Req() req: AppRequest) {
+    return this.customers.convert(auth, id, body, requestMeta(req).ip);
   }
 
   @Post(':id/archive')

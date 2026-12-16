@@ -870,6 +870,7 @@
     "statusFilterProspect": "Prospects",
     "convertTitle": "Convert this prospect into a customer?",
     "convertText": "As a customer it joins the maintenance list, the portal and QR labels. Completing tax and address details first is recommended.",
+    "convertSms": "Send SMS (maintenance, fault and quote notifications)",
     "convert": "Convert to customer",
     "converted": "This is now a customer",
     "prospectBanner": "This is a prospect. Quotes can be prepared; maintenance, portal and QR labels open once converted to a customer.",
@@ -2288,7 +2289,9 @@
       "cancel": "Cancel",
       "prospectSave": "Save prospect",
       "prospectName": "Company / person name",
-      "prospectPhone": "Phone"
+      "prospectPhone": "Phone",
+      "prospectSms": "Send SMS",
+      "prospectSmsHint": "If on, an SMS is sent to this number when the quote is sent."
     },
     "editor": {
       "back": "Quotes",

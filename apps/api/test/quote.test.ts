@@ -389,9 +389,10 @@ describe('Aday müşteri', () => {
     await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON' });
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('CUSTOMER_IS_PROSPECT');
 
-    const conv = await owner.post(`/customers/${p.body.id}/convert`);
+    // Dönüştürürken SMS ayarı onay penceresinden değiştirilebilir.
+    const conv = await owner.post(`/customers/${p.body.id}/convert`, { smsEnabled: !p.body.smsEnabled });
     expect(conv.status).toBe(201);
-    expect(conv.body).toMatchObject({ status: 'ACTIVE', duplicates: [] });
+    expect(conv.body).toMatchObject({ status: 'ACTIVE', smsEnabled: !p.body.smsEnabled, duplicates: [] });
     expect((await owner.post(`/customers/${p.body.id}/convert`)).body.code).toBe('CUSTOMER_NOT_PROSPECT');
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.contract.number).toMatch(/^SZL-\d{4}-0001$/);
     expect((await owner.get('/maintenance')).body.items).toHaveLength(2);

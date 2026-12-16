@@ -870,6 +870,7 @@
     "statusFilterProspect": "Adaylar",
     "convertTitle": "Aday cari müşteriye dönüştürülsün mü?",
     "convertText": "Müşteri olunca bakım listesine, portala ve QR etiketine girer. Önce vergi ve adres bilgilerini tamamlamanız önerilir.",
+    "convertSms": "SMS gönderilsin (bakım, arıza ve teklif bildirimleri)",
     "convert": "Müşteriye dönüştür",
     "converted": "Cari artık müşteri",
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
@@ -2288,7 +2289,9 @@
       "cancel": "Vazgeç",
       "prospectSave": "Adayı kaydet",
       "prospectName": "Firma / kişi adı",
-      "prospectPhone": "Telefon"
+      "prospectPhone": "Telefon",
+      "prospectSms": "SMS gönderilsin",
+      "prospectSmsHint": "Açıksa teklif gönderildiğinde bu numaraya SMS gider."
     },
     "editor": {
       "back": "Teklifler",

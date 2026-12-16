@@ -26,6 +26,11 @@ export class WorkOrderPdfService {
     return this.renderFor(auth.tenantId, { id });
   }
 
+  /** E-posta eki (giden kutusu işçisi; kapsam kaydı yazan işlemde denetlendi). */
+  renderInternal(tenantId: string, id: string) {
+    return this.renderFor(tenantId, { id });
+  }
+
   renderPublic(tenantId: string, token: string) {
     return this.renderFor(tenantId, { publicToken: token });
   }

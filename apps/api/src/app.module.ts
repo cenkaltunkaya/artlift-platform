@@ -68,6 +68,10 @@ import { ExportService } from './account/export.service.js';
 import { ReminderService } from './account/reminder.service.js';
 import { ACCOUNTING_EXPORTER, ExcelAccountingExporter } from './account/accounting-exporter.js';
 import { createPaymentGateway, PAYMENT_GATEWAY } from './account/payment-provider.js';
+import { MeNotificationsController, MessagesController, PublicEmailController } from './messaging/message.controller.js';
+import { MessageService } from './messaging/message.service.js';
+import { MessageWorker } from './messaging/message.worker.js';
+import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -111,6 +115,9 @@ import { createPaymentGateway, PAYMENT_GATEWAY } from './account/payment-provide
     ChequeController,
     PortalAccountController,
     PublicPaymentController,
+    MessagesController,
+    MeNotificationsController,
+    PublicEmailController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -163,6 +170,12 @@ import { createPaymentGateway, PAYMENT_GATEWAY } from './account/payment-provide
     OpeningImportService,
     ExportService,
     ReminderService,
+    // Aşama 11: bildirim kanalları (giden kutusu + işçi). Anahtar yoksa "ayarlı değil" sağlayıcı (sistem çalışır).
+    { provide: EMAIL_PROVIDER, inject: [ENV], useFactory: (env: Env) => createEmailProvider(env) },
+    { provide: PUSH_PROVIDER, inject: [ENV], useFactory: (env: Env) => createPushProvider(env) },
+    { provide: WHATSAPP_PROVIDER, useValue: new DisabledWhatsAppProvider() },
+    MessageService,
+    MessageWorker,
   ],
 })
 export class AppModule implements NestModule {

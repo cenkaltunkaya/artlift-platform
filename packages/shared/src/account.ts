@@ -411,6 +411,8 @@ export const paymentReminderSchema = z.object({
   customerIds: z.array(z.uuid()).min(1, 'errors.required').max(500),
   /** 7 gün içinde hatırlatma gönderilmiş carilere yine de gönder (uyarı onaylandı). */
   confirm: z.boolean().default(false),
+  /** Aşama 11: ofis gönderirken kanalı seçer (SMS ve/veya e-posta). */
+  channels: z.array(z.enum(['SMS', 'EMAIL'])).min(1, 'errors.required').max(2).default(['SMS']),
 });
 
 const serviceCodes = z.object(Object.fromEntries(SERVICE_CODE_KEYS.map((k) => [k, z.string().trim().max(40, 'errors.too_long').default('')])) as Record<(typeof SERVICE_CODE_KEYS)[number], z.ZodDefault<z.ZodString>>);

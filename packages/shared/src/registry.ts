@@ -190,6 +190,8 @@ const buildingFields = {
   longitude: optionalCoord(180),
   managerName: text(120),
   managerPhone: optionalPhoneSchema,
+  /** Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya, yoksa carinin e-postasına gider) */
+  managerEmail: email,
   notes: text(2000),
   /** Aşama 10: sakinler cari bakiyesini portalda görsün (varsayılan kapalı; yalnızca tek binalı caride geçerli) */
   residentsSeeBalance: z.boolean(),

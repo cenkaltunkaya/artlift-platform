@@ -42,6 +42,7 @@ export const buildingSelect = {
   longitude: true,
   managerName: true,
   managerPhone: true,
+  managerEmail: true,
   residentsSeeBalance: true,
   notes: true,
   archivedAt: true,

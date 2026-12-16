@@ -54,6 +54,8 @@ enum CustomerStatus {
 
 enum VerificationPurpose {
   PASSWORD_RESET
+  /// Aşama 11: e-postayla şifre sıfırlama bağlantısı (tek kullanımlık anahtar)
+  PASSWORD_RESET_EMAIL
   PHONE_CHANGE
   LOGIN_2FA
 }
@@ -281,6 +283,8 @@ model Notification {
   body      String    @default("")
   data      Json      @default("{}")
   readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  /// Aşama 11: acil bildirim (zilde öne çıkar, anlık bildirim sesli)
+  urgent    Boolean   @default(false)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([tenantId, userId, readAt])
@@ -359,6 +363,8 @@ model Building {
   longitude    Decimal?  @db.Decimal(10, 7)
   managerName  String?   @map("manager_name")
   managerPhone String?   @map("manager_phone")
+  /// Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya gider, yoksa carinin e-postasına)
+  managerEmail String?   @map("manager_email")
   notes        String?
   /// Aşama 10: sakinler cari bakiyesini portalda görür (varsayılan kapalı; yalnızca tek binalı caride)
   residentsSeeBalance Boolean @default(false) @map("residents_see_balance")
@@ -581,6 +587,8 @@ model Fault {
   /// Mahsur kalma uyarıları
   alertCount      Int         @default(0) @map("alert_count")
   lastAlertAt     DateTime?   @map("last_alert_at") @db.Timestamptz(3)
+  /// Aşama 11: mesai içi mahsur arıza süresinde üstlenilmeyince yetkililere SMS yazıldığı an (bir kez)
+  unclaimedSmsAt  DateTime?   @map("unclaimed_sms_at") @db.Timestamptz(3)
   version         Int         @default(1)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1807,4 +1815,150 @@ model AccountReminder {
 
   @@index([tenantId, kind, customerId, createdAt])
   @@map("account_reminder")
+}
+
+// ---------- Aşama 11: bildirim kanalları ----------
+
+enum MessageChannel {
+  PUSH
+  SMS
+  EMAIL
+  WHATSAPP
+}
+
+enum MessageStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  UNDELIVERED
+  SKIPPED
+  FAILED
+  CANCELLED
+}
+
+/// Giden kutusu + gönderim kaydı (tek tablo). Olayı yazan işlemle aynı işlemde QUEUED yazılır; işçi gönderir.
+model Message {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  channel           MessageChannel
+  /// Mesaj türü (packages/shared MESSAGE_KINDS)
+  kind              String
+  urgent            Boolean        @default(false)
+  /// CUSTOMER / STAFF / SELF
+  audience          String         @default("CUSTOMER")
+  recipientUserId   String?        @map("recipient_user_id") @db.Uuid
+  customerId        String?        @map("customer_id") @db.Uuid
+  buildingId        String?        @map("building_id") @db.Uuid
+  /// Telefon (E.164), e-posta veya anlık bildirim abonelik kimliği; atlanan mesajda boş olabilir
+  to                String         @default("") @map("recipient")
+  locale            String         @default("tr")
+  subject           String?
+  /// Oluşturulmuş metin (SMS/e-posta düz metin/anlık bildirim gövdesi)
+  body              String
+  /// Anlık bildirim yükü (adres, etiket) ve e-posta ekleri dışındaki ek bilgiler
+  data              Json           @default("{}")
+  /// E-posta ekleri: [{ type: MAINTENANCE|FAULT|QUOTE|WORK_ORDER|RECEIPT|STATEMENT, id, from?, to? }] (gönderimde üretilir)
+  attachments       Json           @default("[]")
+  refType           String?        @map("ref_type")
+  refId             String?        @map("ref_id") @db.Uuid
+  /// Firma içinde tekil (ör. MAINTENANCE_FORM:<id>:EMAIL:<adres>); aynı olay iki kez yazılmaz
+  dedupeKey         String?        @map("dedupe_key")
+  /// Sessiz saat: bu andan önce gönderilmez
+  notBefore         DateTime       @default(now()) @map("not_before") @db.Timestamptz(3)
+  holdReason        String?        @map("hold_reason")
+  /// Bu andan sonra gönderilmez (ör. şifre kodu 5 dk)
+  expiresAt         DateTime?      @map("expires_at") @db.Timestamptz(3)
+  status            MessageStatus  @default(QUEUED)
+  skipReason        String?        @map("skip_reason")
+  attempts          Int            @default(0)
+  nextAttemptAt     DateTime       @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  provider          String?
+  providerMessageId String?        @map("provider_message_id")
+  error             String?
+  /// SMS parça sayısı (aylık sayaç buna göre)
+  segments          Int            @default(0)
+  resendOfId        String?        @map("resend_of_id") @db.Uuid
+  createdById       String?        @map("created_by_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sentAt            DateTime?      @map("sent_at") @db.Timestamptz(3)
+  deliveredAt       DateTime?      @map("delivered_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, dedupeKey])
+  @@index([status, nextAttemptAt])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, refType, refId])
+  @@index([tenantId, customerId, createdAt])
+  @@index([tenantId, channel, createdAt])
+  @@index([providerMessageId])
+  @@map("message")
+}
+
+/// Personelin tarayıcı anlık bildirim aboneliği (Aşama 14'te FCM/APNS).
+model PushSubscription {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  platform     String    @default("WEB")
+  endpoint     String
+  p256dh       String
+  auth         String
+  userAgent    String    @default("") @map("user_agent")
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokeReason String?   @map("revoke_reason")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, endpoint])
+  @@index([tenantId, userId])
+  @@map("push_subscription")
+}
+
+/// Kişisel bildirim tercihi (kayıt yoksa açık). Acil kategoriler kodda kilitli.
+model NotificationPreference {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  category  String
+  channel   String
+  enabled   Boolean
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId, category, channel])
+  @@map("notification_preference")
+}
+
+/// Firmanın düzenlediği mesaj metni (kayıt yoksa çeviri dosyasındaki varsayılan). "Varsayılana dön" arşivler.
+model MessageTemplate {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  kind        String
+  channel     String
+  locale      String
+  subject     String?
+  body        String
+  version     Int       @default(1)
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, kind, channel, locale])
+  @@map("message_template")
+}
+
+/// Otomatik e-posta gönderilmeyecek adresler: hatalı (BOUNCE), şikâyet (COMPLAINT), abonelikten çıkış (UNSUBSCRIBE).
+model EmailSuppression {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  email      String
+  reason     String
+  detail     String    @default("")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  liftedAt   DateTime? @map("lifted_at") @db.Timestamptz(3)
+  liftedById String?   @map("lifted_by_id") @db.Uuid
+
+  @@index([tenantId, email])
+  @@map("email_suppression")
 }

@@ -1,141 +1,160 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { SMS_PROVIDER, type SmsProvider } from '../auth/sms/sms.provider.js';
+import { Inject, Injectable } from '@nestjs/common';
+import { kindDef, type MessageKind } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
-import { PrismaService } from '../db/prisma.service.js';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { SettingsService } from '../settings/settings.service.js';
-import { fieldSms, type SmsKind } from './sms-texts.js';
+import { MessageService } from '../messaging/message.service.js';
+import type { Attachment, EnqueueResult, OutboxChannel } from '../messaging/outbox.js';
+import { dateText } from '../messaging/texts.js';
 
-export const dateText = (d: Date, locale: string) =>
-  new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);
+export { dateText };
+export type SmsKind = MessageKind;
+
+interface SendOpts {
+  ref?: { type: string; id: string };
+  /** Tekrar önleme anahtarı kökü (aynı olay aynı alıcıya iki kez yazılmaz). */
+  dedupe?: string;
+  date?: Date;
+  attachments?: Attachment[];
+  channels?: OutboxChannel[];
+  urgent?: boolean;
+  createdById?: string | null;
+}
+
+const queued = (rs: EnqueueResult[], channel: OutboxChannel) => rs.find((r) => r.channel === channel && r.status === 'QUEUED')?.to ?? null;
 
 /**
- * Sahadan müşteriye ve personele giden SMS'ler. Gönderim hatası kaydı bozmaz; loga ve
- * işlem geçmişine yazılır. Carinin "SMS gönderilsin" ayarı kapalıysa müşteriye SMS gitmez.
+ * Sahadan müşteriye ve personele giden mesajlar (Aşama 11: giden kutusu). Hepsi olayı yazan işlemle AYNI işlemde
+ * kuyruğa yazılır (`tx`); gönderimi işçi yapar, istek SMS'i beklemez, gönderim hatası kaydı bozmaz.
+ * Carinin "SMS gönderilsin" / "E-posta gönderilsin" ayarı kapalıysa mesaj "Atlandı" olarak kayda geçer.
  */
 @Injectable()
 export class ManagerNotifyService {
-  private readonly logger = new Logger('Bildirim');
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly settings: SettingsService,
     private readonly audit: AuditService,
-    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly messages: MessageService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
   /** Firmanın panel adresi: tanımlı alan adı, yoksa ilk izinli web adresi. */
-  async origin(tenantId: string) {
-    const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { domains: true } });
+  async origin(tenantId: string, tx?: Tx) {
+    const t = await (tx ?? this.prisma.client).tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { domains: true } });
     return t.domains[0] ? `https://${t.domains[0]}` : this.env.WEB_ORIGINS.split(',')[0]!.trim();
   }
 
-  /** Personele (nöbetçi, yetkililer) SMS. */
-  async toStaff(tenantId: string, userIds: string[], kind: SmsKind, params: Record<string, string>) {
-    if (!userIds.length) return 0;
-    const s = await this.settings.get(tenantId);
-    const users = await this.prisma.tx(tenantId, (tx) => tx.user.findMany({ where: { id: { in: [...new Set(userIds)] }, status: 'ACTIVE', archivedAt: null }, select: { phone: true } }));
-    let sent = 0;
-    for (const u of users) {
-      try {
-        await this.sms.send(u.phone, fieldSms(kind, s.defaultLocale, { company: s.companyName, ...params }));
-        sent++;
-      } catch (e) {
-        this.logger.error(`${kind} SMS gönderilemedi: ${(e as Error).message}`);
-      }
+  /** Personele (nöbetçi, yetkililer) acil SMS. Dönen: kuyruğa yazılan SMS sayısı. */
+  async toStaff(tx: Tx, tenantId: string, userIds: string[], kind: SmsKind, params: Record<string, string>, opts: SendOpts = {}) {
+    let n = 0;
+    for (const userId of [...new Set(userIds)]) {
+      const rs = await this.messages.enqueue(tx, tenantId, {
+        kind,
+        channels: ['SMS'],
+        target: { type: 'USER', userId },
+        params,
+        urgent: opts.urgent ?? true,
+        ref: opts.ref,
+        dedupe: opts.dedupe,
+      });
+      if (queued(rs, 'SMS')) n++;
     }
-    return sent;
+    return n;
   }
 
-  /** Tek bir telefona SMS (portal kaydı onayı gibi). Hata kaydı bozmaz. */
-  async toPhone(tenantId: string, phone: string, kind: SmsKind, params: Record<string, string>) {
-    try {
-      const s = await this.settings.get(tenantId);
-      await this.sms.send(phone, fieldSms(kind, s.defaultLocale, { company: s.companyName, ...params }));
-    } catch (e) {
-      this.logger.error(`${kind} SMS gönderilemedi: ${(e as Error).message}`);
-    }
-  }
-
-  /** Bina yöneticisinin (yoksa carinin) telefonu; cari SMS'i kapattıysa null. */
-  private async managerPhone(tenantId: string, buildingId: string) {
-    const b = await this.prisma.tx(tenantId, (tx) =>
-      tx.building.findUnique({ where: { id: buildingId }, select: { name: true, managerPhone: true, customer: { select: { phone: true, smsEnabled: true } } } }),
-    );
-    if (!b || !b.customer.smsEnabled) return null;
-    const phone = b.managerPhone ?? b.customer.phone;
-    return phone ? { phone, building: b.name } : null;
+  /** Tek bir telefona SMS (portal kaydı onayı/reddi, teklif, makbuz). `customerId` verilirse carinin SMS ayarı uygulanır. */
+  async toPhone(tx: Tx, tenantId: string, phone: string, kind: SmsKind, params: Record<string, string>, opts: SendOpts & { customerId?: string | null; buildingId?: string | null } = {}) {
+    const rs = await this.messages.enqueue(tx, tenantId, {
+      kind,
+      channels: opts.channels ?? ['SMS'],
+      target: { type: 'PHONE', phone, customerId: opts.customerId, buildingId: opts.buildingId },
+      params,
+      date: opts.date,
+      urgent: opts.urgent,
+      ref: opts.ref,
+      dedupe: opts.dedupe,
+      createdById: opts.createdById,
+    });
+    return queued(rs, 'SMS');
   }
 
   /**
-   * Bina yöneticisine (yoksa cariye) SMS; carinin SMS ayarı kapalıysa veya cari aday ise gönderilmez.
-   * Parametrelere bina adı ve firma adı eklenir; tarih için `date` verilirse firmanın diline göre biçimlenir.
-   * Dönen değer: gönderilen telefon veya null. Hata kaydı bozmaz.
+   * Bina yöneticisine (yoksa cariye) SMS + e-posta (türün kanalları). Carinin ayarı kapalıysa veya cari aday ise
+   * gönderilmez (kayda "Atlandı" yazılır). Dönen: kuyruğa yazılan telefon ve e-posta.
    */
-  async toBuildingManager(tenantId: string, buildingId: string, kind: SmsKind, params: Record<string, string>, date?: Date): Promise<string | null> {
-    try {
-      const b = await this.prisma.tx(tenantId, (tx) =>
-        tx.building.findUnique({ where: { id: buildingId }, select: { name: true, managerPhone: true, customer: { select: { phone: true, smsEnabled: true, status: true } } } }),
-      );
-      if (!b || !b.customer.smsEnabled || b.customer.status !== 'ACTIVE') return null;
-      const phone = b.managerPhone ?? b.customer.phone;
-      if (!phone) return null;
-      const s = await this.settings.get(tenantId);
-      await this.sms.send(phone, fieldSms(kind, s.defaultLocale, { company: s.companyName, building: b.name, ...(date ? { date: dateText(date, s.defaultLocale) } : {}), ...params }));
-      return phone;
-    } catch (e) {
-      this.logger.error(`${kind} SMS gönderilemedi: ${(e as Error).message}`);
-      return null;
-    }
+  async toBuildingManager(tx: Tx, tenantId: string, buildingId: string, kind: SmsKind, params: Record<string, string>, opts: SendOpts = {}) {
+    const b = await tx.building.findUnique({ where: { id: buildingId }, select: { name: true } });
+    if (!b) return { sms: null, email: null };
+    const rs = await this.messages.enqueue(tx, tenantId, {
+      kind,
+      channels: opts.channels ?? [...kindDef(kind).channels],
+      target: { type: 'BUILDING_MANAGER', buildingId },
+      params: { building: b.name, ...params },
+      date: opts.date,
+      urgent: opts.urgent,
+      ref: opts.ref,
+      dedupe: opts.dedupe,
+      attachments: opts.attachments,
+      createdById: opts.createdById,
+    });
+    return { sms: queued(rs, 'SMS'), email: queued(rs, 'EMAIL') };
   }
 
-  /** İmza alınamayan bakım/arızada yöneticiye forma bağlantıyla SMS. */
-  async unsignedForm(tenantId: string, kind: 'maintenance' | 'fault', id: string) {
-    try {
-      const rec =
-        kind === 'maintenance'
-          ? await this.prisma.tx(tenantId, (tx) =>
-              tx.maintenance.findUnique({ where: { id }, select: { number: true, completedAt: true, publicToken: true, elevator: { select: { buildingId: true } } } }),
-            )
-          : await this.prisma.tx(tenantId, (tx) =>
-              tx.fault.findUnique({ where: { id }, select: { number: true, resolvedAt: true, publicToken: true, elevator: { select: { buildingId: true } } } }),
-            );
-      if (!rec?.publicToken) return;
-      const target = await this.managerPhone(tenantId, rec.elevator.buildingId);
-      if (!target) return;
-      const s = await this.settings.get(tenantId);
-      const when = 'completedAt' in rec ? rec.completedAt : rec.resolvedAt;
-      const link = `${await this.origin(tenantId)}/f/${rec.publicToken}`;
-      const text = fieldSms(kind === 'maintenance' ? 'MAINTENANCE_UNSIGNED' : 'FAULT_UNSIGNED', s.defaultLocale, {
-        company: s.companyName,
-        building: target.building,
-        number: rec.number ?? '',
-        date: dateText(when ?? new Date(), s.defaultLocale),
-        link,
-      });
-      await this.sms.send(target.phone, text);
-      await this.prisma.tx(tenantId, async (tx) => {
-        if (kind === 'maintenance') await tx.maintenance.update({ where: { id }, data: { managerSmsAt: new Date() } });
+  /**
+   * Bakım/arıza kapandı: imza alınamadıysa yöneticiye forma bağlantılı SMS (bugünkü gibi); imzalı ya da imzasız,
+   * yöneticiye formun PDF'i ekli e-posta (Aşama 11). Form çekimsiz telefondan ikinci kez gelse de ikinci mesaj yazılmaz.
+   */
+  async formCompleted(tx: Tx, tenantId: string, type: 'maintenance' | 'fault', id: string, signed: boolean) {
+    const rec =
+      type === 'maintenance'
+        ? await tx.maintenance.findUnique({ where: { id }, select: { number: true, completedAt: true, publicToken: true, elevator: { select: { name: true, buildingId: true } } } })
+        : await tx.fault.findUnique({ where: { id }, select: { number: true, resolvedAt: true, publicToken: true, elevator: { select: { name: true, buildingId: true } } } });
+    if (!rec?.publicToken) return;
+    const when = ('completedAt' in rec ? rec.completedAt : rec.resolvedAt) ?? new Date();
+    const link = `${await this.origin(tenantId, tx)}/f/${rec.publicToken}`;
+    const params = { number: rec.number ?? '', elevator: rec.elevator.name, link };
+    const ref = { type, id };
+    if (!signed) {
+      const kind = type === 'maintenance' ? 'MAINTENANCE_UNSIGNED' : 'FAULT_UNSIGNED';
+      const r = await this.toBuildingManager(tx, tenantId, rec.elevator.buildingId, kind, params, { date: when, ref, dedupe: `${kind}:${id}`, channels: ['SMS'] });
+      if (r.sms) {
+        if (type === 'maintenance') await tx.maintenance.update({ where: { id }, data: { managerSmsAt: new Date() } });
         else await tx.fault.update({ where: { id }, data: { managerSmsAt: new Date() } });
-        await this.audit.log(tx, { tenantId, action: `${kind}.manager_sms`, entityType: kind, entityId: id, after: { phone: target.phone } });
-      });
-    } catch (e) {
-      this.logger.error(`İmzasız form SMS'i gönderilemedi (${kind} ${id}): ${(e as Error).message}`);
+        await this.audit.log(tx, { tenantId, action: `${type}.manager_sms`, entityType: type, entityId: id, after: { phone: r.sms } });
+      }
     }
+    const kind = type === 'maintenance' ? 'MAINTENANCE_FORM' : 'FAULT_FORM';
+    await this.toBuildingManager(tx, tenantId, rec.elevator.buildingId, kind, params, {
+      date: when,
+      ref,
+      dedupe: `${kind}:${id}`,
+      channels: ['EMAIL'],
+      attachments: [{ type: type === 'maintenance' ? 'MAINTENANCE' : 'FAULT', id }],
+    });
   }
 
-  /** Mahsur kalmalı arıza üstlenilince yöneticiye "ekip yolda". */
-  async onTheWay(tenantId: string, faultId: string) {
-    try {
-      const f = await this.prisma.tx(tenantId, (tx) => tx.fault.findUnique({ where: { id: faultId }, select: { number: true, elevator: { select: { buildingId: true } } } }));
-      if (!f) return;
-      const target = await this.managerPhone(tenantId, f.elevator.buildingId);
-      if (!target) return;
-      const s = await this.settings.get(tenantId);
-      await this.sms.send(target.phone, fieldSms('FAULT_ON_THE_WAY', s.defaultLocale, { company: s.companyName, building: target.building, number: f.number }));
-    } catch (e) {
-      this.logger.error(`"Ekip yolda" SMS'i gönderilemedi: ${(e as Error).message}`);
+  /**
+   * Mahsur kalmalı arıza üstlenilince "ekip yolda" (acil): bina yöneticisine ve portaldan bildirdiyse bildiren kişiye.
+   * Aynı numaraya iki kez gitmez (tekrar önleme anahtarı alıcıyı içerir).
+   */
+  async onTheWay(tx: Tx, tenantId: string, faultId: string) {
+    const f = await tx.fault.findUnique({
+      where: { id: faultId },
+      select: { number: true, source: true, openedById: true, elevator: { select: { buildingId: true, building: { select: { customerId: true } } } } },
+    });
+    if (!f) return;
+    const opts = { ref: { type: 'fault', id: faultId }, dedupe: `FAULT_ON_THE_WAY:${faultId}`, channels: ['SMS'] as OutboxChannel[], urgent: true };
+    await this.toBuildingManager(tx, tenantId, f.elevator.buildingId, 'FAULT_ON_THE_WAY', { number: f.number }, opts);
+    if (f.source === 'PORTAL') {
+      const b = await tx.building.findUnique({ where: { id: f.elevator.buildingId }, select: { name: true } });
+      await this.messages.enqueue(tx, tenantId, {
+        kind: 'FAULT_ON_THE_WAY',
+        channels: ['SMS'],
+        target: { type: 'USER', userId: f.openedById, customerId: f.elevator.building.customerId, buildingId: f.elevator.buildingId },
+        params: { building: b?.name ?? '', number: f.number },
+        urgent: true,
+        ref: opts.ref,
+        dedupe: opts.dedupe,
+      });
     }
   }
 }

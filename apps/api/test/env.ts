@@ -13,3 +13,7 @@ process.env.ENCRYPTION_KEY = 'test-encryption-key-test-encryption-key';
 process.env.DEFAULT_TENANT_SLUG = 'artlift';
 process.env.THROTTLE_DISABLED = 'true';
 process.env.STORAGE_DIR = './.test-storage';
+// Aşama 11: e-posta ve anlık bildirim testte sahte sağlayıcıyla (gönderilmez, kayda yazılır).
+process.env.EMAIL_PROVIDER = 'fake';
+process.env.PUSH_PROVIDER = 'fake';
+process.env.EMAIL_WEBHOOK_SECRET = 'test-webhook-secret-0123456789';

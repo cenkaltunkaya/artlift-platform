@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { loginSchema, passwordResetConfirmSchema, passwordResetRequestSchema } from '@artlift/shared';
+import { loginSchema, passwordResetConfirmSchema, passwordResetEmailConfirmSchema, passwordResetEmailRequestSchema, passwordResetRequestSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentTenant, Public, requestMeta, type AppRequest, type TenantContext } from '../common/request.js';
 import { AuthService, type IssuedTokens, type Meta } from './auth.service.js';
@@ -86,6 +86,29 @@ export class AuthController {
   ) {
     await this.auth.requestPasswordReset(tenant, body);
     return { ok: true };
+  }
+
+  /** Aşama 11: e-postayla sıfırlama bağlantısı iste (e-postası kayıtlıysa). Cevap her durumda aynı. */
+  @Public()
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
+  @Post('password-reset/email')
+  @HttpCode(202)
+  async resetEmailRequest(@CurrentTenant() tenant: TenantContext, @Body(new ZodPipe(passwordResetEmailRequestSchema)) body: z.output<typeof passwordResetEmailRequestSchema>) {
+    await this.auth.requestPasswordResetEmail(tenant, body);
+    return { ok: true };
+  }
+
+  /** Bağlantıdaki anahtarla yeni şifre (tek kullanımlık, kısa süreli). */
+  @Public()
+  @Throttle(STRICT)
+  @Post('password-reset/email/confirm')
+  @HttpCode(204)
+  async resetEmailConfirm(
+    @CurrentTenant() tenant: TenantContext,
+    @Body(new ZodPipe(passwordResetEmailConfirmSchema)) body: z.output<typeof passwordResetEmailConfirmSchema>,
+    @Req() req: AppRequest,
+  ) {
+    await this.auth.confirmPasswordResetEmail(tenant, body, requestMeta(req).ip);
   }
 
   @Public()

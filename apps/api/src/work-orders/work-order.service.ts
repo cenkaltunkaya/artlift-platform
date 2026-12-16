@@ -891,19 +891,18 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         ip,
       });
       const pending = w.customerTasks.filter((t) => t.status === 'PENDING').map((t) => t.title);
-      return { w, pending, detail: await this.reload(tx, auth, id) };
+      // "Müşteri bekleniyor": bina yöneticisine bekleyen işler (SMS + e-posta), aynı işlemde giden kutusuna.
+      let smsSent = false;
+      if (input.reason === 'CUSTOMER' && pending.length) {
+        const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/work-orders/${id}`;
+        const sent = await this.notify.toBuildingManager(tx, auth.tenantId, w.building.id, 'WORK_ORDER_CUSTOMER_WAIT', { number: w.number, tasks: pending.join(', '), link }, { ref: { type: 'work_order', id }, createdById: auth.userId });
+        smsSent = Boolean(sent.sms);
+        if (sent.sms || sent.email)
+          await this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.customer_wait_sms', entityType: 'work_order', entityId: id, after: { phone: sent.sms, email: sent.email, tasks: pending.length } });
+      }
+      return { smsSent, detail: await this.reload(tx, auth, id) };
     });
-    let smsSent = false;
-    if (input.reason === 'CUSTOMER' && r.pending.length) {
-      const link = `${await this.notify.origin(auth.tenantId)}/portal/work-orders/${id}`;
-      const phone = await this.notify.toBuildingManager(auth.tenantId, r.w.building.id, 'WORK_ORDER_CUSTOMER_WAIT', { number: r.w.number, tasks: r.pending.join(', '), link });
-      smsSent = Boolean(phone);
-      if (phone)
-        await this.prisma.tx(auth.tenantId, (tx) =>
-          this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.customer_wait_sms', entityType: 'work_order', entityId: id, after: { phone, tasks: r.pending.length } }),
-        );
-    }
-    return { ...r.detail, smsSent };
+    return { ...r.detail, smsSent: r.smsSent };
   }
 
   resume(auth: AuthContext, id: string, ip: string) {
@@ -1369,23 +1368,23 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         after: { status: 'DELIVERED', receiverName: input.receiverName, signed: Boolean(signature), managerInformed: true, warrantyUntil, maintenanceQuoteId },
         ip,
       });
-      return { w, publicToken, signed: Boolean(signature), deliveredAt, detail: await this.reload(tx, auth, id) };
-    });
-    // SMS işlem kaydedildikten sonra (hata teslimi bozmaz). Tutar/iç bilgi yok.
-    const origin = await this.notify.origin(auth.tenantId);
-    const params = { number: r.w.number, link: `${origin}/portal/work-orders/${id}`, pdf: `${origin}/f/${r.publicToken}` };
-    const phone = await this.notify.toBuildingManager(
-      auth.tenantId,
-      r.w.building.id,
-      r.signed ? 'WORK_ORDER_DELIVERED' : 'WORK_ORDER_DELIVERED_UNSIGNED',
-      r.signed ? { ...params, link: params.pdf } : params,
-      r.deliveredAt,
-    );
-    if (phone)
-      await this.prisma.tx(auth.tenantId, async (tx) => {
-        await tx.workOrder.update({ where: { id }, data: { managerSmsAt: new Date() } });
-        await this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.manager_sms', entityType: 'work_order', entityId: id, after: { phone, signed: r.signed } });
+      // Yöneticiye SMS + tutanak PDF'i ekli e-posta: aynı işlemde giden kutusuna (hata teslimi bozmaz). Tutar/iç bilgi yok.
+      const origin = await this.notify.origin(auth.tenantId, tx);
+      const params = { number: w.number, link: `${origin}/portal/work-orders/${id}`, pdf: `${origin}/f/${publicToken}` };
+      const kind = signature ? 'WORK_ORDER_DELIVERED' : 'WORK_ORDER_DELIVERED_UNSIGNED';
+      const sent = await this.notify.toBuildingManager(tx, auth.tenantId, w.building.id, kind, signature ? { ...params, link: params.pdf } : params, {
+        date: deliveredAt,
+        ref: { type: 'work_order', id },
+        dedupe: `${kind}:${id}`,
+        attachments: [{ type: 'WORK_ORDER', id }],
       });
+      if (sent.sms) {
+        await tx.workOrder.update({ where: { id }, data: { managerSmsAt: new Date() } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.manager_sms', entityType: 'work_order', entityId: id, after: { phone: sent.sms, signed: Boolean(signature) } });
+      }
+      return { phone: sent.sms, detail: await this.reload(tx, auth, id) };
+    });
+    const phone = r.phone;
     // Teslimde kalan tutar (teklif + onaylı ek teklif − kısmi borçlar) cariye "faturalanacak" borç (Aşama 10).
     const charged = await this.account.chargeWorkOrderSafe(auth.tenantId, id, auth.userId);
     return { ...r.detail, ...(charged ? { billingStatus: 'DONE' } : {}), smsSent: Boolean(phone) };

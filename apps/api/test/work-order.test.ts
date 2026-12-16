@@ -6,7 +6,7 @@ import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
 import { WorkOrderPdfService } from '../src/work-orders/work-order-pdf.service.js';
 import { WorkOrderService } from '../src/work-orders/work-order.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -60,7 +60,7 @@ function hasKey(value: unknown, keys: string[]): string | null {
 }
 
 const uuid = () => crypto.randomUUID();
-const outbox = () => sms(app).outbox.map((m) => ({ phone: m.phone, text: m.text }));
+const outbox = () => sentSms(app);
 const notes = async (c: Client, type: string) => (await c.get('/notifications')).body.items.filter((n: { type: string }) => n.type === type);
 
 async function setup() {
@@ -395,7 +395,7 @@ describe('Montaj: asansör yaşam döngüsü, son muayene, teslim', () => {
     const mq = (await owner.get(`/quotes/${del.body.maintenanceQuoteId}`)).body;
     expect(mq).toMatchObject({ type: 'MAINTENANCE', status: 'DRAFT', customer: { id: s.c.id } });
     expect(mq.lines.map((l: { unitPrice: string; elevator: { id: string } | null }) => [l.unitPrice, l.elevator?.id])).toEqual([['0.00', w.createdElevatorId]]);
-    expect(outbox().filter((m) => m.phone === '+905329998877' && m.text.includes(w.number))).toHaveLength(1);
+    expect((await outbox()).filter((m) => m.phone === '+905329998877' && m.text.includes(w.number))).toHaveLength(1);
     expect((await staff.get('/portal/home')).body.buildings[0].elevators.find((x: { id: string }) => x.id === w.createdElevatorId).workStatus).toBeNull();
   });
 
@@ -593,7 +593,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     const h = await owner.post(`/work-orders/${w.id}/hold`, { reason: 'CUSTOMER' });
     expect(h.status).toBe(201);
     expect(h.body).toMatchObject({ status: 'ON_HOLD', holdReason: 'CUSTOMER', smsSent: true });
-    const msg = outbox().filter((m) => m.phone === '+905329998877' && m.text.includes(w.number));
+    const msg = (await outbox()).filter((m) => m.phone === '+905329998877' && m.text.includes(w.number));
     expect(msg).toHaveLength(1);
     expect(msg[0]!.text).toContain(DEFAULT_WORK_ORDER_SETTINGS.customerTaskTemplates[0]!.title);
     expect(msg[0]!.text).not.toContain('Kuyu boyası');
@@ -606,7 +606,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     await owner.patch(`/customers/${s.c.id}`, { version: cust.version, smsEnabled: false });
     const h2 = await s.t1.client.post(`/work-orders/${w.id}/hold`, { reason: 'CUSTOMER' });
     expect(h2.body).toMatchObject({ status: 'ON_HOLD', smsSent: false });
-    expect(outbox().filter((m) => m.phone === '+905329998877' && m.text.includes(w.number))).toHaveLength(1);
+    expect((await outbox()).filter((m) => m.phone === '+905329998877' && m.text.includes(w.number))).toHaveLength(1);
     const audit = await sql(`SELECT action FROM audit_log WHERE entity_id = $1`, [w.id]);
     expect(audit.filter((a) => a.action === 'workorder.hold')).toHaveLength(2);
   });
@@ -635,7 +635,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     const del = await multipart(s.t1.client, `/work-orders/${w.id}/deliver`, { receiverName: 'Ceren Yılmaz', managerInformed: true, signatureMissingReason: 'Binada imza verecek kimse yok' });
     expect(del.status).toBe(201);
     expect(del.body).toMatchObject({ status: 'DELIVERED', smsSent: true, delivery: { signed: false, signatureMissingReason: 'Binada imza verecek kimse yok' } });
-    const msg = outbox().filter((m) => m.phone === '+905329998877' && m.text.includes(w.number));
+    const msg = (await outbox()).filter((m) => m.phone === '+905329998877' && m.text.includes(w.number));
     expect(msg).toHaveLength(1);
     expect(msg[0]!.text).toContain('/f/');
     expect(msg[0]!.text).toContain(`/portal/work-orders/${w.id}`);

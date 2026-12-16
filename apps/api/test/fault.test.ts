@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
 import { FaultService } from '../src/faults/fault.service.js';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -43,7 +43,7 @@ function complete(c: Client, id: string, data: object, signature = false) {
   return req;
 }
 
-const outbox = () => sms(app).outbox.map((m) => ({ phone: m.phone, text: m.text }));
+const outbox = () => sentSms(app);
 
 describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
   it('mesai içinde havuza düşer; ilk üstlenen alır; sahada kapatılır; asansör durumu ve imzasız SMS', async () => {
@@ -76,7 +76,7 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await owner.get(`/elevators/${elevator.id}`)).body.runState).toBe('WAITING_PARTS');
 
     // İmza alınamadı: yöneticiye forma bağlantıyla SMS; bağlantı oturumsuz PDF açar.
-    const msg = outbox().find((m) => m.phone === '+905329998877');
+    const msg = (await outbox()).find((m) => m.phone === '+905329998877');
     expect(msg?.text).toMatch(/İmza alınamadı/);
     const token = /\/f\/([\w-]+)/.exec(msg!.text)![1]!;
     const pub = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}`).set('x-tenant', 'artlift');
@@ -89,13 +89,13 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     const { t1, elevator } = await setup(ALWAYS_CLOSED);
     const f1 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Gece arızası' });
     expect(f1.body).toMatchObject({ status: 'OPEN', outOfHours: true });
-    expect(outbox().some((m) => m.phone === OWNER.phone && /nöbetçi atanmamış/.test(m.text))).toBe(true);
+    expect((await outbox()).some((m) => m.phone === OWNER.phone && /nöbetçi atanmamış/.test(m.text))).toBe(true);
 
     const now = (await owner.get('/on-call/now')).body;
     await owner.put(`/on-call/${now.weekStart}`, { userId: t1.id });
     const f2 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Gece arızası 2' });
     expect(f2.body).toMatchObject({ status: 'ASSIGNED', assigneeId: t1.id });
-    expect(outbox().some((m) => m.phone === '+905331111111' && /Nöbet arızası/.test(m.text))).toBe(true);
+    expect((await outbox()).some((m) => m.phone === '+905331111111' && /Nöbet arızası/.test(m.text))).toBe(true);
     expect((await t1.client.get('/faults/mine')).body.mine).toHaveLength(1);
   });
 
@@ -107,16 +107,16 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     await owner.put('/settings/faults', { ...cfg, alertUserIds: [office.id] });
 
     const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
-    expect(outbox().filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(1);
+    expect((await outbox()).filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(1);
     expect((await t1.client.get('/notifications')).body.items[0].type).toBe('fault.trapped');
 
     const svc = app.get(FaultService);
     expect(await svc.escalate(new Date(Date.now() + 2 * 60_000))).toBe(0);
     expect(await svc.escalate(new Date(Date.now() + 6 * 60_000))).toBe(1);
-    expect(outbox().filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(2);
+    expect((await outbox()).filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(2);
 
     await t1.client.post(`/faults/${f.body.id}/claim`);
-    expect(outbox().some((m) => m.phone === '+905329998877' && /yola çıktı/.test(m.text))).toBe(true);
+    expect((await outbox()).some((m) => m.phone === '+905329998877' && /yola çıktı/.test(m.text))).toBe(true);
     expect(await svc.escalate(new Date(Date.now() + 20 * 60_000))).toBe(0);
     expect((await owner.get('/faults?trapped=true')).body.items[0].assignee.id).toBe(t1.id);
   });
@@ -125,11 +125,11 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     const { t1, t2, elevator } = await setup(ALWAYS_OPEN);
     const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
     expect(f.body.status).toBe('OPEN');
-    expect(outbox().filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
+    expect((await outbox()).filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
     const before = (await t2.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped').length;
     expect(before).toBe(1);
     expect(await app.get(FaultService).escalate(new Date(Date.now() + 6 * 60_000))).toBe(1);
-    expect(outbox().filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
+    expect((await outbox()).filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
     expect((await t1.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped')).toHaveLength(2);
   });
 
@@ -182,7 +182,7 @@ describe('Bakımda imzasız kayıt', () => {
       .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
       .field('data', JSON.stringify({ completedAt: new Date().toISOString(), answers, managerInformed: true }));
     expect(r.status).toBe(201);
-    const msg = outbox().find((m) => m.phone === '+905329998877');
+    const msg = (await outbox()).find((m) => m.phone === '+905329998877');
     expect(msg?.text).toMatch(/bakımı .* yapıldı/);
     expect((await owner.get(`/maintenance/${start.body.id}`)).body.managerSmsAt).not.toBeNull();
 
@@ -193,6 +193,6 @@ describe('Bakımda imzasız kayıt', () => {
     const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'SMS kapalı cari' });
     await t1.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, faultId: f.body.id });
     await complete(t1.client, f.body.id, {});
-    expect(outbox().filter((m) => m.phone === '+905329998877')).toHaveLength(0);
+    expect((await outbox()).filter((m) => m.phone === '+905329998877')).toHaveLength(0);
   });
 });

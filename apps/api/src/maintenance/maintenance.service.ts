@@ -429,12 +429,13 @@ export class MaintenanceService {
           after: { number, elevator: m.elevator.code, faultCount, signed: Boolean(signature), managerInformed: true, photos: photoIds.length, parts: input.parts.length },
           ip,
         });
+        // Yöneticiye: imza alınamadıysa forma bağlantılı SMS, her durumda PDF ekli e-posta. Aynı işlemde giden
+        // kutusuna yazılır; gönderimi işçi yapar (hata bakımı bozmaz, istek beklemez).
+        await this.notify.formCompleted(tx, auth.tenantId, 'maintenance', id, Boolean(signature));
         return { id, number, signed: Boolean(signature) };
       },
       { timeoutMs: 30_000 },
     );
-    // İmza alınamadıysa bina yöneticisine forma bağlantıyla SMS (işlem kaydedildikten sonra; hata bakımı bozmaz).
-    if (!result.signed) await this.notify.unsignedForm(auth.tenantId, 'maintenance', id);
     // Cariye borç (Aşama 10): tamamlama kaydedildikten sonra; hata bakımı asla bozmaz (günlük tarama yeniden dener).
     await this.account.chargeMaintenanceSafe(auth.tenantId, id, auth.userId);
     return { id: result.id, number: result.number };

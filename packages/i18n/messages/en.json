@@ -503,6 +503,12 @@
       "collect": "Record payments (technicians: own cash account and own customers only)",
       "manage": "Accounts, transfers, handovers, payment reversals and cheque status",
       "settings": "Online payment settings"
+    },
+    "message": {
+      "_title": "Messages and notification channels",
+      "read": "View message history and SMS usage",
+      "resend": "Resend undelivered messages",
+      "settings": "Quiet hours, SMS limit, message texts and e-mail sender settings"
     }
   },
   "settings": {
@@ -639,6 +645,23 @@
       "cheque_due": "Cheque due soon: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Bounced cheque: {chequeNo} — {customer} ({number}); the payment was reversed.",
       "online_received": "Online payment received: {customer}, {amount} ({number})"
+    },
+    "message": {
+      "urgent_failed": "Urgent message could not be sent: {what} ({channel}, {to})",
+      "sms_limit": "{percent}% of this month's SMS limit is used ({used} / {limit})."
+    },
+    "push": {
+      "portal_pending": "A new portal registration is waiting for approval",
+      "quote_reminder": "Quote awaiting reply: {number}, no reply for {days} days",
+      "quote_decided": "Quote answered in the portal: {number}",
+      "contract_expiring": "Contract ending soon: {number}, ends {endDate}",
+      "workorder_quote_pending": "Approved quote not turned into a work order for {days} days: {number}",
+      "workorder_extra_work": "Extra work needed: {number} ({building})",
+      "payment_handover_overdue": "Payment {number} has been in the staff cash box for {days} days",
+      "payment_cheque_due": "Cheque due soon: {chequeNo}, {dueOn}",
+      "payment_cheque_bounced": "Bounced cheque: {chequeNo} ({number})",
+      "payment_online_received": "Online payment received ({number})",
+      "fallback": "You have a new notification"
     }
   },
   "audit": {
@@ -970,7 +993,15 @@
     "same_account": "Source and target accounts cannot be the same.",
     "use_payment_reversal": "Payment lines are reversed from the payment screen.",
     "work_order_no_quote": "The work order has no quote.",
-    "cash_account_insufficient": "There is not enough money in this cash account."
+    "cash_account_insufficient": "There is not enough money in this cash account.",
+    "message_recently_sent": "This message was just sent. Confirm to send it again anyway.",
+    "message_not_resendable": "This message cannot be resent.",
+    "template_invalid": "The message text could not be saved; fix the marked problems.",
+    "preference_locked": "This notification cannot be turned off.",
+    "push_not_available": "Push notifications are only available for staff.",
+    "customer_no_email": "The customer has no e-mail address.",
+    "email_suppressed": "This e-mail address is marked invalid or has unsubscribed.",
+    "invalid_link": "The link is invalid or has expired."
   },
   "customers": {
     "title": "Customers",
@@ -4580,6 +4611,201 @@
       "bankText": "Please write your customer name in the description.",
       "bankName": "Bank",
       "accountHolder": "Account holder"
+    }
+  },
+  "messageTemplates": {
+    "sms": {
+      "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
+      "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
+      "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
+      "PORTAL_APPROVED": "{company}: your customer portal registration was approved. Sign in with your phone number and password: {link}",
+      "PORTAL_REJECTED": "{company}: your customer portal registration was not approved. Please call us for details.",
+      "QUOTE_SENT": "{company}: our quote {number} for {building} is ready. Review and approve: {link}",
+      "WORK_ORDER_CUSTOMER_WAIT": "{company}: for job {number} at {building} we are waiting for: {tasks}. Please let us know when done. {link}",
+      "WORK_ORDER_DELIVERED": "{company}: job {number} at {building} was handed over on {date}. Handover report: {link}",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "{company}: job {number} at {building} was handed over on {date}; no signature was obtained. Report: {pdf} Confirm receipt in the portal: {link}",
+      "INSPECTION_LABEL_DUE": "{company}: the periodic inspection label of the {elevator} elevator at {building} expires on {date}. Please call us to schedule the inspection.",
+      "INSPECTION_APPOINTMENT": "{company}: the periodic inspection of the {elevator} elevator at {building} is scheduled for {date}{window}.{body}",
+      "PAYMENT_RECEIPT": "{company}: we received your payment of {amount}, thank you. Receipt {number}: {link}",
+      "PAYMENT_REMINDER": "{company}: the account of {customer} has an outstanding balance of {amount}. Balance and payment: {link}",
+      "FAULT_TRAPPED": "URGENT - PERSON TRAPPED: {building} ({address}) {elevator}. Fault {number}. Claim: {link}",
+      "FAULT_TRAPPED_UNCLAIMED": "URGENT - TRAPPED FAULT UNCLAIMED FOR {minutes} MINUTES: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_ON_CALL": "On-call fault: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_NO_ON_CALL": "After-hours fault, no one on call: {building} {elevator}. Fault {number}. {link}",
+      "PASSWORD_RESET": "Your Artlift password reset code: {code}. Valid for 5 minutes. Do not share it.",
+      "SMS_TEST": "Artlift test SMS: your SMS settings are working."
+    },
+    "email": {
+      "MAINTENANCE_FORM": {
+        "subject": "{company}: maintenance report for {building} ({number})",
+        "body": "Hello,\n\nThe monthly maintenance of the {elevator} elevator at {building} was done on {date}. The report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "FAULT_FORM": {
+        "subject": "{company}: fault report for {building} ({number})",
+        "body": "Hello,\n\nThe fault ({number}) on the {elevator} elevator at {building} was fixed on {date}. The report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "FAULT_RECEIVED": {
+        "subject": "{company}: we received your fault report ({number})",
+        "body": "Hello,\n\nWe received your fault report for the {elevator} elevator at {building}. Your fault number: {number}. Our team will take care of it shortly.\n\n{company}"
+      },
+      "QUOTE_SENT": {
+        "subject": "{company}: quote for {building} ({number})",
+        "body": "Hello,\n\nOur quote {number} for {building} is attached. Review and approve:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_CUSTOMER_WAIT": {
+        "subject": "{company}: what we need from you for job {number}",
+        "body": "Hello,\n\nFor job {number} at {building} we are waiting for: {tasks}. Please let us know when done.\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED": {
+        "subject": "{company}: handover report {number}",
+        "body": "Hello,\n\nJob {number} at {building} was handed over on {date}. The handover report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED_UNSIGNED": {
+        "subject": "{company}: handover report {number}",
+        "body": "Hello,\n\nJob {number} at {building} was handed over on {date}; no signature was obtained. The handover report is attached:\n{pdf}\n\nYou can confirm receipt in the portal:\n{link}\n\n{company}"
+      },
+      "INSPECTION_LABEL_DUE": {
+        "subject": "{company}: periodic inspection label expiring",
+        "body": "Hello,\n\nThe periodic inspection label of the {elevator} elevator at {building} expires on {date}. Please call us to schedule the inspection.\n\n{company}"
+      },
+      "INSPECTION_APPOINTMENT": {
+        "subject": "{company}: periodic inspection appointment ({date})",
+        "body": "Hello,\n\nThe periodic inspection of the {elevator} elevator at {building} is scheduled for {date}{window}.{body}\n\n{company}"
+      },
+      "PAYMENT_RECEIPT": {
+        "subject": "{company}: receipt {number}",
+        "body": "Hello,\n\nWe received your payment of {amount}, thank you. The receipt is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "PAYMENT_REMINDER": {
+        "subject": "{company}: account balance",
+        "body": "Hello,\n\nThe account of {customer} has an outstanding balance of {amount}. Balance and payment:\n{link}\n\n{company}"
+      },
+      "STATEMENT": {
+        "subject": "{company}: account statement",
+        "body": "Hello,\n\nThe account statement of {customer} for {period} is attached.\n\n{company}"
+      },
+      "PASSWORD_RESET_EMAIL": {
+        "subject": "{company}: password reset",
+        "body": "Hello,\n\nUse the link below to reset your password. The link is valid for {minutes} minutes and can be used only once:\n{link}\n\nIf you did not request this, you can ignore this e-mail."
+      }
+    },
+    "parts": {
+      "inspectionBody": "Inspection body: {name}.",
+      "emailFooter": "This e-mail was sent by {company} to inform you about the service provided.",
+      "unsubscribe": "I do not want to receive these e-mails",
+      "attachmentTooLarge": "The document is too large to attach; you can view it using the link above."
+    }
+  },
+  "messages": {
+    "title": "Message history",
+    "kind": {
+      "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
+      "MAINTENANCE_FORM": "Maintenance report e-mail",
+      "FAULT_UNSIGNED": "Fault (unsigned) SMS",
+      "FAULT_FORM": "Fault report e-mail",
+      "FAULT_ON_THE_WAY": "Team on the way",
+      "FAULT_RECEIVED": "Fault received",
+      "PORTAL_APPROVED": "Portal registration approved",
+      "PORTAL_REJECTED": "Portal registration not approved",
+      "QUOTE_SENT": "Quote sent",
+      "WORK_ORDER_CUSTOMER_WAIT": "Work order: waiting for customer",
+      "WORK_ORDER_DELIVERED": "Work order handover (signed)",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "Work order handover (unsigned)",
+      "INSPECTION_LABEL_DUE": "Label expiring",
+      "INSPECTION_APPOINTMENT": "Inspection appointment",
+      "PAYMENT_RECEIPT": "Receipt",
+      "PAYMENT_REMINDER": "Payment reminder",
+      "STATEMENT": "Account statement",
+      "FAULT_TRAPPED": "Person trapped alert",
+      "FAULT_TRAPPED_UNCLAIMED": "Trapped fault unclaimed",
+      "FAULT_ON_CALL": "On-call fault",
+      "FAULT_NO_ON_CALL": "After-hours fault without on-call",
+      "NOTIFICATION": "Push notification",
+      "PASSWORD_RESET": "Password reset code",
+      "PASSWORD_RESET_EMAIL": "Password reset e-mail",
+      "SMS_TEST": "Test SMS"
+    },
+    "channel": {
+      "PUSH": "Push notification",
+      "SMS": "SMS",
+      "EMAIL": "E-mail",
+      "WHATSAPP": "WhatsApp"
+    },
+    "status": {
+      "QUEUED": "Queued",
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "UNDELIVERED": "Not delivered",
+      "SKIPPED": "Skipped",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "skip": {
+      "CUSTOMER_SMS_OFF": "Customer's SMS setting is off",
+      "CUSTOMER_EMAIL_OFF": "Customer turned e-mail off",
+      "CUSTOMER_NOT_ACTIVE": "Prospect or inactive customer",
+      "NO_PHONE": "No phone number",
+      "NO_EMAIL": "No e-mail address",
+      "USER_OPTED_OUT": "The person turned this notification off",
+      "EMAIL_SUPPRESSED": "E-mail address is invalid or unsubscribed",
+      "SMS_LIMIT": "Monthly SMS limit reached",
+      "PROVIDER_NOT_CONFIGURED": "Provider not configured",
+      "WHATSAPP_DISABLED": "WhatsApp is off",
+      "SUBSCRIPTION_REVOKED": "Push subscription is no longer valid",
+      "EXPIRED": "Expired, not sent",
+      "DUPLICATE": "The same message was already sent"
+    },
+    "hold": {
+      "QUIET_HOURS": "Held due to quiet hours"
+    },
+    "templateIssue": {
+      "UNKNOWN_VARIABLE": "Variable not available in this message: {variable}",
+      "MISSING_REQUIRED_VARIABLE": "This variable cannot be removed: {variable}",
+      "BROKEN_BRACES": "There is a broken variable; remove or add variable boxes as a whole.",
+      "CHANNEL_NOT_SUPPORTED": "This message is not sent through this channel.",
+      "NOT_EDITABLE": "The text of this message cannot be changed."
+    },
+    "segments": "{count, plural, one {# SMS} other {# SMS}}",
+    "vars": {
+      "company": "Company name",
+      "building": "Building",
+      "elevator": "Elevator",
+      "address": "Address",
+      "number": "Document no",
+      "date": "Date",
+      "link": "Link",
+      "pdf": "Report link",
+      "tasks": "Pending tasks",
+      "amount": "Amount",
+      "customer": "Customer",
+      "window": "Time window",
+      "body": "Inspection body",
+      "period": "Period",
+      "minutes": "Minutes",
+      "code": "Code"
+    }
+  },
+  "notificationCategories": {
+    "URGENT_FAULTS": {
+      "title": "Urgent faults",
+      "description": "Person trapped, faults assigned to you and urgent message failures. Cannot be turned off."
+    },
+    "NEW_FAULTS": {
+      "title": "New faults (pool)",
+      "description": "New faults in the pool."
+    },
+    "MY_WORK": {
+      "title": "Work assigned to me",
+      "description": "Work order and inspection appointment assignments and reminders."
+    },
+    "OFFICE_ALERTS": {
+      "title": "Office alerts",
+      "description": "Quote, contract, stock, inspection and payment alerts. They still appear in the bell when turned off."
+    },
+    "PORTAL_EMAILS": {
+      "title": "E-mails to me",
+      "description": "Informational e-mails sent to you, such as fault reports."
     }
   }
 }

@@ -14,9 +14,9 @@ describe('Verimor SMS', () => {
   it('numarayı 90... biçiminde ve başlıkla gönderir; hata dönerse fırlatır', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('123', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    await new VerimorSmsProvider(env).send('+905321112233', 'Bakımınız yapıldı');
+    expect(await new VerimorSmsProvider(env).send('+905321112233', 'Bakımınız yapıldı')).toEqual({ id: '123' });
     const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
-    expect(body).toMatchObject({ source_addr: 'ARTLIFT', datacoding: '0', messages: [{ dest: '905321112233', msg: 'Bakiminiz yapildi' }] });
+    expect(body).toMatchObject({ source_addr: 'ARTLIFT', datacoding: '0', is_commercial: false, messages: [{ dest: '905321112233', msg: 'Bakiminiz yapildi' }] });
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('WRONG_PASSWORD', { status: 400 })));
     await expect(new VerimorSmsProvider(env).send('+905321112233', 'x')).rejects.toMatchObject({ status: 400, detail: 'WRONG_PASSWORD' });

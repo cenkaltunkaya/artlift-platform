@@ -921,24 +921,22 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
     if (id && !(await tx.user.count({ where: { ...staffWhere, id } }))) throw Errors.badRequest('TECHNICIAN_NOT_FOUND');
   }
 
-  /** Randevu bilgisi SMS'i (carinin SMS ayarı açık ve ofis seçtiyse); işlem kaydedildikten sonra. */
-  private async appointmentSms(auth: AuthContext, id: string) {
-    const a = await this.prisma.tx(auth.tenantId, (tx) =>
-      tx.inspectionAppointment.findUniqueOrThrow({ where: { id }, select: { plannedOn: true, timeWindow: true, bodyName: true, elevator: { select: { name: true, buildingId: true } } } }),
-    );
-    const phone = await this.notify.toBuildingManager(
+  /** Randevu bilgisi SMS'i + e-postası (carinin ayarı açık ve ofis seçtiyse); randevuyu yazan işlemle aynı işlemde kuyruğa. */
+  private async appointmentSms(tx: Tx, auth: AuthContext, id: string) {
+    const a = await tx.inspectionAppointment.findUniqueOrThrow({ where: { id }, select: { plannedOn: true, timeWindow: true, bodyName: true, version: true, elevator: { select: { name: true, buildingId: true } } } });
+    const sent = await this.notify.toBuildingManager(
+      tx,
       auth.tenantId,
       a.elevator.buildingId,
       'INSPECTION_APPOINTMENT',
       { elevator: a.elevator.name, window: a.timeWindow, body: a.bodyName },
-      new Date(`${dayText(a.plannedOn)}T12:00:00Z`),
+      { date: new Date(`${dayText(a.plannedOn)}T12:00:00Z`), ref: { type: 'inspection_appointment', id }, dedupe: `INSPECTION_APPOINTMENT:${id}:${a.version}`, createdById: auth.userId },
     );
-    if (phone)
-      await this.prisma.tx(auth.tenantId, async (tx) => {
-        await tx.inspectionAppointment.update({ where: { id }, data: { managerSmsAt: new Date() } });
-        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.appointment_sms', entityType: 'inspection_appointment', entityId: id, after: { phone } });
-      });
-    return Boolean(phone);
+    if (sent.sms) {
+      await tx.inspectionAppointment.update({ where: { id }, data: { managerSmsAt: new Date() } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.appointment_sms', entityType: 'inspection_appointment', entityId: id, after: { phone: sent.sms, email: sent.email } });
+    }
+    return Boolean(sent.sms);
   }
 
   /** Randevu SMS'i gidecek mi, hangi (gizlenmiş) numaraya (ofis gönderirken seçer). */
@@ -957,8 +955,9 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
     this.assertManage(this.access(auth));
     if (input.plannedOn < today()) throw validationError('plannedOn', 'errors.date_in_past');
     let id: string;
+    let created: { id: string; smsSent: boolean };
     try {
-      id = await this.run(auth.tenantId, async (tx) => {
+      created = await this.run(auth.tenantId, async (tx) => {
         const e = await tx.elevator.findUnique({ where: { id: input.elevatorId }, select: { id: true, code: true, name: true, archivedAt: true, building: { select: { name: true } } } });
         if (!e || e.archivedAt) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
         await this.assertTechnician(tx, input.technicianId);
@@ -985,13 +984,15 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
             plannedOn: input.plannedOn,
             timeWindow: input.timeWindow,
           });
-        return a.id;
+        const smsSent = input.notifyManager ? await this.appointmentSms(tx, auth, a.id) : false;
+        return { id: a.id, smsSent };
       });
     } catch (e) {
       if (isUniqueViolation(e, 'elevator_id') || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw Errors.conflict('APPOINTMENT_EXISTS');
       throw e;
     }
-    const smsSent = input.notifyManager ? await this.appointmentSms(auth, id) : false;
+    const smsSent = created.smsSent;
+    id = created.id;
     return { ...(await this.prisma.tx(auth.tenantId, (tx) => this.appointmentReload(tx, id))), smsSent };
   }
 
@@ -1030,7 +1031,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   /** Erteleme: yeni tarih; eski tarih kayıtta ve işlem geçmişinde kalır. */
   async postponeAppointment(auth: AuthContext, id: string, input: z.output<typeof postponeAppointmentSchema>, ip: string) {
     if (input.plannedOn < today()) throw validationError('plannedOn', 'errors.date_in_past');
-    await this.run(auth.tenantId, async (tx) => {
+    const smsSent = await this.run(auth.tenantId, async (tx) => {
       const { a, access } = await this.appointmentLoad(tx, auth, id);
       this.assertManage(access);
       if (!ACTIVE.includes(a.status as (typeof ACTIVE)[number])) throw Errors.conflict('APPOINTMENT_CLOSED');
@@ -1056,8 +1057,8 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
         after: { plannedOn: input.plannedOn, status: 'POSTPONED', reason: input.reason },
         ip,
       });
+      return input.notifyManager ? this.appointmentSms(tx, auth, id) : false;
     });
-    const smsSent = input.notifyManager ? await this.appointmentSms(auth, id) : false;
     return { ...(await this.prisma.tx(auth.tenantId, (tx) => this.appointmentReload(tx, id))), smsSent };
   }
 
@@ -1252,13 +1253,18 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       const s = await this.settings.inspectionSettings(t.id);
       const sms = await this.prisma.tx(t.id, (tx) => this.scanTenant(tx, t.id, s, day, weekday, result), { timeoutMs: 60_000 });
       for (const m of sms) {
-        const phone = await this.notify.toBuildingManager(t.id, m.buildingId, 'INSPECTION_LABEL_DUE', { elevator: m.elevator }, new Date(`${m.validUntil}T12:00:00Z`));
-        if (phone) {
-          result.sms++;
-          await this.prisma.tx(t.id, (tx) =>
-            this.audit.log(tx, { tenantId: t.id, action: 'inspection.label_sms', entityType: 'elevator', entityId: m.elevatorId, after: { phone, validUntil: m.validUntil } }),
-          );
-        }
+        // Hatırlatma günlüğü taramada yazıldı (bir kez); mesaj ayrı işlemde kuyruğa, tekrar önleme anahtarıyla.
+        await this.prisma.tx(t.id, async (tx) => {
+          const sent = await this.notify.toBuildingManager(tx, t.id, m.buildingId, 'INSPECTION_LABEL_DUE', { elevator: m.elevator }, {
+            date: new Date(`${m.validUntil}T12:00:00Z`),
+            ref: { type: 'elevator', id: m.elevatorId },
+            dedupe: `INSPECTION_LABEL_DUE:${m.elevatorId}:${m.validUntil}`,
+          });
+          if (sent.sms || sent.email) {
+            if (sent.sms) result.sms++;
+            await this.audit.log(tx, { tenantId: t.id, action: 'inspection.label_sms', entityType: 'elevator', entityId: m.elevatorId, after: { phone: sent.sms, email: sent.email, validUntil: m.validUntil } });
+          }
+        });
       }
     }
     return result;
@@ -1286,7 +1292,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
         labelColor: true,
         labelValidUntil: true,
         buildingId: true,
-        building: { select: { name: true, managerPhone: true, customer: { select: { smsEnabled: true, phone: true } } } },
+        building: { select: { name: true, managerPhone: true, managerEmail: true, customer: { select: { smsEnabled: true, phone: true, emailEnabled: true, email: true } } } },
         inspectionAppointments: { where: { status: { in: ACTIVE } }, select: { id: true, plannedOn: true }, take: 1 },
       },
     });
@@ -1304,7 +1310,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       const kinds = [...thresholds.filter((d) => days <= d).map((d) => `D${d}`), ...(days <= 0 ? ['D0'] : [])].filter((k) => !sentKey.has(`${e.id}|${validUntil}|${k}`));
       if (kinds.length) items.push({ elevatorId: e.id, code: e.code, name: e.name, building: e.building.name, validUntil, days, kind: kinds[kinds.length - 1]!, hasAppointment, kinds });
       // Müşteri SMS'i (eşik içinde, süresi geçmemiş, randevusuz, carinin SMS ayarı açık ve telefon var).
-      if (s.customerSmsDays > 0 && days >= 0 && days <= s.customerSmsDays && !hasAppointment && e.building.customer.smsEnabled && (e.building.managerPhone ?? e.building.customer.phone)) {
+      if (s.customerSmsDays > 0 && days >= 0 && days <= s.customerSmsDays && !hasAppointment && ((e.building.customer.smsEnabled && (e.building.managerPhone ?? e.building.customer.phone)) || (e.building.customer.emailEnabled && (e.building.managerEmail ?? e.building.customer.email)))) {
         if (await this.remember(tx, tenantId, e.id, validUntil, 'SMS_D30')) smsOut.push({ elevatorId: e.id, buildingId: e.buildingId, elevator: e.name, validUntil });
       }
     }

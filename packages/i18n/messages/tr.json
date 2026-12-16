@@ -503,6 +503,12 @@
       "collect": "Tahsilat girme (teknisyende yalnızca kendi kasası ve kendi carileri)",
       "manage": "Hesaplar, virman, teslim alma, tahsilat geri alma ve çek durumu",
       "settings": "Online ödeme ayarları"
+    },
+    "message": {
+      "_title": "Mesajlar ve bildirim kanalları",
+      "read": "Mesaj geçmişini ve SMS kullanımını görme",
+      "resend": "Ulaşmayan mesajı yeniden gönderme",
+      "settings": "Sessiz saat, SMS sınırı, mesaj metinleri ve e-posta gönderen ayarları"
     }
   },
   "settings": {
@@ -639,6 +645,23 @@
       "cheque_due": "Çek vadesi yaklaşıyor: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Karşılıksız çek: {chequeNo} — {customer} ({number}); tahsilat geri alındı.",
       "online_received": "Online ödeme geldi: {customer}, {amount} ({number})"
+    },
+    "message": {
+      "urgent_failed": "Acil mesaj gidemedi: {what} ({channel}, {to})",
+      "sms_limit": "Bu ayın SMS sınırının %{percent} kadarı doldu ({used} / {limit})."
+    },
+    "push": {
+      "portal_pending": "Onay bekleyen yeni portal kaydı var",
+      "quote_reminder": "Cevap bekleyen teklif: {number}, {days} gündür yanıt yok",
+      "quote_decided": "Teklif portaldan yanıtlandı: {number}",
+      "contract_expiring": "Sözleşme bitişi yaklaşıyor: {number}, bitiş {endDate}",
+      "workorder_quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number}",
+      "workorder_extra_work": "Ek iş gerekiyor: {number} ({building})",
+      "payment_handover_overdue": "{number} tahsilatı {days} gündür personel kasasında",
+      "payment_cheque_due": "Çek vadesi yaklaşıyor: {chequeNo}, {dueOn}",
+      "payment_cheque_bounced": "Karşılıksız çek: {chequeNo} ({number})",
+      "payment_online_received": "Online ödeme geldi ({number})",
+      "fallback": "Yeni bildiriminiz var"
     }
   },
   "audit": {
@@ -970,7 +993,15 @@
     "same_account": "Kaynak ve hedef hesap aynı olamaz.",
     "use_payment_reversal": "Tahsilat satırı tahsilat ekranından geri alınır.",
     "work_order_no_quote": "İş emrinin teklifi yok.",
-    "cash_account_insufficient": "Kasada yeterli tutar yok."
+    "cash_account_insufficient": "Kasada yeterli tutar yok.",
+    "message_recently_sent": "Bu mesaj az önce gönderildi. Yine de göndermek için onaylayın.",
+    "message_not_resendable": "Bu mesaj yeniden gönderilemez.",
+    "template_invalid": "Mesaj metni kaydedilemedi; işaretli sorunları düzeltin.",
+    "preference_locked": "Bu bildirim kapatılamaz.",
+    "push_not_available": "Anlık bildirim yalnızca personel için kullanılabilir.",
+    "customer_no_email": "Carinin e-posta adresi yok.",
+    "email_suppressed": "Bu e-posta adresi hatalı olarak işaretli veya abonelikten çıkmış.",
+    "invalid_link": "Bağlantı geçersiz veya süresi dolmuş."
   },
   "customers": {
     "title": "Cariler",
@@ -4580,6 +4611,201 @@
       "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
       "bankName": "Banka",
       "accountHolder": "Hesap sahibi"
+    }
+  },
+  "messageTemplates": {
+    "sms": {
+      "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
+      "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
+      "FAULT_ON_THE_WAY": "{company}: {building} asansörü için ekibimiz yola çıktı. Arıza no: {number}",
+      "PORTAL_APPROVED": "{company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: {link}",
+      "PORTAL_REJECTED": "{company}: müşteri portalı kaydınız onaylanmadı. Bilgi için firmamızı arayabilirsiniz.",
+      "QUOTE_SENT": "{company}: {building} için {number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: {link}",
+      "WORK_ORDER_CUSTOMER_WAIT": "{company}: {building} {number} işinde sizden beklenen işler: {tasks}. Tamamlanınca bize haber verin. {link}",
+      "WORK_ORDER_DELIVERED": "{company}: {building} {number} işi {date} tarihinde teslim edildi. Teslim tutanağı: {link}",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "{company}: {building} {number} işi {date} tarihinde teslim edildi, imza alınamadı. Tutanak: {pdf} Portaldan \"Teslim aldım\" diyebilirsiniz: {link}",
+      "INSPECTION_LABEL_DUE": "{company}: {building} {elevator} asansörünüzün periyodik kontrol etiketinin süresi {date} tarihinde doluyor. Denetim randevusu için bizi arayın.",
+      "INSPECTION_APPOINTMENT": "{company}: {building} {elevator} asansörünüzün periyodik kontrolü {date}{window} tarihinde yapılacak.{body}",
+      "PAYMENT_RECEIPT": "{company}: {amount} tutarındaki ödemeniz alındı, teşekkür ederiz. Makbuz {number}: {link}",
+      "PAYMENT_REMINDER": "{company}: {customer} cari hesabınızda {amount} ödenmemiş bakiye bulunmaktadır. Bakiye ve ödeme: {link}",
+      "FAULT_TRAPPED": "ACİL - İÇERİDE MAHSUR VAR: {building} ({address}) {elevator}. Arıza {number}. Üstlenmek için: {link}",
+      "FAULT_TRAPPED_UNCLAIMED": "ACİL - MAHSUR ARIZA {minutes} DAKİKADIR ÜSTLENİLMEDİ: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_ON_CALL": "Nöbet arızası: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_NO_ON_CALL": "Mesai dışı arıza, nöbetçi atanmamış: {building} {elevator}. Arıza {number}. {link}",
+      "PASSWORD_RESET": "Artlift şifre sıfırlama kodunuz: {code}. 5 dakika geçerlidir. Kimseyle paylaşmayın.",
+      "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor."
+    },
+    "email": {
+      "MAINTENANCE_FORM": {
+        "subject": "{company}: {building} bakım formu ({number})",
+        "body": "Merhaba,\n\n{building} {elevator} asansörünüzün aylık bakımı {date} tarihinde yapıldı. Bakım formu ektedir; dilerseniz aşağıdaki bağlantıdan da görebilirsiniz:\n{link}\n\n{company}"
+      },
+      "FAULT_FORM": {
+        "subject": "{company}: {building} arıza formu ({number})",
+        "body": "Merhaba,\n\n{building} {elevator} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. Arıza formu ektedir; dilerseniz aşağıdaki bağlantıdan da görebilirsiniz:\n{link}\n\n{company}"
+      },
+      "FAULT_RECEIVED": {
+        "subject": "{company}: arıza bildiriminiz alındı ({number})",
+        "body": "Merhaba,\n\n{building} {elevator} asansörü için arıza bildiriminiz alındı. Arıza numaranız: {number}. Ekibimiz en kısa sürede ilgilenecek.\n\n{company}"
+      },
+      "QUOTE_SENT": {
+        "subject": "{company}: {building} teklifi ({number})",
+        "body": "Merhaba,\n\n{building} için {number} numaralı teklifimiz ektedir. İncelemek ve onaylamak için:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_CUSTOMER_WAIT": {
+        "subject": "{company}: {number} işinde sizden beklenenler",
+        "body": "Merhaba,\n\n{building} {number} işinde sizden beklenen işler: {tasks}. Tamamlanınca bize haber verin.\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED": {
+        "subject": "{company}: {number} teslim tutanağı",
+        "body": "Merhaba,\n\n{building} {number} işi {date} tarihinde teslim edildi. Teslim tutanağı ektedir; bağlantıdan da görebilirsiniz:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED_UNSIGNED": {
+        "subject": "{company}: {number} teslim tutanağı",
+        "body": "Merhaba,\n\n{building} {number} işi {date} tarihinde teslim edildi; imza alınamadı. Teslim tutanağı ektedir:\n{pdf}\n\nPortaldan \"Teslim aldım\" diyebilirsiniz:\n{link}\n\n{company}"
+      },
+      "INSPECTION_LABEL_DUE": {
+        "subject": "{company}: periyodik kontrol etiketi süresi doluyor",
+        "body": "Merhaba,\n\n{building} {elevator} asansörünüzün periyodik kontrol etiketinin süresi {date} tarihinde doluyor. Denetim randevusu için bizi arayın.\n\n{company}"
+      },
+      "INSPECTION_APPOINTMENT": {
+        "subject": "{company}: periyodik kontrol randevusu ({date})",
+        "body": "Merhaba,\n\n{building} {elevator} asansörünüzün periyodik kontrolü {date}{window} tarihinde yapılacak.{body}\n\n{company}"
+      },
+      "PAYMENT_RECEIPT": {
+        "subject": "{company}: makbuz {number}",
+        "body": "Merhaba,\n\n{amount} tutarındaki ödemeniz alındı, teşekkür ederiz. Makbuz ektedir; bağlantıdan da görebilirsiniz:\n{link}\n\n{company}"
+      },
+      "PAYMENT_REMINDER": {
+        "subject": "{company}: cari hesap bakiyesi",
+        "body": "Merhaba,\n\n{customer} cari hesabınızda {amount} ödenmemiş bakiye bulunmaktadır. Bakiye ve ödeme:\n{link}\n\n{company}"
+      },
+      "STATEMENT": {
+        "subject": "{company}: hesap ekstresi",
+        "body": "Merhaba,\n\n{customer} için {period} dönemine ait hesap ekstresi ektedir.\n\n{company}"
+      },
+      "PASSWORD_RESET_EMAIL": {
+        "subject": "{company}: şifre sıfırlama",
+        "body": "Merhaba,\n\nŞifrenizi sıfırlamak için aşağıdaki bağlantıyı kullanın. Bağlantı {minutes} dakika geçerlidir ve yalnızca bir kez kullanılabilir:\n{link}\n\nBu isteği siz yapmadıysanız bu e-postayı dikkate almayın."
+      }
+    },
+    "parts": {
+      "inspectionBody": "Kuruluş: {name}.",
+      "emailFooter": "Bu e-posta {company} tarafından, verilen hizmetle ilgili bilgilendirme amacıyla gönderilmiştir.",
+      "unsubscribe": "Bu e-postaları almak istemiyorum",
+      "attachmentTooLarge": "Belge e-postaya eklenemeyecek kadar büyük; yukarıdaki bağlantıdan görebilirsiniz."
+    }
+  },
+  "messages": {
+    "title": "Mesaj geçmişi",
+    "kind": {
+      "MAINTENANCE_UNSIGNED": "Bakım (imzasız) SMS'i",
+      "MAINTENANCE_FORM": "Bakım formu e-postası",
+      "FAULT_UNSIGNED": "Arıza (imzasız) SMS'i",
+      "FAULT_FORM": "Arıza formu e-postası",
+      "FAULT_ON_THE_WAY": "Ekip yolda",
+      "FAULT_RECEIVED": "Arıza alındı",
+      "PORTAL_APPROVED": "Portal kaydı onaylandı",
+      "PORTAL_REJECTED": "Portal kaydı onaylanmadı",
+      "QUOTE_SENT": "Teklif gönderildi",
+      "WORK_ORDER_CUSTOMER_WAIT": "İş emri: müşteri bekleniyor",
+      "WORK_ORDER_DELIVERED": "İş emri teslim (imzalı)",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "İş emri teslim (imzasız)",
+      "INSPECTION_LABEL_DUE": "Etiket süresi doluyor",
+      "INSPECTION_APPOINTMENT": "Denetim randevusu",
+      "PAYMENT_RECEIPT": "Makbuz",
+      "PAYMENT_REMINDER": "Ödeme hatırlatması",
+      "STATEMENT": "Hesap ekstresi",
+      "FAULT_TRAPPED": "Mahsur kalma uyarısı",
+      "FAULT_TRAPPED_UNCLAIMED": "Mahsur arıza üstlenilmedi",
+      "FAULT_ON_CALL": "Nöbet arızası",
+      "FAULT_NO_ON_CALL": "Nöbetçisiz mesai dışı arıza",
+      "NOTIFICATION": "Anlık bildirim",
+      "PASSWORD_RESET": "Şifre sıfırlama kodu",
+      "PASSWORD_RESET_EMAIL": "Şifre sıfırlama e-postası",
+      "SMS_TEST": "Deneme SMS'i"
+    },
+    "channel": {
+      "PUSH": "Anlık bildirim",
+      "SMS": "SMS",
+      "EMAIL": "E-posta",
+      "WHATSAPP": "WhatsApp"
+    },
+    "status": {
+      "QUEUED": "Sırada",
+      "SENDING": "Gönderiliyor",
+      "SENT": "Gönderildi",
+      "DELIVERED": "Ulaştı",
+      "UNDELIVERED": "Ulaşmadı",
+      "SKIPPED": "Atlandı",
+      "FAILED": "Hata",
+      "CANCELLED": "İptal"
+    },
+    "skip": {
+      "CUSTOMER_SMS_OFF": "Carinin SMS ayarı kapalı",
+      "CUSTOMER_EMAIL_OFF": "Cari e-postayı kapattı",
+      "CUSTOMER_NOT_ACTIVE": "Aday veya pasif cari",
+      "NO_PHONE": "Telefon numarası yok",
+      "NO_EMAIL": "E-posta adresi yok",
+      "USER_OPTED_OUT": "Kişi bu bildirimi kapattı",
+      "EMAIL_SUPPRESSED": "E-posta adresi hatalı veya abonelikten çıktı",
+      "SMS_LIMIT": "Aylık SMS sınırı doldu",
+      "PROVIDER_NOT_CONFIGURED": "Sağlayıcı ayarlı değil",
+      "WHATSAPP_DISABLED": "WhatsApp kapalı",
+      "SUBSCRIPTION_REVOKED": "Anlık bildirim aboneliği geçersiz",
+      "EXPIRED": "Süresi doldu, gönderilmedi",
+      "DUPLICATE": "Aynı mesaj zaten gönderildi"
+    },
+    "hold": {
+      "QUIET_HOURS": "Sessiz saat nedeniyle bekletildi"
+    },
+    "templateIssue": {
+      "UNKNOWN_VARIABLE": "Bu mesajda kullanılamayan değişken: {variable}",
+      "MISSING_REQUIRED_VARIABLE": "Bu değişken silinemez: {variable}",
+      "BROKEN_BRACES": "Yarım kalmış değişken var; değişken kutucuklarını bütün olarak silin veya ekleyin.",
+      "CHANNEL_NOT_SUPPORTED": "Bu mesaj bu kanaldan gönderilmez.",
+      "NOT_EDITABLE": "Bu mesajın metni değiştirilemez."
+    },
+    "segments": "{count, plural, one {# SMS tutar} other {# SMS tutar}}",
+    "vars": {
+      "company": "Firma adı",
+      "building": "Bina",
+      "elevator": "Asansör",
+      "address": "Adres",
+      "number": "Belge no",
+      "date": "Tarih",
+      "link": "Bağlantı",
+      "pdf": "Tutanak bağlantısı",
+      "tasks": "Beklenen işler",
+      "amount": "Tutar",
+      "customer": "Cari",
+      "window": "Saat aralığı",
+      "body": "Denetim kuruluşu",
+      "period": "Dönem",
+      "minutes": "Dakika",
+      "code": "Kod"
+    }
+  },
+  "notificationCategories": {
+    "URGENT_FAULTS": {
+      "title": "Acil arızalar",
+      "description": "Mahsur kalma, size atanan arıza ve acil mesaj hataları. Kapatılamaz."
+    },
+    "NEW_FAULTS": {
+      "title": "Yeni arızalar (havuz)",
+      "description": "Havuza düşen yeni arızalar."
+    },
+    "MY_WORK": {
+      "title": "Bana atanan işler",
+      "description": "İş emri ve denetim randevusu atamaları, hatırlatmalar."
+    },
+    "OFFICE_ALERTS": {
+      "title": "Ofis uyarıları",
+      "description": "Teklif, sözleşme, stok, denetim, tahsilat gibi ofis uyarıları. Kapatsanız da zilde görünür."
+    },
+    "PORTAL_EMAILS": {
+      "title": "Bana gelen e-postalar",
+      "description": "Arıza bildirimi gibi size giden bilgilendirme e-postaları."
     }
   }
 }

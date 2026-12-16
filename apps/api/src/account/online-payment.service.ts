@@ -234,10 +234,10 @@ export class OnlinePaymentService {
         customer: c.name,
         amount: row.amount.toFixed(2),
       });
+      await this.payments.queueReceipt(tx, tenantId, id);
       return { id };
     });
     if (!created) return { redirect: portal('success', row.id), outcome: 'ALREADY' };
-    await this.payments.sendReceiptSms(tenantId, created.id);
     return { redirect: portal('success', row.id), outcome: 'SUCCEEDED' };
   }
 }

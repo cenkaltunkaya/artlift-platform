@@ -11,6 +11,7 @@ import {
   type FieldPart,
   type StockRefType,
 } from '@artlift/shared';
+import { notifyUsers } from '../messaging/outbox.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { toPage } from '../common/pagination.js';
@@ -414,8 +415,6 @@ export class StockService {
       number: movement.number,
       items: list,
     };
-    await tx.notification.createMany({
-      data: ids.map((userId) => ({ id: uuidv7(), tenantId, userId, type: 'stock.negative', title: 'notifications.stock.negative', data: data as Prisma.InputJsonValue })),
-    });
+    await notifyUsers(tx, tenantId, ids, 'stock.negative', data);
   }
 }

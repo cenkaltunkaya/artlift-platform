@@ -4,12 +4,15 @@ import request from 'supertest';
 import { createApp } from '../src/bootstrap.js';
 import { seed } from '../src/seed.js';
 import { SMS_PROVIDER, type ConsoleSmsProvider } from '../src/auth/sms/sms.provider.js';
+import { MessageWorker } from '../src/messaging/message.worker.js';
+import { EMAIL_PROVIDER, PUSH_PROVIDER, type FakeEmailProvider, type FakePushProvider } from '../src/messaging/providers.js';
 
 export const OWNER = { phone: '+905321111111', password: 'Baslangic123', firstName: 'Ali', lastName: 'Yetkili' };
 export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', firstName: 'Veli', lastName: 'Baska' };
 export const STRONG = 'YeniSifre456';
 
 const TABLES = [
+  'message', 'push_subscription', 'notification_preference', 'message_template', 'email_suppression',
   'account_reminder', 'export_batch', 'opening_import', 'online_payment', 'cheque', 'cash_movement', 'payment', 'account_allocation', 'account_entry', 'cash_account',
   'inspection_reminder', 'inspection_appointment', 'inspection_defect', 'inspection_file', 'inspection',
   'work_order_entry', 'work_order_inspection', 'work_order_material', 'work_order_customer_task', 'work_order_step', 'work_order_member', 'work_order',
@@ -26,7 +29,6 @@ export async function resetData() {
   await client.query(`TRUNCATE ${TABLES.join(', ')} CASCADE`);
   // Firma satırları korunur (kimlikleri sabit kalsın, uygulamanın firma önbelleği geçerli olsun); ayarlar sıfırlanır.
   await client.query(`UPDATE tenant SET settings = '{}'::jsonb, logo_file_id = NULL, name = CASE slug WHEN 'baska' THEN 'Başka Firma' ELSE 'Artlift Asansör' END`);
-  await client.end();
   const a = await seed({
     databaseUrl: process.env.APP_DATABASE_URL!,
     tenant: { slug: 'artlift', name: 'Artlift Asansör' },
@@ -37,6 +39,10 @@ export async function resetData() {
     tenant: { slug: 'baska', name: 'Başka Firma' },
     owner: OTHER_OWNER,
   });
+  // Sessiz saat testte kapalı başlar (testler günün her saatinde aynı sonucu versin); sessiz saat testi kendisi açar.
+  // Tohumlamadan sonra yazılır: firma satırı TRUNCATE ... CASCADE ile silinip yeniden oluşabilir.
+  await client.query(`UPDATE tenant SET settings = settings || '{"messaging":{"quietHours":{"enabled":false,"start":"21:00","end":"08:30"}}}'::jsonb`);
+  await client.end();
   return { a, b };
 }
 
@@ -48,6 +54,25 @@ export async function startApp() {
 
 export function sms(app: INestApplication) {
   return app.get<ConsoleSmsProvider>(SMS_PROVIDER);
+}
+
+/** Giden kutusu işçisini çalıştırır (testte zamanlayıcı kapalı): sıradaki SMS/e-posta/push gönderilir. */
+export function flush(app: INestApplication, now?: Date) {
+  return app.get(MessageWorker).run(now);
+}
+
+export function emails(app: INestApplication) {
+  return app.get<FakeEmailProvider>(EMAIL_PROVIDER);
+}
+
+export function pushes(app: INestApplication) {
+  return app.get<FakePushProvider>(PUSH_PROVIDER);
+}
+
+/** İşçiyi çalıştırıp gönderilen SMS'leri döner. */
+export async function sentSms(app: INestApplication) {
+  await flush(app);
+  return sms(app).outbox.map((m) => ({ phone: m.phone, text: m.text }));
 }
 
 /** Tarayıcı gibi çerezleri saklayan istemci. */

@@ -9,37 +9,59 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
+  /** Başlığın yanında marka renginde kutu içinde gösterilen konu ikonu. */
+  icon?: ReactNode;
+  /** Geri alınamaz işlemlerde ikon kutusu kırmızı olur. */
+  tone?: 'brand' | 'danger';
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 };
 
-export function Dialog({ open, onOpenChange, title, description, children, footer, size = 'sm' }: Props) {
+const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
+
+/**
+ * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
+ * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
+ */
+export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm' }: Props) {
   const t = useTranslations('common');
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[1px] data-[state=open]:animate-in" />
+        <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm" />
         <D.Content
-          className={`fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-surface shadow-xl sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:w-full sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2 ${size === 'sm' ? 'sm:max-w-md' : 'sm:max-w-xl'}`}
-          aria-describedby={description ? undefined : undefined}
+          className={`dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[88dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2 ${widths[size]}`}
         >
-          <div className="flex items-start justify-between gap-4 px-5 pt-5">
-            <div>
-              <D.Title className="text-base font-semibold">{title}</D.Title>
+          <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
+          <div className={`flex shrink-0 items-start gap-3.5 px-5 pt-4 pb-4 sm:px-6 sm:pt-5 ${children ? 'border-b border-line' : ''}`}>
+            {icon && (
+              <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5 ${tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand'}`}>
+                {icon}
+              </span>
+            )}
+            <div className={`min-w-0 flex-1 ${icon && !description ? 'self-center' : ''}`}>
+              <D.Title className="text-[17px] leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
               {description ? (
-                <D.Description className="mt-1 text-sm text-muted">{description}</D.Description>
+                <D.Description className="mt-0.5 text-sm leading-5 text-muted">{description}</D.Description>
               ) : (
                 <D.Description className="sr-only">{title}</D.Description>
               )}
             </div>
-            <D.Close className="-m-1.5 rounded-md p-1.5 text-muted hover:bg-canvas" aria-label={t('close')}>
+            <D.Close
+              className="-me-1.5 -mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
+              aria-label={t('close')}
+            >
               <X className="size-4.5" />
             </D.Close>
           </div>
-          {children && <div className="px-5 pt-4">{children}</div>}
-          {footer && <div className="flex flex-col-reverse gap-2 px-5 pt-5 pb-5 sm:flex-row sm:justify-end">{footer}</div>}
-          {!footer && <div className="pb-5" />}
+          {children && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>}
+          {footer && (
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-canvas/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:rounded-b-2xl sm:px-6 sm:pb-4">
+              {footer}
+            </div>
+          )}
+          {!footer && !children && <div className="pb-5" />}
         </D.Content>
       </D.Portal>
     </D.Root>

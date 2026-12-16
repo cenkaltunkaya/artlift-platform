@@ -1,4 +1,5 @@
 'use client';
+import { UserPlus } from 'lucide-react';
 import { TECHNICIAN_ROLES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -44,6 +45,7 @@ export function AssignTechnicianDialog({ ids, open, onOpenChange, onDone }: { id
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      icon={<UserPlus />}
       title={t('title')}
       description={t('description', { count: ids.length })}
       footer={

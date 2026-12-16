@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -123,6 +124,7 @@ export function StatTile({
   alert,
   pressed,
   onClick,
+  href,
   children,
 }: {
   icon: ReactNode;
@@ -133,6 +135,8 @@ export function StatTile({
   alert?: boolean;
   pressed?: boolean;
   onClick?: () => void;
+  /** Verilirse kart ilgili listeye giden bağlantı olur. */
+  href?: string;
   children?: ReactNode;
 }) {
   const body = (
@@ -156,7 +160,7 @@ export function StatTile({
           >
             {value}
           </span>
-          <span className="block truncate text-[13px] text-muted">{label}</span>
+          <span className="block text-[13px] leading-snug text-muted">{label}</span>
         </span>
       </span>
       {children}
@@ -170,6 +174,12 @@ export function StatTile({
         ? 'border-danger/40'
         : 'border-line',
   );
+  if (href)
+    return (
+      <Link href={href} className={cn(base, 'hover:border-brand/40')}>
+        {body}
+      </Link>
+    );
   return onClick ? (
     <button
       type="button"

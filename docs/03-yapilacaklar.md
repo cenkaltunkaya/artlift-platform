@@ -20,6 +20,14 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 10 (cari, tahsilat, online ödeme, BAYT) için
+- [ ] 📱 8 soruyu cevapla (docs/taslak-asama-10.md)
+- [ ] 📱/💻 iyzico üye işyeri başvurusu (vergi levhası, imza sirküleri, IBAN; sitede mesafeli satış/iade/KVKK sayfaları istenir). Canlı anahtarlar GitHub gizli ayarına girilir, sohbete yazılmaz.
+- [ ] 💻 BAYT bayisinden API/web servis dokümanı; olmazsa BAYT'ın içe aldığı örnek Excel/XML (fatura, tahsilat, cari kartı)
+- [ ] 📱 Muhasebeciyle: "KDV ekle" kapalı carilerin durumu ve tevkifat uygulanan kurumsal cariler
+- [ ] 📱 Banka hesap listesi (banka, IBAN, BAYT muhasebe kodu) ve BAYT hizmet kodları (bakım, tamirat, revizyon, montaj)
+- [ ] 📱/💻 Liftdesk cari, tahsilat ve ekstre ekran görüntüleri (varsa)
+
 ### Aşama 8 (revizyon + montaj iş emri) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 📱/💻 Liftdesk revizyon/montaj ekranları ve örnek bir teslim tutanağı (varsa)
@@ -37,6 +45,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 📱 Personel: Liftdesk teknisyenleri (Nihat Kürşat, Onur Durdu vb.)
 - [ ] 📱 Teknisyenlere araç deposu (Stok > Depolar > Yeni depo > Araç deposu)
 - [ ] 📱 Bakım sözleşmeleri (Sözleşmeler > Yeni sözleşme; Liftdesk'ten otomatik üretim kullanılmayacak)
+- [ ] 📱 Her cari için BAYT'taki güncel bakiye (açılış bakiyesi; Aşama 10 6. soru onaylanırsa)
 
 ### Daha sonra
 - [ ] Programı satmadan önce: yedek bir insan geliştirici/sistem yöneticisiyle (serbest çalışan da olur) acil durum anlaşması; müşterilerle hizmet sözleşmesi ve KVKK veri işleyen sözleşmesi
@@ -55,8 +64,10 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
 - [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)
 - [x] Aşama 7: teklif ve sözleşme (PR #16)
-- [ ] Aşama 8: revizyon ve montaj iş emirleri
-- [ ] Arapçanın kaldırılması (site yalnızca Türkçe + İngilizce; 16.12.2026 kararı, bir sonraki işle birlikte)
-- [ ] Aşama 6, 7, 8 canlı uçtan uca testi (test hesabı şifresi bekleniyor)
+- [x] Aşama 8: revizyon ve montaj iş emirleri (PR #22)
+- [x] Arapçanın kaldırılması ve canlı test düzeltmeleri (PR #25)
+- [x] Aşama 6, 7, 8 canlı uçtan uca testi (16.12.2026)
+- [x] Aşama 9: yıllık denetim takibi (PR #25)
+- [ ] Aşama 9 canlı uçtan uca testi
 - [ ] Satış öncesi destek hazırlığı (Aşama 15'e kadar): kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, dışarıdan erişim izleme (site çökünce sahibin telefonuna bildirim), yedeklerin sunucu dışı kopyası ve geri yükleme denemesi, arıza durumunda ne yapılacağını anlatan kısa el kitabı
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

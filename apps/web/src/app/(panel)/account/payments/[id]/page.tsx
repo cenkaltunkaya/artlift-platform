@@ -89,14 +89,14 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
       {reversed && <Alert tone="danger">{t('payments.reversedText', { date: d.dateTime(p.reversedAt), reason: p.reverseReason ?? '' })}</Alert>}
       {p.undelivered && <Alert tone="warning">{t('payments.atStaffText', { days: p.daysAtStaff ?? 0 })}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader icon={<ReceiptText />} title={t('payments.details')} />
           <dl className="divide-y divide-line">
             {rows.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-5 py-2.5 text-sm">
                 <dt className="text-muted">{k}</dt>
-                <dd className="text-end">{v}</dd>
+                <dd className="min-w-0 break-words text-end">{v}</dd>
               </div>
             ))}
           </dl>
@@ -129,7 +129,7 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
                         {a.entry?.number} · {a.entry ? day(a.entry.date) : ''}
                       </span>
                     </span>
-                    <span className="tabular-nums">{money(a.amount)}</span>
+                    <span className="shrink-0 tabular-nums">{money(a.amount)}</span>
                   </li>
                 ))}
               </ul>

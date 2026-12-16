@@ -21,6 +21,8 @@ jobs:
       OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
       OWNER_FIRST_PASSWORD: ${{ secrets.OWNER_FIRST_PASSWORD }}
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      EMAIL_WEBHOOK_SECRET: ${{ secrets.EMAIL_WEBHOOK_SECRET }}
     steps:
       - name: Gizli ayarlar tanımlı mı?
         id: gate
@@ -63,6 +65,7 @@ jobs:
           SSH="sshpass -e ssh -p $SERVER_PORT -o StrictHostKeyChecking=yes root@$SERVER_HOST"
           git archive --format=tar.gz HEAD | $SSH "rm -rf /opt/artlift/releases/$GITHUB_SHA && mkdir -p /opt/artlift/releases/$GITHUB_SHA && tar -xz -C /opt/artlift/releases/$GITHUB_SHA"
           if [ -n "$VERIMOR_PASSWORD" ]; then SMS=verimor; else SMS=console; fi
+          if [ -n "$BREVO_API_KEY" ]; then EMAIL=brevo; else EMAIL=none; fi
           # Değerler tek tırnakla yazılır; tek tırnak içeren şifre kabul edilmez.
           q() { case "$2" in *\'*) echo "::error::$1 tek tırnak (') içeremez"; exit 1;; esac; printf "%s='%s'\n" "$1" "$2"; }
           {
@@ -74,6 +77,9 @@ jobs:
             q SEED_OWNER_PHONE "$OWNER_PHONE"
             q SEED_OWNER_PASSWORD "$OWNER_FIRST_PASSWORD"
             q GOOGLE_MAPS_API_KEY "$GOOGLE_MAPS_API_KEY"
+            q EMAIL_PROVIDER "$EMAIL"
+            q BREVO_API_KEY "$BREVO_API_KEY"
+            q EMAIL_WEBHOOK_SECRET "$EMAIL_WEBHOOK_SECRET"
           } > runtime.env
           $SSH "umask 077 && cat > /opt/artlift/.env.runtime" < runtime.env
           rm -f runtime.env

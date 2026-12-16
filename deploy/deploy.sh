@@ -17,6 +17,20 @@ if [ -z "${SKIP_BUILD:-}" ]; then  # SKIP_BUILD: yalnızca yerel denemede, imaj 
 fi
 docker tag "artlift-app:$SHA" artlift-app:current
 
+# Anlık bildirim (web push) anahtarları: sunucuda bir kez üretilir, sunucudan dışarı çıkmaz.
+if ! grep -q '^VAPID_PRIVATE_KEY=' .env.secrets; then
+  if docker run --rm -w /app/apps/api "artlift-app:$SHA" node -e \
+    "const k=require('web-push').generateVAPIDKeys();console.log('VAPID_PUBLIC_KEY='+k.publicKey+'\nVAPID_PRIVATE_KEY='+k.privateKey)" > .vapid.tmp \
+    && grep -q '^VAPID_PRIVATE_KEY=.' .vapid.tmp; then
+    cat .vapid.tmp >> .env.secrets
+    cat .env.secrets .env.runtime > .env
+    set -a; . ./.env; set +a
+  else
+    echo "UYARI: anlık bildirim anahtarları üretilemedi; anlık bildirim kapalı kalacak"
+  fi
+  rm -f .vapid.tmp
+fi
+
 echo "== Veritabanı"
 docker compose up -d --wait postgres
 docker compose run --rm --no-deps -T api sh -c \

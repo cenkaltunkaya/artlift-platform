@@ -10,6 +10,7 @@ import {
   DEFAULT_STOCK_SETTINGS,
   stockSettingsSchema,
   type StockSettings,
+  maskPhone,
   tenantSettingsSchema,
   toLocale,
   workHoursSchema,
@@ -64,7 +65,7 @@ export class SettingsService {
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.sms_test', entityType: 'tenant', entityId: auth.tenantId, after: result, ip }),
     );
-    const masked = user.phone.replace(/^(\+\d{2})(\d{3})\d+(\d{2})$/, '$1 $2 *** ** $3');
+    const masked = maskPhone(user.phone);
     return { provider: this.sms.name, phone: masked, ...result };
   }
 

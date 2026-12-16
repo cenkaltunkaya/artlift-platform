@@ -6,6 +6,7 @@ import {
   createQuoteSchema,
   increaseByPercent,
   istanbulDate,
+  maskPhone,
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
@@ -47,6 +48,9 @@ const PORTAL_STATUSES = ['SENT', 'APPROVED', 'REJECTED', 'EXPIRED', 'CONVERTED']
 const DECISION_FILE_MAX = 10 * 1024 * 1024;
 
 export const canViewCost = (auth: AuthContext) => auth.permissions.has('quote.view_cost');
+/** Teklif gönderilince SMS gidecek numara: carinin SMS ayarı açık ve müşteri (aday değil) ise bina yöneticisi, yoksa cari telefonu. */
+const sendSmsPhone = (q: { customer: { smsEnabled: boolean; status: string; phone: string | null }; building: { managerPhone: string | null } | null }) =>
+  q.customer.smsEnabled && q.customer.status === 'ACTIVE' ? (q.building?.managerPhone ?? q.customer.phone ?? null) : null;
 const dec = (v: string | null | undefined) => (v === null || v === undefined ? null : new Prisma.Decimal(v));
 
 interface CreateOptions {
@@ -468,14 +472,20 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     });
     // SMS işlem kaydedildikten sonra (gönderim hatası kaydı bozmaz, loglanır). Tutar ve iç bilgi SMS'e girmez.
     const q = r.q;
-    if (q.customer.smsEnabled && q.customer.status === 'ACTIVE') {
-      const phone = q.building?.managerPhone ?? q.customer.phone;
-      if (phone) {
-        const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
-        await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
-      }
+    const phone = sendSmsPhone(q);
+    if (phone) {
+      const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
+      await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
     }
     return r.detail;
+  }
+
+  /** Gönder onayı için: gönderimde SMS gidecek mi, hangi (gizlenmiş) numaraya. */
+  sendPreview(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const phone = sendSmsPhone(await this.load(tx, id));
+      return { sms: !!phone, phone: phone ? maskPhone(phone) : null };
+    });
   }
 
   /** Süresi dolan veya dolmak üzere olan teklifin süresini uzatır (yeniden gönderim). */

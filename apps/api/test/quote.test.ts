@@ -165,6 +165,8 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     expect((await office.client.patch(`/quotes/${q.id}`, { version: seen.body.version, title: 'x' })).body.code).toBe('VERSION_CONFLICT');
 
     // Gönderim: bina yöneticisine portal bağlantılı SMS (tutar yok); gönderilmiş teklif düzenlenemez.
+    // Gönder onayı: SMS'in gideceği numara gizlenmiş olarak döner.
+    expect((await office.client.get(`/quotes/${q.id}/send-preview`)).body).toEqual({ sms: true, phone: '+90 532 *** ** 77' });
     const sent = await office.client.post(`/quotes/${q.id}/send`);
     expect(sent.status).toBe(201);
     expect(sent.body).toMatchObject({ status: 'SENT', validUntil: addDays(istanbulDate(), 30), daysLeft: 30 });
@@ -206,7 +208,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const { c, b1, m } = await setup();
     const q = (await repairQuote(c.id, b1.id, m.id)).body;
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
-    for (const url of ['/quotes', `/quotes/${q.id}`, `/quotes/${q.id}/pdf`, '/quotes/stats']) expect((await tech.client.get(url)).status, url).toBe(403);
+    for (const url of ['/quotes', `/quotes/${q.id}`, `/quotes/${q.id}/pdf`, `/quotes/${q.id}/send-preview`, '/quotes/stats']) expect((await tech.client.get(url)).status, url).toBe(403);
     expect((await tech.client.post('/quotes', { type: 'REPAIR', customerId: c.id })).status).toBe(403);
     expect((await tech.client.post(`/quotes/${q.id}/send`)).status).toBe(403);
 
@@ -384,6 +386,7 @@ describe('Aday müşteri', () => {
     const q = await owner.post('/quotes', { type: 'MAINTENANCE', customerId: p.body.id, lines: [{ elevatorId: e.id, unitPrice: '1000' }] });
     expect(q.status).toBe(201);
     expect(q.body.lines[0]).toMatchObject({ name: `Aday Asansör (${e.code})`, unit: 'MONTH' });
+    expect((await owner.get(`/quotes/${q.body.id}/send-preview`)).body).toEqual({ sms: false, phone: null });
     await owner.post(`/quotes/${q.body.id}/send`);
     expect(sms(app).outbox).toHaveLength(0);
     await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON' });

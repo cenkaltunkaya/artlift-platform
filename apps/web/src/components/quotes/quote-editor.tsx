@@ -12,6 +12,7 @@ import { QuoteTotals } from '@/components/quotes/quote-view';
 import { en81FromDetail, tasksFromDetail, WorkItemsEditor, workItemsBody, workItemsInvalid, type En81State, type TaskState } from '@/components/quotes/work-items';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
@@ -111,6 +112,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [presetApplied, setPresetApplied] = useState(false);
+  const [smsConfirm, setSmsConfirm] = useState<{ id: string; phone: string } | null>(null);
 
   const termsValue = terms ?? settings.data?.terms[type] ?? '';
   const validityValue = validity || String(settings.data?.validityDays ?? 30);
@@ -300,20 +302,47 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
     if (!initial) router.replace(`/quotes/${saved.id}`);
   };
 
-  const onSend = async () => {
+  const doSend = async (id: string) => {
     setBusy('send');
     try {
-      const saved = dirty || !initial ? await save() : initial;
-      if (!saved) return;
-      await post<QuoteDetail>(`/quotes/${saved.id}/send`, { validityDays: Number(validityValue) });
+      await post<QuoteDetail>(`/quotes/${id}/send`, { validityDays: Number(validityValue) });
       void qc.invalidateQueries({ queryKey: ['quotes'] });
-      void qc.invalidateQueries({ queryKey: ['quote', saved.id] });
-      router.replace(`/quotes/${saved.id}?sent=1`);
+      void qc.invalidateQueries({ queryKey: ['quote', id] });
+      router.replace(`/quotes/${id}?sent=1`);
     } catch (e) {
       setError(errorText(e));
     } finally {
       setBusy(null);
     }
+  };
+
+  // Carinin SMS ayarı açıksa gönderim müşteriye SMS ile gider: önce hangi numaraya gideceği gösterilip onay alınır.
+  const onSend = async () => {
+    setBusy('send');
+    let id: string;
+    try {
+      const saved = dirty || !initial ? await save() : initial;
+      if (!saved) return;
+      id = saved.id;
+      const pre = await api<{ sms: boolean; phone: string | null }>(`/quotes/${id}/send-preview`);
+      if (pre.sms) {
+        setSmsConfirm({ id, phone: pre.phone ?? '' });
+        return;
+      }
+    } catch (e) {
+      setError(errorText(e));
+      return;
+    } finally {
+      setBusy(null);
+    }
+    await doSend(id);
+  };
+
+  const cancelSmsConfirm = () => {
+    const id = smsConfirm?.id;
+    setSmsConfirm(null);
+    // Yeni teklif kaydedildi: tekrar kaydetmede ikinci taslak açılmasın diye taslağın sayfasına geçilir.
+    if (!initial && id) router.replace(`/quotes/${id}`);
   };
 
   const unitOptions = QUOTE_UNITS.map((u) => (
@@ -748,6 +777,22 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           )}
         </div>
       </div>
+      <Dialog
+        open={!!smsConfirm}
+        onOpenChange={(o) => !o && busy !== 'send' && cancelSmsConfirm()}
+        title={t('smsConfirmTitle')}
+        description={t('smsConfirmText', { phone: smsConfirm?.phone ?? '' })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={cancelSmsConfirm} disabled={busy === 'send'}>
+              {t('smsConfirmCancel')}
+            </Button>
+            <Button loading={busy === 'send'} onClick={() => smsConfirm && void doSend(smsConfirm.id).then(() => setSmsConfirm(null))}>
+              {t('smsConfirmSend')}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

@@ -2294,7 +2294,7 @@
       "prospectName": "Company / person name",
       "prospectPhone": "Phone",
       "prospectSms": "Send SMS",
-      "prospectSmsHint": "If on, an SMS is sent to this number when the quote is sent."
+      "prospectSmsHint": "Once converted to a customer, maintenance, fault and quote SMS messages follow this setting."
     },
     "editor": {
       "back": "Quotes",
@@ -2363,7 +2363,11 @@
       "totals": "Totals",
       "grandTotal": "Grand total",
       "save": "Save",
-      "send": "Send"
+      "send": "Send",
+      "smsConfirmTitle": "Send the quote?",
+      "smsConfirmText": "The customer's SMS setting is on: a portal link to the quote will be sent by SMS to {phone}.",
+      "smsConfirmCancel": "Cancel",
+      "smsConfirmSend": "Send"
     },
     "list": {
       "title": "Quotes",

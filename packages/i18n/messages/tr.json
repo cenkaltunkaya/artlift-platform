@@ -2294,7 +2294,7 @@
       "prospectName": "Firma / kişi adı",
       "prospectPhone": "Telefon",
       "prospectSms": "SMS gönderilsin",
-      "prospectSmsHint": "Açıksa teklif gönderildiğinde bu numaraya SMS gider."
+      "prospectSmsHint": "Müşteriye dönüştükten sonra bakım, arıza ve teklif SMS'leri bu ayara göre gider."
     },
     "editor": {
       "back": "Teklifler",
@@ -2363,7 +2363,11 @@
       "totals": "Toplamlar",
       "grandTotal": "Genel toplam",
       "save": "Kaydet",
-      "send": "Gönder"
+      "send": "Gönder",
+      "smsConfirmTitle": "Teklif gönderilsin mi?",
+      "smsConfirmText": "Carinin SMS ayarı açık: {phone} numarasına teklifin portal bağlantısı SMS ile gidecek.",
+      "smsConfirmCancel": "Vazgeç",
+      "smsConfirmSend": "Gönder"
     },
     "list": {
       "title": "Teklifler",

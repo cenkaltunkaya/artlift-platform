@@ -73,6 +73,12 @@ export class QuoteController {
     return this.quotes.update(auth, id, body, requestMeta(req).ip);
   }
 
+  @Get(':id/send-preview')
+  @RequirePermission('quote.send')
+  sendPreview(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.sendPreview(auth, id);
+  }
+
   @Post(':id/send')
   @RequirePermission('quote.send')
   send(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(sendQuoteSchema)) body: z.output<typeof sendQuoteSchema>, @Req() req: AppRequest) {

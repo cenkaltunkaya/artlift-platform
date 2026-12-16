@@ -15,6 +15,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Bir bina kartında haritayı dene (açılıyor mu)
 - [ ] 📱 Firma ayarları > Arıza ayarları: "Mahsur kalmada SMS alacak yetkililer"i seç
 - [ ] 📱 Firma ayarları > Mesai saatleri: 2027 dini bayram tarihlerini ekle (her yıl tekrar)
+- [ ] 📱 Firma ayarları: telefon, adres, e-posta, vergi dairesi ve vergi no alanlarını doldur (şu an boş; teklif ve form PDF'lerinin başlığında yalnız firma adı çıkıyor)
 - [ ] 📱 GitHub'da `claude/teshis-sms` dalını sil (isteğe bağlı, zararsız)
 
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)

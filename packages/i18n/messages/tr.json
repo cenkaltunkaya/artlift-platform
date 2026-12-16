@@ -1901,7 +1901,10 @@
     "unsignedSms": "İmza alınmadı. Yöneticiye form bağlantısı SMS ile gönderildi ({time}).",
     "unsignedNoSms": "İmza alınmadı. Yönetici telefonu yok veya cari SMS istemiyor; SMS gönderilmedi.",
     "managerInformed": "Yönetici / sorumlu bilgilendirildi.",
-    "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt)."
+    "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt).",
+    "strip": {
+      "status": "Durum"
+    }
   },
   "field": {
     "title": "Bakımlarım",
@@ -2214,7 +2217,16 @@
       "sectionReporter": "Bildiren ve atama",
       "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?"
     },
-    "partsQuote": "Parça teklifi hazırla"
+    "partsQuote": "Parça teklifi hazırla",
+    "strip": {
+      "status": "Durum",
+      "technician": "Teknisyen",
+      "pool": "Havuzda",
+      "waiting": "Açık kalma süresi",
+      "total": "Toplam süre",
+      "opened": "Bildirim",
+      "elevator": "Asansör şu an"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -2340,7 +2352,13 @@
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
-    "workToAck": "{count, plural, one {Teslim alınmayı bekleyen 1 iş var} other {Teslim alınmayı bekleyen # iş var}}"
+    "workToAck": "{count, plural, one {Teslim alınmayı bekleyen 1 iş var} other {Teslim alınmayı bekleyen # iş var}}",
+    "card": {
+      "maintenance": "Son bakım",
+      "noMaintenance": "Henüz yok",
+      "label": "Muayene etiketi",
+      "openFault": "Açık arıza"
+    }
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -2481,7 +2499,9 @@
       "allMovements": "Tümü",
       "noMovements": "Henüz hareket yok",
       "info": "Malzeme kartı",
-      "warrantyYears": "{years} yıl"
+      "warrantyYears": "{years} yıl",
+      "belowCriticalBanner": "{count} malzeme kritik seviyenin altında.",
+      "belowCriticalShow": "Listele"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -6063,5 +6083,10 @@
       "shortMaintenance": "Çok kısa bakım (dk)",
       "endOfMonthDays": "Ay sonu sayılan gün"
     }
+  },
+  "notFound": {
+    "title": "Bu sayfa bulunamadı",
+    "text": "Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Ana sayfadan devam edebilirsiniz.",
+    "home": "Ana sayfaya dön"
   }
 }

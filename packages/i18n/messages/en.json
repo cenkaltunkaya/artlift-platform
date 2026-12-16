@@ -1901,7 +1901,10 @@
     "unsignedSms": "Not signed. Report link sent to the manager by SMS ({time}).",
     "unsignedNoSms": "Not signed. No manager phone or the customer opted out of SMS; no SMS sent.",
     "managerInformed": "Manager / contact person informed.",
-    "managerNotInformed": "No record of informing the manager (older record)."
+    "managerNotInformed": "No record of informing the manager (older record).",
+    "strip": {
+      "status": "Status"
+    }
   },
   "field": {
     "title": "My maintenance",
@@ -2214,7 +2217,16 @@
       "sectionReporter": "Reporter and assignment",
       "sectionReporterHint": "Who reported it, and who should handle it?"
     },
-    "partsQuote": "Prepare parts quote"
+    "partsQuote": "Prepare parts quote",
+    "strip": {
+      "status": "Status",
+      "technician": "Technician",
+      "pool": "In the pool",
+      "waiting": "Open for",
+      "total": "Total time",
+      "opened": "Reported",
+      "elevator": "Elevator now"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -2340,7 +2352,13 @@
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
-    "workToAck": "{count, plural, one {1 job is waiting for your acceptance} other {# jobs are waiting for your acceptance}}"
+    "workToAck": "{count, plural, one {1 job is waiting for your acceptance} other {# jobs are waiting for your acceptance}}",
+    "card": {
+      "maintenance": "Last maintenance",
+      "noMaintenance": "None yet",
+      "label": "Inspection label",
+      "openFault": "Open fault"
+    }
   },
   "portalUsers": {
     "title": "Portal users",
@@ -2481,7 +2499,9 @@
       "allMovements": "All",
       "noMovements": "No movements yet",
       "info": "Material card",
-      "warrantyYears": "{years, plural, one {# year} other {# years}}"
+      "warrantyYears": "{years, plural, one {# year} other {# years}}",
+      "belowCriticalBanner": "{count} materials are below their critical level.",
+      "belowCriticalShow": "Show them"
     },
     "movements": {
       "title": "Stock movements",
@@ -6063,5 +6083,10 @@
       "shortMaintenance": "Very short maintenance (min)",
       "endOfMonthDays": "Days counted as month end"
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be mistyped or the page may have been removed. You can continue from the home page.",
+    "home": "Back to home"
   }
 }

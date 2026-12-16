@@ -2327,7 +2327,9 @@
       "allMovements": "Tümü",
       "noMovements": "Henüz hareket yok",
       "info": "Malzeme kartı",
-      "warrantyYears": "{years} yıl"
+      "warrantyYears": "{years} yıl",
+      "belowCriticalBanner": "{count} malzeme kritik seviyenin altında.",
+      "belowCriticalShow": "Listele"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -5151,5 +5153,10 @@
       "open": "aç",
       "close": "kapat"
     }
+  },
+  "notFound": {
+    "title": "Bu sayfa bulunamadı",
+    "text": "Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Ana sayfadan devam edebilirsiniz.",
+    "home": "Ana sayfaya dön"
   }
 }

@@ -73,11 +73,26 @@ export function PageHeader({ title, description, actions, icon }: { title: React
 }
 
 /** Detay sayfası başlığının yanındaki marka renkli ikon kutusu. Kapsayan öğe `grid-cols-[auto_1fr]` olmalı. */
-export function HeaderIcon({ children }: { children: ReactNode }) {
+export function HeaderIcon({ children, tone = 'brand' }: { children: ReactNode; tone?: 'brand' | 'danger' }) {
+  const color = tone === 'danger' ? 'bg-danger shadow-danger/30' : 'bg-brand shadow-brand/30';
   return (
-    <span aria-hidden className="row-span-3 flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
+    <span aria-hidden className={`row-span-3 flex size-12 shrink-0 items-center justify-center rounded-xl text-white shadow-sm [&>svg]:size-6 ${color}`}>
       {children}
     </span>
+  );
+}
+
+/** Detay sayfasının başlığı altında en önemli 3-4 bilgiyi tek şeritte gösterir (durum, kişi, süre gibi). */
+export function FactStrip({ items }: { items: { label: ReactNode; value: ReactNode }[] }) {
+  return (
+    <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-4">
+      {items.map((it, i) => (
+        <div key={i} className="flex min-w-0 flex-col gap-1 border-line px-4 py-3 max-sm:nth-[n+3]:border-t max-sm:even:border-s sm:not-first:border-s">
+          <dt className="text-[12px] font-medium uppercase tracking-wide text-muted">{it.label}</dt>
+          <dd className="flex min-h-6 flex-wrap items-center gap-1.5 text-sm font-medium">{it.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

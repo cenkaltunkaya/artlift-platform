@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, TriangleAlert } from 'lucide-react';
+import { Building2, ClipboardCheck, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { mapsUrl } from '@/components/registry/location-picker';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/field';
-import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
@@ -103,15 +103,21 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       <div>
         <BackLink href="/faults">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+            <HeaderIcon tone={f.trapped && open ? 'danger' : 'brand'}>
+              <Siren />
+            </HeaderIcon>
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{elevatorLabel(f.elevator)}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span className="font-mono">{f.number}</span>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+              <span className="font-mono">{f.number}</span>·
               <Link href={`/elevators/${f.elevator.id}`} className="font-mono text-brand hover:underline">
                 {f.elevator.code}
               </Link>
-              <FaultStatusBadge status={f.status} />
-              <FaultFlags f={f} />
+              ·
+              <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+                <Building2 className="size-3.5" aria-hidden />
+                {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+              </Link>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -148,6 +154,26 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
+      <FactStrip
+        items={[
+          {
+            label: t('strip.status'),
+            value: (
+              <>
+                <FaultStatusBadge status={f.status} />
+                <FaultFlags f={f} />
+              </>
+            ),
+          },
+          { label: t('strip.technician'), value: f.assignee ? fullName(f.assignee) : <span className="text-muted">{t('strip.pool')}</span> },
+          { label: t('strip.elevator'), value: <RunStateBadge state={f.elevator.runState} /> },
+          {
+            label: f.resolvedAt ? t('strip.total') : f.status === 'CANCELLED' ? t('strip.opened') : t('strip.waiting'),
+            value: f.status === 'CANCELLED' ? d.dateTime(f.createdAt) : dur(f.createdAt, f.resolvedAt ?? new Date().toISOString()),
+          },
+        ]}
+      />
+
       {f.trapped && open && (
         <Alert>
           <span className="flex items-center gap-2 font-semibold">
@@ -174,21 +200,14 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <p className="text-muted">
               {t('openedBy', { name: fullName(f.openedBy) })} · {t(`source.${f.source}`)}
             </p>
-            <p className="text-muted">
-              {b.customer.name}
-              {b.managerPhone && (
-                <>
-                  {' · '}
-                  {t('manager')}: {b.managerName ?? ''}{' '}
-                  <a href={`tel:${b.managerPhone}`} className="text-brand" dir="ltr">
-                    {formatPhone(b.managerPhone)}
-                  </a>
-                </>
-              )}
-            </p>
-            <p className="flex items-center gap-2">
-              {t('elevatorNow')}: <RunStateBadge state={f.elevator.runState} />
-            </p>
+            {b.managerPhone && (
+              <p className="text-muted">
+                {t('manager')}: {b.managerName ?? ''}{' '}
+                <a href={`tel:${b.managerPhone}`} className="text-brand" dir="ltr">
+                  {formatPhone(b.managerPhone)}
+                </a>
+              </p>
+            )}
             {f.cancelReason && <Alert tone="warning">{t('cancelled', { reason: f.cancelReason === 'FIELD_UNDO' ? t('fieldUndo') : f.cancelReason })}</Alert>}
           </div>
         </Card>

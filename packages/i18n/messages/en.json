@@ -1732,7 +1732,10 @@
     "unsignedSms": "Not signed. Report link sent to the manager by SMS ({time}).",
     "unsignedNoSms": "Not signed. No manager phone or the customer opted out of SMS; no SMS sent.",
     "managerInformed": "Manager / contact person informed.",
-    "managerNotInformed": "No record of informing the manager (older record)."
+    "managerNotInformed": "No record of informing the manager (older record).",
+    "strip": {
+      "status": "Status"
+    }
   },
   "field": {
     "title": "My maintenance",
@@ -2045,7 +2048,16 @@
       "sectionReporter": "Reporter and assignment",
       "sectionReporterHint": "Who reported it, and who should handle it?"
     },
-    "partsQuote": "Prepare parts quote"
+    "partsQuote": "Prepare parts quote",
+    "strip": {
+      "status": "Status",
+      "technician": "Technician",
+      "pool": "In the pool",
+      "waiting": "Open for",
+      "total": "Total time",
+      "opened": "Reported",
+      "elevator": "Elevator now"
+    }
   },
   "fieldFaults": {
     "title": "My faults",

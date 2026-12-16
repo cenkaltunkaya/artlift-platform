@@ -207,7 +207,8 @@ test('teknisyen mesaj geçmişini göremez; ana ekranda bildirimleri aç uyarıs
   const p = tech.page;
   await p.goto('/');
   await expect(p.getByRole('heading', { name: 'Acil arıza bildirimi kapalı' })).toBeVisible();
-  await expect(p.getByRole('button', { name: 'Bildirimleri aç' })).toBeVisible();
+  // Tarayıcı izni "sorulmadı" ise düğme, "reddedildi" ise (CI'daki başsız Chromium) nasıl açılır bağlantısı çıkar.
+  await expect(p.getByRole('button', { name: 'Bildirimleri aç' }).or(p.getByRole('link', { name: 'Nasıl açılır?' }))).toBeVisible();
   await expect(p.getByRole('link', { name: 'Mesaj geçmişi' })).toHaveCount(0);
 
   await p.goto('/messages');

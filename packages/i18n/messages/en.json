@@ -682,7 +682,13 @@
       "payment_cheque_bounced": "Bounced cheque: {chequeNo} ({number})",
       "payment_online_received": "Online payment received ({number})",
       "fallback": "You have a new notification"
-    }
+    },
+    "justNow": "Just now",
+    "minutesAgo": "{count} min ago",
+    "hoursAgo": "{count} h ago",
+    "unreadCount": "{count} new",
+    "unread": "Unread",
+    "emptyHint": "Faults, work orders and quote updates appear here."
   },
   "audit": {
     "title": "Activity log",

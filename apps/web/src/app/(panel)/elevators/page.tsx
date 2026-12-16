@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { AssignTechnicianDialog } from '@/components/registry/assign-technician-dialog';
 import { RunStateBadge } from '@/components/faults/badges';
+import { ElevatorTile } from '@/components/registry/elevator-tile';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
@@ -173,19 +174,24 @@ export default function ElevatorsPage() {
                       </td>
                     )}
                     <td className="px-4 py-3">
-                      <Link href={`/elevators/${e.id}`} className="font-medium after:absolute after:inset-0">
-                        {e.name}
-                      </Link>
-                      {e.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
-                      {e.lifecycle === 'INSTALLING' && (
-                        <span className="ms-2 inline-block">
-                          <ElevatorWorkBadge status="INSTALLING" />
+                      <span className="flex items-center gap-3">
+                        <ElevatorTile type={e.type} runState={e.runState} />
+                        <span className="min-w-0">
+                          <Link href={`/elevators/${e.id}`} className="font-medium after:absolute after:inset-0">
+                            {e.name}
+                          </Link>
+                          {e.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                          {e.lifecycle === 'INSTALLING' && (
+                            <span className="ms-2 inline-block">
+                              <ElevatorWorkBadge status="INSTALLING" />
+                            </span>
+                          )}
+                          <span className="ms-2 inline-block">
+                            <RunStateBadge state={e.runState} hideWorking />
+                          </span>
+                          <span className="block font-mono text-xs text-muted">{e.code}</span>
                         </span>
-                      )}
-                      <span className="ms-2 inline-block">
-                        <RunStateBadge state={e.runState} hideWorking />
                       </span>
-                      <span className="block font-mono text-xs text-muted">{e.code}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="block">{e.building.name}</span>
@@ -208,13 +214,18 @@ export default function ElevatorsPage() {
                 <li key={e.id} className="flex items-center gap-3 px-4 py-3">
                   {canSelect && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
                   <Link href={`/elevators/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <ElevatorTile type={e.type} runState={e.runState} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate font-medium">{e.name}</span>
+                        <span className="shrink-0 font-mono text-xs text-muted">{e.code}</span>
                         {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
                       </span>
                       <span className="block truncate text-sm text-muted">{[e.building.name, e.building.region].filter(Boolean).join(' · ')}</span>
-                      <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <RunStateBadge state={e.runState} hideWorking />
+                        <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+                      </span>
                     </span>
                     <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                   </Link>

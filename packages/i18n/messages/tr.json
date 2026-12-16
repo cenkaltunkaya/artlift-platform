@@ -1663,7 +1663,8 @@
     "openedBy": "Açan: {name}",
     "source": {
       "OFFICE": "ofisten açıldı",
-      "FIELD": "sahada açıldı"
+      "FIELD": "sahada açıldı",
+      "PORTAL": "müşteri portalından bildirildi"
     },
     "manager": "Yönetici",
     "elevatorNow": "Asansörün şu anki durumu",

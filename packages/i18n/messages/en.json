@@ -1663,7 +1663,8 @@
     "openedBy": "Opened by: {name}",
     "source": {
       "OFFICE": "opened in office",
-      "FIELD": "opened on site"
+      "FIELD": "opened on site",
+      "PORTAL": "reported via the customer portal"
     },
     "manager": "Manager",
     "elevatorNow": "Current elevator status",

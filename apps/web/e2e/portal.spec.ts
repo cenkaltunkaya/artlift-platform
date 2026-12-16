@@ -67,4 +67,9 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   // toHaveCount yeniden dener; doğrudan getByText çoklu eşleşmede beklemeden düşüyordu.
   await expect(page.getByText('Kapı kapanmıyor')).toHaveCount(1);
   await expect(page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) })).toContainText('Kapı kapanmıyor');
+
+  // Detayda arızanın portaldan geldiği okunur bir metinle yazar (çeviri anahtarı görünmez).
+  await page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) }).click();
+  await expect(page.getByText('müşteri portalından bildirildi')).toBeVisible();
+  await expect(page.getByText('faults.source.PORTAL')).toHaveCount(0);
 });

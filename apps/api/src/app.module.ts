@@ -57,6 +57,17 @@ import { WorkOrderService } from './work-orders/work-order.service.js';
 import { WorkOrderPdfService } from './work-orders/work-order-pdf.service.js';
 import { InspectionController, PortalInspectionController } from './inspections/inspection.controller.js';
 import { InspectionService } from './inspections/inspection.service.js';
+import { AccountController, CashAccountController, ChequeController, PaymentController, PortalAccountController, PublicPaymentController } from './account/account.controller.js';
+import { AccountService } from './account/account.service.js';
+import { AccountPdfService } from './account/account-pdf.service.js';
+import { AccountPortalService } from './account/account-portal.service.js';
+import { PaymentService } from './account/payment.service.js';
+import { OnlinePaymentService } from './account/online-payment.service.js';
+import { OpeningImportService } from './account/opening-import.service.js';
+import { ExportService } from './account/export.service.js';
+import { ReminderService } from './account/reminder.service.js';
+import { ACCOUNTING_EXPORTER, ExcelAccountingExporter } from './account/accounting-exporter.js';
+import { createPaymentGateway, PAYMENT_GATEWAY } from './account/payment-provider.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -94,6 +105,12 @@ import { InspectionService } from './inspections/inspection.service.js';
     PortalWorkOrderController,
     InspectionController,
     PortalInspectionController,
+    AccountController,
+    PaymentController,
+    CashAccountController,
+    ChequeController,
+    PortalAccountController,
+    PublicPaymentController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -135,6 +152,17 @@ import { InspectionService } from './inspections/inspection.service.js';
     WorkOrderService,
     WorkOrderPdfService,
     InspectionService,
+    // Aşama 10: muhasebe aktarımı (BAYT dosya biçimi yer tutucu; API gelirse aynı arayüz) ve ödeme sağlayıcısı
+    { provide: ACCOUNTING_EXPORTER, useValue: new ExcelAccountingExporter() },
+    { provide: PAYMENT_GATEWAY, inject: [ENV], useFactory: (env: Env) => createPaymentGateway(env) },
+    AccountService,
+    AccountPdfService,
+    AccountPortalService,
+    PaymentService,
+    OnlinePaymentService,
+    OpeningImportService,
+    ExportService,
+    ReminderService,
   ],
 })
 export class AppModule implements NestModule {

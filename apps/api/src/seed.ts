@@ -1,5 +1,5 @@
 /**
- * İlk kurulum: Artlift firması, hazır rol şablonları, varsayılan merkez depo ve ilk yetkili kullanıcı.
+ * İlk kurulum: Artlift firması, hazır rol şablonları, varsayılan merkez depo, merkez kasa ve ilk yetkili kullanıcı.
  * Tekrar çalıştırılabilir: var olan kayıtları değiştirmez, eksikleri ekler.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -62,6 +62,13 @@ export async function seed(opts: {
       // Aşama 6: her firmanın bir varsayılan merkez deposu olur.
       if (!(await tx.depot.count({ where: { tenantId: tenant.id, isDefault: true } }))) {
         await tx.depot.create({ data: { tenantId: tenant.id, name: 'Merkez Depo', type: 'CENTRAL', isDefault: true } });
+      }
+      // Aşama 10: merkez kasa ve online ödeme hesabı.
+      if (!(await tx.cashAccount.count({ where: { tenantId: tenant.id, isDefault: true } }))) {
+        await tx.cashAccount.create({ data: { tenantId: tenant.id, type: 'CASH', name: 'Merkez Kasa', isDefault: true } });
+      }
+      if (!(await tx.cashAccount.count({ where: { tenantId: tenant.id, type: 'ONLINE', archivedAt: null } }))) {
+        await tx.cashAccount.create({ data: { tenantId: tenant.id, type: 'ONLINE', name: 'Online ödeme' } });
       }
       let ownerId: string | null = null;
       if (opts.owner) {

@@ -382,7 +382,8 @@ describe('Montaj: asansör yaşam döngüsü, son muayene, teslim', () => {
     const del = await multipart(s.t1.client, `/work-orders/${w.id}/deliver`, { receiverName: 'Ceren Yılmaz', managerInformed: true }, { field: 'signature', count: 1 });
     expect(del.status).toBe(201);
     const warranty = IN_TWO_YEARS;
-    expect(del.body).toMatchObject({ status: 'DELIVERED', smsSent: true, billingStatus: 'PENDING', delivery: { receiverName: 'Ceren Yılmaz', signed: true, warrantyUntil: warranty } });
+    // Aşama 10: teslimde kalan tutar cariye borç yazılır, borç durumu "DONE" olur.
+    expect(del.body).toMatchObject({ status: 'DELIVERED', smsSent: true, billingStatus: 'DONE', delivery: { receiverName: 'Ceren Yılmaz', signed: true, warrantyUntil: warranty } });
 
     // K14: asansör aktif, garanti teslim + 2 yıl; bu ayın değil bir sonraki ayın bakım listesine girer.
     expect((await owner.get(`/elevators/${w.createdElevatorId}`)).body).toMatchObject({ lifecycle: 'ACTIVE', warrantyUntil: warranty });

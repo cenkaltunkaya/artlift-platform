@@ -486,3 +486,16 @@ export const contractSettingsSchema = z.object({
 });
 export type ContractSettings = z.output<typeof contractSettingsSchema>;
 export const DEFAULT_CONTRACT_SETTINGS: ContractSettings = contractSettingsSchema.parse({});
+
+// ---------------------------------------------------------------- KDV dahil fiyattan ayırma (Aşama 10)
+
+/**
+ * KDV dahil tutardan matrah ve KDV'yi ayırır: matrah = tutar × 100 / (100 + oran), 2 haneye yuvarlanır;
+ * KDV = tutar − matrah (toplam birebir tutar). 1200 TL, %20 → matrah 1000.00, KDV 200.00.
+ */
+export function vatFromGross(gross: string | number, vatRate: string | number): { net: string; vat: string } {
+  const g = fxRound(fx(gross));
+  const rate = fx(vatRate);
+  const net = fxDiv(fxMul(g, HUNDRED), fxAdd(HUNDRED, rate), 2);
+  return { net: fxText(net), vat: fxText(fxSub(g, net)) };
+}

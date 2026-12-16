@@ -149,6 +149,10 @@ const customerFields = {
   emailEnabled: z.boolean(),
   eInvoice: z.boolean(),
   addVat: z.boolean(),
+  /** Aşama 10: bakım borcunda uygulanan varsayılan KDV tevkifatı (onda kaç; 0 = yok) */
+  defaultWithholdingTenths: z.coerce.number().int().refine((n) => [0, 2, 5, 7, 9].includes(n), 'errors.invalid_number'),
+  /** Aşama 10: vade günü (borç tarihine eklenir; 0 = işlem günü) */
+  paymentTermDays: z.coerce.number().int().min(0, 'errors.invalid_number').max(365, 'errors.invalid_number'),
   notes: text(2000),
 };
 
@@ -160,6 +164,8 @@ export const createCustomerSchema = z
     emailEnabled: customerFields.emailEnabled.default(true),
     eInvoice: customerFields.eInvoice.default(false),
     addVat: customerFields.addVat.default(true),
+    defaultWithholdingTenths: customerFields.defaultWithholdingTenths.default(0),
+    paymentTermDays: customerFields.paymentTermDays.default(0),
     /** Aday cari ad + telefonla açılabilir; vergi bilgisi sonra. "Müşteriye dönüştür" ile ACTIVE olur. */
     status: z.enum(CUSTOMER_STATUSES).default('ACTIVE'),
   })
@@ -185,8 +191,10 @@ const buildingFields = {
   managerName: text(120),
   managerPhone: optionalPhoneSchema,
   notes: text(2000),
+  /** Aşama 10: sakinler cari bakiyesini portalda görsün (varsayılan kapalı; yalnızca tek binalı caride geçerli) */
+  residentsSeeBalance: z.boolean(),
 };
-export const createBuildingSchema = z.object(buildingFields);
+export const createBuildingSchema = z.object({ ...buildingFields, residentsSeeBalance: buildingFields.residentsSeeBalance.default(false) });
 export type CreateBuildingInput = z.input<typeof createBuildingSchema>;
 export const updateBuildingSchema = z.object(buildingFields).partial().extend({ version: z.number().int() });
 export type UpdateBuildingInput = z.input<typeof updateBuildingSchema>;

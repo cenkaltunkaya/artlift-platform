@@ -25,6 +25,7 @@ import { OnCallService, staffWhere } from '../oncall/oncall.service.js';
 import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { AccountService } from '../account/account.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
@@ -111,6 +112,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     private readonly onCall: OnCallService,
     private readonly notify: ManagerNotifyService,
     private readonly stock: StockService,
+    private readonly account: AccountService,
   ) {}
 
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
@@ -556,6 +558,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       { timeoutMs: 30_000 },
     );
     if (!r.signed) await this.notify.unsignedForm(auth.tenantId, 'fault', id);
+    // Arızaya bağlı onaylı tamirat/yedek parça teklifinin işi yapıldı: teklif toplamı cariye borç (Aşama 10; hata kapatmayı bozmaz).
+    await this.account.chargeFaultQuotesSafe(auth.tenantId, id, auth.userId);
     return { id, number: r.number };
   }
 

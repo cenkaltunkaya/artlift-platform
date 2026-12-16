@@ -1,0 +1,773 @@
+import type { INestApplication } from '@nestjs/common';
+import pg from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { AccountService } from '../src/account/account.service.js';
+import { AccountPdfService } from '../src/account/account-pdf.service.js';
+import { PAYMENT_GATEWAY, type FakePaymentProvider, type PaymentGateway } from '../src/account/payment-provider.js';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const ALL_OK = Object.fromEntries(DEFAULT_CHECKLIST.flatMap((g) => g.items.map((i) => [i.id, 'OK'])));
+const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 12 };
+const PASS = 'Portal2026x';
+const TODAY = istanbulDate();
+const MONTH_START = `${TODAY.slice(0, 7)}-01`;
+const addDays = (d: string, n: number) => {
+  const x = new Date(`${d}T00:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+};
+/** Müşteriye giden yanıtlarda asla olmaması gereken iç alanlar. */
+const INTERNAL_KEYS = ['reason', 'createdById', 'refId', 'refType', 'exportBatchId', 'unitCost', 'laborCost', 'cost', 'profit', 'note', 'collectedBy', 'cashAccount', 'rawResult'];
+
+let app: INestApplication;
+let owner: Client;
+beforeAll(async () => {
+  app = await startApp();
+});
+beforeEach(async () => {
+  await resetData();
+  sms(app).outbox.length = 0;
+  owner = await loginAs(app, OWNER.phone, OWNER.password);
+});
+afterAll(async () => {
+  await app.close();
+});
+
+async function sql(text: string, params: unknown[] = []) {
+  const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+  await db.connect();
+  try {
+    return (await db.query(text, params)).rows;
+  } finally {
+    await db.end();
+  }
+}
+
+function hasKey(value: unknown, keys: string[]): string | null {
+  if (Array.isArray(value)) {
+    for (const v of value) {
+      const k = hasKey(v, keys);
+      if (k) return k;
+    }
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (keys.includes(k)) return k;
+      const inner = hasKey(v, keys);
+      if (inner) return inner;
+    }
+  }
+  return null;
+}
+
+const uuid = () => crypto.randomUUID();
+const notes = async (c: Client, type: string) => (await c.get('/notifications')).body.items.filter((n: { type: string }) => n.type === type);
+
+async function setup(customer: object = {}) {
+  const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+  const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+  const c = (await owner.post('/customers', { name: 'Gençsa Sitesi', code: '120.01.001', phone: '0532 111 00 00', ...customer })).body;
+  const b = (await owner.post('/buildings', { customerId: c.id, name: 'A Blok', managerName: 'Ceren', managerPhone: '0532 999 88 77' })).body;
+  const e = (await owner.post('/elevators', { buildingId: b.id, name: 'A Asansör', maintenanceTechnicianId: tech.id })).body;
+  return { tech, office, c, b, e };
+}
+
+async function contract(customerId: string, elevatorId: string, monthlyPrice: string) {
+  const r = await owner.post('/contracts', { customerId, startDate: MONTH_START, elevators: [{ elevatorId, monthlyPrice }] });
+  if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+  const a = await owner.post(`/contracts/${r.body.id}/activate`);
+  if (a.status !== 201) throw new Error(JSON.stringify(a.body));
+}
+
+function complete(c: Client, id: string) {
+  return c.agent
+    .post(`/api/v1/maintenance/${id}/complete`)
+    .set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' })
+    .field('data', JSON.stringify({ completedAt: new Date().toISOString(), managerInformed: true, answers: ALL_OK, signerName: 'Ayşe' }))
+    .attach('signature', PNG, { filename: 'imza.png', contentType: 'image/png' });
+}
+
+/** Teknisyen bakımı başlatır ve tamamlar; bakım kimliği döner. */
+async function doMaintenance(tech: Client, code: string) {
+  await tech.get('/maintenance/mine');
+  const start = await tech.post('/maintenance/start', { code, method: 'QR', location: HERE });
+  if (start.status !== 201) throw new Error(JSON.stringify(start.body));
+  const done = await complete(tech, start.body.id);
+  if (done.status !== 201) throw new Error(JSON.stringify(done.body));
+  return start.body.id as string;
+}
+
+async function manualDebit(customerId: string, amount: string, entryDate = TODAY, description = 'Denetim ücreti') {
+  const r = await owner.post('/account/entries', { customerId, direction: 'DEBIT', amount, vatRate: '0', entryDate, description, reason: 'Elle borç testi' });
+  if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+  return r.body;
+}
+
+const balance = async (customerId: string) => (await owner.get(`/account/customers/${customerId}`)).body.balance as string;
+
+async function portalUser(scopeType: 'BUILDING' | 'CUSTOMER', scopeId: string, roleKey: string, phone: string) {
+  const inv = await owner.post('/invite-codes', { scopeType, scopeId, roleKey });
+  if (inv.status !== 201) throw new Error(JSON.stringify(inv.body));
+  const r = await client(app).post('/public/portal/register', { code: inv.body.code, firstName: 'Portal', lastName: roleKey, phone, password: PASS, kvkk: true });
+  if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+  const list = await owner.get(`/customer-users?q=${phone.replace(/\D/g, '').slice(-7)}`);
+  await owner.post(`/portal/approvals/${list.body[0].id}/approve`);
+  const c = client(app);
+  await c.post('/auth/login', { phone, password: PASS });
+  return c;
+}
+
+function upload(c: Client, url: string, name: string, content: string | Buffer, fields: Record<string, string> = {}) {
+  let req = c.agent.post(`/api/v1${url}`).set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' });
+  for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+  return req.attach('file', Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8'), { filename: name, contentType: name.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' });
+}
+
+async function getBinary(c: Client, url: string) {
+  return c.agent
+    .get(`/api/v1${url}`)
+    .set({ 'x-tenant': c.tenant })
+    .buffer(true)
+    .parse((res, cb) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (x: Buffer) => chunks.push(x));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+}
+
+describe('Cari borç kaynakları', () => {
+  it('K1: bakım tamamlanınca o günkü ücretle tek borç yazılır, "Faturalanacak" olur; ikinci gönderim ikinci borç yazmaz', async () => {
+    const s = await setup();
+    await contract(s.c.id, s.e.id, '1500');
+    const id = await doMaintenance(s.tech.client, s.e.code);
+    const entries = (await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ kind: 'MAINTENANCE', direction: 'DEBIT', netAmount: '1500.00', vatAmount: '300.00', withholdingAmount: '0.00', totalAmount: '1800.00', invoiceStatus: 'TO_INVOICE', refType: 'MAINTENANCE', refId: id, elevatorId: s.e.id });
+    expect(entries[0].number).toMatch(/^CH-\d{4}-0001$/);
+    // Çekimsiz telefondan ikinci gönderim: bakım reddedilir ama ikinci borç yazılmaz.
+    expect((await complete(s.tech.client, id)).status).toBe(409);
+    // Günlük tarama da ikinci borç yazmaz.
+    await app.get(AccountService).scan();
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(1);
+    // Veritabanı da ikinci satırı reddeder (kaynak tekil).
+    await expect(
+      sql(`INSERT INTO account_entry (id, tenant_id, number, customer_id, entry_date, due_date, kind, direction, net_amount, vat_amount, withholding_amount, total_amount, description, ref_type, ref_id, invoice_status)
+           SELECT gen_random_uuid(), tenant_id, 'X-1', customer_id, entry_date, due_date, kind, direction, net_amount, vat_amount, withholding_amount, total_amount, description, ref_type, ref_id, invoice_status FROM account_entry WHERE ref_id = $1`, [id]),
+    ).rejects.toThrow(/account_entry_ref_active/);
+    // Satır değiştirilemez / silinemez.
+    await expect(sql(`UPDATE account_entry SET total_amount = 1 WHERE ref_id = $1`, [id])).rejects.toThrow();
+    await expect(sql(`DELETE FROM account_entry WHERE ref_id = $1`, [id])).rejects.toThrow();
+    expect(await balance(s.c.id)).toBe('1800.00');
+    // Teknisyen bakım ücretini hâlâ görmez.
+    expect((await s.tech.client.get(`/maintenance/${id}`)).body.price).toBeUndefined();
+  });
+
+  it('K2: ücreti boş bakım borç yazmaz, "ücreti eksik" listesine düşer; ofis ücret girince tek borç yazılır', async () => {
+    const s = await setup();
+    const id = await doMaintenance(s.tech.client, s.e.code);
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    const missing = (await owner.get('/account/missing-price')).body;
+    expect(missing.map((m: { id: string }) => m.id)).toEqual([id]);
+    expect((await s.tech.client.post(`/account/maintenance/${id}/price`, { price: '1000' })).status).toBe(403);
+    expect((await owner.post(`/account/maintenance/${id}/price`, { price: '0' })).status).toBe(422);
+    const set = await s.office.client.post(`/account/maintenance/${id}/price`, { price: '1000' });
+    expect(set.status).toBe(201);
+    expect(set.body.entry).toMatchObject({ kind: 'MAINTENANCE', netAmount: '1000.00', totalAmount: '1200.00', invoiceStatus: 'TO_INVOICE' });
+    expect((await owner.post(`/account/maintenance/${id}/price`, { price: '1000' })).body.code).toBe('MAINTENANCE_PRICE_SET');
+    expect((await owner.get('/account/missing-price')).body).toHaveLength(0);
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(1);
+    // Günlük toplu bildirim (yeni eksik bakım olunca, günde bir kez).
+    const s2 = await doMaintenance(s.tech.client, (await owner.post('/elevators', { buildingId: s.b.id, name: 'Yük', maintenanceTechnicianId: s.tech.id })).body.code);
+    expect(s2).toBeTruthy();
+    const svc = app.get(AccountService);
+    await svc.scan();
+    await svc.scan();
+    expect(await notes(s.office.client, 'account.missing_price')).toHaveLength(1);
+  });
+
+  it('K4: "KDV ekle" kapalı caride ücret KDV dahil sayılır, KDV içinden ayrılır; varsayılan tevkifat uygulanır', async () => {
+    const s = await setup({ addVat: false, defaultWithholdingTenths: 7, paymentTermDays: 15 });
+    await contract(s.c.id, s.e.id, '1200');
+    await doMaintenance(s.tech.client, s.e.code);
+    const [e] = (await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items;
+    expect(e).toMatchObject({ netAmount: '1000.00', vatAmount: '200.00', withholdingAmount: '140.00', totalAmount: '1060.00', withholdingTenths: 7, dueDate: addDays(e.entryDate, 15) });
+    expect((await owner.post('/customers', { name: 'Yanlış Tevkifat', defaultWithholdingTenths: 4 })).status).toBe(422);
+  });
+
+  it('elle borç/alacak gerekçe ister; ters kayıt gerekçeli, satır silinmez; aktarılmış satırın ters kaydı BAYT uyarısı verir', async () => {
+    const s = await setup();
+    const noReason = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '500', description: 'Nakliye' });
+    expect(noReason.status).toBe(422);
+    expect(noReason.body.fields.reason).toBe('errors.reason_required');
+    expect((await s.tech.client.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '500', description: 'Nakliye', reason: 'Test' })).status).toBe(403);
+    const d = await manualDebit(s.c.id, '500', TODAY, 'Nakliye');
+    expect(d).toMatchObject({ kind: 'MANUAL_DEBIT', totalAmount: '500.00' });
+    const other = (await owner.post('/customers', { name: 'Başka Cari' })).body;
+    const ob = (await owner.post('/buildings', { customerId: other.id, name: 'X' })).body;
+    expect((await owner.post('/account/entries', { customerId: s.c.id, buildingId: ob.id, direction: 'DEBIT', amount: '1', description: 'Nakliye', reason: 'Test' })).body.code).toBe('BUILDING_NOT_OF_CUSTOMER');
+
+    await owner.post('/account/exports', { from: TODAY, to: TODAY });
+    expect((await owner.post(`/account/entries/${d.id}/reverse`, { reason: '' })).status).toBe(422);
+    const rev = await owner.post(`/account/entries/${d.id}/reverse`, { reason: 'Yanlış cari' });
+    expect(rev.status).toBe(201);
+    expect(rev.body).toMatchObject({ warning: 'BAYT_CORRECTION_REQUIRED', reversal: { kind: 'REVERSAL', direction: 'CREDIT', totalAmount: '500.00', reversalOfId: d.id } });
+    expect((await owner.post(`/account/entries/${d.id}/reverse`, { reason: 'Yine' })).body.code).toBe('ENTRY_ALREADY_REVERSED');
+    expect(await balance(s.c.id)).toBe('0.00');
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(2);
+    expect(await notes(s.office.client, 'account.bayt_correction')).toHaveLength(1);
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_type = 'account_entry'`);
+    expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['account.manual_entry', 'account.reverse']));
+  });
+
+  it('tamirat teklifinin işi yapıldı: teklif toplamı borç; düşürülen tutar gerekçe ister; ikinci kez yazılmaz', async () => {
+    const s = await setup();
+    const q = (await owner.post('/quotes', { type: 'REPAIR', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kapı kilidi', lines: [{ name: 'Kapı kilidi', unitPrice: '1000' }] })).body;
+    expect((await owner.post(`/account/quotes/${q.id}/work-done`, {})).body.code).toBe('QUOTE_NOT_APPROVED');
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    expect((await owner.get('/account/repair-quotes')).body.map((x: { id: string }) => x.id)).toEqual([q.id]);
+    expect((await owner.post(`/account/quotes/${q.id}/work-done`, { netAmount: '2000' })).body.code).toBe('AMOUNT_EXCEEDS_QUOTE');
+    expect((await owner.post(`/account/quotes/${q.id}/work-done`, { netAmount: '600' })).status).toBe(422);
+    const r = await owner.post(`/account/quotes/${q.id}/work-done`, { netAmount: '600', reason: 'Yalnızca kilit değişti' });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ kind: 'REPAIR', netAmount: '600.00', vatAmount: '120.00', totalAmount: '720.00', reason: 'Yalnızca kilit değişti' });
+    expect((await owner.post(`/account/quotes/${q.id}/work-done`, {})).body.code).toBe('QUOTE_WORK_ALREADY_DONE');
+  });
+});
+
+describe('Açılış Fişi', () => {
+  it('K3: BAYT Excel\'i yüklenir; kodla ve vergi noyla eşleşenlere fiş yazılır, eşleşmeyen elle eşleştirilir; ikinci yükleme ikinci fiş yazmaz', async () => {
+    const s = await setup();
+    const tax = (await owner.post('/customers', { name: 'Vergi Apartmanı', taxNumber: '1234567890' })).body;
+    const manual = (await owner.post('/customers', { name: 'Elle Sitesi' })).body;
+    const csv = ['Cari Kodu;Unvan;Vergi No;Bakiye', '120.01.001;GENÇSA SİTESİ YÖNETİMİ;;1.500,00', ';Vergi Apt.;1234567890;(250,50)', '999;Bilinmeyen Ltd;;3.000,00', '888;Sıfır Ltd;;-'].join('\n');
+    expect((await upload(s.tech.client, '/account/opening-imports', 'bakiye.csv', csv)).status).toBe(403);
+    const up = await upload(owner, '/account/opening-imports', 'bakiye.csv', csv);
+    expect(up.status).toBe(201);
+    expect(up.body.number).toMatch(/^ACL-\d{4}-0001$/);
+    expect(up.body.suggestedMapping).toMatchObject({ code: 'cari kodu', name: 'unvan', taxNumber: 'vergi no', balance: 'bakiye' });
+    const openingDate = addDays(TODAY, 1);
+    expect((await owner.post(`/account/opening-imports/${up.body.id}/commit`)).body.code).toBe('OPENING_NOT_PREVIEWED');
+    expect((await owner.post(`/account/opening-imports/${up.body.id}/preview`, { mapping: { code: 'yok', balance: 'bakiye' }, openingDate })).body.code).toBe('OPENING_COLUMN_NOT_FOUND');
+    const pv = await owner.post(`/account/opening-imports/${up.body.id}/preview`, { mapping: up.body.suggestedMapping, openingDate });
+    expect(pv.status).toBe(201);
+    const byRow = (r: number) => pv.body.rows.find((x: { row: number }) => x.row === r);
+    expect(byRow(2)).toMatchObject({ status: 'MATCHED_CODE', customerId: s.c.id, amount: '1500.00' });
+    expect(byRow(3)).toMatchObject({ status: 'MATCHED_TAX', customerId: tax.id, amount: '-250.50' });
+    expect(byRow(4)).toMatchObject({ status: 'UNMATCHED', customerId: null });
+    expect(byRow(5)).toMatchObject({ status: 'ZERO' });
+    // Eşleşmeyen satır elle bir cariye bağlanır.
+    expect((await owner.post(`/account/opening-imports/${up.body.id}/rows/4`, { customerId: s.c.id })).body.code).toBe('OPENING_CUSTOMER_IN_OTHER_ROW');
+    expect((await owner.post(`/account/opening-imports/${up.body.id}/rows/4`, { customerId: manual.id })).body.rows.find((x: { row: number }) => x.row === 4)).toMatchObject({ status: 'MANUAL', customerId: manual.id });
+    // Elle eşleştirme geri alınıp atlanabilir; sonra yeniden eşleştirilir — sessizce atlanan satır yok.
+    expect((await owner.post(`/account/opening-imports/${up.body.id}/rows/4`, { skip: true })).body.rows.find((x: { row: number }) => x.row === 4).status).toBe('SKIPPED');
+    await owner.post(`/account/opening-imports/${up.body.id}/rows/4`, { customerId: manual.id });
+    const commit = await owner.post(`/account/opening-imports/${up.body.id}/commit`);
+    expect(commit.status).toBe(201);
+    expect(commit.body).toMatchObject({ written: 3, already: 0, status: 'COMMITTED' });
+    expect(await balance(s.c.id)).toBe('1500.00');
+    expect(await balance(tax.id)).toBe('-250.50');
+    expect(await balance(manual.id)).toBe('3000.00');
+
+    // Aynı dosya ikinci kez: "zaten açılışı var", ikinci fiş yok.
+    const up2 = await upload(owner, '/account/opening-imports', 'bakiye.csv', csv);
+    expect(up2.body.suggestedMapping).toMatchObject({ code: 'cari kodu', balance: 'bakiye' });
+    const pv2 = await owner.post(`/account/opening-imports/${up2.body.id}/preview`, { mapping: up2.body.suggestedMapping, openingDate });
+    expect(pv2.body.rows.filter((r: { status: string }) => r.status === 'ALREADY')).toHaveLength(2);
+    expect((await owner.post(`/account/opening-imports/${up2.body.id}/commit`)).body.written).toBe(0);
+    expect((await owner.post(`/account/customers/${s.c.id}/opening`, { date: openingDate, balance: '10' })).body.code).toBe('OPENING_EXISTS');
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}&kind=OPENING`)).body.items).toHaveLength(1);
+
+    // Açılış tarihinden önce tamamlanan bakım borç yazılmaz; ekstrenin ilk satırı Açılış Fişidir.
+    await contract(s.c.id, s.e.id, '1500');
+    await doMaintenance(s.tech.client, s.e.code);
+    await app.get(AccountService).scan();
+    const st = (await owner.get(`/account/customers/${s.c.id}/statement`)).body;
+    expect(st.rows).toHaveLength(1);
+    expect(st.rows[0]).toMatchObject({ kind: 'OPENING', debit: '1500.00', balance: '1500.00' });
+    // Açılış Fişi BAYT aktarımına girmez.
+    expect((await owner.get(`/account/to-invoice?from=${TODAY}&to=${openingDate}`)).body.count).toBe(0);
+    expect((await owner.post('/account/exports', { from: TODAY, to: openingDate })).body.code).toBe('NOTHING_TO_EXPORT');
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_type = 'opening_import'`);
+    expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['account.opening_upload', 'account.opening_preview', 'account.opening_row', 'account.opening_commit']));
+  });
+});
+
+describe('Tahsilat', () => {
+  it('K5, K7: saha tahsilatı bir kez yazılır (clientId), MKB numarası ve makbuz SMS\'i; teknisyen yalnızca toplam bakiyeyi görür', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    const tech2 = await createStaff(app, owner, 'Teknisyen', '0533 333 33 33');
+
+    // K7: teknisyen tahsilat ekranında yalnızca toplam bakiyeyi görür.
+    const ctx = await s.tech.client.get(`/payments/collect-context?customerId=${s.c.id}`);
+    expect(ctx.status).toBe(200);
+    expect(ctx.body).toEqual({ customer: { id: s.c.id, name: 'Gençsa Sitesi' }, balance: '5000.00' });
+    expect((await tech2.client.get(`/payments/collect-context?customerId=${s.c.id}`)).status).toBe(404);
+    for (const url of [`/account/entries?customerId=${s.c.id}`, `/account/customers/${s.c.id}`, `/account/customers/${s.c.id}/statement`, `/account/customers/${s.c.id}/statement.pdf`, '/account/customers', '/cash-accounts', '/cheques', '/payments/online-settings']) {
+      expect((await s.tech.client.get(url)).status, url).toBe(403);
+    }
+    const fc = (await s.tech.client.get('/payments/field-customers')).body;
+    expect(fc).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', balance: '5000.00' }]);
+
+    // K5: çekimsiz kayıt, çekim gelince bir kez yazılır.
+    const clientId = uuid();
+    const body = { clientId, customerId: s.c.id, amount: '2000', method: 'CASH', payerName: 'Ceren Yılmaz' };
+    expect((await s.tech.client.post('/payments', { ...body, clientId: uuid(), method: 'TRANSFER' })).status).toBe(422);
+    const p = await s.tech.client.post('/payments', body);
+    expect(p.status).toBe(201);
+    expect(p.body).toMatchObject({ amount: '2000.00', method: 'CASH', status: 'ACTIVE', duplicate: false, receiptSmsSent: true });
+    expect(p.body.number).toMatch(/^MKB-\d{4}-0001$/);
+    expect(hasKey(p.body, ['allocations', 'cashAccount', 'entryId', 'collectedBy'])).toBeNull();
+    const again = await s.tech.client.post('/payments', body);
+    expect(again.body).toMatchObject({ id: p.body.id, number: p.body.number, duplicate: true });
+    expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(1);
+    const msg = sms(app).outbox.filter((m) => m.phone === '+905321110000');
+    expect(msg).toHaveLength(1);
+    expect(msg[0]!.text).toContain(p.body.number);
+    expect(msg[0]!.text).toContain('/f/');
+    // Makbuz bağlantısı (oturumsuz) PDF döner.
+    const token = msg[0]!.text.split('/f/')[1]!.trim();
+    const pub = await getBinary(client(app), `/public/forms/${token}`);
+    expect(pub.status).toBe(200);
+    expect((pub.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+
+    // Para teknisyenin personel kasasında.
+    const mine = (await s.tech.client.get('/payments/mine')).body;
+    expect(mine.account.balance).toBe('2000.00');
+    expect(mine.undelivered).toEqual({ count: 1, total: '2000.00' });
+    expect(await balance(s.c.id)).toBe('3000.00');
+    // Başka teknisyen bu tahsilatı göremez (404), listesinde de yok.
+    expect((await tech2.client.get(`/payments/${p.body.id}`)).status).toBe(404);
+    expect((await tech2.client.get(`/payments/${p.body.id}/receipt.pdf`)).status).toBe(404);
+    expect((await tech2.client.get('/payments')).body.items).toHaveLength(0);
+    expect((await tech2.client.get('/payments/mine')).body.account.balance).toBe('0.00');
+    // Aynı clientId başka kişiden gelirse çakışma.
+    expect((await tech2.client.post('/payments', body)).status).toBe(409);
+    // Carinin SMS ayarı kapalıysa makbuz SMS'i gitmez.
+    const cust = (await owner.get(`/customers/${s.c.id}`)).body;
+    await owner.patch(`/customers/${s.c.id}`, { version: cust.version, smsEnabled: false });
+    const p2 = await s.tech.client.post('/payments', { ...body, clientId: uuid(), amount: '100' });
+    expect(p2.body.receiptSmsSent).toBe(false);
+  });
+
+  it('K6: personel kasasında 3 gün teslim edilmeyen tahsilat için bir kez uyarı; ofis teslim alınca merkez kasaya geçer ve uyarı kapanır', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    const p = (await s.tech.client.post('/payments', { clientId: uuid(), customerId: s.c.id, amount: '2000', method: 'CASH', payerName: 'Ceren' })).body;
+    const svc = app.get(AccountService);
+    expect((await svc.scan(new Date(Date.now() + 2 * 86_400_000))).handover).toBe(0);
+    const r = await svc.scan(new Date(Date.now() + 4 * 86_400_000));
+    expect(r.handover).toBe(1);
+    expect((await svc.scan(new Date(Date.now() + 5 * 86_400_000))).handover).toBe(0);
+    for (const c of [s.tech.client, s.office.client, owner]) {
+      const n = await notes(c, 'payment.handover_overdue');
+      expect(n).toHaveLength(1);
+      expect(n[0].readAt).toBeNull();
+    }
+    expect((await s.tech.client.post('/cash-accounts/handover', { paymentIds: [p.id] })).status).toBe(403);
+    const accounts = (await owner.get('/cash-accounts')).body as { id: string; type: string; isDefault: boolean; balance: string; undeliveredCount: number }[];
+    const staff = accounts.find((a) => a.type === 'STAFF')!;
+    expect(staff).toMatchObject({ balance: '2000.00', undeliveredCount: 1 });
+    const h = await s.office.client.post('/cash-accounts/handover', { paymentIds: [p.id] });
+    expect(h.status).toBe(201);
+    expect((await s.office.client.post('/cash-accounts/handover', { paymentIds: [p.id] })).body.code).toBe('PAYMENT_ALREADY_HANDED_OVER');
+    const after = (await owner.get('/cash-accounts')).body as typeof accounts;
+    expect(after.find((a) => a.isDefault)!.balance).toBe('2000.00');
+    expect(after.find((a) => a.type === 'STAFF')).toMatchObject({ balance: '0.00', undeliveredCount: 0 });
+    for (const c of [s.tech.client, s.office.client, owner]) expect((await notes(c, 'payment.handover_overdue'))[0].readAt).not.toBeNull();
+    expect((await s.tech.client.get('/payments/mine')).body.undelivered.count).toBe(0);
+    // Personel kasası hareketleri değiştirilemez.
+    await expect(sql(`UPDATE cash_movement SET amount = 1`)).rejects.toThrow();
+  });
+
+  it('K8: eşleştirme seçilmezse en eski borçtan kapatır; fazla tutar alacak kalır ve sonraki borçla kapanır', async () => {
+    const s = await setup();
+    const d1 = await manualDebit(s.c.id, '100', addDays(TODAY, -40), 'Eski');
+    const d2 = await manualDebit(s.c.id, '200', addDays(TODAY, -20), 'Orta');
+    const d3 = await manualDebit(s.c.id, '300', TODAY, 'Yeni');
+    const p = await s.office.client.post('/payments', { customerId: s.c.id, amount: '250', method: 'CASH', payerName: 'Ceren' });
+    expect(p.status).toBe(201);
+    const got = (await owner.get(`/payments/${p.body.id}`)).body;
+    expect(got.allocations.map((a: { entry: { id: string }; amount: string }) => [a.entry.id, a.amount])).toEqual([
+      [d1.id, '100.00'],
+      [d2.id, '150.00'],
+    ]);
+    const p2 = (await owner.post('/payments', { customerId: s.c.id, amount: '500', method: 'CASH', payerName: 'Ceren' })).body;
+    expect(p2.allocations.map((a: { entry: { id: string }; amount: string }) => [a.entry.id, a.amount])).toEqual([
+      [d2.id, '50.00'],
+      [d3.id, '300.00'],
+    ]);
+    const sum = (await owner.get(`/account/customers/${s.c.id}`)).body;
+    expect(sum).toMatchObject({ balance: '-150.00', openDebit: '0.00', unallocatedCredit: '150.00' });
+    // Avans sonraki borçla kendiliğinden kapanır.
+    const d4 = await manualDebit(s.c.id, '100', TODAY, 'Sonraki');
+    expect((await owner.get(`/account/entries/${d4.id}`)).body.openAmount).toBe('0.00');
+    // Elle eşleştirme: belirli borca.
+    const d5 = await manualDebit(s.c.id, '400', TODAY, 'Elle');
+    const p3 = (await owner.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Ceren', allocations: [{ entryId: d5.id, amount: '100' }] })).body;
+    expect(p3.allocations[0]).toMatchObject({ manual: true, amount: '100.00', entry: { id: d5.id } });
+    expect((await owner.post('/payments', { customerId: s.c.id, amount: '50', method: 'CASH', payerName: 'Ceren', allocations: [{ entryId: d1.id, amount: '50' }] })).body.code).toBe('ALLOCATION_EXCEEDS_OPEN');
+    // Aging ve bakiye listesi
+    const list = (await owner.get('/account/customers?filter=debt')).body.items;
+    expect(list[0]).toMatchObject({ customer: { id: s.c.id }, balance: '250.00' });
+  });
+
+  it('K9: tahsilat gerekçeyle ters kaydedilir; borç geri açılır, makbuz "iptal" görünür, kayıt silinmez, işlem geçmişine yazılır', async () => {
+    const s = await setup();
+    const d = await manualDebit(s.c.id, '1000');
+    const p = (await owner.post('/payments', { customerId: s.c.id, amount: '1000', method: 'CASH', payerName: 'Ceren' })).body;
+    expect(await balance(s.c.id)).toBe('0.00');
+    expect((await s.tech.client.post(`/payments/${p.id}/reverse`, { reason: 'Yanlış' })).status).toBe(403);
+    const noReason = await owner.post(`/payments/${p.id}/reverse`, {});
+    expect(noReason.status).toBe(422);
+    expect(noReason.body.fields.reason).toBe('errors.reason_required');
+    // Tahsilat satırı cari hareketlerinden ters kaydedilmez (tahsilat ekranı kullanılır).
+    expect((await owner.post(`/account/entries/${p.entryId}/reverse`, { reason: 'Yanlış cari' })).body.code).toBe('USE_PAYMENT_REVERSAL');
+    const r = await owner.post(`/payments/${p.id}/reverse`, { reason: 'Yanlış cariye girildi' });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ status: 'REVERSED', reverseReason: 'Yanlış cariye girildi' });
+    expect((await owner.post(`/payments/${p.id}/reverse`, { reason: 'Tekrar' })).body.code).toBe('PAYMENT_REVERSED');
+    expect(await balance(s.c.id)).toBe('1000.00');
+    expect((await owner.get(`/account/entries/${d.id}`)).body.openAmount).toBe('1000.00');
+    expect((await owner.get(`/payments/${p.id}`)).body.status).toBe('REVERSED');
+    expect((await sql(`SELECT count(*)::int AS n FROM payment`))[0].n).toBe(1);
+    expect((await sql(`SELECT count(*)::int AS n FROM account_entry`))[0].n).toBe(3);
+    expect((await owner.get('/cash-accounts')).body.find((a: { isDefault: boolean }) => a.isDefault).balance).toBe('0.00');
+    await expect(sql(`DELETE FROM payment`)).rejects.toThrow();
+    await expect(sql(`UPDATE payment SET amount = 1`)).rejects.toThrow();
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_id = $1`, [p.id]);
+    expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['payment.create', 'payment.reverse']));
+    const pdf = await getBinary(owner, `/payments/${p.id}/receipt.pdf`);
+    expect(pdf.status).toBe(200);
+    const data = await app.get(AccountPdfService).receiptData((await sql(`SELECT tenant_id FROM payment`))[0].tenant_id, { id: p.id });
+    expect(data.reversed).toBe(true);
+  });
+
+  it('çek: portföyde → bankaya verildi → karşılıksız; karşılıksızda tahsilat ters kaydedilir; vade hatırlatması bir kez', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '3000');
+    const due = addDays(TODAY, 2);
+    const p = (await s.tech.client.post('/payments', { clientId: uuid(), customerId: s.c.id, amount: '3000', method: 'CHEQUE', payerName: 'Ceren', cheque: { bank: 'Ziraat', chequeNo: 'A-100', dueOn: due } })).body;
+    const cheques = (await owner.get('/cheques')).body.items;
+    expect(cheques[0]).toMatchObject({ chequeNo: 'A-100', status: 'IN_PORTFOLIO' });
+    const svc = app.get(AccountService);
+    expect((await svc.scan()).cheques).toBe(1);
+    expect((await svc.scan()).cheques).toBe(0);
+    expect(await notes(s.office.client, 'payment.cheque_due')).toHaveLength(1);
+    expect((await owner.post(`/cheques/${cheques[0].id}/status`, { status: 'DEPOSITED' })).status).toBe(201);
+    const b = await owner.post(`/cheques/${cheques[0].id}/status`, { status: 'BOUNCED', note: 'Karşılıksız' });
+    expect(b.status).toBe(201);
+    expect((await owner.get(`/payments/${p.id}`)).body.status).toBe('REVERSED');
+    expect(await balance(s.c.id)).toBe('3000.00');
+    expect((await owner.post(`/cheques/${cheques[0].id}/status`, { status: 'COLLECTED' })).body.code).toBe('CHEQUE_INVALID_TRANSITION');
+    expect(await notes(s.office.client, 'payment.cheque_bounced')).toHaveLength(1);
+  });
+
+  it('kasa/banka: banka hesabı, virman, bakiyesi olan hesap arşivlenmez', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    expect((await s.office.client.post('/cash-accounts', { type: 'BANK', name: 'Ziraat', iban: 'TR12' })).status).toBe(422);
+    const bank = (await s.office.client.post('/cash-accounts', { type: 'BANK', name: 'Ziraat', iban: 'TR330006100519786457841326', accountingCode: '102.01' })).body;
+    expect(bank).toMatchObject({ type: 'BANK', name: 'Ziraat' });
+    await owner.post('/payments', { customerId: s.c.id, amount: '1000', method: 'CASH', payerName: 'Ceren' });
+    const central = (await owner.get('/cash-accounts')).body.find((a: { isDefault: boolean }) => a.isDefault);
+    expect((await owner.post('/cash-accounts/transfer', { fromAccountId: central.id, toAccountId: central.id, amount: '10' })).status).toBe(422);
+    expect((await owner.post('/cash-accounts/transfer', { fromAccountId: central.id, toAccountId: bank.id, amount: '1000.01' })).body.code).toBe('CASH_ACCOUNT_INSUFFICIENT');
+    expect((await owner.post('/cash-accounts/transfer', { fromAccountId: central.id, toAccountId: bank.id, amount: '600', description: 'Bankaya yatırma' })).status).toBe(201);
+    const list = (await owner.get('/cash-accounts')).body;
+    expect(list.find((a: { id: string }) => a.id === bank.id).balance).toBe('600.00');
+    expect(list.find((a: { id: string }) => a.id === central.id).balance).toBe('400.00');
+    const bk = list.find((a: { id: string }) => a.id === bank.id);
+    expect((await owner.patch(`/cash-accounts/${bank.id}`, { archived: true, version: bk.version })).body.code).toBe('CASH_ACCOUNT_HAS_BALANCE');
+    expect((await owner.get(`/cash-accounts/${bank.id}/movements`)).body.items).toHaveLength(1);
+    // Havale tahsilatı hesap ister.
+    expect((await owner.post('/payments', { customerId: s.c.id, amount: '10', method: 'TRANSFER', payerName: 'Ceren' })).status).toBe(422);
+    expect((await owner.post('/payments', { customerId: s.c.id, amount: '10', method: 'TRANSFER', payerName: 'Ceren', cashAccountId: bank.id })).status).toBe(201);
+  });
+});
+
+describe('Online ödeme (deneme modu, sahte sağlayıcı)', () => {
+  it('K10: sonuç sunucuda doğrulanınca tek tahsilat; aynı geri dönüş ikinci kez gelse de ikinci tahsilat yok; red bakiyeyi değiştirmez', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '2500');
+    const manager = await portalUser('BUILDING', s.b.id, 'building_manager', '0532 700 00 01');
+    // Kapalıyken: "Öde" yok, IBAN gösterilir.
+    await owner.put('/account/settings', { iban: 'TR330006100519786457841326', bankName: 'Ziraat', accountHolder: 'Artlift Asansör' });
+    const home0 = (await manager.get('/portal/account')).body;
+    expect(home0).toMatchObject({ onlinePayment: false, bank: { iban: 'TR330006100519786457841326' } });
+    expect(home0.customers[0]).toMatchObject({ id: s.c.id, balance: '2500.00', level: 'FULL', canPay: false });
+    expect((await manager.post('/portal/account/pay', { customerId: s.c.id, amount: '1000' })).body.code).toBe('ONLINE_PAYMENT_DISABLED');
+
+    // Ayar: yalnızca payment.settings; anahtar dönmez.
+    expect((await s.office.client.get('/payments/online-settings')).status).toBe(403);
+    expect((await s.office.client.put('/payments/online-settings', { enabled: true, mode: 'SANDBOX' })).status).toBe(403);
+    const set = await owner.put('/payments/online-settings', { enabled: true, mode: 'SANDBOX' });
+    expect(set.status).toBe(200);
+    expect(set.body).toMatchObject({ enabled: true, mode: 'SANDBOX', provider: 'fake' });
+    expect(JSON.stringify(set.body)).not.toMatch(/secret/i);
+    const home = (await manager.get('/portal/account')).body;
+    expect(home).toMatchObject({ onlinePayment: true, bank: null });
+    expect(home.customers[0].canPay).toBe(true);
+
+    expect((await manager.post('/portal/account/pay', { customerId: s.c.id, amount: '3000' })).body.code).toBe('AMOUNT_EXCEEDS_BALANCE');
+    const start = await manager.post('/portal/account/pay', { customerId: s.c.id, amount: '1000' });
+    expect(start.status).toBe(201);
+    expect(start.body).toMatchObject({ amount: '1000.00', mode: 'SANDBOX' });
+    const [row] = await sql(`SELECT callback_key, provider_token FROM online_payment WHERE id = $1`, [start.body.id]);
+    const callback = () => client(app).agent.post(`/api/v1/public/payments/callback/${row.callback_key}`).set({ 'x-tenant': 'artlift' }).type('form').send({ token: row.provider_token });
+    // Geri dönüş oturumsuz ve CSRF başlığı olmadan gelir; portal ekranına yönlendirilir.
+    const cb = await callback();
+    expect(cb.status).toBe(302);
+    expect(cb.headers.location).toMatch(/\/portal\/account\?payment=success/);
+    const cb2 = await callback();
+    expect(cb2.status).toBe(302);
+    const pays = await sql(`SELECT number, method, source, amount::text FROM payment`);
+    expect(pays).toEqual([{ number: expect.stringMatching(/^MKB-/), method: 'ONLINE', source: 'PORTAL', amount: '1000.00' }]);
+    expect(await balance(s.c.id)).toBe('1500.00');
+    expect((await manager.get(`/portal/account/online/${start.body.id}`)).body).toMatchObject({ status: 'SUCCEEDED', payment: { number: pays[0].number } });
+    expect(await notes(s.office.client, 'payment.online_received')).toHaveLength(1);
+    expect((await owner.get('/cash-accounts')).body.find((a: { type: string }) => a.type === 'ONLINE').balance).toBe('1000.00');
+    // Bilinmeyen anahtar: tahsilat yok.
+    expect((await client(app).agent.post('/api/v1/public/payments/callback/xxxxxxxxxxxxxxxxxxxxxxxx').set({ 'x-tenant': 'artlift' }).type('form').send({ token: 't' })).headers.location).toMatch(/payment=failed/);
+
+    // Red: bakiye değişmez.
+    const fake = app.get<PaymentGateway>(PAYMENT_GATEWAY).get('SANDBOX') as FakePaymentProvider;
+    const s2 = await manager.post('/portal/account/pay', { customerId: s.c.id });
+    expect(s2.body.amount).toBe('1500.00');
+    const [row2] = await sql(`SELECT callback_key, provider_token FROM online_payment WHERE id = $1`, [s2.body.id]);
+    fake.setResult(row2.provider_token, 'FAILURE');
+    const failed = await client(app).agent.post(`/api/v1/public/payments/callback/${row2.callback_key}`).set({ 'x-tenant': 'artlift' }).type('form').send({ token: row2.provider_token });
+    expect(failed.headers.location).toMatch(/payment=failed/);
+    expect(await balance(s.c.id)).toBe('1500.00');
+    expect((await manager.get(`/portal/account/online/${s2.body.id}`)).body.status).toBe('FAILED');
+    // Sağlayıcı farklı tutar bildirirse tahsilat yazılmaz.
+    const s3 = await manager.post('/portal/account/pay', { customerId: s.c.id, amount: '100' });
+    const [row3] = await sql(`SELECT callback_key, provider_token FROM online_payment WHERE id = $1`, [s3.body.id]);
+    fake.setResult(row3.provider_token, 'SUCCESS', '1.00');
+    await client(app).agent.post(`/api/v1/public/payments/callback/${row3.callback_key}`).set({ 'x-tenant': 'artlift' }).type('form').send({});
+    expect((await sql(`SELECT count(*)::int AS n FROM payment`))[0].n).toBe(1);
+    // Başkasının girişimi görünmez.
+    expect((await owner.get(`/portal/account/online/${start.body.id}`)).status).toBe(404);
+  });
+});
+
+describe('Portal kapsamı', () => {
+  it('K12: çok binalı caride tek bina yöneticisi bakiye/ekstre görmez, cari yöneticisi görür; sakin ayar kapalıyken görmez; görevli hiç görmez; iç alan yok', async () => {
+    const s = await setup();
+    const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
+    const d = await manualDebit(s.c.id, '1000');
+    await owner.post('/payments', { customerId: s.c.id, amount: '400', method: 'CASH', payerName: 'Ceren', note: 'GİZLİ TAHSİLAT NOTU' });
+    const single = await portalUser('BUILDING', s.b.id, 'building_manager', '0532 700 00 01');
+    const site = await portalUser('CUSTOMER', s.c.id, 'building_manager', '0532 700 00 02');
+    const resident = await portalUser('BUILDING', b2.id, 'resident', '0532 700 00 03');
+    const staff = await portalUser('BUILDING', s.b.id, 'building_staff', '0532 700 00 04');
+
+    expect((await single.get('/portal/account')).body.customers).toEqual([]);
+    for (const url of [`/portal/account/${s.c.id}/statement`, `/portal/account/${s.c.id}/payments`, `/portal/account/${s.c.id}/statement.pdf`]) expect((await single.get(url)).status, url).toBe(404);
+    expect((await single.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(404);
+
+    const home = (await site.get('/portal/account')).body;
+    expect(home.customers).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', balance: '600.00', level: 'FULL', canPay: false }]);
+    const st = (await site.get(`/portal/account/${s.c.id}/statement`)).body;
+    expect(st.rows).toHaveLength(2);
+    expect(st.closingBalance).toBe('600.00');
+    expect(hasKey(st, INTERNAL_KEYS)).toBeNull();
+    expect(JSON.stringify(st)).not.toContain('Elle borç testi');
+    const pays = (await site.get(`/portal/account/${s.c.id}/payments`)).body;
+    expect(pays).toHaveLength(1);
+    expect(JSON.stringify(pays)).not.toContain('GİZLİ');
+    const pdf = await getBinary(site, `/portal/account/${s.c.id}/statement.pdf`);
+    expect(pdf.status).toBe(200);
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    expect((await getBinary(site, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
+    expect((await single.get(`/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(404);
+    // Ekstre PDF verisi: iç gerekçe/not yok, fatura no var.
+    const tenantId = (await sql(`SELECT tenant_id FROM customer WHERE id = $1`, [s.c.id]))[0].tenant_id;
+    const data = await app.get(AccountPdfService).statementData(tenantId, s.c.id);
+    expect(JSON.stringify(data)).not.toMatch(/Elle borç testi|GİZLİ/);
+    expect(d.reason).toBe('Elle borç testi');
+
+    // Sakin: çok binalı caride ayar açılsa da görmez; görevli hiç görmez.
+    expect((await resident.get('/portal/account')).body.customers).toEqual([]);
+    expect((await resident.get(`/portal/account/${s.c.id}/statement`)).status).toBe(403);
+    expect((await staff.get('/portal/account')).body.customers).toEqual([]);
+    expect((await staff.get(`/portal/account/${s.c.id}/statement`)).status).toBe(403);
+    expect((await staff.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(403);
+
+    // Tek binalı caride: bina yöneticisi görür; sakin yalnızca bina ayarı açıkken bakiyeyi görür.
+    const one = (await owner.post('/customers', { name: 'Tek Apartman' })).body;
+    const ob = (await owner.post('/buildings', { customerId: one.id, name: 'Tek Bina' })).body;
+    await manualDebit(one.id, '700');
+    const m1 = await portalUser('BUILDING', ob.id, 'building_manager', '0532 700 00 05');
+    const r1 = await portalUser('BUILDING', ob.id, 'resident', '0532 700 00 06');
+    const g1 = await portalUser('BUILDING', ob.id, 'building_staff', '0532 700 00 07');
+    expect((await m1.get('/portal/account')).body.customers).toEqual([{ id: one.id, name: 'Tek Apartman', balance: '700.00', level: 'FULL', canPay: false }]);
+    expect((await r1.get('/portal/account')).body.customers).toEqual([]);
+    const bb = (await owner.get(`/buildings/${ob.id}`)).body;
+    expect(bb.residentsSeeBalance).toBe(false);
+    expect((await owner.patch(`/buildings/${ob.id}`, { version: bb.version, residentsSeeBalance: true })).status).toBe(200);
+    expect((await r1.get('/portal/account')).body.customers).toEqual([{ id: one.id, name: 'Tek Apartman', balance: '700.00', level: 'BALANCE', canPay: false }]);
+    expect((await g1.get('/portal/account')).body.customers).toEqual([]);
+    // Ödeme ayarı açık olsa da sakin ödeme yapamaz ve hareketleri göremez.
+    await owner.put('/payments/online-settings', { enabled: true, mode: 'SANDBOX' });
+    expect((await r1.post('/portal/account/pay', { customerId: one.id })).status).toBe(403);
+    expect((await m1.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(404);
+  });
+});
+
+describe('İş emri borcu ve BAYT aktarımı', () => {
+  it('K13: montaj teklifi 500.000 TL, 200.000 TL avans; teslimde kalan 300.000 TL faturalanacak olur; kısmi borçlar toplamı aşamaz', async () => {
+    const s = await setup();
+    const q = (await owner.post('/quotes', { type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kabin revizyonu', lines: [{ name: 'Revizyon işçiliği', unitPrice: '500000' }] })).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    expect((await s.tech.client.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1000', description: 'Avans' })).status).toBe(403);
+    const adv = await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '200000', description: 'Avans' });
+    expect(adv.status).toBe(201);
+    expect(adv.body).toMatchObject({ kind: 'WORK_ORDER_PARTIAL', netAmount: '200000.00', vatAmount: '40000.00', totalAmount: '240000.00', invoiceStatus: 'TO_INVOICE' });
+    expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '300000.01', description: 'Fazla' })).body.code).toBe('PARTIAL_EXCEEDS_TOTAL');
+    expect((await owner.get('/account/work-orders')).body.find((x: { id: string }) => x.id === w.id)).toMatchObject({ billingStatus: 'PARTIAL' });
+
+    const r = await owner.get(`/work-orders/${w.id}`);
+    await owner.put(`/work-orders/${w.id}/plan`, { responsibleId: s.tech.id, helperIds: [], plannedStart: TODAY, plannedEnd: addDays(TODAY, 10), version: r.body.version });
+    const detail = (await s.tech.client.get(`/work-orders/${w.id}`)).body;
+    for (const st of detail.steps.filter((x: { required: boolean; status: string }) => x.required && x.status === 'TODO')) {
+      const m = await s.tech.client.agent
+        .post(`/api/v1/work-orders/${w.id}/steps/${st.id}/mark`)
+        .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+        .field('data', JSON.stringify({ clientId: uuid(), status: 'DONE' }));
+      expect(m.status).toBe(201);
+    }
+    expect((await s.tech.client.post(`/work-orders/${w.id}/complete`)).status).toBe(201);
+    const del = await s.tech.client.agent
+      .post(`/api/v1/work-orders/${w.id}/deliver`)
+      .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ receiverName: 'Ceren', managerInformed: true, signatureMissingReason: 'Binada kimse yok' }));
+    expect(del.status).toBe(201);
+    expect(del.body.billingStatus).toBe('DONE');
+    const entries = (await owner.get(`/account/entries?customerId=${s.c.id}&kind=WORK_ORDER`)).body.items;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ netAmount: '300000.00', vatAmount: '60000.00', totalAmount: '360000.00', invoiceStatus: 'TO_INVOICE', workOrderId: w.id });
+    expect(await balance(s.c.id)).toBe('600000.00');
+    // Taramada ikinci kez yazılmaz; teslimden sonra kısmi borç yazılmaz.
+    await app.get(AccountService).scan();
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}&kind=WORK_ORDER`)).body.items).toHaveLength(1);
+    expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1', description: 'Geç' })).body.code).toBe('WORK_ORDER_DELIVERED');
+  });
+
+  it('K11: faturalanacaklar Excel\'e aktarılır, "Aktarıldı" olur ve tekrar gelmez; cari kodu boşsa uyarı; fatura no yazılır; geri alınabilir', async () => {
+    const s = await setup();
+    const nocode = (await owner.post('/customers', { name: 'Kodsuz Ltd' })).body;
+    const d1 = await manualDebit(s.c.id, '1000');
+    await manualDebit(nocode.id, '500');
+    await owner.post('/payments', { customerId: s.c.id, amount: '300', method: 'CASH', payerName: 'Ceren' });
+    const ti = (await owner.get(`/account/to-invoice?from=${MONTH_START}&to=${TODAY}`)).body;
+    expect(ti.count).toBe(2);
+    expect(ti.warnings).toEqual([{ code: 'CUSTOMER_CODE_MISSING', customer: { id: nocode.id, name: 'Kodsuz Ltd' } }]);
+    expect((await s.tech.client.post('/account/exports', { from: MONTH_START, to: TODAY })).status).toBe(403);
+    expect((await s.tech.client.get(`/account/to-invoice?from=${MONTH_START}&to=${TODAY}`)).status).toBe(403);
+    const ex = await s.office.client.post('/account/exports', { from: MONTH_START, to: TODAY });
+    expect(ex.status).toBe(201);
+    expect(ex.body).toMatchObject({ entryCount: 2, paymentCount: 1, customerCount: 2, formatVersion: 'artlift-xlsx-0', hasFile: true });
+    expect(ex.body.number).toMatch(/^AKT-\d{4}-0001$/);
+    expect(ex.body.warnings).toEqual([{ code: 'CUSTOMER_CODE_MISSING', customer: { id: nocode.id, name: 'Kodsuz Ltd' } }]);
+    const file = await getBinary(owner, `/account/exports/${ex.body.id}/file`);
+    expect(file.status).toBe(200);
+    expect((file.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+    expect((await owner.get(`/account/entries/${d1.id}`)).body.invoiceStatus).toBe('EXPORTED');
+    expect((await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body.code).toBe('NOTHING_TO_EXPORT');
+    expect((await owner.get(`/account/to-invoice?from=${MONTH_START}&to=${TODAY}`)).body.count).toBe(0);
+
+    // Fatura numarası: tek tek veya listeyle.
+    expect((await s.tech.client.post(`/account/entries/${d1.id}/invoice-no`, { invoiceNo: 'ABC2027000001' })).status).toBe(403);
+    expect((await owner.post(`/account/entries/${d1.id}/invoice-no`, { invoiceNo: 'ABC2027000001' })).body).toMatchObject({ invoiceStatus: 'INVOICED', invoiceNo: 'ABC2027000001' });
+    const list = await upload(owner, '/account/invoice-numbers/file', 'faturalar.csv', `Kaynak No;Fatura No\n${d1.number};ABC2027000009\nCH-1999-0001;X`);
+    expect(list.status).toBe(201);
+    expect(list.body.rows.map((r: { result: string }) => r.result)).toEqual(['OK', 'NOT_FOUND']);
+    // Faturası kesilmiş satır varken aktarım geri alınmaz.
+    expect((await owner.post(`/account/exports/${ex.body.id}/revert`, { reason: 'Hatalı dosya' })).body.code).toBe('EXPORT_HAS_INVOICED');
+
+    const d3 = await manualDebit(nocode.id, '50');
+    const ex2 = (await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body;
+    expect(ex2.entryCount).toBe(1);
+    expect((await owner.post(`/account/exports/${ex2.id}/revert`, {})).status).toBe(422);
+    expect((await owner.post(`/account/exports/${ex2.id}/revert`, { reason: 'Dönem yanlış' })).body.revertReason).toBe('Dönem yanlış');
+    expect((await owner.get(`/account/entries/${d3.id}`)).body.invoiceStatus).toBe('TO_INVOICE');
+    expect((await owner.get('/account/exports')).body).toHaveLength(2);
+  });
+
+  it('ayın ilk iş günü "faturalanacaklar hazır" bildirimi bir kez gider', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '100', '2026-12-10');
+    const svc = app.get(AccountService);
+    // 4 Ocak 2027 Pazartesi: Ocak'ın ilk iş günü (1 Ocak tatil, 2–3 Ocak hafta sonu).
+    expect((await svc.scan(new Date('2027-01-01T09:00:00+03:00'))).invoiceReady).toBe(0);
+    expect((await svc.scan(new Date('2027-01-04T09:00:00+03:00'))).invoiceReady).toBe(1);
+    expect((await svc.scan(new Date('2027-01-04T15:00:00+03:00'))).invoiceReady).toBe(0);
+    const n = await notes(s.office.client, 'account.invoice_ready');
+    expect(n).toHaveLength(1);
+    expect(n[0].data).toMatchObject({ period: '2026-12', count: 1 });
+  });
+});
+
+describe('Cari arşiv kuralı, hatırlatma ve firma yalıtımı', () => {
+  it('K14: bakiyesi olan cari arşivlenmez, "pasife al" önerilir; pasife alınır; bakiye sıfırsa arşivlenir', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '100');
+    const a = await owner.post(`/customers/${s.c.id}/archive`);
+    expect(a.status).toBe(409);
+    expect(a.body).toMatchObject({ code: 'CUSTOMER_HAS_BALANCE', meta: { balance: '100.00', suggestion: 'DEACTIVATE' } });
+    expect((await owner.get(`/customers/${s.c.id}`)).body.archivedAt).toBeNull();
+    const d = await owner.post(`/customers/${s.c.id}/deactivate`);
+    expect(d.status).toBe(201);
+    expect(d.body.deactivatedAt).not.toBeNull();
+    expect((await owner.get('/account/customers')).body.items[0].customer.deactivatedAt).not.toBeNull();
+    expect((await owner.post(`/customers/${s.c.id}/reactivate`)).body.deactivatedAt).toBeNull();
+    await owner.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Ceren' });
+    expect((await owner.post(`/customers/${s.c.id}/archive`)).status).toBe(201);
+  });
+
+  it('ödeme hatırlatması: SMS bakiye ve portal bağlantısı içerir; 7 gün içinde ikincisi onay ister; SMS ayarı kapalıysa gitmez', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '1250.50');
+    const zero = (await owner.post('/customers', { name: 'Borçsuz', phone: '0532 000 00 01' })).body;
+    expect((await s.tech.client.post('/account/reminders', { customerIds: [s.c.id] })).status).toBe(403);
+    const r = await s.office.client.post('/account/reminders', { customerIds: [s.c.id, zero.id] });
+    expect(r.status).toBe(200);
+    expect(r.body.sent).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', amount: '1250.50' }]);
+    expect(r.body.skipped).toEqual([{ id: zero.id, name: 'Borçsuz', reason: 'NO_BALANCE' }]);
+    const msg = sms(app).outbox.filter((m) => m.phone === '+905321110000');
+    expect(msg).toHaveLength(1);
+    expect(msg[0]!.text).toContain('1.250,50 TL');
+    expect(msg[0]!.text).toContain('/portal/account');
+    const again = await s.office.client.post('/account/reminders', { customerIds: [s.c.id] });
+    expect(again.status).toBe(409);
+    expect(again.body).toMatchObject({ code: 'REMINDER_RECENTLY_SENT', meta: { days: 7, customers: [{ id: s.c.id }] } });
+    expect((await s.office.client.post('/account/reminders', { customerIds: [s.c.id], confirm: true })).body.sent).toHaveLength(1);
+    const cust = (await owner.get(`/customers/${s.c.id}`)).body;
+    await owner.patch(`/customers/${s.c.id}`, { version: cust.version, smsEnabled: false });
+    expect((await s.office.client.post('/account/reminders', { customerIds: [s.c.id], confirm: true })).body.skipped[0].reason).toBe('SMS_DISABLED');
+    expect((await owner.get('/account/customers')).body.items[0].lastReminderAt).not.toBeNull();
+  });
+
+  it('ayarlar: cari ayarları ofis tarafından değişir; teknisyen göremez; firma yalıtımı', async () => {
+    const s = await setup();
+    expect((await s.tech.client.get('/account/settings')).status).toBe(403);
+    expect((await s.tech.client.put('/account/settings', { handoverDays: 5 })).status).toBe(403);
+    const put = await s.office.client.put('/account/settings', { handoverDays: 5, serviceCodes: { maintenance: '600.01' } });
+    expect(put.status).toBe(200);
+    expect(put.body).toMatchObject({ handoverDays: 5, serviceCodes: { maintenance: '600.01' }, reminderIntervalDays: 7 });
+    expect((await s.office.client.put('/account/settings', { iban: 'XX12' })).status).toBe(422);
+
+    const d = await manualDebit(s.c.id, '100');
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get(`/account/entries/${d.id}`)).status).toBe(404);
+    expect((await other.get(`/account/customers/${s.c.id}`)).status).toBe(404);
+    expect((await other.get('/account/entries')).body.items).toHaveLength(0);
+    expect((await other.get('/cash-accounts')).body.map((a: { type: string }) => a.type).sort()).toEqual(['CASH', 'ONLINE']);
+    expect((await other.post('/payments', { customerId: s.c.id, amount: '10', method: 'CASH', payerName: 'Xavier' })).status).toBe(404);
+  });
+});

@@ -43,6 +43,7 @@ import { StockService } from '../stock/stock.service.js';
 import { QuoteService } from '../quotes/quote.service.js';
 import { PortalService } from '../portal/portal.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { AccountService } from '../account/account.service.js';
 import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
 import { assertManagerInformed, FILE_MAX_BYTES, newPublicToken, storeUpload } from '../field/uploads.js';
 import { staffWhere } from '../oncall/oncall.service.js';
@@ -137,6 +138,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     private readonly portal: PortalService,
     private readonly notify: ManagerNotifyService,
     private readonly inspections: InspectionService,
+    private readonly account: AccountService,
   ) {}
 
   /** Hatırlatma ve uyarı taraması saatte bir (tekrar çalıştırmak güvenli; testte kapalı, elle çağrılır). */
@@ -1384,7 +1386,9 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         await tx.workOrder.update({ where: { id }, data: { managerSmsAt: new Date() } });
         await this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.manager_sms', entityType: 'work_order', entityId: id, after: { phone, signed: r.signed } });
       });
-    return { ...r.detail, smsSent: Boolean(phone) };
+    // Teslimde kalan tutar (teklif + onaylı ek teklif − kısmi borçlar) cariye "faturalanacak" borç (Aşama 10).
+    const charged = await this.account.chargeWorkOrderSafe(auth.tenantId, id, auth.userId);
+    return { ...r.detail, ...(charged ? { billingStatus: 'DONE' } : {}), smsSent: Boolean(phone) };
   }
 
   /** İptal (gerekçeli). Montajda bu iş emriyle açılan asansör arşivlenir; montaja alınan mevcut asansör aktif olur. */

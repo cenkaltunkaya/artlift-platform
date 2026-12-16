@@ -29,6 +29,14 @@ import {
   DEFAULT_INSPECTION_SETTINGS,
   inspectionSettingsSchema,
   type InspectionSettings,
+  accountSettingsSchema,
+  DEFAULT_ACCOUNT_SETTINGS,
+  type AccountSettings,
+  onlinePaymentSettingsSchema,
+  DEFAULT_ONLINE_PAYMENT_SETTINGS,
+  type OnlinePaymentSettings,
+  openingMappingSchema,
+  type OpeningMapping,
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
@@ -232,6 +240,50 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.inspection', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.inspectionSettings(auth.tenantId);
+  }
+
+  /** Cari ayarları (Aşama 10): hizmet kodları, teslim/çek/hatırlatma süreleri, başlangıç tarihi, banka bilgisi. */
+  async accountSettings(tenantId: string): Promise<AccountSettings> {
+    const parsed = accountSettingsSchema.safeParse((await this.storedSettings(tenantId)).account ?? {});
+    return parsed.success ? parsed.data : DEFAULT_ACCOUNT_SETTINGS;
+  }
+
+  /** Firma ayarı (settings.manage) veya cari yönetimi (account.manage) yetkisiyle değişir. */
+  async updateAccountSettings(auth: AuthContext, input: AccountSettings, ip: string) {
+    if (!auth.permissions.has('settings.manage') && !auth.permissions.has('account.manage')) throw Errors.forbidden();
+    const before = await this.accountSettings(auth.tenantId);
+    await this.writeKey(auth.tenantId, 'account', input);
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.account', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.accountSettings(auth.tenantId);
+  }
+
+  /** Online ödeme açık/kapalı ve mod (deneme/canlı). Anahtarlar burada değil, ortam değişkenindedir. */
+  async onlinePaymentSettings(tenantId: string): Promise<OnlinePaymentSettings> {
+    const parsed = onlinePaymentSettingsSchema.safeParse((await this.storedSettings(tenantId)).onlinePayment ?? {});
+    return parsed.success ? parsed.data : DEFAULT_ONLINE_PAYMENT_SETTINGS;
+  }
+
+  async writeOnlinePaymentSettings(tenantId: string, input: OnlinePaymentSettings) {
+    await this.writeKey(tenantId, 'onlinePayment', input);
+  }
+
+  /** Açılış Fişi yüklemesinde kullanıcının son seçtiği sütun eşlemesi (hatırlanır). */
+  async openingMapping(tenantId: string): Promise<OpeningMapping | null> {
+    const parsed = openingMappingSchema.safeParse((await this.storedSettings(tenantId)).openingMapping);
+    return parsed.success ? parsed.data : null;
+  }
+
+  async writeOpeningMapping(tenantId: string, mapping: OpeningMapping) {
+    await this.writeKey(tenantId, 'openingMapping', mapping);
+  }
+
+  /** Tek bir ayar anahtarını yazar (diğer ekranların anahtarları korunur). */
+  private async writeKey(tenantId: string, key: string, value: unknown) {
+    await this.prisma.client.$executeRaw`
+      UPDATE tenant SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), ${[key]}::text[], ${JSON.stringify(value)}::jsonb, true), updated_at = now()
+      WHERE id = ${tenantId}::uuid`;
   }
 
   /** Logo dosyası (PDF başlığı için). */

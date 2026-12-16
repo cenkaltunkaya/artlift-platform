@@ -390,3 +390,13 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 10 kararları". Aşağıdaki adlar 
 - iyzico (veya başka lisanslı kuruluş) üye işyeri hesabı ve canlı anahtarlar; deneme anahtarları iyzico deneme panelinden ekip tarafından alınabilir.
 - Verimor SMS (mevcut): makbuz ve hatırlatma SMS'leri maliyeti tahsilat sayısıyla artar.
 - Liftdesk cari/tahsilat ekran görüntüleri.
+
+**Uygulama notları (16.12.2026, sunucu; migration `20261216200000_cari_tahsilat`)**
+- `payment_allocation` yerine **`account_allocation`** (alacak satırı ↔ borç satırı, `released_at`): tahsilatın yanında Açılış Fişi alacağı, elle alacak ve ters kayıt da borç kapatabildiği için eşleştirme cari hareketleri arasında tutulur. Ters kayıtta eşleştirmeler serbest bırakılır (silinmez), kalan alacak en eski borca yeniden dağıtılır.
+- `cash_movement.kind`: `PAYMENT`, `TRANSFER_OUT/IN`, `HANDOVER_OUT/IN`, `REVERSAL`. Merkez kasa ve personel kasası eksiye düşmez (virmanda denetlenir).
+- `customer.deactivated_at` ("pasife al"; bakiyesi olan cari arşivlenmez) ve `customer.accounting_exported_at` (BAYT "Cariler" sayfası için yeni/değişen kart takibi) eklendi. `building.residents_see_balance` sakin ayarıdır (varsayılan kapalı).
+- Firma ayarı anahtarları: `account` (cari ayarları + `startDate`: bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz; migration mevcut firmalara kurulum günü yazar), `onlinePayment` (açık/kapalı + mod), `openingMapping` (son Açılış Fişi sütun eşlemesi). Anahtarlar yalnızca ortam değişkeninde (`PAYMENT_PROVIDER`, `IYZICO_*`, `PUBLIC_API_ORIGIN`).
+- Borç yazımı kaynağın işleminden **hemen sonra** ayrı işlemde yapılır (bakım/arıza/teslim asla cari yüzünden reddedilmez); kaçan olursa saatlik/günlük tarama (`AccountService.scan`) idempotent olarak yazar. Tekillik: cari satırı kilidi + `account_entry_ref_active` kısmi tekil indeksi.
+- Portal erişimi rol izni + atama kapsamıyla hesaplanır: `portal.account` olan rolün cari ataması → o cari; bina ataması → yalnızca carinin tek etkin binası varsa; sakin → bina ayarı açık ve cari tek binalıysa yalnızca bakiye. Kapsam dışı cari 404.
+- Online ödeme geri dönüşü: `POST /api/v1/public/payments/callback/:anahtar` (oturumsuz, CSRF muaf). Sonuç sunucudan sağlayıcıya sorulur; konuşma kimliği, belirteç ve tutar eşleşmezse tahsilat yazılmaz; `status = PENDING` koşullu güncelleme tek tahsilatı garanti eder. Testler sahte sağlayıcıyla (`PAYMENT_PROVIDER=fake`) çalışır.
+- BAYT dosyası yer tutucu biçim `artlift-xlsx-0` (3 sayfa). Makbuz SMS bağlantısı mevcut `/f/:token` adresini kullanır.

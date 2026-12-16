@@ -12,6 +12,7 @@ import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js
 import { FaultService } from './fault.service.js';
 import { FaultPdfService } from './fault-pdf.service.js';
 import { WorkOrderPdfService } from '../work-orders/work-order-pdf.service.js';
+import { AccountPdfService } from '../account/account-pdf.service.js';
 
 const upload = FileFieldsInterceptor(
   [
@@ -145,6 +146,7 @@ export class PublicFormsController {
     private readonly maintenancePdf: MaintenancePdfService,
     private readonly faultPdf: FaultPdfService,
     private readonly workOrderPdf: WorkOrderPdfService,
+    private readonly accountPdf: AccountPdfService,
   ) {}
 
   @Public()
@@ -154,7 +156,8 @@ export class PublicFormsController {
     const r = await this.maintenancePdf
       .renderPublic(tenant.id, token)
       .catch(() => this.faultPdf.renderPublic(tenant.id, token))
-      .catch(() => this.workOrderPdf.renderPublic(tenant.id, token));
+      .catch(() => this.workOrderPdf.renderPublic(tenant.id, token))
+      .catch(() => this.accountPdf.receiptPublic(tenant.id, token));
     sendPdf(res, r.buffer, r.filename);
   }
 }

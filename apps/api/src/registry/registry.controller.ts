@@ -84,6 +84,18 @@ export class CustomersController {
     return this.customers.archive(auth, id, requestMeta(req).ip);
   }
 
+  @Post(':id/deactivate')
+  @RequirePermission('customer.archive')
+  deactivate(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.customers.setActive(auth, id, false, requestMeta(req).ip);
+  }
+
+  @Post(':id/reactivate')
+  @RequirePermission('customer.archive')
+  reactivate(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.customers.setActive(auth, id, true, requestMeta(req).ip);
+  }
+
   @Post(':id/restore')
   @RequirePermission('customer.archive')
   restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {

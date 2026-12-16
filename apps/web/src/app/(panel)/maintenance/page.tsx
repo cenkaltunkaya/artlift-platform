@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, periodOf, type MaintenanceStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search, Wrench, ClipboardCheck } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Search, Wrench, ClipboardCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -9,9 +9,8 @@ import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles'
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
 import type { Page, StaffRef } from '@/lib/types';
@@ -86,22 +85,29 @@ export default function MaintenanceListPage() {
       <div className="grid gap-3 sm:grid-cols-4">
         {(['', ...MAINTENANCE_STATUSES] as const).map((s) => {
           const n = s === '' ? total : (counts?.[s] ?? 0);
+          const look = {
+            '': [<ClipboardList key="i" />, 'brand'],
+            PLANNED: [<CalendarDays key="i" />, 'neutral'],
+            IN_PROGRESS: [<Wrench key="i" />, 'warning'],
+            COMPLETED: [<CircleCheckBig key="i" />, 'success'],
+          } as const;
           return (
-            <button
+            <StatTile
               key={s || 'all'}
-              type="button"
-              aria-pressed={status === s}
+              icon={look[s][0]}
+              tone={look[s][1]}
+              alert={s === 'COMPLETED'}
+              pressed={status === s}
               onClick={() => setStatus(s)}
-              className={cn('rounded-xl border bg-surface p-4 text-start transition-colors', status === s ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-brand/40')}
+              label={s === '' ? t('all') : t(`statusPlural.${s}`)}
+              value={counts ? n : '–'}
             >
-              <span className={cn('block text-2xl font-semibold tabular-nums', s === 'COMPLETED' && 'text-success')}>{counts ? n : '–'}</span>
-              <span className="block text-sm text-muted">{s === '' ? t('all') : t(`statusPlural.${s}`)}</span>
               {s === 'COMPLETED' && counts && total > 0 && (
-                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-canvas">
+                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
                   <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${pct}%` }} />
                 </span>
               )}
-            </button>
+            </StatTile>
           );
         })}
       </div>

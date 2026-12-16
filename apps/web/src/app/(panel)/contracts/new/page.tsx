@@ -1,4 +1,5 @@
 'use client';
+import { CalendarRange, FileSignature, ScrollText } from 'lucide-react';
 import { defaultContractEnd } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -9,7 +10,7 @@ import { CustomerPicker, type PickedCustomer } from '@/components/quotes/custome
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
-import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, FormSection, PageHeader } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, type ContractDetail, type ContractSettingsView } from '@/lib/quotes';
@@ -67,35 +68,39 @@ export default function NewContractPage() {
   return (
     <div className="pb-24">
       <BackLink href="/contracts">{t('back')}</BackLink>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<FileSignature />} title={t('title')} description={t('description')} />
       <div className="flex flex-col gap-5">
-        <Card className="p-4 sm:p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <span className="text-sm font-medium">{t('customer')}</span>
-              <CustomerPicker
-                value={customer}
-                onChange={(c) => {
-                  setCustomer(c);
-                  setPrices({});
-                }}
-              />
-              {customer?.status === 'PROSPECT' && <Alert tone="warning">{t('prospect')}</Alert>}
+        <Card>
+          <FormSection icon={<CalendarRange />} title={t('sectionMain')} description={t('sectionMainHint')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <span className="text-sm font-medium">{t('customer')}</span>
+                <CustomerPicker
+                  value={customer}
+                  onChange={(c) => {
+                    setCustomer(c);
+                    setPrices({});
+                  }}
+                />
+                {customer?.status === 'PROSPECT' && <Alert tone="warning">{t('prospect')}</Alert>}
+              </div>
+              <Field label={t('startDate')}>{(id) => <Input id={id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
+              <Field label={t('endDate')} hint={autoEnd ? t('endHint', { date: autoEnd }) : undefined}>
+                {(id, d) => <Input id={id} aria-describedby={d} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
+              </Field>
+              <div className="sm:col-span-2">
+                <Checkbox label={t('autoRenew')} checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
+              </div>
             </div>
-            <Field label={t('startDate')}>{(id) => <Input id={id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
-            <Field label={t('endDate')} hint={autoEnd ? t('endHint', { date: autoEnd }) : undefined}>
-              {(id, d) => <Input id={id} aria-describedby={d} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
-            </Field>
-            <div className="sm:col-span-2">
-              <Checkbox label={t('autoRenew')} checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
+          </FormSection>
+          <FormSection icon={<ScrollText />} title={t('sectionTerms')} description={t('sectionTermsHint')}>
+            <div className="grid gap-4">
+              <Field label={t('paymentNote')}>{(id) => <Input id={id} value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} />}</Field>
+              <Field label={t('terms')}>
+                {(id) => <Textarea id={id} rows={4} value={terms ?? settings.data?.defaultTerms ?? ''} onChange={(e) => setTerms(e.target.value)} />}
+              </Field>
             </div>
-            <Field label={t('paymentNote')} className="sm:col-span-2">
-              {(id) => <Input id={id} value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} />}
-            </Field>
-            <Field label={t('terms')} className="sm:col-span-2">
-              {(id) => <Textarea id={id} rows={3} value={terms ?? settings.data?.defaultTerms ?? ''} onChange={(e) => setTerms(e.target.value)} />}
-            </Field>
-          </div>
+          </FormSection>
         </Card>
         {customer && (
           <Card>

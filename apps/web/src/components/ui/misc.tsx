@@ -77,6 +77,95 @@ export function InitialsTile({ name, className }: { name: string; className?: st
   );
 }
 
+const tileIcon: Record<Tone, string> = {
+  neutral: 'bg-canvas text-muted ring-line',
+  brand: 'bg-brand-soft text-brand ring-brand/15',
+  success: 'bg-success-soft text-success ring-success/15',
+  warning: 'bg-warning-soft text-warning ring-warning/15',
+  danger: 'bg-danger-soft text-danger ring-danger/15',
+};
+
+const valueTone: Record<Tone, string> = {
+  neutral: '',
+  brand: 'text-brand',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+};
+
+/**
+ * Liste sayfalarının üstündeki özet kartı: renkli ikon, büyük sayı, kısa etiket.
+ * `onClick` verilirse filtre düğmesi gibi çalışır; `pressed` seçili hali gösterir.
+ */
+export function StatTile({
+  icon,
+  label,
+  value,
+  tone = 'brand',
+  alert,
+  pressed,
+  onClick,
+  children,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  tone?: Tone;
+  /** Sayı dikkat istiyorsa sayı tonun rengini alır; `danger` tonunda kart çerçevesi de kırmızılaşır. */
+  alert?: boolean;
+  pressed?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="flex items-center gap-3.5">
+        <span
+          aria-hidden
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
+            tileIcon[tone],
+          )}
+        >
+          {icon}
+        </span>
+        <span className="min-w-0">
+          <span
+            className={cn(
+              'block text-2xl leading-tight font-semibold tabular-nums',
+              alert && tone === 'danger' && 'text-danger',
+            )}
+          >
+            {value}
+          </span>
+          <span className="block truncate text-[13px] text-muted">{label}</span>
+        </span>
+      </span>
+      {children}
+    </>
+  );
+  const base = cn(
+    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-xs transition-colors',
+    pressed
+      ? 'border-brand ring-1 ring-brand'
+      : alert && tone === 'danger'
+        ? 'border-danger/40'
+        : 'border-line',
+  );
+  return onClick ? (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(base, !pressed && 'hover:border-brand/40')}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={base}>{body}</div>
+  );
+}
+
 /** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
 export function FormSection({ icon, title, description, children }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; children: ReactNode }) {
   return (

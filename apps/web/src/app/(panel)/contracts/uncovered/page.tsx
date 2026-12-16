@@ -28,7 +28,7 @@ export default function UncoveredElevatorsPage() {
   return (
     <div>
       <BackLink href="/contracts">{t('back')}</BackLink>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader icon={<Unlink />} title={t('title')} description={t('description')} />
       <Card>
         <div className="border-b border-line p-3">
           <div className="relative sm:w-80">

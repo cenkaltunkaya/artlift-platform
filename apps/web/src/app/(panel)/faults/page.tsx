@@ -1,14 +1,14 @@
 'use client';
 import { FAULT_TABS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, Search, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleAlert, Plus, Search, TriangleAlert, UserCheck, Wrench } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -69,11 +69,14 @@ export default function FaultsPage() {
         }
       />
       <div className="grid gap-3 sm:grid-cols-3">
-        {(['OPEN', 'ASSIGNED', 'IN_PROGRESS'] as const).map((s) => (
-          <Card key={s} className={cn('p-4', s === 'OPEN' && counts?.OPEN ? 'border-danger/40' : '')}>
-            <p className={cn('text-2xl font-semibold tabular-nums', s === 'OPEN' && counts?.OPEN ? 'text-danger' : '')}>{counts ? counts[s] : '–'}</p>
-            <p className="text-sm text-muted">{t(`countLabel.${s}`)}</p>
-          </Card>
+        {(
+          [
+            ['OPEN', <CircleAlert key="i" />, 'danger'],
+            ['ASSIGNED', <UserCheck key="i" />, 'brand'],
+            ['IN_PROGRESS', <Wrench key="i" />, 'warning'],
+          ] as const
+        ).map(([s, icon, tone]) => (
+          <StatTile key={s} icon={icon} tone={tone} alert={s === 'OPEN' && !!counts?.OPEN} label={t(`countLabel.${s}`)} value={counts ? counts[s] : '–'} />
         ))}
       </div>
       <Card>

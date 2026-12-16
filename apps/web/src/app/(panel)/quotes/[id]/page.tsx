@@ -14,7 +14,7 @@ import { WorkItemsView } from '@/components/quotes/work-items';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -110,7 +110,11 @@ function QuoteDetailView({ id }: { id: string }) {
       <div>
         <BackLink href="/quotes">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4">
+            <HeaderIcon>
+              <FileText />
+            </HeaderIcon>
+            <div className="min-w-0">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               <span className="font-mono">{x.displayNumber}</span>
               <QuoteStatusBadge status={x.status} />
@@ -140,6 +144,7 @@ function QuoteDetailView({ id }: { id: string }) {
               )}
             </p>
             {x.title && <p className="mt-1 text-sm">{x.title}</p>}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {x.status === 'SENT' && (

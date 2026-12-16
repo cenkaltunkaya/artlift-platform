@@ -1,4 +1,5 @@
 'use client';
+import { FilePlus2 } from 'lucide-react';
 import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -19,7 +20,7 @@ function NewQuote() {
   return (
     <div>
       <BackLink href="/quotes">{t('back')}</BackLink>
-      <PageHeader title={t('newTitle')} description={t('newDescription')} />
+      <PageHeader icon={<FilePlus2 />} title={t('newTitle')} description={t('newDescription')} />
       {customerId && customer.isLoading ? (
         <Skeleton className="h-64" />
       ) : (

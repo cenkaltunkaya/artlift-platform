@@ -90,3 +90,16 @@ test('menüde aynı anda yalnızca bir satır seçili görünür', async ({ page
   await page.goto('/field');
   await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field');
 });
+
+/** Özet kartları filtre düğmesi gibi çalışır: tıklanan kart seçili görünür, ikinci tıklamada seçim kalkar. */
+test('sözleşme özet kartı tıklanınca listeyi süzer ve seçili görünür', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/contracts');
+  const active = page.getByRole('button', { name: /Aktif/ }).first();
+  await expect(active).toHaveAttribute('aria-pressed', 'false');
+  await active.click();
+  await expect(active).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'Durum' })).toHaveValue('ACTIVE');
+  await active.click();
+  await expect(active).toHaveAttribute('aria-pressed', 'false');
+});

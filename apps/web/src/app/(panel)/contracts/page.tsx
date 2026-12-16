@@ -1,20 +1,27 @@
 'use client';
 import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, ChevronRight, FileSignature, Plus, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
+import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { type ReactNode, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
-import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+
+const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
+  DRAFT: { icon: <FilePen />, tone: 'neutral' },
+  ACTIVE: { icon: <CircleCheckBig />, tone: 'success' },
+  EXPIRED: { icon: <CalendarX />, tone: 'warning' },
+  TERMINATED: { icon: <Ban />, tone: 'danger' },
+};
 
 export default function ContractsPage() {
   const t = useTranslations('contracts.list');
@@ -83,6 +90,7 @@ export default function ContractsPage() {
   return (
     <div className="pb-20">
       <PageHeader
+        icon={<FileSignature />}
         title={t('title')}
         description={t('description')}
         actions={
@@ -114,19 +122,18 @@ export default function ContractsPage() {
       />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {CONTRACT_STATUSES.map((s) => (
-          <button
+          <StatTile
             key={s}
-            type="button"
+            icon={STAT_ICON[s].icon}
+            tone={STAT_ICON[s].tone}
+            label={ts(s)}
+            value={counts ? counts[s] : '…'}
+            pressed={status === s && !expiring}
             onClick={() => {
               setExpiring(false);
               setStatus(status === s ? '' : s);
             }}
-            aria-pressed={status === s && !expiring}
-            className={cn('rounded-xl border bg-surface p-4 text-start', status === s && !expiring ? 'border-brand' : 'border-line hover:border-brand/40')}
-          >
-            <span className="block text-[13px] text-muted">{ts(s)}</span>
-            <span className="mt-1 block text-2xl font-semibold tabular-nums">{counts ? counts[s] : '…'}</span>
-          </button>
+          />
         ))}
       </div>
       <Card>

@@ -74,18 +74,34 @@ test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', asyn
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });
 
-/** Geniş ekranda liste sayfaları pencereyi doldurur, pencere daralınca içerik de daralır. */
-test('liste sayfaları pencere genişliğine yayılır', async ({ page }) => {
+/**
+ * Geniş ekranda içerik kenarlara yayılmaz, ortalanır: listeler en çok 1280 px, formlar 960 px.
+ * Normal ekranda (1280) liste alanın tamamını kullanır.
+ */
+test('sayfa içeriği geniş ekranda ortalanır, normal ekranda alanı doldurur', async ({ page }) => {
   await loginOwner(page);
-  for (const width of [1920, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/customers');
-    const box = await page.locator('main').boundingBox();
-    // 256 px kenar menü + iki yanda 32 px boşluk dışında alan tamamen içeriğe ayrılır.
-    expect(box!.width).toBeGreaterThan(width - 256 - 2);
-    const card = await page.locator('main > div > div').last().boundingBox();
-    expect(card!.width).toBeGreaterThan(width - 256 - 64 - 2);
-  }
+  const content = page.locator('main > div').first();
+  const centered = async (max: number) => {
+    const main = (await page.locator('main').boundingBox())!;
+    const box = (await content.boundingBox())!;
+    expect(box.width).toBeLessThanOrEqual(max + 1);
+    expect(box.width).toBeGreaterThan(max - 2);
+    // Sol ve sağ boşluk eşit: içerik ortada.
+    expect(Math.abs(box.x - main.x - (main.x + main.width - box.x - box.width))).toBeLessThan(4);
+  };
+  await page.setViewportSize({ width: 2560, height: 900 });
+  await page.goto('/customers');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await centered(1280);
+  await page.goto('/customers/new');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await centered(960);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/customers');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // 256 px kenar menü + iki yanda 32 px boşluk dışında alan tamamen içeriğe ayrılır.
+  expect((await content.boundingBox())!.width).toBeGreaterThan(1280 - 256 - 64 - 2);
 });
 
 /** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */

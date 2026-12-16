@@ -54,6 +54,29 @@
   }
 }
 
+/* Koyu yan menüde ince kaydırma çubuğu: normalde görünmez, menünün üzerine gelince belirir. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.sidebar-scroll:hover,
+.sidebar-scroll:focus-within {
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.22);
+}
+
 /* QR etiket kâğıdı: A4, 3 × 8 etiket, 70 × 37 mm (ölçek %100 basılmalı). */
 .label-sheet {
   display: grid;

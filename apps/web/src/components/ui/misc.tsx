@@ -100,7 +100,7 @@ export function FormSection({ icon, title, description, children }: { icon?: Rea
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
 export function FormActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3.5 backdrop-blur sm:px-6">
+    <div className="sticky bottom-(--tabbar-h) z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3.5 backdrop-blur sm:px-6">
       {children}
     </div>
   );

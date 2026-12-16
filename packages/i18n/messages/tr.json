@@ -77,7 +77,15 @@
     "stockCount": "Stok sayımı",
     "quotes": "Teklifler",
     "contracts": "Sözleşmeler",
-    "portalQuotes": "Teklifler"
+    "portalQuotes": "Teklifler",
+    "tab": {
+      "label": "Hızlı geçiş",
+      "home": "Ana sayfa",
+      "faults": "Arızalar",
+      "maintenance": "Bakımlar",
+      "stock": "Stok",
+      "menu": "Menü"
+    }
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",

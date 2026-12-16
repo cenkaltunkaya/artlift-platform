@@ -691,7 +691,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
 
       {error && <Alert>{error}</Alert>}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div className="flex items-center gap-3">
           <div className="me-auto min-w-0">
             <p className="text-xs text-muted">{t('grandTotal')}</p>

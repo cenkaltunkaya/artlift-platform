@@ -77,7 +77,15 @@
     "stockCount": "Stock count",
     "quotes": "Quotes",
     "contracts": "Contracts",
-    "portalQuotes": "Quotes"
+    "portalQuotes": "Quotes",
+    "tab": {
+      "label": "Quick navigation",
+      "home": "Home",
+      "faults": "Faults",
+      "maintenance": "Maintenance",
+      "stock": "Stock",
+      "menu": "Menu"
+    }
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",

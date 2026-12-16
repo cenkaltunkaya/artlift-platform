@@ -1,0 +1,360 @@
+'use client';
+import { HOLD_REASONS, WORK_ORDER_TYPES, type HoldReason, type WorkOrderType } from '@artlift/shared';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ChevronRight, ClipboardList, FilePlus2, HardHat, Plus, Search, UserRound } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { ProspectBadge } from '@/components/quotes/badges';
+import {
+  NewWorkOrderDialog,
+  OpenFromQuoteDialog,
+  type PendingQuote,
+} from '@/components/work-orders/open-dialogs';
+import { StepProgress, WorkOrderStatusBadge, WorkOrderTypeBadge } from '@/components/work-orders/badges';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { fullName, useDate } from '@/lib/format';
+import { useDay } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+import type { Page, StaffRef } from '@/lib/types';
+import type { WorkOrderListItem, WorkOrderPage } from '@/lib/work-orders';
+
+const TABS = [
+  'open',
+  'TO_PLAN',
+  'PLANNED',
+  'IN_PROGRESS',
+  'ON_HOLD',
+  'overdue',
+  'COMPLETED',
+  'DELIVERED',
+  'all',
+  'quotes',
+] as const;
+type Tab = (typeof TABS)[number];
+
+function PendingQuotes() {
+  const t = useTranslations('workOrders.list');
+  const tq = useTranslations('quotes.type');
+  const can = useCan();
+  const d = useDate();
+  const [picked, setPicked] = useState<PendingQuote | null>(null);
+  const q = useQuery({
+    queryKey: ['quotes', 'work_order_pending'],
+    queryFn: () =>
+      api<Page<PendingQuote & { decidedAt: string | null }>>('/quotes?view=work_order_pending&limit=100'),
+  });
+  if (q.isLoading) return <Skeleton className="m-4 h-24" />;
+  if (!q.data?.items.length)
+    return (
+      <EmptyState
+        icon={<FilePlus2 className="size-8" />}
+        title={t('noPendingQuotes')}
+        description={t('pendingQuotesHint')}
+      />
+    );
+  return (
+    <>
+      <p className="border-b border-line px-4 py-2.5 text-[13px] text-muted">{t('pendingQuotesHint')}</p>
+      <ul className="divide-y divide-line">
+        {q.data.items.map((r) => (
+          <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+            <Link href={`/quotes/${r.id}`} className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{r.customer.name}</span>
+                <ProspectBadge status={r.customer.status} />
+              </span>
+              <span className="block truncate text-[13px] text-muted">
+                <span className="font-mono">{r.displayNumber}</span> · {tq(r.type as 'REVISION')}
+                {r.building ? ` · ${r.building.name}` : ''}
+                {r.title ? ` · ${r.title}` : ''}
+                {r.decidedAt ? ` · ${t('approvedOn', { date: d.date(r.decidedAt) })}` : ''}
+              </span>
+            </Link>
+            {can('workorder.manage') && (
+              <Button className="h-11 shrink-0 sm:h-9" onClick={() => setPicked(r)}>
+                <ClipboardList className="size-4" aria-hidden />
+                {t('openWorkOrder')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <OpenFromQuoteDialog
+        key={picked?.id}
+        quote={picked}
+        open={!!picked}
+        onOpenChange={(o) => !o && setPicked(null)}
+      />
+    </>
+  );
+}
+
+function Row({ r }: { r: WorkOrderListItem }) {
+  const t = useTranslations('workOrders.list');
+  const day = useDay();
+  return (
+    <li>
+      <Link
+        href={`/work-orders/${r.id}`}
+        className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60 active:bg-canvas"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[13px] font-medium">{r.number}</span>
+            <WorkOrderTypeBadge type={r.type} />
+            <WorkOrderStatusBadge status={r.status} holdReason={r.holdReason} />
+            {r.overdue && <Badge tone="danger">{t('overdueDays', { days: r.daysOverdue })}</Badge>}
+            {r.pendingCustomerTasks > 0 && (
+              <Badge tone="warning">{t('customerTasksPending', { count: r.pendingCustomerTasks })}</Badge>
+            )}
+          </span>
+          <span className="mt-0.5 block truncate font-medium">{r.title || r.building.name}</span>
+          <span className="block truncate text-[13px] text-muted">
+            {[r.customer.name, r.building.name, r.elevators.map((e) => e.code).join(', ')]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted">
+            <span className="inline-flex items-center gap-1">
+              <UserRound className="size-3.5" aria-hidden />
+              {r.responsible ? fullName(r.responsible) : t('noTeam')}
+              {r.memberCount > 1 ? ` +${r.memberCount - 1}` : ''}
+            </span>
+            <span className={cn(r.overdue && 'font-medium text-danger')}>
+              {r.plannedStart
+                ? t('planned', { start: day(r.plannedStart), end: day(r.plannedEnd) })
+                : t('notPlanned')}
+            </span>
+            <StepProgress done={r.steps.done} total={r.steps.total} className="w-40" />
+          </span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+function WorkOrdersList() {
+  const t = useTranslations('workOrders.list');
+  const tw = useTranslations('workOrders');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '')
+    ? (params.get('tab') as Tab)
+    : 'open';
+  const [type, setType] = useState<WorkOrderType | ''>('');
+  const [responsible, setResponsible] = useState('');
+  const [hold, setHold] = useState<HoldReason | ''>('');
+  const [q, setQ] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
+  const query = useDeferredValue(q.trim());
+  const staff = useQuery({
+    queryKey: ['staff-options'],
+    queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
+    staleTime: 60_000,
+    enabled: can('elevator.read'),
+  });
+
+  const list = useInfiniteQuery({
+    queryKey: ['work-orders', tab, type, responsible, hold, query],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ limit: '50' });
+      if (tab === 'all') p.set('view', 'all');
+      else if (tab === 'overdue') p.set('overdue', 'true');
+      else if (tab !== 'open' && tab !== 'quotes') p.set('status', tab);
+      if (tab === 'ON_HOLD' && hold) p.set('holdReason', hold);
+      if (type) p.set('type', type);
+      if (responsible) p.set('responsibleId', responsible);
+      if (query) p.set('q', query);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<WorkOrderPage>(`/work-orders?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: tab !== 'quotes',
+  });
+  const pendingQuotes = useQuery({
+    queryKey: ['quotes', 'work_order_pending', 'count'],
+    queryFn: () => api<Page<{ id: string }>>('/quotes?view=work_order_pending&limit=100'),
+    enabled: can('quote.read'),
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const counts = list.data?.pages[0]?.counts ?? {};
+  const openCount =
+    (counts.TO_PLAN ?? 0) +
+    (counts.PLANNED ?? 0) +
+    (counts.IN_PROGRESS ?? 0) +
+    (counts.ON_HOLD ?? 0) +
+    (counts.COMPLETED ?? 0);
+  const countOf = (k: Tab): number | null =>
+    k === 'open'
+      ? openCount
+      : k === 'overdue'
+        ? (counts.OVERDUE ?? 0)
+        : k === 'quotes'
+          ? (pendingQuotes.data?.items.length ?? null)
+          : k === 'all'
+            ? null
+            : (counts[k] ?? 0);
+  const setTab = (k: Tab) =>
+    router.replace(k === 'open' ? '/work-orders' : `/work-orders?tab=${k}`, { scroll: false });
+  const visibleTabs = TABS.filter((k) => k !== 'quotes' || can('quote.read'));
+
+  return (
+    <div>
+      <PageHeader
+        icon={<HardHat />}
+        title={t('title')}
+        description={t('description')}
+        actions={
+          can('workorder.manage') && (
+            <Button variant="secondary" onClick={() => setNewOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </Button>
+          )
+        }
+      />
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-3">
+          <div role="tablist" aria-label={t('tabs')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+            {visibleTabs.map((k) => {
+              const n = countOf(k);
+              return (
+                <button
+                  key={k}
+                  role="tab"
+                  aria-selected={tab === k}
+                  onClick={() => setTab(k)}
+                  className={cn(
+                    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap',
+                    tab === k
+                      ? 'bg-brand-soft text-brand-strong'
+                      : 'text-muted hover:bg-canvas hover:text-ink',
+                    k === 'overdue' && n ? 'text-danger' : '',
+                  )}
+                >
+                  {t(`tab.${k}`)}
+                  {n !== null && n > 0 && (
+                    <span className="rounded-full bg-canvas px-1.5 text-xs tabular-nums">{n}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {tab !== 'quotes' && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Select
+                aria-label={t('type')}
+                value={type}
+                onChange={(e) => setType(e.target.value as WorkOrderType | '')}
+                className="sm:w-auto sm:min-w-36"
+              >
+                <option value="">{t('allTypes')}</option>
+                {WORK_ORDER_TYPES.map((k) => (
+                  <option key={k} value={k}>
+                    {tw(`type.${k}`)}
+                  </option>
+                ))}
+              </Select>
+              {(staff.data?.length ?? 0) > 0 && (
+                <Select
+                  aria-label={t('responsible')}
+                  value={responsible}
+                  onChange={(e) => setResponsible(e.target.value)}
+                  className="sm:w-auto sm:max-w-60 sm:min-w-40"
+                >
+                  <option value="">{t('allResponsible')}</option>
+                  {staff.data!.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {fullName(s)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {tab === 'ON_HOLD' && (
+                <Select
+                  aria-label={t('holdReason')}
+                  value={hold}
+                  onChange={(e) => setHold(e.target.value as HoldReason | '')}
+                  className="sm:w-auto sm:min-w-40"
+                >
+                  <option value="">{t('allHoldReasons')}</option>
+                  {HOLD_REASONS.map((k) => (
+                    <option key={k} value={k}>
+                      {tw(`hold.${k}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <div className="relative sm:ms-auto sm:w-80">
+                <Search
+                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                  aria-hidden
+                />
+                <Input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={t('search')}
+                  aria-label={t('search')}
+                  className="ps-9"
+                  type="search"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        {tab === 'quotes' ? (
+          <PendingQuotes />
+        ) : list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={<HardHat className="size-8" />}
+            title={query || type || responsible ? t('emptySearch') : t('empty')}
+          />
+        ) : (
+          <>
+            <ul className="divide-y divide-line">
+              {rows.map((r) => (
+                <Row key={r.id} r={r} />
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button
+                  variant="ghost"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => list.fetchNextPage()}
+                >
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+      {can('workorder.manage') && <NewWorkOrderDialog open={newOpen} onOpenChange={setNewOpen} />}
+    </div>
+  );
+}
+
+export default function WorkOrdersPage() {
+  return (
+    <Suspense>
+      <WorkOrdersList />
+    </Suspense>
+  );
+}

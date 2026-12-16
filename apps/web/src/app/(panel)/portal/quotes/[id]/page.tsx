@@ -7,6 +7,7 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
+import { WorkItemsView } from '@/components/quotes/work-items';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -81,6 +82,7 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
       {x.status === 'EXPIRED' && <Alert tone="warning">{t('expired')}</Alert>}
 
       <QuoteLinesCard lines={x.lines} currency={x.currency} />
+      <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} />
       <Card className="p-5">
         <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.totals.vatBreakdown.some((b) => Number(b.rate) > 0) || Number(x.totals.vat) > 0} />
       </Card>

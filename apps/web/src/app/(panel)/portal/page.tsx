@@ -1,15 +1,17 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ChevronRight, FileText, Home, Siren, UserCheck } from 'lucide-react';
+import { Building2, ChevronRight, FileText, HardHat, Home, Siren, UserCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { Button } from '@/components/ui/button';
+import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
 import type { PortalHome } from '@/lib/portal';
+import type { PortalWorkOrder } from '@/lib/work-orders';
 import { useCan, useMe } from '@/lib/session';
 
 /** Müşteri portalı ana sayfası: bağlı binalar ve asansörlerin durumu. */
@@ -20,6 +22,9 @@ export default function PortalHomePage() {
   const d = useDate();
   const quotes = useQuery({ queryKey: ['portal', 'quotes'], queryFn: () => api<{ id: string; canDecide: boolean }[]>('/portal/quotes'), enabled: can('portal.quote') });
   const awaiting = quotes.data?.filter((x) => x.canDecide).length ?? 0;
+  const works = useQuery({ queryKey: ['portal', 'work-orders'], queryFn: () => api<PortalWorkOrder[]>('/portal/work-orders'), enabled: can('portal.workorder') });
+  const waitingTasks = works.data?.reduce((n, w) => n + (w.status === 'DELIVERED' ? 0 : w.pendingCustomerTasks.length), 0) ?? 0;
+  const toAck = works.data?.filter((w) => w.canAcknowledge).length ?? 0;
   const q = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), refetchInterval: 60_000 });
 
   return (
@@ -38,6 +43,14 @@ export default function PortalHomePage() {
           <Link href="/portal/quotes" className="flex items-center gap-2 font-medium">
             <FileText className="size-4" aria-hidden />
             {t('quotesAwaiting', { count: awaiting })}
+          </Link>
+        </Alert>
+      )}
+      {(waitingTasks > 0 || toAck > 0) && (
+        <Alert tone="warning">
+          <Link href="/portal/work-orders" className="flex items-center gap-2 font-medium">
+            <HardHat className="size-4" aria-hidden />
+            {waitingTasks > 0 ? t('workTasksWaiting', { count: waitingTasks }) : t('workToAck', { count: toAck })}
           </Link>
         </Alert>
       )}
@@ -60,6 +73,7 @@ export default function PortalHomePage() {
                       <span className="font-medium">{e.name}</span>
                       <span className="font-mono text-xs text-muted">{e.code}</span>
                       <RunStateBadge state={e.runState} />
+                      <ElevatorWorkBadge status={e.workStatus} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
                       <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />

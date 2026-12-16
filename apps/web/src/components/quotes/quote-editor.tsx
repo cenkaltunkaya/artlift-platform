@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { CustomerPicker, type PickedCustomer } from '@/components/quotes/customer-picker';
 import { QuoteTotals } from '@/components/quotes/quote-view';
+import { en81FromDetail, tasksFromDetail, WorkItemsEditor, workItemsBody, workItemsInvalid, type En81State, type TaskState } from '@/components/quotes/work-items';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -98,6 +99,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? 'PERCENT');
   const [discountValue, setDiscountValue] = useState(s(initial?.discountValue));
   const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial) : []));
+  const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items));
+  const [tasks, setTasksRaw] = useState<TaskState[]>(() => tasksFromDetail(initial?.customerTasks));
   const [dirty, setDirty] = useState(!initial);
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -161,6 +164,16 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   };
 
   const maintenance = type === 'MAINTENANCE';
+  /** Revizyon/montaj: EN 81-20 maddeleri (revizyon) ve müşteriye ait işler (ikisi). */
+  const workType = type === 'REVISION' || type === 'INSTALLATION';
+  const setEn81 = (fn: (x: En81State[]) => En81State[]) => {
+    touch();
+    setEn81Raw(fn);
+  };
+  const setTasks = (fn: (x: TaskState[]) => TaskState[]) => {
+    touch();
+    setTasksRaw(fn);
+  };
   const lineElevators = new Set(lines.map((l) => l.elevatorId).filter(Boolean));
   const elevatorChecked = (id: string) => (maintenance ? lineElevators.has(id) : elevatorIds.includes(id));
   const toggleElevator = (e: Elevator) => {
@@ -207,8 +220,9 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
     (!l.materialId && !l.elevatorId && !l.name.trim());
   const generalInvalid = invalid(discountValue) || (discountType === 'PERCENT' && Number(normDecimal(discountValue) ?? 0) > 100);
   const validityInvalid = !/^\d{1,3}$/.test(validityValue) || Number(validityValue) < 1 || Number(validityValue) > 365;
-  const ready = !!customer && !lines.some(lineInvalid) && !generalInvalid && !validityInvalid;
-  const reason = !customer ? t('needCustomer') : lines.some(lineInvalid) ? t('needLineFix') : generalInvalid || validityInvalid ? t('needFix') : null;
+  const itemsInvalid = workType && workItemsInvalid(type === 'REVISION' ? en81 : [], tasks);
+  const ready = !!customer && !lines.some(lineInvalid) && !generalInvalid && !validityInvalid && !itemsInvalid;
+  const reason = !customer ? t('needCustomer') : lines.some(lineInvalid) ? t('needLineFix') : generalInvalid || validityInvalid || itemsInvalid ? t('needFix') : null;
 
   // Bina seçilmediyse ve seçilen asansörlerin hepsi tek binadaysa teklif o binaya bağlanır
   // (bina yöneticisi portalda yalnızca kendi binasının tekliflerini görür).
@@ -251,6 +265,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
         ...(withCost ? { unitCost: cost(l.unitCost, l.hadCost), laborCost: cost(l.laborCost, l.hadCost) } : {}),
       };
     }),
+    ...(workType ? workItemsBody(type === 'REVISION' ? en81 : [], tasks, lines.length) : { en81Items: [], customerTasks: [] }),
   });
 
   const save = async (): Promise<QuoteDetail | null> => {
@@ -593,6 +608,19 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           </div>
         </div>
       </Card>
+
+      {/* 3b) Revizyon/montaj: EN 81-20 tespitleri ve müşteriye ait işler */}
+      {workType && customer && (
+        <WorkItemsEditor
+          showEn81={type === 'REVISION'}
+          elevators={elevatorList.filter((e) => elevatorIds.includes(e.id))}
+          lines={lines.map((l) => l.name)}
+          en81={en81}
+          setEn81={setEn81}
+          tasks={tasks}
+          setTasks={setTasks}
+        />
+      )}
 
       {/* 4) Genel indirim, tevkifat, toplamlar */}
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">

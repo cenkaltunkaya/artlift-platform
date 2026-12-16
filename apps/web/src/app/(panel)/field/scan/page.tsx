@@ -15,12 +15,14 @@ import { Alert } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { currentPosition } from '@/lib/maintenance';
+import { submitField } from '@/lib/work-orders';
 import { useCan } from '@/lib/session';
 
 type StartResult = { id: string; resumed: boolean; created?: boolean; locationStatus: string; distanceM: number | null };
 
 function Scanner() {
   const t = useTranslations('field.scan');
+  const tw = useTranslations('workOrders');
   const router = useRouter();
   const params = useSearchParams();
   const can = useCan();
@@ -36,6 +38,8 @@ function Scanner() {
   // mode=fault: arızaya varış (fault= verilmişse o arıza; yoksa asansördeki arıza ya da sahada yeni arıza).
   const faultMode = params.get('mode') === 'fault';
   const faultId = params.get('fault') ?? undefined;
+  // mode=workorder&wo=<id>: revizyon/montaj iş emrine varış (çevrimdışı kuyruktan, tekil kayıt kimliğiyle).
+  const woId = params.get('mode') === 'workorder' ? params.get('wo') : null;
   const cfg = useMaintenanceSettings().data;
 
   const start = useCallback(
@@ -45,6 +49,19 @@ function Scanner() {
       // Konum alınamazsa da istek gider: konum zorunluysa sunucu reddeder, değilse "konumsuz" işaretlenir.
       const location = await currentPosition();
       setBusy('starting');
+      if (woId) {
+        try {
+          const r = await submitField({ workOrderId: woId, kind: 'arrive', path: `/work-orders/${woId}/arrive`, method: 'POST', data: { method, code, qrSkipReason, location }, label: code });
+          if (r.queued) toast.warning(tw('sync.queued'));
+          else toast.success(tw('field.arrived'));
+          router.replace(`/field/work-orders/${woId}`);
+        } catch (e) {
+          setBusy(null);
+          found.current = false;
+          setError(errorText(e));
+        }
+        return;
+      }
       try {
         const r = faultMode
           ? await post<StartResult>('/faults/arrive', { code, method, qrSkipReason, location, faultId })
@@ -59,7 +76,7 @@ function Scanner() {
         setError(errorText(e));
       }
     },
-    [router, t, errorText, faultMode, faultId],
+    [router, t, tw, errorText, faultMode, faultId, woId],
   );
 
   // QR etiketi telefonun kendi kamerasıyla okutulduysa (/q/AL-00012) kod adres satırında gelir.
@@ -120,9 +137,9 @@ function Scanner() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink href={faultMode ? '/field/faults' : '/field'}>{faultMode ? t('backFaults') : t('back')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">{faultMode ? t('titleFault') : t('title')}</h1>
-        <p className="mt-1 text-sm text-muted">{faultMode ? (faultId ? t('descriptionFaultArrive') : t('descriptionFaultNew')) : t('description')}</p>
+        <BackLink href={woId ? `/field/work-orders/${woId}` : faultMode ? '/field/faults' : '/field'}>{woId ? tw('field.backToWork') : faultMode ? t('backFaults') : t('back')}</BackLink>
+        <h1 className="text-xl font-semibold tracking-tight">{woId ? tw('field.arriveTitle') : faultMode ? t('titleFault') : t('title')}</h1>
+        <p className="mt-1 text-sm text-muted">{woId ? tw('field.arriveText') : faultMode ? (faultId ? t('descriptionFaultArrive') : t('descriptionFaultNew')) : t('description')}</p>
       </div>
 
       {!fromLink && (

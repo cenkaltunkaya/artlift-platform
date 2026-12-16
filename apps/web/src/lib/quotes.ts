@@ -2,6 +2,7 @@
 import type { ContractSource, ContractStatus, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
 import { STOCK_UNITS } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
+import type { QuoteCustomerTask, QuoteEn81Item } from '@/components/quotes/work-items';
 import type { StaffRef } from './types';
 
 /** Tutarlar API'den metin gelir ("1250.50"); hesap yapılmaz, yalnızca gösterilir. */
@@ -118,6 +119,11 @@ export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'cost
   updatedAt: string;
   lines: QuoteLine[];
   totals: QuoteTotalsView;
+  en81Items?: QuoteEn81Item[];
+  customerTasks?: QuoteCustomerTask[];
+  /** Ek teklifin bağlı olduğu iş emri / tekliften açılan iş emri (Aşama 8) */
+  workOrder?: { id: string; number: string; status: string } | null;
+  sourceOfWorkOrder?: { id: string; number: string; status: string } | null;
 };
 
 export type PortalQuote = {
@@ -139,6 +145,8 @@ export type PortalQuote = {
   decision: { source: 'PORTAL' | 'OFFICE'; decidedAt: string; decidedBy: StaffRef | null; note: string } | null;
   lines: QuoteLine[];
   totals: QuoteTotalsView;
+  en81Items?: QuoteEn81Item[];
+  customerTasks?: QuoteCustomerTask[];
 };
 
 export type QuoteSettingsView = { validityDays: number; reminderDays: number; defaultVatRate: number; terms: Record<QuoteType, string> };

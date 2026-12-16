@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createElevatorSchema, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
+import { createElevatorSchema, DRIVE_TYPES, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -25,6 +25,7 @@ export const emptyElevator = (buildingId: string): ElevatorFormValues => ({
   buildingId,
   name: '',
   type: 'PASSENGER',
+  driveType: null,
   identityNo: '',
   brand: '',
   installYear: '',
@@ -47,6 +48,7 @@ export function elevatorToForm(e: Elevator): ElevatorFormValues {
     buildingId: e.buildingId,
     name: e.name,
     type: e.type as ElevatorFormValues['type'],
+    driveType: e.driveType,
     identityNo: e.identityNo ?? '',
     brand: e.brand ?? '',
     installYear: e.installYear ?? '',
@@ -245,6 +247,18 @@ export function ElevatorForm({
           {text('brand', t('elevators.form.brand'))}
           {text('installYear', t('elevators.form.installYear'), { numeric: true })}
           {text('installerCompany', t('elevators.form.installerCompany'))}
+          <Field label={t('elevators.form.driveType')} hint={t('elevators.form.driveTypeHint')}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} {...form.register('driveType', { setValueAs: (v: string) => v || null })}>
+                <option value="">{t('elevators.form.driveTypeUnknown')}</option>
+                {DRIVE_TYPES.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`workOrders.driveType.${v}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {text('capacityKg', t('elevators.form.capacityKg'), { numeric: true })}
           {text('stopCount', t('elevators.form.stopCount'), { numeric: true })}
         </div>

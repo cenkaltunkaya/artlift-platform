@@ -10,6 +10,7 @@ import { AssignTechnicianDialog } from '@/components/registry/assign-technician-
 import { RunStateBadge } from '@/components/faults/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -178,6 +179,11 @@ export default function ElevatorsPage() {
                         {e.name}
                       </Link>
                       {e.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                      {e.lifecycle === 'INSTALLING' && (
+                        <span className="ms-2 inline-block">
+                          <ElevatorWorkBadge status="INSTALLING" />
+                        </span>
+                      )}
                       <span className="ms-2 inline-block">
                         <RunStateBadge state={e.runState} hideWorking />
                       </span>
@@ -205,7 +211,10 @@ export default function ElevatorsPage() {
                   {canSelect && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
                   <Link href={`/elevators/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{e.name}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-medium">{e.name}</span>
+                        {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
+                      </span>
                       <span className="block truncate text-sm text-muted">{[e.building.name, e.building.region].filter(Boolean).join(' · ')}</span>
                       <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
                     </span>

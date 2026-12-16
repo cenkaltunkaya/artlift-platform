@@ -76,3 +76,14 @@ test('liste sayfaları pencere genişliğine yayılır', async ({ page }) => {
     expect(card!.width).toBeGreaterThan(width - 256 - 64 - 2);
   }
 });
+
+/** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */
+test('menüde aynı anda yalnızca bir satır seçili görünür', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/field/faults');
+  const nav = page.getByRole('navigation').first();
+  await expect(nav.locator('a[aria-current=page]')).toHaveCount(1);
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field/faults');
+  await page.goto('/field');
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field');
+});

@@ -129,7 +129,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
       </Card>
 
       {editable && form.formState.isDirty && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-2">
             <p className="me-auto hidden text-sm text-muted sm:block">{t('unsaved')}</p>
             <Button variant="ghost" onClick={() => form.reset()}>

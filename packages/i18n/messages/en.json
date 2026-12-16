@@ -197,7 +197,50 @@
     },
     "heroText": "Today's faults, maintenance and team at a glance.",
     "quickFault": "Open fault",
-    "quickCustomer": "New customer"
+    "quickCustomer": "New customer",
+    "overview": {
+      "tile": {
+        "openFaults": "Open faults",
+        "maintenance": "Maintenance done this month",
+        "awaitingQuotes": "Quotes awaiting reply",
+        "activeContracts": "Active contracts"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "description": "Work that needs action now; click to open the list.",
+        "allClear": "Nothing needs attention right now.",
+        "trapped": "Passenger trapped report",
+        "pool": "Fault waiting in the pool (unclaimed)",
+        "labelExpired": "Elevator with expired inspection label",
+        "overdueWork": "Overdue work order",
+        "quotesExpiring": "Quote expiring within 7 days",
+        "contractsEnding": "Contract ending within 30 days",
+        "labelDueSoon": "Elevator with inspection due soon",
+        "stockCritical": "Material below critical level"
+      },
+      "month": {
+        "title": "This month’s maintenance",
+        "done": "completed",
+        "COMPLETED": "Done",
+        "IN_PROGRESS": "In progress",
+        "PLANNED": "Remaining",
+        "open": "Open maintenance list"
+      },
+      "faults": {
+        "title": "Open faults",
+        "empty": "No open faults."
+      },
+      "upcoming": {
+        "title": "Coming up",
+        "description": "Quotes about to expire and contracts about to end, soonest first.",
+        "empty": "No quotes or contracts ending soon.",
+        "quote": "Quote",
+        "contract": "Contract",
+        "daysLeft": "{days} days",
+        "passed": "Passed"
+      },
+      "seeAll": "See all"
+    }
   },
   "users": {
     "title": "Staff",
@@ -1844,7 +1887,8 @@
     "openedBy": "Opened by: {name}",
     "source": {
       "OFFICE": "opened in office",
-      "FIELD": "opened on site"
+      "FIELD": "opened on site",
+      "PORTAL": "reported via the customer portal"
     },
     "manager": "Manager",
     "elevatorNow": "Current elevator status",

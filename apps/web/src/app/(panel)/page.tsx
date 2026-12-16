@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
+import { DashboardOverview } from '@/components/dashboard/overview';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -72,6 +73,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {!isCustomer && <DashboardOverview />}
       {!isCustomer && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}

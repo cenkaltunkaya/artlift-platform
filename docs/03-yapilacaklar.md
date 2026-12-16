@@ -27,7 +27,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Teknisyenlere araç deposu aç (Stok > Depolar > Yeni depo > Araç deposu)
 
 ### Aşama 8 (revizyon + montaj iş emri) için
-- [ ] 📱 8 soruyu cevapla (docs/taslak-asama-8.md)
+- [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 📱/💻 Liftdesk revizyon/montaj ekranları ve örnek bir teslim tutanağı (varsa)
 
 ### Aşama 7 (teklif + sözleşme) için — kararlar onaylandı (16.12.2026)

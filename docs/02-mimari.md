@@ -178,6 +178,18 @@ Ofis şablonu: quote.read/create/send/record_decision, contract.read/manage; yet
 
 Uygulama ayrıntıları (Aşama 7): bitiş varsayılanı başlangıç + 1 yıl − 1 gün (bitiş günü dahil; uzamada da aynı). Fesih tarihi kapsamın son günüdür; asansörün çıkarılma tarihinden itibaren kapsam dışıdır. Kalemler taslakta tek `PATCH` ile bütün liste olarak gönderilir (veritabanı tetikleyicisi taslak dışında kalem değişikliğini reddeder). Bakım teklifinde aylık ücret = kalem matrahı ÷ miktar; kalem birimleri stok birimleri + `MONTH`, `HOUR`, `LUMP`. Seçilen asansörlerin hepsi tek binadaysa teklif o binaya bağlanır (bina yöneticisi portalda görsün diye). Aday cariye SMS gitmez. Ofis kararı gönderilmiş veya süresi dolmuş teklife işlenebilir; portal onayı yalnızca süresi geçmemiş gönderilmiş teklifte. `POST /quotes/:id/extend` süreyi uzatıp teklifi yeniden `SENT` yapar. Yenileme her sözleşmeye ayrı teklif açar; açık yenileme teklifi olan sözleşme atlanır. Toplamlar `packages/shared/src/quote.ts` (BigInt tabanlı `decimal.ts`), genel indirim kalemlere oranla paylaştırılır.
 
+Aşama 8'de eklenenler:
+```
+workorder.read  workorder.manage  workorder.perform  workorder.deliver  workorder.view_cost
+portal.workorder
+```
+Ofis: read/manage/deliver; teknisyen: perform (kapsam: yalnızca ekibinde olduğu iş emirleri; sorumluysa tamamlama/teslim servis içinde izinli); bina yöneticisi: `portal.workorder` (salt okuma + "Teslim aldım"). Maliyet alanları `workorder.view_cost` yoksa hiç dönmez.
+
+**İş emri** (`work_order`, `work_order_member`, `work_order_step`, `work_order_customer_task`, `work_order_material`, `work_order_inspection`): numara `RVZ-YYYY-NNNN` / `MNT-YYYY-NNNN` (ayrı belge sıraları). Durum `TO_PLAN` → `PLANNED` → `IN_PROGRESS` ↔ `ON_HOLD` (sebep `CUSTOMER`/`MATERIAL`/`OTHER`) → `COMPLETED` → `DELIVERED`; `CANCELLED`. Teslimden sonra kayıt değişmez (yalnızca gerekçeli ek kayıt). Saha kayıtları (adım, foto, malzeme) istemcinin ürettiği tekil kimlikle gönderilir; tekrar gönderim ikinci kez yazılmaz.
+**Stok bağlantısı:** sevk/iade, `stock_movement.ref_type = WORK_ORDER_DISPATCH / WORK_ORDER_RETURN` ve `ref_id` = sevk kaydı kimliği (her sevk ayrı kayıt; Aşama 6'daki `(ref_type, ref_id)` tekilliği korunur). Sevk merkez depodan "iş emri" sanal hedefine çıkıştır (TRANSFER değil; iş emrindeki miktar `work_order_material` satırında tutulur), iade merkez depoya giriştir. Sahada araçtan sarf kullanımı mevcut `USAGE` kuralıyla (`ref_type = WORK_ORDER_USAGE`, kayıt kimliği).
+**Asansör:** `elevator.drive_type` (`HYDRAULIC` / `TRACTION_MR` / `TRACTION_MRL`, boş olabilir), `elevator.lifecycle` (`ACTIVE` / `INSTALLING`), `warranty_until`, `last_revision_at`. `INSTALLING` asansör aylık bakım listesine, sözleşmeye, portal kaydına ve borca girmez; QR'ı vardır.
+**Teklif eki:** teklife EN 81-20 maddeleri (`quote_en81_item`: madde, asansör, renk BLUE/YELLOW/RED, not, isteğe bağlı kalem bağlantısı) ve müşteriye ait işler (`quote_customer_task`) eklenir; PDF'e basılır. Firma ayarları: `workorder.stepTemplates{REVISION,INSTALLATION}`, `en81Items[]`, `customerTaskTemplates[]`, `inspectionTemplates{common,HYDRAULIC,TRACTION_MR,TRACTION_MRL}`, `warrantyMonths` (24).
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):

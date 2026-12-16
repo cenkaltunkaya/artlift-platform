@@ -242,6 +242,8 @@ test('teknisyen teklif menüsünü görmez ve erişemez; maliyet yetkisi olmayan
   await tech.ctx.close();
 
   const office = await staffPage(page, browser, 'Ofis Personeli', `Ofis${tag}`);
+  // Menü grupları kapalı gelir; kullanıcı önce grubu açar.
+  await office.page.getByRole('button', { name: 'Satış' }).click();
   await office.page.getByRole('link', { name: 'Teklifler' }).click();
   await expect(office.page.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeVisible();
   await office.page.goto(`/quotes/${q.id}`);

@@ -64,10 +64,10 @@ test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', asyn
   await page.getByRole('button', { name: 'Dil seçin' }).click();
   await expect(page.getByRole('menuitem')).toHaveCount(2);
   await page.getByRole('menuitem', { name: 'English' }).click();
-  await expect(page.getByRole('link', { name: 'Staff', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Choose language' }).click();
   await page.getByRole('menuitem', { name: 'Türkçe' }).click();
-  await expect(page.getByRole('link', { name: 'Personel', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ana sayfa', exact: true }).first()).toBeVisible();
   await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
@@ -102,6 +102,23 @@ test('sayfa içeriği geniş ekranda ortalanır, normal ekranda alanı doldurur'
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // 256 px kenar menü + iki yanda 32 px boşluk dışında alan tamamen içeriğe ayrılır.
   expect((await content.boundingBox())!.width).toBeGreaterThan(1280 - 256 - 64 - 2);
+});
+
+/** Menü grupları açılır kapanır: bulunulan sayfanın grubu açık gelir, açılan grup sayfa yenilense de açık kalır. */
+test('menü grupları açılıp kapanır ve tercih hatırlanır', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/customers');
+  const nav = page.getByRole('navigation', { name: 'Ana menü' });
+  await expect(nav.getByRole('button', { name: 'Kayıtlar' })).toHaveAttribute('aria-expanded', 'true');
+  const sales = nav.getByRole('button', { name: 'Satış' });
+  await expect(sales).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
+  await sales.click();
+  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeVisible();
+  await page.reload();
+  await expect(nav.getByRole('button', { name: 'Satış' })).toHaveAttribute('aria-expanded', 'true');
+  await nav.getByRole('button', { name: 'Satış' }).click();
+  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
 });
 
 /** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */

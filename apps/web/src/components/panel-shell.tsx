@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { ChevronDown, LogOut, Menu as MenuIcon, UserRound, X } from 'lucide-react';
+import { ChevronDown, Lock, LogOut, Menu as MenuIcon, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,6 +13,7 @@ import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
+import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from './ui/menu';
 
 function matches(pathname: string, href: string) {
@@ -82,6 +83,13 @@ export function PanelShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const can = useCan();
+  // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
+  // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
+  const navItems = NAV.flatMap((g) => g.items);
+  const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
+  const blocked = !!currentItem?.permission && !can(currentItem.permission);
 
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
@@ -145,7 +153,20 @@ export function PanelShell({ children }: { children: ReactNode }) {
         </Menu>
       </header>
       <main id="main" className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:p-0">
-        {children}
+        {blocked ? (
+          <EmptyState
+            icon={<Lock />}
+            title={t('common.noAccessTitle')}
+            description={t('common.noAccessText')}
+            action={
+              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-strong">
+                {t('nav.dashboard')}
+              </Link>
+            }
+          />
+        ) : (
+          children
+        )}
       </main>
     </div>
   );

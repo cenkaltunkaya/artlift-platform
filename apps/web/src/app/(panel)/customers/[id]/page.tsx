@@ -1,7 +1,7 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, MapPin, Plus } from 'lucide-react';
+import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -14,7 +14,7 @@ import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -73,7 +73,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       <div>
         <BackLink href="/customers">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+            <HeaderIcon>
+              <BuildingIcon />
+            </HeaderIcon>
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {c.name}
               <ProspectBadge status={c.status} />
@@ -145,7 +148,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       </Card>
 
       <Card>
-        <CardHeader title={t('info')} />
         <div>
           <CustomerForm
             key={c.version}

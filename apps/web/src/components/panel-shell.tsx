@@ -10,6 +10,7 @@ import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
@@ -184,6 +185,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         >
           <MenuIcon className="size-5" />
         </button>
+        {!isCustomerUser && <GlobalSearch />}
         <div className="flex-1" />
         <LocaleSwitcher persist />
         <NotificationBell />

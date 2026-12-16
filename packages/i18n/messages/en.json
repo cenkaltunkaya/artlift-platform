@@ -4581,5 +4581,26 @@
       "bankName": "Bank",
       "accountHolder": "Account holder"
     }
+  },
+  "search": {
+    "open": "Search (Ctrl+K)",
+    "title": "Search",
+    "placeholder": "Search customers, elevators, fault or quote numbers, pages",
+    "results": "Search results",
+    "hint": "Type a customer name, elevator code, fault or quote number, or a page name.",
+    "minLength": "Type at least 2 characters to search records.",
+    "empty": "No results for \"{query}\".",
+    "group": {
+      "pages": "Pages",
+      "customers": "Customers",
+      "elevators": "Elevators",
+      "faults": "Faults",
+      "quotes": "Quotes"
+    },
+    "keys": {
+      "move": "move",
+      "open": "open",
+      "close": "close"
+    }
   }
 }

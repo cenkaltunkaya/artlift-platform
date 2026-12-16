@@ -4581,5 +4581,26 @@
       "bankName": "Banka",
       "accountHolder": "Hesap sahibi"
     }
+  },
+  "search": {
+    "open": "Ara (Ctrl+K)",
+    "title": "Genel arama",
+    "placeholder": "Cari, asansör, arıza no, teklif no veya sayfa ara",
+    "results": "Arama sonuçları",
+    "hint": "Cari adı, asansör kodu, arıza veya teklif numarası ya da bir sayfa adı yazın.",
+    "minLength": "Kayıtları aramak için en az 2 harf yazın.",
+    "empty": "\"{query}\" için sonuç yok.",
+    "group": {
+      "pages": "Sayfalar",
+      "customers": "Cariler",
+      "elevators": "Asansörler",
+      "faults": "Arızalar",
+      "quotes": "Teklifler"
+    },
+    "keys": {
+      "move": "gezin",
+      "open": "aç",
+      "close": "kapat"
+    }
   }
 }

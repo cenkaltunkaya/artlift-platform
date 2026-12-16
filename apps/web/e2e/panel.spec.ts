@@ -46,6 +46,17 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByText('Dikkat isteyenler')).toBeVisible();
   await expect(tech.getByText('Cevap bekleyen teklif')).toHaveCount(0);
   await expect(tech.getByText('Aktif sözleşme')).toHaveCount(0);
+  // Genel aramada teknisyen teklif sayfasını ve teklif kayıtlarını bulamaz; teklif listesi hiç sorgulanmaz.
+  const quoteCalls: string[] = [];
+  tech.on('request', (r) => r.url().includes('/api/v1/quotes') && quoteCalls.push(r.url()));
+  await tech.keyboard.press('Control+k');
+  await tech.getByRole('combobox', { name: 'Genel arama' }).fill('teklif');
+  await expect(tech.getByRole('listbox', { name: 'Arama sonuçları' })).toBeVisible();
+  await tech.waitForTimeout(800);
+  await expect(tech.getByRole('group', { name: 'Teklifler' })).toHaveCount(0);
+  await expect(tech.getByRole('option', { name: /^Teklifler/ })).toHaveCount(0);
+  expect(quoteCalls).toHaveLength(0);
+  await tech.keyboard.press('Escape');
   // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
   await tech.goto('/settings');
   await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
@@ -139,4 +150,25 @@ test('ana sayfa özet paneli birimlerin sayılarını ve yaklaşan bitişleri g�
   await expect(page.getByRole('heading', { name: 'Yaklaşan bitişler' })).toBeVisible();
   await page.getByRole('link', { name: /\d+\s*Açık arıza$/ }).click();
   await expect(page).toHaveURL(/\/faults$/);
+});
+
+/** Genel arama: Ctrl+K ile açılır, kayıt ve sayfa bulur, Enter seçili sonucu açar. */
+test('genel arama cariyi bulur ve Enter ile açar', async ({ page }) => {
+  await loginOwner(page);
+  const tag = String(Date.now()).slice(-6);
+  const r = await page.request.post('/api/v1/customers', { headers: { 'x-requested-with': 'artlift' }, data: { name: `E2E Arama Sitesi ${tag}` } });
+  expect(r.status()).toBe(201);
+  const c = await r.json();
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('combobox', { name: 'Genel arama' });
+  await expect(box).toBeFocused();
+  await box.fill(`Arama Sitesi ${tag}`);
+  const list = page.getByRole('listbox', { name: 'Arama sonuçları' });
+  await expect(list.getByRole('option', { name: new RegExp(`E2E Arama Sitesi ${tag}`) })).toBeVisible();
+  await box.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/customers/${c.id}$`));
+  // Menü sayfaları da bulunur.
+  await page.getByRole('button', { name: 'Ara (Ctrl+K)' }).click();
+  await page.getByRole('combobox', { name: 'Genel arama' }).fill('teklif');
+  await expect(page.getByRole('group', { name: 'Sayfalar' }).getByRole('option', { name: /Teklifler/ })).toBeVisible();
 });

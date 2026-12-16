@@ -42,6 +42,14 @@ export default function MaterialsPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  // Kritik altındaki malzeme sayısı (aktif kartlar): listenin üstünde uyarı ve filtre düğmesinde gösterilir.
+  const low = useQuery({
+    queryKey: ['materials', 'below-critical-count'],
+    queryFn: () => api<Page<Material>>('/materials?archived=false&belowCritical=true&limit=100'),
+    staleTime: 30_000,
+  });
+  const lowCount = low.data ? low.data.items.length : 0;
+  const lowLabel = low.data?.nextCursor ? '100+' : String(lowCount);
   const filtered = Boolean(query || category || critical);
 
   return (
@@ -81,7 +89,7 @@ export default function MaterialsPage() {
       />
       <Card>
         <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
-          <Select aria-label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-auto min-w-36">
+          <Select aria-label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-auto! min-w-44">
             <option value="">{t('allCategories')}</option>
             {(categories.data ?? []).map((c) => (
               <option key={c} value={c}>
@@ -100,8 +108,18 @@ export default function MaterialsPage() {
           >
             <TriangleAlert className="size-4" aria-hidden />
             {t('belowCriticalFilter')}
+            {lowCount > 0 && <span className="rounded-full bg-warning px-1.5 text-xs font-semibold text-white">{lowLabel}</span>}
           </button>
         </ListToolbar>
+        {lowCount > 0 && !critical && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-warning-soft px-4 py-2.5 text-sm text-warning">
+            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+            <span className="font-medium">{t('belowCriticalBanner', { count: lowLabel })}</span>
+            <button type="button" onClick={() => setCritical(true)} className="font-semibold underline underline-offset-2 hover:no-underline">
+              {t('belowCriticalShow')}
+            </button>
+          </div>
+        )}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (

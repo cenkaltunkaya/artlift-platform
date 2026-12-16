@@ -2327,7 +2327,9 @@
       "allMovements": "All",
       "noMovements": "No movements yet",
       "info": "Material card",
-      "warrantyYears": "{years, plural, one {# year} other {# years}}"
+      "warrantyYears": "{years, plural, one {# year} other {# years}}",
+      "belowCriticalBanner": "{count} materials are below their critical level.",
+      "belowCriticalShow": "Show them"
     },
     "movements": {
       "title": "Stock movements",
@@ -5151,5 +5153,10 @@
       "open": "open",
       "close": "close"
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be mistyped or the page may have been removed. You can continue from the home page.",
+    "home": "Back to home"
   }
 }

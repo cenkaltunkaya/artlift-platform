@@ -35,6 +35,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 
 ## Claude'un yapacakları
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
-- [ ] Yayın iş akışında sunucu SSH anahtarını sabitle (bu güncellemeyle anahtar yayın sayfasına yazılacak; sonraki güncellemede sabitlenecek)
+- [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
 - [ ] Aşama 6: malzeme ve stok (sahibin ekran görüntüleri ve Excel'i gelince)
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

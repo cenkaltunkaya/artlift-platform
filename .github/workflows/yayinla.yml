@@ -40,7 +40,7 @@ jobs:
         run: |
           sudo apt-get install -y -q sshpass >/dev/null
           set -a; . deploy/server.conf; set +a
-          cat deploy/server.conf | grep -v '^#' >> "$GITHUB_ENV"
+          grep -E '^(SERVER_HOST|SERVER_PORT|DOMAIN|VERIMOR_USERNAME|VERIMOR_SOURCE_ADDR)=' deploy/server.conf >> "$GITHUB_ENV"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           if [ -n "$SSH_HOST_KEY" ]; then
             echo "[$SERVER_HOST]:$SERVER_PORT $SSH_HOST_KEY" > ~/.ssh/known_hosts

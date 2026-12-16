@@ -7,7 +7,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ## Sahibin yapacakları
 
 ### Şimdi
-- [ ] 📱 **Personel > Ata Test Altunkaya: şifreyi sıfırla ve geçici şifreyi Claude'a yaz.** Canlı uçtan uca testler (Aşama 6, 7) ve tasarım biriminin canlı kontrolleri bunu bekliyor.
+- [ ] 📱 **Personel > Ata Test Altunkaya: şifreyi sıfırla, rolüne Yetkili (yönetici) ekle ve geçici şifreyi Claude'a yaz.** (Hesap şu an teknisyen rolünde; teklif/sözleşme ve ayar ekranlarını görmüyor.) Canlı uçtan uca testler (Aşama 6, 7) ve tasarım biriminin canlı kontrolleri bunu bekliyor.
 - [ ] 📱 Firma ayarları > Logo: logoyu bir kez yeniden yükle (beyaz kenarlar artık otomatik kırpılıyor)
 - [ ] 💻/📱 **Sunucuda henüz hiç asansör yok**: arıza/bakım açabilmek için önce Liftdesk listesini Veri aktarımı ekranından aktar (bilgisayar) ya da denemek için Asansörler > Asansör ekle ile birkaç tane elle ekle (telefon)
 - [ ] 📱 Giriş ekranında "Şifremi unuttum" ile SMS'i dene; kod **Artlift** başlığıyla geldi mi, Claude'a yaz (giriş yaptıktan sonra Firma ayarları > SMS denemesi düğmesi de var)
@@ -25,6 +25,10 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱/💻 Liftdesk stok ekranlarının görüntüleri: ürün listesi, ürün kartı, giriş/çıkış hareketleri, depo/araç stoku
 - [ ] 💻 Stok Excel dosyası (Stok > Malzemeler > Excel'den yükle ekranındaki şablona uyarlanır)
 - [ ] 📱 Teknisyenlere araç deposu aç (Stok > Depolar > Yeni depo > Araç deposu)
+
+### Aşama 8 (revizyon + montaj iş emri) için
+- [ ] 📱 8 soruyu cevapla (docs/taslak-asama-8.md)
+- [ ] 📱/💻 Liftdesk revizyon/montaj ekranları ve örnek bir teslim tutanağı (varsa)
 
 ### Aşama 7 (teklif + sözleşme) için — kararlar onaylandı (16.12.2026)
 - [ ] 💻 Liftdesk aktarımı yapıldıktan sonra Sözleşmeler > "Liftdesk'ten sözleşme oluştur" düğmesine bas; "ücreti eksik" listesini kontrol et

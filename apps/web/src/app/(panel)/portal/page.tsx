@@ -5,7 +5,8 @@ import { BalanceText } from '@/components/account/parts';
 import type { PortalAccountHome } from '@/lib/account';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import { FaultStatusBadge } from '@/components/faults/badges';
+import { ElevatorTile } from '@/components/registry/elevator-tile';
 import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LinkButton } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
@@ -15,6 +16,8 @@ import { useDate } from '@/lib/format';
 import type { PortalHome } from '@/lib/portal';
 import type { PortalWorkOrder } from '@/lib/work-orders';
 import { useCan, useMe } from '@/lib/session';
+
+const RUN_TEXT = { WORKING: 'text-success', WAITING_PARTS: 'text-warning', NOT_WORKING: 'text-danger' } as const;
 
 /** Müşteri portalı ana sayfası: bağlı binalar ve asansörlerin durumu. */
 export default function PortalHomePage() {
@@ -29,6 +32,7 @@ export default function PortalHomePage() {
   const toAck = works.data?.filter((w) => w.canAcknowledge).length ?? 0;
   const account = useQuery({ queryKey: ['portal', 'account'], queryFn: () => api<PortalAccountHome>('/portal/account') });
   const ta = useTranslations('account.portal');
+  const tr = useTranslations('faults.runState');
   const q = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), refetchInterval: 60_000 });
 
   return (
@@ -80,53 +84,72 @@ export default function PortalHomePage() {
         <EmptyState icon={<Building2 className="size-8" />} title={t('noBuildings')} description={t('noBuildingsText')} />
       ) : (
         q.data.buildings.map((b) => (
-          <Card key={b.id}>
-            <div className="border-b border-line px-5 py-4">
-              <h2 className="font-semibold">{b.name}</h2>
-              <p className="text-[13px] text-muted">{[b.address, b.district, b.city].filter(Boolean).join(', ') || b.customer.name}</p>
+          <section key={b.id} className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Building2 className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-semibold">{b.name}</h2>
+                <p className="truncate text-[13px] text-muted">{[b.address, b.district, b.city].filter(Boolean).join(', ') || b.customer.name}</p>
+              </div>
             </div>
-            <ul className="divide-y divide-line">
+            <ul className="grid gap-3 md:grid-cols-2">
               {b.elevators.map((e) => (
-                <li key={e.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center">
-                  <Link href={`/portal/elevators/${e.id}`} className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{e.name}</span>
-                      <span className="font-mono text-xs text-muted">{e.code}</span>
-                      <RunStateBadge state={e.runState} />
-                      <ElevatorWorkBadge status={e.workStatus} />
-                    </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-                      <span className="inline-flex items-center gap-2 text-ink">
-                        <ColorName color={e.labelColor} />
-                        {e.labelStatus && e.labelStatus !== 'NONE' && <LabelStatusBadge status={e.labelStatus} />}
-                      </span>
-                      <span>{e.lastMaintenanceAt ? t('lastMaintenance', { date: d.date(e.lastMaintenanceAt) }) : t('noMaintenance')}</span>
-                    </span>
-                    {e.openFaults.length > 0 && (
-                      <span className="mt-1 flex flex-wrap gap-2">
-                        {e.openFaults.map((f) => (
-                          <span key={f.id} className="inline-flex items-center gap-1 text-[13px]">
-                            {f.trapped && <Siren className="size-3.5 text-danger" aria-hidden />}
-                            {f.number} <FaultStatusBadge status={f.status} />
-                          </span>
-                        ))}
-                      </span>
+                <li key={e.id} className="relative flex flex-col rounded-xl border border-line bg-surface transition-colors hover:border-brand/40">
+                  <div className="flex items-start gap-3 p-4">
+                    <ElevatorTile type={e.type} runState={e.runState} />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/portal/elevators/${e.id}`} className="font-medium after:absolute after:inset-0 after:rounded-xl" aria-label={t('details', { name: e.name })}>
+                        {e.name}
+                      </Link>
+                      <span className="ms-2 font-mono text-xs text-muted">{e.code}</span>
+                      <p className={`mt-0.5 flex flex-wrap items-center gap-2 text-sm font-medium ${RUN_TEXT[e.runState]}`}>
+                        {tr(e.runState)}
+                        <ElevatorWorkBadge status={e.workStatus} />
+                      </p>
+                    </div>
+                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  </div>
+                  <dl className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-[13px]">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-muted">{t('card.maintenance')}</dt>
+                      <dd className="text-end">{e.lastMaintenanceAt ? d.date(e.lastMaintenanceAt) : <span className="text-muted">{t('card.noMaintenance')}</span>}</dd>
+                    </div>
+                    {e.labelColor !== 'NONE' && (
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-muted">{t('card.label')}</dt>
+                        <dd className="flex items-center gap-2">
+                          <ColorName color={e.labelColor} />
+                          {e.labelStatus && e.labelStatus !== 'NONE' && e.labelStatus !== 'VALID' && <LabelStatusBadge status={e.labelStatus} />}
+                        </dd>
+                      </div>
                     )}
-                  </Link>
-                  <div className="flex shrink-0 gap-2">
-                    {can('portal.report') && (
-                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} size="sm" variant="secondary">
+                    {e.openFaults.map((f) => (
+                      <div key={f.id} className="flex items-center justify-between gap-3">
+                        <dt className="inline-flex items-center gap-1 text-muted">
+                          {f.trapped && <Siren className="size-3.5 text-danger" aria-hidden />}
+                          {t('card.openFault')}
+                        </dt>
+                        <dd className="flex items-center gap-2">
+                          <span className="font-mono text-xs">{f.number}</span>
+                          <FaultStatusBadge status={f.status} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {can('portal.report') && (
+                    <div className="relative z-10 mt-auto border-t border-line p-3">
+                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} size="sm" variant="secondary" className="w-full">
+                        <Siren className="size-4" aria-hidden />
                         {t('reportFault')}
                       </LinkButton>
-                    )}
-                    <Link href={`/portal/elevators/${e.id}`} aria-label={t('details', { name: e.name })} className="hidden items-center text-muted sm:flex">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                    </Link>
-                  </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         ))
       )}
     </div>

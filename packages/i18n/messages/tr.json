@@ -2180,7 +2180,13 @@
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
-    "workToAck": "{count, plural, one {Teslim alınmayı bekleyen 1 iş var} other {Teslim alınmayı bekleyen # iş var}}"
+    "workToAck": "{count, plural, one {Teslim alınmayı bekleyen 1 iş var} other {Teslim alınmayı bekleyen # iş var}}",
+    "card": {
+      "maintenance": "Son bakım",
+      "noMaintenance": "Henüz yok",
+      "label": "Muayene etiketi",
+      "openFault": "Açık arıza"
+    }
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",

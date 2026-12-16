@@ -2180,7 +2180,13 @@
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
-    "workToAck": "{count, plural, one {1 job is waiting for your acceptance} other {# jobs are waiting for your acceptance}}"
+    "workToAck": "{count, plural, one {1 job is waiting for your acceptance} other {# jobs are waiting for your acceptance}}",
+    "card": {
+      "maintenance": "Last maintenance",
+      "noMaintenance": "None yet",
+      "label": "Inspection label",
+      "openFault": "Open fault"
+    }
   },
   "portalUsers": {
     "title": "Portal users",

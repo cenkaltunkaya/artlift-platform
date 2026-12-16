@@ -1,8 +1,8 @@
 'use client';
-import { HOLD_REASONS, type HoldReason } from '@artlift/shared';
+import { formatDecimalInput, HOLD_REASONS, type HoldReason } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Lock, PackageMinus, PackagePlus } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { MaterialSearch } from '@/components/stock/material-search';
@@ -259,6 +259,7 @@ type Mode = 'dispatch' | 'return';
 function MaterialMoveDialog({ w, mode, onClose }: { w: WorkOrderDetail; mode: Mode; onClose: () => void }) {
   const t = useTranslations('workOrders.materials');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const f = useStockFormat();
   const errorText = useErrorText();
   const refresh = useRefreshWorkOrder(w.id);
@@ -271,7 +272,7 @@ function MaterialMoveDialog({ w, mode, onClose }: { w: WorkOrderDetail; mode: Mo
       unit: m.material.unit,
       max: mode === 'return' ? m.onSite : null,
       hint: mode === 'dispatch' ? m.centralAvailable : m.onSite,
-      qty: mode === 'dispatch' && m.toDispatch > 0 ? String(m.toDispatch) : '',
+      qty: mode === 'dispatch' && m.toDispatch > 0 ? formatDecimalInput(m.toDispatch, locale, 0) : '',
     })),
   );
   const [note, setNote] = useState('');

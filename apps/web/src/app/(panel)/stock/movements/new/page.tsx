@@ -211,6 +211,8 @@ function NewMovement() {
                       <div className="flex items-center gap-2">
                         <span className="flex items-center gap-2">
                           <Input
+                            id={`qty-${l.id}`}
+                            name={`quantity-${l.id}`}
                             aria-label={t('quantityOf', { name: l.name })}
                             inputMode="decimal"
                             value={l.quantity}
@@ -222,7 +224,7 @@ function NewMovement() {
                           <span className="w-12 text-sm text-muted">{f.unit(l.unit)}</span>
                         </span>
                         {kind === 'IN' && withCost && (
-                          <Input aria-label={t('unitCostOf', { name: l.name })} inputMode="decimal" value={l.unitCost} onChange={(e) => setLine(i, { unitCost: e.target.value })} className="h-11 w-28! text-end" placeholder={t('unitCost')} />
+                          <Input id={`cost-${l.id}`} name={`unitCost-${l.id}`} aria-label={t('unitCostOf', { name: l.name })} inputMode="decimal" value={l.unitCost} onChange={(e) => setLine(i, { unitCost: e.target.value })} className="h-11 w-28! text-end" placeholder={t('unitCost')} />
                         )}
                         <Button variant="ghost" className="h-11" aria-label={t('removeLine', { name: l.name })} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                           <Trash2 className="size-4" aria-hidden />

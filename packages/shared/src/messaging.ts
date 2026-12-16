@@ -1,0 +1,326 @@
+import { z } from 'zod';
+import { passwordSchema, phoneSchema } from './schemas.js';
+
+/**
+ * Aşama 11 — bildirim kanalları (SMS, e-posta, anlık bildirim, WhatsApp altyapısı).
+ * Sunucu ve web aynı kuralları kullanır: SMS karakter/parça sayısı, mesaj metni değişkenleri ve doğrulaması,
+ * firma mesaj ayarları, kişisel bildirim tercihleri. Metinlerin varsayılanları çeviri dosyasındadır
+ * (`messageTemplates.sms.<TÜR>`, `messageTemplates.email.<TÜR>.subject|body`).
+ */
+
+export const MESSAGE_CHANNELS = ['PUSH', 'SMS', 'EMAIL', 'WHATSAPP'] as const;
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
+
+/** Sırada → Gönderiliyor → Gönderildi → Ulaştı / Ulaşmadı; ayrıca Atlandı, Hata, İptal. */
+export const MESSAGE_STATUSES = ['QUEUED', 'SENDING', 'SENT', 'DELIVERED', 'UNDELIVERED', 'SKIPPED', 'FAILED', 'CANCELLED'] as const;
+export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
+
+/** Atlanma/iptal sebepleri (ekranda `messages.skip.<SEBEP>`). */
+export const MESSAGE_SKIP_REASONS = [
+  'CUSTOMER_SMS_OFF',
+  'CUSTOMER_EMAIL_OFF',
+  'CUSTOMER_NOT_ACTIVE',
+  'NO_PHONE',
+  'NO_EMAIL',
+  'USER_OPTED_OUT',
+  'EMAIL_SUPPRESSED',
+  'SMS_LIMIT',
+  'PROVIDER_NOT_CONFIGURED',
+  'WHATSAPP_DISABLED',
+  'SUBSCRIPTION_REVOKED',
+  'EXPIRED',
+  'DUPLICATE',
+] as const;
+export type MessageSkipReason = (typeof MESSAGE_SKIP_REASONS)[number];
+
+/** Bekletme sebebi (durum "Sırada" iken): sessiz saat. */
+export const MESSAGE_HOLD_REASONS = ['QUIET_HOURS'] as const;
+
+/** Geçici hatada en fazla 4 deneme: hemen, +1 dk, +5 dk, +30 dk (dördüncüsü de olmazsa "Hata"). */
+export const MESSAGE_MAX_ATTEMPTS = 4;
+export const MESSAGE_RETRY_MINUTES = [1, 5, 30, 120] as const;
+
+// ---------- SMS uzunluğu ----------
+
+/** Türkçe harfleri GSM alfabesine çevirir (tek SMS'e daha çok karakter sığar, her telefonda düzgün görünür). */
+export function toGsm(text: string): string {
+  const map: Record<string, string> = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U', â: 'a', î: 'i', û: 'u' };
+  return text.replace(/[çÇğĞıİöÖşŞüÜâîû]/g, (c) => map[c] ?? c);
+}
+
+const GSM_BASIC = new Set(
+  '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà',
+);
+const GSM_EXT = new Set('^{}\\[~]|€');
+
+export interface SmsLength {
+  /** Gönderimdeki metin (Türkçe harfler düz harfe çevrilmiş) — önizleme bunu gösterir. */
+  text: string;
+  encoding: 'GSM' | 'UNICODE';
+  /** Karakter sayısı (GSM'de ^{}[]~|€\ iki sayılır). */
+  chars: number;
+  /** Kaç SMS tutar. */
+  segments: number;
+  /** Tek SMS sınırı (160 / 70). */
+  singleLimit: number;
+}
+
+/** SMS'in kaç parça (kaç SMS) tutacağı: 160 karakter = 1 SMS; uzun mesaj 153'erli parçalar. Latin dışı harfte 70/67. */
+export function smsLength(raw: string): SmsLength {
+  const text = toGsm(raw);
+  let gsm = true;
+  let chars = 0;
+  for (const c of text) {
+    if (GSM_BASIC.has(c)) chars += 1;
+    else if (GSM_EXT.has(c)) chars += 2;
+    else {
+      gsm = false;
+      break;
+    }
+  }
+  if (!gsm) {
+    const n = [...text].length;
+    return { text, encoding: 'UNICODE', chars: n, segments: n === 0 ? 0 : n <= 70 ? 1 : Math.ceil(n / 67), singleLimit: 70 };
+  }
+  return { text, encoding: 'GSM', chars, segments: chars === 0 ? 0 : chars <= 160 ? 1 : Math.ceil(chars / 153), singleLimit: 160 };
+}
+
+// ---------- Mesaj türleri ve değişkenler ----------
+
+export type MessageAudience = 'CUSTOMER' | 'STAFF' | 'SELF';
+
+interface KindDef {
+  audience: MessageAudience;
+  /** Metni olan kanallar (PUSH metni zil bildiriminden gelir). */
+  channels: readonly ('SMS' | 'EMAIL')[];
+  /** İzinli değişkenler (beyaz liste). */
+  vars: readonly string[];
+  /** Silinemeyen değişkenler (bağlantı içeren mesajda bağlantı). */
+  required: readonly string[];
+  /** Firma ayarlarından düzenlenebilir mi (müşteri mesajları). */
+  editable: boolean;
+  /** Her zaman acil (sessiz saat ve aylık sınır uygulanmaz). */
+  urgent?: boolean;
+}
+
+const C = (channels: KindDef['channels'], vars: string[], required: string[] = []): KindDef => ({ audience: 'CUSTOMER', channels, vars: ['company', ...vars], required, editable: true });
+const S = (channels: KindDef['channels'], vars: string[], urgent = true): KindDef => ({ audience: 'STAFF', channels, vars, required: [], editable: false, urgent });
+
+export const MESSAGE_KINDS = {
+  // Müşteri (bina yöneticisi / cari / portal kullanıcısı)
+  MAINTENANCE_UNSIGNED: C(['SMS'], ['building', 'date', 'link'], ['link']),
+  MAINTENANCE_FORM: C(['EMAIL'], ['building', 'elevator', 'number', 'date', 'link'], ['link']),
+  FAULT_UNSIGNED: C(['SMS'], ['building', 'number', 'date', 'link'], ['link']),
+  FAULT_FORM: C(['EMAIL'], ['building', 'elevator', 'number', 'date', 'link'], ['link']),
+  FAULT_ON_THE_WAY: { ...C(['SMS'], ['building', 'number']), urgent: true },
+  FAULT_RECEIVED: C(['EMAIL'], ['building', 'elevator', 'number']),
+  PORTAL_APPROVED: C(['SMS'], ['link'], ['link']),
+  PORTAL_REJECTED: C(['SMS'], []),
+  QUOTE_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'link'], ['link']),
+  WORK_ORDER_CUSTOMER_WAIT: C(['SMS', 'EMAIL'], ['building', 'number', 'tasks', 'link'], ['link']),
+  WORK_ORDER_DELIVERED: C(['SMS', 'EMAIL'], ['building', 'number', 'date', 'link'], ['link']),
+  WORK_ORDER_DELIVERED_UNSIGNED: C(['SMS', 'EMAIL'], ['building', 'number', 'date', 'pdf', 'link'], ['pdf', 'link']),
+  INSPECTION_LABEL_DUE: C(['SMS', 'EMAIL'], ['building', 'elevator', 'date']),
+  INSPECTION_APPOINTMENT: C(['SMS', 'EMAIL'], ['building', 'elevator', 'date', 'window', 'body']),
+  PAYMENT_RECEIPT: C(['SMS', 'EMAIL'], ['amount', 'number', 'link'], ['link']),
+  PAYMENT_REMINDER: C(['SMS', 'EMAIL'], ['customer', 'amount', 'link'], ['link']),
+  STATEMENT: C(['EMAIL'], ['customer', 'period']),
+  // Personel (düzenlenemez)
+  FAULT_TRAPPED: S(['SMS'], ['building', 'address', 'elevator', 'number', 'link']),
+  FAULT_TRAPPED_UNCLAIMED: S(['SMS'], ['building', 'elevator', 'number', 'minutes', 'link']),
+  FAULT_ON_CALL: S(['SMS'], ['building', 'elevator', 'number', 'link']),
+  FAULT_NO_ON_CALL: S(['SMS'], ['building', 'elevator', 'number', 'link']),
+  /** Zil bildiriminin anlık bildirim (push) kopyası; metni `notifications.*` çevirisinden. */
+  NOTIFICATION: { audience: 'STAFF', channels: [], vars: [], required: [], editable: false },
+  // Kişinin kendisi
+  PASSWORD_RESET: { audience: 'SELF', channels: ['SMS'], vars: ['code'], required: [], editable: false, urgent: true },
+  PASSWORD_RESET_EMAIL: { audience: 'SELF', channels: ['EMAIL'], vars: ['company', 'link', 'minutes'], required: [], editable: false, urgent: true },
+  SMS_TEST: { audience: 'SELF', channels: ['SMS'], vars: [], required: [], editable: false, urgent: true },
+} as const satisfies Record<string, KindDef>;
+
+export type MessageKind = keyof typeof MESSAGE_KINDS;
+export const MESSAGE_KIND_KEYS = Object.keys(MESSAGE_KINDS) as MessageKind[];
+export const EDITABLE_MESSAGE_KINDS = MESSAGE_KIND_KEYS.filter((k) => MESSAGE_KINDS[k].editable);
+export const kindDef = (k: MessageKind): KindDef => MESSAGE_KINDS[k];
+
+/** Metindeki {değişken} adları (sırasıyla, tekrarsız). */
+export function templateVars(text: string): string[] {
+  return [...new Set([...text.matchAll(/\{([A-Za-z_]\w*)\}/g)].map((m) => m[1]!))];
+}
+
+/** Değişkenleri doldurur; tanımsız değişken boş kalır. */
+export function fillTemplate(text: string, params: Record<string, string | number | null | undefined>): string {
+  return text.replace(/\{([A-Za-z_]\w*)\}/g, (_, k: string) => {
+    const v = params[k];
+    return v === null || v === undefined ? '' : String(v);
+  });
+}
+
+export type TemplateIssue =
+  | { code: 'UNKNOWN_VARIABLE'; field: 'subject' | 'body'; variable: string }
+  | { code: 'MISSING_REQUIRED_VARIABLE'; field: 'body'; variable: string }
+  | { code: 'BROKEN_BRACES'; field: 'subject' | 'body' }
+  | { code: 'CHANNEL_NOT_SUPPORTED' }
+  | { code: 'NOT_EDITABLE' };
+
+/**
+ * Firma metninin doğrulaması: yalnızca beyaz listedeki değişkenler; bağlantı değişkeni silinemez;
+ * süslü parantezler eşli olmalı (yarım silinmiş değişken kabul edilmez).
+ */
+export function validateTemplate(kind: MessageKind, channel: 'SMS' | 'EMAIL', t: { subject?: string | null; body: string }): TemplateIssue[] {
+  const def = kindDef(kind);
+  if (!def.editable) return [{ code: 'NOT_EDITABLE' }];
+  if (!def.channels.includes(channel)) return [{ code: 'CHANNEL_NOT_SUPPORTED' }];
+  const issues: TemplateIssue[] = [];
+  const check = (field: 'subject' | 'body', text: string) => {
+    const stripped = text.replace(/\{([A-Za-z_]\w*)\}/g, '');
+    if (/[{}]/.test(stripped)) issues.push({ code: 'BROKEN_BRACES', field });
+    for (const v of templateVars(text)) if (!def.vars.includes(v)) issues.push({ code: 'UNKNOWN_VARIABLE', field, variable: v });
+  };
+  check('body', t.body);
+  if (channel === 'EMAIL' && t.subject) check('subject', t.subject);
+  const present = new Set(templateVars(t.body));
+  for (const v of def.required) if (!present.has(v)) issues.push({ code: 'MISSING_REQUIRED_VARIABLE', field: 'body', variable: v });
+  return issues;
+}
+
+/** Önizleme için örnek değerler (gerçek uzunluğa yakın). */
+export const TEMPLATE_SAMPLE: Record<string, string> = {
+  company: 'Artlift Asansör',
+  building: 'Yıldız Apartmanı',
+  elevator: 'A Blok',
+  address: 'Nilüfer, Bursa',
+  number: 'BK-2026-0123',
+  date: '16.12.2026',
+  link: 'https://panel.artlift.com.tr/f/abcdefghijklmnop',
+  pdf: 'https://panel.artlift.com.tr/f/abcdefghijklmnop',
+  tasks: 'Kuyu aydınlatması',
+  amount: '₺2.500,00',
+  customer: 'Yıldız Apt. Yönetimi',
+  window: ' 10:00-12:00',
+  body: ' Kuruluş: TSE.',
+  period: '01.11.2026 – 30.11.2026',
+  minutes: '10',
+  code: '123456',
+};
+
+// ---------- Firma mesaj ayarları ----------
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'errors.invalid_time');
+const optionalEmail = z.union([z.literal(''), z.email('errors.invalid_email')]);
+
+export const messagingSettingsSchema = z.object({
+  /** Müşteriye sessiz saat (acil mesajlar hariç SMS bekletilir, sabah gider). */
+  quietHours: z
+    .object({ enabled: z.boolean().default(true), start: hhmm.default('21:00'), end: hhmm.default('08:30') })
+    .default({ enabled: true, start: '21:00', end: '08:30' }),
+  /** Aylık SMS sınırı (parça sayısı; boş = sınır yok). */
+  smsMonthlyLimit: z.coerce.number().int().min(1, 'errors.invalid_number').max(10_000_000, 'errors.invalid_number').nullable().default(null),
+  /** Sınır dolunca: yalnız uyarı (WARN) veya acil olmayanları durdur (STOP). */
+  smsLimitAction: z.enum(['WARN', 'STOP']).default('WARN'),
+  /** Mesai içinde mahsur arıza bu kadar dakika üstlenilmezse seçili yetkililere SMS (boş = kapalı). */
+  trappedSmsInHoursMinutes: z.coerce.number().int().min(1, 'errors.invalid_number').max(120, 'errors.invalid_number').nullable().default(10),
+  /** Müşteri e-postayı "yanıtla" deyince gidecek adres (boşsa firma e-postası). */
+  replyToEmail: optionalEmail.default(''),
+  /** E-postada görünen gönderen adı (boşsa firma adı). */
+  senderName: z.string().trim().max(80, 'errors.too_long').default(''),
+  /** WhatsApp (Meta doğrulamasından sonra açılır; altyapı hazır, gönderim yer tutucu). */
+  whatsappEnabled: z.boolean().default(false),
+});
+export type MessagingSettings = z.output<typeof messagingSettingsSchema>;
+export const DEFAULT_MESSAGING_SETTINGS: MessagingSettings = messagingSettingsSchema.parse({});
+
+/** Sessiz saat içinde mi (gece yarısını aşan aralık desteklenir). `minutes`: yerel saatin gün içi dakikası. */
+export function inQuietHours(minutes: number, q: MessagingSettings['quietHours']): boolean {
+  if (!q.enabled) return false;
+  const s = Number(q.start.slice(0, 2)) * 60 + Number(q.start.slice(3));
+  const e = Number(q.end.slice(0, 2)) * 60 + Number(q.end.slice(3));
+  if (s === e) return false;
+  return s < e ? minutes >= s && minutes < e : minutes >= s || minutes < e;
+}
+
+/** Sessiz saatin bitişine kalan dakika (sessiz saat dışında 0). */
+export function minutesUntilQuietEnd(minutes: number, q: MessagingSettings['quietHours']): number {
+  if (!inQuietHours(minutes, q)) return 0;
+  const e = Number(q.end.slice(0, 2)) * 60 + Number(q.end.slice(3));
+  return (e - minutes + 1440) % 1440;
+}
+
+// ---------- Kişisel bildirim tercihleri ----------
+
+/**
+ * Kategoriler. Personel: anlık bildirim (push) kategori bazında kapatılabilir; acil olanlar kilitli.
+ * Portal kullanıcısı: kendine giden e-postaları kapatabilir (carinin ayarı her zaman üst sınırdır).
+ */
+export const NOTIFICATION_CATEGORIES = {
+  URGENT_FAULTS: { side: 'COMPANY', channel: 'PUSH', locked: true },
+  NEW_FAULTS: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  MY_WORK: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  OFFICE_ALERTS: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  PORTAL_EMAILS: { side: 'CUSTOMER', channel: 'EMAIL', locked: false },
+} as const;
+export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
+export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
+
+/** Zil bildirim türü → kategori. Mahsur kalma, kendisine atanan arıza ve acil mesaj hatası kapatılamaz. */
+export function notificationCategory(type: string): NotificationCategory {
+  if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
+  if (type === 'fault.new') return 'NEW_FAULTS';
+  if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
+  return 'OFFICE_ALERTS';
+}
+/** Acil zil bildirimi (push sesli/öne çıkar). */
+export const isUrgentNotification = (type: string) => type === 'fault.trapped' || type === 'message.urgent_failed';
+
+export const updatePreferencesSchema = z.object({
+  items: z
+    .array(z.object({ category: z.enum(NOTIFICATION_CATEGORY_KEYS as [NotificationCategory, ...NotificationCategory[]]), channel: z.enum(['PUSH', 'EMAIL']), enabled: z.boolean() }))
+    .min(1)
+    .max(20),
+});
+
+// ---------- Uç nokta şemaları ----------
+
+export const messageListSchema = z.object({
+  channel: z.enum(MESSAGE_CHANNELS).optional(),
+  status: z.enum(MESSAGE_STATUSES).optional(),
+  kind: z.enum(MESSAGE_KIND_KEYS as [MessageKind, ...MessageKind[]]).optional(),
+  /** Alıcı (telefon/e-posta parçası). */
+  recipient: z.string().trim().max(120).optional(),
+  customerId: z.uuid().optional(),
+  refType: z.string().trim().max(40).optional(),
+  refId: z.uuid().optional(),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').optional(),
+  cursor: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type MessageListQuery = z.output<typeof messageListSchema>;
+
+export const resendMessageSchema = z.object({ confirm: z.boolean().default(false) });
+
+export const messageTemplateSchema = z.object({
+  subject: z.string().trim().max(200, 'errors.too_long').nullish(),
+  body: z.string().trim().min(1, 'errors.required').max(4000, 'errors.too_long'),
+});
+export const messageTemplatePreviewSchema = messageTemplateSchema.extend({
+  kind: z.enum(MESSAGE_KIND_KEYS as [MessageKind, ...MessageKind[]]),
+  channel: z.enum(['SMS', 'EMAIL']),
+});
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url().max(1000),
+  keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
+  userAgent: z.string().max(300).optional(),
+});
+export const pushUnsubscribeSchema = z.object({ endpoint: z.url().max(1000) });
+
+export const usageQuerySchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_date').optional() });
+
+export const passwordResetEmailRequestSchema = z.object({ phone: phoneSchema });
+export const passwordResetEmailConfirmSchema = z.object({ token: z.string().min(20).max(200), newPassword: passwordSchema });
+
+export const emailStatementSchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').optional(),
+});

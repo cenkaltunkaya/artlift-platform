@@ -375,6 +375,175 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Geçmiş bakımların tek tek borçlandırılması (BAYT Excel'inden Açılış Fişiyle başlanır).
 - E-posta/WhatsApp ile gönderim (Aşama 11), genel Excel raporları ve yönetim paneli (Aşama 13).
 
+### Aşama 11 kararları (16.12.2026, proje sahibiyle) — bildirim kanalları
+> 8 soru önerildiği gibi onaylandı: e-posta servisi, web push şimdi, WhatsApp sonra (altyapı hazır, kapalı), müşteriye sessiz saat 21:00–08:30, aylık SMS sınırında yalnız uyarı, müşteri mesaj metinleri ayardan düzenlenir, imzalı form e-postayla da gider, mesai içi mahsur arıza 10 dakikada üstlenilmezse yetkililere SMS. Liftdesk bildirim ekranları yok; varsayımla yazıldı.
+
+#### B.0 Bugünkü durum: hangi olay hangi kanaldan gidiyor?
+
+E-posta, WhatsApp ve anlık bildirim (push) **hiçbir olayda yok**. Zil, program açıkken her 30 saniyede bir yenilenir; kapalıyken kimseye ulaşmaz.
+
+| Olay | Zil | SMS | Alıcı |
+|---|---|---|---|
+| Yeni arıza, mesai içi (havuz) | Var | — | Tüm teknisyenler |
+| Arıza ofisçe atandı / üstlenildi | Var | — | Atanan teknisyen |
+| Mesai dışı arıza, nöbetçi var | Var | Var | Nöbetçi |
+| Mesai dışı arıza, nöbetçi yok | Var (tüm teknisyen) | Var | Seçili yetkililer |
+| **Mahsur kalma, mesai içi** | Var | **—** | Tüm teknisyenler |
+| Mahsur kalma, mesai dışı | Var | Var | Nöbetçi + seçili yetkililer |
+| Mahsur, 5 dk üstlenilmedi (tekrar) | Var | Mesai dışında | Aynı kişiler |
+| Mahsur arıza üstlenildi ("ekip yolda") | — | Var* | Bina yöneticisi (yoksa cari) |
+| Portaldan arıza bildirildi | (yukarıdaki gibi) | — | **Bildiren kişiye hiçbir şey gitmiyor** |
+| Bakım/arıza imzasız kapandı | — | Var* | Bina yöneticisi (yoksa cari) |
+| **Bakım/arıza imzalı kapandı** | — | **—** | **Kimseye gitmiyor** (yalnız portalda) |
+| Portal kaydı onay bekliyor | Var | — | Ofis / binanın yöneticisi |
+| Portal kaydı onaylandı | — | Var | Kaydolan kişi |
+| **Portal kaydı reddedildi** | — | **—** | **Kimseye gitmiyor** |
+| Teklif gönderildi | — | Var* | Bina yöneticisi / cari (aday cariye gitmez) |
+| Teklif portaldan onaylandı/reddedildi | Var | — | Hazırlayan + ofis |
+| Teklif 7 gündür cevapsız | Var | — | Hazırlayan + ofis (müşteriye hatırlatma yok) |
+| Sözleşme bitişine 30 gün | Var | — | Ofis (müşteriye yok) |
+| Stok eksiye düştü | Var | — | Stok yöneticileri |
+| İş emri: atama, başlangıçtan 1 gün önce | Var | — | Ekip |
+| İş emri: malzeme eksik, ek iş, bitiş geçti, onaylı teklif 3 gün | Var | — | Ofis |
+| İş emri "müşteri bekleniyor" | — | Var* | Bina yöneticisi |
+| İş emri teslim edildi (imzalı/imzasız) | — | Var* | Bina yöneticisi |
+| Etiket bitişine 60/30/7/0 gün, haftalık özet | Var | — | Ofis |
+| Etiket bitişine 30 gün (randevu yoksa) | — | Var* | Bina yöneticisi |
+| Denetim randevusu (ofis seçerse) | — | Var* | Bina yöneticisi |
+| Randevu atama ve 1 gün önce | Var | — | Teknisyen |
+| Denetim onay bekliyor, kötü etiket, kusur süresi, sonuç girilmedi | Var | — | Ofis |
+| Tahsilat makbuzu | — | Var* | Cari / bina yöneticisi |
+| Ödeme hatırlatması (ofis elle) | — | Var* | Cari / bina yöneticisi |
+| Online ödeme geldi, çek vadesi, karşılıksız çek | Var | — | Ofis |
+| Tahsilat 3 gündür teslim edilmedi | Var | — | Teknisyen + ofis |
+| Ücreti eksik bakım, faturalanacaklar hazır, BAYT düzeltme | Var | — | Ofis |
+| Şifre sıfırlama kodu | — | Var | Kişinin kendisi |
+
+\* Carinin "SMS gönderilsin" ayarı kapalıysa gitmez.
+
+**Görülen boşluklar**
+1. **Anlık bildirim yok:** mesai içindeki mahsur kalma, cepteki telefona ulaşmıyor. En büyük risk.
+2. **E-posta yok:** carinin e-posta adresi ve "e-posta gönderilsin" ayarı kayıtta duruyor ama hiç kullanılmıyor. Bina kartında yöneticinin e-postası için alan yok.
+3. **Gönderim kaydı yok:** SMS gitmezse yalnızca sunucu kaydına düşüyor; ofis görmüyor, tekrar denenmiyor. Verimor'un "kabul ettim" demesi "telefona ulaştı" demek değil; ulaşıp ulaşmadığını bilmiyoruz.
+4. **Maliyet görünmüyor:** ayda kaç SMS gittiği, hangi olayın ne kadar SMS harcadığı bilinmiyor.
+5. **Sessiz saat yok:** çekimsiz kalan bir form gece gönderilince müşteriye gece SMS'i gidebilir.
+6. **Metinler kodda sabit**, firma değiştiremiyor. Mesaj dili alıcıya göre değil, firmanın varsayılan diline göre.
+7. **Kişisel tercih yok:** personel ve portal kullanıcısı hangi bildirimi alacağını seçemiyor.
+8. **Müşteri tarafında sessiz kalan anlar:** portaldan arıza bildiren kişiye "aldık" ya da "ekip yolda" gitmiyor (ekip yolda yalnız bina kartındaki yöneticiye gidiyor); reddedilen portal kaydına haber verilmiyor; imzalı form müşteriye gitmiyor.
+9. **Teklif ve ekstre** sistemden e-postayla gönderilemiyor (yalnızca indirip telefondan paylaşma).
+10. **Teknik:** SMS, işlemin cevabını bekletiyor (birden çok alıcıda her biri 15 saniyeye kadar sürebilir).
+
+#### B.1 Kanallar
+
+- **Zil (uygulama içi):** kalır. Her bildirim önce zile yazılır; diğer kanallar onun üstüne eklenir.
+- **Anlık bildirim (push):** personel için tarayıcı üzerinden (soru 2). Telefonda ses/titreşim ile görünür, dokununca ilgili kayıt açılır. Portal kullanıcılarına anlık bildirim bu aşamada yok (mobil uygulamada).
+- **SMS (Verimor):** mevcut olaylar korunur; gönderim kaydı, tekrar deneme, sessiz saat ve aylık sınır eklenir.
+- **E-posta:** müşteriye form, teslim tutanağı, teklif, makbuz, ekstre ve hatırlatmalar; personele şifre sıfırlama. Gönderen: "Firma adı <bildirim@artlift.com.tr>"; yanıtla denince firmanın ofis e-postasına gider (firma ayarı).
+- **WhatsApp:** altyapıda yeri ayrılır, ayarda kapalı durur (soru 3).
+
+#### B.2 Önerilen olay → kanal tablosu (Aşama 11 sonrası)
+
+"Acil" işaretliler sessiz saatte de gider, kişi tarafından kapatılamaz.
+
+| Olay | Personel | Müşteri |
+|---|---|---|
+| Mahsur kalma | Zil + **push (acil)**; mesai dışında SMS (bugünkü gibi); mesai içinde 10 dk üstlenilmezse yetkililere SMS (soru 8) | Üstlenilince "ekip yolda" SMS'i bina yöneticisine **ve portaldan bildiren kişiye** (acil) |
+| Yeni arıza / atama / nöbet arızası | Zil + push; nöbette SMS (bugünkü gibi) | Portaldan bildirene "arızanız alındı, no: …" e-postası (e-postası varsa) |
+| Bakım/arıza imzasız kapandı | — | SMS (bugünkü gibi) + e-posta (PDF ekli) |
+| Bakım/arıza imzalı kapandı | — | E-posta (PDF ekli) (soru 7) |
+| Teklif gönderildi | — | SMS (bugünkü gibi) + e-posta (PDF ekli) |
+| Teklif kararı, teklif/sözleşme hatırlatmaları | Zil + push | — |
+| İş emri müşteri bekleniyor / teslim | Zil | SMS + e-posta (tutanak PDF ekli) |
+| Etiket 30 gün, randevu bilgisi | Zil | SMS + e-posta |
+| Makbuz | Zil (ofis) | SMS + e-posta |
+| Ödeme hatırlatması (elle) | — | SMS + e-posta; ofis gönderirken kanalı seçer |
+| Ekstre / teklif PDF'i | — | Ofis "E-postayla gönder" der (elle) |
+| Portal kaydı onaylandı | — | SMS (bugünkü gibi) |
+| Portal kaydı reddedildi | — | SMS: "kaydınız onaylanmadı, bilgi için firmayı arayın" (gerekçe yazılmaz) |
+| Şifre sıfırlama | — | SMS kodu (acil); e-postası olan kişi e-postayla da sıfırlayabilir |
+| Ofise giden diğer uyarılar | Zil + push (kişi kapatabilir) | — |
+
+Kural: müşteri tarafında **SMS bugün gittiği yerden fazlasına gitmez** (maliyet artmasın); yeni eklenen her şey e-postadır.
+
+#### B.3 Alıcı ve tercih kuralları
+
+- **Müşteri SMS'i:** bina kartındaki yönetici telefonu, yoksa carinin telefonu (bugünkü gibi). Carinin "SMS gönderilsin" ayarı kapalıysa gitmez.
+- **Müşteri e-postası:** bina kartındaki **yönetici e-postası** (yeni alan), yoksa carinin e-postası. Carinin "E-posta gönderilsin" ayarı kapalıysa gitmez. Aday cariye otomatik e-posta gitmez; ofis teklifi elle e-postalayabilir.
+- **Portal kullanıcısı** (yönetici, görevli, sakin) "Bildirim ayarlarım" ekranından kendine giden e-postaları kapatabilir. Carinin ayarı her zaman üst sınırdır.
+- **Personel** "Profilim > Bildirimler"den kategori bazında push'u kapatabilir. Acil olanlar (mahsur, nöbet arızası, kendisine atanan arıza) kapatılamaz.
+- Mesajın dili: alıcı sistemde kayıtlıysa onun dili, değilse firmanın varsayılan dili.
+- Her müşteri e-postasının altında tek tıkla "bu e-postaları almak istemiyorum" bağlantısı vardır; tıklanınca o adres için e-posta kapanır ve cari kartında görünür.
+
+#### B.4 Sessiz saat, acil mesaj ve maliyet
+
+- Sessiz saat (soru 4): varsayılan 21:00–08:30, firma ayarı. Bekletilen mesaj sabah ilk gönderimde gider; gönderim kaydında "sessiz saat nedeniyle bekletildi" yazar.
+- Acil mesajlar: mahsur kalma, nöbet arızası, "ekip yolda", şifre kodu, o an alınan tahsilatın makbuzu. Çekimsiz kalıp saatler sonra gönderilen makbuz acil sayılmaz.
+- Aylık SMS sınırı (soru 5): firma ayarı (boş = sınır yok). Ayarlar ekranında bu ayın SMS sayısı ve olay türüne göre dağılımı görünür. Uzun mesaj 2 SMS sayılır; sayaç buna göre hesaplar.
+- Verimor bakiyesi okunabiliyorsa ekranda gösterilir ve azalınca yetkiliye uyarı gider.
+
+#### B.5 Mesaj metinleri (soru 6)
+
+- Firma ayarları > Mesaj metinleri: olay listesi; her olay için SMS metni, e-posta konusu ve gövdesi (TR ve EN).
+- Değişken yerleri kutucuk olarak görünür, silinemez. Bağlantı içeren mesajda bağlantı kutucuğu zorunludur.
+- SMS'te canlı karakter sayacı ve "kaç SMS tutar" bilgisi; Türkçe harfler gönderimde düz harfe çevrildiği için önizleme de öyle gösterir.
+- "Varsayılana dön" ve "Kendime deneme gönder" düğmeleri. Değişiklik işlem geçmişine yazılır.
+- Hiçbir metne fiyat dışı iç bilgi, maliyet veya iç not konamaz; değişken listesinde bunlar zaten yoktur.
+
+#### B.6 Gönderim kaydı ve yeniden deneme
+
+- **Ekran: Ayarlar > Mesaj geçmişi.** Süzgeçler: tarih, kanal, olay, durum, cari. Sütunlar: zaman, kanal, olay, alıcı, ilgili kayıt (tıklanır), durum, deneme sayısı.
+- **Durumlar:** Sırada → Gönderildi → Ulaştı / Ulaşmadı; ayrıca **Atlandı** (sebebiyle: carinin SMS ayarı kapalı, numara yok, e-posta yok, kişi kapattı, sınır) ve **Hata**.
+- İlgili kaydın ekranında da kısa bilgi görünür: ör. bakım detayında "Yöneticiye SMS: 14:32, ulaştı".
+- **Otomatik tekrar:** geçici hatada (bağlantı kesildi, sağlayıcı meşgul) en fazla 4 deneme (1 dk, 5 dk, 30 dk, 2 saat). Kalıcı hatada (numara hatalı) tekrar denenmez. Şifre kodu 5 dakikadan sonra tekrar gönderilmez.
+- **Acil mesaj gitmezse** yetkiliye hemen zil + push uyarısı: "Mahsur kalma SMS'i nöbetçiye gidemedi".
+- **Elle "Yeniden gönder":** ulaşmayan veya hatalı mesajda, yetkisi olan kişi tek tıkla tekrar gönderir. Aynı mesaj kısa sürede iki kez gönderilmez (uyarı verir).
+- Hatalı bulunan e-posta adresi cari kartında "e-posta adresi hatalı" diye işaretlenir.
+
+#### B.7 İzinler (öneri)
+
+- `message.log.read`: mesaj geçmişini görme (ofis + yetkili).
+- `message.resend`: elle yeniden gönderme (ofis + yetkili).
+- `message.settings`: sessiz saat, SMS sınırı, mesaj metinleri, e-posta gönderen bilgileri, WhatsApp anahtarı (yalnızca yetkili).
+- Teknisyen mesaj geçmişini görmez. Portal kullanıcısı yalnızca kendi bildirim ayarlarını görür.
+
+#### B.8 KVKK ve ticari ileti (İYS)
+
+- Bu aşamada gönderilen her şey **bilgilendirme mesajıdır**: verilen hizmetle ilgili (bakım yapıldı, teklif hazır, makbuz, etiket süresi, ödeme hatırlatması). Bunlar için ticari ileti onayı ve İYS kaydı gerekmez. Verimor'a her mesajda "ticari değil" bilgisi açıkça gönderilir.
+- Metinlerde satış/kampanya dili kullanılmaz ("indirim", "fırsat" gibi). Etiket hatırlatmasındaki "randevu için bizi arayın" hizmet hatırlatmasıdır; avukat teyidiyle kesinleşir.
+- Kampanya, duyuru, toplu tanıtım mesajı **kapsam dışıdır** (onay toplama ve İYS kaydı gerektirir).
+- KVKK aydınlatma metnine SMS, e-posta ve anlık bildirim ile iletişim maddesi eklenir; e-posta servisi yurt dışındaysa yurt dışı aktarım maddesi de. Avukat kontrolü bekleyen işe eklenir.
+- Anlık bildirimin içeriğinde kişi adı ve telefon olmaz; yalnızca bina/asansör adı ve arıza numarası.
+
+#### Aşama 11 kabul kriterleri
+
+1. **Verildiğinde** mesai içi ve teknisyenin telefonu kilitli, program kapalı, **portaldan "içeride mahsur var" arızası açıldığında**, **o zaman** anlık bildirimi açık her teknisyenin telefonunda sesli bildirim çıkar; dokununca arıza ekranı açılır.
+2. **Verildiğinde** mesai içinde mahsur arıza 10 dakikadır üstlenilmedi (soru 8 "Evet"), **tarama çalıştığında**, **o zaman** seçili yetkililere bir kez SMS gider; arıza üstlenilmişse gitmez.
+3. **Verildiğinde** bir teknisyen mahsur arızayı üstlendi ve arızayı portaldan bir sakin bildirdi, **o zaman** "ekip yolda" SMS'i hem bina yöneticisine hem bildiren sakine gider; aynı numaraya iki kez gitmez.
+4. **Verildiğinde** Verimor geçici olarak cevap vermiyor, **imzasız bakım SMS'i gönderilirken**, **o zaman** bakım kaydı bozulmaz, mesaj "Sırada" kalır ve tekrar denenir; dördüncü denemede de gidemezse "Hata" olur ve mesaj geçmişinde görünür.
+5. **Verildiğinde** imzalı bir bakım tamamlandı, carinin e-posta ayarı açık ve bina kartında yönetici e-postası var, **o zaman** yöneticiye formun PDF'i ekli tek e-posta gider; form çekimsiz telefondan ikinci kez gönderilse de ikinci e-posta gitmez. E-postada fiyat, maliyet ve iç not yoktur.
+6. **Verildiğinde** carinin "E-posta gönderilsin" ayarı kapalı, **o zaman** o cariye hiçbir otomatik e-posta gitmez ve mesaj geçmişinde "Atlandı: cari e-postayı kapattı" görünür.
+7. **Verildiğinde** sessiz saat 21:00–08:30 ve çekimsiz kalan imzasız bakım formu 23:40'ta sunucuya ulaştı, **o zaman** yöneticiye SMS 08:30'da gider; aynı saatte gelen mahsur kalma "ekip yolda" SMS'i ise hemen gider.
+8. **Verildiğinde** aylık SMS sınırı 1.000 ve bu ay 800 SMS gitti, **o zaman** yetkiliye bir kez "SMS sınırının %80'i doldu" uyarısı gider; "Uyarı" seçiliyse 1.000'den sonra da gönderim sürer.
+9. **Verildiğinde** ofis teklif SMS metnini ayarlardan değiştirdi, **bağlantı kutucuğunu silmeye çalıştığında**, **o zaman** kaydedemez; metin 160 karakteri aşınca "2 SMS tutar" uyarısı görünür.
+10. **Verildiğinde** ofis ekstreyi "E-postayla gönder" dedi, **o zaman** PDF ekli e-posta carinin e-postasına gider, mesaj geçmişine yazılır ve cari kartında görünür.
+11. **Verildiğinde** teknisyen rolündeki kullanıcı, **mesaj geçmişini açmaya çalıştığında**, **o zaman** 403 alır; ofis kullanıcısı görür; yetkili olmayan sessiz saat ve SMS sınırını değiştiremez.
+12. **Verildiğinde** teknisyen "Profilim > Bildirimler"de "Ofis uyarıları"nı kapattı, **o zaman** bu uyarılar ona push olarak gelmez ama zilde görünür; mahsur kalma ve kendisine atanan arıza bildirimi kapatılamaz.
+13. **Verildiğinde** bina yöneticisi bir sakinin portal kaydını reddetti, **o zaman** sakine "kaydınız onaylanmadı" SMS'i gider; gerekçe SMS'te yer almaz.
+14. **Verildiğinde** e-posta servisi bir adresin hatalı olduğunu bildirdi, **o zaman** cari kartında "e-posta adresi hatalı" uyarısı çıkar ve o adrese yeni otomatik e-posta denenmez.
+15. **Verildiğinde** e-postası kayıtlı bir personel "Şifremi unuttum" dedi, **o zaman** SMS koduna ek olarak e-postayla da sıfırlayabilir; bağlantı tek kullanımlık ve kısa sürelidir.
+
+#### Aşama 11 kapsam dışı
+
+- WhatsApp ile gerçek gönderim (soru 3 "Sonra" ise; Meta doğrulamasından sonra ayrı iş).
+- Portal kullanıcılarına anlık bildirim ve mobil uygulama bildirimleri (Aşama 14).
+- Kampanya, duyuru, toplu tanıtım mesajları; İYS'ye onay kaydı.
+- SMS ile ikinci adım doğrulama (uygulamayla ikinci adım zaten var; SMS hem pahalı hem daha zayıf).
+- Sesli arama ile uyarı (mahsur kalmada otomatik telefon araması); ileride düşünülebilir.
+- Ofise günlük/haftalık özet e-postası, yönetim raporları (Aşama 13).
+- Müşterinin e-postaya yanıt verip sistemde kayıt açması (gelen e-postanın okunması).
+- Birden çok SMS sağlayıcısı arasında otomatik geçiş.
+- Otomatik borç SMS'i (Aşama 10 kararıyla yok).
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).

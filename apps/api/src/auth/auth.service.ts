@@ -16,8 +16,8 @@ import { PermissionService } from './permission.service.js';
 import { REFRESH_TTL_SEC, TokenService } from './token.service.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
-import { SMS_PROVIDER, type SmsProvider } from './sms/sms.provider.js';
-import { smsText } from './sms/messages.js';
+import { randomBytes } from 'node:crypto';
+import { enqueue } from '../messaging/outbox.js';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
@@ -25,6 +25,8 @@ const RESET_CODE_TTL_MIN = 5;
 const RESET_CODE_MAX_ATTEMPTS = 5;
 const RESET_MAX_PER_WINDOW = 3;
 const RESET_WINDOW_MIN = 15;
+/** E-postayla sıfırlama bağlantısı: tek kullanımlık, 30 dakika geçerli. */
+const RESET_LINK_TTL_MIN = 30;
 /** Aynı anda açık sekmeler eski yenileme token'ını kısa süre kullanabilir; sonrası çalınma sayılır. */
 const REFRESH_REUSE_GRACE_MS = 30_000;
 
@@ -49,8 +51,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly perms: PermissionService,
     private readonly audit: AuditService,
-    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
-    @Inject(ENV) env: Env,
+    @Inject(ENV) private readonly env: Env,
   ) {
     this.cipher = new FieldCipher(env.ENCRYPTION_KEY);
   }
@@ -188,7 +189,7 @@ export class AuthService {
 
   /** Hesap var mı yok mu belli etmemek için her durumda aynı cevap döner. */
   async requestPasswordReset(tenant: TenantContext, input: z.output<typeof passwordResetRequestSchema>) {
-    const toSend = await this.prisma.tx(tenant.id, async (tx) => {
+    await this.prisma.tx(tenant.id, async (tx) => {
       const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
       if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
       const recent = await tx.verificationCode.count({
@@ -200,18 +201,68 @@ export class AuthService {
       });
       if (recent >= RESET_MAX_PER_WINDOW) return null;
       const code = randomDigits(6);
+      const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MIN * 60_000);
       await tx.verificationCode.create({
         data: {
           tenantId: tenant.id,
           phone: input.phone,
           purpose: 'PASSWORD_RESET',
           codeHash: sha256(`${input.phone}:${code}`),
-          expiresAt: new Date(Date.now() + RESET_CODE_TTL_MIN * 60_000),
+          expiresAt,
         },
       });
-      return { code, locale: user.locale };
+      // Acil SMS, aynı işlemde giden kutusuna; 5 dakikadan sonra (kod geçersizken) gönderilmez.
+      await enqueue(tx, tenant.id, { kind: 'PASSWORD_RESET', channels: ['SMS'], target: { type: 'USER', userId: user.id }, params: { code }, urgent: true, expiresAt, ref: { type: 'user', id: user.id } });
+      return true;
     });
-    if (toSend) await this.sms.send(input.phone, smsText('PASSWORD_RESET', toSend.locale, toSend.code));
+  }
+
+  /**
+   * Aşama 11: e-postası kayıtlı kişi şifresini e-postadaki bağlantıyla da sıfırlayabilir. Bağlantı tek kullanımlık ve
+   * 30 dakika geçerlidir. Hesap/e-posta var mı yok mu belli olmasın diye cevap her durumda aynıdır.
+   */
+  async requestPasswordResetEmail(tenant: TenantContext, input: { phone: string }) {
+    await this.prisma.tx(tenant.id, async (tx) => {
+      const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt || !user.email) return;
+      const recent = await tx.verificationCode.count({
+        where: { phone: input.phone, purpose: 'PASSWORD_RESET_EMAIL', createdAt: { gt: new Date(Date.now() - RESET_WINDOW_MIN * 60_000) } },
+      });
+      if (recent >= RESET_MAX_PER_WINDOW) return;
+      const token = randomBytes(32).toString('base64url');
+      const expiresAt = new Date(Date.now() + RESET_LINK_TTL_MIN * 60_000);
+      await tx.verificationCode.create({ data: { tenantId: tenant.id, phone: input.phone, purpose: 'PASSWORD_RESET_EMAIL', codeHash: sha256(`email-reset:${token}`), expiresAt } });
+      const t = await tx.tenant.findUniqueOrThrow({ where: { id: tenant.id }, select: { domains: true } });
+      const origin = t.domains[0] ? `https://${t.domains[0]}` : this.env.WEB_ORIGINS.split(',')[0]!.trim();
+      await enqueue(tx, tenant.id, {
+        kind: 'PASSWORD_RESET_EMAIL',
+        channels: ['EMAIL'],
+        target: { type: 'USER', userId: user.id },
+        params: { link: `${origin}/reset-password?token=${token}`, minutes: String(RESET_LINK_TTL_MIN) },
+        urgent: true,
+        expiresAt,
+        ref: { type: 'user', id: user.id },
+      });
+    });
+  }
+
+  async confirmPasswordResetEmail(tenant: TenantContext, input: { token: string; newPassword: string }, ip: string) {
+    const ok = await this.prisma.tx(tenant.id, async (tx) => {
+      const vc = await tx.verificationCode.findFirst({ where: { purpose: 'PASSWORD_RESET_EMAIL', codeHash: sha256(`email-reset:${input.token}`), usedAt: null, expiresAt: { gt: new Date() } } });
+      if (!vc) return false;
+      const { count } = await tx.verificationCode.updateMany({ where: { id: vc.id, usedAt: null }, data: { usedAt: new Date() } });
+      if (!count) return false;
+      const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: vc.phone } } });
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return false;
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await hashPassword(input.newPassword), mustChangePassword: false, failedLoginCount: 0, lockedUntil: null, version: { increment: 1 } },
+      });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.audit.log(tx, { tenantId: tenant.id, userId: user.id, action: 'auth.password_reset_email', entityType: 'user', entityId: user.id, ip });
+      return true;
+    });
+    if (!ok) throw Errors.badRequest('INVALID_LINK');
   }
 
   async confirmPasswordReset(tenant: TenantContext, input: z.output<typeof passwordResetConfirmSchema>, ip: string) {

@@ -1,5 +1,6 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
+import { CustomerMessagesCard, EmailStatusAlert } from '@/components/messages/customer-cards';
 import { BalanceSummaryCard } from '@/components/account/customer-cards';
 import { useConfirm } from '@/components/confirm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -173,6 +174,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {confirmDialog}
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {inactive && !archived && <Alert tone="warning">{ta('customer.inactiveBanner')}</Alert>}
+      {!archived && <EmailStatusAlert customerId={id} />}
       {!prospect && !archived && can('account.read') && <BalanceSummaryCard customerId={id} />}
       {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
       <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
@@ -242,6 +244,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </Card>
       {can('quote.read') && <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />}
+      <CustomerMessagesCard customerId={id} customerName={c.name} />
       {!prospect && <InviteCard scopeType="CUSTOMER" scopeId={id} />}
     </div>
   );

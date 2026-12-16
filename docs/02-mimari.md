@@ -400,3 +400,57 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 10 kararları". Aşağıdaki adlar 
 - Portal erişimi rol izni + atama kapsamıyla hesaplanır: `portal.account` olan rolün cari ataması → o cari; bina ataması → yalnızca carinin tek etkin binası varsa; sakin → bina ayarı açık ve cari tek binalıysa yalnızca bakiye. Kapsam dışı cari 404.
 - Online ödeme geri dönüşü: `POST /api/v1/public/payments/callback/:anahtar` (oturumsuz, CSRF muaf). Sonuç sunucudan sağlayıcıya sorulur; konuşma kimliği, belirteç ve tutar eşleşmezse tahsilat yazılmaz; `status = PENDING` koşullu güncelleme tek tahsilatı garanti eder. Testler sahte sağlayıcıyla (`PAYMENT_PROVIDER=fake`) çalışır.
 - BAYT dosyası yer tutucu biçim `artlift-xlsx-0` (3 sayfa). Makbuz SMS bağlantısı mevcut `/f/:token` adresini kullanır.
+
+## Aşama 11'de eklenenler (16.12.2026) — bildirim kanalları
+
+Kararlar: `docs/01-gereksinimler.md` "Aşama 11 kararları". Adlar öneridir; uygulamada mevcut desenlere uyulur.
+
+#### C.1 Veri modeli (öneri; adlar mimaride kesinleşir)
+
+- **`message`** (gönderim kuyruğu + kaydı, tek tablo): `tenant_id`, `channel` (`PUSH`/`SMS`/`EMAIL`/`WHATSAPP`), `kind` (mevcut `SmsKind` + yeni e-posta olayları), `urgent` (bool), `recipient_user_id?`, `customer_id?`, `building_id?`, `to` (telefon/e-posta/abonelik kimliği), `locale`, `subject?`, `body` (oluşturulmuş metin), `attachment_file_ids`, `ref_type` + `ref_id`, `dedupe_key` (firma içinde tekil; ör. `MAINTENANCE_UNSIGNED:<id>:SMS`), `not_before` (sessiz saat), `status` (`QUEUED`/`SENDING`/`SENT`/`DELIVERED`/`UNDELIVERED`/`SKIPPED`/`FAILED`/`CANCELLED`), `skip_reason`, `attempts`, `next_attempt_at`, `provider`, `provider_message_id`, `error` (kısa), `segments` (SMS parça sayısı), `created_by_id?`, `created_at`, `sent_at`, `delivered_at`.
+- **`push_subscription`**: `user_id`, `platform` (`WEB`; Aşama 14'te `FCM`/`APNS`), `endpoint`, anahtarlar, cihaz bilgisi, `last_seen_at`, `revoked_at`. Sağlayıcı "abonelik geçersiz" derse iptal edilir.
+- **`notification_preference`**: `user_id`, `category`, `channel`, `enabled`. Acil kategoriler kodda kilitli.
+- **`message_template`**: `tenant_id`, `kind`, `channel`, `locale`, `subject?`, `body`, `updated_by_id`, `version`. Kayıt yoksa koddaki varsayılan (`sms-texts.ts` buraya taşınır).
+- **`email_suppression`**: `tenant_id`, adres, sebep (`BOUNCE`/`COMPLAINT`/`UNSUBSCRIBE`), zaman.
+- Mevcut tablolara: `building.manager_email`; `notification.urgent` (zilde öne çıkarmak için); firma ayarı `tenant.settings.messaging` → `quietHours {start,end}`, `smsMonthlyLimit`, `smsLimitAction` (`WARN`/`STOP`), `trappedSmsInHoursMinutes` (10), `replyToEmail`, `whatsappEnabled` (false).
+- Mevcut idempotency alanları (`maintenance.manager_sms_at`, `fault.manager_sms_at`, `work_order.manager_sms_at`, `payment.sms_at`, `account_reminder`, `inspection_reminder`) **kalır**; mesaj satırı ek olarak yazılır. İleride `*_sms_at` alanları mesaj tablosundan türetilebilir; bu aşamada dokunmayın (teslimden sonraki iş emri tetikleyicisi `manager_sms_at`'e izin veriyor).
+
+#### C.2 Kurallar ve riskler
+
+- **Giden kutusu deseni:** mesaj satırı, olayı yazan işlemle **aynı işlemde** `QUEUED` olarak yazılır; gönderimi ayrı bir işçi yapar. Bu, bugünkü "SMS hatası kaybolur" ve "istek SMS'i bekler" sorunlarını birlikte çözer. Mimari BullMQ + Redis öngörüyor ama Redis henüz kurulu değil. Öneri: önce veritabanı tabanlı işçi (`FOR UPDATE SKIP LOCKED`, birkaç saniyede bir); yük artarsa BullMQ'ya geçilir. Karar yazılım mimarının; mimari dokümanı buna göre güncellenmeli.
+- **Firma izolasyonu:** işçi tüm firmaları tarar; her firmanın satırları o firmanın `tenant_id` bağlamında işlenmeli (RLS). Tenant filtresi elle yazılmamalı.
+- **Çift gönderim:** `dedupe_key` tekil. Sağlayıcı kabul edip cevap zaman aşımına düşerse aynı mesaj iki kez gidebilir; Verimor'un özel kimlik alanı varsa kullanılmalı (doğrulanacak). Acil SMS'te çift gönderim, hiç gitmemesinden iyidir.
+- **Teslim durumu:** Verimor şu an yalnızca kampanya numarası dönüyor. Teslim raporu için Verimor'un rapor sorgusu ya da geri bildirim adresi kullanılır (Verimor dokümanından doğrulanacak; panelde ayar gerekiyorsa sahibe iş çıkar). E-posta servisinde ulaşmadı/şikâyet bildirimi geri bildirim adresiyle alınır; adres tahmin edilemez anahtarlı ve imza doğrulamalı olmalı.
+- **Anlık bildirim sınırları:** tarayıcı push'u telefonun sessiz/rahatsız etme modunu delemez. iPhone'da iOS 16.4 ve üstü + ana ekrana ekleme gerekir. Bu yüzden soru 8'deki SMS emniyet kemeri önemli. Uygulama ilk açılışta izin ister; izin verilmemişse teknisyenin ekranında kalıcı uyarı ("Acil arıza bildirimi kapalı") görünmeli, ofis de personel listesinde kimin push'unun kapalı olduğunu görmeli.
+- **Push anahtarları** (VAPID) sunucu ortam değişkeni; `.env.example` güncellenir. E-posta servisi anahtarı da öyle; repoya girmez.
+- **İçerik güvenliği:** e-posta ve PDF müşteri DTO'sundan üretilir; maliyet, kâr, iç not asla girmez (yetki testi gibi içerik testi yazılmalı). E-posta HTML'i kaçışlı oluşturulur; kullanıcı metni (bina adı, not) HTML olarak yorumlanmaz. Düz metin sürümü de gönderilir.
+- **Metin düzenleme:** şablon değişkenleri beyaz listeli; kullanıcı yeni değişken ekleyemez. Bağlantı içeren olaylarda bağlantı değişkeni zorunlu.
+- **SMS uzunluğu:** Türkçe harf GSM'e çevrildiği için 160 karakter = 1 SMS; Unicode'a düşerse 70. Sayaç sunucudaki çeviriyle aynı fonksiyonu kullanmalı (`toGsm`).
+- **Ek boyutu:** e-posta eki en fazla ~5 MB; büyük PDF'te yalnızca süreli bağlantı gönderilir. Bağlantılar mevcut `/f/<anahtar>` desenini kullanır.
+- **Saklama süresi:** mesaj gövdesi kişisel veri içerir. Öneri: gövde 1 yıl, özet bilgiler (tür, alıcı maskeli, durum) 3 yıl; KVKK silme talebinde alıcı bilgisi anonimleştirilir. Avukatla teyit.
+- **Yetki testleri zorunlu:** teknisyen mesaj geçmişini alamaz; portal kullanıcısı başkasının bildirim tercihini değiştiremez; `message.settings` olmayan sessiz saat/sınır/şablon değiştiremez; mesaj geçmişi başka firmanın kaydını göstermez.
+- **Liftdesk paralel kullanımı:** Liftdesk de SMS gönderiyorsa müşteri aynı olay için iki SMS alabilir. Paralel dönemde hangi sistemin hangi mesajı gönderdiği netleştirilmeli (sahibe sorulacak bilgi, karar değil).
+
+#### C.3 Bağımlılıklar
+
+- **E-posta servisi hesabı** (soru 1'e göre) ve Turhost DNS'te `artlift.com.tr` için **SPF, DKIM, DMARC** kayıtları. Alan adında zaten e-posta kullanılıyorsa mevcut SPF kaydıyla birleştirilmeli; bozulursa firmanın kendi e-postaları da spama düşer. Kayıt değerlerini ekip hazırlar, sahip Turhost panelinden girer.
+- **Meta (WhatsApp Business) doğrulaması:** Meta işletme hesabı, işletme belgeleri, alan adı doğrulaması, WhatsApp'ta kullanılmayan ayrı bir telefon numarası, görünen ad onayı; her şablonun Meta onayı; mesaj başı ücret için ödeme yöntemi. Soru 3 "Sonra" ise Aşama 11'i beklemez.
+- **Verimor:** teslim raporu yöntemi ve "ticari değil" işaretinin API'deki adı dokümandan doğrulanacak; aylık tahmini SMS sayısına göre paket.
+- **Avukat:** KVKK aydınlatma metnine iletişim kanalları ve yurt dışı aktarım maddesi; bilgilendirme/ticari ayrımının teyidi (mevcut "aydınlatma metnini avukata kontrol ettir" işiyle birleştirilebilir).
+- **Sahada:** iPhone kullanan teknisyenlerin programı ana ekrana eklemesi ve bildirim iznini vermesi (kısa anlatım ekranı hazırlanır).
+- Liftdesk bildirim/SMS ayar ekranlarının görüntüsü (varsa): hangi olayda müşteriye ne gittiğini karşılaştırmak için.
+
+**Uygulama notları (16.12.2026, Aşama 11 sunucu; migration `20261217100000_bildirim_kanallari`)**
+
+- **Giden kutusu:** BullMQ/Redis yerine veritabanı tabanlı işçi (`MessageWorker`): her firmanın satırları kendi `tenant_id` bağlamında `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED)` ile alınır; 5 sn'de bir (`MESSAGE_WORKER_INTERVAL_SECONDS`) ve yeni mesaj yazılınca hemen çalışır. 10 dakikadır `SENDING`'de kalan satır (işçi çöktü) sıraya döner. Testte zamanlayıcı kapalıdır; testler işçiyi elle çağırır (`flush`). Yük artarsa aynı tablo üstünde BullMQ'ya geçilebilir.
+- **Tekrar deneme:** en çok 4 deneme (1, 5, 30 dk aralıkla); 4. hatada `FAILED`. Kalıcı hata (numara/adres hatalı, sağlayıcı 4xx) tekrar denenmez. Acil mesaj ilk hatada `message.settings` yetkililerine zil + push uyarısı üretir (bir kez).
+- **Tablo/alan adları:** `message.to` alanı SQL'de `recipient` sütunudur (`to` ayrılmış sözcük). `attachment_file_ids` yerine `attachments` (JSON: tür + kayıt kimliği): PDF gönderim anında güncel hâliyle üretilir, dosya saklanmaz. 5 MB'ı aşan ekte yalnızca bağlantı gönderilir.
+- **İzin anahtarları:** `message.read` (geçmiş, kullanım, ayarları görme), `message.resend` (elle yeniden gönderme), `message.settings` (sessiz saat, SMS sınırı, mesaj metinleri). Ofis rolüne `message.read` + `message.resend` eklendi (mevcut firmalara migration ile).
+- **Sessiz saat** yalnızca müşteriye giden acil olmayan SMS/WhatsApp'a uygulanır; e-posta ve personel mesajları beklemez. Acil olanlar (ekip yolda, şifre kodu, aynı gün tahsilat makbuzu, mahsur kalma) sessiz saati ve aylık SMS sınırını aşar. Tahsilat makbuzu, ödeme tarihi bugünse acil sayılır (geçmiş tarihli girişler sabaha kalır).
+- **Tekilleştirme:** `dedupe_key` = `<olay>:<kanal>:<alıcı>`; aynı olayın aynı alıcıya ikinci kaydı yazılmaz (ör. yönetici ile bildiren aynı numaraysa tek "ekip yolda").
+- **Mesaj metinleri:** varsayılanlar çeviri dosyasındadır (`messageTemplates.*`; eski `sms-texts.ts` ve `auth/sms/messages.ts` kaldırıldı, metinler aynı). Zorunlu değişken yalnızca bağlantı (`{link}`, `{pdf}`); personel mesajları düzenlenemez.
+- **E-posta:** SMTP (nodemailer) + HTTP servis uyarlayıcısı olarak Brevo (AB). Anahtar yoksa `EMAIL_PROVIDER=none` → mesaj "sağlayıcı ayarlı değil" diye atlanır, sistem çalışmaya devam eder. Brevo geri bildirimleri imzalamadığı için geri bildirim adresi URL'deki tahmin edilemez gizli anahtarla korunur (`/public/email-events/<EMAIL_WEBHOOK_SECRET>`, yanlış anahtar 404). Müşteri e-postalarında tek tıkla abonelikten çıkış (`List-Unsubscribe` + `List-Unsubscribe-Post`); bağlantı firma+adres üzerine HMAC imzalıdır.
+- **Web adresleri (web geliştiricisi yapacak):** e-postayla şifre sıfırlama bağlantısı `/reset-password?token=…`, abonelikten çıkış sayfası `/unsubscribe/:token` (sunucu uç noktası `GET/POST /public/email/unsubscribe/:token`). Push bildirimi tıklanınca açılacak adres sunucuda tahminle üretilir (arıza → `/field/faults/:id`, iş emri → `/work-orders/:id` vb.).
+- **Personel anlık bildirim özeti** `GET /push-subscriptions/summary` (yol `users/:id` ile çakıştığı için `users/push-status` değil).
+- **Yer tutucular:** Verimor teslim raporu (DLR) yok, durum `SENT`'te kalır; `is_commercial: false` alanının adı Verimor dokümanından doğrulanacak. Bakiye ekranda gösterilir, düşük bakiye uyarısı yok. WhatsApp sağlayıcısı kapalı yer tutucu (`DisabledWhatsAppProvider`), ayarda `whatsappEnabled` false. Ayarlardaki "Test SMS'i" teşhis aracı olduğu için doğrudan gönderir ama mesaj kaydına da yazılır.
+- **Test ortamı:** test fikstürü sessiz saati kapalı başlatır (testler günün her saatinde aynı sonucu versin); sessiz saat testi kendisi açar.

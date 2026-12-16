@@ -21,6 +21,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { hashPassword } from '../auth/password.js';
 import { FaultService } from '../faults/fault.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { notifyUsers } from '../messaging/outbox.js';
 import { SettingsService } from '../settings/settings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -171,16 +172,7 @@ export class PortalService {
       });
       if (r.kind === 'invite') await tx.inviteCode.update({ where: { id: r.id }, data: { usedCount: { increment: 1 } } });
       const approvers = await this.approverIds(tx, roleKey, scopeType, r.scopeId);
-      await tx.notification.createMany({
-        data: approvers.map((userId) => ({
-          id: uuidv7(),
-          tenantId: tenant.id,
-          userId,
-          type: 'portal.pending',
-          title: 'notifications.portal.pending',
-          data: { userId: user.id, name: `${user.firstName} ${user.lastName}`, place: r.name, roleKey } as Prisma.InputJsonValue,
-        })),
-      });
+      await notifyUsers(tx, tenant.id, approvers, 'portal.pending', { userId: user.id, name: `${user.firstName} ${user.lastName}`, place: r.name, roleKey });
       await this.audit.log(tx, {
         tenantId: tenant.id,
         userId: user.id,
@@ -304,7 +296,7 @@ export class PortalService {
 
   /** Onay veya ret: ofis (portal.manage) herkesi; bina yöneticisi kendi binasının görevli/sakinini. */
   async decide(auth: AuthContext, userId: string, approve: boolean, reason: string, ip: string) {
-    const result = await this.prisma.tx(auth.tenantId, async (tx) => {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
       const u = await tx.user.findUnique({ where: { id: userId }, select: { ...this.pendingSelect, phone: true } });
       if (!u || !u.roleAssignments.length) throw Errors.notFound();
       if (!auth.permissions.has('portal.manage')) {
@@ -327,9 +319,12 @@ export class PortalService {
         after: { reason: reason || undefined },
         ip,
       });
+      // Onayda giriş bağlantılı SMS; retde "kaydınız onaylanmadı" SMS'i (gerekçe yazılmaz). Aynı işlemde giden kutusuna.
+      const ref = { type: 'user', id: userId };
+      if (approve) await this.notify.toPhone(tx, auth.tenantId, u.phone, 'PORTAL_APPROVED', { link: `${await this.notify.origin(auth.tenantId, tx)}/login` }, { ref, dedupe: `PORTAL_APPROVED:${userId}`, createdById: auth.userId });
+      else await this.notify.toPhone(tx, auth.tenantId, u.phone, 'PORTAL_REJECTED', {}, { ref, dedupe: `PORTAL_REJECTED:${userId}`, createdById: auth.userId });
       return { phone: u.phone };
     });
-    if (approve) await this.notify.toPhone(auth.tenantId, result.phone, 'PORTAL_APPROVED', { link: `${await this.notify.origin(auth.tenantId)}/login` });
     return { ok: true };
   }
 

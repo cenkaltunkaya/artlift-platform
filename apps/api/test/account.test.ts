@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
 import { AccountService } from '../src/account/account.service.js';
 import { AccountPdfService } from '../src/account/account-pdf.service.js';
 import { PAYMENT_GATEWAY, type FakePaymentProvider, type PaymentGateway } from '../src/account/payment-provider.js';
@@ -323,6 +323,7 @@ describe('Tahsilat', () => {
     const again = await s.tech.client.post('/payments', body);
     expect(again.body).toMatchObject({ id: p.body.id, number: p.body.number, duplicate: true });
     expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(1);
+    await flush(app);
     const msg = sms(app).outbox.filter((m) => m.phone === '+905321110000');
     expect(msg).toHaveLength(1);
     expect(msg[0]!.text).toContain(p.body.number);
@@ -739,6 +740,7 @@ describe('Cari arşiv kuralı, hatırlatma ve firma yalıtımı', () => {
     expect(r.status).toBe(200);
     expect(r.body.sent).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', amount: '1250.50' }]);
     expect(r.body.skipped).toEqual([{ id: zero.id, name: 'Borçsuz', reason: 'NO_BALANCE' }]);
+    await flush(app);
     const msg = sms(app).outbox.filter((m) => m.phone === '+905321110000');
     expect(msg).toHaveLength(1);
     expect(msg[0]!.text).toContain('1.250,50 TL');

@@ -32,6 +32,31 @@ const schema = z.object({
   IYZICO_BASE_URL: z.string().optional(),
   /** Ödeme dönüş adresinin kökü (boşsa firmanın panel adresi); ör. https://panel.artlift.com.tr */
   PUBLIC_API_ORIGIN: z.string().optional(),
+  /**
+   * Aşama 11 — e-posta: none (kapalı; e-postalar "sağlayıcı ayarlı değil" diye atlanır), fake (test), smtp, brevo (HTTP servis).
+   * Anahtarlar repoya girmez; yalnızca sunucu ortam değişkeni.
+   */
+  EMAIL_PROVIDER: z.enum(['none', 'fake', 'smtp', 'brevo']).default('none'),
+  /** Gönderen adres (ör. bildirim@artlift.com.tr); görünen ad firma adıdır. */
+  EMAIL_FROM: z.string().default(''),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  BREVO_API_KEY: z.string().optional(),
+  /** E-posta servisinin geri bildirim (hatalı adres/şikâyet) adresindeki gizli anahtar: /public/email-events/<anahtar> */
+  EMAIL_WEBHOOK_SECRET: z.string().optional(),
+  /** Anlık bildirim: boşsa VAPID anahtarları varsa webpush, yoksa kapalı; testte fake. */
+  PUSH_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['none', 'fake', 'webpush']).optional()),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:bildirim@artlift.com.tr'),
+  /** Giden kutusu işçisi: kaç saniyede bir bakar (canlıda 5). */
+  MESSAGE_WORKER_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
 })
   .refine((e) => e.SMS_PROVIDER !== 'verimor' || (e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD && e.VERIMOR_SOURCE_ADDR), {
     message: 'Verimor için VERIMOR_USERNAME, VERIMOR_PASSWORD ve VERIMOR_SOURCE_ADDR gerekli',

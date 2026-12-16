@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { client, createStaff, loginAs, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
 
 const PASS = 'Portal2026x';
 let app: INestApplication;
@@ -55,6 +55,7 @@ describe('Müşteri portalı: kayıt ve onay', () => {
     expect(notes.body.items[0]).toMatchObject({ type: 'portal.pending', title: 'notifications.portal.pending' });
     const id = await userIdByPhone('0532 700 00 01');
     expect((await owner.post(`/portal/approvals/${id}/approve`)).status).toBe(201);
+    await flush(app);
     expect(sms(app).outbox.some((m) => m.phone === '+905327000001' && /onaylandı/.test(m.text))).toBe(true);
 
     expect((await login('0532 700 00 01')).status).toBe(200);

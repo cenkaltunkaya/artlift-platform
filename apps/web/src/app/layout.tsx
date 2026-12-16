@@ -8,7 +8,9 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Artlift', template: '%s · Artlift' },
-  icons: { icon: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+  // iPhone'da "Ana Ekrana Ekle" ile tam ekran açılsın (anlık bildirim için gerekli).
+  appleWebApp: { capable: true, title: 'Artlift', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width', initialScale: 1 };

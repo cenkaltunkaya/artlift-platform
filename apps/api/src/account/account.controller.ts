@@ -277,7 +277,7 @@ export class AccountController {
   @RequirePermission('account.manage')
   @HttpCode(200)
   remind(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(paymentReminderSchema)) body: z.output<typeof paymentReminderSchema>, @Req() req: AppRequest) {
-    return this.reminders.send(auth, body.customerIds, body.confirm, requestMeta(req).ip);
+    return this.reminders.send(auth, body.customerIds, body.confirm, requestMeta(req).ip, body.channels);
   }
 
   @Get('settings')

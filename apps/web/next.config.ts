@@ -12,6 +12,19 @@ const config: NextConfig = {
       { source: '/f/:token', destination: `${API_URL}/api/v1/public/forms/:token` },
     ];
   },
+  // Service worker her zaman güncel sürümüyle yüklensin (anlık bildirim için).
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   transpilePackages: ['@artlift/shared'],
   poweredByHeader: false,
 };

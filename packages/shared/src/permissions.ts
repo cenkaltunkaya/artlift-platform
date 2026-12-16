@@ -46,6 +46,11 @@ export const PERMISSION_CATALOG = {
    * ters kayıt, çek durumu; settings: online ödeme ayarları (yalnızca yetkili).
    */
   payment: ['read', 'collect', 'manage', 'settings'],
+  /**
+   * Aşama 11 (bildirim kanalları). read: mesaj geçmişi ve SMS kullanımı (ofis + yetkili); resend: elle yeniden gönderme;
+   * settings: sessiz saat, SMS sınırı, mesaj metinleri, e-posta gönderen bilgileri, WhatsApp (yalnızca yetkili).
+   */
+  message: ['read', 'resend', 'settings'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -127,6 +132,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'payment.read',
       'payment.collect',
       'payment.manage',
+      'message.read',
+      'message.resend',
     ],
   },
   {

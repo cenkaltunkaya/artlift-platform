@@ -9,6 +9,7 @@ import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { EnablePushBanner } from '@/components/messages/push-card';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -78,6 +79,7 @@ export default function FieldFaultsPage() {
   return (
     <div className="flex flex-col gap-4 pb-24">
       <PageHeader icon={<Siren />} title={t('title')} description={t('description')} />
+      <EnablePushBanner />
       {data?.active && (
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>

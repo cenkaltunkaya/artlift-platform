@@ -24,6 +24,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { MessageService } from '../messaging/message.service.js';
 import { PortalService } from '../portal/portal.service.js';
 import { ContractService } from '../contracts/contract.service.js';
 import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
@@ -72,6 +73,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
     private readonly notify: ManagerNotifyService,
+    private readonly messages: MessageService,
     private readonly portal: PortalService,
     private readonly contracts: ContractService,
   ) {}
@@ -470,15 +472,21 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
       await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
+      // Bina yöneticisine (carinin SMS ayarı açıksa; aday cariye gitmez) portal bağlantılı SMS + PDF ekli e-posta.
+      // Aynı işlemde giden kutusuna; tutar ve iç bilgi metne girmez (PDF müşteri belgesidir).
+      const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
+      const params = { building: q.building?.name ?? q.customer.name, number: q.number, link };
+      const msgOpts = { ref: { type: 'quote', id }, dedupe: `QUOTE_SENT:${id}`, createdById: auth.userId };
+      await this.messages.enqueue(tx, auth.tenantId, {
+          kind: 'QUOTE_SENT',
+          channels: ['SMS', 'EMAIL'],
+          target: q.buildingId ? { type: 'BUILDING_MANAGER', buildingId: q.buildingId } : { type: 'CUSTOMER', customerId: q.customerId },
+          params,
+          attachments: [{ type: 'QUOTE', id }],
+          ...msgOpts,
+        });
       return { q, detail: await this.detail(tx, auth, await this.load(tx, id)) };
     });
-    // SMS işlem kaydedildikten sonra (gönderim hatası kaydı bozmaz, loglanır). Tutar ve iç bilgi SMS'e girmez.
-    const q = r.q;
-    const phone = sendSmsPhone(q);
-    if (phone) {
-      const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
-      await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
-    }
     return r.detail;
   }
 

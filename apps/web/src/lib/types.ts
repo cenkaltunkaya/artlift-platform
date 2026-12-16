@@ -143,6 +143,8 @@ export type Building = {
   longitude: number | null;
   managerName: string | null;
   managerPhone: string | null;
+  /** Aşama 11: müşteri e-postaları önce buraya gider */
+  managerEmail?: string | null;
   residentsSeeBalance?: boolean;
   notes: string | null;
   archivedAt: string | null;

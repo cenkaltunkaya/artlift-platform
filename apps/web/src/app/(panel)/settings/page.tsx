@@ -16,6 +16,7 @@ import { WorkOrderSettingsCard } from '@/components/work-orders/settings-card';
 import { InspectionSettingsCard } from '@/components/inspections/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
 import { SmsTestCard } from '@/components/settings/sms-test-card';
+import { MessagingSettingsCard } from '@/components/messages/settings-card';
 import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/settings-cards';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -226,6 +227,7 @@ export default function SettingsPage() {
           {(can('inspection.read') || can('inspection.manage')) && <InspectionSettingsCard />}
           {can('account.read') && <AccountSettingsCard />}
           {can('payment.settings') && <OnlinePaymentCard />}
+          {(can('message.read') || can('message.settings')) && <MessagingSettingsCard />}
           {can('settings.manage') && <SmsTestCard />}
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>

@@ -1,4 +1,3 @@
-import { v7 as uuidv7 } from 'uuid';
 import { istanbulDate } from '@artlift/shared';
 import type { Tx } from '../db/prisma.service.js';
 import { staffWhere } from '../oncall/oncall.service.js';
@@ -28,13 +27,8 @@ export async function usersWithPermission(tx: Tx, permission: string): Promise<s
   return rows.map((r) => r.id);
 }
 
-export async function notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {
-  const ids = [...new Set(userIds)];
-  if (!ids.length) return;
-  await tx.notification.createMany({
-    data: ids.map((userId) => ({ id: uuidv7(), tenantId, userId, type, title: `notifications.${type}`, data: data as Prisma.InputJsonValue })),
-  });
-}
+/** Zil bildirimi + anlık bildirim (Aşama 11: push mesajı aynı işlemde kuyruğa yazılır). */
+export { notifyUsers } from '../messaging/outbox.js';
 
 /**
  * Asansörün belirli bir günde (Türkiye saatine göre) geçerli aylık bakım ücreti.

@@ -26,6 +26,7 @@ import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common
 import { newPublicToken } from '../field/uploads.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
+import { enqueue, tenantInfo } from '../messaging/outbox.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { AccountService } from './account.service.js';
 import { allocate, autoAllocate, balanceOf, balancesOf, D, day, lockCustomer, money, openAmountOf, postEntry, REF, reverseEntry, SEQ, serverText, todayIso, ZERO } from './ledger.js';
@@ -387,7 +388,7 @@ export class PaymentService {
       if (prev) return prev;
     }
     const locale = await this.account.locale(auth.tenantId);
-    let created: { id: string };
+    let created: { id: string; smsSent: boolean };
     try {
       created = await this.account.run(auth.tenantId, async (tx) => {
         const c = await this.assertCustomerScope(tx, auth, input.customerId);
@@ -441,7 +442,8 @@ export class PaymentService {
           after: { number, customerId: c.id, amount: input.amount, method: input.method, account: account.name, source: office ? 'OFFICE' : 'FIELD', clientId: input.clientId ?? null, allocations: input.allocations },
           ip,
         });
-        return { id };
+        const smsSent = await this.queueReceipt(tx, auth.tenantId, id);
+        return { id, smsSent };
       });
     } catch (e) {
       // Aynı clientId ile eşzamanlı ikinci istek: ilki döner.
@@ -451,9 +453,8 @@ export class PaymentService {
       }
       throw e;
     }
-    const smsSent = await this.sendReceiptSms(auth.tenantId, created.id);
     const view = await this.get(auth, created.id);
-    return { ...view, receiptSmsSent: smsSent, duplicate: false };
+    return { ...view, receiptSmsSent: created.smsSent, duplicate: false };
   }
 
   private async byClientId(auth: AuthContext, clientId: string) {
@@ -494,42 +495,42 @@ export class PaymentService {
     return entry;
   }
 
-  /** Makbuz SMS'i (carinin SMS ayarı açıksa): bakım/arızadaki binanın yöneticisine, yoksa cari telefonuna. */
-  async sendReceiptSms(tenantId: string, paymentId: string): Promise<boolean> {
-    try {
-      const p = await this.prisma.tx(tenantId, (tx) =>
-        tx.payment.findUnique({
-          where: { id: paymentId },
-          select: {
-            number: true, amount: true, currency: true, publicToken: true, maintenanceId: true, faultId: true, smsAt: true,
-            customer: { select: { id: true, phone: true, smsEnabled: true, status: true, buildings: { where: { archivedAt: null }, select: { managerPhone: true }, take: 2 } } },
-          },
-        }),
-      );
-      if (!p || p.smsAt || !p.customer.smsEnabled || p.customer.status !== 'ACTIVE') return false;
-      let phone: string | null = null;
-      if (p.maintenanceId || p.faultId) {
-        const b = await this.prisma.tx(tenantId, async (tx) =>
-          p.maintenanceId
-            ? (await tx.maintenance.findUnique({ where: { id: p.maintenanceId }, select: { elevator: { select: { building: { select: { managerPhone: true } } } } } }))?.elevator.building
-            : (await tx.fault.findUnique({ where: { id: p.faultId! }, select: { elevator: { select: { building: { select: { managerPhone: true } } } } } }))?.elevator.building,
-        );
-        phone = b?.managerPhone ?? null;
-      }
-      phone ??= p.customer.phone ?? (p.customer.buildings.length === 1 ? p.customer.buildings[0]!.managerPhone : null);
-      if (!phone) return false;
-      const s = await this.settings.get(tenantId);
-      const origin = await this.notify.origin(tenantId);
-      await this.notify.toPhone(tenantId, phone, 'PAYMENT_RECEIPT', { number: p.number, amount: formatMoney(p.amount.toFixed(2), s.defaultLocale, p.currency), link: `${origin}/f/${p.publicToken}` });
-      await this.prisma.tx(tenantId, async (tx) => {
-        await tx.payment.update({ where: { id: paymentId }, data: { smsAt: new Date() } });
-        await this.audit.log(tx, { tenantId, action: 'payment.receipt_sms', entityType: 'payment', entityId: paymentId, after: { phone } });
-      });
-      return true;
-    } catch (e) {
-      this.logger.error(`Makbuz SMS'i gönderilemedi (${paymentId}): ${(e as Error).message}`);
-      return false;
-    }
+  /**
+   * Makbuz SMS'i + PDF ekli e-postası (carinin SMS/e-posta ayarı açıksa): bakım/arızadaki binanın yöneticisine, yoksa
+   * cariye. Tahsilatı yazan işlemle aynı işlemde giden kutusuna yazılır. O an alınan tahsilatın makbuzu acildir
+   * (sessiz saatte de gider); geçmiş tarihli (çekimsiz kalıp sonra gelen) makbuz acil sayılmaz.
+   */
+  async queueReceipt(tx: Tx, tenantId: string, paymentId: string): Promise<boolean> {
+    const p = await tx.payment.findUnique({
+      where: { id: paymentId },
+      select: {
+        number: true, amount: true, currency: true, publicToken: true, maintenanceId: true, faultId: true, smsAt: true, paidOn: true,
+        customer: { select: { id: true, phone: true, email: true, buildings: { where: { archivedAt: null }, select: { managerPhone: true, managerEmail: true }, take: 2 } } },
+      },
+    });
+    if (!p || p.smsAt) return false;
+    let b: { id: string; managerPhone: string | null; managerEmail: string | null } | null | undefined = null;
+    if (p.maintenanceId) b = (await tx.maintenance.findUnique({ where: { id: p.maintenanceId }, select: { elevator: { select: { building: { select: { id: true, managerPhone: true, managerEmail: true } } } } } }))?.elevator.building;
+    else if (p.faultId) b = (await tx.fault.findUnique({ where: { id: p.faultId }, select: { elevator: { select: { building: { select: { id: true, managerPhone: true, managerEmail: true } } } } } }))?.elevator.building;
+    const single = p.customer.buildings.length === 1 ? p.customer.buildings[0]! : null;
+    const phone = b?.managerPhone ?? p.customer.phone ?? single?.managerPhone ?? null;
+    const email = b?.managerEmail ?? p.customer.email ?? single?.managerEmail ?? null;
+    const t = await tenantInfo(tx, tenantId);
+    const origin = await this.notify.origin(tenantId, tx);
+    const params = { number: p.number, amount: formatMoney(p.amount.toFixed(2), t.defaultLocale, p.currency), link: `${origin}/f/${p.publicToken}` };
+    const common = { kind: 'PAYMENT_RECEIPT' as const, params, ref: { type: 'payment', id: paymentId }, dedupe: `PAYMENT_RECEIPT:${paymentId}`, urgent: day(p.paidOn) === todayIso() };
+    const [sms] = await enqueue(tx, tenantId, { ...common, channels: ['SMS'], target: phone ? { type: 'PHONE', phone, customerId: p.customer.id, buildingId: b?.id } : { type: 'CUSTOMER', customerId: p.customer.id } });
+    await enqueue(tx, tenantId, {
+      ...common,
+      urgent: false,
+      channels: ['EMAIL'],
+      target: email ? { type: 'EMAIL', email, customerId: p.customer.id, buildingId: b?.id } : { type: 'CUSTOMER', customerId: p.customer.id },
+      attachments: [{ type: 'RECEIPT', id: paymentId }],
+    });
+    if (sms?.status !== 'QUEUED') return false;
+    await tx.payment.update({ where: { id: paymentId }, data: { smsAt: new Date() } });
+    await this.audit.log(tx, { tenantId, action: 'payment.receipt_sms', entityType: 'payment', entityId: paymentId, after: { phone: sms.to } });
+    return true;
   }
 
   async list(auth: AuthContext, q: ListQuery) {

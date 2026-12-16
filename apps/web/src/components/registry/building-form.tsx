@@ -31,6 +31,7 @@ export const emptyBuilding = (customerId: string, city = 'Bursa'): BuildingFormV
   longitude: null,
   managerName: '',
   managerPhone: '',
+  managerEmail: '',
   notes: '',
   residentsSeeBalance: false,
 });
@@ -47,6 +48,7 @@ export function buildingToForm(b: Building): BuildingFormValues {
     longitude: b.longitude,
     managerName: b.managerName ?? '',
     managerPhone: b.managerPhone ? formatPhone(b.managerPhone) : '',
+    managerEmail: b.managerEmail ?? '',
     notes: b.notes ?? '',
     residentsSeeBalance: b.residentsSeeBalance ?? false,
   };
@@ -87,9 +89,9 @@ export function BuildingForm({
     }
   });
 
-  const text = (k: 'name' | 'region' | 'city' | 'district' | 'managerName' | 'managerPhone', label: string, opts: { hint?: string; type?: string; list?: string; className?: string } = {}) => (
+  const text = (k: 'name' | 'region' | 'city' | 'district' | 'managerName' | 'managerPhone' | 'managerEmail', label: string, opts: { hint?: string; type?: string; list?: string; className?: string; ltr?: boolean } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
-      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" {...form.register(k)} />}
+      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" dir={opts.ltr ? 'ltr' : undefined} className={opts.ltr ? 'text-start rtl:text-end' : undefined} {...form.register(k)} />}
     </Field>
   );
 
@@ -119,6 +121,7 @@ export function BuildingForm({
           <div className="grid gap-4 sm:grid-cols-2">
             {text('managerName', t('buildings.form.managerName'))}
             {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
+            {text('managerEmail', t('buildings.form.managerEmail'), { type: 'email', ltr: true, hint: t('buildings.form.managerEmailHint'), className: 'sm:col-span-2' })}
             <div className="sm:col-span-2">
               <Checkbox label={t('buildings.form.residentsSeeBalance')} {...form.register('residentsSeeBalance')} />
               <p className="mt-1 text-[13px] text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>

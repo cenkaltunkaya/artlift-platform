@@ -1,6 +1,6 @@
 'use client';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { BellOff, BellRing, ChevronRight, Plus, Search, ShieldCheck, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -12,7 +12,26 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatPhone, fullName, initials, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
+import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
+
+/** Anlık bildirim açık/kapalı göstergesi (yalnızca personel; portal kullanıcılarında push yok). */
+function PushIndicator({ user, push }: { user: User; push: Map<string, PushSummaryRow> | null }) {
+  const t = useTranslations('users.push');
+  if (!push || !user.roleAssignments.some((r) => r.role.side === 'COMPANY') || user.status !== 'ACTIVE') return null;
+  const on = push.has(user.id);
+  return on ? (
+    <span title={t('on')} className="inline-flex text-success">
+      <BellRing className="size-4" aria-hidden />
+      <span className="sr-only">{t('on')}</span>
+    </span>
+  ) : (
+    <span title={t('off')} className="inline-flex text-danger">
+      <BellOff className="size-4" aria-hidden />
+      <span className="sr-only">{t('off')}</span>
+    </span>
+  );
+}
 
 const STATUSES = ['ACTIVE', 'PENDING', 'INACTIVE', 'ALL'] as const;
 
@@ -36,6 +55,8 @@ export default function UsersPage() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const pushQ = useQuery({ queryKey: ['push-subscriptions', 'summary'], queryFn: () => api<PushSummaryRow[]>('/push-subscriptions/summary'), staleTime: 60_000 });
+  const push = pushQ.data ? new Map(pushQ.data.map((r) => [r.userId, r])) : null;
 
   return (
     <div>
@@ -108,6 +129,7 @@ export default function UsersPage() {
                         <span className="flex items-center gap-1.5">
                           {fullName(u)}
                           {u.totpEnabled && <ShieldCheck className="size-3.5 text-success" aria-label={t('twoFactorOn')} />}
+                          <PushIndicator user={u} push={push} />
                         </span>
                       </Link>
                     </td>
@@ -133,7 +155,10 @@ export default function UsersPage() {
                   <Link href={`/users/${u.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(u)}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{fullName(u)}</span>
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <span className="truncate">{fullName(u)}</span>
+                        <PushIndicator user={u} push={push} />
+                      </span>
                       <span className="block truncate text-sm text-muted">{u.roleAssignments.map((r) => r.role.name).join(', ')}</span>
                       <span className="ltr-nums block text-sm text-muted">{formatPhone(u.phone)}</span>
                     </span>

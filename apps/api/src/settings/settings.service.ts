@@ -11,6 +11,7 @@ import {
   stockSettingsSchema,
   type StockSettings,
   maskPhone,
+  smsLength,
   tenantSettingsSchema,
   toLocale,
   workHoursSchema,
@@ -44,7 +45,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { SMS_PROVIDER, SmsSendError, type SmsProvider } from '../auth/sms/sms.provider.js';
-import { smsText } from '../auth/sms/messages.js';
+import { tr } from '../messaging/texts.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -66,16 +67,42 @@ export class SettingsService {
   async smsTest(auth: AuthContext, ip: string) {
     const user = await this.prisma.tx(auth.tenantId, (tx) => tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { phone: true, locale: true } }));
     let result: { ok: true } | { ok: false; status: number | null; detail: string };
+    // Teşhis aracı: sağlayıcının cevabı ekranda gösterilsin diye giden kutusunu beklemeden doğrudan gönderilir;
+    // sonuç yine mesaj geçmişine yazılır.
+    const text = tr(user.locale, 'messageTemplates.sms.SMS_TEST') ?? 'Artlift SMS test';
+    let providerId: string | null = null;
     try {
-      await this.sms.send(user.phone, smsText('SMS_TEST', user.locale));
+      providerId = (await this.sms.send(user.phone, text))?.id ?? null;
       result = { ok: true };
     } catch (e) {
       new Logger('SMS').error(`Deneme SMS'i gönderilemedi: ${(e as Error).message}`);
       result = e instanceof SmsSendError ? { ok: false, status: e.status, detail: e.detail } : { ok: false, status: null, detail: 'NETWORK_ERROR' };
     }
-    await this.prisma.tx(auth.tenantId, (tx) =>
-      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.sms_test', entityType: 'tenant', entityId: auth.tenantId, after: result, ip }),
-    );
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const now = new Date();
+      await tx.message.create({
+        data: {
+          tenantId: auth.tenantId,
+          channel: 'SMS',
+          kind: 'SMS_TEST',
+          urgent: true,
+          audience: 'SELF',
+          recipientUserId: auth.userId,
+          to: user.phone,
+          locale: user.locale,
+          body: text,
+          status: result.ok ? 'SENT' : 'FAILED',
+          attempts: 1,
+          provider: this.sms.name,
+          providerMessageId: providerId,
+          error: result.ok ? null : `${result.status ?? ''} ${result.detail}`.trim(),
+          segments: smsLength(text).segments,
+          sentAt: result.ok ? now : null,
+          createdById: auth.userId,
+        },
+      });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.sms_test', entityType: 'tenant', entityId: auth.tenantId, after: result, ip });
+    });
     const masked = maskPhone(user.phone);
     return { provider: this.sms.name, phone: masked, ...result };
   }

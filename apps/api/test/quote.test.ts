@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, istanbulDate } from '@artlift/shared';
 import { QuoteService } from '../src/quotes/quote.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const PASS = 'Portal2026x';
@@ -170,6 +170,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const sent = await office.client.post(`/quotes/${q.id}/send`);
     expect(sent.status).toBe(201);
     expect(sent.body).toMatchObject({ status: 'SENT', validUntil: addDays(istanbulDate(), 30), daysLeft: 30 });
+    await flush(app);
     const msg = sms(app).outbox.find((x) => x.phone === '+905329998877');
     expect(msg?.text).toContain(q.number);
     expect(msg?.text).toContain(`/portal/quotes/${q.id}`);
@@ -389,6 +390,7 @@ describe('Aday müşteri', () => {
     expect(q.body.lines[0]).toMatchObject({ name: `Aday Asansör (${e.code})`, unit: 'MONTH' });
     expect((await owner.get(`/quotes/${q.body.id}/send-preview`)).body).toEqual({ sms: false, phone: null });
     await owner.post(`/quotes/${q.body.id}/send`);
+    await flush(app);
     expect(sms(app).outbox).toHaveLength(0);
     await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON' });
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('CUSTOMER_IS_PROSPECT');

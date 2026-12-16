@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ManualEntryDialog, OpeningDialog } from '@/components/account/entry-dialogs';
 import { BalanceText, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
+import { EmailSendButton } from '@/components/messages/email-send';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
@@ -127,10 +128,19 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
           icon={<ScrollText />}
           title={t('statement.movements')}
           actions={
-            <Button size="sm" variant="secondary" loading={pdfBusy} onClick={pdf}>
-              <FileDown className="size-4" aria-hidden />
-              {t('statement.pdf')}
-            </Button>
+            <>
+              <EmailSendButton
+                size="sm"
+                path={`/account/customers/${id}/statement/email`}
+                body={{ ...(from ? { from } : {}), ...(to ? { to } : {}) }}
+                title={t('statement.emailTitle')}
+                description={t('statement.emailText')}
+              />
+              <Button size="sm" variant="secondary" loading={pdfBusy} onClick={pdf}>
+                <FileDown className="size-4" aria-hidden />
+                {t('statement.pdf')}
+              </Button>
+            </>
           }
         />
         <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:flex">

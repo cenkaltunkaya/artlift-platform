@@ -102,7 +102,9 @@
     "invoicing": "To invoice / BAYT",
     "opening": "Upload opening balances",
     "fieldPayments": "My collections",
-    "portalAccount": "My account"
+    "portalAccount": "My account",
+    "messages": "Message log",
+    "notificationPrefs": "My notifications"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -144,7 +146,19 @@
       "maintenance": "Monthly maintenance and signed service forms",
       "faults": "Fault logging, on-call assignment and tracking",
       "portal": "Customer portal via QR label"
-    }
+    },
+    "sendEmailLink": "Email me a link",
+    "emailOptionHint": "If your profile has an email address, you can reset by email instead of SMS.",
+    "emailSentTitle": "Check your email",
+    "emailSentSubtitle": "A password reset link has been sent.",
+    "emailSentInfo": "If an email address is registered for this phone number, the link will arrive within a few minutes. It is valid for a short time and can be used once.",
+    "tryAgain": "Try again",
+    "resetLinkTitle": "Set a new password",
+    "resetLinkSubtitle": "Renew your password with the link from your email.",
+    "resetLinkInfo": "Changing your password signs you out on all devices.",
+    "resetLinkInvalidTitle": "Invalid link",
+    "resetLinkInvalidText": "The link has expired or was already used. Request a new one.",
+    "requestNewLink": "Request a new link"
   },
   "dashboard": {
     "greeting": {
@@ -325,6 +339,10 @@
       "revoke": "Remove",
       "reset": "Undo",
       "save": "Save permissions"
+    },
+    "push": {
+      "on": "Push notifications on",
+      "off": "Push notifications off"
     }
   },
   "roles": {
@@ -503,6 +521,12 @@
       "collect": "Record payments (technicians: own cash account and own customers only)",
       "manage": "Accounts, transfers, handovers, payment reversals and cheque status",
       "settings": "Online payment settings"
+    },
+    "message": {
+      "_title": "Messages and notification channels",
+      "read": "View message history and SMS usage",
+      "resend": "Resend undelivered messages",
+      "settings": "Quiet hours, SMS limit, message texts and e-mail sender settings"
     }
   },
   "settings": {
@@ -576,7 +600,9 @@
       "disableText": "Enter your password to confirm.",
       "password": "Your password",
       "disabled": "Two-step verification is off."
-    }
+    },
+    "notificationsTitle": "My notifications",
+    "notificationsText": "Turn on push notifications and choose which ones you receive."
   },
   "sessions": {
     "none": "No open sessions.",
@@ -639,6 +665,23 @@
       "cheque_due": "Cheque due soon: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Bounced cheque: {chequeNo} — {customer} ({number}); the payment was reversed.",
       "online_received": "Online payment received: {customer}, {amount} ({number})"
+    },
+    "message": {
+      "urgent_failed": "Urgent message could not be sent: {what} ({channel}, {to})",
+      "sms_limit": "{percent}% of this month's SMS limit is used ({used} / {limit})."
+    },
+    "push": {
+      "portal_pending": "A new portal registration is waiting for approval",
+      "quote_reminder": "Quote awaiting reply: {number}, no reply for {days} days",
+      "quote_decided": "Quote answered in the portal: {number}",
+      "contract_expiring": "Contract ending soon: {number}, ends {endDate}",
+      "workorder_quote_pending": "Approved quote not turned into a work order for {days} days: {number}",
+      "workorder_extra_work": "Extra work needed: {number} ({building})",
+      "payment_handover_overdue": "Payment {number} has been in the staff cash box for {days} days",
+      "payment_cheque_due": "Cheque due soon: {chequeNo}, {dueOn}",
+      "payment_cheque_bounced": "Bounced cheque: {chequeNo} ({number})",
+      "payment_online_received": "Online payment received ({number})",
+      "fallback": "You have a new notification"
     }
   },
   "audit": {
@@ -679,7 +722,8 @@
         "logo": "Logo changed",
         "work_hours": "Working hours changed",
         "maintenance": "Maintenance settings changed",
-        "fault": "Fault settings changed"
+        "fault": "Fault settings changed",
+        "messaging": "Messaging settings changed"
       },
       "customer": {
         "create": "Customer added",
@@ -736,6 +780,21 @@
       },
       "material": {
         "purchase_price_from_stock_in": "Purchase price filled from stock receipt"
+      },
+      "message": {
+        "resend": "Message resent",
+        "template_update": "Message text changed",
+        "template_reset": "Message text reset to default",
+        "template_test": "Test message sent"
+      },
+      "push": {
+        "subscribe": "Push notifications turned on",
+        "unsubscribe": "Push notifications turned off"
+      },
+      "email": {
+        "unsubscribe": "Unsubscribed from emails",
+        "suppressed": "Email address blocked",
+        "suppression_lift": "Email block removed"
       }
     }
   },
@@ -970,7 +1029,15 @@
     "same_account": "Source and target accounts cannot be the same.",
     "use_payment_reversal": "Payment lines are reversed from the payment screen.",
     "work_order_no_quote": "The work order has no quote.",
-    "cash_account_insufficient": "There is not enough money in this cash account."
+    "cash_account_insufficient": "There is not enough money in this cash account.",
+    "message_recently_sent": "This message was just sent. Confirm to send it again anyway.",
+    "message_not_resendable": "This message cannot be resent.",
+    "template_invalid": "The message text could not be saved; fix the marked problems.",
+    "preference_locked": "This notification cannot be turned off.",
+    "push_not_available": "Push notifications are only available for staff.",
+    "customer_no_email": "The customer has no e-mail address.",
+    "email_suppressed": "This e-mail address is marked invalid or has unsubscribed.",
+    "invalid_link": "The link is invalid or has expired."
   },
   "customers": {
     "title": "Customers",
@@ -1075,7 +1142,9 @@
       "sectionManagerHint": "Who to call for faults and maintenance.",
       "sectionLocationHint": "Mark it on the map so technicians can get directions.",
       "residentsSeeBalance": "Residents can see the account balance in the portal",
-      "residentsSeeBalanceHint": "Only for single-building customers; residents see the total balance only."
+      "residentsSeeBalanceHint": "Only for single-building customers; residents see the total balance only.",
+      "managerEmail": "Manager email",
+      "managerEmailHint": "Maintenance forms, quotes and receipts are emailed here first; if empty, to the customer's email."
     },
     "elevators": "Elevators",
     "elevatorsEmpty": "No elevators in this building",
@@ -2783,7 +2852,11 @@
       "converted": "Contract {number} created",
       "openWorkOrder": "Open work order",
       "extraOf": "This is an extra quote of a work order; once approved its lines are added to the job:",
-      "workOrderOpened": "Work order opened:"
+      "workOrderOpened": "Work order opened:",
+      "email": {
+        "title": "Email {number}?",
+        "text": "An email with the quote PDF goes to the building manager's address (or the customer's) and is recorded in the message log."
+      }
     },
     "settings": {
       "title": "Quote settings",
@@ -4041,13 +4114,26 @@
       "remindAgainTitle": "Reminder sent recently",
       "remindAgainText": "The customers below received a reminder in the last {days} days. Send anyway?",
       "remindAnyway": "Send anyway",
-      "remindDone": "Reminder SMS sent to {count} customers",
+      "remindDone": "Reminder sent to {count} customers",
       "remindSkipped": "Not sent:",
       "skip": {
         "NOT_ACTIVE": "customer not active",
         "NO_BALANCE": "nothing owed",
         "SMS_DISABLED": "SMS turned off",
-        "NO_PHONE": "no phone"
+        "NO_PHONE": "no phone",
+        "EMAIL_DISABLED": "email disabled",
+        "NO_EMAIL": "no email"
+      },
+      "channelTitle": "How should the reminder go?",
+      "channelText": "{count} customers selected. The balance and a payment link are sent through the channels you choose.",
+      "sendReminder": "Send reminder",
+      "channel": {
+        "SMS": "SMS",
+        "EMAIL": "Email"
+      },
+      "channelHint": {
+        "SMS": "To the customer's phone (if SMS is enabled)",
+        "EMAIL": "To the customer's email (if email is enabled); uses no SMS credit"
       }
     },
     "summary": {
@@ -4083,7 +4169,9 @@
       "balance": "Balance",
       "invoiceNo": "Invoice {no}",
       "paymentHint": "Payment lines are reversed from the payments screen.",
-      "paymentsLink": "Payments of this customer"
+      "paymentsLink": "Payments of this customer",
+      "emailTitle": "Email this statement?",
+      "emailText": "The statement for the selected dates goes to the customer's email as a PDF and is recorded in the message log."
     },
     "manual": {
       "open": "Manual debit / credit",
@@ -4584,6 +4672,444 @@
       "bankText": "Please write your customer name in the description.",
       "bankName": "Bank",
       "accountHolder": "Account holder"
+    }
+  },
+  "messageTemplates": {
+    "sms": {
+      "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
+      "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
+      "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
+      "PORTAL_APPROVED": "{company}: your customer portal registration was approved. Sign in with your phone number and password: {link}",
+      "PORTAL_REJECTED": "{company}: your customer portal registration was not approved. Please call us for details.",
+      "QUOTE_SENT": "{company}: our quote {number} for {building} is ready. Review and approve: {link}",
+      "WORK_ORDER_CUSTOMER_WAIT": "{company}: for job {number} at {building} we are waiting for: {tasks}. Please let us know when done. {link}",
+      "WORK_ORDER_DELIVERED": "{company}: job {number} at {building} was handed over on {date}. Handover report: {link}",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "{company}: job {number} at {building} was handed over on {date}; no signature was obtained. Report: {pdf} Confirm receipt in the portal: {link}",
+      "INSPECTION_LABEL_DUE": "{company}: the periodic inspection label of the {elevator} elevator at {building} expires on {date}. Please call us to schedule the inspection.",
+      "INSPECTION_APPOINTMENT": "{company}: the periodic inspection of the {elevator} elevator at {building} is scheduled for {date}{window}.{body}",
+      "PAYMENT_RECEIPT": "{company}: we received your payment of {amount}, thank you. Receipt {number}: {link}",
+      "PAYMENT_REMINDER": "{company}: the account of {customer} has an outstanding balance of {amount}. Balance and payment: {link}",
+      "FAULT_TRAPPED": "URGENT - PERSON TRAPPED: {building} ({address}) {elevator}. Fault {number}. Claim: {link}",
+      "FAULT_TRAPPED_UNCLAIMED": "URGENT - TRAPPED FAULT UNCLAIMED FOR {minutes} MINUTES: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_ON_CALL": "On-call fault: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_NO_ON_CALL": "After-hours fault, no one on call: {building} {elevator}. Fault {number}. {link}",
+      "PASSWORD_RESET": "Your Artlift password reset code: {code}. Valid for 5 minutes. Do not share it.",
+      "SMS_TEST": "Artlift test SMS: your SMS settings are working."
+    },
+    "email": {
+      "MAINTENANCE_FORM": {
+        "subject": "{company}: maintenance report for {building} ({number})",
+        "body": "Hello,\n\nThe monthly maintenance of the {elevator} elevator at {building} was done on {date}. The report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "FAULT_FORM": {
+        "subject": "{company}: fault report for {building} ({number})",
+        "body": "Hello,\n\nThe fault ({number}) on the {elevator} elevator at {building} was fixed on {date}. The report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "FAULT_RECEIVED": {
+        "subject": "{company}: we received your fault report ({number})",
+        "body": "Hello,\n\nWe received your fault report for the {elevator} elevator at {building}. Your fault number: {number}. Our team will take care of it shortly.\n\n{company}"
+      },
+      "QUOTE_SENT": {
+        "subject": "{company}: quote for {building} ({number})",
+        "body": "Hello,\n\nOur quote {number} for {building} is attached. Review and approve:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_CUSTOMER_WAIT": {
+        "subject": "{company}: what we need from you for job {number}",
+        "body": "Hello,\n\nFor job {number} at {building} we are waiting for: {tasks}. Please let us know when done.\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED": {
+        "subject": "{company}: handover report {number}",
+        "body": "Hello,\n\nJob {number} at {building} was handed over on {date}. The handover report is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "WORK_ORDER_DELIVERED_UNSIGNED": {
+        "subject": "{company}: handover report {number}",
+        "body": "Hello,\n\nJob {number} at {building} was handed over on {date}; no signature was obtained. The handover report is attached:\n{pdf}\n\nYou can confirm receipt in the portal:\n{link}\n\n{company}"
+      },
+      "INSPECTION_LABEL_DUE": {
+        "subject": "{company}: periodic inspection label expiring",
+        "body": "Hello,\n\nThe periodic inspection label of the {elevator} elevator at {building} expires on {date}. Please call us to schedule the inspection.\n\n{company}"
+      },
+      "INSPECTION_APPOINTMENT": {
+        "subject": "{company}: periodic inspection appointment ({date})",
+        "body": "Hello,\n\nThe periodic inspection of the {elevator} elevator at {building} is scheduled for {date}{window}.{body}\n\n{company}"
+      },
+      "PAYMENT_RECEIPT": {
+        "subject": "{company}: receipt {number}",
+        "body": "Hello,\n\nWe received your payment of {amount}, thank you. The receipt is attached; you can also view it here:\n{link}\n\n{company}"
+      },
+      "PAYMENT_REMINDER": {
+        "subject": "{company}: account balance",
+        "body": "Hello,\n\nThe account of {customer} has an outstanding balance of {amount}. Balance and payment:\n{link}\n\n{company}"
+      },
+      "STATEMENT": {
+        "subject": "{company}: account statement",
+        "body": "Hello,\n\nThe account statement of {customer} for {period} is attached.\n\n{company}"
+      },
+      "PASSWORD_RESET_EMAIL": {
+        "subject": "{company}: password reset",
+        "body": "Hello,\n\nUse the link below to reset your password. The link is valid for {minutes} minutes and can be used only once:\n{link}\n\nIf you did not request this, you can ignore this e-mail."
+      }
+    },
+    "parts": {
+      "inspectionBody": "Inspection body: {name}.",
+      "emailFooter": "This e-mail was sent by {company} to inform you about the service provided.",
+      "unsubscribe": "I do not want to receive these e-mails",
+      "attachmentTooLarge": "The document is too large to attach; you can view it using the link above."
+    }
+  },
+  "messages": {
+    "title": "Message log",
+    "kind": {
+      "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
+      "MAINTENANCE_FORM": "Maintenance report e-mail",
+      "FAULT_UNSIGNED": "Fault (unsigned) SMS",
+      "FAULT_FORM": "Fault report e-mail",
+      "FAULT_ON_THE_WAY": "Team on the way",
+      "FAULT_RECEIVED": "Fault received",
+      "PORTAL_APPROVED": "Portal registration approved",
+      "PORTAL_REJECTED": "Portal registration not approved",
+      "QUOTE_SENT": "Quote sent",
+      "WORK_ORDER_CUSTOMER_WAIT": "Work order: waiting for customer",
+      "WORK_ORDER_DELIVERED": "Work order handover (signed)",
+      "WORK_ORDER_DELIVERED_UNSIGNED": "Work order handover (unsigned)",
+      "INSPECTION_LABEL_DUE": "Label expiring",
+      "INSPECTION_APPOINTMENT": "Inspection appointment",
+      "PAYMENT_RECEIPT": "Receipt",
+      "PAYMENT_REMINDER": "Payment reminder",
+      "STATEMENT": "Account statement",
+      "FAULT_TRAPPED": "Person trapped alert",
+      "FAULT_TRAPPED_UNCLAIMED": "Trapped fault unclaimed",
+      "FAULT_ON_CALL": "On-call fault",
+      "FAULT_NO_ON_CALL": "After-hours fault without on-call",
+      "NOTIFICATION": "Push notification",
+      "PASSWORD_RESET": "Password reset code",
+      "PASSWORD_RESET_EMAIL": "Password reset e-mail",
+      "SMS_TEST": "Test SMS"
+    },
+    "channel": {
+      "PUSH": "Push notification",
+      "SMS": "SMS",
+      "EMAIL": "E-mail",
+      "WHATSAPP": "WhatsApp"
+    },
+    "status": {
+      "QUEUED": "Queued",
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "UNDELIVERED": "Not delivered",
+      "SKIPPED": "Skipped",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "skip": {
+      "CUSTOMER_SMS_OFF": "Customer's SMS setting is off",
+      "CUSTOMER_EMAIL_OFF": "Customer turned e-mail off",
+      "CUSTOMER_NOT_ACTIVE": "Prospect or inactive customer",
+      "NO_PHONE": "No phone number",
+      "NO_EMAIL": "No e-mail address",
+      "USER_OPTED_OUT": "The person turned this notification off",
+      "EMAIL_SUPPRESSED": "E-mail address is invalid or unsubscribed",
+      "SMS_LIMIT": "Monthly SMS limit reached",
+      "PROVIDER_NOT_CONFIGURED": "Provider not configured",
+      "WHATSAPP_DISABLED": "WhatsApp is off",
+      "SUBSCRIPTION_REVOKED": "Push subscription is no longer valid",
+      "EXPIRED": "Expired, not sent",
+      "DUPLICATE": "The same message was already sent"
+    },
+    "hold": {
+      "QUIET_HOURS": "Held due to quiet hours"
+    },
+    "templateIssue": {
+      "UNKNOWN_VARIABLE": "Variable not available in this message: {variable}",
+      "MISSING_REQUIRED_VARIABLE": "This variable cannot be removed: {variable}",
+      "BROKEN_BRACES": "There is a broken variable; remove or add variable boxes as a whole.",
+      "CHANNEL_NOT_SUPPORTED": "This message is not sent through this channel.",
+      "NOT_EDITABLE": "The text of this message cannot be changed."
+    },
+    "segments": "{count, plural, one {# SMS} other {# SMS}}",
+    "vars": {
+      "company": "Company name",
+      "building": "Building",
+      "elevator": "Elevator",
+      "address": "Address",
+      "number": "Document no",
+      "date": "Date",
+      "link": "Link",
+      "pdf": "Report link",
+      "tasks": "Pending tasks",
+      "amount": "Amount",
+      "customer": "Customer",
+      "window": "Time window",
+      "body": "Inspection body",
+      "period": "Period",
+      "minutes": "Minutes",
+      "code": "Code"
+    },
+    "description": "SMS, emails and push notifications sent to customers and staff: sent, delivered, or why skipped.",
+    "templatesLink": "Message texts",
+    "quietBadge": "Quiet hours",
+    "urgent": "Urgent",
+    "loadMore": "Show more",
+    "empty": "No messages yet",
+    "emptyText": "SMS and emails sent by the system are listed here.",
+    "emptyFiltered": "No messages match these filters",
+    "usage": {
+      "sms": "SMS this month ({messages} messages)",
+      "limitOf": "Of the monthly limit ({limit})",
+      "noLimitLabel": "Monthly SMS limit",
+      "noLimit": "No limit",
+      "email": "Emails this month",
+      "emailOff": "Email service not set up",
+      "push": "Push notifications",
+      "on": "On",
+      "off": "Off",
+      "byKind": "SMS by event",
+      "balance": "Provider balance: {balance}",
+      "kindLine": "{messages} messages · {segments} SMS"
+    },
+    "filter": {
+      "recipient": "Search phone or email",
+      "channel": "Channel",
+      "allChannels": "All channels",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "kind": "Event",
+      "allKinds": "All events",
+      "from": "Start date",
+      "to": "End date",
+      "customer": "Customer: {name}",
+      "clearCustomer": "Remove customer filter",
+      "clear": "Clear filters"
+    },
+    "col": {
+      "time": "Time",
+      "kind": "Event",
+      "recipient": "Recipient",
+      "customer": "Customer",
+      "status": "Status",
+      "attempts": "Attempts"
+    },
+    "detail": {
+      "notFound": "Message not found",
+      "info": "Delivery details",
+      "content": "Message content",
+      "ref": "Related record",
+      "openRef": "Open record",
+      "sentAt": "Sent",
+      "deliveredAt": "Delivered",
+      "segments": "Length",
+      "provider": "Provider",
+      "attachments": "Attachments",
+      "attachmentCount": "{count, plural, one {# PDF attachment} other {# PDF attachments}}",
+      "resendOf": "Resend of",
+      "openOriginal": "Open original message",
+      "held": "{reason}; will be sent at {at}.",
+      "skipped": "Not sent: {reason}",
+      "failed": "The message could not be sent. Provider response: {error}",
+      "retrying": "Attempt {attempts} failed; will retry around {at}.",
+      "resendTitle": "Resend",
+      "resend": "Resend",
+      "resendConfirm": "Yes, send it",
+      "resendHint": "The message is sent again to the same recipient with the same text.",
+      "resendArmedHint": "Tap the button once more to send. Recipient: {to}",
+      "recentWarning": "This message was already sent to the same recipient in the last 10 minutes. Send anyway?",
+      "resendAnyway": "Send anyway",
+      "cancel": "Cancel",
+      "resent": "Message queued to be sent again"
+    },
+    "settings": {
+      "title": "Messaging settings",
+      "description": "Quiet hours, monthly SMS limit, emergency SMS and email sender details.",
+      "readOnly": "Only an administrator can change these settings.",
+      "history": "Message log",
+      "templates": "Message texts",
+      "quietTitle": "Quiet hours",
+      "quietText": "During these hours non-urgent SMS to customers are held and sent first thing in the morning. Urgent messages (team on the way, password code) are not held.",
+      "quietEnabled": "Apply quiet hours",
+      "quietStart": "Start",
+      "quietEnd": "End",
+      "limitTitle": "Monthly SMS limit",
+      "limitText": "When this month's SMS count reaches 80% and 100% of the limit, administrators are warned. A long message counts as 2 SMS.",
+      "smsMonthlyLimit": "Monthly limit (SMS)",
+      "smsMonthlyLimitHint": "Leave empty for no limit.",
+      "smsLimitAction": "When the limit is reached",
+      "limitAction": {
+        "WARN": "Warn only, keep sending",
+        "STOP": "Stop non-urgent messages"
+      },
+      "limitActionHint": {
+        "WARN": "Recommended: customer messages are not cut off.",
+        "STOP": "Urgent messages (trapped passenger, team on the way) still go out."
+      },
+      "trappedTitle": "Trapped-passenger safety net",
+      "trappedText": "If a trapped-passenger fault during working hours is not claimed within this time, the selected administrators get an SMS.",
+      "trappedMinutes": "SMS if not claimed (minutes)",
+      "trappedMinutesHint": "Leave empty to turn off. Recommended: 10.",
+      "emailTitle": "Email sender",
+      "emailText": "The name shown on customer emails and the address replies go to.",
+      "senderName": "Sender name",
+      "senderNameHint": "If empty, the company name is used.",
+      "replyToEmail": "Reply-to address",
+      "replyToEmailHint": "If empty, the company email is used.",
+      "whatsappTitle": "WhatsApp",
+      "whatsappText": "Will be enabled once Meta business verification is complete.",
+      "whatsappStatus": "Sending via WhatsApp",
+      "whatsappOff": "Off",
+      "save": "Save",
+      "discard": "Discard",
+      "saved": "Messaging settings saved"
+    },
+    "templates": {
+      "title": "Message texts",
+      "description": "Adapt the SMS and email texts sent to customers. Staff messages and password codes cannot be changed.",
+      "back": "Company settings",
+      "kind": "Message",
+      "channel": "Channel",
+      "locale": "Language",
+      "default": "Default",
+      "changed": "Changed",
+      "usingDefault": "Using the default text.",
+      "customized": "Using your company's own text.",
+      "subject": "Email subject",
+      "smsBody": "SMS text",
+      "emailBody": "Email text",
+      "bodyHint": "Placeholders in braces (e.g. '{building}') are filled with real details when sent.",
+      "variables": "Details you can insert",
+      "insert": "Insert {name}",
+      "requiredHint": "Locked details (link) cannot be removed from the text.",
+      "preview": "Preview (with sample details)",
+      "previewHintSms": "Turkish letters are converted to plain letters when sent (ş→s, ğ→g); the preview shows the same.",
+      "previewHint": "A company note and an unsubscribe link are added automatically at the bottom of the email.",
+      "chars": "{chars} / {limit} characters",
+      "multiSms": "This message costs {count} SMS. Shortening it lowers the cost.",
+      "unicode": "The text contains a character outside the SMS alphabet; only 70 characters fit in one SMS.",
+      "test": "Send me a test",
+      "testSent": "Test message sent: {to}",
+      "testSkipped": "Test could not be sent: {reason}",
+      "save": "Save",
+      "saved": "Message text saved",
+      "reset": "Reset to default",
+      "resetTitle": "Reset to the default text?",
+      "resetText": "Your company's text is removed and the system default is used.",
+      "resetDone": "Reset to default text",
+      "noAccessTitle": "You don't have access to this page",
+      "noAccessText": "Only an administrator can change message texts.",
+      "testShort": "Test"
+    },
+    "emailStatus": {
+      "title": "Emails cannot be sent",
+      "reason": {
+        "BOUNCE": "address is invalid (email bounced)",
+        "COMPLAINT": "recipient marked it as spam",
+        "UNSUBSCRIBE": "recipient unsubscribed"
+      },
+      "buildingManager": "building manager",
+      "hint": "No automatic emails go to this address. Remove the block if you corrected the address or the customer asked again.",
+      "lift": "Remove block",
+      "lifted": "Block removed"
+    },
+    "customerCard": {
+      "title": "Recent messages",
+      "all": "See all",
+      "empty": "No messages have been sent to this customer yet."
+    },
+    "emailSend": {
+      "button": "Send by email",
+      "send": "Send",
+      "cancel": "Cancel",
+      "queued": "Email queued for sending: {to}",
+      "skipped": "Email not sent: {reason}"
+    }
+  },
+  "notificationCategories": {
+    "URGENT_FAULTS": {
+      "title": "Urgent faults",
+      "description": "Person trapped, faults assigned to you and urgent message failures. Cannot be turned off."
+    },
+    "NEW_FAULTS": {
+      "title": "New faults (pool)",
+      "description": "New faults in the pool."
+    },
+    "MY_WORK": {
+      "title": "Work assigned to me",
+      "description": "Work order and inspection appointment assignments and reminders."
+    },
+    "OFFICE_ALERTS": {
+      "title": "Office alerts",
+      "description": "Quote, contract, stock, inspection and payment alerts. They still appear in the bell when turned off."
+    },
+    "PORTAL_EMAILS": {
+      "title": "E-mails to me",
+      "description": "Informational e-mails sent to you, such as fault reports."
+    }
+  },
+  "unsubscribe": {
+    "title": "Email notifications",
+    "subtitle": "{company} sends you informational emails such as maintenance forms, quotes and receipts.",
+    "address": "Email address:",
+    "explain": "If you confirm, no automatic emails will be sent to this address. SMS and the portal are not affected.",
+    "confirm": "I don't want these emails",
+    "doneTitle": "You are unsubscribed",
+    "doneText": "{company} will no longer send you automatic emails.",
+    "doneInfo": "Emails stopped for:",
+    "undo": "If you change your mind, contact {company}.",
+    "invalidTitle": "Invalid link",
+    "invalidText": "This link was not recognised. Make sure you used the full link from the email."
+  },
+  "notificationPrefs": {
+    "title": "My notifications",
+    "description": "Choose which notifications reach your phone. Urgent fault notifications cannot be turned off.",
+    "descriptionCustomer": "Manage the informational emails sent to you.",
+    "back": "My profile",
+    "categoriesTitle": "Push notification types",
+    "categoriesText": "Notifications you turn off won't reach your phone but still appear in the bell.",
+    "emailTitle": "Email notifications",
+    "emailText": "Emails sent to you, such as fault report confirmations.",
+    "locked": "Always on",
+    "saved": "Preference saved",
+    "bellNote": "Bell notifications are always shown; these settings only affect push notifications on your phone.",
+    "customerNote": "If the company has turned off email for your account, no email is sent even when this is on."
+  },
+  "push": {
+    "deviceTitle": "Push notifications on this device",
+    "deviceText": "Trapped-passenger alerts and faults assigned to you reach your phone with sound, even when the app is closed.",
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "denied": "Blocked",
+      "ios-install": "Add to Home Screen",
+      "unsupported": "Not supported",
+      "not-configured": "Not ready",
+      "loading": "…"
+    },
+    "onText": "This device receives push notifications.",
+    "offText": "When you turn them on, your phone will ask for permission; tap \"Allow\".",
+    "enable": "Turn on notifications",
+    "disable": "Turn off on this device",
+    "failed": "Could not turn on push notifications. Check your browser settings.",
+    "otherDevices": "{count, plural, one {Also on # other device} other {Also on # other devices}}",
+    "help": {
+      "denied": "Notification permission is blocked in this browser. Allow \"Notifications\" in the site settings, then reload this page.",
+      "unsupported": "This browser doesn't support push notifications. Use Chrome (Android) or the app added to the Home Screen (iPhone).",
+      "not-configured": "Push notifications are not set up on your company's server yet."
+    },
+    "ios": {
+      "title": "To get notifications on iPhone:",
+      "step1": "Tap the Share button at the bottom of Safari.",
+      "step2": "Choose \"Add to Home Screen\".",
+      "step3": "Open Artlift from the Home Screen icon and tap \"Turn on notifications\"."
+    },
+    "banner": {
+      "title": "Urgent fault notifications are off",
+      "text": {
+        "off": "Trapped-passenger alerts won't reach your phone while the app is closed. Turning them on takes one tap.",
+        "denied": "Notification permission is blocked on this phone; trapped-passenger alerts won't reach you.",
+        "ios-install": "On iPhone you need to add the app to your Home Screen to get notifications."
+      },
+      "enable": "Turn on notifications",
+      "howTo": "How to turn on",
+      "failed": "Could not turn on push notifications. Check your browser settings."
     }
   },
   "search": {

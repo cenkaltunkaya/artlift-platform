@@ -9,8 +9,10 @@ const CSRF_SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 /**
  * Ödeme sağlayıcısının tarayıcı üzerinden yaptığı geri dönüş (form POST): başlık eklenemez. Oturum çerezi kullanılmaz;
  * adresteki anahtar tahmin edilemez ve sonuç sunucudan sağlayıcıya sorularak doğrulanır.
+ * Aşama 11: e-posta servisinin geri bildirimi (gizli anahtarlı adres) ve e-posta programlarının tek tıkla abonelikten
+ * çıkış isteği (imzalı anahtar; oturum kullanılmaz) de başlık gönderemez.
  */
-const CSRF_EXEMPT = /^\/api\/v1\/public\/payments\/callback\/[A-Za-z0-9_-]{16,64}$/;
+const CSRF_EXEMPT = /^\/api\/v1\/public\/(payments\/callback\/[A-Za-z0-9_-]{16,64}|email-events\/[A-Za-z0-9_-]{16,128}|email\/unsubscribe\/[A-Za-z0-9_.-]{20,400})$/;
 
 /**
  * Her isteğin hangi firmaya ait olduğunu belirler:

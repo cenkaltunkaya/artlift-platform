@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { generateSync } from 'otplib';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { client, loginAs, OWNER, resetData, sms, startApp, STRONG } from './helpers.js';
+import { client, loginAs, OWNER, resetData, flush, sms, startApp, STRONG } from './helpers.js';
 
 let app: INestApplication;
 beforeAll(async () => {
@@ -115,6 +115,7 @@ describe('Şifre sıfırlama (SMS)', () => {
     const c = client(app);
     const req = await c.post('/auth/password-reset/request', { phone: OWNER.phone });
     expect(req.status).toBe(202);
+    await flush(app);
     const msg = sms(app).outbox.at(-1)!;
     expect(msg.phone).toBe(OWNER.phone);
     const code = /(\d{6})/.exec(msg.text)![1]!;
@@ -133,6 +134,7 @@ describe('Şifre sıfırlama (SMS)', () => {
     const before = sms(app).outbox.length;
     const res = await client(app).post('/auth/password-reset/request', { phone: '+905550001122' });
     expect(res.status).toBe(202);
+    await flush(app);
     expect(sms(app).outbox.length).toBe(before);
   });
 });

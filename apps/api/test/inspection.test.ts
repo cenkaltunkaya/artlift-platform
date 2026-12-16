@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, addYears, DEFAULT_EN81_ITEMS, istanbulDate } from '@artlift/shared';
 import { InspectionService } from '../src/inspections/inspection.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
@@ -277,6 +277,7 @@ describe('Aşama 9 — randevular', () => {
     const a = await s.office.client.post('/inspections/appointments', { elevatorId: s.e.id, plannedOn: addDays(TODAY, 3), timeWindow: '10:00-12:00', bodyName: 'Örnek', notifyManager: true });
     expect(a.status).toBe(201);
     expect(a.body).toMatchObject({ status: 'PLANNED', smsSent: true, plannedOn: addDays(TODAY, 3) });
+    await flush(app);
     expect(sms(app).outbox.filter((m) => m.phone === '+905329998877' && m.text.includes('10:00-12:00'))).toHaveLength(1);
     expect((await s.office.client.post('/inspections/appointments', { elevatorId: s.e.id, plannedOn: addDays(TODAY, 4) })).body.code).toBe('APPOINTMENT_EXISTS');
     expect((await s.office.client.post('/inspections/appointments', { elevatorId: s.e2.id, plannedOn: addDays(TODAY, -1) })).status).toBe(422);
@@ -328,6 +329,7 @@ describe('Aşama 9 — taramalar', () => {
     expect(items.find((i) => i.elevatorId === s.e.id)!.kind).toBe('D60');
     expect(items.find((i) => i.elevatorId === e6.id)).toMatchObject({ kind: 'D30', hasAppointment: true });
     // Yalnızca SMS'i açık ve randevusuz carinin yöneticisine.
+    await flush(app);
     expect(sms(app).outbox.filter((m) => m.text.includes('etiket')).map((m) => m.phone)).toEqual(['+905329998877']);
     // Aynı gün tekrar: ikinci bildirim ve SMS yok.
     expect(await svc().scan()).toMatchObject({ digests: 0, labelItems: 0, sms: 0 });

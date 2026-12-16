@@ -30,7 +30,9 @@
     },
     "duplicateWarning": "Benzer kayıt var, mükerrer olmasın:",
     "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın.",
-    "extraInfo": "Ek bilgiler"
+    "extraInfo": "Ek bilgiler",
+    "noAccessTitle": "Bu sayfayı görme yetkiniz yok",
+    "noAccessText": "Rolünüz bu sayfaya erişim vermiyor. Gerekiyorsa yöneticinizden yetki isteyin."
   },
   "locale": {
     "choose": "Dil seçin",
@@ -79,7 +81,15 @@
     "portalQuotes": "Teklifler",
     "fieldWorkOrders": "İşlerim",
     "workOrders": "İş emirleri",
-    "portalWorkOrders": "İşler"
+    "portalWorkOrders": "İşler",
+    "tab": {
+      "label": "Hızlı geçiş",
+      "home": "Ana sayfa",
+      "faults": "Arızalar",
+      "maintenance": "Bakımlar",
+      "stock": "Stok",
+      "menu": "Menü"
+    }
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -791,7 +801,8 @@
     "work_order_not_on_hold": "İş emri beklemede değil.",
     "drive_type_required": "Muayene formu için tahrik tipini seçin (hidrolik / makine daireli / makine dairesiz).",
     "inspection_not_started": "Son muayene formu henüz başlatılmadı.",
-    "work_order_inspection_required": "Montaj işinde son muayene formu doldurulmadan iş tamamlanamaz."
+    "work_order_inspection_required": "Montaj işinde son muayene formu doldurulmadan iş tamamlanamaz.",
+    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde."
   },
   "customers": {
     "title": "Cariler",

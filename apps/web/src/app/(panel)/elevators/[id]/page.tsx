@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Navigation, QrCode } from 'lucide-react';
+import { Building2, Navigation, QrCode, ArrowUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -17,7 +17,7 @@ import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
 import { api, ApiError, patch } from '@/lib/api';
@@ -50,7 +50,10 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
       <div>
         <BackLink href={`/buildings/${b.id}`}>{b.name}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+            <HeaderIcon>
+              <ArrowUpDown />
+            </HeaderIcon>
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {e.name}
               {archived && <Badge>{tc('archived')}</Badge>}
@@ -101,7 +104,6 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
 
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <Card>
-          <CardHeader title={t('info')} />
           <div>
             <ElevatorForm
               key={e.version}

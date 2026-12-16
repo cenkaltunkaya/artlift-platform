@@ -42,6 +42,9 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('heading', { name: /Deneme/ })).toBeVisible();
   await expect(tech.getByRole('link', { name: 'Personel' })).toHaveCount(0);
   await expect(tech.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
+  // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
+  await tech.goto('/settings');
+  await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
 
   // Yetkili pasife alınca teknisyenin oturumu düşer.
   await page.getByRole('button', { name: 'İşlemler' }).click();
@@ -75,4 +78,15 @@ test('liste sayfaları pencere genişliğine yayılır', async ({ page }) => {
     const card = await page.locator('main > div > div').last().boundingBox();
     expect(card!.width).toBeGreaterThan(width - 256 - 64 - 2);
   }
+});
+
+/** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */
+test('menüde aynı anda yalnızca bir satır seçili görünür', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/field/faults');
+  const nav = page.getByRole('navigation').first();
+  await expect(nav.locator('a[aria-current=page]')).toHaveCount(1);
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field/faults');
+  await page.goto('/field');
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field');
 });

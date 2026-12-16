@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { ChevronDown, LogOut, Menu as MenuIcon, UserRound, X } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,10 +13,16 @@ import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
+import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from './ui/menu';
 
-function isActive(pathname: string, href: string) {
+function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Menüde yalnızca en uzun eşleşen bağlantı seçili görünür (/field/faults açıkken /field seçili olmaz). */
+function activeHref(pathname: string, hrefs: string[]) {
+  return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0];
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -25,6 +31,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const can = useCan();
   const isCustomer = useIsCustomer();
   const pathname = usePathname();
+  const current = activeHref(pathname, NAV.flatMap((g) => g.items.map((i) => i.href)));
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
@@ -40,7 +47,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
               <ul className="flex flex-col gap-0.5">
                 {items.map((i) => {
-                  const active = isActive(pathname, i.href);
+                  const active = i.href === current;
                   return (
                     <li key={i.href}>
                       <Link
@@ -70,12 +77,64 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Telefonda sahadaki personel için alt sekme çubuğu: en sık kullanılan ekranlar tek dokunuşta. */
+function MobileTabBar({ onMenu }: { onMenu: () => void }) {
+  const t = useTranslations('nav.tab');
+  const can = useCan();
+  const pathname = usePathname();
+  const tabs = [
+    { href: '/', label: t('home'), icon: LayoutDashboard, show: true },
+    { href: '/field/faults', label: t('faults'), icon: Siren, show: can('fault.claim') },
+    { href: '/field', label: t('maintenance'), icon: Wrench, show: can('maintenance.perform') },
+    { href: '/stock/my', label: t('stock'), icon: Truck, show: can('stock.read_own') },
+  ].filter((x) => x.show);
+  const current = activeHref(pathname, tabs.map((x) => x.href));
+  return (
+    <nav
+      aria-label={t('label')}
+      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-ink pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
+    >
+      {tabs.map((x) => {
+        const active = x.href === current;
+        return (
+          <Link
+            key={x.href}
+            href={x.href}
+            aria-current={active ? 'page' : undefined}
+            className={cn('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', active ? 'text-white' : 'text-white/55')}
+          >
+            <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand')}>
+              <x.icon className="size-5" aria-hidden />
+            </span>
+            {x.label}
+          </Link>
+        );
+      })}
+      <button type="button" onClick={onMenu} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/55">
+        <span className="flex h-7 w-12 items-center justify-center">
+          <MenuIcon className="size-5" aria-hidden />
+        </span>
+        {t('menu')}
+      </button>
+    </nav>
+  );
+}
+
 export function PanelShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const can = useCan();
+  // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
+  // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
+  const navItems = NAV.flatMap((g) => g.items);
+  const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
+  const blocked = !!currentItem?.permission && !can(currentItem.permission);
+  const isCustomerUser = useIsCustomer();
+  const showTabs = !isCustomerUser && (can('fault.claim') || can('maintenance.perform'));
 
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
@@ -84,7 +143,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div style={{ '--brand': me.tenant.primaryColor } as CSSProperties} className="min-h-dvh lg:ps-64 print:ps-0">
+    <div style={{ '--brand': me.tenant.primaryColor } as CSSProperties} className={cn('min-h-dvh lg:ps-64 print:ps-0', showTabs && 'max-lg:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
@@ -138,9 +197,23 @@ export function PanelShell({ children }: { children: ReactNode }) {
           </MenuContent>
         </Menu>
       </header>
-      <main id="main" className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:p-0">
-        {children}
+      <main id="main" className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+        {blocked ? (
+          <EmptyState
+            icon={<Lock />}
+            title={t('common.noAccessTitle')}
+            description={t('common.noAccessText')}
+            action={
+              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-strong">
+                {t('nav.dashboard')}
+              </Link>
+            }
+          />
+        ) : (
+          children
+        )}
       </main>
+      {showTabs && <MobileTabBar onMenu={() => setOpen(true)} />}
     </div>
   );
 }

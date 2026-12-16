@@ -4584,6 +4584,7 @@
   },
   "search": {
     "open": "Search (Ctrl+K)",
+    "button": "Search customers, elevators…",
     "title": "Search",
     "placeholder": "Search customers, elevators, fault or quote numbers, pages",
     "results": "Search results",

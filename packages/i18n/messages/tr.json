@@ -1732,7 +1732,10 @@
     "unsignedSms": "İmza alınmadı. Yöneticiye form bağlantısı SMS ile gönderildi ({time}).",
     "unsignedNoSms": "İmza alınmadı. Yönetici telefonu yok veya cari SMS istemiyor; SMS gönderilmedi.",
     "managerInformed": "Yönetici / sorumlu bilgilendirildi.",
-    "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt)."
+    "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt).",
+    "strip": {
+      "status": "Durum"
+    }
   },
   "field": {
     "title": "Bakımlarım",
@@ -2045,7 +2048,16 @@
       "sectionReporter": "Bildiren ve atama",
       "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?"
     },
-    "partsQuote": "Parça teklifi hazırla"
+    "partsQuote": "Parça teklifi hazırla",
+    "strip": {
+      "status": "Durum",
+      "technician": "Teknisyen",
+      "pool": "Havuzda",
+      "waiting": "Açık kalma süresi",
+      "total": "Toplam süre",
+      "opened": "Bildirim",
+      "elevator": "Asansör şu an"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",

@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Info, ListChecks, MapPin, Package, PenLine } from 'lucide-react';
+import { Building2, FileText, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
@@ -12,7 +12,7 @@ import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenan
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { Button, buttonClass } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
@@ -50,17 +50,25 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
       <div>
         <BackLink href="/maintenance">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              {elevatorLabel(m.elevator)}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-              {m.number && <span className="font-mono">{m.number}</span>}
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+            <HeaderIcon>
+              <Wrench />
+            </HeaderIcon>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{elevatorLabel(m.elevator)}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+              {m.number && (
+                <>
+                  <span className="font-mono">{m.number}</span>·
+                </>
+              )}
               <Link href={`/elevators/${m.elevator.id}`} className="font-mono text-brand hover:underline">
                 {m.elevator.code}
               </Link>
-              <MaintenanceStatusBadge status={m.status} />
-              <MaintenanceFlags m={{ ...m, signed: !!m.signatureFileId }} />
+              ·
+              <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+                <Building2 className="size-3.5" aria-hidden />
+                {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+              </Link>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -97,15 +105,36 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
+      <FactStrip
+        items={[
+          {
+            label: t('strip.status'),
+            value: (
+              <>
+                <MaintenanceStatusBadge status={m.status} />
+                <MaintenanceFlags m={{ ...m, signed: !!m.signatureFileId }} />
+              </>
+            ),
+          },
+          {
+            label: t('field.technician'),
+            value: m.performedBy ? (
+              fullName(m.performedBy)
+            ) : m.elevator.maintenanceTechnician ? (
+              fullName(m.elevator.maintenanceTechnician)
+            ) : (
+              <span className="text-muted">{t('unassigned')}</span>
+            ),
+          },
+          { label: t('field.startedAt'), value: m.startedAt ? d.dateTime(m.startedAt) : <span className="text-muted">—</span> },
+          { label: t('field.completedAt'), value: m.completedAt ? d.dateTime(m.completedAt) : <span className="text-muted">—</span> },
+        ]}
+      />
+
       <Card>
         <CardHeader icon={<Info />} title={t('info')} />
         <dl className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
           <Row label={t('field.customer')}>{b.customer.name}</Row>
-          <Row label={t('field.technician')}>
-            {m.performedBy ? fullName(m.performedBy) : m.elevator.maintenanceTechnician ? fullName(m.elevator.maintenanceTechnician) : t('unassigned')}
-          </Row>
-          <Row label={t('field.startedAt')}>{d.dateTime(m.startedAt)}</Row>
-          <Row label={t('field.completedAt')}>{d.dateTime(m.completedAt)}</Row>
           <Row label={t('field.startMethod')}>{m.startMethod ? t(`method.${m.startMethod}`) : '—'}</Row>
           <Row label={t('field.location')}>
             {m.locationStatus ? (

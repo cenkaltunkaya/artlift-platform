@@ -70,6 +70,13 @@ export class CustomersController {
     return this.customers.update(auth, id, body, requestMeta(req).ip);
   }
 
+  /** Aday cari → müşteri. */
+  @Post(':id/convert')
+  @RequirePermission('customer.update')
+  convert(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.customers.convert(auth, id, requestMeta(req).ip);
+  }
+
   @Post(':id/archive')
   @RequirePermission('customer.archive')
   archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {

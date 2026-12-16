@@ -14,9 +14,13 @@ export const PERMISSION_CATALOG = {
   oncall: ['read', 'manage'],
   maintenance: ['read', 'perform', 'skip_qr', 'manage'],
   fault: ['read', 'open', 'claim', 'assign', 'manage'],
-  portal: ['read', 'report', 'approve', 'manage'],
+  /** Aşama 7: quote — bina yöneticisi kapsamındaki teklifleri görür, onaylar/reddeder. */
+  portal: ['read', 'report', 'approve', 'manage', 'quote'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
+  /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
+  quote: ['read', 'create', 'send', 'record_decision', 'view_cost'],
+  contract: ['read', 'manage'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -81,10 +85,16 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'stock.read',
       'stock.move',
       'stock.count',
+      'quote.read',
+      'quote.create',
+      'quote.send',
+      'quote.record_decision',
+      'contract.read',
+      'contract.manage',
     ],
   },
   { key: 'technician', side: 'COMPANY', web: true, mobile: true, permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own'] },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve'] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

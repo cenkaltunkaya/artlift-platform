@@ -6,6 +6,9 @@ import { normalizePhone } from './phone.js';
  * Sabit listeler kodda; ekranda çeviri dosyasından gösterilir (customer.type.*, elevator.type.* ...).
  */
 export const CUSTOMER_TYPES = ['CORPORATE', 'INDIVIDUAL'] as const;
+/** Aday (teklif aşamasında) veya müşteri (Aşama 7). Aday cari bakım listesine, portala ve QR etiketine girmez. */
+export const CUSTOMER_STATUSES = ['ACTIVE', 'PROSPECT'] as const;
+export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 
 export const ELEVATOR_TYPES = [
@@ -141,14 +144,20 @@ const customerFields = {
   notes: text(2000),
 };
 
-export const createCustomerSchema = z.object({
-  ...customerFields,
-  type: customerFields.type.default('CORPORATE'),
-  smsEnabled: customerFields.smsEnabled.default(true),
-  emailEnabled: customerFields.emailEnabled.default(true),
-  eInvoice: customerFields.eInvoice.default(false),
-  addVat: customerFields.addVat.default(true),
-});
+export const createCustomerSchema = z
+  .object({
+    ...customerFields,
+    type: customerFields.type.default('CORPORATE'),
+    smsEnabled: customerFields.smsEnabled.default(true),
+    emailEnabled: customerFields.emailEnabled.default(true),
+    eInvoice: customerFields.eInvoice.default(false),
+    addVat: customerFields.addVat.default(true),
+    /** Aday cari ad + telefonla açılabilir; vergi bilgisi sonra. "Müşteriye dönüştür" ile ACTIVE olur. */
+    status: z.enum(CUSTOMER_STATUSES).default('ACTIVE'),
+  })
+  .superRefine((c, ctx) => {
+    if (c.status === 'PROSPECT' && !c.phone) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['phone'] });
+  });
 export type CreateCustomerInput = z.input<typeof createCustomerSchema>;
 export const updateCustomerSchema = z.object(customerFields).partial().extend({ version: z.number().int() });
 export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>;
@@ -215,6 +224,8 @@ export const registryListSchema = z.object({
   region: z.string().trim().max(80).optional(),
   labelColor: z.enum(LABEL_COLORS).optional(),
   technicianId: z.uuid().optional(),
+  /** Cari durumu: varsayılan yalnızca müşteriler (aday cariler "PROSPECT" veya "all" ile). */
+  customerStatus: z.enum(['ACTIVE', 'PROSPECT', 'all']).optional(),
 });
 export type RegistryListQuery = z.input<typeof registryListSchema>;
 

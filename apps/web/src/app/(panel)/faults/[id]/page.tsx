@@ -1,9 +1,10 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, MapPin, Phone, TriangleAlert } from 'lucide-react';
+import { FilePlus2, FileText, MapPin, Phone, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
@@ -49,6 +50,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [quoting, setQuoting] = useState(false);
+  const router = useRouter();
   const q = useQuery({ queryKey: ['faults', id], queryFn: () => api<FaultDetail>(`/faults/${id}`), refetchInterval: 30_000 });
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
   if (q.isLoading) return <Skeleton className="h-96" />;
@@ -82,6 +85,19 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  // Arızadan parça teklifi: asansör, cari ve arızadaki parçalar dolu taslak açılır.
+  const partsQuote = async () => {
+    setQuoting(true);
+    try {
+      const r = await post<{ id: string }>(`/quotes/from-fault/${id}`, { type: 'PARTS' });
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+      router.push(`/quotes/${r.id}`);
+    } catch (e) {
+      toast.error(errorText(e));
+      setQuoting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -110,6 +126,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                     </option>
                   ))}
               </Select>
+            )}
+            {can('quote.create') && f.status !== 'CANCELLED' && (
+              <Button variant="secondary" loading={quoting} onClick={partsQuote}>
+                <FilePlus2 className="size-4" aria-hidden />
+                {t('partsQuote')}
+              </Button>
             )}
             {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
               <Button variant="secondary" onClick={() => setCancelOpen(true)}>

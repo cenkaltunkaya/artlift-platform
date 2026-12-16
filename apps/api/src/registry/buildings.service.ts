@@ -7,7 +7,7 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { archivedWhere } from './customers.service.js';
-import { buildingSearch, buildingSelect, buildingView, searchWhere } from './views.js';
+import { buildingSearch, buildingSelect, buildingView, customerStatusWhere, searchWhere } from './views.js';
 
 type CreateInput = z.output<typeof createBuildingSchema>;
 type UpdateInput = z.output<typeof updateBuildingSchema>;
@@ -27,6 +27,7 @@ export class BuildingsService {
           ...archivedWhere(q.archived),
           ...(q.customerId ? { customerId: q.customerId } : {}),
           ...(q.region ? { region: q.region } : {}),
+          customer: customerStatusWhere(q),
           AND: searchWhere(q.q),
         },
         select: { ...buildingSelect, _count: { select: { elevators: { where: { archivedAt: null } } } } },

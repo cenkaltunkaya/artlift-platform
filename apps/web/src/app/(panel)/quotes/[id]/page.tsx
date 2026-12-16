@@ -1,0 +1,400 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ban, CalendarPlus, ClipboardCheck, FileSignature, FileText, GitBranch, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, use, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
+import { DecisionDialog, ShareDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
+import { QuoteEditor } from '@/components/quotes/quote-editor';
+import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
+import { BackLink } from '@/components/registry/back-link';
+import { Button } from '@/components/ui/button';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { fullName, useDate } from '@/lib/format';
+import { useDay, type QuoteDetail } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+
+type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | null;
+
+function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
+  const d = useDate();
+  return (
+    <li className="relative flex gap-3 pb-4 ps-5 last:pb-0">
+      <span className={cn('absolute start-0 top-1.5 size-2.5 rounded-full', done ?? time ? 'bg-brand' : 'bg-line')} aria-hidden />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-[13px] text-muted">
+          {time ? d.dateTime(time) : '—'}
+          {extra ? ` · ${extra}` : ''}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function QuoteDetailView({ id }: { id: string }) {
+  const t = useTranslations('quotes.detail');
+  const tt = useTranslations('quotes.type');
+  const tch = useTranslations('quotes.channel');
+  const tsrc = useTranslations('quotes.decisionSource');
+  const can = useCan();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const params = useSearchParams();
+  const errorText = useErrorText();
+  const d = useDate();
+  const day = useDay();
+  const [dialog, setDialog] = useState<DialogKind>(null);
+  const [justSent, setJustSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const key = ['quote', id];
+  const q = useQuery({ queryKey: key, queryFn: () => api<QuoteDetail>(`/quotes/${id}`) });
+
+  // Gönderimden hemen sonra paylaşım penceresi açılır.
+  useEffect(() => {
+    if (params.get('sent') === '1' && q.data?.status === 'SENT') {
+      setJustSent(true);
+      setDialog('share');
+      router.replace(`/quotes/${id}`, { scroll: false });
+    }
+  }, [params, q.data?.status, id, router]);
+
+  if (q.isLoading) return <Skeleton className="h-96" />;
+  if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/quotes" className="text-brand hover:underline">{t('back')}</Link>} />;
+  const x = q.data;
+  const withCost = can('quote.view_cost');
+  const editable = x.status === 'DRAFT' && can('quote.create');
+  const set = (next: QuoteDetail) => {
+    qc.setQueryData(['quote', next.id], next);
+    void qc.invalidateQueries({ queryKey: ['quotes'] });
+  };
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revise = () =>
+    run(async () => {
+      const r = await post<QuoteDetail>(`/quotes/${id}/revise`);
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+      void qc.invalidateQueries({ queryKey: key });
+      toast.success(t('revised', { number: r.displayNumber }));
+      router.push(`/quotes/${r.id}`);
+    });
+
+  const canDecide = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.record_decision');
+  const canExtend = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.send');
+  const canRevise = ['SENT', 'REJECTED', 'EXPIRED'].includes(x.status) && can('quote.create');
+  const canCancel = !['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.create');
+  const canConvert = x.status === 'APPROVED' && x.type === 'MAINTENANCE' && can('contract.manage');
+  const renewal = !!(x.contract && x.renewalPeriodStart);
+  const elevatorNames = x.elevators.map((e) => `${e.name} (${e.code})`).join(', ');
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <BackLink href="/quotes">{t('back')}</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              <span className="font-mono">{x.displayNumber}</span>
+              <QuoteStatusBadge status={x.status} />
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              <span>{tt(x.type)}</span>·
+              <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
+                {x.customer.name}
+              </Link>
+              <ProspectBadge status={x.customer.status} />
+              {x.building && (
+                <>
+                  ·
+                  <Link href={`/buildings/${x.building.id}`} className="hover:underline">
+                    {x.building.name}
+                  </Link>
+                </>
+              )}
+              {x.fault && (
+                <>
+                  ·
+                  <Link href={`/faults/${x.fault.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+                    <TriangleAlert className="size-3.5" aria-hidden />
+                    {t('fromFault', { number: x.fault.number })}
+                  </Link>
+                </>
+              )}
+            </p>
+            {x.title && <p className="mt-1 text-sm">{x.title}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {x.status === 'SENT' && (
+              <Button variant="secondary" onClick={() => setDialog('share')}>
+                <Share2 className="size-4" aria-hidden />
+                {t('share')}
+              </Button>
+            )}
+            <a href={`/api/v1/quotes/${id}/pdf`} target="_blank" rel="noreferrer">
+              <Button variant="secondary">
+                <FileText className="size-4" aria-hidden />
+                {x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')}
+              </Button>
+            </a>
+            {canCancel && (
+              <Button variant="ghost" onClick={() => setDialog('cancel')}>
+                <Ban className="size-4" aria-hidden />
+                {t('cancel')}
+              </Button>
+            )}
+          </div>
+        </div>
+        {x.revisions.length > 1 && (
+          <nav aria-label={t('revisions')} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <GitBranch className="size-4 text-muted" aria-hidden />
+            {x.revisions.map((r) => (
+              <Link
+                key={r.id}
+                href={`/quotes/${r.id}`}
+                aria-current={r.id === id ? 'page' : undefined}
+                className={cn('inline-flex h-8 items-center rounded-full border px-3', r.id === id ? 'border-brand bg-brand-soft font-medium text-brand-strong' : 'border-line text-muted hover:text-ink')}
+              >
+                {r.revision === 0 ? t('original') : `Rev.${r.revision}`}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      {x.status === 'SUPERSEDED' && (
+        <Alert tone="warning">
+          {t('superseded')}{' '}
+          <Link href={`/quotes/${x.revisions[x.revisions.length - 1]!.id}`} className="font-medium underline">
+            {t('goLatest')}
+          </Link>
+        </Alert>
+      )}
+      {x.status === 'CANCELLED' && <Alert tone="warning">{t('cancelled', { reason: x.cancelReason ?? '' })}</Alert>}
+      {renewal && <Alert tone="brand">{t('renewalInfo', { number: x.contract!.number, date: day(x.renewalPeriodStart) })}</Alert>}
+
+      {editable ? (
+        <QuoteEditor key={x.version} initial={x} />
+      ) : (
+        <>
+          {/* Sıradaki iş: duruma göre öne çıkan işlemler */}
+          {(canDecide || canExtend || canRevise || canConvert || x.status === 'APPROVED') && (
+            <Card className="p-4 sm:p-5">
+              <div className="flex flex-col gap-3">
+                {x.status === 'SENT' && x.daysLeft !== null && <p className="text-sm">{x.daysLeft >= 0 ? t('validLeft', { days: x.daysLeft, date: day(x.validUntil) }) : t('expiredOn', { date: day(x.validUntil) })}</p>}
+                {x.status === 'EXPIRED' && <p className="text-sm text-warning">{t('expiredOn', { date: day(x.validUntil) })}</p>}
+                {x.status === 'APPROVED' && x.customer.status === 'PROSPECT' && (
+                  <Alert tone="warning">
+                    {t('prospectApproved')}{' '}
+                    <Link href={`/customers/${x.customer.id}`} className="font-medium underline">
+                      {t('openCustomer')}
+                    </Link>
+                  </Alert>
+                )}
+                {x.status === 'APPROVED' && (x.type === 'REVISION' || x.type === 'INSTALLATION') && <p className="text-sm text-muted">{t('workOrderLater')}</p>}
+                {x.status === 'APPROVED' && (x.type === 'REPAIR' || x.type === 'PARTS') && <p className="text-sm text-muted">{t('approvedWork')}</p>}
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  {canDecide && (
+                    <Button className="h-12 sm:h-10" onClick={() => setDialog('decision')}>
+                      <ClipboardCheck className="size-4" aria-hidden />
+                      {t('recordDecision')}
+                    </Button>
+                  )}
+                  {canConvert && (
+                    <Button className="h-12 sm:h-10" onClick={() => setDialog('convert')}>
+                      <FileSignature className="size-4" aria-hidden />
+                      {renewal ? t('applyRenewal') : t('convert')}
+                    </Button>
+                  )}
+                  {canExtend && (
+                    <Button variant="secondary" className="h-12 sm:h-10" onClick={() => setDialog('extend')}>
+                      <CalendarPlus className="size-4" aria-hidden />
+                      {t('extend')}
+                    </Button>
+                  )}
+                  {canRevise && (
+                    <Button variant="secondary" className="h-12 sm:h-10" loading={busy} onClick={revise}>
+                      <GitBranch className="size-4" aria-hidden />
+                      {t('revise')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
+          {x.status === 'CONVERTED' && x.contract && (
+            <Alert tone="success">
+              {t('convertedTo')}{' '}
+              <Link href={`/contracts/${x.contract.id}`} className="font-medium underline">
+                {x.contract.number}
+              </Link>
+            </Alert>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+            <div className="flex flex-col gap-6">
+              <QuoteLinesCard lines={x.lines} currency={x.currency} withCost={withCost} />
+              {(x.note || x.terms || elevatorNames) && (
+                <Card>
+                  <div className="flex flex-col gap-4 p-5 text-sm">
+                    {elevatorNames && (
+                      <div>
+                        <p className="font-medium">{t('elevators')}</p>
+                        <p className="text-muted">{elevatorNames}</p>
+                      </div>
+                    )}
+                    {x.note && (
+                      <div>
+                        <p className="font-medium">{t('note')}</p>
+                        <p className="whitespace-pre-wrap text-muted">{x.note}</p>
+                      </div>
+                    )}
+                    {x.terms && (
+                      <div>
+                        <p className="font-medium">{t('terms')}</p>
+                        <p className="whitespace-pre-wrap text-muted">{x.terms}</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              )}
+            </div>
+            <div className="flex flex-col gap-6">
+              <Card className="p-5">
+                <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.addVat} withCost={withCost} />
+              </Card>
+              <Card>
+                <CardHeader title={t('timeline')} />
+                <ol className="p-5">
+                  <Step label={t('step.created', { name: x.createdBy ? fullName(x.createdBy) : '—' })} time={x.createdAt} />
+                  <Step label={t('step.sent')} time={x.sentAt} extra={x.validUntil ? t('until', { date: day(x.validUntil) }) : null} />
+                  <Step
+                    label={x.decision ? t(`step.${x.status === 'REJECTED' ? 'rejected' : 'approved'}`) : t('step.decision')}
+                    time={x.decision?.decidedAt ?? null}
+                    extra={x.decision ? [tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ') : null}
+                  />
+                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : x.type === 'MAINTENANCE' && <Step label={t('step.converted')} time={x.convertedAt} />}
+                </ol>
+              </Card>
+              {x.decision && (
+                <Card>
+                  <CardHeader title={t('decisionTitle')} />
+                  <dl className="flex flex-col gap-2 p-5 text-sm">
+                    <div>
+                      <dt className="text-muted">{t('decidedBy')}</dt>
+                      <dd>
+                        {x.decision.decidedBy ? fullName(x.decision.decidedBy) : '—'} · {d.dateTime(x.decision.decidedAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted">{t('how')}</dt>
+                      <dd>{[tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ')}</dd>
+                    </div>
+                    {x.decision.note && (
+                      <div>
+                        <dt className="text-muted">{t('decisionNote')}</dt>
+                        <dd className="whitespace-pre-wrap">{x.decision.note}</dd>
+                      </div>
+                    )}
+                    {x.decision.userAgent && (
+                      <div>
+                        <dt className="text-muted">{t('device')}</dt>
+                        <dd className="text-xs break-all text-muted" dir="ltr">
+                          {x.decision.userAgent}
+                        </dd>
+                      </div>
+                    )}
+                    {x.decision.hasFile && (
+                      <a href={`/api/v1/quotes/${id}/decision-file`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline">
+                        <Paperclip className="size-4" aria-hidden />
+                        {t('document')}
+                      </a>
+                    )}
+                  </dl>
+                </Card>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      <ShareDialog quote={x} open={dialog === 'share'} onOpenChange={(o) => setDialog(o ? 'share' : null)} justSent={justSent} />
+      <DecisionDialog
+        quote={x}
+        open={dialog === 'decision'}
+        onOpenChange={(o) => setDialog(o ? 'decision' : null)}
+        onDone={(n) => {
+          set(n);
+          toast.success(n.status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'));
+        }}
+      />
+      <SimpleDialog
+        open={dialog === 'extend'}
+        onOpenChange={(o) => setDialog(o ? 'extend' : null)}
+        title={t('extend')}
+        description={t('extendText')}
+        label={t('validityDays')}
+        kind="days"
+        initial={String(x.validityDays)}
+        confirmLabel={t('extendConfirm')}
+        onSubmit={async (v) => {
+          set(await post<QuoteDetail>(`/quotes/${id}/extend`, { validityDays: Number(v) }));
+          toast.success(t('extended'));
+        }}
+      />
+      <SimpleDialog
+        open={dialog === 'cancel'}
+        onOpenChange={(o) => setDialog(o ? 'cancel' : null)}
+        title={t('cancelTitle')}
+        description={t('cancelText')}
+        label={t('cancelReason')}
+        kind="reason"
+        danger
+        confirmLabel={t('cancelConfirm')}
+        onSubmit={async (v) => {
+          set(await post<QuoteDetail>(`/quotes/${id}/cancel`, { reason: v }));
+          toast.success(t('cancelledToast'));
+        }}
+      />
+      <SimpleDialog
+        open={dialog === 'convert'}
+        onOpenChange={(o) => setDialog(o ? 'convert' : null)}
+        title={renewal ? t('applyRenewal') : t('convert')}
+        description={renewal ? t('applyRenewalText') : t('convertText')}
+        label={t('startDate')}
+        kind="date"
+        hint={renewal ? t('startDateRenewalHint') : t('startDateHint')}
+        confirmLabel={renewal ? t('applyRenewal') : t('convertConfirm')}
+        onSubmit={async (v) => {
+          const r = await post<{ quote: QuoteDetail; contract: { id: string; number: string } }>(`/quotes/${id}/convert`, renewal ? {} : { startDate: v });
+          set(r.quote);
+          void qc.invalidateQueries({ queryKey: ['contracts'] });
+          toast.success(t('converted', { number: r.contract.number }));
+          router.push(`/contracts/${r.contract.id}`);
+        }}
+      />
+    </div>
+  );
+}
+
+export default function QuotePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return (
+    <Suspense>
+      <QuoteDetailView id={id} />
+    </Suspense>
+  );
+}

@@ -1,0 +1,256 @@
+'use client';
+import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ChevronRight, FileText, Plus, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/field';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useDate } from '@/lib/format';
+import { useDay, useQuoteFormat, type QuoteListItem, type QuoteStats } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+import type { Page } from '@/lib/types';
+
+const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
+type View = (typeof VIEWS)[number];
+
+function QuotesList() {
+  const t = useTranslations('quotes.list');
+  const tt = useTranslations('quotes.type');
+  const ts = useTranslations('quotes.status');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const f = useQuoteFormat();
+  const d = useDate();
+  const day = useDay();
+  const router = useRouter();
+  const params = useSearchParams();
+  const view = (VIEWS as readonly string[]).includes(params.get('view') ?? '') ? (params.get('view') as View) : 'all';
+  const [type, setType] = useState<QuoteType | ''>('');
+  const [status, setStatus] = useState<QuoteStatus | ''>('');
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q.trim());
+  const withCost = can('quote.view_cost');
+
+  const stats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats') });
+  const list = useInfiniteQuery({
+    queryKey: ['quotes', view, type, status, query],
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ limit: '50' });
+      if (view !== 'all') p.set('view', view);
+      if (view === 'expiring') p.set('days', '7');
+      if (type) p.set('type', type);
+      if (status && view === 'all') p.set('status', status);
+      if (status === 'SUPERSEDED') p.set('superseded', 'true');
+      if (query) p.set('q', query);
+      if (pageParam) p.set('cursor', pageParam);
+      return api<Page<QuoteListItem>>(`/quotes?${p}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const s = stats.data;
+  const tiles = [
+    { key: 'awaiting', value: s?.byStatus.SENT ?? 0, view: 'awaiting' as View },
+    { key: 'draft', value: s?.byStatus.DRAFT ?? 0, view: 'all' as View, status: 'DRAFT' as QuoteStatus },
+    { key: 'approved', value: s?.approved ?? 0, view: 'all' as View, status: 'APPROVED' as QuoteStatus },
+    { key: 'acceptance', value: s?.acceptanceRate === null || s?.acceptanceRate === undefined ? '—' : f.percent(s.acceptanceRate) },
+  ];
+  const setView = (v: View) => router.replace(v === 'all' ? '/quotes' : `/quotes?view=${v}`, { scroll: false });
+
+  const meta = (r: QuoteListItem) => {
+    if (view === 'awaiting' && r.daysWaiting !== null) return t('daysWaiting', { days: r.daysWaiting });
+    if (r.status === 'SENT' && r.daysLeft !== null) return r.daysLeft < 0 ? t('expired') : t('daysLeft', { days: r.daysLeft });
+    if (r.decidedAt) return d.date(r.decidedAt);
+    return d.date(r.createdAt);
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        actions={
+          can('quote.create') && (
+            <Link href="/quotes/new">
+              <Button>
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </Button>
+            </Link>
+          )
+        }
+      />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((x) => {
+          const body = (
+            <>
+              <span className="block text-[13px] text-muted">{t(`stat.${x.key}`)}</span>
+              <span className="mt-1 block text-2xl font-semibold tabular-nums">{stats.isLoading ? '…' : x.value}</span>
+            </>
+          );
+          return x.view ? (
+            <button
+              key={x.key}
+              type="button"
+              onClick={() => {
+                setView(x.view!);
+                setStatus(x.status ?? '');
+              }}
+              className="rounded-xl border border-line bg-surface p-4 text-start hover:border-brand/40"
+            >
+              {body}
+            </button>
+          ) : (
+            <div key={x.key} className="rounded-xl border border-line bg-surface p-4">
+              {body}
+            </div>
+          );
+        })}
+      </div>
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-3">
+          <div role="tablist" aria-label={t('views')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+            {VIEWS.map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={cn('h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap', view === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink')}
+              >
+                {t(`view.${v}`)}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <Select aria-label={t('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
+              <option value="">{t('allTypes')}</option>
+              {QUOTE_TYPES.map((k) => (
+                <option key={k} value={k}>
+                  {tt(k)}
+                </option>
+              ))}
+            </Select>
+            {view === 'all' && (
+              <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="sm:w-auto sm:min-w-36">
+                <option value="">{t('allStatuses')}</option>
+                {QUOTE_STATUSES.map((k) => (
+                  <option key={k} value={k}>
+                    {ts(k)}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <div className="relative sm:ms-auto sm:w-80">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+            </div>
+          </div>
+          {view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
+        </div>
+        {list.isLoading ? (
+          <div className="flex flex-col gap-3 p-4">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<FileText className="size-8" />} title={query || type || status ? t('emptySearch') : t(`empty.${view}`)} />
+        ) : (
+          <>
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-line text-xs text-muted">
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.number')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.customer')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.type')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{view === 'awaiting' ? t('col.waiting') : t('col.date')}</th>
+                  <th className="px-4 py-2.5 text-end font-medium">{t('col.total')}</th>
+                  {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.profit')}</th>}
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((r) => (
+                  <tr key={r.id} className="relative hover:bg-canvas/60">
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <Link href={`/quotes/${r.id}`} className="font-mono text-[13px] font-medium after:absolute after:inset-0">
+                        {r.displayNumber}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="font-medium">{r.customer.name}</span>
+                      <ProspectBadge status={r.customer.status} className="ms-2" />
+                      <span className="block text-[13px] text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{tt(r.type)}</td>
+                    <td className="px-4 py-3">
+                      <QuoteStatusBadge status={r.status} />
+                    </td>
+                    <td className={cn('px-4 py-3 whitespace-nowrap text-muted', view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>
+                      {meta(r)}
+                      {view === 'expiring' && r.validUntil && <span className="block text-xs">{day(r.validUntil)}</span>}
+                    </td>
+                    <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(r.grandTotal, r.currency)}</td>
+                    {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{r.profit ? f.money(r.profit, r.currency) : '—'}</td>}
+                    <td className="pe-3 text-muted">
+                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/quotes/${r.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate font-medium">{r.customer.name}</span>
+                        <ProspectBadge status={r.customer.status} />
+                      </span>
+                      <span className="block truncate text-[13px] text-muted">
+                        <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)}
+                        {r.title ? ` · ${r.title}` : ''}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                        <QuoteStatusBadge status={r.status} />
+                        <span className={cn(view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-end font-medium tabular-nums">{f.money(r.grandTotal, r.currency)}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.hasNextPage && (
+              <div className="border-t border-line p-3 text-center">
+                <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+                  {tc('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export default function QuotesPage() {
+  return (
+    <Suspense>
+      <QuotesList />
+    </Suspense>
+  );
+}

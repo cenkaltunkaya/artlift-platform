@@ -119,7 +119,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Müşteri kullanıcıları şirket ekranlarını görmez; yalnızca portal ekranlarını görür (yetkiler ayrı: `portal.*`).
 
 ### Aşama 6 kararları (15.12.2026) — malzeme ve stok
-> Liftdesk stok ekranları ve stok Excel'i henüz gelmediği için aşağıdakiler **varsayımdır**; proje sahibi gördükten sonra değişebilir. Değişen maddeler burada güncellenir.
+> Liftdesk stok ekranları ve stok Excel'i henüz gelmediği için varsayımlarla yazıldı; proje sahibi 16.12.2026'da onayladı. Ekranlar/Excel gelince gerekirse güncellenir.
 - **Malzeme kartı:** kod (firma içinde tekil; boş bırakılırsa sistem `MZ-0001` verir), ad, kategori (serbest), birim (adet, metre, kg, litre, takım, paket), marka/model, barkod (isteğe bağlı), kritik stok seviyesi, not. Fiyat: alış fiyatı (**iç bilgi**, yalnızca `stock.view_cost` görür), satış fiyatı ve KDV oranı (teklif aşamasında kullanılacak). Malzeme silinmez, arşivlenir.
 - **Depolar:** firma kurulurken bir **Merkez Depo** açılır; istenirse başka merkez depolar eklenir. **Araç deposu** bir teknisyene bağlıdır (plaka isteğe bağlı); bir teknisyenin tek aktif araç deposu olur.
 - **Hareketler** (silinmez, değiştirilemez, numarası `SH-YYYY-NNNN`): **Giriş** (alım; tedarikçi ve belge no isteğe bağlı), **Çıkış** (gerekçe zorunlu: fire, iade, kayıp vb.), **Transfer** (depodan araca, araçtan depoya, depodan depoya), **Sayım** (sayılan miktar girilir, fark hareket olarak yazılır), **Kullanım** (bakım/arıza formundan otomatik). Hatalı hareket silinmez; **iptal** edilir ve ters hareket yazılır (gerekçeli).
@@ -128,6 +128,30 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Eksi stok:** firma ayarıyla açılıp kapanır (varsayılan kapalı). Kapalıyken ofisteki çıkış/transfer stoğu eksiye düşüremez. **Saha formu stok yüzünden asla reddedilmez** (form çekimsiz telefonda bekliyor olabilir): kullanım yine yazılır, stok eksiye düşerse ofise uyarı gider ve stok ekranında işaretlenir.
 - **Kritik stok:** bakiyesi kritik seviyenin altına düşen malzeme listede işaretlenir ve filtrelenir.
 - **Kim ne görür:** ofis tüm depoları görür, hareket ve sayım yapar; alış fiyatı ve stok değeri yalnızca yetkiliye görünür. Teknisyen yalnızca **kendi aracının stoğunu** görür (salt okunur).
+
+### Aşama 7 kararları (16.12.2026, proje sahibiyle) — teklif motoru ve sözleşmeler
+> Proje sahibi 16.12.2026'da önerilen 8 maddeyi onayladı. Liftdesk teklif ekranları ve örnek teklif PDF'leri henüz gelmedi; gelince ayrıntılar güncellenebilir.
+- **Tek teklif motoru:** tipler Bakım, Revizyon, Tamirat, Montaj, Yedek parça. Hepsi aynı ekran ve aynı kalem yapısıyla hazırlanır; tipe göre ek bölümler açılır (bakım: asansör başına aylık ücret; revizyon: müşteriye ait işler listesi).
+- **Numara** `TKL-YYYY-NNNN`, tüm tipler tek sırada; sunucu verir, değiştirilemez. Gönderilmiş teklif düzenlenemez; değişiklik gerekiyorsa **yeni revizyon** açılır (`TKL-2026-0012 / Rev.1`), eskisi "Yerine yenisi geldi" olur ve görünür kalır.
+- **Durumlar:** Hazırlanıyor → Gönderildi → Onaylandı / Reddedildi / **Süresi doldu** → İşe dönüştü. Ayrıca İptal (gerekçeli). "Süresi doldu" geçerlilik tarihi geçince kendiliğinden konur; ofis süreyi uzatıp yeniden gönderebilir.
+- **Geçerlilik** varsayılanı **30 gün**, teklif başına değişir; firma ayarından değişir. Cevapsız teklif için gönderimden **7 gün** sonra hazırlayana ve ofise hatırlatma.
+- **Kalemler:** malzeme kartından seçilir (satış fiyatı ve KDV oranı karttan gelir, teklifte değiştirilebilir) veya serbest yazılır (işçilik, hizmet). Kalemde miktar, birim, birim fiyat, indirim (yüzde veya tutar), KDV oranı. Teklif altında genel indirim.
+- **Para ve vergi:** para birimi TL. Fiyatlar **KDV hariç** girilir, varsayılan KDV **%20** (kalemde değişir). **Tevkifat** teklif bazında seçilir (yok / 2/10 / 5/10 / 7/10 / 9/10), varsayılan **yok**; carinin "KDV ekle" ayarı kapalıysa teklif KDV'siz hazırlanır. Tutarlar kalem bazında hesaplanır ve 2 haneye yuvarlanır; toplamlar sunucuda hesaplanır.
+- **İç maliyet ve kâr:** her kalemde maliyet (malzemede alış fiyatından gelir) ve işçilik maliyeti girilebilir; kâr tutarı ve oranı hesaplanır. Bu alanlar yalnızca maliyet yetkisi olana görünür; **PDF'e, portala ve SMS'e asla girmez.**
+- **Onay yolları:** (1) bina yöneticisi portaldan Onayla / Reddet (red gerekçesi isteğe bağlı); onaylayanın adı, zamanı ve cihaz bilgisi kaydedilir. (2) Ofis "müşteri onayladı / reddetti" diye elle işaretler; nasıl onaylandığı (telefon, yazılı, e-posta, yüz yüze) seçilir, isteğe bağlı imzalı belge fotoğrafı eklenir. Kim, ne zaman işaretledi işlem geçmişine yazılır. Cari düzeyindeki yönetici carinin tüm binalarının tekliflerini görür. Görevli ve sakin teklif görmez.
+- **Gönderim:** teklif PDF'i indirilir veya telefonun paylaş menüsüyle gönderilir. "Gönderildi" işaretlenince bina yöneticisine (carinin SMS ayarı açıksa) portal bağlantılı SMS gider. Sistemden e-posta Aşama 11'de.
+- **Aday müşteri:** cari kaydında **"Aday"** durumu. Aday cari ad + telefonla açılabilir (vergi bilgisi sonra), bina ve asansör bilgisi kabaca girilebilir. Aday cariler bakım listesine, borca, portala ve QR etiketine girmez. Teklif onaylanınca ofis eksik bilgileri tamamlayıp "Müşteriye dönüştür" der; mükerrer kayıt uyarısı burada da çalışır.
+- **Onaydan sonra:** onaylanan **bakım teklifi** tek tıkla sözleşmeye dönüşür (asansörler ve aylık ücretler tekliften gelir). **Revizyon/montaj** teklifi "İş emri bekliyor" listesine düşer; iş emri Aşama 8'de açılır. **Tamirat/yedek parça** teklifi onaylanınca ilgili arızaya/asansöre bağlı "yapılacak iş" olarak görünür; cariye borç yazılması Aşama 10'da.
+- **Arızadan teklif:** arıza kaydından "Parça teklifi hazırla" ile asansör, cari ve kullanılan/gereken parçalar dolu bir taslak açılır (5.2: ücretli parça önce teklif). **Teknisyen teklif hazırlamaz, fiyat görmez;** sahadan yalnızca "teklif gerekiyor" notu ve fotoğraf gönderir, ofise taslak olarak düşer.
+- **Sözleşme kaydı:** cari, sözleşme numarası `SZL-YYYY-NNNN`, başlangıç, bitiş, süre (varsayılan **1 yıl**), **kendiliğinden uzama** (varsayılan açık), ödeme şekli notu, şartlar metni; altında asansör satırları ve her asansörün **aylık bakım ücreti**. Bir asansörün aynı anda tek aktif sözleşmesi olur.
+- **Fiyat geçmişi:** ücret değişikliği eski fiyatın üzerine yazılmaz; "şu tarihten itibaren geçerli" yeni fiyat satırı eklenir. Bakım tamamlandığında **o tarihte geçerli** ücret bakım kaydına yazılır (bugüne kadar Liftdesk değeri kullanılıyordu).
+- **Sözleşme durumları:** Taslak → Aktif → Süresi doldu (uzamayan) / Feshedildi. Kendiliğinden uzayan sözleşme bitişte aynı fiyatla 1 yıl uzar ve işlem geçmişine yazılır. Fesihte (tarih + gerekçe) ofise o asansörleri **arşive alma önerisi** gösterilir; otomatik arşivlenmez.
+- **Süresi biten sözleşmede** aylık bakım açılmaya **devam eder**; ofis listesinde "sözleşmesiz/süresi bitmiş" işareti görünür.
+- **Yenileme:** bitişe **30 gün** kala ofise uyarı ve "bitişi yaklaşanlar" listesi. Listeden tek tıkla yenileme teklifi: mevcut asansörler ve ücretler gelir, **artış yüzdesi** yazılır (toplu seçimle birden fazla sözleşmeye aynı yüzde uygulanabilir). Onaylanınca yeni fiyat yeni dönem başından geçerli olur.
+- **Liftdesk aktarımı:** aktarımda saklanan bakım ücreti ve sözleşme tarihleriyle her aktif asansör için sözleşme **otomatik açılır**, "Liftdesk'ten aktarıldı" işaretlenir. Aynı carinin aynı başlangıç/bitiş tarihli asansörleri tek sözleşmede toplanır. Bitiş tarihi yoksa 1 yıl varsayılır; ücreti olmayanlar "ücreti eksik" listesinde gösterilir. Tekrar çalıştırmak mükerrer sözleşme açmaz.
+- **Revizyon madde listesi (EN 81-20):** sahipte hazır liste yok; bu aşamada revizyon teklifi serbest kalemlerle hazırlanır. Renkli (mavi/sarı/kırmızı) madde listesi Aşama 8'de.
+- **PDF:** firma logosu ve bilgileri, müşteri, bina/asansörler, kalemler, KDV ve tevkifat dökümü, genel toplam, geçerlilik tarihi, şartlar metni (firma ayarında tipe göre şablon), imza/kaşe alanı. İç maliyet ve kâr yok.
+- **Raporlar:** cevap bekleyen teklifler (gün sayısıyla), duruma ve tipe göre teklif listesi, kabul oranı, bitişi yaklaşan/biten sözleşmeler, asansör başı aylık bakım geliri. Excel çıktısı Aşama 13'te. Bu aşamada raporlar liste ekranlarındaki filtrelerle karşılanır.
 
 ## 5. Modüller ve İş Kuralları
 
@@ -152,7 +176,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 
 ### 5.3 Teklifler (tek motor)
 - Tipler: bakım, revizyon, tamirat, montaj, yedek parça.
-- Akış: Hazırlanıyor → Gönderildi → Onaylandı/Reddedildi → İşe dönüştü.
+- Akış: Hazırlanıyor → Gönderildi → Onaylandı/Reddedildi/Süresi doldu → İşe dönüştü; ayrıca İptal.
 - Onaylanan bakım teklifi sözleşmeye, revizyon/montaj teklifi iş emrine otomatik dönüşür.
 - Cari kaydı olmayanlar için **aday müşteri** kaydı; kabul edilince müşteriye dönüşür.
 - Revizyon: EN 81-20 madde listesi (mavi/sarı/kırmızı), müşteriye ait işler listesi, işçilik/maliyet/kâr (iç bilgi, PDF'e girmez).

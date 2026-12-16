@@ -1,0 +1,180 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { z } from 'zod';
+import {
+  cancelQuoteSchema,
+  convertQuoteSchema,
+  createQuoteSchema,
+  extendQuoteSchema,
+  fromFaultQuoteSchema,
+  portalQuoteRejectSchema,
+  quoteDecisionSchema,
+  quoteListSchema,
+  sendQuoteSchema,
+  updateQuoteSchema,
+} from '@artlift/shared';
+import { ZodPipe } from '../common/zod.pipe.js';
+import type { UploadedFile as Upload } from '../common/images.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { parseData, sendPdf } from '../faults/fault.controller.js';
+import { QuoteService } from './quote.service.js';
+import { QuotePdfService } from './quote-pdf.service.js';
+
+const documentUpload = FileInterceptor('document', { limits: { fileSize: 10 * 1024 * 1024 + 1, files: 1 } });
+
+/** Ofis teklif ekranları. Teknisyen ve müşteri tarafı rollerde bu izinler yoktur (403). */
+@Controller('quotes')
+export class QuoteController {
+  constructor(
+    private readonly quotes: QuoteService,
+    private readonly pdf: QuotePdfService,
+  ) {}
+
+  @Get()
+  @RequirePermission('quote.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteListSchema)) q: z.output<typeof quoteListSchema>) {
+    return this.quotes.list(auth, q);
+  }
+
+  @Get('stats')
+  @RequirePermission('quote.read')
+  stats(@CurrentAuth() auth: AuthContext) {
+    return this.quotes.stats(auth);
+  }
+
+  @Get(':id')
+  @RequirePermission('quote.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('quote.create')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createQuoteSchema)) body: z.output<typeof createQuoteSchema>, @Req() req: AppRequest) {
+    return this.quotes.create(auth, body, requestMeta(req).ip);
+  }
+
+  /** Arızadan "Parça teklifi hazırla": asansör, cari ve arızadaki parçalar dolu taslak. */
+  @Post('from-fault/:faultId')
+  @RequirePermission('quote.create')
+  fromFault(
+    @CurrentAuth() auth: AuthContext,
+    @Param('faultId', ParseUUIDPipe) faultId: string,
+    @Body(new ZodPipe(fromFaultQuoteSchema)) body: z.output<typeof fromFaultQuoteSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.quotes.fromFault(auth, faultId, body.type, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('quote.create')
+  update(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(updateQuoteSchema)) body: z.output<typeof updateQuoteSchema>, @Req() req: AppRequest) {
+    return this.quotes.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/send')
+  @RequirePermission('quote.send')
+  send(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(sendQuoteSchema)) body: z.output<typeof sendQuoteSchema>, @Req() req: AppRequest) {
+    return this.quotes.send(auth, id, body.validityDays, requestMeta(req).ip);
+  }
+
+  @Post(':id/extend')
+  @RequirePermission('quote.send')
+  extend(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(extendQuoteSchema)) body: z.output<typeof extendQuoteSchema>, @Req() req: AppRequest) {
+    return this.quotes.extend(auth, id, body.validityDays, requestMeta(req).ip);
+  }
+
+  @Post(':id/revise')
+  @RequirePermission('quote.create')
+  revise(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.quotes.revise(auth, id, requestMeta(req).ip);
+  }
+
+  /** JSON veya çok parçalı ("data" JSON + isteğe bağlı "document": fotoğraf/PDF). */
+  @Post(':id/decision')
+  @RequirePermission('quote.record_decision')
+  @UseInterceptors(documentUpload)
+  decision(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Record<string, unknown> | undefined,
+    @UploadedFile() file: Upload | undefined,
+    @Req() req: AppRequest,
+  ) {
+    const input = typeof body?.data === 'string' ? parseData(quoteDecisionSchema, body.data) : new ZodPipe(quoteDecisionSchema).transform(body ?? {});
+    return this.quotes.recordDecision(auth, id, input, file, requestMeta(req).ip);
+  }
+
+  @Get(':id/decision-file')
+  @RequirePermission('quote.read')
+  async decisionFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const f = await this.quotes.decisionFile(auth, id);
+    res.setHeader('Content-Type', f.mime);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    f.stream.pipe(res);
+  }
+
+  @Post(':id/cancel')
+  @RequirePermission('quote.create')
+  cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelQuoteSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.quotes.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  /** Onaylı bakım teklifi → sözleşme (bir kez). */
+  @Post(':id/convert')
+  @RequirePermission('quote.read', 'contract.manage')
+  convert(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(convertQuoteSchema)) body: z.output<typeof convertQuoteSchema>, @Req() req: AppRequest) {
+    return this.quotes.convert(auth, id, body.startDate, requestMeta(req).ip);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermission('quote.read')
+  async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    await this.quotes.get(auth, id);
+    const { buffer, filename } = await this.pdf.render(auth.tenantId, id);
+    sendPdf(res, buffer, filename);
+  }
+}
+
+/** Bina yöneticisinin teklifleri (portal.quote). Görevli/sakinde izin yok (403); kapsam dışı teklif 404. */
+@Controller('portal/quotes')
+export class PortalQuoteController {
+  constructor(
+    private readonly quotes: QuoteService,
+    private readonly pdf: QuotePdfService,
+  ) {}
+
+  @Get()
+  @RequirePermission('portal.quote')
+  list(@CurrentAuth() auth: AuthContext) {
+    return this.quotes.portalList(auth);
+  }
+
+  @Get(':id')
+  @RequirePermission('portal.quote')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.portalGet(auth, id);
+  }
+
+  @Post(':id/approve')
+  @RequirePermission('portal.quote')
+  approve(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.quotes.portalDecide(auth, id, true, '', requestMeta(req));
+  }
+
+  @Post(':id/reject')
+  @RequirePermission('portal.quote')
+  reject(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(portalQuoteRejectSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.quotes.portalDecide(auth, id, false, body.reason, requestMeta(req));
+  }
+
+  @Get(':id/pdf')
+  @RequirePermission('portal.quote')
+  async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    await this.quotes.portalGet(auth, id);
+    const { buffer, filename } = await this.pdf.render(auth.tenantId, id);
+    sendPdf(res, buffer, filename);
+  }
+}

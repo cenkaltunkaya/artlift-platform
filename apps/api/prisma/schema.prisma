@@ -46,6 +46,12 @@ enum CustomerType {
   INDIVIDUAL
 }
 
+/// Aşama 7: aday (teklif aşamasında) / müşteri
+enum CustomerStatus {
+  ACTIVE
+  PROSPECT
+}
+
 enum VerificationPurpose {
   PASSWORD_RESET
   PHONE_CHANGE
@@ -101,6 +107,8 @@ model User {
   assignedFaults       Fault[]    @relation("FaultAssignee")
   depots               Depot[]    @relation("DepotUser")
   stockMovements       StockMovement[] @relation("StockMovementCreator")
+  createdQuotes        Quote[]    @relation("QuoteCreator")
+  decidedQuotes        Quote[]    @relation("QuoteDecider")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -300,6 +308,8 @@ model Customer {
   emailEnabled Boolean      @default(true) @map("email_enabled")
   eInvoice     Boolean      @default(false) @map("e_invoice")
   addVat       Boolean      @default(true) @map("add_vat")
+  /// Aday cari bakım listesine, portala ve QR etiketine girmez (Aşama 7).
+  status       CustomerStatus @default(ACTIVE)
   notes        String?
   search       String       @default("")
   importRef    String?      @map("import_ref")
@@ -309,8 +319,11 @@ model Customer {
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   buildings    Building[]
+  quotes       Quote[]
+  contracts    Contract[]
 
   @@index([tenantId, archivedAt])
+  @@index([tenantId, status])
   @@map("customer")
 }
 
@@ -338,6 +351,7 @@ model Building {
 
   customer     Customer   @relation(fields: [customerId], references: [id])
   elevators    Elevator[]
+  quotes       Quote[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])
@@ -375,6 +389,8 @@ model Elevator {
   importData              Json?     @map("import_data")
   maintenances Maintenance[]
   faults       Fault[]
+  contractElevators ContractElevator[]
+  quoteLines   QuoteLine[]
   /// Son kapatılan arızada seçilen çalışma durumu
   runState     RunState @default(WORKING) @map("run_state")
   archivedAt              DateTime? @map("archived_at") @db.Timestamptz(3)
@@ -536,6 +552,8 @@ model Fault {
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  quotes          Quote[]
+
   @@unique([tenantId, number])
   @@index([tenantId, status])
   @@index([tenantId, elevatorId, createdAt])
@@ -590,6 +608,7 @@ model Material {
 
   balances StockBalance[]
   lines    StockMovementLine[]
+  quoteLines QuoteLine[]
 
   @@unique([tenantId, code])
   @@index([tenantId, archivedAt])
@@ -694,4 +713,217 @@ model StockMovementLine {
   @@index([tenantId, materialId, depotId])
   @@index([tenantId, depotId])
   @@map("stock_movement_line")
+}
+
+// ============================================================
+// Aşama 7 — Teklif motoru ve sözleşmeler
+// Tutarlar numeric(18,2) + para birimi; toplamlar sunucuda packages/shared calculateQuoteTotals ile hesaplanır.
+// Yalnızca DRAFT teklif düzenlenir; değişiklik için yeni revizyon (aynı numara, revision+1).
+// ============================================================
+
+enum QuoteType {
+  MAINTENANCE
+  REVISION
+  REPAIR
+  INSTALLATION
+  PARTS
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  EXPIRED
+  CONVERTED
+  CANCELLED
+  SUPERSEDED
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum ContractSource {
+  QUOTE
+  LIFTDESK
+  MANUAL
+}
+
+/// Teklif (TKL-2026-0001). Revizyon aynı numarayla yeni satırdır; eskisi SUPERSEDED.
+model Quote {
+  id                String      @id @default(uuid(7)) @db.Uuid
+  tenantId          String      @map("tenant_id") @db.Uuid
+  number            String
+  revision          Int         @default(0)
+  type              QuoteType
+  status            QuoteStatus @default(DRAFT)
+  customerId        String      @map("customer_id") @db.Uuid
+  customer          Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId        String?     @map("building_id") @db.Uuid
+  building          Building?   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  elevatorIds       String[]    @default([]) @map("elevator_ids") @db.Uuid
+  faultId           String?     @map("fault_id") @db.Uuid
+  fault             Fault?      @relation(fields: [faultId], references: [id], onDelete: Restrict)
+  title             String      @default("")
+  note              String      @default("")
+  terms             String      @default("")
+  currency          String      @default("TRY")
+  /// Carinin "KDV ekle" ayarından (oluştururken) gelir
+  addVat            Boolean     @default(true) @map("add_vat")
+  withholdingTenths Int         @default(0) @map("withholding_tenths")
+  discountType      String?     @map("discount_type")
+  discountValue     Decimal?    @map("discount_value") @db.Decimal(18, 2)
+  validityDays      Int         @default(30) @map("validity_days")
+  validUntil        DateTime?   @map("valid_until") @db.Date
+  sentAt            DateTime?   @map("sent_at") @db.Timestamptz(3)
+  sentById          String?     @map("sent_by_id") @db.Uuid
+  reminderSentAt    DateTime?   @map("reminder_sent_at") @db.Timestamptz(3)
+  /// Toplamların anlık görüntüsü (liste ve rapor için; kalemler değişince yeniden hesaplanır)
+  netTotal          Decimal     @default(0) @map("net_total") @db.Decimal(18, 2)
+  vatTotal          Decimal     @default(0) @map("vat_total") @db.Decimal(18, 2)
+  withholdingTotal  Decimal     @default(0) @map("withholding_total") @db.Decimal(18, 2)
+  grandTotal        Decimal     @default(0) @map("grand_total") @db.Decimal(18, 2)
+  /// İç bilgi (quote.view_cost)
+  costTotal         Decimal?    @map("cost_total") @db.Decimal(18, 2)
+  /// PORTAL / OFFICE
+  decisionSource    String?     @map("decision_source")
+  /// PHONE / WRITTEN / EMAIL / IN_PERSON (ofis)
+  decisionChannel   String?     @map("decision_channel")
+  decidedById       String?     @map("decided_by_id") @db.Uuid
+  decidedBy         User?       @relation("QuoteDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt         DateTime?   @map("decided_at") @db.Timestamptz(3)
+  decisionNote      String      @default("") @map("decision_note")
+  decisionUserAgent String      @default("") @map("decision_user_agent")
+  decisionIp        String      @default("") @map("decision_ip")
+  decisionFileId    String?     @map("decision_file_id") @db.Uuid
+  cancelledAt       DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason      String      @default("") @map("cancel_reason")
+  convertedAt       DateTime?   @map("converted_at") @db.Timestamptz(3)
+  /// Dönüştüğü / yenilediği sözleşme
+  contractId        String?     @map("contract_id") @db.Uuid
+  contract          Contract?   @relation("QuoteContract", fields: [contractId], references: [id], onDelete: Restrict)
+  /// Yenileme teklifi: yeni fiyatların geçerli olacağı dönem başı
+  renewalPeriodStart DateTime?  @map("renewal_period_start") @db.Date
+  createdById       String      @map("created_by_id") @db.Uuid
+  createdBy         User        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  version           Int         @default(1)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  lines QuoteLine[]
+
+  @@unique([tenantId, number, revision])
+  @@index([tenantId, status, type])
+  @@index([tenantId, customerId])
+  @@index([tenantId, buildingId])
+  @@index([tenantId, contractId])
+  @@map("quote")
+}
+
+/// Teklif kalemi. Malzeme kalemi seçildiği andaki ad/birim/fiyat/KDV/alış fiyatının anlık görüntüsüdür.
+model QuoteLine {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  quoteId       String    @map("quote_id") @db.Uuid
+  quote         Quote     @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  position      Int
+  materialId    String?   @map("material_id") @db.Uuid
+  material      Material? @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  /// Bakım teklifinde: aylık ücretin ait olduğu asansör
+  elevatorId    String?   @map("elevator_id") @db.Uuid
+  elevator      Elevator? @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  name          String
+  description   String?
+  quantity      Decimal   @db.Decimal(18, 3)
+  unit          String    @default("PIECE")
+  unitPrice     Decimal   @map("unit_price") @db.Decimal(18, 2)
+  discountType  String?   @map("discount_type")
+  discountValue Decimal?  @map("discount_value") @db.Decimal(18, 2)
+  vatRate       Decimal   @map("vat_rate") @db.Decimal(5, 2)
+  /// İç bilgi (quote.view_cost): birim maliyet ve kalem işçilik maliyeti
+  unitCost      Decimal?  @map("unit_cost") @db.Decimal(18, 2)
+  laborCost     Decimal?  @map("labor_cost") @db.Decimal(18, 2)
+  currency      String    @default("TRY")
+
+  @@index([tenantId, quoteId])
+  @@map("quote_line")
+}
+
+/// Bakım sözleşmesi (SZL-2026-0001). Asansörün aynı anda tek aktif sözleşmesi olur (contract_elevator.active kısmi tekil indeksi).
+model Contract {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  number            String
+  customerId        String         @map("customer_id") @db.Uuid
+  customer          Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  status            ContractStatus @default(DRAFT)
+  source            ContractSource @default(MANUAL)
+  startDate         DateTime       @map("start_date") @db.Date
+  endDate           DateTime       @map("end_date") @db.Date
+  autoRenew         Boolean        @default(true) @map("auto_renew")
+  paymentNote       String         @default("") @map("payment_note")
+  terms             String         @default("")
+  /// Dönüştüğü teklif
+  quoteId           String?        @map("quote_id") @db.Uuid
+  activatedAt       DateTime?      @map("activated_at") @db.Timestamptz(3)
+  terminatedOn      DateTime?      @map("terminated_on") @db.Date
+  terminationReason String         @default("") @map("termination_reason")
+  /// Bu bitiş tarihi için yenileme uyarısı gönderildi (dönem başına bir kez)
+  renewalWarnedFor  DateTime?      @map("renewal_warned_for") @db.Date
+  createdById       String?        @map("created_by_id") @db.Uuid
+  version           Int            @default(1)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  elevators ContractElevator[]
+  quotes    Quote[]            @relation("QuoteContract")
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status, endDate])
+  @@index([tenantId, customerId])
+  @@map("contract")
+}
+
+/// Sözleşmedeki asansör. `active` = sözleşme aktif ve asansör çıkarılmamış (tek aktif sözleşme kuralı için).
+model ContractElevator {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  contractId String    @map("contract_id") @db.Uuid
+  contract   Contract  @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  elevatorId String    @map("elevator_id") @db.Uuid
+  elevator   Elevator  @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  active     Boolean   @default(false)
+  /// Sözleşmeden çıkarıldığı gün (dahil değil: bu günden itibaren kapsam dışı)
+  removedOn  DateTime? @map("removed_on") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  prices ContractPrice[]
+
+  @@unique([contractId, elevatorId])
+  @@index([tenantId, elevatorId])
+  @@map("contract_elevator")
+}
+
+/// Aylık bakım ücreti geçmişi. Üzerine yazılmaz; "şu tarihten itibaren geçerli" yeni satır eklenir.
+model ContractPrice {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  tenantId           String           @map("tenant_id") @db.Uuid
+  contractElevatorId String           @map("contract_elevator_id") @db.Uuid
+  contractElevator   ContractElevator @relation(fields: [contractElevatorId], references: [id], onDelete: Restrict)
+  validFrom          DateTime         @map("valid_from") @db.Date
+  monthlyPrice       Decimal          @map("monthly_price") @db.Decimal(18, 2)
+  currency           String           @default("TRY")
+  /// INITIAL / CHANGE / RENEWAL / LIFTDESK
+  reason             String           @default("INITIAL")
+  quoteId            String?          @map("quote_id") @db.Uuid
+  createdById        String?          @map("created_by_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([contractElevatorId, validFrom])
+  @@index([tenantId, contractElevatorId])
+  @@map("contract_price")
 }

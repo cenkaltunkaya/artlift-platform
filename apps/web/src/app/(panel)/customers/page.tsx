@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { ProspectBadge } from '@/components/quotes/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -46,20 +46,16 @@ export default function CustomersPage() {
         actions={
           <>
             {can('customer.import') && (
-              <Link href="/import">
-                <Button variant="secondary">
-                  <Upload className="size-4" aria-hidden />
-                  {tn('import')}
-                </Button>
-              </Link>
+              <LinkButton href="/import" variant="secondary">
+                <Upload className="size-4" aria-hidden />
+                {tn('import')}
+              </LinkButton>
             )}
             {can('customer.create') && (
-              <Link href="/customers/new">
-                <Button>
-                  <Plus className="size-4" aria-hidden />
-                  {t('new')}
-                </Button>
-              </Link>
+              <LinkButton href="/customers/new">
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </LinkButton>
             )}
           </>
         }

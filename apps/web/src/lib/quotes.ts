@@ -1,6 +1,6 @@
 'use client';
 import type { ContractSource, ContractStatus, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
-import { STOCK_UNITS } from '@artlift/shared';
+import { parseDecimalInput, STOCK_UNITS } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { QuoteCustomerTask, QuoteEn81Item } from '@/components/quotes/work-items';
 import type { StaffRef } from './types';
@@ -64,6 +64,8 @@ export type QuoteLine = {
   vatRate: string;
   gross: Money;
   lineDiscount: Money;
+  /** Kalem indirimi sonrası, genel indirim öncesi satır tutarı (gösterilen tutar) */
+  amount: Money;
   generalDiscount: Money;
   net: Money;
   vat: Money;
@@ -238,16 +240,10 @@ export function useQuoteFormat() {
 }
 
 /**
- * Formdaki tutar/miktar metnini ("1.250,50", "1250.5", "12") hesaba uygun "1250.50" biçimine çevirir.
- * Boş veya geçersizse null. Kayan nokta kullanılmaz.
+ * Formdaki tutar/miktar metnini ("1.500", "1.250,50", "1250.5", "12") hesaba uygun "1250.50" biçimine çevirir.
+ * Boş veya geçersizse null. Kural için bkz. parseDecimalInput (@artlift/shared).
  */
-export function normDecimal(s: string | null | undefined): string | null {
-  if (s === null || s === undefined) return null;
-  let t = s.replace(/\s/g, '').replace(/₺/g, '');
-  if (!t) return null;
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
-  return /^\d+(\.\d+)?$/.test(t) ? t : null;
-}
+export const normDecimal = (s: string | null | undefined): string | null => parseDecimalInput(s);
 
 export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
   DRAFT: 'neutral',

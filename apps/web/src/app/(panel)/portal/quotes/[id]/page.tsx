@@ -9,7 +9,7 @@ import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -62,11 +62,9 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
           <span>{x.building?.name ?? x.customer.name}</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href={`/api/v1/portal/quotes/${id}/pdf`} target="_blank" rel="noreferrer">
-            <Button variant="secondary">
-              <FileText className="size-4" aria-hidden />
-              {t('pdf')}
-            </Button>
+          <a href={`/api/v1/portal/quotes/${id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+            <FileText className="size-4" aria-hidden />
+            {t('pdf')}
           </a>
         </div>
       </div>

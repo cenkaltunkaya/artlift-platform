@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { StepProgress, WorkOrderStatusBadge, WorkOrderTypeBadge } from '@/components/work-orders/badges';
@@ -141,11 +141,9 @@ export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: 
             title={t('delivery')}
             actions={
               w.hasDeliveryPdf && (
-                <a href={`/api/v1/portal/work-orders/${id}/delivery-pdf`} target="_blank" rel="noreferrer">
-                  <Button size="sm" variant="secondary">
-                    <FileText className="size-4" aria-hidden />
-                    {t('pdf')}
-                  </Button>
+                <a href={`/api/v1/portal/work-orders/${id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                  <FileText className="size-4" aria-hidden />
+                  {t('pdf')}
                 </a>
               )
             }

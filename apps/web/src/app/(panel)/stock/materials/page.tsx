@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -53,36 +53,28 @@ export default function MaterialsPage() {
         actions={
           <>
             {can('stock.move') && (
-              <Link href="/stock/movements/new">
-                <Button variant="secondary">
-                  <ArrowLeftRight className="size-4" aria-hidden />
-                  {t('newMovement')}
-                </Button>
-              </Link>
+              <LinkButton href="/stock/movements/new" variant="secondary">
+                <ArrowLeftRight className="size-4" aria-hidden />
+                {t('newMovement')}
+              </LinkButton>
             )}
             {can('stock.count') && (
-              <Link href="/stock/count">
-                <Button variant="secondary">
-                  <ClipboardList className="size-4" aria-hidden />
-                  {t('count')}
-                </Button>
-              </Link>
+              <LinkButton href="/stock/count" variant="secondary">
+                <ClipboardList className="size-4" aria-hidden />
+                {t('count')}
+              </LinkButton>
             )}
             {can('stock.manage') && (
-              <Link href="/stock/materials/import">
-                <Button variant="secondary">
-                  <Upload className="size-4" aria-hidden />
-                  {t('import')}
-                </Button>
-              </Link>
+              <LinkButton href="/stock/materials/import" variant="secondary">
+                <Upload className="size-4" aria-hidden />
+                {t('import')}
+              </LinkButton>
             )}
             {can('stock.manage') && (
-              <Link href="/stock/materials/new">
-                <Button>
-                  <Plus className="size-4" aria-hidden />
-                  {t('new')}
-                </Button>
-              </Link>
+              <LinkButton href="/stock/materials/new">
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </LinkButton>
             )}
           </>
         }
@@ -124,12 +116,10 @@ export default function MaterialsPage() {
             action={
               !filtered &&
               can('stock.manage') && (
-                <Link href="/stock/materials/new">
-                  <Button>
-                    <Plus className="size-4" aria-hidden />
-                    {t('new')}
-                  </Button>
-                </Link>
+                <LinkButton href="/stock/materials/new">
+                  <Plus className="size-4" aria-hidden />
+                  {t('new')}
+                </LinkButton>
               )
             }
           />

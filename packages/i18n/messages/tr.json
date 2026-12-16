@@ -37,8 +37,7 @@
   "locale": {
     "choose": "Dil seçin",
     "tr": "Türkçe",
-    "en": "English",
-    "ar": "العربية"
+    "en": "English"
   },
   "nav": {
     "main": "Ana menü",
@@ -52,7 +51,8 @@
       "portal": "Portal",
       "stock": "Stok",
       "sales": "Satış",
-      "projects": "Revizyon ve montaj"
+      "projects": "Revizyon ve montaj",
+      "inspections": "Yıllık denetim"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
@@ -89,7 +89,9 @@
       "maintenance": "Bakımlar",
       "stock": "Stok",
       "menu": "Menü"
-    }
+    },
+    "fieldInspections": "Denetimlerim",
+    "inspections": "Denetim / Etiket takibi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -394,7 +396,8 @@
       "approve": "Kendi binasındaki kayıtları onaylama (bina yöneticisi)",
       "manage": "Portal kullanıcıları ve davet kodları (ofis)",
       "quote": "Portalda teklifleri görme ve onaylama/reddetme (bina yöneticisi)",
-      "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)"
+      "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)",
+      "inspection": "Portalda denetim geçmişini, raporları ve kusurları görme (bina yöneticisi)"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -425,6 +428,12 @@
       "perform": "Sahada adım, fotoğraf ve malzeme girişi (yalnızca ekibindeki işler)",
       "deliver": "İşi tamamlama ve teslim etme",
       "view_cost": "İş emrinde malzeme maliyeti ve kârı görme"
+    },
+    "inspection": {
+      "_title": "Yıllık denetim",
+      "read": "Denetim listesini ve kayıtları görme",
+      "manage": "Denetim kaydı girme, onaylama, düzeltme; randevu, kusur ve ayarlar",
+      "record": "Sahadan denetim kaydı ve fotoğraf girme (kendi asansörleri)"
     }
   },
   "settings": {
@@ -448,8 +457,7 @@
     "saved": "Ayarlar kaydedildi.",
     "locales": {
       "tr": "Türkçe",
-      "en": "İngilizce",
-      "ar": "Arapça"
+      "en": "İngilizce"
     },
     "form": {
       "companyName": "Firma adı",
@@ -539,6 +547,18 @@
       "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
       "material_missing": "Malzeme eksik: {number} ({building}) — {material}",
       "extra_work": "Ek iş gerekiyor: {number} ({building}) — {text}"
+    },
+    "inspection": {
+      "label_due": "{count, plural, one {# asansörün} other {# asansörün}} etiket süresi yaklaşıyor veya doldu",
+      "weekly_expired": "Haftalık özet: {count, plural, one {# asansörün} other {# asansörün}} etiket süresi geçti ve randevusu yok",
+      "pending_approval": "Onay bekleyen denetim kaydı: {number} — {elevator} ({building})",
+      "bad_label": "Sarı/kırmızı etiket girildi: {number} — {elevator} ({building})",
+      "fix_due": "Kusur giderme son tarihi yaklaşıyor ({fixDeadline}): {elevator} ({building})",
+      "fix_overdue": "Kusur giderme son tarihi geçti ({fixDeadline}): {elevator} ({building})",
+      "appointment_assigned": "Denetim randevusuna atandınız: {elevator} ({building}), {plannedOn}",
+      "appointment_reminder": "Yarın denetim randevusu: {elevator} ({building}) {timeWindow}",
+      "no_result": "Denetim randevusunun sonucu girilmedi: {elevator} ({building}), {plannedOn}",
+      "follow_up_suggested": "{number} teslim edildi, {defects} kusur giderildi: takip denetimi randevusu girin ({building})"
     }
   },
   "audit": {
@@ -633,6 +653,9 @@
         "deactivate": "Portal kullanıcısı pasife alındı",
         "invite_create": "Portal davet kodu oluşturuldu",
         "invite_archive": "Portal davet kodu kaldırıldı"
+      },
+      "material": {
+        "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu"
       }
     }
   },
@@ -802,7 +825,22 @@
     "drive_type_required": "Muayene formu için tahrik tipini seçin (hidrolik / makine daireli / makine dairesiz).",
     "inspection_not_started": "Son muayene formu henüz başlatılmadı.",
     "work_order_inspection_required": "Montaj işinde son muayene formu doldurulmadan iş tamamlanamaz.",
-    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde."
+    "quote_work_order_later": "Revizyon ve montaj teklifinden iş emri, iş emri modülü gelince açılacak (Aşama 8). Teklif \"İş emri bekliyor\" listesinde.",
+    "date_in_future": "Tarih bugünden sonra olamaz.",
+    "date_in_past": "Tarih bugünden önce olamaz.",
+    "photo_required": "En az bir fotoğraf veya dosya ekleyin.",
+    "defect_already_quoted": "Bu kusurlar için açık bir teklif var ({quotes}). Yine de yeni teklif hazırlamak istiyor musunuz?",
+    "inspection_approved_use_correction": "Onaylı denetim kaydı değiştirilemez; gerekçeli düzeltme yapın.",
+    "follow_up_target_invalid": "Takip denetimi, bu asansörün onaylı sarı veya kırmızı etiketli bir kaydına bağlanmalı.",
+    "inspection_already_approved": "Bu denetim kaydı zaten onaylı.",
+    "inspection_not_approved": "Yalnızca onaylı kayıt düzeltilir; onay bekleyen kaydı doğrudan düzenleyin.",
+    "inspection_no_change": "Değişiklik yok.",
+    "inspection_not_red": "Bu işlem yalnızca onaylı kırmızı etiketli kayıtta yapılır.",
+    "defect_not_found": "Seçilen kusur bu denetim kaydında yok.",
+    "defect_not_open": "Giderilmiş veya müşterinin yaptırmadığı kusurdan teklif hazırlanamaz.",
+    "defect_quote_no_items": "Teklif için \"Bizim işimiz\" olan en az bir kusur seçin.",
+    "appointment_exists": "Bu asansörün açık bir denetim randevusu zaten var.",
+    "appointment_closed": "Bu randevu sonuçlanmış veya iptal edilmiş."
   },
   "customers": {
     "title": "Cariler",
@@ -872,6 +910,7 @@
     "statusFilterProspect": "Adaylar",
     "convertTitle": "Aday cari müşteriye dönüştürülsün mü?",
     "convertText": "Müşteri olunca bakım listesine, portala ve QR etiketine girer. Önce vergi ve adres bilgilerini tamamlamanız önerilir.",
+    "convertSms": "SMS gönderilsin (bakım, arıza ve teklif bildirimleri)",
     "convert": "Müşteriye dönüştür",
     "converted": "Cari artık müşteri",
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
@@ -1014,7 +1053,9 @@
       "assignmentHint": "Bakım ve arızaya varsayılan olarak gidecek teknisyenler.",
       "driveType": "Tahrik tipi",
       "driveTypeHint": "Son muayene formu buna göre gelir.",
-      "driveTypeUnknown": "Belirtilmedi"
+      "driveTypeUnknown": "Belirtilmedi",
+      "labelBaselineHint": "İlk etiket bilgisi \"Başlangıç kaydı\" olarak denetim geçmişine yazılır; sonrasında etiket yalnızca denetim kayıtlarından değişir.",
+      "labelFromInspections": "Etiket rengi ve tarihleri en son onaylı denetim kaydından gelir; aşağıdaki \"Periyodik kontrol\" kartından denetim kaydı ekleyin."
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
@@ -1260,8 +1301,7 @@
       "discount": "İndirim",
       "vatRate": "KDV",
       "amount": "Tutar",
-      "gross": "Ara toplam",
-      "lineDiscount": "Kalem indirimleri",
+      "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
       "vat": "KDV",
@@ -1295,6 +1335,9 @@
       "steps": "Yapılan işler",
       "notNeeded": "Gerek yok",
       "notDone": "Yapılmadı",
+      "en81Defects": "EN 81-20 kusurları",
+      "fixed": "Giderildi",
+      "notFixed": "Giderilmedi",
       "inspection": "Son muayene",
       "section_common": "Genel",
       "section_HYDRAULIC": "Hidrolik",
@@ -2066,9 +2109,12 @@
     },
     "picker": {
       "loading": "Yükleniyor…",
-      "noResults": "Malzeme bulunamadı",
+      "noResults": "Eşleşen malzeme yok",
       "empty": "Henüz malzeme yok; önce malzeme kartı açın.",
-      "total": "toplam {qty}"
+      "total": "toplam {qty}",
+      "allAdded": "Tüm malzemeler eklendi.",
+      "allMatchesAdded": "Eşleşen malzemelerin hepsi zaten eklendi.",
+      "shownAdded": "Listelenen malzemelerin hepsi eklendi; diğerleri için arayın."
     },
     "newMovement": {
       "back": "Stok hareketleri",
@@ -2262,8 +2308,7 @@
       "profitShort": "Kâr: {value}"
     },
     "totals": {
-      "gross": "Ara toplam",
-      "lineDiscount": "Kalem indirimleri",
+      "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
       "vatRate": "KDV %{rate}",
@@ -2286,7 +2331,9 @@
       "cancel": "Vazgeç",
       "prospectSave": "Adayı kaydet",
       "prospectName": "Firma / kişi adı",
-      "prospectPhone": "Telefon"
+      "prospectPhone": "Telefon",
+      "prospectSms": "SMS gönderilsin",
+      "prospectSmsHint": "Müşteriye dönüştükten sonra bakım, arıza ve teklif SMS'leri bu ayara göre gider."
     },
     "editor": {
       "back": "Teklifler",
@@ -2355,7 +2402,11 @@
       "totals": "Toplamlar",
       "grandTotal": "Genel toplam",
       "save": "Kaydet",
-      "send": "Gönder"
+      "send": "Gönder",
+      "smsConfirmTitle": "Teklif gönderilsin mi?",
+      "smsConfirmText": "Carinin SMS ayarı açık: {phone} numarasına teklifin portal bağlantısı SMS ile gidecek.",
+      "smsConfirmCancel": "Vazgeç",
+      "smsConfirmSend": "Gönder"
     },
     "list": {
       "title": "Teklifler",
@@ -2691,7 +2742,7 @@
       "title": "Fiyat değişikliği",
       "description": "Eski fiyat silinmez; seçtiğiniz tarihten itibaren yeni fiyat geçerli olur.",
       "saved": "Yeni fiyatlar kaydedildi",
-      "save": "{count} fiyatı kaydet",
+      "save": "{count, plural, =0 {Fiyatı kaydet} =1 {Fiyatı kaydet} other {# asansörün fiyatını kaydet}}",
       "validFrom": "Geçerlilik başlangıcı",
       "mode": "Nasıl?",
       "mode_each": "Asansör başına",
@@ -3275,6 +3326,417 @@
       "down": "{title} aşağı",
       "remove": "{title} sil",
       "save": "Kaydet"
+    }
+  },
+  "inspections": {
+    "labelStatus": {
+      "VALID": "Geçerli",
+      "DUE_SOON": "Yaklaşıyor",
+      "EXPIRED": "Süresi geçti",
+      "NONE": "Etiket yok"
+    },
+    "labelColor": {
+      "GREEN": "Yeşil",
+      "BLUE": "Mavi",
+      "YELLOW": "Sarı",
+      "RED": "Kırmızı",
+      "NONE": "Yok"
+    },
+    "kind": {
+      "ANNUAL": "Yıllık",
+      "FOLLOW_UP": "Takip denetimi",
+      "BASELINE": "Başlangıç kaydı"
+    },
+    "status": {
+      "PENDING_APPROVAL": "Onay bekliyor",
+      "APPROVED": "Onaylı"
+    },
+    "source": {
+      "OFFICE": "Ofis",
+      "TECHNICIAN": "Saha",
+      "WORK_ORDER": "İş emri",
+      "BASELINE": "Aktarıldı"
+    },
+    "defectStatus": {
+      "OPEN": "Açık",
+      "QUOTED": "Teklif verildi",
+      "FIXED": "Giderildi",
+      "DECLINED": "Müşteri yaptırmıyor"
+    },
+    "responsibility": {
+      "OURS": "Bizim işimiz",
+      "CUSTOMER": "Müşteriye ait"
+    },
+    "appointmentStatus": {
+      "PLANNED": "Planlandı",
+      "DONE": "Yapıldı",
+      "POSTPONED": "Ertelendi",
+      "CANCELLED": "İptal"
+    },
+    "fixState": {
+      "OPEN": "Takip bekliyor",
+      "SOON": "Son tarih yaklaşıyor",
+      "OVERDUE": "Son tarih geçti"
+    },
+    "title": "Denetim / Etiket takibi",
+    "description": "Asansörlerin periyodik kontrol etiketleri, denetim kayıtları ve randevular.",
+    "new": "Denetim kaydı ekle",
+    "tabs": "Denetim görünümleri",
+    "tab": {
+      "labels": "Etiketler",
+      "records": "Denetim kayıtları",
+      "pending": "Onay bekleyen",
+      "appointments": "Randevular"
+    },
+    "pendingBanner": "{count, plural, one {# denetim kaydı} other {# denetim kaydı}} sahadan geldi, onayınızı bekliyor.",
+    "daysLeft": "{days} gün kaldı",
+    "daysAgo": "{days} gün geçti",
+    "filter": {
+      "color": "Etiket rengi",
+      "allColors": "Tüm renkler",
+      "show": "Göster",
+      "show_all": "Tüm asansörler",
+      "show_followUp": "Takip denetimi bekleyenler",
+      "show_pendingApproval": "Onay bekleyen kaydı olanlar",
+      "show_noAppointment": "Randevusu olmayanlar",
+      "technician": "Bakım teknisyeni",
+      "allTechnicians": "Tüm teknisyenler",
+      "search": "Asansör, bina veya cari ara",
+      "searchRecords": "Numara, asansör, bina veya cari ara",
+      "openDefects": "Açık kusuru olanlar",
+      "fixSoon": "Kusur son tarihi yaklaşanlar",
+      "fixOverdue": "Kusur son tarihi geçenler",
+      "appointmentStatus": "Randevu durumu",
+      "activeAppointments": "Yaklaşan ve ertelenen",
+      "allRecords": "Tüm kayıtlar",
+      "allAppointments": "Tüm randevular"
+    },
+    "overview": {
+      "pending": "{count} kayıt onay bekliyor",
+      "validUntil": "Geçerlilik: {date}",
+      "noValidUntil": "Geçerlilik tarihi yok",
+      "openDefects": "{count} açık kusur",
+      "appointment": "Randevu: {date} {window}",
+      "noAppointment": "Randevu yok",
+      "record": "Denetim gir",
+      "appointmentLink": "Randevuyu gör",
+      "empty": "Bu süzgece uyan asansör yok."
+    },
+    "records": {
+      "empty": "Denetim kaydı yok.",
+      "noPending": "Onay bekleyen kayıt yok.",
+      "corrected": "Düzeltildi",
+      "inspectedOn": "Denetim: {date}",
+      "defects": "{count} kusur ({open} açık)",
+      "by": "Giren: {name}"
+    },
+    "appointment": {
+      "new": "Randevu ver",
+      "edit": "Düzenle",
+      "postpone": "Ertele",
+      "cancel": "İptal et",
+      "actions": "{name} randevu işlemleri",
+      "title": {
+        "create": "Denetim randevusu ver",
+        "edit": "Randevuyu düzenle",
+        "postpone": "Randevuyu ertele"
+      },
+      "submit": {
+        "create": "Randevuyu kaydet",
+        "edit": "Kaydet",
+        "postpone": "Ertele"
+      },
+      "done": {
+        "create": "Randevu kaydedildi.",
+        "edit": "Randevu güncellendi.",
+        "postpone": "Randevu ertelendi.",
+        "cancel": "Randevu iptal edildi."
+      },
+      "plannedOn": "Tarih",
+      "newDate": "Yeni tarih",
+      "timeWindow": "Saat aralığı",
+      "timeWindowHint": "İsteğe bağlı, ör. 10:00–12:00",
+      "body": "Muayene kuruluşu",
+      "bodyHint": "Listeden seçin veya yazın.",
+      "technician": "Eşlik edecek teknisyen",
+      "technicianHint": "Teknisyene bildirim gider; randevu onun ekranında görünür.",
+      "noTechnician": "Teknisyen yok",
+      "note": "Not",
+      "postponeReason": "Erteleme nedeni",
+      "notifyManager": "Bina yöneticisine SMS ile bildir",
+      "smsTo": "SMS şu numaraya gidecek:",
+      "smsOff": "Bu carinin SMS ayarı kapalı veya kayıtlı telefon yok; SMS gönderilemez.",
+      "smsSent": "Bina yöneticisine SMS gönderildi.",
+      "smsBadge": "SMS gitti",
+      "cancelTitle": "Randevuyu iptal et",
+      "cancelReason": "İptal nedeni",
+      "empty": "Randevu yok.",
+      "postponedFrom": "Önceki tarih: {date}",
+      "listHint": "Denetim kaydı girilince randevu kendiliğinden \"Yapıldı\" olur."
+    },
+    "form": {
+      "title": "Denetim kaydı ekle",
+      "description": "Kuruluşun yaptığı periyodik kontrolün sonucunu girin. Ofisin girdiği kayıt doğrudan onaylıdır.",
+      "sectionElevator": "Asansör",
+      "sectionElevatorHint": "Denetlenen asansör ve denetim türü.",
+      "elevator": "Asansör",
+      "elevatorSearch": "Asansör kodu, bina veya cari adı yazın…",
+      "elevatorRequired": "Asansör seçin.",
+      "kind": "Denetim türü",
+      "follows": "Bağlı olduğu sarı/kırmızı kayıt",
+      "followsHint": "Takip denetimi seçilen kayda bağlanır.",
+      "noFollowTarget": "Bu asansörün onaylı sarı veya kırmızı etiketli kaydı yok; takip denetimi girilemez.",
+      "sectionResult": "Sonuç",
+      "sectionResultHint": "Etiket rengi ve tarihler; geçerlilik denetim tarihi + 1 yıl olarak dolar.",
+      "color": "Etiket rengi",
+      "colorRequired": "Etiket rengini seçin.",
+      "inspectedOn": "Denetim tarihi",
+      "validUntil": "Etiket geçerlilik bitişi",
+      "validUntilHint": "Varsayılan: denetim tarihi + 1 yıl",
+      "fixDeadline": "Kusur giderme son tarihi",
+      "fixDeadlineHint": "Varsayılan: denetim + {days} gün",
+      "body": "Muayene kuruluşu",
+      "bodyHint": "Listeden seçin veya yazın.",
+      "inspector": "Denetçi adı",
+      "reportNo": "Rapor numarası",
+      "accompanied": "Denetime eşlik eden",
+      "accompaniedHint": "İsteğe bağlı",
+      "nobody": "Seçilmedi",
+      "note": "İç not",
+      "noteHint": "Müşteri portalında görünmez.",
+      "sectionFiles": "Rapor ve etiket",
+      "sectionFilesHint": "Rapor ve etiket fotoğrafları veya PDF (en fazla {max}).",
+      "addFiles": "Dosya ekle ({count}/{max})",
+      "removeFile": "{name} dosyasını kaldır",
+      "fileError": "Fotoğraf okunamadı.",
+      "fileType": "Yalnızca fotoğraf veya PDF eklenebilir.",
+      "submit": "Kaydet ve kusurlara geç",
+      "saved": "{number} kaydedildi."
+    },
+    "detail": {
+      "notFound": "Denetim kaydı bulunamadı.",
+      "approve": "Onayla",
+      "edit": "Tamamla / düzenle",
+      "correct": "Düzeltme yap",
+      "followUp": "Takip denetimi gir",
+      "pendingOffice": "Bu kayıt sahadan geldi. Bilgileri kontrol edip onaylayın; onaylanana kadar asansör kartındaki etiket değişmez.",
+      "pendingTech": "Kayıt ofisin onayını bekliyor.",
+      "askOutOfService": "Kırmızı etiket onaylandı. Asansörü kullanım dışı (Çalışmıyor) işaretlemek ister misiniz?",
+      "outOfService": "Kullanım dışı işaretle",
+      "outOfServiceTitle": "Asansör kullanım dışı işaretlensin mi?",
+      "outOfServiceText": "Asansörün durumu \"Çalışmıyor\" olur ve müşteri portalında görünür. Aylık bakım açılmaya devam eder.",
+      "outOfServiceDone": "Asansör kullanım dışı işaretlendi.",
+      "summary": "Denetim bilgileri",
+      "inspectedOn": "Denetim tarihi",
+      "validUntil": "Etiket geçerlilik bitişi",
+      "noValidUntil": "Yok",
+      "body": "Muayene kuruluşu",
+      "inspector": "Denetçi",
+      "reportNo": "Rapor numarası",
+      "fixDeadline": "Kusur giderme son tarihi",
+      "fixOnApprove": "Onayda yazılır",
+      "accompanied": "Eşlik eden",
+      "source": "Giriş",
+      "approvedBy": "Onaylayan",
+      "correction": "Düzeltme",
+      "correctionText": "{count, plural, one {# kez düzeltildi} other {# kez düzeltildi}}; son gerekçe: {reason}",
+      "note": "İç not",
+      "elevatorLabel": "Asansörün güncel etiketi",
+      "links": "Bağlantılar",
+      "follows": "Takip ettiği kayıt",
+      "followedBy": "Takip denetimi",
+      "awaitingFollowUp": "Takip denetimi bekleniyor.",
+      "appointment": "Randevu",
+      "workOrder": "İş emri",
+      "files": "Rapor ve etiket dosyaları ({count})",
+      "filesHint": "Fotoğraf veya PDF, en fazla 5.",
+      "noFiles": "Dosya yok.",
+      "photoN": "Fotoğraf {n}",
+      "document": "Belge",
+      "filesSaved": "Dosyalar eklendi.",
+      "uploadFiles": "{count} dosyayı yükle",
+      "history": "İşlem geçmişi",
+      "action": {
+        "create": "Kayıt girildi",
+        "update": "Kayıt tamamlandı",
+        "approve": "Onaylandı",
+        "correct": "Düzeltildi",
+        "files": "Dosya eklendi",
+        "defects_add": "Kusur eklendi",
+        "defect_update": "Kusur güncellendi",
+        "defect_photo": "Kusur fotoğrafı eklendi",
+        "defect_quote": "Revizyon teklifi hazırlandı",
+        "defects_fixed": "Kusurlar giderildi"
+      },
+      "editTitle": "Kaydı tamamla",
+      "editHint": "Onay bekleyen kayıt doğrudan düzenlenir.",
+      "correctTitle": "Gerekçeli düzeltme",
+      "correctHint": "Onaylı kayıt silinmez; eski ve yeni değer işlem geçmişinde kalır.",
+      "reason": "Düzeltme gerekçesi",
+      "reasonHint": "En az 3 karakter",
+      "saveEdit": "Kaydet",
+      "saveCorrect": "Düzeltmeyi kaydet",
+      "edited": "Kayıt güncellendi.",
+      "corrected": "Düzeltme kaydedildi.",
+      "approveTitle": "Denetim kaydını onayla",
+      "approveText": "Onaylanınca asansör kartındaki etiket bu kayda göre güncellenir.",
+      "validUntilShort": "Geçerlilik",
+      "fixDeadlineHint": "Sarı/kırmızı etikette takip denetimi için son tarih.",
+      "approveIncomplete": "Kuruluş adı veya kusurlar eksikse onaydan sonra da ekleyebilirsiniz.",
+      "approved": "Kayıt onaylandı."
+    },
+    "defects": {
+      "cardTitle": "Kusurlar ({count})",
+      "cardHintQuote": "\"Bizim işimiz\" olan kusurları seçip revizyon teklifi hazırlayabilirsiniz.",
+      "add": "Kusur ekle",
+      "addTitle": "Kusur ekle",
+      "addHint": "Rapordaki kusurları EN 81-20 listesinden, müşteriye ait işlerden seçin veya yazın.",
+      "addSubmit": "{count, plural, =0 {Kusur ekle} one {# kusur ekle} other {# kusur ekle}}",
+      "added": "{count, plural, one {# kusur eklendi} other {# kusur eklendi}}.",
+      "source": "Kusur kaynağı",
+      "sourceTab": {
+        "en81": "EN 81-20",
+        "tasks": "Müşteriye ait",
+        "free": "Serbest"
+      },
+      "searchEn81": "Madde ara",
+      "noEn81": "Uyan madde yok.",
+      "alreadyAdded": "bu kayıtta var",
+      "noTasks": "Müşteriye ait iş listesi boş (Firma ayarları > İş emri).",
+      "tasksHint": "Bu kusurlar \"Müşteriye ait\" olarak eklenir.",
+      "title": "Kusur",
+      "color": "Renk",
+      "responsibility": "Sorumlu",
+      "note": "Not",
+      "editTitle": "Kusuru düzenle",
+      "empty": "Kusur girilmedi.",
+      "emptyHint": "Rapordaki kusurları \"Kusur ekle\" ile girin.",
+      "listLabel": "Kusur listesi",
+      "select": "Seç: {title}",
+      "actions": "{title} işlemleri",
+      "edit": "Düzenle",
+      "markFixed": "Giderildi işaretle",
+      "markedFixed": "Kusur giderildi olarak işaretlendi.",
+      "reopen": "Açık'a döndür",
+      "decline": "Müşteri yaptırmıyor",
+      "declineTitle": "Müşteri bu kusuru yaptırmıyor",
+      "declineReason": "Gerekçe",
+      "declineHint": "İç bilgidir, portalda görünmez.",
+      "declineReasonShown": "Gerekçe: {reason}",
+      "addPhoto": "Fotoğraf ekle",
+      "changePhoto": "Fotoğrafı değiştir",
+      "photoSaved": "Fotoğraf eklendi.",
+      "photoOf": "{title} fotoğrafı",
+      "selectedHint": "{count, plural, =0 {Teklif için kusur seçin} one {# kusur seçildi} other {# kusur seçildi}}",
+      "makeQuote": "Revizyon teklifi hazırla",
+      "quoteCreated": "Taslak teklif {number} hazırlandı.",
+      "quoteAgainTitle": "Bu kusurların açık teklifi var",
+      "quoteAgain": "Yine de hazırla"
+    },
+    "elevatorCard": {
+      "title": "Yıllık denetim ve etiket",
+      "hint": "Etiket en son onaylı denetim kaydından gelir.",
+      "add": "Denetim kaydı ekle",
+      "color": "Etiket rengi",
+      "status": "Durum",
+      "validUntil": "Geçerlilik bitişi",
+      "labelDate": "Etiket tarihi",
+      "nextAppointment": "Sıradaki randevu",
+      "noAppointment": "Yok",
+      "all": "Tüm denetim kayıtları"
+    },
+    "field": {
+      "title": "Denetimlerim",
+      "description": "Randevularınız ve denetim sonucu girişi. Kayıt ofisin onayından sonra asansör kartına yansır.",
+      "appointments": "Randevularım",
+      "pending": "Onay bekleyen kayıtlar",
+      "pendingHint": "Gönderdiğiniz kayıtlar ofis onaylayana kadar burada görünür.",
+      "elevators": "Asansörlerim",
+      "elevatorsHint": "Bakımını yaptığınız ve randevuya atandığınız asansörler.",
+      "search": "Asansör veya bina ara",
+      "noElevators": "Size bağlı asansör yok.",
+      "hasPending": "Onay bekleyen kayıt var",
+      "record": "Denetim sonucu gir",
+      "recordFor": "{name}: denetim sonucu gir",
+      "formTitle": "Denetim sonucu",
+      "offlineElevator": "Çekim yok: asansör bilgisi yüklenemedi, kayıt yine de telefonda saklanır.",
+      "draftFull": "Telefonun hafızası dolu; taslak kaydedilemedi, ekranı kapatmayın.",
+      "color": "Etiket rengi",
+      "date": "Denetim tarihi",
+      "kind": "Denetim türü",
+      "photos": "Rapor / etiket fotoğrafı",
+      "photosHint": "({count}/{max}, en az 1)",
+      "photoN": "Fotoğraf {n}",
+      "removePhoto": "Fotoğraf {n} kaldır",
+      "takePhoto": "Fotoğraf çek",
+      "photoError": "Fotoğraf okunamadı.",
+      "more": "Kuruluş, rapor no ve not ekle",
+      "body": "Muayene kuruluşu",
+      "reportNo": "Rapor numarası",
+      "note": "Not",
+      "required": "Renk, tarih ve en az bir fotoğraf gerekli.",
+      "send": "Gönder",
+      "sentTitle": "{number} gönderildi",
+      "sentText": "Ofis onaylayınca asansör kartındaki etiket güncellenir.",
+      "queuedTitle": "Telefonda bekliyor",
+      "queuedText": "Çekim yok. Kayıt ve fotoğraflar telefonda saklandı; çekim gelince bir kez gönderilecek.",
+      "backToList": "Denetimlerime dön",
+      "pickElevator": "Önce asansör seçin.",
+      "waiting": "{count, plural, one {# denetim kaydı} other {# denetim kaydı}} telefonda gönderilmeyi bekliyor.",
+      "sendNow": "Şimdi gönder",
+      "sent": "{count, plural, one {# kayıt gönderildi} other {# kayıt gönderildi}}.",
+      "failed": "{count, plural, one {# kayıt reddedildi} other {# kayıt reddedildi}}.",
+      "stillOffline": "Hâlâ çekim yok."
+    },
+    "portal": {
+      "title": "Periyodik kontrol",
+      "color": "Etiket rengi",
+      "status": "Durum",
+      "validUntil": "Geçerlilik bitişi",
+      "appointment": "Denetim randevusu",
+      "noAppointment": "Yok",
+      "history": "Denetim geçmişi",
+      "noHistory": "Denetim kaydı yok.",
+      "defects": "{count} kusur",
+      "notFound": "Denetim kaydı bulunamadı.",
+      "back": "Binalarım",
+      "detailTitle": "Denetim: {date}",
+      "result": "Sonuç",
+      "body": "Muayene kuruluşu",
+      "reportNo": "Rapor numarası",
+      "fixDeadline": "Kusur giderme son tarihi",
+      "files": "Rapor ve etiket",
+      "noFiles": "Dosya yok.",
+      "photoN": "Fotoğraf {n}",
+      "photoOf": "{title} fotoğrafı",
+      "document": "Belge",
+      "defectsTitle": "Kusurlar ({count})",
+      "defectsHint": "Raporda belirtilen kusurlar ve durumları.",
+      "noDefects": "Kusur yok."
+    },
+    "settings": {
+      "title": "Yıllık denetim",
+      "description": "Etiket hatırlatmaları, bina yöneticisi SMS'i, kusur süreleri ve muayene kuruluşları.",
+      "reminderDays": "Ofis hatırlatmaları (etiket bitişine kalan gün)",
+      "reminderDaysHint": "Bitiş günü ayrıca bildirilir. En büyük değer \"Yaklaşıyor\" sınırıdır. En fazla 5.",
+      "dayChip": "{days} gün",
+      "removeDay": "{days} gün hatırlatmasını kaldır",
+      "newDay": "Yeni hatırlatma (gün)",
+      "addDay": "Hatırlatma ekle",
+      "customerSmsDays": "Bina yöneticisine SMS (gün kala)",
+      "customerSmsDaysHint": "0 yazılırsa SMS gönderilmez.",
+      "fixDeadlineDays": "Kusur giderme süresi (gün)",
+      "fixDeadlineDaysHint": "Sarı/kırmızı etikette denetimden sonra.",
+      "followUpWarnDays": "Son tarih uyarısı (gün kala)",
+      "followUpWarnDaysHint": "Kusur giderme son tarihinden önce ofise.",
+      "bodies": "Muayene kuruluşları",
+      "bodiesHint": "Her satıra bir kuruluş; formlarda listeden seçilir.",
+      "save": "Kaydet",
+      "saved": "Denetim ayarları kaydedildi."
+    },
+    "dashboard": {
+      "title": "Etiket durumu",
+      "open": "Denetim takibi"
     }
   }
 }

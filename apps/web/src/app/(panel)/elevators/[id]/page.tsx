@@ -16,10 +16,11 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
+import { ElevatorInspectionCard } from '@/components/inspections/elevator-card';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { setLabelIds } from '@/lib/labels';
@@ -70,16 +71,12 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
             {can('fault.open') && !archived && (
-              <Link href={`/faults/new?elevator=${e.id}`}>
-                <Button variant="secondary">{t('openFault')}</Button>
-              </Link>
+              <LinkButton href={`/faults/new?elevator=${e.id}`} variant="secondary">{t('openFault')}</LinkButton>
             )}
             {b.latitude !== null && b.longitude !== null && (
-              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer">
-                <Button variant="secondary">
-                  <Navigation className="size-4" aria-hidden />
-                  {tm('directions')}
-                </Button>
+              <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+                <Navigation className="size-4" aria-hidden />
+                {tm('directions')}
               </a>
             )}
             {can('elevator.archive') && (
@@ -156,6 +153,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         </Card>
         </div>
       </div>
+      {(can('inspection.read') || can('inspection.manage')) && <ElevatorInspectionCard elevator={e} />}
       {can('workorder.read') && <ElevatorWorkOrdersCard elevator={e} />}
       {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
       {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}

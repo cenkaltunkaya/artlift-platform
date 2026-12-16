@@ -6,6 +6,7 @@ import {
   createQuoteSchema,
   increaseByPercent,
   istanbulDate,
+  maskPhone,
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
@@ -47,6 +48,9 @@ const PORTAL_STATUSES = ['SENT', 'APPROVED', 'REJECTED', 'EXPIRED', 'CONVERTED']
 const DECISION_FILE_MAX = 10 * 1024 * 1024;
 
 export const canViewCost = (auth: AuthContext) => auth.permissions.has('quote.view_cost');
+/** Teklif gönderilince SMS gidecek numara: carinin SMS ayarı açık ve müşteri (aday değil) ise bina yöneticisi, yoksa cari telefonu. */
+const sendSmsPhone = (q: { customer: { smsEnabled: boolean; status: string; phone: string | null }; building: { managerPhone: string | null } | null }) =>
+  q.customer.smsEnabled && q.customer.status === 'ACTIVE' ? (q.building?.managerPhone ?? q.customer.phone ?? null) : null;
 const dec = (v: string | null | undefined) => (v === null || v === undefined ? null : new Prisma.Decimal(v));
 
 interface CreateOptions {
@@ -463,19 +467,27 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         data: { status: 'SENT', sentAt: new Date(), sentById: auth.userId, validityDays: days, validUntil: toDay(validUntil), reminderSentAt: null, version: { increment: 1 } },
       });
       if (!count) throw Errors.versionConflict();
+      // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
+      await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
       return { q, detail: await this.detail(tx, auth, await this.load(tx, id)) };
     });
     // SMS işlem kaydedildikten sonra (gönderim hatası kaydı bozmaz, loglanır). Tutar ve iç bilgi SMS'e girmez.
     const q = r.q;
-    if (q.customer.smsEnabled && q.customer.status === 'ACTIVE') {
-      const phone = q.building?.managerPhone ?? q.customer.phone;
-      if (phone) {
-        const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
-        await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
-      }
+    const phone = sendSmsPhone(q);
+    if (phone) {
+      const link = `${await this.notify.origin(auth.tenantId)}/portal/quotes/${id}`;
+      await this.notify.toPhone(auth.tenantId, phone, 'QUOTE_SENT', { building: q.building?.name ?? q.customer.name, number: q.number, link });
     }
     return r.detail;
+  }
+
+  /** Gönder onayı için: gönderimde SMS gidecek mi, hangi (gizlenmiş) numaraya. */
+  sendPreview(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const phone = sendSmsPhone(await this.load(tx, id));
+      return { sms: !!phone, phone: phone ? maskPhone(phone) : null };
+    });
   }
 
   /** Süresi dolan veya dolmak üzere olan teklifin süresini uzatır (yeniden gönderim). */
@@ -577,6 +589,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           data: q.customerTasks.map((t) => ({ id: uuidv7(), tenantId: auth.tenantId, quoteId: rev.id, position: t.position, templateId: t.templateId, title: t.title })),
         });
       await this.refreshTotals(tx, rev.id);
+      // Aşama 9: kusurlar yeni revizyona bağlanır (gönderilince "Teklif verildi" olur).
+      await tx.inspectionDefect.updateMany({ where: { quoteId: id }, data: { quoteId: rev.id, updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.supersede', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'SUPERSEDED', by: rev.id }, ip });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
       return this.detail(tx, auth, await this.load(tx, rev.id));
@@ -734,12 +748,41 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
             ip,
             { contractId, renewalPeriodStart: basis.periodStart },
           );
+          await this.carryOverCosts(tx, q.id, c.id, c.quoteId);
           created.push({ contractId, contractNumber: c.number, quoteId: q.id, number: q.number, periodStart: basis.periodStart });
         }
         return { created, skipped };
       },
       { timeoutMs: 60_000 },
     );
+  }
+
+  /**
+   * Yenileme teklifinin asansör kalemlerine, sözleşmeyi doğuran (veya en son uygulanan yenileme) teklifindeki
+   * iç maliyet taşınır; kâr önizlemesi boş kalmasın. Eski kalemde miktar 1'den farklıysa işçilik aylığa bölünür.
+   */
+  private async carryOverCosts(tx: Tx, quoteId: string, contractId: string, originQuoteId: string | null) {
+    const lines = await tx.quoteLine.findMany({ where: { quoteId, elevatorId: { not: null } }, select: { id: true, elevatorId: true } });
+    if (!lines.length) return;
+    const sources = await tx.quoteLine.findMany({
+      where: {
+        elevatorId: { in: lines.map((l) => l.elevatorId!) },
+        OR: [{ unitCost: { not: null } }, { laborCost: { not: null } }],
+        quote: { id: { not: quoteId }, status: { in: ['APPROVED', 'CONVERTED'] }, OR: [...(originQuoteId ? [{ id: originQuoteId }] : []), { contractId }] },
+      },
+      select: { elevatorId: true, quantity: true, unitCost: true, laborCost: true },
+      orderBy: [{ quote: { createdAt: 'desc' } }, { position: 'asc' }],
+    });
+    let changed = false;
+    for (const l of lines) {
+      const src = sources.find((x) => x.elevatorId === l.elevatorId);
+      if (!src) continue;
+      const qty = src.quantity.isZero() ? new Prisma.Decimal(1) : src.quantity;
+      const laborCost = src.laborCost ? src.laborCost.dividedBy(qty).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP) : null;
+      await tx.quoteLine.update({ where: { id: l.id }, data: { unitCost: src.unitCost, laborCost } });
+      changed = true;
+    }
+    if (changed) await this.refreshTotals(tx, quoteId);
   }
 
   async decisionFile(auth: AuthContext, id: string) {

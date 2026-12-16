@@ -10,10 +10,11 @@ import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
-import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -28,8 +29,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const { confirm, dialog } = useConfirm();
   const [dups, setDups] = useState<{ id: string; name: string; code: string | null }[]>([]);
+  const [converting, setConverting] = useState(false);
+  const [convertSms, setConvertSms] = useState(false);
+  const [convertBusy, setConvertBusy] = useState(false);
 
   const key = ['customer', id];
   const customer = useQuery({ queryKey: key, queryFn: () => api<Customer>(`/customers/${id}`) });
@@ -51,22 +54,25 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     void qc.invalidateQueries({ queryKey: ['elevators'] });
   };
   const prospect = c.status === 'PROSPECT';
-  const convert = () =>
-    confirm({
-      title: t('convertTitle'),
-      description: t('convertText'),
-      confirmLabel: t('convert'),
-      run: async () => {
-        try {
-          const r = await post<Customer & { duplicates: { id: string; name: string; code: string | null }[] }>(`/customers/${id}/convert`);
-          setDups(r.duplicates);
-          toast.success(t('converted'));
-          refresh();
-        } catch (e) {
-          toast.error(errorText(e));
-        }
-      },
-    });
+  // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
+  const convert = () => {
+    setConvertSms(c.smsEnabled);
+    setConverting(true);
+  };
+  const runConvert = async () => {
+    setConvertBusy(true);
+    try {
+      const r = await post<Customer & { duplicates: { id: string; name: string; code: string | null }[] }>(`/customers/${id}/convert`, { smsEnabled: convertSms });
+      setDups(r.duplicates);
+      toast.success(t('converted'));
+      setConverting(false);
+      refresh();
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setConvertBusy(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,7 +108,24 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
       </div>
-      {dialog}
+      <Dialog
+        open={converting}
+        onOpenChange={(o) => !convertBusy && setConverting(o)}
+        title={t('convertTitle')}
+        description={t('convertText')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConverting(false)} disabled={convertBusy}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={convertBusy} onClick={runConvert}>
+              {t('convert')}
+            </Button>
+          </>
+        }
+      >
+        <Checkbox label={t('convertSms')} checked={convertSms} onChange={(e) => setConvertSms(e.target.checked)} />
+      </Dialog>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
       <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
@@ -113,12 +136,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           actions={
             can('building.create') &&
             !archived && (
-              <Link href={`/buildings/new?customer=${id}`}>
-                <Button size="sm" variant="secondary">
-                  <Plus className="size-4" aria-hidden />
-                  {t('addBuilding')}
-                </Button>
-              </Link>
+              <LinkButton href={`/buildings/new?customer=${id}`} size="sm" variant="secondary">
+                <Plus className="size-4" aria-hidden />
+                {t('addBuilding')}
+              </LinkButton>
             )
           }
         />

@@ -260,6 +260,20 @@ describe('Stok hareketleri', () => {
     expect(await ledgerMismatches()).toBe(0);
   });
 
+  it('girişteki birim maliyet alış fiyatı boş olan karta yazılır; dolu fiyat değişmez', async () => {
+    const central = await centralId();
+    const empty = await material({ name: 'Fiyatsız' });
+    const priced = await material({ name: 'Fiyatlı', purchasePrice: 50 });
+    expect((await stockIn(central, [{ materialId: empty.id, quantity: 2, unitCost: 45.5 }, { materialId: priced.id, quantity: 1, unitCost: 70 }])).status).toBe(201);
+    expect((await owner.get(`/materials/${empty.id}`)).body).toMatchObject({ purchasePrice: '45.50', stockValue: '91.00' });
+    expect((await owner.get(`/materials/${priced.id}`)).body.purchasePrice).toBe('50.00');
+    // İkinci giriş artık dolu fiyatı değiştirmez.
+    await stockIn(central, [{ materialId: empty.id, quantity: 1, unitCost: 60 }]);
+    expect((await owner.get(`/materials/${empty.id}`)).body.purchasePrice).toBe('45.50');
+    const audit = await owner.get(`/audit-logs?entityType=material&entityId=${empty.id}`);
+    expect(audit.body.items.filter((i: { action: string }) => i.action === 'material.purchase_price_from_stock_in')).toHaveLength(1);
+  });
+
   it('iptal ters hareket yazar; ikinci kez iptal edilemez; iptal hareketi iptal edilemez', async () => {
     const central = await centralId();
     const a = await material();
@@ -496,6 +510,20 @@ describe('Stok yetkileri ve firma izolasyonu', () => {
 
     // Yetkili maliyeti görür.
     expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ purchasePrice: '50.00', stockValue: '150.00' });
+  });
+
+  it('teklif maliyetini gören (stok maliyeti yok): malzeme listesinde alış fiyatı var, stok değeri yok', async () => {
+    const a = await material({ name: 'Teklifçi malzemesi', purchasePrice: 50, salePrice: 80 });
+    await stockIn(await centralId(), [{ materialId: a.id, quantity: 2 }]);
+    const role = await owner.post('/roles', { name: 'Teklif maliyetçisi', side: 'COMPANY', permissions: ['stock.read', 'quote.read', 'quote.create', 'quote.view_cost'] });
+    expect(role.status).toBe(201);
+    const seller = await createStaff(app, owner, 'Teklif maliyetçisi', '0533 777 77 70');
+    const item = (await seller.client.get('/materials?q=Teklifçi')).body.items[0];
+    expect(item).toMatchObject({ id: a.id, purchasePrice: '50.00' });
+    expect(item).not.toHaveProperty('stockValue');
+    const detail = (await seller.client.get(`/materials/${a.id}`)).body;
+    expect(detail).not.toHaveProperty('stockValue');
+    expect(detail.balances[0]).not.toHaveProperty('value');
   });
 
   it('teknisyen: katalog ve depolar 403; yalnızca kendi aracı ve parça seçici', async () => {

@@ -40,7 +40,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {NAV.map((g) => {
-          const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)));
+          const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
           if (!items.length) return null;
           return (
             <div key={g.key} className="mb-5">

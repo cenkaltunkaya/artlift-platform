@@ -66,9 +66,14 @@ export interface QuoteLineTotals {
   /** miktar × birim fiyat */
   gross: string;
   lineDiscount: string;
+  /**
+   * Kalem tutarı: miktar × birim fiyat − kalem indirimi (genel indirimden önce).
+   * Müşteriye gösterilen satır tutarı budur; satırların toplamı "Ara toplam"a eşittir, genel indirim ayrıca düşülür.
+   */
+  amount: string;
   /** Genel indirimden bu kaleme düşen pay */
   generalDiscount: string;
-  /** KDV matrahı */
+  /** KDV matrahı (genel indirim payı düşülmüş) */
   net: string;
   vatRate: string;
   vat: string;
@@ -144,7 +149,7 @@ export function calculateQuoteTotals(input: QuoteCalcInput): QuoteTotals {
       anyCost = true;
       cost = fxAdd(unitCost ? fxRound(fxMul(fx(r.l.quantity), unitCost)) : FX_ZERO, labor ?? FX_ZERO);
     }
-    return { gross: r.gross, lineDiscount: r.lineDiscount, generalDiscount: shares[i]!, net, rate, vat, cost };
+    return { gross: r.gross, lineDiscount: r.lineDiscount, amount: r.subtotal, generalDiscount: shares[i]!, net, rate, vat, cost };
   });
 
   const net = sum(lines.map((l) => l.net));
@@ -174,6 +179,7 @@ export function calculateQuoteTotals(input: QuoteCalcInput): QuoteTotals {
     lines: lines.map((l) => ({
       gross: t(l.gross),
       lineDiscount: t(l.lineDiscount),
+      amount: t(l.amount),
       generalDiscount: t(l.generalDiscount),
       net: t(l.net),
       vatRate: rateText(l.rate),

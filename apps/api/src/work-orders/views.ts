@@ -167,6 +167,18 @@ export const detailSelect = {
     },
   },
   inspection: true,
+  notifiedBodyInspection: {
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      inspectedOn: true,
+      bodyName: true,
+      labelColor: true,
+      note: true,
+      files: { where: { defectId: null }, select: { fileId: true }, orderBy: { createdAt: 'asc' } },
+    },
+  },
   extraQuotes: { select: { id: true, number: true, revision: true, status: true, type: true, netTotal: true }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.WorkOrderSelect;
 export type DetailRow = Prisma.WorkOrderGetPayload<{ select: typeof detailSelect }>;
@@ -205,7 +217,9 @@ export function materialView(m: MaterialRow, central: P.Decimal, open: boolean, 
 
 /** Son muayene formu görünümü (maddeler + cevaplar + özet). */
 export type InspectionAnswer = { result: 'OK' | 'NOT_OK' | 'NA'; value?: string; by?: string; at?: string };
-export function inspectionView(i: DetailRow['inspection']) {
+export function inspectionView(w: Pick<DetailRow, 'inspection' | 'notifiedBodyInspection'>) {
+  const i = w.inspection;
+  const nb = w.notifiedBodyInspection;
   if (!i) return null;
   const items = (i.items ?? []) as { id: string; section: string; title: string; unit: string | null }[];
   const answers = (i.answers ?? {}) as Record<string, InspectionAnswer>;
@@ -223,8 +237,18 @@ export function inspectionView(i: DetailRow['inspection']) {
       unanswered: rows.filter((r) => !r.result).length,
     },
     override: i.overrideAt ? { reason: i.overrideReason, at: i.overrideAt, byId: i.overrideById } : null,
-    notifiedBody: i.nbDate
-      ? { date: dayOrNull(i.nbDate), bodyName: i.nbBodyName, result: i.nbResult, note: i.nbNote, documentFileId: i.nbFileId }
+    /** Aşama 9: tek kaynak denetim kaydı (inspection.work_order_id). */
+    notifiedBody: nb
+      ? {
+          date: dayOrNull(nb.inspectedOn),
+          bodyName: nb.bodyName,
+          result: nb.labelColor,
+          note: nb.note,
+          documentFileId: nb.files[0]?.fileId ?? null,
+          inspectionId: nb.id,
+          inspectionNumber: nb.number,
+          inspectionStatus: nb.status,
+        }
       : null,
   };
 }

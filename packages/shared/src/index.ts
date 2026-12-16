@@ -11,3 +11,4 @@ export * from './stock.js';
 export * from './decimal.js';
 export * from './quote.js';
 export * from './workorder.js';
+export * from './inspection.js';

@@ -22,7 +22,7 @@ urun-analisti → yazilim-mimari → backend-gelistirici / web-gelistirici / ui-
 - Kayıt silinmez: `archived_at` / pasif. Önemli değişiklikler `audit_log`'a yazılır.
 - Para: `numeric(18,2)` + para birimi; float yasak. Zaman: `timestamptz`, gösterim Europe/Istanbul.
 - Belge numaraları sunucuda üretilir, değiştirilemez.
-- Kullanıcıya görünen her metin çeviri dosyasından gelir (tr/en/ar). CSS'te yön bağımsız (logical) özellikler: `ms-/me-/ps-/pe-`, `left/right` yasak.
+- Kullanıcıya görünen her metin çeviri dosyasından gelir (tr/en; Arapça 16.12.2026'da kaldırıldı). CSS'te yön bağımsız (logical) özellikler kullanılmaya devam eder: `ms-/me-/ps-/pe-`.
 - İç maliyet/kâr alanları müşteri yanıtlarına ve PDF'lere asla girmez (ayrı DTO).
 - Gizli bilgi (anahtar, şifre) repoya girmez; `.env.example` güncel tutulur.
 - Her özellik testle gelir; yetki testleri ("bu rol bunu görmemeli") zorunludur.

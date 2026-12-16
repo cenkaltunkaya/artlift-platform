@@ -11,7 +11,7 @@ import { ChecklistView } from '@/components/maintenance/checklist';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -88,11 +88,9 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               </Button>
             )}
             {m.status === 'COMPLETED' && (
-              <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer">
-                <Button>
-                  <FileText className="size-4" aria-hidden />
-                  {t('pdf')}
-                </Button>
+              <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({  })}>
+                <FileText className="size-4" aria-hidden />
+                {t('pdf')}
               </a>
             )}
           </div>

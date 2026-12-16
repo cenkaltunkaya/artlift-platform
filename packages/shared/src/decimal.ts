@@ -107,3 +107,65 @@ export function fxAllocate(total: Fixed, weights: Fixed[], places = 2): Fixed[] 
 
 /** Para metni olarak geçerli mi ("1250", "1250.5", "1250.50"). */
 export const isMoneyText = (s: string) => /^\d{1,13}(\.\d{1,2})?$/.test(s);
+
+/**
+ * Formda elle yazılan tutar/miktarı ("1.500", "1.500,50", "1500,5", "1500.50") hesaba uygun
+ * "1500.50" metnine çevirir. Boş veya geçersizse null. Kayan nokta kullanılmaz.
+ * Kural (Türkçe alışkanlığı esas):
+ * - Hem "." hem "," varsa: sondaki ayraç ondalık, diğeri binlik ("1.500,50"; İngilizce "1,500.50" de doğru okunur).
+ * - Yalnızca "," varsa: ondalık ("1500,5").
+ * - Yalnızca "." varsa: "1.500" / "12.345.678" gibi tam 3'lü gruplar binlik; diğerleri ondalık ("1500.50", "1.5", "0.125").
+ */
+export function parseDecimalInput(input: string | null | undefined): string | null {
+  if (input === null || input === undefined) return null;
+  const t = input.replace(/[\s ₺]/g, '').replace(/(TL|TRY)$/i, '');
+  if (!t) return null;
+  const hasDot = t.includes('.');
+  const hasComma = t.includes(',');
+  let int: string;
+  let frac = '';
+  if (hasDot && hasComma) {
+    const dec = t.lastIndexOf(',') > t.lastIndexOf('.') ? ',' : '.';
+    const group = dec === ',' ? '.' : ',';
+    const [a, b, ...rest] = t.split(dec);
+    if (rest.length || b === undefined) return null;
+    const groupRe = new RegExp(`^[1-9]\\d{0,2}(\\${group}\\d{3})+$`);
+    if (!groupRe.test(a!)) return null;
+    int = a!.split(group).join('');
+    frac = b;
+  } else if (hasComma) {
+    const parts = t.split(',');
+    if (parts.length !== 2) return null;
+    [int, frac] = parts as [string, string];
+  } else if (hasDot) {
+    if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) int = t.replace(/\./g, '');
+    else {
+      const parts = t.split('.');
+      if (parts.length !== 2) return null;
+      [int, frac] = parts as [string, string];
+    }
+  } else int = t;
+  if (!/^\d+$/.test(int) || !/^\d*$/.test(frac)) return null;
+  return frac ? `${int}.${frac}` : int;
+}
+
+/**
+ * Kayıtlı "1500.5" değerini forma yazılacak metne çevirir: Türkçede "1.500,50", İngilizcede "1500.50".
+ * Boş değer boş metin olur. En az `places` hane yazılır (para: 2, miktar: 0); fazlası korunur.
+ */
+export function formatDecimalInput(value: string | number | null | undefined, locale: string, places = 2): string {
+  if (value === null || value === undefined || value === '') return '';
+  let text: string;
+  try {
+    const f = fx(value);
+    text = fxText(f, Math.max(places, f.s));
+  } catch {
+    return String(value);
+  }
+  const [int, frac] = text.split('.') as [string, string | undefined];
+  if (locale !== 'tr') return text;
+  const neg = int.startsWith('-');
+  const digits = neg ? int.slice(1) : int;
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${neg ? '-' : ''}${grouped}${frac !== undefined ? `,${frac}` : ''}`;
+}

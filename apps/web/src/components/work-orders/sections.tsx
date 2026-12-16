@@ -33,7 +33,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { SignaturePad } from '@/components/maintenance/signature-pad';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
@@ -1215,11 +1215,9 @@ export function DeliveryCard({ w }: { w: WorkOrderDetail }) {
       <CardHeader
         title={t('title')}
         actions={
-          <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer">
-            <Button size="sm" variant="secondary">
-              <FileText className="size-4" aria-hidden />
-              {t('pdf')}
-            </Button>
+          <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+            <FileText className="size-4" aria-hidden />
+            {t('pdf')}
           </a>
         }
       />

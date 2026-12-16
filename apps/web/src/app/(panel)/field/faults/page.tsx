@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -82,12 +82,10 @@ export default function FieldFaultsPage() {
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>
           <p className="font-semibold">{elevatorLabel(data.active.elevator)}</p>
-          <Link href={`/field/faults/${data.active.id}`}>
-            <Button className="w-full">
-              <Play className="size-4" aria-hidden />
-              {t('continue')}
-            </Button>
-          </Link>
+          <LinkButton href={`/field/faults/${data.active.id}`} className="w-full">
+            <Play className="size-4" aria-hidden />
+            {t('continue')}
+          </LinkButton>
         </Card>
       )}
       {!!data?.pool.some((f) => f.trapped) && (
@@ -125,12 +123,10 @@ export default function FieldFaultsPage() {
                       {t('claim')}
                     </Button>
                   ) : f.status === 'ASSIGNED' ? (
-                    <Link href={`/field/scan?mode=fault&fault=${f.id}`}>
-                      <Button size="sm">
-                        <QrCode className="size-4" aria-hidden />
-                        {t('arrive')}
-                      </Button>
-                    </Link>
+                    <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} size="sm">
+                      <QrCode className="size-4" aria-hidden />
+                      {t('arrive')}
+                    </LinkButton>
                   ) : null
                 }
               />
@@ -140,12 +136,10 @@ export default function FieldFaultsPage() {
       </Card>
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div>
-          <Link href="/field/scan?mode=fault">
-            <Button className="h-12 w-full text-base">
-              <QrCode className="size-5" aria-hidden />
-              {t('openWithQr')}
-            </Button>
-          </Link>
+          <LinkButton href="/field/scan?mode=fault" className="h-12 w-full text-base">
+            <QrCode className="size-5" aria-hidden />
+            {t('openWithQr')}
+          </LinkButton>
         </div>
       </div>
     </div>

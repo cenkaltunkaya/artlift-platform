@@ -2,12 +2,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -92,9 +91,7 @@ export default function MaterialImportPage() {
               <p className="font-medium">{t('done', { created: done.created, skipped: done.skipped })}</p>
               {done.openingMovement && <p className="mt-1 text-sm text-muted">{t('doneOpening', { number: done.openingMovement })}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/stock/materials">
-                  <Button>{t('goMaterials')}</Button>
-                </Link>
+                <LinkButton href="/stock/materials">{t('goMaterials')}</LinkButton>
                 <Button variant="secondary" onClick={reset}>
                   {t('reset')}
                 </Button>
@@ -108,11 +105,9 @@ export default function MaterialImportPage() {
             title={t('step1')}
             description={t('step1Hint')}
             actions={
-              <a href="/api/v1/materials/import/template" download>
-                <Button variant="secondary" size="sm">
-                  <Download className="size-4" aria-hidden />
-                  {t('template')}
-                </Button>
+              <a href="/api/v1/materials/import/template" download className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                <Download className="size-4" aria-hidden />
+                {t('template')}
               </a>
             }
           />

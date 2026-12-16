@@ -65,10 +65,10 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
 | API çatısı | NestJS | Modüler, yaygın, dışarıdan gelen yazılımcının hızlı anlayacağı yapı |
 | ORM | Prisma | Okunaklı şema dosyası, güvenli migration |
 | Doğrulama | zod (`packages/shared`) | Aynı kural web formunda, API'de ve mobilde |
-| Web | Next.js (App Router) + Tailwind + Radix tabanlı bileşenler | RTL desteği, erişilebilirlik, SSR |
+| Web | Next.js (App Router) + Tailwind + Radix tabanlı bileşenler | Erişilebilirlik, SSR |
 | Çeviri | next-intl (web), aynı JSON'lar mobilde | Tek çeviri kaynağı |
 | Kuyruk | BullMQ + Redis | Bildirim/SMS/PDF işlerinin kullanıcıyı bekletmemesi, tekrar deneme |
-| PDF | HTML şablon → Chromium (worker) | Logo/çok dil/RTL'li düzgün PDF |
+| PDF | HTML şablon → Chromium (worker) | Logo/çok dilli düzgün PDF |
 | Dosya | S3 API (geliştirmede MinIO; üretimde VPS'te MinIO veya harici) | Sağlayıcı değişse kod değişmez |
 | Harita | Leaflet + OpenStreetMap (varsayılan); Google Maps anahtarla opsiyonel | Ücretsiz başlangıç |
 | Test | Vitest (birim), Supertest + gerçek Postgres (API), Playwright (web) | |
@@ -130,7 +130,7 @@ Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmı�
 
 **Bakım** (`maintenance` tablosu): `(tenant_id, elevator_id, period)` tekil; ay listesi, liste açıldığında ve bakım başlatılırken eksik kayıtlar oluşturularak açılır (tekrar çalıştırmak güvenli). Kontrol listesi başlatılırken firma şablonundan (`tenant.settings.maintenance.checklist`) kopyalanır. Tamamlama tek istektir (JSON + en fazla 3 fotoğraf + imza PNG); telefonda çekim yoksa istek yerel kuyrukta (localStorage) bekler ve çekim gelince gönderilir. Telefonun bildirdiği bitiş anı başlangıçtan önce veya gelecekte olamaz (sınırlanır), sunucuya ulaşma anı ayrıca saklanır. Numara `BK-YYYY-NNNN` tamamlanınca verilir. Bakım ücreti iç bilgidir: yalnızca `maintenance.read` sahibine döner, PDF'e girmez.
 
-**PDF:** pdfkit + DejaVu Sans (Türkçe karakterler). Metinler `pdf.maintenance.*` çevirilerinden gelir; Arapça seçili firmada sağdan sola yazı şekillendirmesi gerektiğinden şimdilik İngilizce basılır.
+**PDF:** pdfkit + DejaVu Sans (Türkçe karakterler). Metinler `pdf.maintenance.*` çevirilerinden gelir.
 
 Aşama 4'te eklenenler:
 ```
@@ -191,6 +191,42 @@ Ofis: read/manage/deliver; teknisyen: perform (kapsam: yalnızca ekibinde olduğ
 **Teklif eki:** teklife EN 81-20 maddeleri (`quote_en81_item`: madde, asansör, renk BLUE/YELLOW/RED, not, isteğe bağlı kalem bağlantısı) ve müşteriye ait işler (`quote_customer_task`) eklenir; PDF'e basılır. Firma ayarları: `workorder.stepTemplates{REVISION,INSTALLATION}`, `en81Items[]`, `customerTaskTemplates[]`, `inspectionTemplates{common,HYDRAULIC,TRACTION_MR,TRACTION_MRL}`, `warrantyMonths` (24).
 **Uygulama notları (Aşama 8 sunucu):** saha kayıtları ekleme-yalnız `work_order_entry` tablosunda tutulur (tür: ARRIVAL, STEP, NOTE, EXTRA_WORK, CUSTOMER_TASK, DISPATCH, RETURN, USAGE, INSPECTION, ADDENDUM; `client_id` firma içinde tekil → çevrimdışı tekrar gönderim yazılmaz). Stok hareketlerinin `ref_id`'si bu kaydın kimliğidir. Ek teklif `quote.work_order_id` ile bağlanır (tip REPAIR); onaylanınca kalemleri `work_order_material`'a eklenir ve teklif CONVERTED olur. Revizyon/montaj teklifinde `/quotes/:id/convert` yerine `/work-orders/from-quote/:quoteId` kullanılır. Ayarlar `tenant.settings.workorder` anahtarında (`GET/PUT /settings/work-orders`). Teslimden sonra veritabanı tetikleyicileri iş emri ve alt tablolardaki değişikliği reddeder (yalnızca `ack_at`, `ack_by_id`, `manager_sms_at`, `billing_status` değişebilir; kayıt tablosuna yalnızca ADDENDUM eklenir). Montajı bu ay teslim edilen asansör bir sonraki ayın bakım listesine girer. Teslim tutanağı PDF'i `/f/<anahtar>` bağlantısından da açılır; fiyat, maliyet, malzeme ve iç not içermez.
 
+Aşama 9'da eklenenler (yıllık denetim; ayrıntılar aşağıda):
+```
+inspection.read  inspection.manage  inspection.record
+```
+**Denetim veri modeli**
+- `inspection`: `tenant_id`, `elevator_id`, `number` (`DNT-YYYY-NNNN`, sunucu), `kind` (`ANNUAL`/`FOLLOW_UP`/`BASELINE`), `follows_inspection_id`, `inspected_on` (date), `body_name`, `inspector_name`, `report_no`, `label_color` (`GREEN`/`BLUE`/`YELLOW`/`RED`/`NONE`), `valid_until` (date), `fix_deadline` (date, sarı/kırmızıda), `status` (`PENDING_APPROVAL`/`APPROVED`), `source` (`OFFICE`/`TECHNICIAN`/`WORK_ORDER`/`BASELINE`), `work_order_id` (Aşama 8 bağlantısı, tekil), `accompanied_by_id`, `created_by_id`, `approved_by_id/at`, `client_id` (çevrimdışı tekilleştirme, tekil), `note` (iç), `archived_at`, `version`. Onaylıdan sonra değişiklik yalnızca düzeltme yoluyla (tetikleyici + `audit_log`).
+- `inspection_file`: fotoğraf/PDF (S3), en fazla 5, `client_id` tekil.
+- `inspection_defect`: `inspection_id`, `position`, `en81_item_id` (firma listesi, boş olabilir), `group_title`, `title`, `color` (`BLUE`/`YELLOW`/`RED`), `responsibility` (`OURS`/`CUSTOMER`), `status` (`OPEN`/`QUOTED`/`FIXED`/`DECLINED`), `decline_reason` (iç), `quote_id`, `note`. Alan adları `quote_en81_item` ile hizalı tutulmalı; kusurdan teklif açılırken `quote_en81_item` satırlarına kopyalanır ve `inspection_defect.quote_id` yazılır.
+- `inspection_appointment`: `elevator_id`, `planned_on`, `time_window`, `body_name`, `technician_id`, `status` (`PLANNED`/`DONE`/`POSTPONED`/`CANCELLED`), `cancel_reason`, `inspection_id`.
+- `inspection_reminder` (gönderim günlüğü): tekil anahtar (`elevator_id`, `valid_until`, `kind`) — `kind`: `D60`/`D30`/`D7`/`D0`/`SMS_D30`/`FIX_D15`/`FIX_OVERDUE`/`NO_RESULT`. Eşik ayarı değişse de aynı bitiş için aynı tür ikinci kez gönderilmez.
+- `elevator.label_color/label_date/label_valid_until` kalır ama **türetilmiş önbellek** olur: yalnızca onaylı en son denetim kaydından (veya düzeltmeden) güncellenir; elle güncelleme ucu kaldırılır. Etiket durumu (Geçerli/Yaklaşıyor/Süresi geçti/Yok) sorgu anında Europe/Istanbul tarihine göre hesaplanır, saklanmaz. `labelColor` şu an düz `String`; enum'a çevrilmesi önerilir.
+- Firma ayarları: hatırlatma eşikleri (60/30/7), müşteri SMS eşiği (30), kusur giderme süresi (60), takip uyarısı (15), kuruluş adı listesi.
+
+**Uygulama notları (16.12.2026, sunucu tarafı, migration `20261216180000_denetim`):**
+- `inspection_reminder` tekil anahtarı (`tenant_id`, `elevator_id`, `ref_date`, `kind`) `NULLS NOT DISTINCT`: `ref_date` etiket bitişi (D60/D30/D7/D0/SMS_D30), kusur son tarihi (FIX_D15/FIX_OVERDUE) veya randevu günüdür (APPT_D1 teknisyene bir gün önce, NO_RESULT). Firma düzeyi kayıtlar (`elevator_id` boş): `DIGEST` (günde tek toplu ofis bildirimi) ve `WEEKLY` (pazartesi özeti). Eşik ayarı değişirse tür adı `D<gün>` olur.
+- Etiket önbelleği tetikleyiciyle güncellenir (`inspection_refresh_label`); onaylı kayıt tetikleyiciyle kilitlidir, düzeltme işlem içinde `app.inspection_correction = on` ile yapılır. Başlangıç aktarımı veritabanı işlevi `inspection_baseline()` (migration, yeni asansör kartı ve Liftdesk aktarımı aynı işlevi çağırır). Asansör düzenleme ucu etiket alanlarını yok sayar; yeni asansör kartında girilen etiket "Başlangıç kaydı" olur.
+- Kapsam kuralı: `inspection.record` olup `inspection.manage` olmayan kullanıcı kapsamlıdır (bakım teknisyeni ∪ randevuya atandığı asansörler). Teknisyen kaydı ve iş emrinden gelen kayıt, girenin `inspection.manage` yetkisi yoksa onay bekler.
+- Kusur, kusurdan açılan taslak teklife bağlanır (`quote_id`); teklif **gönderilince** "Teklif verildi", teklifin iş emri teslim edilince "Giderildi" olur; teklif revize edilirse bağ yeni revizyona geçer. Portal yetkisi: `portal.inspection` (yalnızca bina yöneticisi şablonunda).
+- Denetim ayarlarını `settings.manage` veya `inspection.manage` değiştirir.
+
+**İzinler** (`packages/shared/src/permissions.ts`): `inspection.read`, `inspection.manage`, `inspection.record`. Kapsam: `inspection.record` ve teknisyenin `inspection.read`'i → bakım teknisyeni olduğu asansörler ∪ atandığı randevular. Kusurdan teklif ucu hem `inspection.manage` hem teklif oluşturma iznini ister. Portal DTO'su ayrı: `note`, `decline_reason`, `PENDING_APPROVAL` kayıtlar, `accompanied_by` portal yanıtına girmez. Yetki testleri zorunlu: teknisyen başka asansöre kayıt giremez; sakin kusur listesini alamaz; görevli/sakin rapor dosyası bağlantısını alamaz.
+
+**Taramalar** (mevcut desen: `contract.service.ts` saatlik `setInterval` + açılışta 30 sn gecikme; ileride kuyruğa taşınabilir):
+- Günlük etiket taraması (Istanbul saatiyle sabah, ör. 08:00 sonrası ilk çalışma): aktif + arşivde olmayan + `lifecycle = ACTIVE` asansörler; eşik bildirimleri ve müşteri SMS'i `inspection_reminder` tekil anahtarıyla idempotent. Aynı gün birden çok asansör için ofise tek toplu bildirim.
+- Haftalık özet: süresi geçmiş ve randevusuz asansörler (pazartesi).
+- Takip taraması: `fix_deadline` −15 gün ve geçen gün.
+- Randevu taraması: bir gün önce teknisyene hatırlatma; `planned_on` + 1 gün geçip `DONE` olmayan randevu için ofise "sonuç girilmedi".
+- Başlangıç aktarımı: tek seferlik migration/komut; `kind = BASELINE`, tekil anahtar (`elevator_id`, `kind = BASELINE`).
+
+**Çeviri ve arayüz:** metinler tr/en çeviri dosyasından (16.12.2026 kararıyla Arapça kaldırılıyor). Etiket renkleri tasarım sistemindeki TSE etiket token'larından; `label-badge.tsx` içindeki sabit hex değerler token'a taşınmalı. Renk yalnızca renkle anlatılmaz, adı da yazılır (renk körlüğü). Teknisyen ekranında büyük renk düğmeleri ve doğrudan kamera açılışı; tarih varsayılanı bugün.
+
+**Bağımlılıklar ve riskler:**
+- Yasal süreler (sarı etiket kusur giderme süresi, kırmızıda kullanım yasağı ayrıntıları) ayar olarak tutuluyor; sahip yerel kuruluş uygulamasıyla teyit etmeli.
+- Bina yöneticisi SMS'i Verimor üzerinden; maliyet asansör sayısıyla artar (yılda asansör başı 1 SMS + isteğe bağlı randevu SMS'i).
+- Aşama 8'in `work_order_inspection.nb_*` alanlarıyla çift kayıt riski: tek kaynak `inspection` olmalı, iş emri ona bağlanmalı (`work_order_id` tekil).
+
 Aşama 1'de kapsam (b) yalnızca `TENANT` olarak uygulanır; `ASSIGNED` (teknisyen yalnızca kendi asansörleri) bakım/mobil aşamasında, `CUSTOMER`/`BUILDING` müşteri portalı aşamasında devreye girer.
 
 Sonraki aşamalarda eklenecek örnekler (adlar modül tasarımında kesinleşir):
@@ -245,7 +281,7 @@ Ortak kurallar: kimlikler UUIDv7; tüm tablolarda `olusturma`, `guncelleme`; sil
 
 Sonraki aşamalarda eklenecek ana tablolar (bilgi için): `cari`, `bina`, `asansor`, `sozlesme`, `bakim`, `ariza`, `nobet`, `malzeme`, `depo`, `stok_hareket`, `teklif`, `teklif_kalem`, `is_emri`, `denetim`, `cari_hareket`, `tahsilat`, `personel_izin`, `zimmet`.
 
-Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `building`, `elevator`), çünkü dışarıdan gelecek yazılımcı ve kullanılacak kütüphaneler için standart budur. Yukarıdaki Türkçe adlar okunabilirlik içindir. Arayüzdeki her şey Türkçe/İngilizce/Arapça olacaktır.
+Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `building`, `elevator`), çünkü dışarıdan gelecek yazılımcı ve kullanılacak kütüphaneler için standart budur. Yukarıdaki Türkçe adlar okunabilirlik içindir. Arayüzdeki her şey Türkçe/İngilizce olacaktır.
 
 ## 8. API Kuralları
 
@@ -256,10 +292,10 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 - Eşzamanlı düzenleme: kayıtlarda `version` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
 - Saha ekranlarından gelen form gönderimlerinde `istemci_id` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez.
 
-## 9. Çoklu Dil ve RTL
+## 9. Çoklu Dil
 
-- Diller: `tr` (varsayılan), `en`, `ar`. Kullanıcının dili profilinde saklanır.
-- `ar` seçildiğinde `<html dir="rtl">`; tüm yerleşimler yön bağımsız CSS ile yazılır, ikonların yönü (ok, geri) çevrilir.
+- Diller: `tr` (varsayılan), `en`. Kullanıcının dili profilinde saklanır. (16.12.2026: Arapça ve sağdan sola düzen kaldırıldı; daha önce `ar` seçmiş kullanıcılar `tr`'ye döner.)
+- Yön bağımsız CSS (`ms-/me-/ps-/pe-`) yazım alışkanlığı olarak korunur, ama sağdan sola testi yapılmaz.
 - Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi firma ayarından.
 - Kullanıcının girdiği veriler (müşteri adı, not) çevrilmez; sabit listeler (asansör tipi, durumlar, revizyon maddeleri) çeviri anahtarlıdır.
 - Eksik çeviri CI'da hata verir.
@@ -267,7 +303,7 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 ## 10. Tasarım Sistemi
 
 - Token'lar: ana renk `#3E6CBD` ve tonları, nötr renkler `#231F20` tabanlı, durum renkleri (başarı/uyarı/hata), TSE etiket renkleri (yeşil/mavi/sarı/kırmızı).
-- Yazı tipi: Latin + Arapça desteği olan tek aile (öneri: IBM Plex Sans + IBM Plex Sans Arabic).
+- Yazı tipi: Türkçe karakter desteği olan tek aile.
 - Bileşenler: düğme, form alanları, tarih seçici, tablo (sıralama/filtre/sayfalama/Excel), modal, sekme, rozet, boş durum, bildirim kutusu, adım göstergesi, imza alanı, QR okuyucu.
 - Düzenler: personel paneli (yan menü + üst bar), saha (alt sekme çubuklu, tek el), portal (sade üst menü).
 - Açık tema ile başlanır; koyu tema token yapısıyla sonradan eklenebilir.

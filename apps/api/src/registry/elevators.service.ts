@@ -9,6 +9,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { archivedWhere } from './customers.service.js';
+import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 
@@ -81,6 +82,8 @@ export class ElevatorsService {
         }),
       );
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'elevator.create', entityType: 'elevator', entityId: created.id, after: created, ip });
+      // Aşama 9: kartla girilen ilk etiket bilgisi "Başlangıç kaydı" olur (etiket bundan sonra yalnızca denetim kaydından değişir).
+      await runBaseline(tx, created.id);
       return created;
     });
   }
@@ -89,7 +92,8 @@ export class ElevatorsService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = elevatorView(await this.find(tx, id));
       if (before.version !== input.version) throw Errors.versionConflict();
-      const { version: _v, ...data } = input;
+      // Aşama 9: etiket alanları denetim kaydından türetilir; düzenleme formundan gelse de yok sayılır (form bozulmasın).
+      const { version: _v, labelColor: _c, labelDate: _d, labelValidUntil: _u, ...data } = input;
       if (data.buildingId && data.buildingId !== before.buildingId) await this.assertActiveBuilding(tx, data.buildingId);
       await this.assertTechnicians(tx, data);
       const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };

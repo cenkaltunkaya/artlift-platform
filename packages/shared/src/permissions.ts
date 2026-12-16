@@ -16,7 +16,8 @@ export const PERMISSION_CATALOG = {
   fault: ['read', 'open', 'claim', 'assign', 'manage'],
   /** Aşama 7: quote — bina yöneticisi kapsamındaki teklifleri görür, onaylar/reddeder. */
   /** Aşama 8: workorder — bina yöneticisi kapsamındaki iş emirlerini görür (salt okuma + "Teslim aldım"). */
-  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder'],
+  /** Aşama 9: inspection — bina yöneticisi denetim geçmişini, raporları ve kusurları görür. */
+  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
@@ -27,6 +28,12 @@ export const PERMISSION_CATALOG = {
    * olduğu işler); deliver: tamamlama ve teslim (sorumlu teknisyen kendi işinde perform ile de yapar); view_cost: maliyet.
    */
   workorder: ['read', 'manage', 'perform', 'deliver', 'view_cost'],
+  /**
+   * Aşama 9. read: denetim listesi ve kayıtlar; manage: kayıt girme/onaylama/düzeltme, randevu, kusur, ayarlar;
+   * record: sahadan kayıt ve fotoğraf. "record" olup "manage" olmayan kullanıcı (teknisyen) yalnızca bakım teknisyeni
+   * olduğu veya randevuya atandığı asansörleri görür.
+   */
+  inspection: ['read', 'manage', 'record'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -100,6 +107,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'workorder.read',
       'workorder.manage',
       'workorder.deliver',
+      'inspection.read',
+      'inspection.manage',
     ],
   },
   {
@@ -107,9 +116,9 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform'],
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record'],
   },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder'] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

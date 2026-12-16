@@ -3,11 +3,10 @@ import { STOCK_MOVEMENT_TYPES } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { MovementList } from '@/components/stock/movement-list';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -55,12 +54,10 @@ function Movements() {
         description={t('description')}
         actions={
           can('stock.move') && (
-            <Link href="/stock/movements/new">
-              <Button>
-                <Plus className="size-4" aria-hidden />
-                {t('new')}
-              </Button>
-            </Link>
+            <LinkButton href="/stock/movements/new">
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </LinkButton>
           )
         }
       />

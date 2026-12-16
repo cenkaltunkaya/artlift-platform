@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { changePasswordSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -44,7 +44,7 @@ export class MeController {
     const s = await this.settings.get(a.tenantId);
     const { roleAssignments, ...rest } = user;
     return {
-      user: rest,
+      user: { ...rest, locale: toLocale(rest.locale) },
       roles: roleAssignments.map((r) => r.role),
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,

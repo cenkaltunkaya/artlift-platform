@@ -11,6 +11,8 @@ export type PortalElevator = {
   workStatus?: 'INSTALLING' | 'REVISION' | null;
   labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
   labelValidUntil: string | null;
+  /** Aşama 9: Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok (tüm müşteri rolleri) */
+  labelStatus?: 'VALID' | 'DUE_SOON' | 'EXPIRED' | 'NONE';
   lastMaintenanceAt: string | null;
   openFaults: { id: string; number: string; status: FaultStatus; trapped: boolean; createdAt: string }[];
 };
@@ -23,6 +25,8 @@ export type PortalHome = {
 export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'openFaults'> & {
   identityNo: string | null;
   building: { id: string; name: string; address: string | null; district: string | null; city: string | null; customer: { name: string } };
+  /** Yalnızca bina yöneticisine gelir (alan yoksa görevli/sakin). */
+  inspectionAppointment?: { plannedOn: string; timeWindow: string } | null;
   maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
   faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string; createdAt: string; resolvedAt: string | null; runState: RunState | null }[];
 };

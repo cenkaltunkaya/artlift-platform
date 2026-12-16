@@ -19,7 +19,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { balanceOf, dec, lockBalances, postMovement, qty, type LedgerLine, type NegativeBalance } from './ledger.js';
+import { balanceOf, dec, lockBalances, postMovement, qty, type Dec, type LedgerLine, type NegativeBalance } from './ledger.js';
 import { canViewCost, movementSelect, movementView, type MovementRow, type RefInfo } from './views.js';
 import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
 
@@ -128,6 +128,9 @@ export class StockService {
         enforceNonNegative: !allowNegative,
         materialNames: materials,
       });
+      // Girişteki birim maliyet, alış fiyatı boş olan malzeme kartına yazılır (stok değeri "—" kalmasın).
+      // Dolu alış fiyatı değiştirilmez (karar: yalnızca boşsa doldurulur).
+      if (input.type === 'IN') await this.fillEmptyPurchasePrices(tx, auth, lines, ip);
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -139,6 +142,28 @@ export class StockService {
       });
       return this.view(tx, auth, movement.id);
     });
+  }
+
+  private async fillEmptyPurchasePrices(tx: Tx, auth: AuthContext, lines: LedgerLine[], ip: string) {
+    const costs = new Map<string, Dec>();
+    for (const l of lines) if (l.unitCost && l.unitCost.greaterThan(0) && !costs.has(l.materialId)) costs.set(l.materialId, l.unitCost);
+    if (!costs.size) return;
+    const empty = await tx.material.findMany({ where: { id: { in: [...costs.keys()] }, purchasePrice: null }, select: { id: true } });
+    for (const m of empty) {
+      const price = costs.get(m.id)!;
+      const { count } = await tx.material.updateMany({ where: { id: m.id, purchasePrice: null }, data: { purchasePrice: price, version: { increment: 1 } } });
+      if (count)
+        await this.audit.log(tx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          action: 'material.purchase_price_from_stock_in',
+          entityType: 'material',
+          entityId: m.id,
+          before: { purchasePrice: null },
+          after: { purchasePrice: price.toFixed(2) },
+          ip,
+        });
+    }
   }
 
   /** Hatalı hareket silinmez: ters hareket (REVERSAL) yazılır. Bir hareket yalnızca bir kez iptal edilir. */

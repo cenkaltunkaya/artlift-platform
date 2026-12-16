@@ -1,15 +1,17 @@
 'use client';
-import { useFormatter } from 'next-intl';
+import { useFormatter, useNow } from 'next-intl';
 
 /** Tarih/saat her zaman Türkiye saatiyle gösterilir. */
 export function useDate() {
   const f = useFormatter();
+  // "3 dakika önce" gibi göreli zamanlar için referans an; dakikada bir yenilenir (sunucu/istemci farkı uyarısı da önlenir).
+  const now = useNow({ updateInterval: 60_000 });
   return {
     dateTime: (v: string | Date | null | undefined) =>
       v ? f.dateTime(new Date(v), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—',
     date: (v: string | Date | null | undefined) =>
       v ? f.dateTime(new Date(v), { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }) : '—',
-    relative: (v: string | Date) => f.relativeTime(new Date(v)),
+    relative: (v: string | Date) => f.relativeTime(new Date(v), now),
   };
 }
 

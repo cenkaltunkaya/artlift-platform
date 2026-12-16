@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changePasswordSchema, LOCALES, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, LOCALES, toLocale, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -34,7 +34,7 @@ function ProfileCard() {
   const router = useRouter();
   const form = useForm<ProfileValues, unknown, ProfileOutput>({
     resolver: zodResolver(updateProfileSchema),
-    defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '', locale: me.user.locale },
+    defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '', locale: toLocale(me.user.locale) },
   });
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;

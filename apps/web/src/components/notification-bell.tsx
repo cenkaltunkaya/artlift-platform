@@ -7,6 +7,7 @@ import { Popover } from 'radix-ui';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
+import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
 type Notification = { id: string; type: string; title: string; body: string; data: Record<string, string | number | boolean>; readAt: string | null; createdAt: string };
@@ -16,9 +17,34 @@ export function NotificationBell() {
   const tAll = useTranslations();
   const can = useCan();
   const d = useDate();
+  const day = useDay();
+  // Veride takvim günleri "2026-12-16" olarak saklanır; metinde kullanıcının dilinde gösterilir ("16 Ara 2026").
+  const params = (data: Notification['data']) =>
+    Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]));
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
-  const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, n.data as Record<string, string>) : n.title);
-  const href = (n: Notification) =>
+  const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);
+  const href = (n: Notification) => inspectionHref(n) ?? otherHref(n);
+  // Aşama 9: toplu etiket bildirimleri listeye (durum süzgeciyle), kayda bağlı olanlar kaydın sayfasına gider.
+  const inspectionHref = (n: Notification): string | null => {
+    if (!n.type.startsWith('inspection.')) return null;
+    const office = can('inspection.manage') || can('inspection.read');
+    switch (n.type) {
+      case 'inspection.label_due':
+        return '/inspections?labelStatus=DUE_SOON';
+      case 'inspection.weekly_expired':
+        return '/inspections?labelStatus=EXPIRED';
+      case 'inspection.follow_up_suggested':
+        return '/inspections?followUp=true';
+      case 'inspection.appointment_assigned':
+      case 'inspection.appointment_reminder':
+        return can('inspection.manage') ? '/inspections?tab=appointments' : '/field/inspections';
+      case 'inspection.no_result':
+        return '/inspections?tab=appointments';
+      default:
+        return n.data?.inspectionId && office ? `/inspections/${n.data.inspectionId}` : '/inspections';
+    }
+  };
+  const otherHref = (n: Notification) =>
     n.type === 'portal.pending'
       ? can('portal.manage')
         ? '/portal-users'

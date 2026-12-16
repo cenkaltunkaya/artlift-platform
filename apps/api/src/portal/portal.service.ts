@@ -5,6 +5,8 @@ import { z } from 'zod';
 import {
   createInviteSchema,
   INVITE_ALPHABET,
+  istanbulDate,
+  labelStatus,
   KVKK_VERSION,
   OPEN_FAULT_STATUSES,
   portalFaultSchema,
@@ -19,6 +21,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { hashPassword } from '../auth/password.js';
 import { FaultService } from '../faults/fault.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type RegisterInput = z.output<typeof registerSchema>;
@@ -56,7 +59,16 @@ export class PortalService {
     private readonly audit: AuditService,
     private readonly faults: FaultService,
     private readonly notify: ManagerNotifyService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** Etiket durumu (tüm müşteri rolleri): Geçerli / Yaklaşıyor / Süresi geçti / Yok — Türkiye gününe göre. */
+  private async labelStatusFn(tenantId: string) {
+    const s = await this.settings.inspectionSettings(tenantId);
+    const due = Math.max(...s.reminderDays);
+    const day = istanbulDate();
+    return (color: string, validUntil: Date | null) => labelStatus(color, validUntil ? validUntil.toISOString().slice(0, 10) : null, day, due).status;
+  }
 
   // ---------- Kapsam ----------
 
@@ -426,6 +438,7 @@ export class PortalService {
           })
         : 0;
       const revising = await revisionElevatorIds(tx, buildings.flatMap((b) => b.elevators.map((e) => e.id)));
+      const status = await this.labelStatusFn(auth.tenantId);
       return {
         pendingApprovals,
         buildings: buildings.map((b) => ({
@@ -434,6 +447,7 @@ export class PortalService {
             ...e,
             workStatus: workStatusOf(e, revising),
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
+            labelStatus: status(e.labelColor, labelValidUntil),
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
             openFaults: faults,
           })),
@@ -445,7 +459,7 @@ export class PortalService {
   /** Asansör sayfası: bakım ve arıza geçmişi (iç bilgiler ve ücret yok). */
   async elevator(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      await this.assertElevatorInScope(tx, auth, id);
+      const scoped = await this.assertElevatorInScope(tx, auth, id);
       const e = await tx.elevator.findUniqueOrThrow({
         where: { id },
         select: {
@@ -473,10 +487,20 @@ export class PortalService {
           },
         },
       });
+      // Aşama 9: bina yöneticisi ek olarak sıradaki denetim randevusunu görür (görevli/sakin yalnızca etiket rengi, bitiş, durum).
+      const manager = (await this.scope(tx, auth.userId)).managerBuildingIds.includes(scoped.buildingId);
+      const appointment = manager
+        ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] } }, select: { plannedOn: true, timeWindow: true } })
+        : null;
+      const status = await this.labelStatusFn(auth.tenantId);
       return {
         ...e,
         workStatus: workStatusOf(e, await revisionElevatorIds(tx, [e.id])),
         labelValidUntil: e.labelValidUntil ? e.labelValidUntil.toISOString().slice(0, 10) : null,
+        labelStatus: status(e.labelColor, e.labelValidUntil),
+        ...(manager
+          ? { inspectionAppointment: appointment ? { plannedOn: appointment.plannedOn.toISOString().slice(0, 10), timeWindow: appointment.timeWindow } : null }
+          : {}),
         maintenances: e.maintenances.map(({ signatureFileId, period, ...m }) => ({ ...m, period: period.toISOString().slice(0, 7), signed: !!signatureFileId })),
       };
     });

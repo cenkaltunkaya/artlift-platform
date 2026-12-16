@@ -48,6 +48,14 @@ const T = {
     tr: (p: P) => `${p.company}: ${p.building} ${p.number} işi ${p.date} tarihinde teslim edildi, imza alınamadı. Tutanak: ${p.pdf} Portaldan "Teslim aldım" diyebilirsiniz: ${p.link}`,
     en: (p: P) => `${p.company}: job ${p.number} at ${p.building} was handed over on ${p.date}; no signature was obtained. Report: ${p.pdf} Confirm receipt in the portal: ${p.link}`,
   },
+  INSPECTION_LABEL_DUE: {
+    tr: (p: P) => `${p.company}: ${p.building} ${p.elevator} asansörünüzün periyodik kontrol etiketinin süresi ${p.date} tarihinde doluyor. Denetim randevusu için bizi arayın.`,
+    en: (p: P) => `${p.company}: the periodic inspection label of the ${p.elevator} elevator at ${p.building} expires on ${p.date}. Please call us to schedule the inspection.`,
+  },
+  INSPECTION_APPOINTMENT: {
+    tr: (p: P) => `${p.company}: ${p.building} ${p.elevator} asansörünüzün periyodik kontrolü ${p.date}${p.window ? ` ${p.window}` : ''} tarihinde yapılacak.${p.body ? ` Kuruluş: ${p.body}.` : ''}`,
+    en: (p: P) => `${p.company}: the periodic inspection of the ${p.elevator} elevator at ${p.building} is scheduled for ${p.date}${p.window ? ` ${p.window}` : ''}.${p.body ? ` Inspection body: ${p.body}.` : ''}`,
+  },
 } as const;
 
 export type SmsKind = keyof typeof T;

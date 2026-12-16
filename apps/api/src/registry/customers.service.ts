@@ -86,14 +86,24 @@ export class CustomersService {
    * Aday cariyi müşteriye dönüştürür (teklif onayından sonra, eksik bilgiler tamamlanınca).
    * Mükerrer kayıt uyarısı burada da çalışır: olası mükerrerler yanıtta döner (engellemez).
    */
-  convert(auth: AuthContext, id: string, ip: string) {
+  convert(auth: AuthContext, id: string, input: { smsEnabled?: boolean }, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
       if (!before) throw Errors.notFound();
       if (before.archivedAt) throw Errors.conflict('CUSTOMER_ARCHIVED');
       if (before.status !== 'PROSPECT') throw Errors.conflict('CUSTOMER_NOT_PROSPECT');
-      const after = await tx.customer.update({ where: { id }, data: { status: 'ACTIVE', version: { increment: 1 } }, select: customerSelect });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.convert', entityType: 'customer', entityId: id, before: { status: 'PROSPECT' }, after: { status: 'ACTIVE' }, ip });
+      const sms = input.smsEnabled !== undefined && input.smsEnabled !== before.smsEnabled ? { smsEnabled: input.smsEnabled } : {};
+      const after = await tx.customer.update({ where: { id }, data: { status: 'ACTIVE', ...sms, version: { increment: 1 } }, select: customerSelect });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'customer.convert',
+        entityType: 'customer',
+        entityId: id,
+        before: { status: 'PROSPECT', ...('smsEnabled' in sms ? { smsEnabled: before.smsEnabled } : {}) },
+        after: { status: 'ACTIVE', ...sms },
+        ip,
+      });
       const or: Prisma.CustomerWhereInput[] = [];
       if (after.taxNumber) or.push({ taxNumber: after.taxNumber });
       if (after.phone) or.push({ phone: after.phone });

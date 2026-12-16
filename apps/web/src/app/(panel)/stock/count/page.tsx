@@ -1,7 +1,8 @@
 'use client';
+import { formatDecimalInput } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCircle2, Trash2, ClipboardList } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -26,6 +27,7 @@ type Result = { counted: number; differences: number; movement: Movement | null 
  */
 function CountForm() {
   const t = useTranslations('stock.count');
+  const locale = useLocale();
   const params = useSearchParams();
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -151,11 +153,11 @@ function CountForm() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button variant="ghost" className="h-11" aria-label={t('sameAs', { name: r.name })} title={t('same')} onClick={() => set(i, String(r.current))}>
+                        <Button variant="ghost" className="h-11" aria-label={t('sameAs', { name: r.name })} title={t('same')} onClick={() => set(i, formatDecimalInput(r.current, locale, 0))}>
                           <Check className="size-4" aria-hidden />
                         </Button>
                         <span className="flex items-center gap-2">
-                          <Input aria-label={t('countedOf', { name: r.name })} inputMode="decimal" value={r.counted} onChange={(e) => set(i, e.target.value)} className="h-11 w-24! text-end tabular-nums" placeholder={f.qty(r.current)} aria-invalid={has && !(n >= 0)} />
+                          <Input id={`counted-${r.id}`} name={`counted-${r.id}`} aria-label={t('countedOf', { name: r.name })} inputMode="decimal" value={r.counted} onChange={(e) => set(i, e.target.value)} className="h-11 w-24! text-end tabular-nums" placeholder={f.qty(r.current)} aria-invalid={has && !(n >= 0)} />
                           <span className="w-12 text-sm text-muted">{f.unit(r.unit)}</span>
                         </span>
                         {r.current === 0 && (

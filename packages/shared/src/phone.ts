@@ -16,3 +16,6 @@ export function normalizePhone(input: string): string | null {
   if (digits.length === 10) return `+90${digits}`;
   return null;
 }
+
+/** Ekranda gösterim için numarayı gizler: +905321234567 → "+90 532 *** ** 67". */
+export const maskPhone = (e164: string) => e164.replace(/^(\+\d{2})(\d{3})\d+(\d{2})$/, '$1 $2 *** ** $3');

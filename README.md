@@ -12,7 +12,7 @@ Asansör bakım, arıza, revizyon, montaj, teklif, stok ve cari yönetim platfor
 
 ## Durum
 **Aşama 0 (altyapı)** tamamlandı, proje sahibinin onayını bekliyor: giriş/şifre/iki adımlı doğrulama,
-personel, roller ve yetkiler, firma ayarları, profil, işlem geçmişi; Türkçe/İngilizce/Arapça.
+personel, roller ve yetkiler, firma ayarları, profil, işlem geçmişi; Türkçe/İngilizce.
 
 ## Depo yapısı
 ```

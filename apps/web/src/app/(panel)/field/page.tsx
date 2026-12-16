@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -125,12 +125,10 @@ export default function FieldPage() {
               <X className="size-4" aria-hidden />
               {t('active.cancel')}
             </Button>
-            <Link href={`/field/${active.id}`}>
-              <Button className="w-full">
-                <Play className="size-4" aria-hidden />
-                {t('active.continue')}
-              </Button>
-            </Link>
+            <LinkButton href={`/field/${active.id}`} className="w-full">
+              <Play className="size-4" aria-hidden />
+              {t('active.continue')}
+            </LinkButton>
           </div>
         </Card>
       )}
@@ -203,9 +201,7 @@ export default function FieldPage() {
                     </span>
                   </Link>
                   {m.status === 'PLANNED' && cfg?.qrRequired === false && (
-                    <Link href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`}>
-                      <Button size="sm">{t('start')}</Button>
-                    </Link>
+                    <LinkButton href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`} size="sm">{t('start')}</LinkButton>
                   )}
                   {b.latitude !== null && b.longitude !== null && m.status !== 'COMPLETED' && (
                     <a
@@ -227,12 +223,10 @@ export default function FieldPage() {
 
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
         <div>
-          <Link href="/field/scan">
-            <Button className="h-12 w-full text-base">
-              <QrCode className="size-5" aria-hidden />
-              {t('scanButton')}
-            </Button>
-          </Link>
+          <LinkButton href="/field/scan" className="h-12 w-full text-base">
+            <QrCode className="size-5" aria-hidden />
+            {t('scanButton')}
+          </LinkButton>
         </div>
       </div>
     </div>

@@ -53,7 +53,7 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
                   <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums">{f.money(l.unitPrice, currency)}</td>
                   <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{disc(l.discountType, l.discountValue, currency) ?? '—'}</td>
                   <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{f.percent(l.vatRate)}</td>
-                  <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(l.net, currency)}</td>
+                  <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(l.amount, currency)}</td>
                   {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{l.profit ? f.money(l.profit, currency) : '—'}</td>}
                 </tr>
               ))}
@@ -73,7 +73,7 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
                     </span>
                     {withCost && l.profit && <span className="block text-[13px] text-muted">{t('profitShort', { value: f.money(l.profit, currency) })}</span>}
                   </span>
-                  <span className="shrink-0 font-medium tabular-nums">{f.money(l.net, currency)}</span>
+                  <span className="shrink-0 font-medium tabular-nums">{f.money(l.amount, currency)}</span>
                 </li>
               );
             })}
@@ -84,7 +84,7 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
   );
 }
 
-/** Toplamlar: ara toplam, indirimler, KDV dökümü, tevkifat, genel toplam; maliyet yetkilisine iç bilgi kutusu. */
+/** Toplamlar: ara toplam, genel indirim, KDV matrahı, KDV dökümü, tevkifat, genel toplam; maliyet yetkilisine iç bilgi kutusu. */
 export function QuoteTotals({ totals, currency, addVat = true, withCost, className }: { totals: QuoteTotalsView; currency: string; addVat?: boolean; withCost?: boolean; className?: string }) {
   const t = useTranslations('quotes.totals');
   const f = useQuoteFormat();
@@ -97,13 +97,12 @@ export function QuoteTotals({ totals, currency, addVat = true, withCost, classNa
       </dd>
     </div>
   );
-  const hasLineDiscount = Number(totals.lineDiscount) > 0;
+  // Satır tutarları kalem indirimi düşülmüş, genel indirim öncesi tutardır; toplamları ara toplamı verir.
   const hasGeneral = Number(totals.generalDiscount) > 0;
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <dl className="flex flex-col gap-1.5 text-sm">
-        {(hasLineDiscount || hasGeneral) && row(t('gross'), totals.gross)}
-        {hasLineDiscount && row(t('lineDiscount'), totals.lineDiscount, false, true)}
+        {hasGeneral && row(t('subtotal'), totals.subtotal)}
         {hasGeneral && row(t('generalDiscount'), totals.generalDiscount, false, true)}
         {row(t('net'), totals.net)}
         {addVat &&

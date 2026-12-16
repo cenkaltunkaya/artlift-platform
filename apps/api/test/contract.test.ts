@@ -269,6 +269,35 @@ describe('Günlük tarama ve yenileme', () => {
   });
 });
 
+describe('Yenileme teklifinde iç maliyet', () => {
+  it('sözleşmeyi doğuran teklifin kalem maliyeti yenileme teklifine taşınır (işçilik aylığa bölünür)', async () => {
+    const { c, elevators } = await setup(2);
+    const [e1, e2] = elevators;
+    const q = (
+      await owner.post('/quotes', {
+        type: 'MAINTENANCE',
+        customerId: c.id,
+        lines: [
+          { elevatorId: e1.id, quantity: '1', unitPrice: '1000', unitCost: '600' },
+          { elevatorId: e2.id, quantity: '12', unitPrice: '1500', laborCost: '1200' },
+        ],
+      })
+    ).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' });
+    const conv = await owner.post(`/quotes/${q.id}/convert`, { startDate: '2026-01-01' });
+    expect(conv.status).toBe(201);
+    const r = await owner.post('/contracts/renewal-quotes', { contractIds: [conv.body.contract.id], increasePercent: '10' });
+    const renewal = (await owner.get(`/quotes/${r.body.created[0].quoteId}`)).body;
+    expect(renewal.lines.map((l: { elevator: { id: string }; unitCost: string | null; laborCost: string | null }) => [l.elevator.id, l.unitCost, l.laborCost])).toEqual([
+      [e1.id, '600.00', null],
+      [e2.id, null, '100.00'],
+    ]);
+    // 1100 − 600 + 1650 − 100 = 2050 kâr
+    expect(renewal.totals).toMatchObject({ cost: '700.00', profit: '2050.00' });
+  });
+});
+
 describe("Liftdesk'ten sözleşme üretimi", () => {
   it('aynı cari ve tarihler tek sözleşmede; eksikler raporlanır; tekrar çalıştırmak mükerrer açmaz', async () => {
     const { c, elevators } = await setup(4);

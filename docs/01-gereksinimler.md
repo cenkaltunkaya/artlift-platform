@@ -12,7 +12,7 @@ Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve 
 
 - Önce web, sonra iOS ve Android uygulaması.
 - Şimdilik tek firma (Artlift). İleride başka firmalara satılabilecek şekilde **çok firmalı (multi-tenant)** altyapı.
-- Diller: Türkçe, İngilizce, Arapça (sağdan sola yazım dahil).
+- Diller: Türkçe ve İngilizce (16.12.2026 kararı: Arapça kaldırıldı).
 
 ## 2. Teknik Mimari
 
@@ -247,7 +247,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 
 ### 5.6 Yıllık Denetim
 - Etiket bitiş tarihi takibi ve hatırlatma (müşteri + ofis).
-- Veri modeli, ileride denetim sonucu/kusur girişi ve kusurdan revizyon teklifi üretimine uygun kurulur (şimdilik kapsam dışı).
+- Denetim sonucu ve kusur girişi, kusurdan tek tıkla revizyon teklifi taslağı (Aşama 9 kararlarıyla kapsama alındı).
 
 ### 5.7 Malzeme ve Stok
 - **Merkez depo + her teknisyenin araç stoku**; depodan araca transfer.
@@ -269,6 +269,53 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 ### 5.11 Raporlar
 - Yönetim paneli, finans, tahsilat, personel, bakım/arıza performansı; Excel çıktısı.
 
+
+### Aşama 9 kararları (16.12.2026, proje sahibiyle) — yıllık denetim takibi
+> Proje sahibi 16.12.2026'da önerilen 6 maddeyi onayladı. Yasal süreler (sarı etiket kusur giderme süresi vb.) firma ayarıdır; sahip yerel kuruluş uygulamasıyla teyit eder. Liftdesk denetim ekranları gelmedi.
+
+- **Denetim kaydı:** her yıllık (periyodik) kontrol asansöre bağlı ayrı bir kayıttır; asansör kartındaki etiket bilgisi artık elle değil **en son onaylanmış denetim kaydından** gelir. Kayıt alanları: denetim tarihi, kuruluş adı (firma ayarlarındaki listeden seçilir veya yazılır), denetçi adı (isteğe bağlı), rapor numarası (isteğe bağlı), **etiket rengi** (Yeşil / Mavi / Sarı / Kırmızı), **etiket geçerlilik bitişi** (varsayılan denetim tarihi + 1 yıl, değiştirilebilir), rapor ve etiket fotoğrafları (en fazla 5; PDF de yüklenebilir), not, denetime eşlik eden teknisyen. Numara `DNT-YYYY-NNNN`, sunucu verir, değiştirilemez.
+- **Denetim türü:** Yıllık / Takip (tekrar) denetimi. Takip denetimi önceki sarı/kırmızı kayda bağlanır.
+- **Kim girer:** ofis (`inspection.manage`) her asansör için girer. Teknisyen (`inspection.record`) yalnızca bakım teknisyeni olduğu veya randevuya atandığı asansörler için sahadan girer; teknisyen kaydı **"Onay bekliyor"** olarak ofise düşer ve ofis onaylayana kadar asansör kartındaki etiket değişmez. Ofisin girdiği kayıt doğrudan onaylıdır. Onaylı kayıt düzenlenemez; hata **gerekçeli düzeltme** ile giderilir (eski değer işlem geçmişinde kalır).
+- **Saha:** teknisyen ekranı telefonda çalışır; makine dairesinde çekim yoksa kayıt ve fotoğraflar telefonda bekler, çekim gelince bir kez gönderilir (bakım formundaki gibi). Zorunlu olan yalnızca renk + tarih + en az bir fotoğraf; kuruluş adı ve kusurlar sonradan ofiste tamamlanabilir (teknisyenin zaman baskısı). İmza istenmez.
+- **Randevu:** ofis denetim randevusu girer: tarih, saat aralığı (isteğe bağlı), kuruluş, eşlik edecek teknisyen. Durumlar: **Planlandı → Yapıldı** (denetim kaydı girilince kendiliğinden) / **Ertelendi** (yeni tarih) / **İptal** (gerekçeli). Randevu bina yöneticisine bildirilebilir (SMS, carinin ayarı açıksa; ofis gönderirken seçer). Randevu bir günden fazla geçip kayıt girilmezse ofise "sonuç girilmedi" uyarısı.
+- **Etiket durumu (hesaplanan):** her asansör için: **Geçerli** (bitişe 60 günden fazla) / **Yaklaşıyor** (60 gün ve altı) / **Süresi geçti** / **Etiket yok** (hiç kayıt yok veya renk "Yok"). Liste bu duruma ve renge göre süzülür ve sıralanır. Montajdaki asansör takibe girmez; arşivdeki asansör hatırlatma almaz.
+- **Hatırlatmalar:** etiket bitişine **60, 30 ve 7 gün** kala ve **bitiş günü** ofise uygulama içi bildirim (her asansör ve eşik için bir kez; aynı gün birden çok asansör varsa tek toplu bildirim). **30 gün** kala bina yöneticisine (carinin SMS ayarı açıksa) "etiket süresi yaklaşıyor, randevu için bizi arayın" SMS'i. Süresi geçmiş ve randevusu olmayan asansörler için ofise **haftalık** özet. Gün eşikleri firma ayarından değişir. Randevusu girilmiş asansör için 30/7 gün hatırlatmaları "randevu var" notuyla gider, müşteri SMS'i gitmez.
+- **Kusurlar:** denetim kaydına rapordaki kusurlar madde madde girilir: EN 81-20 listesinden seçilir (Aşama 8 listesi; renk listeden gelir, değiştirilebilir) veya serbest yazılır; her kusurda renk (mavi/sarı/kırmızı), not, isteğe bağlı fotoğraf, **sorumlu** (Bizim işimiz / Müşteriye ait) ve durum: **Açık → Teklif verildi → Giderildi** veya **Müşteri yaptırmıyor** (gerekçeli). Müşteriye ait kusur, Aşama 8 müşteriye ait işler listesinden seçilebilir.
+- **Kusurdan revizyon teklifi:** denetim kaydından "Revizyon teklifi hazırla" ile seçilen kusurlar dolu bir **taslak revizyon teklifi** açılır: cari, bina, asansör, EN 81-20 maddeleri renkleriyle, müşteriye ait işler. Fiyat boş gelir; maddeye bağlı fiyat kalemi varsa (Aşama 8) o kalem öneri olarak eklenir. Taslak kendiliğinden gönderilmez. Teklif kusurlara bağlı kalır; teklif gönderilince kusur "Teklif verildi", iş emri teslim edilince "Giderildi" olur (ofis elle de işaretleyebilir). Aynı kusurdan ikinci teklif açılırken uyarı verilir.
+- **Sarı/kırmızı sonrası takip:** sarı veya kırmızı etiket onaylanınca **kusur giderme son tarihi** yazılır (varsayılan denetim + **60 gün**, ayardan değişir, kayıtta değiştirilebilir) ve asansör "Takip denetimi bekliyor" listesine girer. Son tarihe **15 gün** kala ve geçince ofise uyarı. Takip denetimi girilince liste kapanır. Yasal süreler sahip/kuruluşla teyit edilene kadar ayar olarak tutulur, kodda sabit değildir.
+- **Kırmızı etiket:** onaylanınca ofise "asansörü kullanım dışı işaretle?" sorulur (kendiliğinden yapılmaz); evet denirse asansör durumu "Çalışmıyor" olur ve portalda görünür. Aylık bakım açılmaya devam eder (Aşama 7 kuralındaki gibi), ofis gerekirse "kullanım dışı" gerekçesiyle kapatır.
+- **Montaj ve revizyon bağlantısı:** Aşama 8 iş emrindeki onaylanmış kuruluş muayenesi adımı girilince aynı bilgilerle bir denetim kaydı da oluşur (tek kez girilir, iki yerde görünür). Revizyon iş emri teslim edilince bağlı kusurlar "Giderildi" olur ve takip denetimi randevusu önerilir.
+- **Mevcut veriler:** asansör kartlarındaki mevcut renk ve tarihler (elle girilmiş veya Liftdesk'ten gelmiş) aşama açılırken her asansör için **"Başlangıç kaydı"** olarak denetim geçmişine aktarılır (fotoğrafsız, "aktarıldı" işaretli). Tekrar çalıştırmak mükerrer kayıt açmaz. Kart üzerindeki elle etiket düzenleme kaldırılır; yerine "Denetim kaydı ekle" gelir. "Tespit raporu yapıldı" alanı olduğu gibi kalır.
+- **Portal:** tüm müşteri rolleri etiket rengi, bitiş tarihi ve durumunu (Geçerli/Yaklaşıyor/Süresi geçti) görür. Bina yöneticisi ek olarak denetim geçmişini, rapor/etiket fotoğraflarını, kusur listesini (renk + başlık + durum), randevu tarihini ve bağlı teklifi (teklif görünürlük kuralıyla) görür. Onay bekleyen kayıt, iç not, eşlik eden teknisyen notu ve "Müşteri yaptırmıyor" gerekçesi portalda görünmez.
+- **Bildirimler (uygulama içi):** etiket eşikleri (ofis), randevuya atama ve bir gün önce hatırlatma (teknisyen), "onay bekleyen denetim kaydı" (ofis), sarı/kırmızı etiket girildi (ofis + yetkili), takip son tarihi yaklaşıyor/geçti (ofis), randevu sonrası sonuç girilmedi (ofis). SMS (carinin ayarı açıksa): bina yöneticisine 30 gün hatırlatması ve ofisin seçerse randevu bilgisi. E-posta/WhatsApp Aşama 11'de.
+- **Yetkiler:** `inspection.read` (denetim listesi ve kayıtlar), `inspection.manage` (kayıt girme/onaylama/düzeltme, randevu, kusur, ayarlar), `inspection.record` (sahadan kayıt ve fotoğraf; kapsam: bakım teknisyeni olduğu veya randevuya atandığı asansörler). Teklif hazırlamak ayrıca teklif yetkisi ister. Ofis şablonu: read + manage; teknisyen: read (kendi kapsamı) + record; yetkili: hepsi. Müşteri tarafı yalnızca `portal.*` üzerinden salt okur.
+- **Raporlar (liste filtreleriyle):** bitişi yaklaşan / süresi geçen etiketler (gün sayısıyla, bina ve teknisyene göre), renklere göre asansör dağılımı, takip denetimi bekleyenler (son tarihe göre), açık kusurlar ve tekliflendirilmemiş kusurlar, kusurdan açılan tekliflerin kabul oranı, randevusu girilip sonucu girilmeyenler. Excel çıktısı Aşama 13'te.
+
+**Aşama 9 kabul kriterleri**
+1. **Verildiğinde** bir asansörün etiket bitişi bugünden 60 gün sonra, **günlük tarama çalıştığında**, **o zaman** ofise bir kez "etiket süresi yaklaşıyor" bildirimi gider; tarama aynı gün tekrar çalışsa da ikinci bildirim oluşmaz.
+2. **Verildiğinde** etiket bitişine 30 gün kaldı ve carinin SMS ayarı açık, randevu yok, **tarama çalıştığında**, **o zaman** bina yöneticisine tek SMS gider; SMS ayarı kapalıysa veya randevu girilmişse gitmez.
+3. **Verildiğinde** teknisyen makine dairesinde çekimsiz, **renk "Sarı", tarih ve rapor fotoğrafıyla denetim kaydı girdiğinde**, **o zaman** kayıt telefonda bekler, çekim gelince bir kez gönderilir ve ofise "Onay bekliyor" olarak düşer; ofis onaylayana kadar asansör kartındaki etiket değişmez.
+4. **Verildiğinde** teknisyen o asansörün bakım teknisyeni değil ve randevuya atanmamış, **denetim kaydı girmeye çalıştığında**, **o zaman** istek reddedilir (403/404).
+5. **Verildiğinde** ofis onaylı bir denetim kaydını yanlış girdiğini fark etti, **düzeltmek istediğinde**, **o zaman** gerekçe istenir; eski ve yeni değer işlem geçmişine yazılır, kayıt silinmez.
+6. **Verildiğinde** sarı etiketli kayıt onaylandı, **o zaman** kusur giderme son tarihi denetim + 60 gün yazılır, asansör "Takip denetimi bekliyor" listesine girer ve son tarihe 15 gün kala ofise uyarı gider; takip denetimi girilince listeden çıkar.
+7. **Verildiğinde** denetim kaydında 3 kusur var (2'si EN 81-20 listesinden, 1'i serbest), **ofis 2'sini seçip "Revizyon teklifi hazırla" dediğinde**, **o zaman** cari, bina, asansör ve seçilen maddeler renkleriyle dolu, fiyatı boş bir **taslak** revizyon teklifi açılır, gönderilmez; teklif gönderilince bu iki kusur "Teklif verildi" olur.
+8. **Verildiğinde** kusurdan açılan revizyon teklifi iş emrine dönüştü ve teslim edildi, **o zaman** bağlı kusurlar "Giderildi" olur ve ofise takip denetimi randevusu önerilir.
+9. **Verildiğinde** kırmızı etiket onaylandı, **o zaman** ofise "kullanım dışı işaretle?" sorusu çıkar; evet denmedikçe asansörün çalışma durumu değişmez.
+10. **Verildiğinde** bina yöneticisi portalda asansörünü açtı, **o zaman** etiket rengi, bitiş tarihi, denetim geçmişi, rapor fotoğrafları ve kusur listesini görür; onay bekleyen kayıt, iç not ve "Müşteri yaptırmıyor" gerekçesi yanıtta **hiç yer almaz**. Sakin aynı asansörde yalnızca renk, bitiş tarihi ve durumu görür.
+11. **Verildiğinde** asansör "Montajda" veya arşivde, **tarama çalıştığında**, **o zaman** etiket hatırlatması oluşmaz.
+12. **Verildiğinde** Aşama 8 montaj iş emrinde onaylanmış kuruluş muayenesi "yeşil" olarak girildi, **o zaman** asansör için aynı bilgilerle tek bir denetim kaydı oluşur; aynı adım tekrar kaydedilirse ikinci denetim kaydı açılmaz.
+13. **Verildiğinde** Aşama 9 açılışında asansör kartında renk ve tarih dolu, **başlangıç aktarımı çalıştığında**, **o zaman** her asansör için bir "Başlangıç kaydı" oluşur; aktarım tekrar çalıştırılınca mükerrer kayıt oluşmaz.
+
+**Aşama 9 kapsam dışı**
+- A tipi muayene kuruluşu, belediye veya bakanlık sistemleriyle (e-Devlet, asansör kayıt sistemleri) entegrasyon; randevu sistemden alınmaz, kuruluşla telefonla konuşulur, sonuç elle girilir.
+- Rapor PDF'inden/fotoğrafından kusurları otomatik okuma (OCR, yapay zekâ).
+- Denetim ücretinin takibi, müşteriye yansıtılması veya cariye borç yazılması (Aşama 10'da gerekirse ele alınır).
+- Kusurdan teklifin **kendiliğinden** gönderilmesi; fiyatların otomatik doldurulması (yalnızca maddeye bağlı kalem öneri olarak gelir).
+- Yönetmelik metinlerinin ve yasal sürelerin sistemde hukuki referans olarak tutulması; süreler yalnızca firma ayarıdır.
+- Takvim görünümü ve teknisyen rota planlaması (Aşama 12/13).
+- Müşterinin portaldan denetim kaydı girmesi veya randevu istemesi.
+- E-posta/WhatsApp ile gönderim (Aşama 11), Excel çıktısı (Aşama 13).
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).
@@ -282,7 +329,7 @@ Kademeli. Bakım + arıza modülleri ve mobil uyumlu saha ekranları tamamlanın
 
 | # | Aşama |
 |---|---|
-| 0 | Altyapı: proje iskeleti, giriş/kayıt, rol-yetki, çoklu dil (RTL), tasarım sistemi, çok firmalı yapı |
+| 0 | Altyapı: proje iskeleti, giriş/kayıt, rol-yetki, çoklu dil (TR/EN), tasarım sistemi, çok firmalı yapı |
 | 1 | Cari > Bina > Asansör, harita, arşiv, Liftdesk/Excel veri aktarımı |
 | 2 | Personel (kullanıcı, yetki, nöbet takvimi) |
 | 3 | Aylık bakım + mobil uyumlu saha ekranı (QR, konum, imza, PDF) |

@@ -37,8 +37,7 @@
   "locale": {
     "choose": "Choose language",
     "tr": "Türkçe",
-    "en": "English",
-    "ar": "العربية"
+    "en": "English"
   },
   "nav": {
     "main": "Main menu",
@@ -52,7 +51,8 @@
       "portal": "Portal",
       "stock": "Stock",
       "sales": "Sales",
-      "projects": "Modernization & installation"
+      "projects": "Modernization & installation",
+      "inspections": "Annual inspection"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -89,7 +89,9 @@
       "maintenance": "Maintenance",
       "stock": "Stock",
       "menu": "Menu"
-    }
+    },
+    "fieldInspections": "My inspections",
+    "inspections": "Inspections / labels"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -394,7 +396,8 @@
       "approve": "Approve registrations in own building (manager)",
       "manage": "Portal users and invitation codes (office)",
       "quote": "View and approve/reject quotes in the portal (building manager)",
-      "workorder": "View work orders and confirm handover in the portal (building manager)"
+      "workorder": "View work orders and confirm handover in the portal (building manager)",
+      "inspection": "View inspection history, reports and defects in the portal (building manager)"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -425,6 +428,12 @@
       "perform": "Record steps, photos and materials on site (own team's jobs only)",
       "deliver": "Complete and deliver jobs",
       "view_cost": "View material cost and profit on work orders"
+    },
+    "inspection": {
+      "_title": "Annual inspection",
+      "read": "View inspection list and records",
+      "manage": "Enter, approve and correct inspection records; appointments, defects and settings",
+      "record": "Enter inspection results and photos in the field (own elevators)"
     }
   },
   "settings": {
@@ -448,8 +457,7 @@
     "saved": "Settings saved.",
     "locales": {
       "tr": "Turkish",
-      "en": "English",
-      "ar": "Arabic"
+      "en": "English"
     },
     "form": {
       "companyName": "Company name",
@@ -539,6 +547,18 @@
       "quote_pending": "Approved quote not converted to a work order for {days} days: {number} ({customer})",
       "material_missing": "Material missing: {number} ({building}) — {material}",
       "extra_work": "Extra work needed: {number} ({building}) — {text}"
+    },
+    "inspection": {
+      "label_due": "{count, plural, one {# elevator's} other {# elevators'}} inspection label is expiring or expired",
+      "weekly_expired": "Weekly summary: {count, plural, one {# elevator has} other {# elevators have}} an expired label and no appointment",
+      "pending_approval": "Inspection record awaiting approval: {number} — {elevator} ({building})",
+      "bad_label": "Yellow/red label entered: {number} — {elevator} ({building})",
+      "fix_due": "Defect fix deadline approaching ({fixDeadline}): {elevator} ({building})",
+      "fix_overdue": "Defect fix deadline passed ({fixDeadline}): {elevator} ({building})",
+      "appointment_assigned": "You were assigned to an inspection appointment: {elevator} ({building}), {plannedOn}",
+      "appointment_reminder": "Inspection appointment tomorrow: {elevator} ({building}) {timeWindow}",
+      "no_result": "No result entered for the inspection appointment: {elevator} ({building}), {plannedOn}",
+      "follow_up_suggested": "{number} was handed over, {defects} defects fixed: schedule a follow-up inspection ({building})"
     }
   },
   "audit": {
@@ -633,6 +653,9 @@
         "deactivate": "Portal user deactivated",
         "invite_create": "Portal invitation code created",
         "invite_archive": "Portal invitation code removed"
+      },
+      "material": {
+        "purchase_price_from_stock_in": "Purchase price filled from stock receipt"
       }
     }
   },
@@ -802,7 +825,22 @@
     "drive_type_required": "Select the drive type for the inspection form (hydraulic / machine room / machine-room-less).",
     "inspection_not_started": "The final inspection form has not been started.",
     "work_order_inspection_required": "An installation cannot be completed without the final inspection form.",
-    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list."
+    "quote_work_order_later": "Work orders for revision and installation quotes will be available with the work order module (stage 8). The quote is in the \"Awaiting work order\" list.",
+    "date_in_future": "The date cannot be in the future.",
+    "date_in_past": "The date cannot be in the past.",
+    "photo_required": "Add at least one photo or file.",
+    "defect_already_quoted": "There is already an open quote for these defects ({quotes}). Do you still want to prepare a new quote?",
+    "inspection_approved_use_correction": "An approved inspection record cannot be edited; make a correction with a reason.",
+    "follow_up_target_invalid": "A follow-up inspection must be linked to an approved yellow or red label record of this elevator.",
+    "inspection_already_approved": "This inspection record is already approved.",
+    "inspection_not_approved": "Only approved records are corrected; edit a pending record directly.",
+    "inspection_no_change": "Nothing has changed.",
+    "inspection_not_red": "This is only possible for an approved red label record.",
+    "defect_not_found": "The selected defect is not in this inspection record.",
+    "defect_not_open": "A quote cannot be prepared for a fixed or declined defect.",
+    "defect_quote_no_items": "Select at least one defect that is our responsibility.",
+    "appointment_exists": "This elevator already has an open inspection appointment.",
+    "appointment_closed": "This appointment is already completed or cancelled."
   },
   "customers": {
     "title": "Customers",
@@ -872,6 +910,7 @@
     "statusFilterProspect": "Prospects",
     "convertTitle": "Convert this prospect into a customer?",
     "convertText": "As a customer it joins the maintenance list, the portal and QR labels. Completing tax and address details first is recommended.",
+    "convertSms": "Send SMS (maintenance, fault and quote notifications)",
     "convert": "Convert to customer",
     "converted": "This is now a customer",
     "prospectBanner": "This is a prospect. Quotes can be prepared; maintenance, portal and QR labels open once converted to a customer.",
@@ -1014,7 +1053,9 @@
       "assignmentHint": "Technicians assigned by default for maintenance and faults.",
       "driveType": "Drive type",
       "driveTypeHint": "The final inspection form depends on it.",
-      "driveTypeUnknown": "Not specified"
+      "driveTypeUnknown": "Not specified",
+      "labelBaselineHint": "The initial label is saved as a \"Baseline record\" in the inspection history; after that the label only changes through inspection records.",
+      "labelFromInspections": "Label colour and dates come from the latest approved inspection record; add one from the \"Periodic inspection\" card below."
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -1260,8 +1301,7 @@
       "discount": "Discount",
       "vatRate": "VAT",
       "amount": "Amount",
-      "gross": "Subtotal",
-      "lineDiscount": "Line discounts",
+      "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "Net amount",
       "vat": "VAT",
@@ -1295,6 +1335,9 @@
       "steps": "Work done",
       "notNeeded": "Not needed",
       "notDone": "Not done",
+      "en81Defects": "EN 81-20 defects",
+      "fixed": "Fixed",
+      "notFixed": "Not fixed",
       "inspection": "Final inspection",
       "section_common": "General",
       "section_HYDRAULIC": "Hydraulic",
@@ -2066,9 +2109,12 @@
     },
     "picker": {
       "loading": "Loading…",
-      "noResults": "No material found",
+      "noResults": "No matching material",
       "empty": "No materials yet; create a material card first.",
-      "total": "total {qty}"
+      "total": "total {qty}",
+      "allAdded": "All materials have been added.",
+      "allMatchesAdded": "All matching materials are already added.",
+      "shownAdded": "All listed materials are added; search to find others."
     },
     "newMovement": {
       "back": "Stock movements",
@@ -2262,8 +2308,7 @@
       "profitShort": "Profit: {value}"
     },
     "totals": {
-      "gross": "Subtotal",
-      "lineDiscount": "Item discounts",
+      "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "VAT base",
       "vatRate": "VAT {rate}%",
@@ -2286,7 +2331,9 @@
       "cancel": "Cancel",
       "prospectSave": "Save prospect",
       "prospectName": "Company / person name",
-      "prospectPhone": "Phone"
+      "prospectPhone": "Phone",
+      "prospectSms": "Send SMS",
+      "prospectSmsHint": "Once converted to a customer, maintenance, fault and quote SMS messages follow this setting."
     },
     "editor": {
       "back": "Quotes",
@@ -2355,7 +2402,11 @@
       "totals": "Totals",
       "grandTotal": "Grand total",
       "save": "Save",
-      "send": "Send"
+      "send": "Send",
+      "smsConfirmTitle": "Send the quote?",
+      "smsConfirmText": "The customer's SMS setting is on: a portal link to the quote will be sent by SMS to {phone}.",
+      "smsConfirmCancel": "Cancel",
+      "smsConfirmSend": "Send"
     },
     "list": {
       "title": "Quotes",
@@ -2691,7 +2742,7 @@
       "title": "Price change",
       "description": "The old price is kept; the new price applies from the date you choose.",
       "saved": "New prices saved",
-      "save": "Save {count, plural, one {# price} other {# prices}}",
+      "save": "{count, plural, =0 {Save price} =1 {Save price} other {Save prices for # elevators}}",
       "validFrom": "Valid from",
       "mode": "How?",
       "mode_each": "Per elevator",
@@ -3275,6 +3326,417 @@
       "down": "Move {title} down",
       "remove": "Delete {title}",
       "save": "Save"
+    }
+  },
+  "inspections": {
+    "labelStatus": {
+      "VALID": "Valid",
+      "DUE_SOON": "Due soon",
+      "EXPIRED": "Expired",
+      "NONE": "No label"
+    },
+    "labelColor": {
+      "GREEN": "Green",
+      "BLUE": "Blue",
+      "YELLOW": "Yellow",
+      "RED": "Red",
+      "NONE": "None"
+    },
+    "kind": {
+      "ANNUAL": "Annual",
+      "FOLLOW_UP": "Follow-up inspection",
+      "BASELINE": "Initial record"
+    },
+    "status": {
+      "PENDING_APPROVAL": "Awaiting approval",
+      "APPROVED": "Approved"
+    },
+    "source": {
+      "OFFICE": "Office",
+      "TECHNICIAN": "Field",
+      "WORK_ORDER": "Work order",
+      "BASELINE": "Imported"
+    },
+    "defectStatus": {
+      "OPEN": "Open",
+      "QUOTED": "Quoted",
+      "FIXED": "Fixed",
+      "DECLINED": "Customer declined"
+    },
+    "responsibility": {
+      "OURS": "Our work",
+      "CUSTOMER": "Customer's responsibility"
+    },
+    "appointmentStatus": {
+      "PLANNED": "Planned",
+      "DONE": "Done",
+      "POSTPONED": "Postponed",
+      "CANCELLED": "Cancelled"
+    },
+    "fixState": {
+      "OPEN": "Awaiting follow-up",
+      "SOON": "Deadline approaching",
+      "OVERDUE": "Deadline passed"
+    },
+    "title": "Inspections / labels",
+    "description": "Periodic inspection labels, inspection records and appointments of the elevators.",
+    "new": "Add inspection record",
+    "tabs": "Inspection views",
+    "tab": {
+      "labels": "Labels",
+      "records": "Inspection records",
+      "pending": "Awaiting approval",
+      "appointments": "Appointments"
+    },
+    "pendingBanner": "{count, plural, one {# inspection record} other {# inspection records}} sent from the field await your approval.",
+    "daysLeft": "{days} days left",
+    "daysAgo": "{days} days ago",
+    "filter": {
+      "color": "Label colour",
+      "allColors": "All colours",
+      "show": "Show",
+      "show_all": "All elevators",
+      "show_followUp": "Awaiting follow-up inspection",
+      "show_pendingApproval": "With records awaiting approval",
+      "show_noAppointment": "Without appointment",
+      "technician": "Maintenance technician",
+      "allTechnicians": "All technicians",
+      "search": "Search elevator, building or customer",
+      "searchRecords": "Search number, elevator, building or customer",
+      "openDefects": "With open defects",
+      "fixSoon": "Fix deadline approaching",
+      "fixOverdue": "Fix deadline passed",
+      "appointmentStatus": "Appointment status",
+      "activeAppointments": "Upcoming and postponed",
+      "allRecords": "All records",
+      "allAppointments": "All appointments"
+    },
+    "overview": {
+      "pending": "{count} record(s) awaiting approval",
+      "validUntil": "Valid until: {date}",
+      "noValidUntil": "No expiry date",
+      "openDefects": "{count} open defect(s)",
+      "appointment": "Appointment: {date} {window}",
+      "noAppointment": "No appointment",
+      "record": "Record inspection",
+      "appointmentLink": "View appointment",
+      "empty": "No elevators match this filter."
+    },
+    "records": {
+      "empty": "No inspection records.",
+      "noPending": "No records awaiting approval.",
+      "corrected": "Corrected",
+      "inspectedOn": "Inspected: {date}",
+      "defects": "{count} defect(s) ({open} open)",
+      "by": "Entered by: {name}"
+    },
+    "appointment": {
+      "new": "Schedule",
+      "edit": "Edit",
+      "postpone": "Postpone",
+      "cancel": "Cancel appointment",
+      "actions": "Appointment actions for {name}",
+      "title": {
+        "create": "Schedule an inspection",
+        "edit": "Edit appointment",
+        "postpone": "Postpone appointment"
+      },
+      "submit": {
+        "create": "Save appointment",
+        "edit": "Save",
+        "postpone": "Postpone"
+      },
+      "done": {
+        "create": "Appointment saved.",
+        "edit": "Appointment updated.",
+        "postpone": "Appointment postponed.",
+        "cancel": "Appointment cancelled."
+      },
+      "plannedOn": "Date",
+      "newDate": "New date",
+      "timeWindow": "Time window",
+      "timeWindowHint": "Optional, e.g. 10:00–12:00",
+      "body": "Inspection body",
+      "bodyHint": "Pick from the list or type.",
+      "technician": "Accompanying technician",
+      "technicianHint": "The technician is notified and sees the appointment.",
+      "noTechnician": "No technician",
+      "note": "Note",
+      "postponeReason": "Reason for postponing",
+      "notifyManager": "Notify the building manager by SMS",
+      "smsTo": "SMS will be sent to:",
+      "smsOff": "SMS is off for this customer or no phone is on file; no SMS can be sent.",
+      "smsSent": "SMS sent to the building manager.",
+      "smsBadge": "SMS sent",
+      "cancelTitle": "Cancel appointment",
+      "cancelReason": "Reason for cancelling",
+      "empty": "No appointments.",
+      "postponedFrom": "Previous date: {date}",
+      "listHint": "When an inspection record is entered, the appointment becomes \"Done\" automatically."
+    },
+    "form": {
+      "title": "Add inspection record",
+      "description": "Enter the result of the periodic inspection. Records entered by the office are approved directly.",
+      "sectionElevator": "Elevator",
+      "sectionElevatorHint": "The inspected elevator and the inspection type.",
+      "elevator": "Elevator",
+      "elevatorSearch": "Type elevator code, building or customer…",
+      "elevatorRequired": "Select an elevator.",
+      "kind": "Inspection type",
+      "follows": "Related yellow/red record",
+      "followsHint": "The follow-up inspection is linked to the selected record.",
+      "noFollowTarget": "This elevator has no approved yellow or red record; a follow-up cannot be entered.",
+      "sectionResult": "Result",
+      "sectionResultHint": "Label colour and dates; validity defaults to inspection date + 1 year.",
+      "color": "Label colour",
+      "colorRequired": "Select the label colour.",
+      "inspectedOn": "Inspection date",
+      "validUntil": "Label valid until",
+      "validUntilHint": "Default: inspection date + 1 year",
+      "fixDeadline": "Defect fix deadline",
+      "fixDeadlineHint": "Default: inspection + {days} days",
+      "body": "Inspection body",
+      "bodyHint": "Pick from the list or type.",
+      "inspector": "Inspector name",
+      "reportNo": "Report number",
+      "accompanied": "Accompanied by",
+      "accompaniedHint": "Optional",
+      "nobody": "Not selected",
+      "note": "Internal note",
+      "noteHint": "Not shown in the customer portal.",
+      "sectionFiles": "Report and label",
+      "sectionFilesHint": "Report and label photos or PDF (up to {max}).",
+      "addFiles": "Add files ({count}/{max})",
+      "removeFile": "Remove {name}",
+      "fileError": "The photo could not be read.",
+      "fileType": "Only photos or PDF can be added.",
+      "submit": "Save and add defects",
+      "saved": "{number} saved."
+    },
+    "detail": {
+      "notFound": "Inspection record not found.",
+      "approve": "Approve",
+      "edit": "Complete / edit",
+      "correct": "Correct",
+      "followUp": "Record follow-up",
+      "pendingOffice": "This record came from the field. Check and approve it; the elevator label does not change until approval.",
+      "pendingTech": "The record is awaiting office approval.",
+      "askOutOfService": "A red label was approved. Do you want to mark the elevator as out of service (Not working)?",
+      "outOfService": "Mark out of service",
+      "outOfServiceTitle": "Mark the elevator out of service?",
+      "outOfServiceText": "The elevator status becomes \"Not working\" and is shown in the customer portal. Monthly maintenance continues to be opened.",
+      "outOfServiceDone": "Elevator marked out of service.",
+      "summary": "Inspection details",
+      "inspectedOn": "Inspection date",
+      "validUntil": "Label valid until",
+      "noValidUntil": "None",
+      "body": "Inspection body",
+      "inspector": "Inspector",
+      "reportNo": "Report number",
+      "fixDeadline": "Defect fix deadline",
+      "fixOnApprove": "Set on approval",
+      "accompanied": "Accompanied by",
+      "source": "Entered",
+      "approvedBy": "Approved by",
+      "correction": "Correction",
+      "correctionText": "{count, plural, one {Corrected # time} other {Corrected # times}}; last reason: {reason}",
+      "note": "Internal note",
+      "elevatorLabel": "Current elevator label",
+      "links": "Links",
+      "follows": "Follows record",
+      "followedBy": "Follow-up inspection",
+      "awaitingFollowUp": "Awaiting follow-up inspection.",
+      "appointment": "Appointment",
+      "workOrder": "Work order",
+      "files": "Report and label files ({count})",
+      "filesHint": "Photo or PDF, up to 5.",
+      "noFiles": "No files.",
+      "photoN": "Photo {n}",
+      "document": "Document",
+      "filesSaved": "Files added.",
+      "uploadFiles": "Upload {count} file(s)",
+      "history": "History",
+      "action": {
+        "create": "Record entered",
+        "update": "Record completed",
+        "approve": "Approved",
+        "correct": "Corrected",
+        "files": "Files added",
+        "defects_add": "Defects added",
+        "defect_update": "Defect updated",
+        "defect_photo": "Defect photo added",
+        "defect_quote": "Revision quote prepared",
+        "defects_fixed": "Defects fixed"
+      },
+      "editTitle": "Complete record",
+      "editHint": "A record awaiting approval is edited directly.",
+      "correctTitle": "Correction with reason",
+      "correctHint": "Approved records are not deleted; old and new values stay in the history.",
+      "reason": "Reason for correction",
+      "reasonHint": "At least 3 characters",
+      "saveEdit": "Save",
+      "saveCorrect": "Save correction",
+      "edited": "Record updated.",
+      "corrected": "Correction saved.",
+      "approveTitle": "Approve inspection record",
+      "approveText": "Once approved, the elevator label is updated from this record.",
+      "validUntilShort": "Valid until",
+      "fixDeadlineHint": "Deadline for the follow-up inspection on yellow/red labels.",
+      "approveIncomplete": "Missing inspection body or defects can still be added after approval.",
+      "approved": "Record approved."
+    },
+    "defects": {
+      "cardTitle": "Defects ({count})",
+      "cardHintQuote": "Select defects marked \"Our job\" to prepare a revision quote.",
+      "add": "Add defects",
+      "addTitle": "Add defects",
+      "addHint": "Pick the report's defects from the EN 81-20 list or customer tasks, or type them.",
+      "addSubmit": "{count, plural, =0 {Add defects} one {Add # defect} other {Add # defects}}",
+      "added": "{count, plural, one {# defect added} other {# defects added}}.",
+      "source": "Defect source",
+      "sourceTab": {
+        "en81": "EN 81-20",
+        "tasks": "Customer's",
+        "free": "Free text"
+      },
+      "searchEn81": "Search items",
+      "noEn81": "No matching items.",
+      "alreadyAdded": "already in this record",
+      "noTasks": "The customer task list is empty (Company settings > Work orders).",
+      "tasksHint": "These defects are added as \"Customer's responsibility\".",
+      "title": "Defect",
+      "color": "Colour",
+      "responsibility": "Responsible",
+      "note": "Note",
+      "editTitle": "Edit defect",
+      "empty": "No defects entered.",
+      "emptyHint": "Enter the report's defects with \"Add defects\".",
+      "listLabel": "Defect list",
+      "select": "Select: {title}",
+      "actions": "Actions for {title}",
+      "edit": "Edit",
+      "markFixed": "Mark fixed",
+      "markedFixed": "Defect marked as fixed.",
+      "reopen": "Reopen",
+      "decline": "Customer declines",
+      "declineTitle": "Customer declines this defect",
+      "declineReason": "Reason",
+      "declineHint": "Internal; not shown in the portal.",
+      "declineReasonShown": "Reason: {reason}",
+      "addPhoto": "Add photo",
+      "changePhoto": "Change photo",
+      "photoSaved": "Photo added.",
+      "photoOf": "Photo of {title}",
+      "selectedHint": "{count, plural, =0 {Select defects for a quote} one {# defect selected} other {# defects selected}}",
+      "makeQuote": "Prepare revision quote",
+      "quoteCreated": "Draft quote {number} prepared.",
+      "quoteAgainTitle": "These defects already have an open quote",
+      "quoteAgain": "Prepare anyway"
+    },
+    "elevatorCard": {
+      "title": "Annual inspection and label",
+      "hint": "The label comes from the latest approved inspection record.",
+      "add": "Add inspection record",
+      "color": "Label colour",
+      "status": "Status",
+      "validUntil": "Valid until",
+      "labelDate": "Label date",
+      "nextAppointment": "Next appointment",
+      "noAppointment": "None",
+      "all": "All inspection records"
+    },
+    "field": {
+      "title": "My inspections",
+      "description": "Your appointments and inspection results. Records reach the elevator card after office approval.",
+      "appointments": "My appointments",
+      "pending": "Records awaiting approval",
+      "pendingHint": "Records you sent stay here until the office approves them.",
+      "elevators": "My elevators",
+      "elevatorsHint": "Elevators you maintain or are assigned to by appointment.",
+      "search": "Search elevator or building",
+      "noElevators": "No elevators are linked to you.",
+      "hasPending": "Has a record awaiting approval",
+      "record": "Record inspection result",
+      "recordFor": "{name}: record inspection result",
+      "formTitle": "Inspection result",
+      "offlineElevator": "No signal: elevator details could not be loaded; the record is still kept on the phone.",
+      "draftFull": "Phone storage is full; the draft could not be saved, keep this screen open.",
+      "color": "Label colour",
+      "date": "Inspection date",
+      "kind": "Inspection type",
+      "photos": "Report / label photo",
+      "photosHint": "({count}/{max}, at least 1)",
+      "photoN": "Photo {n}",
+      "removePhoto": "Remove photo {n}",
+      "takePhoto": "Take photo",
+      "photoError": "The photo could not be read.",
+      "more": "Add body, report no and note",
+      "body": "Inspection body",
+      "reportNo": "Report number",
+      "note": "Note",
+      "required": "Colour, date and at least one photo are required.",
+      "send": "Send",
+      "sentTitle": "{number} sent",
+      "sentText": "The elevator label is updated once the office approves.",
+      "queuedTitle": "Waiting on the phone",
+      "queuedText": "No signal. The record and photos are kept on the phone and will be sent once when the signal returns.",
+      "backToList": "Back to my inspections",
+      "pickElevator": "Select an elevator first.",
+      "waiting": "{count, plural, one {# inspection record is} other {# inspection records are}} waiting on the phone to be sent.",
+      "sendNow": "Send now",
+      "sent": "{count, plural, one {# record sent} other {# records sent}}.",
+      "failed": "{count, plural, one {# record rejected} other {# records rejected}}.",
+      "stillOffline": "Still no signal."
+    },
+    "portal": {
+      "title": "Periodic inspection",
+      "color": "Label colour",
+      "status": "Status",
+      "validUntil": "Valid until",
+      "appointment": "Inspection appointment",
+      "noAppointment": "None",
+      "history": "Inspection history",
+      "noHistory": "No inspection records.",
+      "defects": "{count} defect(s)",
+      "notFound": "Inspection record not found.",
+      "back": "My buildings",
+      "detailTitle": "Inspection: {date}",
+      "result": "Result",
+      "body": "Inspection body",
+      "reportNo": "Report number",
+      "fixDeadline": "Defect fix deadline",
+      "files": "Report and label",
+      "noFiles": "No files.",
+      "photoN": "Photo {n}",
+      "photoOf": "Photo of {title}",
+      "document": "Document",
+      "defectsTitle": "Defects ({count})",
+      "defectsHint": "Defects stated in the report and their status.",
+      "noDefects": "No defects."
+    },
+    "settings": {
+      "title": "Annual inspection",
+      "description": "Label reminders, building manager SMS, defect deadlines and inspection bodies.",
+      "reminderDays": "Office reminders (days before label expiry)",
+      "reminderDaysHint": "The expiry day is notified separately. The largest value is the \"Due soon\" limit. Up to 5.",
+      "dayChip": "{days} days",
+      "removeDay": "Remove {days}-day reminder",
+      "newDay": "New reminder (days)",
+      "addDay": "Add reminder",
+      "customerSmsDays": "SMS to building manager (days before)",
+      "customerSmsDaysHint": "0 means no SMS.",
+      "fixDeadlineDays": "Defect fix period (days)",
+      "fixDeadlineDaysHint": "After inspection, for yellow/red labels.",
+      "followUpWarnDays": "Deadline warning (days before)",
+      "followUpWarnDaysHint": "To the office before the defect fix deadline.",
+      "bodies": "Inspection bodies",
+      "bodiesHint": "One per line; picked from the list in forms.",
+      "save": "Save",
+      "saved": "Inspection settings saved."
+    },
+    "dashboard": {
+      "title": "Label status",
+      "open": "Inspection tracking"
     }
   }
 }

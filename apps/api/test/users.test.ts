@@ -19,7 +19,7 @@ describe('Personel yönetimi', () => {
   it('yetkili teknisyen ekler; teknisyen yalnızca izin verilen işlemleri yapabilir', async () => {
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
     const me = await tech.client.get('/me');
-    expect(me.body.permissions.sort()).toEqual(['building.read', 'customer.read', 'elevator.read', 'fault.claim', 'fault.open', 'maintenance.perform', 'oncall.read', 'stock.read_own', 'workorder.perform']);
+    expect(me.body.permissions.sort()).toEqual(['building.read', 'customer.read', 'elevator.read', 'fault.claim', 'fault.open', 'inspection.read', 'inspection.record', 'maintenance.perform', 'oncall.read', 'stock.read_own', 'workorder.perform']);
     expect((await tech.client.get('/users')).status).toBe(403);
     expect((await tech.client.get('/roles')).status).toBe(403);
     expect((await tech.client.post('/users', {})).status).toBe(403);
@@ -55,9 +55,9 @@ describe('Personel yönetimi', () => {
   it('yalnızca gönderilen alanlar değişir; kişisel izinler ve dil korunur', async () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 333 33 34');
     let u = (await owner.get(`/users/${office.id}`)).body;
-    u = (await owner.patch(`/users/${office.id}`, { version: u.version, locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] })).body;
+    u = (await owner.patch(`/users/${office.id}`, { version: u.version, locale: 'en', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] })).body;
     const after = (await owner.patch(`/users/${office.id}`, { version: u.version, firstName: 'Yeni' })).body;
-    expect(after).toMatchObject({ firstName: 'Yeni', locale: 'ar', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] });
+    expect(after).toMatchObject({ firstName: 'Yeni', locale: 'en', email: 'k@ornek.com', permissionOverrides: [{ permission: 'audit.read', effect: 'GRANT' }] });
     // Boş e-posta gönderilirse silinir.
     const cleared = (await owner.patch(`/users/${office.id}`, { version: after.version, email: null })).body;
     expect(cleared.email).toBeNull();

@@ -11,7 +11,7 @@ import { RunStateBadge } from '@/components/faults/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Checkbox, Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -77,12 +77,10 @@ export default function ElevatorsPage() {
         description={t('description')}
         actions={
           can('elevator.create') && (
-            <Link href="/elevators/new">
-              <Button>
-                <Plus className="size-4" aria-hidden />
-                {t('new')}
-              </Button>
-            </Link>
+            <LinkButton href="/elevators/new">
+              <Plus className="size-4" aria-hidden />
+              {t('new')}
+            </LinkButton>
           )
         }
       />

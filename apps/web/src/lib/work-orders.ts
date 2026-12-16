@@ -280,9 +280,9 @@ export const WORK_ORDER_STATUS_TONE: Record<
 
 /** EN 81-20 madde rengi: mavi hafif kusur, sarı kusurlu, kırmızı güvensiz (renk her temada aynı). */
 export const EN81_DOT: Record<En81Color, string> = {
-  BLUE: 'bg-[#2563eb]',
-  YELLOW: 'bg-[#eab308]',
-  RED: 'bg-[#dc2626]',
+  BLUE: 'bg-label-blue',
+  YELLOW: 'bg-label-yellow',
+  RED: 'bg-label-red',
 };
 
 export const fileUrl = (workOrderId: string, fileId: string) =>

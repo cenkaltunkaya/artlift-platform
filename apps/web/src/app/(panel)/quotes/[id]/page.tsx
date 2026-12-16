@@ -13,7 +13,7 @@ import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -153,11 +153,9 @@ function QuoteDetailView({ id }: { id: string }) {
                 {t('share')}
               </Button>
             )}
-            <a href={`/api/v1/quotes/${id}/pdf`} target="_blank" rel="noreferrer">
-              <Button variant="secondary">
-                <FileText className="size-4" aria-hidden />
-                {x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')}
-              </Button>
+            <a href={`/api/v1/quotes/${id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
+              <FileText className="size-4" aria-hidden />
+              {x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')}
             </a>
             {canCancel && (
               <Button variant="ghost" onClick={() => setDialog('cancel')}>

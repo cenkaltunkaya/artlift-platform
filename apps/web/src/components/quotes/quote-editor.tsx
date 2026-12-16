@@ -1,8 +1,8 @@
 'use client';
-import { calculateQuoteTotals, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
+import { calculateQuoteTotals, formatDecimalInput, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, ChevronDown, Clock, ListOrdered, Lock, PenLine, Send, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ import { QuoteTotals } from '@/components/quotes/quote-view';
 import { en81FromDetail, tasksFromDetail, WorkItemsEditor, workItemsBody, workItemsInvalid, type En81State, type TaskState } from '@/components/quotes/work-items';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
@@ -39,16 +40,20 @@ type LineState = {
   laborCost: string;
   /** Kayıtlı maliyeti olan kalem: alan boşaltılırsa maliyet silinir. */
   hadCost: boolean;
+  /** Yeni seçilen malzemenin kart alış fiyatı ("1500.00"); maliyet boşsa sunucu bunu kullanır, önizleme de. */
+  cardCost: string | null;
   open: boolean;
 };
 
 let seq = 0;
 const newKey = () => `l${++seq}`;
-/** Sunucudan gelen "1250.00" → formda "1250.00"; boş değerler boş metin. */
-const s = (v: string | number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+/** Sunucudan gelen "1250.00" → formda "1.250,00" (Türkçe); boş değerler boş metin. */
+const moneyIn = (v: string | number | null | undefined, locale: string) => formatDecimalInput(v, locale, 2);
+/** Miktar ve oranlar: gereksiz ",00" eklenmez ("1", "2,5", "20"). */
+const plainIn = (v: string | number | null | undefined, locale: string) => formatDecimalInput(v, locale, 0);
 const invalid = (v: string, required = false) => (v.trim() === '' ? required : normDecimal(v) === null);
 
-function fromDetail(q: QuoteDetail): LineState[] {
+function fromDetail(q: QuoteDetail, locale: string): LineState[] {
   return q.lines.map((l) => ({
     key: newKey(),
     id: l.id,
@@ -57,15 +62,16 @@ function fromDetail(q: QuoteDetail): LineState[] {
     elevatorId: l.elevator?.id ?? null,
     name: l.name,
     description: l.description ?? '',
-    quantity: s(l.quantity),
+    quantity: plainIn(l.quantity, locale),
     unit: l.unit,
-    unitPrice: l.unitPrice,
+    unitPrice: moneyIn(l.unitPrice, locale),
     discountType: l.discountType ?? 'PERCENT',
-    discountValue: s(l.discountValue),
-    vatRate: l.vatRate,
-    unitCost: s(l.unitCost),
-    laborCost: s(l.laborCost),
+    discountValue: l.discountType === 'AMOUNT' ? moneyIn(l.discountValue, locale) : plainIn(l.discountValue, locale),
+    vatRate: plainIn(l.vatRate, locale),
+    unitCost: moneyIn(l.unitCost, locale),
+    laborCost: moneyIn(l.laborCost, locale),
     hadCost: Boolean(l.unitCost || l.laborCost),
+    cardCost: null,
     open: Boolean(l.description || l.discountValue),
   }));
 }
@@ -80,6 +86,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const qc = useQueryClient();
   const errorText = useErrorText();
   const f = useQuoteFormat();
+  const locale = useLocale();
   const withCost = can('quote.view_cost');
 
   const settings = useQuery({ queryKey: ['quote-settings'], queryFn: () => api<QuoteSettingsView>('/settings/quotes'), staleTime: 60_000 });
@@ -97,14 +104,15 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [validity, setValidity] = useState(initial ? String(initial.validityDays) : '');
   const [withholding, setWithholding] = useState<number>(initial?.withholdingTenths ?? 0);
   const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? 'PERCENT');
-  const [discountValue, setDiscountValue] = useState(s(initial?.discountValue));
-  const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial) : []));
+  const [discountValue, setDiscountValue] = useState(initial?.discountType === 'AMOUNT' ? moneyIn(initial.discountValue, locale) : plainIn(initial?.discountValue, locale));
+  const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial, locale) : []));
   const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items));
   const [tasks, setTasksRaw] = useState<TaskState[]>(() => tasksFromDetail(initial?.customerTasks));
   const [dirty, setDirty] = useState(!initial);
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [presetApplied, setPresetApplied] = useState(false);
+  const [smsConfirm, setSmsConfirm] = useState<{ id: string; phone: string } | null>(null);
 
   const termsValue = terms ?? settings.data?.terms[type] ?? '';
   const validityValue = validity || String(settings.data?.validityDays ?? 30);
@@ -150,6 +158,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       unitCost: '',
       laborCost: '',
       hadCost: false,
+      cardCost: null,
       open: false,
     };
   }
@@ -194,7 +203,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           discountType: normDecimal(l.discountValue) ? l.discountType : null,
           discountValue: normDecimal(l.discountValue),
           vatRate: normDecimal(l.vatRate) ?? defaultVat,
-          unitCost: withCost ? normDecimal(l.unitCost) : null,
+          // Boş maliyet: sunucu kayıtta kartın alış fiyatını kullanır; önizleme de aynısını yapar.
+          unitCost: withCost ? (normDecimal(l.unitCost) ?? (l.hadCost ? null : l.cardCost)) : null,
           laborCost: withCost ? normDecimal(l.laborCost) : null,
         })),
         discountType: normDecimal(discountValue) ? discountType : null,
@@ -292,20 +302,47 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
     if (!initial) router.replace(`/quotes/${saved.id}`);
   };
 
-  const onSend = async () => {
+  const doSend = async (id: string) => {
     setBusy('send');
     try {
-      const saved = dirty || !initial ? await save() : initial;
-      if (!saved) return;
-      await post<QuoteDetail>(`/quotes/${saved.id}/send`, { validityDays: Number(validityValue) });
+      await post<QuoteDetail>(`/quotes/${id}/send`, { validityDays: Number(validityValue) });
       void qc.invalidateQueries({ queryKey: ['quotes'] });
-      void qc.invalidateQueries({ queryKey: ['quote', saved.id] });
-      router.replace(`/quotes/${saved.id}?sent=1`);
+      void qc.invalidateQueries({ queryKey: ['quote', id] });
+      router.replace(`/quotes/${id}?sent=1`);
     } catch (e) {
       setError(errorText(e));
     } finally {
       setBusy(null);
     }
+  };
+
+  // Carinin SMS ayarı açıksa gönderim müşteriye SMS ile gider: önce hangi numaraya gideceği gösterilip onay alınır.
+  const onSend = async () => {
+    setBusy('send');
+    let id: string;
+    try {
+      const saved = dirty || !initial ? await save() : initial;
+      if (!saved) return;
+      id = saved.id;
+      const pre = await api<{ sms: boolean; phone: string | null }>(`/quotes/${id}/send-preview`);
+      if (pre.sms) {
+        setSmsConfirm({ id, phone: pre.phone ?? '' });
+        return;
+      }
+    } catch (e) {
+      setError(errorText(e));
+      return;
+    } finally {
+      setBusy(null);
+    }
+    await doSend(id);
+  };
+
+  const cancelSmsConfirm = () => {
+    const id = smsConfirm?.id;
+    setSmsConfirm(null);
+    // Yeni teklif kaydedildi: tekrar kaydetmede ikinci taslak açılmasın diye taslağın sayfasına geçilir.
+    if (!initial && id) router.replace(`/quotes/${id}`);
   };
 
   const unitOptions = QUOTE_UNITS.map((u) => (
@@ -528,7 +565,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                       </button>
                       <p className="text-sm">
                         <span className="text-muted">{t('lineNet')}: </span>
-                        <span className="font-semibold tabular-nums">{tot ? f.money(tot.net) : '—'}</span>
+                        <span className="font-semibold tabular-nums">{tot ? f.money(tot.amount) : '—'}</span>
                       </p>
                     </div>
                     {l.open && (
@@ -570,13 +607,14 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                   description: '',
                   quantity: '1',
                   unit: m.unit,
-                  unitPrice: full.salePrice !== null && full.salePrice !== undefined ? (normDecimal(String(full.salePrice)) ?? '') : '',
+                  unitPrice: moneyIn(full.salePrice, locale),
                   discountType: 'PERCENT',
                   discountValue: '',
-                  vatRate: full.vatRate !== null && full.vatRate !== undefined ? String(full.vatRate) : defaultVat,
+                  vatRate: full.vatRate !== null && full.vatRate !== undefined ? plainIn(full.vatRate, locale) : defaultVat,
                   unitCost: '',
                   laborCost: '',
                   hadCost: false,
+                  cardCost: withCost && full.purchasePrice !== null && full.purchasePrice !== undefined ? String(full.purchasePrice) : null,
                   open: false,
                 },
               ]);
@@ -588,7 +626,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
               className="h-11 sm:h-10"
               onClick={() => {
                 touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, open: false }]);
+                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
               }}
             >
               <Clock className="size-4" aria-hidden />
@@ -599,7 +637,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
               className="h-11 sm:h-10"
               onClick={() => {
                 touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, open: false }]);
+                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
               }}
             >
               <PenLine className="size-4" aria-hidden />
@@ -739,6 +777,22 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           )}
         </div>
       </div>
+      <Dialog
+        open={!!smsConfirm}
+        onOpenChange={(o) => !o && busy !== 'send' && cancelSmsConfirm()}
+        title={t('smsConfirmTitle')}
+        description={t('smsConfirmText', { phone: smsConfirm?.phone ?? '' })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={cancelSmsConfirm} disabled={busy === 'send'}>
+              {t('smsConfirmCancel')}
+            </Button>
+            <Button loading={busy === 'send'} onClick={() => smsConfirm && void doSend(smsConfirm.id).then(() => setSmsConfirm(null))}>
+              {t('smsConfirmSend')}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

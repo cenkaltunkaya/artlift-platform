@@ -6,7 +6,7 @@ import { useDeferredValue, useState } from 'react';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input } from '@/components/ui/field';
+import { Checkbox, Field, Input } from '@/components/ui/field';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -24,6 +24,8 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
   const [dialog, setDialog] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  // Aday için SMS varsayılan kapalı: kullanıcı görmeden müşteriye mesaj gitmesin.
+  const [sms, setSms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,11 +42,12 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
     setErrors({});
     setFormError('');
     try {
-      const c = await post<Customer>('/customers', { name: name.trim(), phone: phone.trim(), status: 'PROSPECT' });
+      const c = await post<Customer>('/customers', { name: name.trim(), phone: phone.trim(), status: 'PROSPECT', smsEnabled: sms });
       onChange({ id: c.id, name: c.name, status: c.status, addVat: c.addVat });
       setDialog(false);
       setName('');
       setPhone('');
+      setSms(false);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields && Object.keys(e.body.fields).length) setErrors(e.body.fields);
       else setFormError(errorText(e));
@@ -151,6 +154,10 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
           <Field label={t('prospectPhone')} error={errors.phone}>
             {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" className="text-start rtl:text-end" placeholder="0532 000 00 00" />}
           </Field>
+          <div className="flex flex-col gap-1">
+            <Checkbox label={t('prospectSms')} checked={sms} onChange={(e) => setSms(e.target.checked)} />
+            <p className="ps-7 text-[13px] text-muted">{t('prospectSmsHint')}</p>
+          </div>
           {formError && <p className="text-sm text-danger" role="alert">{formError}</p>}
         </div>
       </Dialog>

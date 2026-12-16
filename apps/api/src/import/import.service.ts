@@ -1,3 +1,4 @@
+import { runBaseline } from '../inspections/baseline.js';
 import { Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { formatElevatorCode, searchKey } from '@artlift/shared';
@@ -90,6 +91,8 @@ export class ImportService {
         await tx.customer.createMany({ data: customers });
         await tx.building.createMany({ data: buildings });
         await tx.elevator.createMany({ data: elevators });
+        // Aşama 9: aktarılan etiket bilgileri "Başlangıç kaydı" olarak denetim geçmişine (tekrar çalıştırmak güvenli).
+        if (elevators.length) await runBaseline(tx);
         const created = { customers: customers.length, buildings: buildings.length, elevators: elevators.length };
         await this.audit.log(tx, {
           tenantId: t,

@@ -102,6 +102,30 @@ async function getPdf(c: Client, url: string) {
 }
 
 describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
+  it('genel indirim satır tutarlarına gömülmez: satırlar ara toplamı verir, genel indirim bir kez düşülür (ekran ve PDF)', async () => {
+    const { c, b1, m } = await setup();
+    const q = (
+      await repairQuote(c.id, b1.id, m.id, {
+        withholdingTenths: 0,
+        discountType: 'AMOUNT',
+        discountValue: '100',
+        lines: [
+          { materialId: m.id, quantity: 2, discountType: 'PERCENT', discountValue: '10' },
+          { name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '400' },
+        ],
+      })
+    ).body;
+    // 2×150=300, %10 kalem indirimi → 270; işçilik 400; ara toplam 670; genel indirim 100 → matrah 570.
+    expect(q.lines.map((l: { amount: string }) => l.amount)).toEqual(['270.00', '400.00']);
+    expect(q.totals).toMatchObject({ subtotal: '670.00', generalDiscount: '100.00', net: '570.00', vat: '114.00', grandTotal: '684.00' });
+    const data = await app.get(QuotePdfService).data(tenantId, q.id);
+    expect(data.lines.map((l) => l.amount)).toEqual(['270.00', '400.00']);
+    expect(data.lines[0]).not.toHaveProperty('net');
+    const sum = data.lines.reduce((a, l) => a + Number(l.amount), 0);
+    expect(sum.toFixed(2)).toBe(data.totals.subtotal);
+    expect((Number(data.totals.subtotal) - Number(data.totals.generalDiscount)).toFixed(2)).toBe(data.totals.net);
+  });
+
   it('malzeme kalemi karttan dolar; toplamlar tevkifatla sunucuda hesaplanır; maliyet yalnızca yetkiliye döner', async () => {
     const { c, b1, m } = await setup();
     const res = await repairQuote(c.id, b1.id, m.id);
@@ -141,6 +165,8 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     expect((await office.client.patch(`/quotes/${q.id}`, { version: seen.body.version, title: 'x' })).body.code).toBe('VERSION_CONFLICT');
 
     // Gönderim: bina yöneticisine portal bağlantılı SMS (tutar yok); gönderilmiş teklif düzenlenemez.
+    // Gönder onayı: SMS'in gideceği numara gizlenmiş olarak döner.
+    expect((await office.client.get(`/quotes/${q.id}/send-preview`)).body).toEqual({ sms: true, phone: '+90 532 *** ** 77' });
     const sent = await office.client.post(`/quotes/${q.id}/send`);
     expect(sent.status).toBe(201);
     expect(sent.body).toMatchObject({ status: 'SENT', validUntil: addDays(istanbulDate(), 30), daysLeft: 30 });
@@ -182,7 +208,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const { c, b1, m } = await setup();
     const q = (await repairQuote(c.id, b1.id, m.id)).body;
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
-    for (const url of ['/quotes', `/quotes/${q.id}`, `/quotes/${q.id}/pdf`, '/quotes/stats']) expect((await tech.client.get(url)).status, url).toBe(403);
+    for (const url of ['/quotes', `/quotes/${q.id}`, `/quotes/${q.id}/pdf`, `/quotes/${q.id}/send-preview`, '/quotes/stats']) expect((await tech.client.get(url)).status, url).toBe(403);
     expect((await tech.client.post('/quotes', { type: 'REPAIR', customerId: c.id })).status).toBe(403);
     expect((await tech.client.post(`/quotes/${q.id}/send`)).status).toBe(403);
 
@@ -360,14 +386,16 @@ describe('Aday müşteri', () => {
     const q = await owner.post('/quotes', { type: 'MAINTENANCE', customerId: p.body.id, lines: [{ elevatorId: e.id, unitPrice: '1000' }] });
     expect(q.status).toBe(201);
     expect(q.body.lines[0]).toMatchObject({ name: `Aday Asansör (${e.code})`, unit: 'MONTH' });
+    expect((await owner.get(`/quotes/${q.body.id}/send-preview`)).body).toEqual({ sms: false, phone: null });
     await owner.post(`/quotes/${q.body.id}/send`);
     expect(sms(app).outbox).toHaveLength(0);
     await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON' });
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('CUSTOMER_IS_PROSPECT');
 
-    const conv = await owner.post(`/customers/${p.body.id}/convert`);
+    // Dönüştürürken SMS ayarı onay penceresinden değiştirilebilir.
+    const conv = await owner.post(`/customers/${p.body.id}/convert`, { smsEnabled: !p.body.smsEnabled });
     expect(conv.status).toBe(201);
-    expect(conv.body).toMatchObject({ status: 'ACTIVE', duplicates: [] });
+    expect(conv.body).toMatchObject({ status: 'ACTIVE', smsEnabled: !p.body.smsEnabled, duplicates: [] });
     expect((await owner.post(`/customers/${p.body.id}/convert`)).body.code).toBe('CUSTOMER_NOT_PROSPECT');
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.contract.number).toMatch(/^SZL-\d{4}-0001$/);
     expect((await owner.get('/maintenance')).body.items).toHaveLength(2);

@@ -40,7 +40,19 @@ export function MaterialSearch({
     enabled: open,
     staleTime: 15_000,
   });
-  const items = (results.data?.items ?? []).filter((m) => allowRepeat || !exclude.includes(m.id));
+  const found = results.data?.items ?? [];
+  const items = found.filter((m) => allowRepeat || !exclude.includes(m.id));
+  // Boş liste: hiç malzeme yok / arama eşleşmedi / bulunanların hepsi zaten forma eklendi.
+  const emptyText =
+    found.length === 0
+      ? query
+        ? t('noResults')
+        : t('empty')
+      : results.data?.nextCursor
+        ? t('shownAdded')
+        : query
+          ? t('allMatchesAdded')
+          : t('allAdded');
 
   return (
     <div className="flex flex-col gap-2">
@@ -65,7 +77,7 @@ export function MaterialSearch({
           {results.isLoading ? (
             <p className="px-3 py-3 text-sm text-muted">{t('loading')}</p>
           ) : items.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-muted">{query ? t('noResults') : t('empty')}</p>
+            <p className="px-3 py-3 text-sm text-muted">{emptyText}</p>
           ) : (
             <ul className="max-h-72 divide-y divide-line overflow-y-auto">
               {items.map((m) => {

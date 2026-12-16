@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -139,11 +139,9 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               </Button>
             )}
             {f.status === 'RESOLVED' && (
-              <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer">
-                <Button>
-                  <FileText className="size-4" aria-hidden />
-                  {t('pdf')}
-                </Button>
+              <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({  })}>
+                <FileText className="size-4" aria-hidden />
+                {t('pdf')}
               </a>
             )}
           </div>

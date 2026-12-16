@@ -10,7 +10,9 @@ import {
   DEFAULT_STOCK_SETTINGS,
   stockSettingsSchema,
   type StockSettings,
+  maskPhone,
   tenantSettingsSchema,
+  toLocale,
   workHoursSchema,
   contractSettingsSchema,
   quoteSettingsSchema,
@@ -24,6 +26,9 @@ import {
   DEFAULT_WORK_ORDER_SETTINGS,
   workOrderSettingsSchema,
   type WorkOrderSettings,
+  DEFAULT_INSPECTION_SETTINGS,
+  inspectionSettingsSchema,
+  type InspectionSettings,
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
@@ -63,14 +68,16 @@ export class SettingsService {
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.sms_test', entityType: 'tenant', entityId: auth.tenantId, after: result, ip }),
     );
-    const masked = user.phone.replace(/^(\+\d{2})(\d{3})\d+(\d{2})$/, '$1 $2 *** ** $3');
+    const masked = maskPhone(user.phone);
     return { provider: this.sms.name, phone: masked, ...result };
   }
 
   async get(tenantId: string): Promise<TenantSettings & { logoFileId: string | null }> {
     const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const stored = (t.settings ?? {}) as Record<string, unknown>;
-    const parsed = tenantSettingsSchema.safeParse({ companyName: t.name, ...stored });
+    // Kaldırılmış bir dil (ör. 'ar') kayıtta kalmışsa tüm ayarlar düşmesin: Türkçeye çevrilir.
+    const defaultLocale = 'defaultLocale' in stored ? toLocale(stored.defaultLocale as string) : undefined;
+    const parsed = tenantSettingsSchema.safeParse({ companyName: t.name, ...stored, ...(defaultLocale ? { defaultLocale } : {}) });
     const base = parsed.success ? parsed.data : tenantSettingsSchema.parse({ companyName: t.name });
     return { ...base, logoFileId: t.logoFileId };
   }
@@ -207,6 +214,24 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.workorder', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.workOrderSettings(auth.tenantId);
+  }
+
+  /** Denetim ayarları (Aşama 9): hatırlatma eşikleri, müşteri SMS eşiği, kusur giderme ve takip uyarı süreleri, kuruluşlar. */
+  async inspectionSettings(tenantId: string): Promise<InspectionSettings> {
+    const parsed = inspectionSettingsSchema.safeParse((await this.storedSettings(tenantId)).inspection ?? {});
+    return parsed.success ? parsed.data : DEFAULT_INSPECTION_SETTINGS;
+  }
+
+  /** Firma ayarı (settings.manage) veya denetim yönetimi (inspection.manage) yetkisiyle değişir. */
+  async updateInspectionSettings(auth: AuthContext, input: InspectionSettings, ip: string) {
+    if (!auth.permissions.has('settings.manage') && !auth.permissions.has('inspection.manage')) throw Errors.forbidden();
+    const before = await this.inspectionSettings(auth.tenantId);
+    const stored = await this.storedSettings(auth.tenantId);
+    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, inspection: input } as Prisma.InputJsonValue } });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.inspection', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.inspectionSettings(auth.tenantId);
   }
 
   /** Logo dosyası (PDF başlığı için). */

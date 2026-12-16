@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createMaterialSchema, CURRENCIES, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
+import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -35,9 +35,10 @@ export const emptyMaterial: MaterialFormValues = {
   showInField: false,
 };
 
-const num = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
+/** Kayıtlı sayıyı forma kullanıcının yazacağı biçimde koyar (Türkçe: "1.500,00"). */
+const num = (n: number | null | undefined, locale: string, places = 0) => formatDecimalInput(n, locale, places);
 
-export function materialToForm(m: Material): MaterialFormValues {
+export function materialToForm(m: Material, locale: string): MaterialFormValues {
   return {
     code: m.code,
     name: m.name,
@@ -46,11 +47,11 @@ export function materialToForm(m: Material): MaterialFormValues {
     brand: m.brand ?? '',
     model: m.model ?? '',
     barcode: m.barcode ?? '',
-    criticalLevel: num(m.criticalLevel),
+    criticalLevel: num(m.criticalLevel, locale),
     note: m.note ?? '',
-    purchasePrice: num(m.purchasePrice),
-    salePrice: num(m.salePrice),
-    vatRate: num(m.vatRate),
+    purchasePrice: num(m.purchasePrice, locale, 2),
+    salePrice: num(m.salePrice, locale, 2),
+    vatRate: num(m.vatRate, locale),
     currency: m.currency,
     accountingCode: m.accountingCode ?? '',
     receiptName: m.receiptName ?? '',

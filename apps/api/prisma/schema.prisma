@@ -380,7 +380,8 @@ model Elevator {
   capacityKg              Int?               @map("capacity_kg")
   stopCount               Int?               @map("stop_count")
   installerCompany        String?            @map("installer_company")
-  labelColor              String             @default("NONE") @map("label_color")
+  /// Aşama 9: türetilmiş önbellek — yalnızca en son onaylı denetim kaydından güncellenir (tetikleyici), elle değişmez.
+  labelColor              LabelColor         @default(NONE) @map("label_color")
   labelDate               DateTime?          @map("label_date") @db.Date
   labelValidUntil         DateTime?          @map("label_valid_until") @db.Date
   detectionReportDone     Boolean            @default(false) @map("detection_report_done")
@@ -399,6 +400,8 @@ model Elevator {
   contractElevators       ContractElevator[]
   quoteLines              QuoteLine[]
   quoteEn81Items          QuoteEn81Item[]
+  inspections             Inspection[]
+  inspectionAppointments  InspectionAppointment[]
   /// Son kapatılan arızada seçilen çalışma durumu
   runState                RunState           @default(WORKING) @map("run_state")
   /// Aşama 8: tahrik tipi (son muayene formu buna göre), boş olabilir
@@ -847,6 +850,7 @@ model Quote {
   en81Items     QuoteEn81Item[]
   customerTasks QuoteCustomerTask[]
   sourceOf      WorkOrder?          @relation("WorkOrderQuote")
+  inspectionDefects InspectionDefect[]
 
   @@unique([tenantId, number, revision])
   @@index([tenantId, status, type])
@@ -1096,6 +1100,8 @@ model WorkOrder {
   customerTasks WorkOrderCustomerTask[]
   materials     WorkOrderMaterial[]
   inspection    WorkOrderInspection?
+  /// Aşama 9: onaylanmış kuruluş muayenesinin denetim kaydı (tek kaynak `inspection`)
+  notifiedBodyInspection Inspection?
   entries       WorkOrderEntry[]
   extraQuotes   Quote[]                 @relation("WorkOrderExtraQuote")
 
@@ -1197,7 +1203,7 @@ model WorkOrderMaterial {
   @@map("work_order_material")
 }
 
-/// Son muayene formu (montajda zorunlu, revizyonda isteğe bağlı) + onaylanmış kuruluş muayenesi.
+/// Son muayene formu (montajda zorunlu, revizyonda isteğe bağlı). Onaylanmış kuruluş muayenesi Aşama 9'dan beri `inspection` tablosundadır.
 model WorkOrderInspection {
   id             String    @id @default(uuid(7)) @db.Uuid
   tenantId       String    @map("tenant_id") @db.Uuid
@@ -1212,11 +1218,6 @@ model WorkOrderInspection {
   overrideReason String    @default("") @map("override_reason")
   overrideById   String?   @map("override_by_id") @db.Uuid
   overrideAt     DateTime? @map("override_at") @db.Timestamptz(3)
-  nbDate         DateTime? @map("nb_date") @db.Date
-  nbBodyName     String    @default("") @map("nb_body_name")
-  nbResult       String?   @map("nb_result")
-  nbNote         String    @default("") @map("nb_note")
-  nbFileId       String?   @map("nb_file_id") @db.Uuid
   startedById    String    @map("started_by_id") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
@@ -1252,4 +1253,200 @@ model WorkOrderEntry {
   @@unique([tenantId, clientId])
   @@index([tenantId, workOrderId, createdAt])
   @@map("work_order_entry")
+}
+
+// ============================================================
+// Aşama 9 — Yıllık denetim takibi
+// Asansör kartındaki etiket (label_*) en son onaylı denetim kaydından türetilir (tetikleyici).
+// Onaylı kayıt yalnızca gerekçeli düzeltmeyle değişir (tetikleyici + audit_log). Kayıt silinmez.
+// ============================================================
+
+enum LabelColor {
+  GREEN
+  BLUE
+  YELLOW
+  RED
+  NONE
+}
+
+enum InspectionKind {
+  ANNUAL
+  FOLLOW_UP
+  BASELINE
+}
+
+enum InspectionStatus {
+  PENDING_APPROVAL
+  APPROVED
+}
+
+enum InspectionSource {
+  OFFICE
+  TECHNICIAN
+  WORK_ORDER
+  BASELINE
+}
+
+enum DefectResponsibility {
+  OURS
+  CUSTOMER
+}
+
+enum DefectStatus {
+  OPEN
+  QUOTED
+  FIXED
+  DECLINED
+}
+
+enum AppointmentStatus {
+  PLANNED
+  DONE
+  POSTPONED
+  CANCELLED
+}
+
+/// Denetim kaydı (DNT-2026-0001). Başlangıç kaydı (BASELINE) asansör başına tektir (kısmi tekil indeks, migration SQL).
+model Inspection {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  tenantId             String           @map("tenant_id") @db.Uuid
+  elevatorId           String           @map("elevator_id") @db.Uuid
+  elevator             Elevator         @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  number               String
+  kind                 InspectionKind   @default(ANNUAL)
+  followsInspectionId  String?          @map("follows_inspection_id") @db.Uuid
+  followsInspection    Inspection?      @relation("InspectionFollowUp", fields: [followsInspectionId], references: [id], onDelete: Restrict)
+  followUps            Inspection[]     @relation("InspectionFollowUp")
+  /// Başlangıç kaydında boş olabilir (kartta yalnızca bitiş tarihi varsa)
+  inspectedOn          DateTime?        @map("inspected_on") @db.Date
+  bodyName             String           @default("") @map("body_name")
+  inspectorName        String           @default("") @map("inspector_name")
+  reportNo             String           @default("") @map("report_no")
+  labelColor           LabelColor       @map("label_color")
+  validUntil           DateTime?        @map("valid_until") @db.Date
+  /// Sarı/kırmızıda kusur giderme son tarihi
+  fixDeadline          DateTime?        @map("fix_deadline") @db.Date
+  status               InspectionStatus @default(PENDING_APPROVAL)
+  source               InspectionSource
+  /// Aşama 8 iş emri bağlantısı (onaylanmış kuruluş muayenesi; tekil)
+  workOrderId          String?          @unique @map("work_order_id") @db.Uuid
+  workOrder            WorkOrder?       @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  accompaniedById      String?          @map("accompanied_by_id") @db.Uuid
+  createdById          String?          @map("created_by_id") @db.Uuid
+  approvedById         String?          @map("approved_by_id") @db.Uuid
+  approvedAt           DateTime?        @map("approved_at") @db.Timestamptz(3)
+  /// Çevrimdışı tekilleştirme (teknisyen kaydı)
+  clientId             String?          @map("client_id") @db.Uuid
+  /// İç not (portala girmez)
+  note                 String           @default("")
+  correctionCount      Int              @default(0) @map("correction_count")
+  lastCorrectionReason String           @default("") @map("last_correction_reason")
+  correctedAt          DateTime?        @map("corrected_at") @db.Timestamptz(3)
+  archivedAt           DateTime?        @map("archived_at") @db.Timestamptz(3)
+  version              Int              @default(1)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  files        InspectionFile[]
+  defects      InspectionDefect[]
+  appointments InspectionAppointment[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
+  @@index([tenantId, elevatorId, inspectedOn])
+  @@index([tenantId, status])
+  @@map("inspection")
+}
+
+/// Rapor/etiket fotoğrafı veya PDF (kayıt başına en fazla 5); kusur fotoğrafında defect_id dolu.
+model InspectionFile {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  inspectionId String     @map("inspection_id") @db.Uuid
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Restrict)
+  defectId     String?    @map("defect_id") @db.Uuid
+  fileId       String     @map("file_id") @db.Uuid
+  clientId     String?    @map("client_id") @db.Uuid
+  createdById  String?    @map("created_by_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, clientId])
+  @@index([tenantId, inspectionId])
+  @@map("inspection_file")
+}
+
+/// Denetim kusuru. Alan adları quote_en81_item ile hizalı; kusurdan teklif açılırken oraya kopyalanır.
+model InspectionDefect {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  tenantId       String               @map("tenant_id") @db.Uuid
+  inspectionId   String               @map("inspection_id") @db.Uuid
+  inspection     Inspection           @relation(fields: [inspectionId], references: [id], onDelete: Restrict)
+  position       Int
+  /// Firma EN 81-20 listesindeki madde (serbest kusurda boş)
+  en81ItemId     String?              @map("en81_item_id")
+  /// Aşama 8 müşteriye ait işler listesindeki şablon
+  customerTaskId String?              @map("customer_task_id")
+  groupTitle     String               @default("") @map("group_title")
+  title          String
+  description    String               @default("")
+  /// BLUE / YELLOW / RED
+  color          String
+  responsibility DefectResponsibility @default(OURS)
+  status         DefectStatus         @default(OPEN)
+  /// İç bilgi (portala girmez)
+  declineReason  String               @default("") @map("decline_reason")
+  quoteId        String?              @map("quote_id") @db.Uuid
+  quote          Quote?               @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  note           String               @default("")
+  photoFileId    String?              @map("photo_file_id") @db.Uuid
+  fixedAt        DateTime?            @map("fixed_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, inspectionId])
+  @@index([tenantId, quoteId])
+  @@map("inspection_defect")
+}
+
+/// Denetim randevusu. Asansör başına tek açık (PLANNED/POSTPONED) randevu (kısmi tekil indeks, migration SQL).
+model InspectionAppointment {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  tenantId      String            @map("tenant_id") @db.Uuid
+  elevatorId    String            @map("elevator_id") @db.Uuid
+  elevator      Elevator          @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
+  plannedOn     DateTime          @map("planned_on") @db.Date
+  timeWindow    String            @default("") @map("time_window")
+  bodyName      String            @default("") @map("body_name")
+  technicianId  String?           @map("technician_id") @db.Uuid
+  status        AppointmentStatus @default(PLANNED)
+  postponedFrom DateTime?         @map("postponed_from") @db.Date
+  cancelReason  String            @default("") @map("cancel_reason")
+  note          String            @default("")
+  inspectionId  String?           @map("inspection_id") @db.Uuid
+  inspection    Inspection?       @relation(fields: [inspectionId], references: [id], onDelete: Restrict)
+  managerSmsAt  DateTime?         @map("manager_sms_at") @db.Timestamptz(3)
+  createdById   String?           @map("created_by_id") @db.Uuid
+  version       Int               @default(1)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, elevatorId, status])
+  @@index([tenantId, plannedOn])
+  @@index([tenantId, technicianId])
+  @@map("inspection_appointment")
+}
+
+/// Hatırlatma gönderim günlüğü. Tekil anahtar (firma, asansör, tarih, tür) NULLS NOT DISTINCT (migration SQL):
+/// tarih = etiket bitişi (D60/D30/D7/D0/SMS_D30), kusur son tarihi (FIX_D15/FIX_OVERDUE), randevu günü (APPT_D1/NO_RESULT),
+/// gün (DIGEST, firma düzeyinde toplu bildirim) veya hafta başı (WEEKLY).
+model InspectionReminder {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  elevatorId String?  @map("elevator_id") @db.Uuid
+  refDate    DateTime @map("ref_date") @db.Date
+  kind       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, elevatorId])
+  @@map("inspection_reminder")
 }

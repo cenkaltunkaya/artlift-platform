@@ -4584,6 +4584,7 @@
   },
   "search": {
     "open": "Ara (Ctrl+K)",
+    "button": "Cari, asansör, teklif ara…",
     "title": "Genel arama",
     "placeholder": "Cari, asansör, arıza no, teklif no veya sayfa ara",
     "results": "Arama sonuçları",

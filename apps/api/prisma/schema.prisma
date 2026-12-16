@@ -599,28 +599,35 @@ enum StockMovementType {
 
 /// Malzeme kartı. Kod firmada tekil (büyük/küçük harf duyarsız; boşsa MZ-0001).
 model Material {
-  id            String    @id @default(uuid(7)) @db.Uuid
-  tenantId      String    @map("tenant_id") @db.Uuid
-  code          String
-  name          String
-  category      String?
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  code           String
+  name           String
+  category       String?
   /// PIECE, METER, KG, LITER, SET, PACK
-  unit          String    @default("PIECE")
-  brand         String?
-  model         String?
-  barcode       String?
-  criticalLevel Decimal?  @map("critical_level") @db.Decimal(18, 3)
-  note          String?
+  unit           String    @default("PIECE")
+  brand          String?
+  model          String?
+  barcode        String?
+  criticalLevel  Decimal?  @map("critical_level") @db.Decimal(18, 3)
+  note           String?
   /// İç bilgi: yalnızca stock.view_cost görür; müşteri yanıtına ve PDF'e girmez.
-  purchasePrice Decimal?  @map("purchase_price") @db.Decimal(18, 2)
-  salePrice     Decimal?  @map("sale_price") @db.Decimal(18, 2)
-  vatRate       Decimal?  @map("vat_rate") @db.Decimal(5, 2)
-  currency      String    @default("TRY")
-  search        String    @default("")
-  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
-  version       Int       @default(1)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  purchasePrice  Decimal?  @map("purchase_price") @db.Decimal(18, 2)
+  salePrice      Decimal?  @map("sale_price") @db.Decimal(18, 2)
+  vatRate        Decimal?  @map("vat_rate") @db.Decimal(5, 2)
+  currency       String    @default("TRY")
+  /// Muhasebe programındaki ürün kodu (Liftdesk'te "Paraşüt ID").
+  accountingCode String?   @map("accounting_code")
+  /// Fiş/makbuz ve dar PDF satırlarında kullanılan kısa ad (en fazla 30 karakter).
+  receiptName    String?   @map("receipt_name") @db.VarChar(30)
+  warrantyYears  Int?      @map("warranty_years")
+  /// Arıza ve bakım listesinde göster: saha parça seçicide araç stoğundan sonra önce gelir.
+  showInField    Boolean   @default(false) @map("show_in_field")
+  search         String    @default("")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   balances           StockBalance[]
   lines              StockMovementLine[]

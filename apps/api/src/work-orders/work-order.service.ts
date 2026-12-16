@@ -101,7 +101,7 @@ const isUniqueClientId = (e: unknown) =>
 
 /** Fotoğraflar: en fazla 5, tür ve boyut denetimi. */
 function assertPhotos(files: UploadedFile[], max = STEP_PHOTO_MAX) {
-  if (files.length > max) throw Errors.badRequest('TOO_MANY_PHOTOS');
+  if (files.length > max) throw Errors.badRequest('TOO_MANY_PHOTOS', { max });
   for (const f of files) {
     if (!IMAGE_TYPES[f.mimetype] || !matchesImageSignature(f.buffer, f.mimetype)) throw Errors.badRequest('INVALID_FILE_TYPE');
     if (f.size > FILE_MAX_BYTES) throw Errors.badRequest('FILE_TOO_LARGE');
@@ -246,8 +246,25 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         for (const r of g) counts[r.status] = r._count._all;
         counts.OVERDUE = await tx.workOrder.count({ where: { status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
       }
-      return { ...page, items: page.items.map((r) => listView(r, withCost, day, elevators)), counts };
+      const missing = await this.materialMissingIds(tx, page.items.filter((r) => OPEN_STATUSES.includes(r.status as (typeof OPEN_STATUSES)[number])).map((r) => r.id));
+      return { ...page, items: page.items.map((r) => listView(r, withCost, day, elevators, missing.has(r.id))), counts };
     });
+  }
+
+  /**
+   * Listedeki açık iş emirlerinden malzemesi eksik olanlar; tek sorgu. Hesap views.materialView ile aynı:
+   * eksik = max(0, teklifteki − işte olan − araçtan kullanılan) − max(0, merkez depodaki) > 0.
+   */
+  private async materialMissingIds(tx: Tx, ids: string[]): Promise<Set<string>> {
+    if (!ids.length) return new Set();
+    const depot = await defaultDepot(tx);
+    const rows = await tx.$queryRaw<{ work_order_id: string }[]>`
+      SELECT DISTINCT wm.work_order_id
+      FROM work_order_material wm
+      LEFT JOIN stock_balance b ON b.material_id = wm.material_id AND b.depot_id = ${depot?.id ?? null}::uuid
+      WHERE wm.work_order_id = ANY(${ids}::uuid[])
+        AND greatest(wm.quoted_qty - (wm.dispatched_qty - wm.returned_qty) - wm.vehicle_used_qty, 0) - greatest(coalesce(b.quantity, 0), 0) > 0`;
+    return new Set(rows.map((r) => r.work_order_id));
   }
 
   private async elevatorMap(tx: Tx, ids: string[]) {
@@ -640,7 +657,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         this.assertStatus(w, FIELD_OPEN);
         const step = w.steps.find((s) => s.id === stepId);
         if (!step) throw Errors.notFound();
-        if (step.photoFileIds.length + photos.length > STEP_PHOTO_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS');
+        if (step.photoFileIds.length + photos.length > STEP_PHOTO_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS', { max: STEP_PHOTO_MAX });
         const at = clampAt(input.occurredAt, w.createdAt);
         const photoIds: string[] = [];
         for (const [i, p] of photos.entries()) photoIds.push(await storeUpload(tx, this.storage, auth, `work-orders/${id}`, p, `adim-${step.position}-${i + 1}`));

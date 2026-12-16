@@ -18,6 +18,13 @@ export type Material = {
   salePrice: number | null;
   vatRate: number | null;
   currency: 'TRY' | 'USD' | 'EUR';
+  /** Muhasebe programındaki ürün kodu (Paraşüt ID). */
+  accountingCode: string | null;
+  /** Fiş/makbuz kısa adı (en fazla 30 karakter). */
+  receiptName: string | null;
+  warrantyYears: number | null;
+  /** "Arıza ve bakım listesinde göster". */
+  showInField: boolean;
   archivedAt: string | null;
   version: number;
   createdAt: string;
@@ -92,6 +99,7 @@ export type PartOption = {
   unit: StockUnit;
   category: string | null;
   brand: string | null;
+  showInField: boolean;
   inMyStock: boolean;
   myQuantity: number | null;
 };

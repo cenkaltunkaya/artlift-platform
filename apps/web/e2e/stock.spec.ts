@@ -30,6 +30,11 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     // 1) Malzeme: yalnızca ad yazılarak kaydedilir; kod sistemden gelir.
     await page.goto('/stock/materials/new');
     await page.getByLabel('Malzeme adı').fill(name);
+    // Liftdesk'ten gelen alanlar: fiş kısa adı (kalan karakter), garanti, "bakım listesinde göster".
+    await page.getByLabel('Fiş kısa adı').fill('Kapı kont.');
+    await expect(page.getByText('20 karakter kaldı')).toBeVisible();
+    await page.getByLabel('Garanti (yıl)').fill('2');
+    await page.getByLabel('Arıza ve bakım listesinde göster').check();
     await page.getByRole('button', { name: 'Malzemeyi kaydet' }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByText(/^MZ-\d{4}/)).toBeVisible();
@@ -107,6 +112,7 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await tech.getByPlaceholder('Parça ara (ad, kod)').fill(name);
     const option = tech.getByRole('button', { name: new RegExp(name) });
     await expect(option.getByText('araçta: 4 adet')).toBeVisible();
+    await expect(option.getByText('Bakım', { exact: true })).toBeVisible();
     await option.click();
     await tech.getByRole('button', { name: `${name} miktarını artır` }).click();
     await expect(tech.getByLabel(`${name} miktarı`, { exact: true })).toHaveValue('2');
@@ -163,11 +169,14 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
 test('stok listesi ve kritik altı süzgeci çalışır', async ({ page }) => {
   const tag = String(Date.now()).slice(-6);
   await loginOwner(page);
-  await mk(page, '/api/v1/materials', { name: `E2E Kritik ${tag}`, criticalLevel: 5 });
+  await mk(page, '/api/v1/materials', { name: `E2E Kritik ${tag}`, criticalLevel: 5, warrantyYears: 2, showInField: true });
   await page.goto('/stock/materials');
   await page.getByRole('button', { name: 'Kritik altında' }).click();
   await page.getByLabel('Kod, ad, marka veya barkod ara').fill(`E2E Kritik ${tag}`);
   const row = page.locator('tr', { hasText: `E2E Kritik ${tag}` });
   await expect(row).toBeVisible();
   await expect(row.getByText('Kritik altında')).toBeVisible();
+  // "Arıza ve bakım listesinde göster" etiketi ve garanti sütunu.
+  await expect(row.getByText('Bakım', { exact: true })).toBeVisible();
+  await expect(row.getByRole('cell', { name: '2 yıl' })).toBeVisible();
 });

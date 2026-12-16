@@ -705,7 +705,7 @@
     "another_maintenance_in_progress": "You have another maintenance in progress. Finish or cancel it first.",
     "maintenance_not_in_progress": "This maintenance has not been started.",
     "maintenance_not_completed": "A PDF is available only after the maintenance is completed.",
-    "too_many_photos": "You can add at most 3 photos.",
+    "too_many_photos": "You can add at most {max} photos.",
     "checklist_incomplete": "Some checklist items are not marked.",
     "duplicate_item": "The same item code is used twice.",
     "radius_range": "Distance must be between 20 and 2000 metres.",
@@ -1911,7 +1911,14 @@
       "salePrice": "Sale price",
       "vatRate": "VAT (%)",
       "currency": "Currency",
-      "note": "Note"
+      "note": "Note",
+      "accountingCode": "Accounting code (Paraşüt ID)",
+      "accountingCodeHint": "Product code in your accounting software.",
+      "receiptName": "Receipt short name",
+      "receiptNameHint": "Used on receipts and narrow PDF lines. {left, plural, one {# character left} other {# characters left}}.",
+      "warrantyYears": "Warranty (years)",
+      "showInField": "Show in fault and maintenance list",
+      "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\"."
     },
     "materials": {
       "title": "Materials",
@@ -1934,7 +1941,8 @@
         "name": "Material",
         "category": "Category",
         "quantity": "Total stock",
-        "value": "Stock value"
+        "value": "Stock value",
+        "warranty": "Warranty"
       },
       "notFound": "Material not found",
       "archiveTitle": "Archive this material?",
@@ -1951,7 +1959,8 @@
       "recentMovements": "Recent movements",
       "allMovements": "All",
       "noMovements": "No movements yet",
-      "info": "Material card"
+      "info": "Material card",
+      "warrantyYears": "{years, plural, one {# year} other {# years}}"
     },
     "movements": {
       "title": "Stock movements",
@@ -2169,7 +2178,8 @@
       "allowNegativeHint": "When off, office issues and transfers cannot exceed the depot quantity.",
       "on": "Negative stock allowed.",
       "off": "Negative stock turned off."
-    }
+    },
+    "fieldListTag": "Service"
   },
   "smsTest": {
     "title": "SMS test",
@@ -2875,7 +2885,8 @@
       "noPendingQuotes": "No quotes waiting for a work order",
       "pendingQuotesHint": "Approved modernization and installation quotes. With \"Open work order\" the steps, materials and customer tasks come from the quote.",
       "openWorkOrder": "Open work order",
-      "approvedOn": "approved {date}"
+      "approvedOn": "approved {date}",
+      "materialMissing": "Material missing"
     },
     "open": {
       "fromQuoteTitle": "Work order for {number}",

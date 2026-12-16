@@ -705,7 +705,7 @@
     "another_maintenance_in_progress": "لديك صيانة أخرى قيد التنفيذ. أكملها أو ألغها أولًا.",
     "maintenance_not_in_progress": "لم تبدأ هذه الصيانة.",
     "maintenance_not_completed": "لا يتوفر ملف PDF إلا بعد اكتمال الصيانة.",
-    "too_many_photos": "يمكن إضافة 3 صور كحد أقصى.",
+    "too_many_photos": "يمكن إضافة {max} صور كحد أقصى.",
     "checklist_incomplete": "بعض بنود قائمة الفحص غير محددة.",
     "duplicate_item": "رمز البند نفسه مستخدم مرتين.",
     "radius_range": "يجب أن تكون المسافة بين 20 و2000 متر.",
@@ -1911,7 +1911,14 @@
       "salePrice": "سعر البيع",
       "vatRate": "ضريبة القيمة المضافة (%)",
       "currency": "العملة",
-      "note": "ملاحظة"
+      "note": "ملاحظة",
+      "accountingCode": "رمز المحاسبة (Paraşüt ID)",
+      "accountingCodeHint": "رمز المنتج في برنامج المحاسبة.",
+      "receiptName": "الاسم المختصر للإيصال",
+      "receiptNameHint": "يُستخدم في الإيصالات وأسطر PDF الضيقة. المتبقي: {left} حرفًا.",
+      "warrantyYears": "الضمان (سنوات)",
+      "showInField": "إظهار في قائمة الأعطال والصيانة",
+      "showInFieldHint": "يظهر في قائمة القطع الميدانية مباشرة بعد مخزون سيارة الفني، مع وسم \"صيانة\"."
     },
     "materials": {
       "title": "المواد",
@@ -1934,7 +1941,8 @@
         "name": "المادة",
         "category": "الفئة",
         "quantity": "إجمالي المخزون",
-        "value": "قيمة المخزون"
+        "value": "قيمة المخزون",
+        "warranty": "الضمان"
       },
       "notFound": "المادة غير موجودة",
       "archiveTitle": "أرشفة هذه المادة؟",
@@ -1951,7 +1959,8 @@
       "recentMovements": "آخر الحركات",
       "allMovements": "الكل",
       "noMovements": "لا توجد حركات بعد",
-      "info": "بطاقة المادة"
+      "info": "بطاقة المادة",
+      "warrantyYears": "{years, plural, zero {بدون ضمان} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}"
     },
     "movements": {
       "title": "حركات المخزون",
@@ -2169,7 +2178,8 @@
       "allowNegativeHint": "عند الإيقاف لا يمكن أن تتجاوز عمليات الإخراج والتحويل الكمية في المستودع.",
       "on": "تم السماح بالمخزون السالب.",
       "off": "تم إيقاف المخزون السالب."
-    }
+    },
+    "fieldListTag": "صيانة"
   },
   "smsTest": {
     "title": "اختبار الرسائل",
@@ -2875,7 +2885,8 @@
       "noPendingQuotes": "لا توجد عروض بانتظار أمر عمل",
       "pendingQuotesHint": "عروض التحديث والتركيب الموافق عليها. عند \"فتح أمر عمل\" تأتي الخطوات والمواد ومهام العميل من العرض.",
       "openWorkOrder": "فتح أمر عمل",
-      "approvedOn": "تمت الموافقة {date}"
+      "approvedOn": "تمت الموافقة {date}",
+      "materialMissing": "مواد ناقصة"
     },
     "open": {
       "fromQuoteTitle": "أمر عمل للعرض {number}",

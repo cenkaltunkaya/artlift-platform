@@ -181,6 +181,11 @@ test('revizyon: teklif → iş emri aç → planla → sahada adımlar → tamam
   await plan.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByText('Plan kaydedildi')).toBeVisible();
 
+  // Listede de "Malzeme eksik" etiketi görünür (merkez depoda motor yok).
+  await page.goto('/work-orders');
+  await page.getByPlaceholder('İş emri no, cari, bina…').fill(customer);
+  await expect(page.getByRole('listitem').filter({ hasText: customer }).getByText('Malzeme eksik')).toBeVisible();
+
   // Portal: müşteriden beklenen iş görünür.
   await manager.page.goto('/portal/work-orders');
   await expect(manager.page.getByText('sizden 1 iş bekleniyor').first()).toBeVisible();

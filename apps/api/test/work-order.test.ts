@@ -456,7 +456,8 @@ describe('Saha: çevrimdışı kuyruk, fotoğraf, durum', () => {
     expect((await mark(t3.client, w.id, w.steps[4].id, {})).status).toBe(404);
 
     // Adım başına en fazla 5 fotoğraf; "Gerek yok" gerekçe ister.
-    expect((await mark(s.t2.client, w.id, w.steps[0].id, {}, 4)).body.code).toBe('TOO_MANY_PHOTOS');
+    const tooMany = await mark(s.t2.client, w.id, w.steps[0].id, {}, 4);
+    expect(tooMany.body).toMatchObject({ code: 'TOO_MANY_PHOTOS', meta: { max: 5 } });
     expect((await mark(s.t2.client, w.id, w.steps[3].id, { status: 'NOT_NEEDED' })).status).toBe(422);
     expect((await mark(s.t2.client, w.id, w.steps[3].id, { status: 'NOT_NEEDED', reason: 'Bu asansörde yok' })).body.step).toMatchObject({ status: 'NOT_NEEDED', reason: 'Bu asansörde yok' });
     // Başka iş emrinde kullanılmış istemci kimliği reddedilir.
@@ -515,6 +516,14 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     // Hareketler silinemez.
     await expect(sql(`DELETE FROM stock_movement WHERE ref_type = 'WORK_ORDER_DISPATCH'`)).rejects.toThrow();
     expect((await owner.get(`/work-orders/${w.id}`)).body.entries.map((e: { kind: string }) => e.kind)).toEqual(expect.arrayContaining(['DISPATCH', 'RETURN']));
+
+    // Listede de "Malzeme eksik" görünür (ayrıntıyla aynı hesap); ofis ve ekipteki teknisyen için.
+    const inList = async (c: Client) => ((await c.get('/work-orders?view=all')).body.items as { id: string; materialMissing: boolean }[]).find((i) => i.id === w.id)?.materialMissing;
+    expect(await inList(owner)).toBe(true);
+    expect(await inList(s.t1.client)).toBe(true);
+    expect((await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'Tedarikçi', documentNo: 'F-2', lines: [{ materialId: s.motor.id, quantity: 1, unitCost: 3000 }] })).status).toBe(201);
+    expect(await inList(owner)).toBe(false);
+    expect((await owner.get(`/work-orders/${w.id}`)).body.materialMissing).toBe(false);
   });
 
   it('K8: araç stoğunda olmayan sarf malzeme reddedilmez, stok eksiye düşer ve ofise uyarı gider; teklif dışı işaretlenir', async () => {

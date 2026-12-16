@@ -40,6 +40,8 @@ export type WorkOrderListItem = {
   billingStatus: string | null;
   steps: { total: number; done: number; required: number; requiredDone: number };
   pendingCustomerTasks: number;
+  /** Açık işte merkez depo teklifteki malzemeyi karşılamıyor. */
+  materialMissing: boolean;
   quote: { id: string; number: string; revision: number } | null;
   createdAt: string;
   version: number;

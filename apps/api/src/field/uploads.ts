@@ -14,7 +14,7 @@ export const FILE_MAX_BYTES = 5 * 1024 * 1024;
 export function splitUploads(files: UploadedFile[], signerName: string) {
   const signature = files.find((f) => f.fieldname === 'signature');
   const photos = files.filter((f) => f.fieldname === 'photos');
-  if (photos.length > PHOTO_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS');
+  if (photos.length > PHOTO_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS', { max: PHOTO_MAX });
   for (const f of [...photos, ...(signature ? [signature] : [])]) {
     if (!IMAGE_TYPES[f.mimetype] || !matchesImageSignature(f.buffer, f.mimetype)) throw Errors.badRequest('INVALID_FILE_TYPE');
     if (f.size > FILE_MAX_BYTES) throw Errors.badRequest('FILE_TOO_LARGE');

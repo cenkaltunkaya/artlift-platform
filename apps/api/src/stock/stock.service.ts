@@ -257,7 +257,8 @@ export class StockService {
   }
 
   /**
-   * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra tüm katalog.
+   * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra "Arıza ve bakım listesinde göster"
+   * işaretli malzemeler, sonra kalan katalog (her grup kendi içinde ada göre).
    * Bakım/arıza yapan herkes kullanır; fiyat dönmez.
    */
   async parts(auth: AuthContext, q: PickerQuery) {
@@ -266,7 +267,7 @@ export class StockService {
       const depot = await vehicleDepotOf(tx, auth.userId);
       const words = searchKey(q.q ?? '').split(' ').filter(Boolean);
       const where: Prisma.MaterialWhereInput = { archivedAt: null, AND: words.map((w) => ({ search: { contains: w } })) };
-      const select = { id: true, code: true, name: true, unit: true, category: true, brand: true } as const;
+      const select = { id: true, code: true, name: true, unit: true, category: true, brand: true, showInField: true } as const;
       const own = depot
         ? await tx.stockBalance.findMany({
             where: { depotId: depot.id, quantity: { gt: 0 }, material: where },
@@ -278,7 +279,7 @@ export class StockService {
       const ownIds = own.map((o) => o.material.id);
       const rest =
         own.length < q.limit
-          ? await tx.material.findMany({ where: { ...where, id: { notIn: ownIds } }, select, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: q.limit - own.length })
+          ? await tx.material.findMany({ where: { ...where, id: { notIn: ownIds } }, select, orderBy: [{ showInField: 'desc' }, { name: 'asc' }, { id: 'asc' }], take: q.limit - own.length })
           : [];
       // Katalogdakilerin araçtaki (sıfır veya eksi) miktarı da gösterilir.
       const restBalances = depot && rest.length

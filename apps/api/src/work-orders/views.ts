@@ -53,7 +53,7 @@ export function stepCounts(steps: { status: string; required: boolean }[]) {
 export const isOverdue = (w: { status: string; plannedEnd: Date | null }, day: string) =>
   (OPEN_STATUSES as readonly string[]).includes(w.status) && !!w.plannedEnd && dayOrNull(w.plannedEnd)! < day;
 
-export function listView(w: ListRow, withCost: boolean, day: string, elevators: Map<string, { id: string; code: string; name: string }>) {
+export function listView(w: ListRow, withCost: boolean, day: string, elevators: Map<string, { id: string; code: string; name: string }>, materialMissing = false) {
   const base = {
     id: w.id,
     number: w.number,
@@ -77,6 +77,8 @@ export function listView(w: ListRow, withCost: boolean, day: string, elevators: 
     billingStatus: w.billingStatus,
     steps: stepCounts(w.steps),
     pendingCustomerTasks: w.customerTasks.filter((t) => t.status === 'PENDING').length,
+    /** Ayrıntıdaki "Malzeme eksik" ile aynı hesap (açık işte merkez depo teklifteki ihtiyacı karşılamıyor). */
+    materialMissing,
     quote: w.quote ? { id: w.quote.id, number: w.quote.number, revision: w.quote.revision } : null,
     createdAt: w.createdAt,
     version: w.version,

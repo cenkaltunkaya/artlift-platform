@@ -73,6 +73,9 @@ const text = (max: number) =>
     .nullish()
     .transform((v) => (v === undefined ? undefined : v ? v : null));
 
+export const MATERIAL_RECEIPT_NAME_MAX = 30;
+export const MATERIAL_WARRANTY_MAX_YEARS = 20;
+
 const materialFields = {
   /** Boş bırakılırsa sunucu MZ-0001 biçiminde verir. */
   code: text(40),
@@ -89,12 +92,28 @@ const materialFields = {
   salePrice: moneySchema,
   vatRate: decimal(0, 100, 2),
   currency: z.enum(CURRENCIES),
+  /** Muhasebe programındaki ürün kodu (Liftdesk'te "Paraşüt ID"). */
+  accountingCode: text(60),
+  /** Fiş/makbuz ve dar PDF satırlarında kullanılan kısa ad. */
+  receiptName: text(MATERIAL_RECEIPT_NAME_MAX),
+  warrantyYears: z.preprocess(
+    (v) => (typeof v === 'string' && !v.trim() ? null : v),
+    z.coerce
+      .number('errors.invalid_number')
+      .int('errors.invalid_number')
+      .min(0, 'errors.invalid_number')
+      .max(MATERIAL_WARRANTY_MAX_YEARS, 'errors.invalid_number')
+      .nullish(),
+  ),
+  /** "Arıza ve bakım listesinde göster": saha parça seçicide araç stoğundan sonra önce gelir. */
+  showInField: z.boolean(),
 };
 
 export const createMaterialSchema = z.object({
   ...materialFields,
   unit: materialFields.unit.default('PIECE'),
   currency: materialFields.currency.default('TRY'),
+  showInField: materialFields.showInField.default(false),
 });
 export type CreateMaterialInput = z.input<typeof createMaterialSchema>;
 
@@ -235,6 +254,10 @@ export const MATERIAL_IMPORT_COLUMNS = [
   'KDV',
   'Kritik seviye',
   'Merkez depo açılış miktarı',
+  'Muhasebe kodu',
+  'Fiş kısa adı',
+  'Garanti (yıl)',
+  'Bakım listesinde göster',
 ] as const;
 
 /** Excel'deki birim yazımı → birim kodu (sadeleştirilmiş: "takım" → "takim"). */

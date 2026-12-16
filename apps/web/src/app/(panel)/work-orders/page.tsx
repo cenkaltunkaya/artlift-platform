@@ -110,6 +110,7 @@ function Row({ r }: { r: WorkOrderListItem }) {
             <WorkOrderTypeBadge type={r.type} />
             <WorkOrderStatusBadge status={r.status} holdReason={r.holdReason} />
             {r.overdue && <Badge tone="danger">{t('overdueDays', { days: r.daysOverdue })}</Badge>}
+            {r.materialMissing && <Badge tone="danger">{t('materialMissing')}</Badge>}
             {r.pendingCustomerTasks > 0 && (
               <Badge tone="warning">{t('customerTasksPending', { count: r.pendingCustomerTasks })}</Badge>
             )}

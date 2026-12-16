@@ -705,7 +705,7 @@
     "another_maintenance_in_progress": "Devam eden başka bir bakımınız var. Önce onu tamamlayın veya iptal edin.",
     "maintenance_not_in_progress": "Bu bakım başlatılmamış.",
     "maintenance_not_completed": "Bakım tamamlanmadan PDF oluşturulamaz.",
-    "too_many_photos": "En fazla 3 fotoğraf eklenebilir.",
+    "too_many_photos": "En fazla {max} fotoğraf eklenebilir.",
     "checklist_incomplete": "Kontrol listesinde işaretlenmemiş maddeler var.",
     "duplicate_item": "Aynı madde kodu iki kez kullanılmış.",
     "radius_range": "Mesafe 20 ile 2000 metre arasında olmalı.",
@@ -1911,7 +1911,14 @@
       "salePrice": "Satış fiyatı",
       "vatRate": "KDV (%)",
       "currency": "Para birimi",
-      "note": "Not"
+      "note": "Not",
+      "accountingCode": "Muhasebe kodu (Paraşüt ID)",
+      "accountingCodeHint": "Muhasebe programındaki ürün kodu.",
+      "receiptName": "Fiş kısa adı",
+      "receiptNameHint": "Fişte ve dar PDF satırlarında kullanılır. {left} karakter kaldı.",
+      "warrantyYears": "Garanti (yıl)",
+      "showInField": "Arıza ve bakım listesinde göster",
+      "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür."
     },
     "materials": {
       "title": "Malzemeler",
@@ -1934,7 +1941,8 @@
         "name": "Malzeme",
         "category": "Kategori",
         "quantity": "Toplam stok",
-        "value": "Stok değeri"
+        "value": "Stok değeri",
+        "warranty": "Garanti"
       },
       "notFound": "Malzeme bulunamadı",
       "archiveTitle": "Malzeme arşivlensin mi?",
@@ -1951,7 +1959,8 @@
       "recentMovements": "Son hareketler",
       "allMovements": "Tümü",
       "noMovements": "Henüz hareket yok",
-      "info": "Malzeme kartı"
+      "info": "Malzeme kartı",
+      "warrantyYears": "{years} yıl"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -2169,7 +2178,8 @@
       "allowNegativeHint": "Kapalıyken ofisteki çıkış ve transfer, depodaki miktardan fazlasını düşemez.",
       "on": "Eksi stoğa izin verildi.",
       "off": "Eksi stok kapatıldı."
-    }
+    },
+    "fieldListTag": "Bakım"
   },
   "smsTest": {
     "title": "SMS denemesi",
@@ -2875,7 +2885,8 @@
       "noPendingQuotes": "İş emri bekleyen teklif yok",
       "pendingQuotesHint": "Onaylanan revizyon ve montaj teklifleri. \"İş emri aç\" ile adımlar, malzemeler ve müşteri işleri tekliften gelir.",
       "openWorkOrder": "İş emri aç",
-      "approvedOn": "onay {date}"
+      "approvedOn": "onay {date}",
+      "materialMissing": "Malzeme eksik"
     },
     "open": {
       "fromQuoteTitle": "{number} için iş emri",

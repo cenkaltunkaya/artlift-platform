@@ -131,6 +131,34 @@ describe('Malzeme kartı', () => {
   });
 });
 
+describe('Malzeme kartı: Liftdesk alanları', () => {
+  it('muhasebe kodu, fiş kısa adı (en fazla 30), garanti (0–20 yıl), bakım listesinde göster; liste ve ayrıntıda döner', async () => {
+    const plain = await owner.post('/materials', { name: 'Sade' });
+    expect(plain.body).toMatchObject({ accountingCode: null, receiptName: null, warrantyYears: null, showInField: false });
+
+    const created = await owner.post('/materials', { name: 'Kapı kontağı', accountingCode: 'PRS-1001', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ accountingCode: 'PRS-1001', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true });
+    const got = await owner.get(`/materials/${created.body.id}`);
+    expect(got.body).toMatchObject({ accountingCode: 'PRS-1001', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true });
+    const listed = (await owner.get('/materials')).body.items.find((m: { id: string }) => m.id === created.body.id);
+    expect(listed).toMatchObject({ warrantyYears: 2, showInField: true, receiptName: 'Kapı kont.', accountingCode: 'PRS-1001' });
+
+    // Doğrulama: fiş adı 30 karakteri, garanti 0–20 tam sayıyı geçemez.
+    const long = await owner.post('/materials', { name: 'X', receiptName: 'x'.repeat(31) });
+    expect(long.status).toBe(422);
+    expect(long.body.fields.receiptName).toBe('errors.too_long');
+    expect((await owner.post('/materials', { name: 'X', receiptName: 'x'.repeat(30) })).status).toBe(201);
+    for (const w of [21, -1, 1.5, 'abc']) expect((await owner.post('/materials', { name: 'X', warrantyYears: w })).body.fields?.warrantyYears).toBe('errors.invalid_number');
+    expect((await owner.post('/materials', { name: 'X', warrantyYears: '' })).body.warrantyYears).toBeNull();
+
+    // Güncelleme: işaret kaldırılır, alanlar boşaltılır; gönderilmeyen alan değişmez.
+    const upd = await owner.patch(`/materials/${created.body.id}`, { showInField: false, receiptName: '', warrantyYears: null, version: got.body.version });
+    expect(upd.status).toBe(200);
+    expect(upd.body).toMatchObject({ showInField: false, receiptName: null, warrantyYears: null, accountingCode: 'PRS-1001' });
+  });
+});
+
 describe('Depolar', () => {
   it('firmada varsayılan merkez depo var; teknisyenin tek araç deposu; stoklu ve varsayılan depo arşivlenmez', async () => {
     const list = await owner.get('/depots');
@@ -359,6 +387,40 @@ describe('Saha bağlantısı', () => {
     expect(await ledgerMismatches()).toBe(0);
   });
 
+  it('parça seçici sırası: araçta miktarı olanlar, sonra "bakım listesinde göster" işaretliler, sonra kalan katalog', async () => {
+    const { tech, vehicleId } = await techWithVehicle();
+    const zOwn = await material({ name: 'Zincir' });
+    const aOwn = await material({ name: 'Ayar vidası', showInField: true });
+    const empty = await material({ name: 'Boşalan parça' });
+    const fieldB = await material({ name: 'Buton', showInField: true });
+    const fieldK = await material({ name: 'Kabin lambası', showInField: true });
+    const restA = await material({ name: 'Ağırlık' });
+    const restY = await material({ name: 'Yağ' });
+    await stockIn(vehicleId, [
+      { materialId: zOwn.id, quantity: 2 },
+      { materialId: aOwn.id, quantity: 1 },
+      { materialId: empty.id, quantity: 1 },
+    ]);
+    // Araçta sıfıra inen malzeme "araçtakiler" grubunda değildir.
+    await owner.post('/stock/movements', { type: 'OUT', sourceDepotId: vehicleId, reason: 'Hurdaya ayrıldı', lines: [{ materialId: empty.id, quantity: 1 }] });
+
+    const picker = await tech.client.get('/stock/parts');
+    expect(picker.status).toBe(200);
+    const items = picker.body.items as { id: string; inMyStock: boolean; showInField: boolean; myQuantity: number | null }[];
+    expect(items.map((i) => i.id)).toEqual([aOwn.id, zOwn.id, fieldB.id, fieldK.id, restA.id, empty.id, restY.id]);
+    expect(items.map((i) => i.showInField)).toEqual([true, false, true, true, false, false, false]);
+    expect(items.find((i) => i.id === empty.id)).toMatchObject({ inMyStock: false, myQuantity: 0 });
+
+    // Sınır: ilk iki grup sığarsa katalogdan önce işaretliler gelir.
+    expect((await tech.client.get('/stock/parts?limit=3')).body.items.map((i: { id: string }) => i.id)).toEqual([aOwn.id, zOwn.id, fieldB.id]);
+    // Aramada da aynı sıra.
+    expect((await tech.client.get('/stock/parts?q=i')).body.items.map((i: { id: string }) => i.id).slice(0, 2)).toEqual([aOwn.id, zOwn.id]);
+
+    // Aracı olmayan kişide işaretliler en başta.
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    expect((await office.client.get('/stock/parts')).body.items.slice(0, 3).map((i: { id: string }) => i.id)).toEqual([aOwn.id, fieldB.id, fieldK.id]);
+  });
+
   it('servis düzeyinde aynı kayıt için kullanım ikinci kez yazılmaz', async () => {
     const { StockService } = await import('../src/stock/stock.service.js');
     const { PrismaService } = await import('../src/db/prisma.service.js');
@@ -534,5 +596,42 @@ describe('Malzeme Excel aktarımı', () => {
     // Aynı dosya tekrar: hepsi atlanır.
     expect((await upload('commit', good)).body).toMatchObject({ created: 0, skipped: 4 });
     expect((await owner.get('/audit-logs?limit=100')).body.items.map((i: { action: string }) => i.action)).toEqual(expect.arrayContaining(['material.import', 'stock.opening']));
+  });
+
+  it('isteğe bağlı Liftdesk sütunları: eski şablon da kabul edilir; muhasebe kodu, fiş adı, garanti, bakımda göster okunur ve denetlenir', async () => {
+    const upload = (path: string, buf: Buffer) =>
+      owner.agent.post(`/api/v1/materials/import/${path}`).set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' }).attach('file', buf, { filename: 'malzemeler.xlsx' });
+    expect(MATERIAL_IMPORT_COLUMNS.slice(-4)).toEqual(['Muhasebe kodu', 'Fiş kısa adı', 'Garanti (yıl)', 'Bakım listesinde göster']);
+
+    // Yeni sütunları olmayan (eski) dosya: hata yok, varsayılanlar.
+    const old = buildXlsx('Malzemeler', [MATERIAL_IMPORT_COLUMNS.slice(0, 11), ['E-1', 'Eski şablon', '', '', '', '', '', '', '', '', '']]);
+    expect((await upload('commit', old)).body).toMatchObject({ created: 1 });
+
+    const head = [...MATERIAL_IMPORT_COLUMNS];
+    const blank = ['', '', '', '', '', '', '', '', '', ''];
+    const bad = buildXlsx('Malzemeler', [
+      head,
+      ['B-1', 'Uzun', ...blank.slice(0, 9), '', 'x'.repeat(31), '', ''],
+      ['B-2', 'Garanti', ...blank.slice(0, 9), '', '', '25', ''],
+      ['B-3', 'Kesirli', ...blank.slice(0, 9), '', '', '1,5', ''],
+      ['B-4', 'İşaret', ...blank.slice(0, 9), '', '', '', 'belki'],
+    ]);
+    expect((await upload('preview', bad)).body.errors).toEqual([
+      { row: 2, column: 'Fiş kısa adı', messageKey: 'errors.too_long' },
+      { row: 3, column: 'Garanti (yıl)', messageKey: 'errors.invalid_number' },
+      { row: 4, column: 'Garanti (yıl)', messageKey: 'errors.invalid_number' },
+      { row: 5, column: 'Bakım listesinde göster', messageKey: 'errors.invalid' },
+    ]);
+
+    const good = buildXlsx('Malzemeler', [
+      head,
+      ['L-1', 'Kapı kontağı', ...blank.slice(0, 9), 'PRS-77', 'Kapı kont.', '2', 'Evet'],
+      ['L-2', 'Halat', ...blank.slice(0, 9), '', '', '', 'hayır'],
+    ]);
+    expect((await upload('commit', good)).body).toMatchObject({ created: 2 });
+    const list = (await owner.get('/materials?limit=10')).body.items as { code: string }[];
+    expect(list.find((m) => m.code === 'L-1')).toMatchObject({ accountingCode: 'PRS-77', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true });
+    expect(list.find((m) => m.code === 'L-2')).toMatchObject({ accountingCode: null, receiptName: null, warrantyYears: null, showInField: false });
+    expect(list.find((m) => m.code === 'E-1')).toMatchObject({ showInField: false, warrantyYears: null });
   });
 });

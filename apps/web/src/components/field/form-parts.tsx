@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useDeferredValue, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SignaturePad } from '@/components/maintenance/signature-pad';
+import { FieldListTag } from '@/components/stock/badges';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
@@ -18,7 +19,7 @@ const PHOTO_MAX = 3;
 type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
 
 /**
- * Kullanılan parçalar. Parça listeden seçilir (aracımdakiler önce, "araçta: N"); dokununca 1 eklenir,
+ * Kullanılan parçalar. Parça listeden seçilir (aracımdakiler önce, "araçta: N"; sonra "Bakım" etiketliler); dokununca 1 eklenir,
  * miktar −/+ ile değişir. Listede olmayan parça elle yazılabilir (stoktan düşmez, ofiste "kayıtsız parça").
  * Çekim yoksa liste gelmez; elle yazma açılır ve taslak telefonda kalır.
  */
@@ -160,7 +161,10 @@ export function PartsCard({ draft, update }: Props) {
                           className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start active:bg-canvas"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">{o.name}</span>
+                            <span className="flex items-center gap-2">
+                              <span className="truncate font-medium">{o.name}</span>
+                              {o.showInField && <FieldListTag className="shrink-0" />}
+                            </span>
                             <span className="block truncate text-xs text-muted">
                               {[o.code, o.brand].filter(Boolean).join(' · ')}
                             </span>

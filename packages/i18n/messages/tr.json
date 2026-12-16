@@ -102,7 +102,9 @@
     "invoicing": "Faturalanacaklar / BAYT",
     "opening": "Açılış Fişi yükle",
     "fieldPayments": "Tahsilatlarım",
-    "portalAccount": "Hesabım"
+    "portalAccount": "Hesabım",
+    "messages": "Mesaj geçmişi",
+    "notificationPrefs": "Bildirim tercihlerim"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -144,7 +146,19 @@
       "maintenance": "Aylık bakımlar ve imzalı servis formları",
       "faults": "Arıza kaydı, nöbetçi ataması ve takip",
       "portal": "QR etiketle müşteri portalı"
-    }
+    },
+    "sendEmailLink": "E-postama bağlantı gönder",
+    "emailOptionHint": "Profilinizde e-posta adresi kayıtlıysa SMS yerine e-postayla da sıfırlayabilirsiniz.",
+    "emailSentTitle": "E-postanızı kontrol edin",
+    "emailSentSubtitle": "Şifre sıfırlama bağlantısı gönderildi.",
+    "emailSentInfo": "Bu telefon numarasına kayıtlı bir e-posta adresi varsa birkaç dakika içinde bağlantı gelir. Bağlantı kısa süre geçerlidir ve bir kez kullanılabilir.",
+    "tryAgain": "Tekrar dene",
+    "resetLinkTitle": "Yeni şifre belirleyin",
+    "resetLinkSubtitle": "E-postadaki bağlantıyla şifrenizi yenileyin.",
+    "resetLinkInfo": "Şifre değişince tüm cihazlardaki oturumlarınız kapanır.",
+    "resetLinkInvalidTitle": "Bağlantı geçersiz",
+    "resetLinkInvalidText": "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir bağlantı isteyin.",
+    "requestNewLink": "Yeni bağlantı iste"
   },
   "dashboard": {
     "greeting": {
@@ -325,6 +339,10 @@
       "revoke": "Kaldır",
       "reset": "Geri al",
       "save": "Yetkileri kaydet"
+    },
+    "push": {
+      "on": "Anlık bildirim açık",
+      "off": "Anlık bildirim kapalı"
     }
   },
   "roles": {
@@ -582,7 +600,9 @@
       "disableText": "Onaylamak için şifrenizi girin.",
       "password": "Şifreniz",
       "disabled": "İki adımlı doğrulama kapatıldı."
-    }
+    },
+    "notificationsTitle": "Bildirim tercihlerim",
+    "notificationsText": "Anlık bildirimi aç, hangi bildirimleri alacağını seç."
   },
   "sessions": {
     "none": "Açık oturum yok.",
@@ -702,7 +722,8 @@
         "logo": "Logo değiştirildi",
         "work_hours": "Mesai saatleri değiştirildi",
         "maintenance": "Bakım ayarları değiştirildi",
-        "fault": "Arıza ayarları değiştirildi"
+        "fault": "Arıza ayarları değiştirildi",
+        "messaging": "Mesaj ayarları değiştirildi"
       },
       "customer": {
         "create": "Cari eklendi",
@@ -759,6 +780,21 @@
       },
       "material": {
         "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu"
+      },
+      "message": {
+        "resend": "Mesaj yeniden gönderildi",
+        "template_update": "Mesaj metni değiştirildi",
+        "template_reset": "Mesaj metni varsayılana döndü",
+        "template_test": "Deneme mesajı gönderildi"
+      },
+      "push": {
+        "subscribe": "Anlık bildirim açıldı",
+        "unsubscribe": "Anlık bildirim kapatıldı"
+      },
+      "email": {
+        "unsubscribe": "E-posta aboneliğinden çıkıldı",
+        "suppressed": "E-posta adresi engellendi",
+        "suppression_lift": "E-posta engeli kaldırıldı"
       }
     }
   },
@@ -1106,7 +1142,9 @@
       "sectionManagerHint": "Arıza ve bakımda aranacak kişi.",
       "sectionLocationHint": "Teknisyenin yol tarifi alabilmesi için haritada işaretleyin.",
       "residentsSeeBalance": "Sakinler cari bakiyesini portalda görsün",
-      "residentsSeeBalanceHint": "Yalnızca tek binalı caride geçerlidir; sakin yalnızca toplam bakiyeyi görür."
+      "residentsSeeBalanceHint": "Yalnızca tek binalı caride geçerlidir; sakin yalnızca toplam bakiyeyi görür.",
+      "managerEmail": "Yönetici e-postası",
+      "managerEmailHint": "Bakım formu, teklif ve makbuz e-postaları önce bu adrese gider; boşsa carinin e-postasına."
     },
     "elevators": "Asansörler",
     "elevatorsEmpty": "Bu binada asansör yok",
@@ -2810,7 +2848,11 @@
       "converted": "{number} sözleşmesi oluşturuldu",
       "openWorkOrder": "İş emri aç",
       "extraOf": "Bu teklif bir iş emrinin ek teklifi; onaylanınca kalemleri işe eklenir:",
-      "workOrderOpened": "İş emri açıldı:"
+      "workOrderOpened": "İş emri açıldı:",
+      "email": {
+        "title": "{number} e-postayla gönderilsin mi?",
+        "text": "Teklifin PDF'i ekli e-posta bina yöneticisinin, yoksa carinin e-posta adresine gider ve mesaj geçmişine yazılır."
+      }
     },
     "settings": {
       "title": "Teklif ayarları",
@@ -4068,13 +4110,26 @@
       "remindAgainTitle": "Yakında hatırlatma gönderilmiş",
       "remindAgainText": "Aşağıdaki carilere son {days} gün içinde hatırlatma gönderildi. Yine de gönderilsin mi?",
       "remindAnyway": "Yine de gönder",
-      "remindDone": "{count} cariye hatırlatma SMS'i gönderildi",
+      "remindDone": "{count} cariye hatırlatma gönderildi",
       "remindSkipped": "Gönderilmeyenler:",
       "skip": {
         "NOT_ACTIVE": "cari aktif değil",
         "NO_BALANCE": "borcu yok",
         "SMS_DISABLED": "SMS ayarı kapalı",
-        "NO_PHONE": "telefon yok"
+        "NO_PHONE": "telefon yok",
+        "EMAIL_DISABLED": "e-posta ayarı kapalı",
+        "NO_EMAIL": "e-posta yok"
+      },
+      "channelTitle": "Hatırlatma nasıl gitsin?",
+      "channelText": "{count} cari seçildi. Bakiye ve ödeme bağlantısı seçtiğiniz kanaldan gider.",
+      "sendReminder": "Hatırlatmayı gönder",
+      "channel": {
+        "SMS": "SMS",
+        "EMAIL": "E-posta"
+      },
+      "channelHint": {
+        "SMS": "Carinin telefonuna (SMS ayarı açıksa)",
+        "EMAIL": "Carinin e-postasına (e-posta ayarı açıksa); SMS harcamaz"
       }
     },
     "summary": {
@@ -4110,7 +4165,9 @@
       "balance": "Bakiye",
       "invoiceNo": "Fatura {no}",
       "paymentHint": "Tahsilat satırları tahsilat ekranından geri alınır.",
-      "paymentsLink": "Bu carinin tahsilatları"
+      "paymentsLink": "Bu carinin tahsilatları",
+      "emailTitle": "Ekstre e-postayla gönderilsin mi?",
+      "emailText": "Seçili tarih aralığının ekstresi PDF olarak carinin e-posta adresine gider ve mesaj geçmişine yazılır."
     },
     "manual": {
       "open": "Elle borç / alacak",
@@ -4784,6 +4841,181 @@
       "period": "Dönem",
       "minutes": "Dakika",
       "code": "Kod"
+    },
+    "description": "Müşteriye ve personele giden SMS, e-posta ve anlık bildirimler: gitti mi, ulaştı mı, neden atlandı.",
+    "templatesLink": "Mesaj metinleri",
+    "quietBadge": "Sessiz saat",
+    "urgent": "Acil",
+    "loadMore": "Daha fazla göster",
+    "empty": "Henüz mesaj yok",
+    "emptyText": "Sistemin gönderdiği SMS ve e-postalar burada listelenir.",
+    "emptyFiltered": "Bu süzgece uyan mesaj yok",
+    "usage": {
+      "sms": "Bu ay SMS ({messages} mesaj)",
+      "limitOf": "Aylık sınırın ({limit}) doluluğu",
+      "noLimitLabel": "Aylık SMS sınırı",
+      "noLimit": "Sınırsız",
+      "email": "Bu ay e-posta",
+      "emailOff": "E-posta servisi ayarlı değil",
+      "push": "Anlık bildirim",
+      "on": "Açık",
+      "off": "Kapalı",
+      "byKind": "Olay türüne göre SMS",
+      "balance": "Sağlayıcı bakiyesi: {balance}",
+      "kindLine": "{messages} mesaj · {segments} SMS"
+    },
+    "filter": {
+      "recipient": "Telefon veya e-posta ara",
+      "channel": "Kanal",
+      "allChannels": "Tüm kanallar",
+      "status": "Durum",
+      "allStatuses": "Tüm durumlar",
+      "kind": "Olay",
+      "allKinds": "Tüm olaylar",
+      "from": "Başlangıç tarihi",
+      "to": "Bitiş tarihi",
+      "customer": "Cari: {name}",
+      "clearCustomer": "Cari süzgecini kaldır",
+      "clear": "Süzgeçleri temizle"
+    },
+    "col": {
+      "time": "Zaman",
+      "kind": "Olay",
+      "recipient": "Alıcı",
+      "customer": "Cari",
+      "status": "Durum",
+      "attempts": "Deneme"
+    },
+    "detail": {
+      "notFound": "Mesaj bulunamadı",
+      "info": "Gönderim bilgisi",
+      "content": "Mesaj içeriği",
+      "ref": "İlgili kayıt",
+      "openRef": "Kaydı aç",
+      "sentAt": "Gönderildi",
+      "deliveredAt": "Ulaştı",
+      "segments": "Uzunluk",
+      "provider": "Sağlayıcı",
+      "attachments": "Ekler",
+      "attachmentCount": "{count, plural, one {# PDF eki} other {# PDF eki}}",
+      "resendOf": "Yeniden gönderim",
+      "openOriginal": "İlk mesajı aç",
+      "held": "{reason}; {at} itibarıyla gönderilecek.",
+      "skipped": "Gönderilmedi: {reason}",
+      "failed": "Mesaj gönderilemedi. Sağlayıcının cevabı: {error}",
+      "retrying": "{attempts}. deneme başarısız oldu; {at} civarında tekrar denenecek.",
+      "resendTitle": "Yeniden gönder",
+      "resend": "Yeniden gönder",
+      "resendConfirm": "Eminim, gönder",
+      "resendHint": "Mesaj aynı alıcıya aynı metinle tekrar gönderilir.",
+      "resendArmedHint": "Göndermek için düğmeye bir kez daha dokunun. Alıcı: {to}",
+      "recentWarning": "Bu mesaj son 10 dakika içinde aynı alıcıya zaten gönderildi. Yine de gönderilsin mi?",
+      "resendAnyway": "Yine de gönder",
+      "cancel": "Vazgeç",
+      "resent": "Mesaj yeniden gönderilmek üzere sıraya alındı"
+    },
+    "settings": {
+      "title": "Mesaj ayarları",
+      "description": "Sessiz saat, aylık SMS sınırı, acil durum SMS'i ve e-posta gönderen bilgileri.",
+      "readOnly": "Bu ayarları yalnızca yetkili değiştirebilir.",
+      "history": "Mesaj geçmişi",
+      "templates": "Mesaj metinleri",
+      "quietTitle": "Sessiz saat",
+      "quietText": "Bu saatlerde müşteriye acil olmayan SMS gönderilmez; sabah ilk iş gider. Ekip yolda, şifre kodu gibi acil mesajlar bekletilmez.",
+      "quietEnabled": "Sessiz saat uygulansın",
+      "quietStart": "Başlangıç",
+      "quietEnd": "Bitiş",
+      "limitTitle": "Aylık SMS sınırı",
+      "limitText": "Bu ay gönderilen SMS sayısı sınırın %80'ine ve %100'üne gelince yetkiliye uyarı gider. Uzun mesaj 2 SMS sayılır.",
+      "smsMonthlyLimit": "Aylık sınır (SMS)",
+      "smsMonthlyLimitHint": "Boş bırakırsanız sınır yoktur.",
+      "smsLimitAction": "Sınır dolunca",
+      "limitAction": {
+        "WARN": "Yalnız uyar, göndermeye devam et",
+        "STOP": "Acil olmayanları durdur"
+      },
+      "limitActionHint": {
+        "WARN": "Önerilen: müşteri mesajları kesilmez.",
+        "STOP": "Acil mesajlar (mahsur kalma, ekip yolda) yine gider."
+      },
+      "trappedTitle": "Mahsur kalma emniyeti",
+      "trappedText": "Mesai içinde mahsur kalma arızası bu süre içinde kimse tarafından üstlenilmezse seçili yetkililere SMS gider.",
+      "trappedMinutes": "Üstlenilmezse SMS (dakika)",
+      "trappedMinutesHint": "Boş bırakırsanız kapalıdır. Önerilen: 10.",
+      "emailTitle": "E-posta gönderen",
+      "emailText": "Müşteri e-postalarında görünen ad ve \"Yanıtla\" denince cevabın gideceği adres.",
+      "senderName": "Gönderen adı",
+      "senderNameHint": "Boşsa firma adı kullanılır.",
+      "replyToEmail": "Yanıt adresi",
+      "replyToEmailHint": "Boşsa firmanın e-posta adresi kullanılır.",
+      "whatsappTitle": "WhatsApp",
+      "whatsappText": "Meta işletme doğrulaması tamamlanınca açılacak.",
+      "whatsappStatus": "WhatsApp ile gönderim",
+      "whatsappOff": "Kapalı",
+      "save": "Kaydet",
+      "discard": "Vazgeç",
+      "saved": "Mesaj ayarları kaydedildi"
+    },
+    "templates": {
+      "title": "Mesaj metinleri",
+      "description": "Müşteriye giden SMS ve e-posta metinlerini firmanıza göre düzenleyin. Personel mesajları ve şifre kodu değiştirilemez.",
+      "back": "Firma ayarları",
+      "kind": "Mesaj",
+      "channel": "Kanal",
+      "locale": "Dil",
+      "default": "Varsayılan",
+      "changed": "Değiştirildi",
+      "usingDefault": "Varsayılan metin kullanılıyor.",
+      "customized": "Firmanıza özel metin kullanılıyor.",
+      "subject": "E-posta konusu",
+      "smsBody": "SMS metni",
+      "emailBody": "E-posta metni",
+      "bodyHint": "Süslü parantezli yerler (ör. '{building}') gönderimde gerçek bilgiyle dolar.",
+      "variables": "Eklenebilecek bilgiler",
+      "insert": "{name} ekle",
+      "requiredHint": "Kilitli bilgiler (bağlantı) metinden çıkarılamaz.",
+      "preview": "Önizleme (örnek bilgilerle)",
+      "previewHintSms": "Türkçe harfler gönderimde düz harfe çevrilir (ş→s, ğ→g); önizleme de öyle gösterir.",
+      "previewHint": "E-postanın altına firma notu ve abonelikten çıkış bağlantısı otomatik eklenir.",
+      "chars": "{chars} / {limit} karakter",
+      "multiSms": "Bu mesaj {count} SMS tutar. Kısaltırsanız maliyet düşer.",
+      "unicode": "Metinde SMS alfabesinde olmayan bir işaret var; tek SMS'e 70 karakter sığar.",
+      "test": "Kendime deneme gönder",
+      "testSent": "Deneme mesajı gönderildi: {to}",
+      "testSkipped": "Deneme gönderilemedi: {reason}",
+      "save": "Kaydet",
+      "saved": "Mesaj metni kaydedildi",
+      "reset": "Varsayılana dön",
+      "resetTitle": "Varsayılan metne dönülsün mü?",
+      "resetText": "Firmanıza özel metin kaldırılır ve sistemin varsayılan metni kullanılır.",
+      "resetDone": "Varsayılan metne dönüldü",
+      "noAccessTitle": "Bu sayfayı görme yetkiniz yok",
+      "noAccessText": "Mesaj metinlerini yalnızca yetkili değiştirebilir.",
+      "testShort": "Deneme"
+    },
+    "emailStatus": {
+      "title": "E-posta gönderilemiyor",
+      "reason": {
+        "BOUNCE": "adres hatalı (e-posta ulaşmadı)",
+        "COMPLAINT": "alıcı istenmeyen e-posta olarak bildirdi",
+        "UNSUBSCRIBE": "alıcı abonelikten çıktı"
+      },
+      "buildingManager": "bina yöneticisi",
+      "hint": "Bu adrese otomatik e-posta gitmez. Adresi düzelttiyseniz veya müşteri yeniden istediyse engeli kaldırın.",
+      "lift": "Engeli kaldır",
+      "lifted": "Engel kaldırıldı"
+    },
+    "customerCard": {
+      "title": "Son mesajlar",
+      "all": "Tümünü gör",
+      "empty": "Bu cariye henüz mesaj gönderilmedi."
+    },
+    "emailSend": {
+      "button": "E-postayla gönder",
+      "send": "Gönder",
+      "cancel": "Vazgeç",
+      "queued": "E-posta gönderilmek üzere sıraya alındı: {to}",
+      "skipped": "E-posta gönderilmedi: {reason}"
     }
   },
   "notificationCategories": {
@@ -4806,6 +5038,74 @@
     "PORTAL_EMAILS": {
       "title": "Bana gelen e-postalar",
       "description": "Arıza bildirimi gibi size giden bilgilendirme e-postaları."
+    }
+  },
+  "unsubscribe": {
+    "title": "E-posta bildirimleri",
+    "subtitle": "{company} size bakım formu, teklif ve makbuz gibi bilgilendirme e-postaları gönderiyor.",
+    "address": "E-posta adresi:",
+    "explain": "Onaylarsanız bu adrese otomatik e-posta gönderilmez. SMS ve portal etkilenmez.",
+    "confirm": "Bu e-postaları almak istemiyorum",
+    "doneTitle": "Abonelikten çıktınız",
+    "doneText": "{company} artık size otomatik e-posta göndermeyecek.",
+    "doneInfo": "Şu adrese e-posta gönderimi durduruldu:",
+    "undo": "Fikrinizi değiştirirseniz {company} ile iletişime geçin.",
+    "invalidTitle": "Bağlantı geçersiz",
+    "invalidText": "Bu bağlantı tanınmadı. E-postadaki bağlantının tamamını kullandığınızdan emin olun."
+  },
+  "notificationPrefs": {
+    "title": "Bildirim tercihlerim",
+    "description": "Telefonunuza hangi bildirimlerin geleceğini seçin. Acil arıza bildirimleri kapatılamaz.",
+    "descriptionCustomer": "Size gelen bilgilendirme e-postalarını yönetin.",
+    "back": "Profilim",
+    "categoriesTitle": "Anlık bildirim türleri",
+    "categoriesText": "Kapattığınız bildirimler telefonunuza gelmez ama zilde görünmeye devam eder.",
+    "emailTitle": "E-posta bildirimleri",
+    "emailText": "Arıza bildirimi gibi size giden e-postalar.",
+    "locked": "Kapatılamaz",
+    "saved": "Tercih kaydedildi",
+    "bellNote": "Zil bildirimleri her zaman görünür; bu ayarlar yalnızca telefona gelen anlık bildirimleri etkiler.",
+    "customerNote": "Firmanız cari için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez."
+  },
+  "push": {
+    "deviceTitle": "Bu cihazda anlık bildirim",
+    "deviceText": "Program kapalıyken de mahsur kalma ve size atanan arızalar telefonunuza sesli bildirim olarak gelir.",
+    "state": {
+      "on": "Açık",
+      "off": "Kapalı",
+      "denied": "İzin verilmedi",
+      "ios-install": "Ana ekrana ekleyin",
+      "unsupported": "Desteklenmiyor",
+      "not-configured": "Hazır değil",
+      "loading": "…"
+    },
+    "onText": "Bu cihaz anlık bildirim alıyor.",
+    "offText": "Bildirimi açınca telefonunuz izin isteyecek; \"İzin ver\" deyin.",
+    "enable": "Bildirimleri aç",
+    "disable": "Bu cihazda kapat",
+    "failed": "Anlık bildirim açılamadı. Tarayıcı ayarlarını kontrol edin.",
+    "otherDevices": "{count, plural, one {# başka cihazınızda da açık} other {# başka cihazınızda da açık}}",
+    "help": {
+      "denied": "Bildirim izni bu tarayıcıda reddedilmiş. Tarayıcının site ayarlarından \"Bildirimler\"e izin verin, sonra bu sayfayı yenileyin.",
+      "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome (Android) veya ana ekrana eklenmiş uygulama (iPhone) kullanın.",
+      "not-configured": "Anlık bildirim firmanızın sunucusunda henüz ayarlı değil."
+    },
+    "ios": {
+      "title": "iPhone'da bildirim almak için:",
+      "step1": "Safari'de alttaki Paylaş düğmesine dokunun.",
+      "step2": "\"Ana Ekrana Ekle\"yi seçin.",
+      "step3": "Ana ekrandaki Artlift simgesinden açıp \"Bildirimleri aç\"a dokunun."
+    },
+    "banner": {
+      "title": "Acil arıza bildirimi kapalı",
+      "text": {
+        "off": "Mahsur kalma bildirimi program kapalıyken telefonunuza gelmez. Açmak bir dokunuş sürer.",
+        "denied": "Bu telefonda bildirim izni verilmemiş; mahsur kalma bildirimi size ulaşmaz.",
+        "ios-install": "iPhone'da bildirim için programı ana ekrana eklemeniz gerekir."
+      },
+      "enable": "Bildirimleri aç",
+      "howTo": "Nasıl açılır?",
+      "failed": "Anlık bildirim açılamadı. Tarayıcı ayarlarını kontrol edin."
     }
   }
 }

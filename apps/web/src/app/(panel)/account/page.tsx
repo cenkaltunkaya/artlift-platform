@@ -34,6 +34,10 @@ export default function AccountBalancesPage() {
   const [busy, setBusy] = useState(false);
   const [repeat, setRepeat] = useState<{ days: number; names: string[] } | null>(null);
   const [result, setResult] = useState<ReminderResult | null>(null);
+  // Aşama 11: ofis hatırlatmayı gönderirken kanalı seçer (SMS ve/veya e-posta).
+  const [choosing, setChoosing] = useState(false);
+  const [channels, setChannels] = useState<('SMS' | 'EMAIL')[]>(['SMS']);
+  const toggleChannel = (c: 'SMS' | 'EMAIL') => setChannels((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
   const query = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
     queryKey: ['account', 'balances', filter, query],
@@ -53,14 +57,16 @@ export default function AccountBalancesPage() {
   const send = async (confirm: boolean) => {
     setBusy(true);
     try {
-      const r = await post<ReminderResult>('/account/reminders', { customerIds: picked, confirm });
+      const r = await post<ReminderResult>('/account/reminders', { customerIds: picked, confirm, channels });
       setRepeat(null);
+      setChoosing(false);
       setResult(r);
       setPicked([]);
       void list.refetch();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'REMINDER_RECENTLY_SENT') {
         const meta = e.body.meta as { days: number; customers: { name: string }[] };
+        setChoosing(false);
         setRepeat({ days: meta.days, names: meta.customers.map((c) => c.name) });
       } else toast.error(errorText(e));
     } finally {
@@ -170,13 +176,44 @@ export default function AccountBalancesPage() {
             <Button variant="ghost" onClick={() => setPicked([])}>
               {tc('cancel')}
             </Button>
-            <Button loading={busy} onClick={() => void send(false)}>
+            <Button loading={busy} onClick={() => setChoosing(true)}>
               <BellRing className="size-4" aria-hidden />
               {t('balances.remind')}
             </Button>
           </div>
         </div>
       )}
+
+      <Dialog
+        open={choosing}
+        onOpenChange={(o) => !busy && setChoosing(o)}
+        title={t('balances.channelTitle')}
+        description={t('balances.channelText', { count: picked.length })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setChoosing(false)} disabled={busy}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} disabled={!channels.length} onClick={() => void send(false)}>
+              <BellRing className="size-4" aria-hidden />
+              {t('balances.sendReminder')}
+            </Button>
+          </>
+        }
+      >
+        <fieldset className="flex flex-col gap-3">
+          <legend className="sr-only">{t('balances.channelTitle')}</legend>
+          {(['SMS', 'EMAIL'] as const).map((c) => (
+            <label key={c} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-2 has-checked:border-brand">
+              <Checkbox checked={channels.includes(c)} onChange={() => toggleChannel(c)} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{t(`balances.channel.${c}`)}</span>
+                <span className="block text-[13px] text-muted">{t(`balances.channelHint.${c}`)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </Dialog>
 
       <Dialog
         open={!!repeat}

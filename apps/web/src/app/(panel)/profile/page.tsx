@@ -2,7 +2,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePasswordSchema, LOCALES, toLocale, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, KeyRound, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
@@ -297,6 +298,18 @@ export default function ProfilePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
+      <Link href="/profile/notifications" className="group">
+        <Card className="flex min-h-16 items-center gap-4 p-4 transition-colors group-hover:border-brand/40">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand [&>svg]:size-5">
+            <Bell />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t('notificationsTitle')}</span>
+            <span className="block text-sm text-muted">{t('notificationsText')}</span>
+          </span>
+          <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+        </Card>
+      </Link>
       <ProfileCard />
       <PasswordCard />
       <TwoFactorCard />

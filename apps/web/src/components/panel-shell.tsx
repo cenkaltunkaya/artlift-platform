@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -191,6 +191,9 @@ export function PanelShell({ children }: { children: ReactNode }) {
             <MenuSeparator />
             <MenuItem icon={<UserRound />} onSelect={() => router.push('/profile')}>
               {t('nav.profile')}
+            </MenuItem>
+            <MenuItem icon={<Bell />} onSelect={() => router.push('/profile/notifications')}>
+              {t('nav.notificationPrefs')}
             </MenuItem>
             <MenuItem icon={<LogOut />} onSelect={logout} danger>
               {t('auth.logout')}

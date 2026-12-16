@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -105,6 +105,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/roles', key: 'roles', icon: ShieldCheck, permission: 'role.read' },
       { href: '/settings', key: 'settings', icon: Settings, permission: 'settings.read' },
+      { href: '/messages', key: 'messages', icon: MessagesSquare, permission: 'message.read' },
       { href: '/audit', key: 'audit', icon: History, permission: 'audit.read' },
     ],
   },

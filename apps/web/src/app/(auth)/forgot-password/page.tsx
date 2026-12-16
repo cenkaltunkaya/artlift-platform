@@ -1,7 +1,7 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { passwordResetConfirmSchema, passwordResetRequestSchema } from '@artlift/shared';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Mail, MessageSquareText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,19 +24,37 @@ export default function ForgotPasswordPage() {
   const t = useTranslations('auth');
   const router = useRouter();
   const [phone, setPhone] = useState<string | null>(null);
+  // Aşama 11: e-postası kayıtlı kişi SMS kodu yerine e-postayla sıfırlama bağlantısı da isteyebilir.
+  const [emailSent, setEmailSent] = useState(false);
+  const [via, setVia] = useState<'sms' | 'email' | null>(null);
 
   const req = useForm<RequestInput>({ resolver: zodResolver(passwordResetRequestSchema), defaultValues: { phone: '' } });
   const conf = useForm<ConfirmInput>({ resolver: zodResolver(passwordResetConfirmSchema) });
   const reqErr = useApplyServerError(req.setError);
   const confErr = useApplyServerError(conf.setError);
 
+  const sendEmail = req.handleSubmit(async (v) => {
+    setVia('email');
+    try {
+      await post('/auth/password-reset/email', v);
+      setEmailSent(true);
+    } catch (e) {
+      reqErr(e);
+    } finally {
+      setVia(null);
+    }
+  });
+
   const sendCode = req.handleSubmit(async (v) => {
+    setVia('sms');
     try {
       await post('/auth/password-reset/request', v);
       setPhone(v.phone);
       conf.reset({ phone: v.phone, code: '', newPassword: '' });
     } catch (e) {
       reqErr(e);
+    } finally {
+      setVia(null);
     }
   });
 
@@ -57,6 +75,18 @@ export default function ForgotPasswordPage() {
     </Link>
   );
 
+  if (emailSent) {
+    return (
+      <AuthShell title={t('emailSentTitle')} subtitle={t('emailSentSubtitle')}>
+        <Alert tone="brand">{t('emailSentInfo')}</Alert>
+        <button type="button" className="mt-4 text-sm font-medium text-brand hover:underline" onClick={() => setEmailSent(false)}>
+          {t('tryAgain')}
+        </button>
+        <div>{back}</div>
+      </AuthShell>
+    );
+  }
+
   if (!phone) {
     return (
       <AuthShell title={t('forgotTitle')} subtitle={t('forgotSubtitle')}>
@@ -66,9 +96,15 @@ export default function ForgotPasswordPage() {
               <Input id={id} aria-describedby={d} aria-invalid={!!req.formState.errors.phone} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-start rtl:text-end" placeholder="05XX XXX XX XX" autoFocus {...req.register('phone')} />
             )}
           </Field>
-          <Button type="submit" loading={req.formState.isSubmitting} className="h-11">
+          <Button type="submit" loading={via === 'sms'} disabled={!!via} className="h-12">
+            <MessageSquareText className="size-4" aria-hidden />
             {t('sendCode')}
           </Button>
+          <Button variant="secondary" loading={via === 'email'} disabled={!!via} className="h-12" onClick={() => void sendEmail()}>
+            <Mail className="size-4" aria-hidden />
+            {t('sendEmailLink')}
+          </Button>
+          <p className="text-[13px] text-muted">{t('emailOptionHint')}</p>
         </form>
         {back}
       </AuthShell>

@@ -14,6 +14,7 @@ import { WorkItemsView } from '@/components/quotes/work-items';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button, buttonClass } from '@/components/ui/button';
+import { EmailSendButton } from '@/components/messages/email-send';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -152,6 +153,9 @@ function QuoteDetailView({ id }: { id: string }) {
                 <Share2 className="size-4" aria-hidden />
                 {t('share')}
               </Button>
+            )}
+            {!['DRAFT', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.send') && (
+              <EmailSendButton path={`/quotes/${id}/email`} title={t('email.title', { number: x.displayNumber })} description={t('email.text')} />
             )}
             <a href={`/api/v1/quotes/${id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
               <FileText className="size-4" aria-hidden />

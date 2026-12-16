@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { Env } from '../config/env.js';
 
 /**

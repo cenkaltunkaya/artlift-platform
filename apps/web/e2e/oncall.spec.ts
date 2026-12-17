@@ -17,7 +17,7 @@ test('mesai saatleri değiştirilir; nöbet haftasına kişi atanır ve liste s�
   const person = `Nöbetçi Usta${tag}`;
 
   // Mesai saatleri: cumartesi yarım gün açılır, kaydedilir, sonra eski haline döndürülür.
-  await page.goto('/settings');
+  await page.goto('/settings#work-hours');
   await expect(page.getByRole('heading', { name: 'Mesai saatleri' })).toBeVisible();
   const saturday = page.getByLabel('Cumartesi', { exact: true });
   await saturday.check();

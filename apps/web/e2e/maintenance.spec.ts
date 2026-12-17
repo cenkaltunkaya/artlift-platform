@@ -85,7 +85,7 @@ test('QR zorunlu anahtarı bakım listesinden tek tıkla kapatılıp açılır',
   await qr.click();
   await expect(page.getByText('QR zorunlu: kapatıldı.', { exact: false })).toBeVisible();
   await expect(qr).toHaveAttribute('aria-checked', 'false');
-  await page.goto('/settings');
+  await page.goto('/settings#maintenance');
   await expect(page.getByLabel('QR zorunlu')).not.toBeChecked();
   await page.goto('/maintenance');
   await page.getByRole('switch', { name: /QR zorunlu/ }).click();

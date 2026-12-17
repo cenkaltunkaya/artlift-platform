@@ -208,3 +208,24 @@ test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', a
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await ctx.close();
 });
+
+test('ayarlar bölümleri kapalı gelir, biri açılınca diğeri kapanır, #bağlantı ilgili bölümü açar', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/settings');
+  const faults = page.getByRole('button', { name: 'Arıza ayarları', exact: true });
+  const maint = page.getByRole('button', { name: 'Bakım ayarları', exact: true });
+  await expect(faults).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Arıza ayarlarını kaydet' })).toBeHidden();
+  await faults.click();
+  await expect(faults).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Arıza ayarlarını kaydet' })).toBeVisible();
+  await maint.click();
+  await expect(maint).toHaveAttribute('aria-expanded', 'true');
+  await expect(faults).toHaveAttribute('aria-expanded', 'false');
+  await maint.click();
+  await expect(maint).toHaveAttribute('aria-expanded', 'false');
+
+  await page.goto('/settings#messaging');
+  await page.reload();
+  await expect(page.locator('#messaging').getByRole('button', { expanded: true })).toHaveCount(1);
+});

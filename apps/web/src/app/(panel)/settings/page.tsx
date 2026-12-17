@@ -21,6 +21,7 @@ import { MessagingSettingsCard } from '@/components/messages/settings-card';
 import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/settings-cards';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
@@ -63,73 +64,79 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6 pb-20">
-      <Card>
-        <CardHeader icon={<Building2 />} title={t('companyTitle')} description={t('companyText')} />
-        <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
-          {text('companyName')}
-          {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' })}
-          {text('email', { type: 'email', dir: 'ltr', className: 'text-start rtl:text-end' })}
-          {text('taxOffice')}
-          {text('taxNumber', { inputMode: 'numeric', dir: 'ltr', className: 'text-start rtl:text-end' })}
-          <Field label={t('form.address')} error={e.address?.message} className="sm:col-span-2">
-            {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
-          </Field>
-        </fieldset>
-      </Card>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <AccordionItem id="company">
+        <Card>
+          <CardHeader icon={<Building2 />} title={t('companyTitle')} description={t('companyText')} />
+          <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
+            {text('companyName')}
+            {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            {text('email', { type: 'email', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            {text('taxOffice')}
+            {text('taxNumber', { inputMode: 'numeric', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            <Field label={t('form.address')} error={e.address?.message} className="sm:col-span-2">
+              {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
+            </Field>
+          </fieldset>
+        </Card>
+      </AccordionItem>
 
-      <Card>
-        <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
-        <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
-          <Field label={t('form.primaryColor')} error={e.primaryColor?.message}>
-            {(id, d) => (
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  aria-label={t('form.primaryColor')}
-                  value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3E6CBD'}
-                  onChange={(ev) => form.setValue('primaryColor', ev.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
-                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
+      <AccordionItem id="appearance">
+        <Card>
+          <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
+          <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
+            <Field label={t('form.primaryColor')} error={e.primaryColor?.message}>
+              {(id, d) => (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={t('form.primaryColor')}
+                    value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3E6CBD'}
+                    onChange={(ev) => form.setValue('primaryColor', ev.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
+                    className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
+                  />
+                  <Input id={id} aria-describedby={d} aria-invalid={!!e.primaryColor} dir="ltr" className="font-mono uppercase" {...form.register('primaryColor')} />
+                </div>
+              )}
+            </Field>
+            <Field label={t('form.defaultLocale')} hint={t('form.defaultLocaleHint')}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} {...form.register('defaultLocale')}>
+                  {LOCALES.map((l) => (
+                    <option key={l} value={l}>
+                      {t(`locales.${l}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </fieldset>
+        </Card>
+      </AccordionItem>
+
+      <AccordionItem id="security">
+        <Card>
+          <CardHeader icon={<ShieldCheck />} title={t('securityTitle')} description={t('securityText')} />
+          <fieldset disabled={!editable} className="grid gap-2.5 p-5 sm:grid-cols-2">
+            {roles
+              .filter((r) => !r.archivedAt)
+              .map((r) => (
+                <Checkbox
+                  key={r.id}
+                  label={r.name}
+                  checked={required.includes(r.id)}
+                  onChange={(ev) =>
+                    form.setValue(
+                      'twoFactorRequiredRoleIds',
+                      ev.target.checked ? [...required, r.id] : required.filter((x) => x !== r.id),
+                      { shouldDirty: true },
+                    )
+                  }
                 />
-                <Input id={id} aria-describedby={d} aria-invalid={!!e.primaryColor} dir="ltr" className="font-mono uppercase" {...form.register('primaryColor')} />
-              </div>
-            )}
-          </Field>
-          <Field label={t('form.defaultLocale')} hint={t('form.defaultLocaleHint')}>
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} {...form.register('defaultLocale')}>
-                {LOCALES.map((l) => (
-                  <option key={l} value={l}>
-                    {t(`locales.${l}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </fieldset>
-      </Card>
-
-      <Card>
-        <CardHeader icon={<ShieldCheck />} title={t('securityTitle')} description={t('securityText')} />
-        <fieldset disabled={!editable} className="grid gap-2.5 p-5 sm:grid-cols-2">
-          {roles
-            .filter((r) => !r.archivedAt)
-            .map((r) => (
-              <Checkbox
-                key={r.id}
-                label={r.name}
-                checked={required.includes(r.id)}
-                onChange={(ev) =>
-                  form.setValue(
-                    'twoFactorRequiredRoleIds',
-                    ev.target.checked ? [...required, r.id] : required.filter((x) => x !== r.id),
-                    { shouldDirty: true },
-                  )
-                }
-              />
-            ))}
-        </fieldset>
-      </Card>
+              ))}
+          </fieldset>
+        </Card>
+      </AccordionItem>
 
       {editable && form.formState.isDirty && (
         <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
@@ -213,26 +220,28 @@ export default function SettingsPage() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings') });
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
-    <div>
+    <div className="pb-20">
       <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
       {settings.data && roles.data ? (
-        <div className="flex flex-col gap-6">
-          <LogoCard logoFileId={settings.data.logoFileId} />
-          <WorkHoursCard />
-          <MaintenanceSettingsCard />
-          <FaultSettingsCard />
-          <StockSettingsCard />
-          {can('quote.read') && <QuoteSettingsCard />}
-          {can('contract.read') && <ContractSettingsCard />}
-          {(can('workorder.read') || can('quote.read')) && <WorkOrderSettingsCard />}
-          {(can('inspection.read') || can('inspection.manage')) && <InspectionSettingsCard />}
-          {can('account.read') && <AccountSettingsCard />}
-          {can('payment.settings') && <OnlinePaymentCard />}
-          {(can('message.read') || can('message.settings')) && <MessagingSettingsCard />}
-          {(can('staff.read') || can('staff.manage') || can('settings.manage')) && <StaffSettingsCard />}
-          {can('settings.manage') && <SmsTestCard />}
-          <SettingsForm initial={settings.data} roles={roles.data} />
-        </div>
+        <AccordionGroup>
+          <div className="flex flex-col gap-3">
+            <SettingsForm initial={settings.data} roles={roles.data} />
+            <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
+            <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
+            <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
+            <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>
+            <AccordionItem id="stock"><StockSettingsCard /></AccordionItem>
+            {can('quote.read') && <AccordionItem id="quotes"><QuoteSettingsCard /></AccordionItem>}
+            {can('contract.read') && <AccordionItem id="contracts"><ContractSettingsCard /></AccordionItem>}
+            {(can('workorder.read') || can('quote.read')) && <AccordionItem id="work-orders"><WorkOrderSettingsCard /></AccordionItem>}
+            {(can('inspection.read') || can('inspection.manage')) && <AccordionItem id="inspections"><InspectionSettingsCard /></AccordionItem>}
+            {can('account.read') && <AccordionItem id="accounts"><AccountSettingsCard /></AccordionItem>}
+            {can('payment.settings') && <AccordionItem id="online-payment"><OnlinePaymentCard /></AccordionItem>}
+            {(can('message.read') || can('message.settings')) && <AccordionItem id="messaging"><MessagingSettingsCard /></AccordionItem>}
+            {(can('staff.read') || can('staff.manage') || can('settings.manage')) && <AccordionItem id="staff"><StaffSettingsCard /></AccordionItem>}
+            {can('settings.manage') && <AccordionItem id="sms-test"><SmsTestCard /></AccordionItem>}
+          </div>
+        </AccordionGroup>
       ) : (
         <Skeleton className="h-96" />
       )}

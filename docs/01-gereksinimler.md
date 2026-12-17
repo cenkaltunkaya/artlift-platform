@@ -1049,6 +1049,203 @@ Mevcut modül yetkileri aynen geçerlidir: ör. `account.read` olmayan kişi car
 - Birden çok firmayı (tenant) birlikte gösteren rapor.
 - Mobil uygulamaya özel rapor ekranları (Aşama 14; web ekranları telefonda çalışır).
 
+### Aşama 14 kararları (18.12.2026, proje sahibiyle) — iOS ve Android uygulaması
+> 8 soru önerildiği gibi onaylandı (18.12.2026, "hepsi tamam"): personel ve müşteri için tek uygulama; geliştirici hesapları şirket adına (D-U-N-S ile); çevrimdışında teknisyenin kendi işleri ve bu işlerin asansör bilgileri telefona iner; ofis/yetkili uygulamada yalnız acil ve hızlı işleri yapar, uzun işler "Web'de aç"; mahsur kalma bildirimi sessiz/rahatsız etme modunu aşar (iPhone'da Apple kritik uyarı izni başvurusuyla); SMS'ler aynen sürer, uygulama bildirimi ektir; web saha ekranları yedek olarak kalır; iOS 15+ ve Android 7+, Google servisi olmayan telefona acil SMS yedeği. Liftdesk mobil ekran görüntüleri henüz gelmedi; varsayımla yazıldı, gelince karşılaştırma eklenir. Teknik ayrıntılar: `docs/02-mimari.md` "Aşama 14 — Mobil uygulama".
+
+#### Onaylanan kararlar
+
+1. **Tek uygulama:** personel ve müşteriler için tek uygulama ("Artlift"; mağazada bu ad alınmışsa "Artlift Asansör"). Giriş yapan kişinin rolüne göre teknisyen, ofis veya müşteri ekranları açılır. Gerekçe: tek mağaza kaydı ve inceleme, yarı maliyet; Apple yalnız çalışanlara yönelik uygulamaları genel mağazada zor kabul ediyor.
+2. **Geliştirici hesapları şirket adına:** mağazada yayıncı "Artlift" görünür (ileride satışta gerekir). Bunun için ücretsiz D-U-N-S numarası alınır (1–2 hafta; ilk iş). Şirket şahıs şirketiyse Apple şirket hesabı açtırmaz; o zaman sahibin adına kişisel hesap açılır.
+3. **Çevrimdışı kapsam:** teknisyenin bu ayki bakımları, kendisine atanmış arızaları, iş emirleri, denetim randevuları ve bu işlerin asansör bilgileri (adres, yönetici telefonu, kontrol listesi, araç stoğu) çekim varken telefona iner; çekimsiz yerde liste açılır, form doldurulur, kayıt çekim gelince gider. Havuzdan arıza üstlenmek ve ofis/müşteri ekranları çekim ister.
+4. **Ofis ve yetkili ekranları:** ilk sürümde yalnız acil ve hızlı işler — bildirimler, arıza listesi ve atama, acil parça talebini fiyatlayıp gönderme ve "müşteri adına onayla", onay bekleyenler (izin, avans, harcama, portal kaydı, denetim), "konum zorunlu"yu geçici kapatma, asansör/cari arama ve arama tuşu. Teklif hazırlama, stok, raporlar, ayarlar gibi uzun işler "Web'de aç" düğmesiyle tarayıcıda açılır.
+5. **Mahsur kalma sessizde de çalar:** Android'de teknisyenin bir kez izin vermesiyle "Acil arızalar" kanalı rahatsız etme modunu aşar. iPhone'da Apple'dan "kritik uyarı" özel izni istenir; onaylanmazsa en yüksek öncelikli ("zamana duyarlı") bildirim gider ve bugünkü SMS emniyeti aynen sürer.
+6. **SMS aynen sürer, uygulama bildirimi ektir:** uygulaması olan bina yöneticisine SMS'ler bugünkü gibi gider. Firma ayarlarına "Uygulamada bildirimi açık olana SMS gönderme" anahtarı konur, **varsayılan kapalı**; birkaç ay sonra sahip açabilir.
+7. **Web saha ekranları yedek olarak kalır:** teknisyenler uygulamayı kullanır; web saha ekranında "Acil bildirimler için uygulamayı kullanın" uyarısı çıkar. Uygulama yükleyemeyen kişi web'le devam eder.
+8. **Desteklenen telefonlar:** iOS 15 ve üstü, Android 7 ve üstü. Sahip teknisyen telefonlarının marka/model listesini verir. Google servisleri olmayan (yeni Huawei) telefonlarda uygulama bildirimi gelmez; bu kişilere acil durumlar için mesai içinde de SMS gider (bugünkü mesai dışı kuralına ek).
+
+#### Kısa özet
+
+- Web'deki saha ekranları telefonda zaten çalışıyor. Uygulama **iş kurallarını değiştirmez**; aynı merkez sistemi, aynı yetkileri kullanır.
+- Uygulamanın web'den farkı dört şeydir:
+  1. **Acil bildirim gerçekten çalar:** telefon kilitliyken, program kapalıyken, iPhone'da "ana ekrana ekle" gerekmeden.
+  2. **Çekimsiz yerde güvenle çalışır:** teknisyenin bu ayki işleri ve asansörleri telefona önceden iner; makine dairesinde liste açılır, form doldurulur, fotoğraflar kaybolmaz.
+  3. **Daha hızlı saha:** doğrudan kamera ile QR, yüz/parmak iziyle giriş, tek dokunuşla arama.
+  4. **Müşteriye ücretsiz bildirim:** bina yöneticisi ve sakinler teklif, arıza, bakım haberlerini SMS'e ek olarak uygulama bildirimiyle alır.
+
+#### B.1 Kim kullanır?
+
+| Kullanıcı | Uygulamada ne yapar | Not |
+|---|---|---|
+| **Teknisyen** | Web'deki saha ekranlarının tamamı + çevrimdışı çalışma + acil bildirim | Asıl hedef kitle |
+| **Ofis personeli / Yetkili** | Acil ve hızlı işler (Karar 4), geri kalanı "Web'de aç" | Yönetim paneli ve raporlar web'de kalır (Aşama 13 kapsam dışı kararı) |
+| **Bina yöneticisi** | Portalın tamamı: asansörlerim, arıza bildir ve takip, bakım/arıza geçmişi ve PDF, teklif onayı, iş emri, denetim, hesabım ve online ödeme, aylık özet, kayıt onayları | Bildirimler uygulamaya gelir |
+| **Görevli, sakin** | Asansörlerim, arıza bildir ("içeride mahsur var" dahil) ve takip, bakım/arıza geçmişi | Yetkileri portaldakiyle aynı |
+
+- Rolde mevcut **"mobil erişim"** işareti kapalıysa kişi uygulamaya giremez ("Bu hesap için mobil uygulama kapalı, firmanızla görüşün"); web'i kullanmaya devam eder. Varsayılan: tüm hazır rollerde açık.
+- Bir kişinin hem personel hem müşteri rolü varsa (ör. kendi apartmanının yöneticisi olan teknisyen) girişte hangi tarafla devam edeceğini seçer; sonradan profil ekranından değiştirir.
+
+#### B.2 Web saha ekranlarından farkı
+
+| Konu | Web (bugün) | Uygulama |
+|---|---|---|
+| Acil bildirim | Tarayıcı bildirimi; iPhone'da ana ekrana ekleme ve iOS 16.4+ gerekir; telefon sessizdeyse sessiz | Kilitli/kapalı uygulamada sesli; Android'de "Acil arızalar" kanalı rahatsız etme modunu aşabilir; iPhone'da kritik uyarı (Karar 5) veya "zamana duyarlı" bildirim |
+| Çekimsiz çalışma | Yalnız gönderim kuyruğu; liste ve asansör bilgisi önceden açılmadıysa görünmez; tarayıcı belleği küçük (birkaç MB) ve iPhone'da uzun süre açılmayan sitenin verisi silinebilir | İşler ve asansörler telefona iner; fotoğraflar telefonun dosya alanında tutulur, bellek sınırı sorun olmaz |
+| QR | Tarayıcı kamerası | Doğrudan kamera, daha hızlı; fener düğmesi (karanlık makine dairesi) |
+| Giriş | Telefon + şifre | Telefon + şifre, sonra yüz/parmak izi ile açma (isteğe bağlı) |
+| Bağlantılar | SMS'teki bağlantı tarayıcıda açılır | Uygulama yüklüyse uygulamada açılır, değilse yine web |
+| Müşteriye haber | SMS + e-posta | + ücretsiz uygulama bildirimi |
+
+Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu değil", "yönetici bilgilendirildi zorunlu", konum ve QR anahtarları, stok kuralları, fiyatın teknisyene hiç görünmemesi. Uygulama yeni bir iş kuralı **icat etmez**; bir kural uygulamada farklı çalışacaksa önce bu dokümanda yazılır.
+
+#### B.3 İlk sürümdeki ekranlar
+
+**Teknisyen**
+- **Bugün:** bu ay yapılacak bakımlarım (yakından uzağa sıralama seçeneğiyle), üstümdeki arızalar, havuzdaki arızalar, iş emirlerim, denetim randevularım, bekleyen gönderimler sayısı. Üstte "Günü başlat / Günü bitir".
+- **QR okut:** asansörü açar; oradan bakım başlat, arıza varışı, iş emri varışı, denetim kaydı.
+- **Bakım formu**, **arıza** (üstlen, yola çıktım, varış, form, parça ekle / onaya gönder, sonra döneceğim), **iş emri adımları**, **denetim kaydı**, **tahsilat al / tahsilatlarım**, **araç stoğum** (salt okunur, fiyatsız).
+- **Ben:** izin iste + kalan günüm, harcama gir, avans iste, zimmetlerim (imzalı teslim alma), belgelerim, performansım, bildirim tercihlerim.
+- **Bekleyen gönderimler:** çekim gelince gidecek kayıtlar, her biri için durum (bekliyor / gönderiliyor / gönderildi / işlenemedi).
+
+**Ofis ve yetkili** (Karar 4): bildirimler, arıza listesi + aç/ata, acil parça talepleri (fiyatla, gönder, müşteri adına onayla/reddet), onay bekleyenler, bakım listesi (salt okuma) + "konum zorunlu" geçici kapatma, asansör/bina/cari arama (kart özeti + arama tuşu + yol tarifi), "Web'de aç".
+
+**Müşteri**: kayıt (asansör QR'ı veya davet kodu, KVKK onayı), giriş, asansörlerim (çalışma durumu, etiket), arıza bildir + arızalarım (durum: alındı / ekip yolda / sahada / kapandı), bakım ve arıza geçmişi + PDF, aylık özet (yönetici), teklifler + onayla/reddet (yönetici), iş emirleri ve "Teslim aldım" (yönetici), denetim (yönetici), hesabım + öde (yönetici; ödeme iyzico'nun sayfasında açılır), onay bekleyen kayıtlar (yönetici), bildirim ayarlarım, hesabımı sil.
+
+#### B.4 Çevrimdışı çalışma (Karar 3)
+
+- **Telefona inenler (yalnız teknisyen):** bu ayın bakım listesi; kendisine atanmış açık arızalar; ekibinde olduğu iş emirleri ve adımları; denetim randevuları; bu işlerin asansör bilgileri (kod, ad, bina adı, adres, konum, tahrik tipi, bina yöneticisinin adı ve telefonu); bakım ve arıza kontrol listesi şablonları; malzeme kataloğu (**fiyatsız**); kendi araç stoğu; tahsilat ekranı için carinin son bilinen açık bakiyesi ("3 saat önceki bilgi" yazarak).
+- **İnmeyenler:** fiyat, maliyet, ekstre, başka teknisyenin işleri, müşteri listesinin tamamı. Teknisyen yalnızca **kendi kapsamındaki** asansörlerin bilgisini alır (bkz. B.10).
+- **Yenileme:** uygulama her açılışta ve çekim varken 15 dakikada bir sessizce yeniler; elle "yenile" de vardır. Ekranın üstünde "Son güncelleme: 08:12" yazar. Teknisyen ay başında veya sabah dükkândan çıkmadan bir kez açması yeterli.
+- **Çevrimdışı yapılabilenler:** QR okutma (asansör telefondaysa), bakım başlatma ve tamamlama, arıza varış ve form, parça talebi, iş emri adımı/fotoğraf/malzeme, denetim kaydı, tahsilat, giriş-çıkış, harcama, zimmet imzası. Bunların hepsi bugün web'de de kuyruğa giriyor; uygulama aynı tekil kimlik kuralını kullanır (bir kayıt iki kez yazılmaz).
+- **Çekim isteyenler:** havuzdan arıza üstlenme (aynı anda iki kişi alamasın diye), yeni arıza açma, ofis ekranları, müşteri ekranları, ödeme. Çekim yokken bu düğmeler sönük görünür ve sebebi yazar ("Üstlenmek için çekim gerekli — ofisi arayın").
+- **Konum:** GPS çekim istemez. Konum QR okutulduğu veya "Başlat/Varış" denildiği anda alınır. Makine dairesinde uydu görünmezse **son 10 dakika içinde alınmış konum** kullanılır ve kayıtta "önceki konum" işaretlenir (binaya girerken alınan konum). Konum zorunlu anahtarının kuralları değişmez.
+- **Gönderilemeyen kayıt:** sunucu bir kaydı kabul edemezse (ör. ofis o bakımı bu arada "revizyonda" diye kapattı, arıza başka teknisyene atandı) kayıt **silinmez**: teknisyenin "Bekleyen gönderimler" ekranında "işlenemedi" olarak kalır, fotoğraflarıyla birlikte sunucuda "İşlenemeyen saha kayıtları" listesine düşer ve ofise bildirim gider. Ofis kaydı doğru yere bağlar veya gerekçeyle kapatır. Saha emeği hiçbir durumda sessizce kaybolmaz.
+- **Uzun süre gönderilemeyen kayıt:** 12 saatten uzun bekleyen kayıt için teknisyene "3 kayıt hâlâ gönderilmedi, çekimli bir yerde uygulamayı açın" hatırlatması. Uygulama her bağlantıda ofise bekleyen kayıt sayısını bildirir; ofis personel listesinde "telefonda bekleyen 3 kayıt, son görülme 14:20" görür.
+- **Çıkış ve güncelleme:** bekleyen kaydı olan kişi uygulamadan çıkış yapmak isterse "3 kayıt gönderilmedi, çıkarsanız kaybolur" uyarısı çıkar ve çıkış için ayrıca onay ister. Uygulama güncellemesi bekleyen kayıtları silmez.
+
+#### B.5 Bildirimler
+
+- **Personel:** Aşama 11 ve 12'deki olaylar aynen; yalnız kanal tarayıcı yerine uygulama olur. Kategoriler aynı: **Acil arızalar** (kapatılamaz), **İşlerim**, **Ofis uyarıları**. Android'de her kategori ayrı bildirim kanalıdır; "Acil arızalar" alarm sesiyle gelir.
+- **Uygulama ve tarayıcı birlikte:** kişinin telefonunda uygulama bildirimi açıksa aynı bildirim o telefonun tarayıcısına ikinci kez gitmez (bilgisayardaki tarayıcıya gitmeye devam eder).
+- **Google servisi olmayan telefon (Karar 8):** uygulama bildirimi alamayan kişiye acil arıza bildirimleri (mahsur kalma, kendisine atanan acil arıza) mesai içinde de SMS olarak gider; ofis personel listesinde "bildirim desteklenmiyor" görünür.
+- **Bildirim kapalıysa:** teknisyen ekranında kalıcı kırmızı uyarı ("Acil arıza bildirimi kapalı — açmak için dokunun"); ofis personel listesinde kimin bildiriminin kapalı olduğunu görür (Aşama 11 kuralı uygulamaya da uygulanır).
+- **Müşteri (yeni):**
+
+| Olay | Kime | Not |
+|---|---|---|
+| Arızanız alındı (no ile) | Bildiren | |
+| Ekip yolda | Bildiren + bina yöneticisi | Acil, sessiz saati aşar |
+| Arıza kapandı / bakım yapıldı (form bağlantısıyla) | Bina yöneticisi; bildiren (kendi arızası için) | |
+| Teklif geldi, acil parça onayı bekleniyor | Bina yöneticisi | Ek istekler 1'deki "müşteri telefonuna bildirim" sözü burada karşılanır |
+| İş emri: müşteri bekleniyor, teslim edildi | Bina yöneticisi | |
+| Etiket süresi yaklaşıyor, denetim randevusu | Bina yöneticisi | |
+| Kaydınız onaylandı / onaylanmadı | Kaydolan kişi | Gerekçe yazılmaz |
+| Onayınızı bekleyen kayıt var | Bina yöneticisi | |
+| Makbuz, ödeme alındı | Bina yöneticisi | |
+
+- Müşteri bildirimleri **ücretsizdir**; carinin "SMS gönderilsin" ayarı yalnız SMS'i etkiler, bildirimi etkilemez. Kişi "Bildirim ayarlarım"dan kapatabilir ("ekip yolda" hariç).
+- **Sessiz saat** (21:00–08:30) müşteriye giden acil olmayan bildirimlere de uygulanır.
+- SMS'in yerine geçmez; firma ayarındaki "Uygulamada bildirimi açık olana SMS gönderme" anahtarı varsayılan kapalıdır (Karar 6).
+- **İçerik:** kilit ekranında kişi adı ve telefon görünmez; yalnız bina/asansör adı ve kayıt numarası (Aşama 11 kuralı). Fiyat, tutar, maliyet bildirime hiç girmez.
+- Uygulama simgesindeki sayı, okunmamış bildirim sayısıdır.
+
+#### B.6 Giriş, oturum ve telefon kaybı
+
+- Giriş telefon + şifre (değişmez). İlk girişten sonra isteğe bağlı **yüz/parmak iziyle açma**. İki adımlı doğrulama kuralları aynen.
+- Oturum 30 gün açık kalır (mevcut kural); teknisyen her sabah şifre girmez.
+- **Telefon kaybolursa / personel ayrılırsa:** ofis mevcut "tüm oturumları kapat" düğmesini kullanır. Telefon bir sonraki bağlantıda oturumun kapandığını görür ve **telefondaki iş verisini siler** (indirilen listeler, bekleyen kayıtlar, fotoğraflar). Ofis kapatmadan önce o telefonda bekleyen kayıt sayısını görür (B.4).
+- Uygulama fotoğrafları telefonun galerisine **kaydetmez** (müşteri binası, KVKK); yalnız uygulamanın kendi alanında tutar, gönderilince siler.
+- Konum yalnızca uygulama açıkken ve yalnızca belirtilen anlarda alınır (QR, başlat, varış, günü başlat/bitir). **Arka planda konum takibi yoktur** (Aşama 12 kapsam dışı kararı). İzin metni bunu açıkça söyler.
+
+#### B.7 Müşteri kaydı ve hesap silme
+
+- Kayıt yolları web'dekiyle aynı: asansör QR'ı veya davet kodu; onay kuralları aynen (yöneticiyi ofis, diğerlerini yönetici onaylar).
+- **Mevcut QR etiketleri değişmez.** Etiket bugünkü web adresini taşır; uygulama yüklüyse uygulamada açılır, değilse web sayfası açılır ve sayfada "Uygulamayı indir" bağlantıları görünür. Oturumsuz kişiye yine yalnız firma adı ve telefonu gösterilir.
+- **Hesabımı sil (Apple ve Google zorunlu kılıyor):**
+  - Müşteri kullanıcısı uygulamadan hesabını siler: ad, telefon, e-posta **anonimleştirilir**, oturumlar kapanır, bildirdiği arızalar "silinmiş kullanıcı" adıyla kayıtta kalır (iş kaydı silinmez; "kayıt silinmez" kuralıyla uyumlu). Tek bina yöneticisiyse önce "binanız yöneticisiz kalacak" uyarısı çıkar ve ofise bildirim gider.
+  - Personel uygulamadan **silme talebi** gönderir; talep ofise düşer. Çalışan kaydı yasal saklama süreleri nedeniyle hemen silinmez; ekranda bu açıkça yazar.
+  - Aynı işlem için web'de herkese açık bir "hesap silme" sayfası olur (Google istiyor).
+  - Saklama süreleri ve metin avukat teyidine bağlıdır.
+
+#### B.8 Sürüm ve güncelleme
+
+- Ekran metni düzeltmesi gibi küçük düzeltmeler mağaza incelemesi beklemeden **havadan güncelleme** ile gelir; uygulama bir sonraki açılışta yenilenir.
+- Kamera, bildirim gibi telefon özelliklerine dokunan değişiklikler mağaza incelemesinden geçer (genelde 1–3 gün).
+- Sunucu, desteklenen en eski uygulama sürümünü bilir. Daha eski sürümle gelen kişiye "Lütfen uygulamayı güncelleyin" ekranı çıkar; **bekleyen kayıtlar yine gönderilir**, yalnız yeni iş başlatılamaz.
+
+#### B.9 Yayın planı
+
+1. **İç deneme (2 hafta):** iPhone'da TestFlight, Android'de Google iç test; sahip + 2 teknisyen + 1 gönüllü bina yöneticisi. Gerçek sahada, özellikle çekimsiz makine dairesinde ve gece nöbetinde denenir.
+2. Sahibin onayı.
+3. **Mağaza yayını** (inceleme için Apple'a ve Google'a test firmasında deneme hesapları verilir: bir teknisyen, bir bina yöneticisi).
+4. **Duyuru:** teknisyenlerin telefonuna sahada birlikte kurulum ve bildirim izni; bina yöneticilerine "uygulama çıktı" e-postası ve portalda duyuru şeridi. Toplu tanıtım SMS'i gönderilmez (ticari ileti/İYS, Aşama 11 kararı).
+
+#### B.10 Yetkiler
+
+- Saha ve müşteri ekranları için yeni izin anahtarı **gerekmez**; mevcut izinler ve kapsamlar aynen geçerlidir. Rolde "mobil erişim" işareti kullanılır (sunucuda denetlenir).
+- Tek yeni ofis yetkisi: `field.unprocessed` — "İşlenemeyen saha kayıtları"nı görme ve çözme (varsayılan ofis + yetkili).
+- Teknisyen kapsamı (ASSIGNED) cari/bina/asansör okumalarında da uygulanır: teknisyen yalnızca bakım teknisyeni, arıza teknisyeni olduğu, açık arızası olan, iş emri ekibinde olduğu veya denetim randevusu olan asansörleri okur. Havuzdaki arızanın asansörü, arıza açıkken okunabilir.
+
+#### B.11 Raporlar
+
+Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulama sürümü, son görülme, bildirim açık mı, bekleyen kayıt sayısı) ve **İşlenemeyen saha kayıtları**. Müşteri tarafında uygulamayı kullanan yönetici sayısı Ayarlar > Mesajlar ekranında tek satır (SMS tasarrufunu görmek için).
+
+#### Kullanıcı hikâyeleri
+
+1. **Teknisyen olarak**, telefonum ceplikteyken ve ekran kilitliyken mahsur kalma arızasında telefonumun çalmasını istiyorum ki içerideki insanı bekletmeyeyim.
+2. **Teknisyen olarak**, çekim olmayan makine dairesinde bu ayın bakım listesini ve asansörün kontrol listesini açabilmek istiyorum ki dışarı çıkıp çekim aramayayım.
+3. **Teknisyen olarak**, çekimsiz yerde çektiğim fotoğrafların ve imzanın telefon kapansa bile kaybolmamasını istiyorum.
+4. **Teknisyen olarak**, karanlık makine dairesinde QR'ı fenerle hızlıca okutmak istiyorum.
+5. **Teknisyen olarak**, gönderemediğim kayıtları tek ekranda görmek ve gönderildiklerinden emin olmak istiyorum.
+6. **Teknisyen olarak**, her sabah şifre yazmadan parmak izimle girmek istiyorum.
+7. **Ofis personeli olarak**, sahadan acil parça talebi geldiğinde telefonumdan fiyatlayıp müşteriye gönderebilmek istiyorum ki teknisyen binada beklemesin.
+8. **Ofis personeli olarak**, bir teknisyenin telefonunda gönderilmemiş kayıt olup olmadığını görmek istiyorum ki "bakım yapıldı mı" diye boşuna aramayayım.
+9. **Yetkili olarak**, işten ayrılan personelin telefonundaki iş verisinin silinmesini istiyorum.
+10. **Yetkili olarak**, izin, avans ve harcama taleplerini telefondan tek dokunuşla onaylamak istiyorum.
+11. **Bina yöneticisi olarak**, gelen teklifi telefonuma düşen bildirimden açıp onaylamak istiyorum.
+12. **Bina yöneticisi olarak**, binamın bakımı yapıldığında ve arıza kapandığında haber almak istiyorum.
+13. **Sakin olarak**, asansörde biri mahsur kaldığında uygulamadan tek dokunuşla bildirmek ve "ekip yolda" haberini görmek istiyorum.
+14. **Sakin olarak**, asansördeki QR'ı okutup uygulamadan kayıt olmak istiyorum.
+15. **Müşteri olarak**, istersem hesabımı ve kişisel bilgilerimi uygulamadan silebilmek istiyorum.
+
+#### Kabul kriterleri (Verildiğinde / o zaman)
+
+1. **Verildiğinde** teknisyenin telefonu kilitli ve uygulama kapalı, **portaldan "içeride mahsur var" arızası açıldığında**, **o zaman** telefonda sesli acil bildirim çıkar; dokununca uygulamada arıza ekranı açılır. Android'de "Acil arızalar" kanalına rahatsız etme izni verilmişse sessiz modda da çalar.
+2. **Verildiğinde** teknisyen hem uygulamayı hem aynı telefonun tarayıcısında web'i kullanıyor, **yeni arıza bildirimi gittiğinde**, **o zaman** telefona tek bildirim gelir, iki kez gelmez.
+3. **Verildiğinde** teknisyen sabah çekimli yerde uygulamayı açtı, **çekimsiz makine dairesinde asansörün QR'ını okuttuğunda**, **o zaman** asansör açılır, bakım başlatılır ve kontrol listesi gelir; yanıtta ve telefondaki veride hiçbir fiyat yer almaz.
+4. **Verildiğinde** teknisyen çekimsiz yerde 2 bakım formunu 3'er fotoğrafla tamamladı ve telefonu kapattı, **telefon açılıp çekim geldiğinde**, **o zaman** iki kayıt birer kez gönderilir; fotoğraflar eksiksiz gelir; aynı kayıt tekrar gönderilirse ikinci kez yazılmaz.
+5. **Verildiğinde** makine dairesinde uydu konumu alınamıyor ama teknisyen 6 dakika önce bina girişinde konum aldı, **bakımı başlattığında**, **o zaman** o konum kullanılır ve kayıt "önceki konum" olarak işaretlenir; 10 dakikadan eski konum kullanılmaz.
+6. **Verildiğinde** teknisyen çekimsiz, **havuzdaki arızada "Üstlen"e bastığında**, **o zaman** işlem yapılmaz ve "Üstlenmek için çekim gerekli — ofisi arayın" yazar.
+7. **Verildiğinde** teknisyen çevrimdışı bakım formunu doldururken ofis o bakımı "revizyonda" gerekçesiyle kapattı, **form gönderildiğinde**, **o zaman** kayıt kaybolmaz; teknisyende "işlenemedi" görünür, kayıt fotoğraflarıyla "İşlenemeyen saha kayıtları" listesine düşer ve ofise bildirim gider.
+8. **Verildiğinde** telefonda 3 gönderilmemiş kayıt var, **teknisyen çıkış yapmak istediğinde**, **o zaman** "3 kayıt gönderilmedi, çıkarsanız kaybolur" uyarısı çıkar ve ayrıca onay istenir.
+9. **Verildiğinde** telefonda 12 saatten uzun bekleyen kayıt var, **o zaman** teknisyene bir kez hatırlatma gider; ofis personel listesinde bekleyen kayıt sayısını ve son görülme zamanını görür.
+10. **Verildiğinde** ofis bir teknisyenin tüm oturumlarını kapattı, **telefon bir sonraki bağlantıda**, **o zaman** oturum kapanır ve telefondaki indirilmiş listeler, bekleyen kayıtlar ve fotoğraflar silinir.
+11. **Verildiğinde** rolün "mobil erişim" işareti kapalı, **kişi uygulamaya giriş yapmaya çalıştığında**, **o zaman** giriş reddedilir ve açıklama gösterilir; web girişi etkilenmez.
+12. **Verildiğinde** teknisyen A asansörünün bakım teknisyeni değil, A'da açık arızası, iş emri veya randevusu yok, **A'nın kartını veya binasını istediğinde**, **o zaman** 404 alır; telefona indirilen veride A yoktur.
+13. **Verildiğinde** bina yöneticisinin telefonunda uygulama yüklü ve bildirimi açık, **ofis teklifi gönderdiğinde**, **o zaman** yöneticiye uygulama bildirimi gelir; dokununca teklif uygulamada açılır ve onaylanabilir. Karar 6'ya göre SMS de bugünkü kurallarla gider.
+14. **Verildiğinde** sessiz saat 21:00–08:30, **22:15'te bakım formu sunucuya ulaştığında**, **o zaman** yöneticiye "bakım yapıldı" bildirimi 08:30'da gider; aynı saatte "ekip yolda" bildirimi hemen gider.
+15. **Verildiğinde** müşteri bildirimi gönderiliyor, **o zaman** bildirim metninde kişi adı, telefon, fiyat, tutar ve iç not yer almaz.
+16. **Verildiğinde** uygulama yüklü bir telefonla asansördeki mevcut QR okutuldu, **o zaman** uygulama açılır; uygulama yoksa bugünkü web sayfası açılır ve "Uygulamayı indir" bağlantıları görünür. Oturumsuz kişi yalnız firma adı ve telefonunu görür.
+17. **Verildiğinde** sakin "Hesabımı sil" dedi ve onayladı, **o zaman** adı, telefonu ve e-postası anonimleşir, oturumları kapanır, bildirdiği arızalar "silinmiş kullanıcı" adıyla kalır; aynı telefonla yeniden kayıt olabilir.
+18. **Verildiğinde** binanın tek onaylı yöneticisi hesabını silmek istedi, **o zaman** "binanız yöneticisiz kalacak" uyarısı çıkar; silerse ofise bildirim gider.
+19. **Verildiğinde** sunucu en eski desteklenen sürümü yükseltti, **eski sürümlü telefon bağlandığında**, **o zaman** "Lütfen güncelleyin" ekranı çıkar; telefondaki bekleyen kayıtlar yine gönderilir.
+20. **Verildiğinde** teknisyen bildirim iznini vermedi, **o zaman** uygulamanın üstünde kalıcı "Acil arıza bildirimi kapalı" uyarısı görünür ve ofis personel listesinde bu kişi işaretli görünür.
+21. **Verildiğinde** ofis personeli uygulamada acil parça talebini açtı, **fiyatlayıp "Teklifi gönder" dediğinde**, **o zaman** web'deki talep ekranıyla aynı sonuç oluşur (aynı kurallar, aynı bildirimler); teknisyen rolündeki kullanıcı bu ekrana erişemez (403).
+22. **Verildiğinde** uygulamada çekilen fotoğraf, **o zaman** telefonun galerisinde görünmez; kayıt gönderilince uygulamanın alanından da silinir.
+
+#### Kapsam dışı
+
+- Ofisin uzun işlerinin uygulamaya özel yeniden yapılması: teklif hazırlama, sözleşme, stok yönetimi, cari/tahsilat yönetimi, raporlar, yönetim paneli, ayarlar (web'de açılır).
+- iPad/tablet için ayrı tasarım (uygulama yalnız telefon; iPad'de büyütülmüş telefon görünümü). Bu sayede mağazaya iPad ekran görüntüsü de gerekmez.
+- Apple Watch, CarPlay, ana ekran araçları (widget).
+- Arka planda sürekli konum takibi, rota kaydı.
+- Huawei AppGallery yayını ve Huawei bildirim servisi (Karar 8; ileride değerlendirilir).
+- Her firmaya ayrı adlı/logolu uygulama (ileride satış aşamasında; şimdilik tek "Artlift" uygulaması).
+- Uygulama içi satın alma, abonelik; uygulama içinde kart bilgisi alınması (ödeme iyzico sayfasında kalır).
+- Müşteriyle sohbet/mesajlaşma, sesli arama kaydı, otomatik sesli arama.
+- NFC etiket okuma.
+- Ofis ve müşteri ekranlarının çevrimdışı çalışması.
+- Müşterilere toplu tanıtım bildirimi/kampanya (ticari ileti, İYS).
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).

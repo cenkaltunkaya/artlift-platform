@@ -370,6 +370,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (!f) throw Errors.notFound();
       // Ek istekler 1 (çifte borç önlemi): açık acil parça talebi olan arızada teklif talep ekranından açılır (talep başına tek teklif).
       if (await tx.faultPartRequest.count({ where: { faultId, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } })) throw Errors.conflict('FAULT_HAS_PART_REQUEST');
+      // Aynı arızanın hazırlanmakta olan teklifi varsa yenisi açılmaz, o açılır (düğmeye tekrar basınca çift taslak oluşmasın).
+      const draft = await tx.quote.findFirst({ where: { faultId, type, status: 'DRAFT' }, orderBy: { createdAt: 'desc' }, select: { id: true } });
+      if (draft) return this.detail(tx, auth, await this.load(tx, draft.id));
       const parts = (Array.isArray(f.parts) ? f.parts : []) as { materialId?: string | null; name?: string; quantity?: number; unit?: string | null }[];
       const materialIds = parts.map((p) => p.materialId).filter((v): v is string => Boolean(v));
       const live = new Set((await tx.material.findMany({ where: { id: { in: materialIds }, archivedAt: null }, select: { id: true } })).map((m) => m.id));

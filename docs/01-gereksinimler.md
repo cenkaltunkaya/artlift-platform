@@ -1050,7 +1050,7 @@ Mevcut modül yetkileri aynen geçerlidir: ör. `account.read` olmayan kişi car
 - Mobil uygulamaya özel rapor ekranları (Aşama 14; web ekranları telefonda çalışır).
 
 ### Aşama 14 kararları (18.12.2026, proje sahibiyle) — iOS ve Android uygulaması
-> 8 soru önerildiği gibi onaylandı (18.12.2026, "hepsi tamam"): personel ve müşteri için tek uygulama; geliştirici hesapları şirket adına (D-U-N-S ile); çevrimdışında teknisyenin kendi işleri ve bu işlerin asansör bilgileri telefona iner; ofis/yetkili uygulamada yalnız acil ve hızlı işleri yapar, uzun işler "Web'de aç"; mahsur kalma bildirimi sessiz/rahatsız etme modunu aşar (iPhone'da Apple kritik uyarı izni başvurusuyla); SMS'ler aynen sürer, uygulama bildirimi ektir; web saha ekranları yedek olarak kalır; iOS 15+ ve Android 7+, Google servisi olmayan telefona acil SMS yedeği. Liftdesk mobil ekran görüntüleri henüz gelmedi; varsayımla yazıldı, gelince karşılaştırma eklenir. Teknik ayrıntılar: `docs/02-mimari.md` "Aşama 14 — Mobil uygulama".
+> 8 soru önerildiği gibi onaylandı (18.12.2026, "hepsi tamam"): personel ve müşteri için tek uygulama; geliştirici hesapları şirket adına (D-U-N-S ile); çevrimdışında teknisyenin kendi işleri ve bu işlerin asansör bilgileri telefona iner; ofis/yetkili uygulamada yalnız acil ve hızlı işleri yapar, uzun işler "Web'de aç"; mahsur kalma bildirimi sessiz/rahatsız etme modunu aşar (iPhone'da Apple kritik uyarı izni başvurusuyla); SMS'ler aynen sürer, uygulama bildirimi ektir; web saha ekranları yedek olarak kalır; iOS 16.4+ ve Android 7+ (iOS alt sınırı 18.12'de 16.4'e güncellendi, Karar 8), Google servisi olmayan telefona acil SMS yedeği. Liftdesk mobil ekran görüntüleri henüz gelmedi; varsayımla yazıldı, gelince karşılaştırma eklenir. Teknik ayrıntılar: `docs/02-mimari.md` "Aşama 14 — Mobil uygulama".
 
 #### Onaylanan kararlar
 
@@ -1061,7 +1061,7 @@ Mevcut modül yetkileri aynen geçerlidir: ör. `account.read` olmayan kişi car
 5. **Mahsur kalma sessizde de çalar:** Android'de teknisyenin bir kez izin vermesiyle "Acil arızalar" kanalı rahatsız etme modunu aşar. iPhone'da Apple'dan "kritik uyarı" özel izni istenir; onaylanmazsa en yüksek öncelikli ("zamana duyarlı") bildirim gider ve bugünkü SMS emniyeti aynen sürer.
 6. **SMS aynen sürer, uygulama bildirimi ektir:** uygulaması olan bina yöneticisine SMS'ler bugünkü gibi gider. Firma ayarlarına "Uygulamada bildirimi açık olana SMS gönderme" anahtarı konur, **varsayılan kapalı**; birkaç ay sonra sahip açabilir.
 7. **Web saha ekranları yedek olarak kalır:** teknisyenler uygulamayı kullanır; web saha ekranında "Acil bildirimler için uygulamayı kullanın" uyarısı çıkar. Uygulama yükleyemeyen kişi web'le devam eder.
-8. **Desteklenen telefonlar:** iOS 15 ve üstü, Android 7 ve üstü. Sahip teknisyen telefonlarının marka/model listesini verir. Google servisleri olmayan (yeni Huawei) telefonlarda uygulama bildirimi gelmez; bu kişilere acil durumlar için mesai içinde de SMS gider (bugünkü mesai dışı kuralına ek).
+8. **Desteklenen telefonlar:** iOS 16.4 ve üstü, Android 7 ve üstü. (İlk onayda iOS 15 yazıyordu; kullanılan Expo SDK 58 en az iOS 16.4 istiyor. iOS 15 için eski SDK'ya inmek mağaza kurallarına erken takılacağından 18.12.2026'da 16.4 olarak güncellendi; iOS 15 cihaz payı çok düşük.) Sahip teknisyen telefonlarının marka/model listesini verir. Google servisleri olmayan (yeni Huawei) telefonlarda uygulama bildirimi gelmez; bu kişilere acil durumlar için mesai içinde de SMS gider (bugünkü mesai dışı kuralına ek).
 
 #### Kısa özet
 

@@ -6384,5 +6384,11 @@
     "prev": "Previous",
     "next": "Next",
     "pageInfo": "{from}–{to} of {count}"
+  },
+  "theme": {
+    "label": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Automatic (device)"
   }
 }

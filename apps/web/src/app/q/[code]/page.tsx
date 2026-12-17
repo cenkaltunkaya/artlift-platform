@@ -63,7 +63,7 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
   return (
     <main style={style} className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas px-5 py-10 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={brand?.logoUrl ?? '/logo.svg'} alt={brand?.name ?? 'Artlift'} className="h-12 w-auto" />
+      <img src={brand?.logoUrl ?? '/logo.svg'} alt={brand?.name ?? 'Artlift'} className="h-12 w-auto dark:h-14 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
       {loading ? (
         <span className="size-6 animate-spin rounded-full border-2 border-line border-t-brand" aria-busy="true" />
       ) : pub.data ? (

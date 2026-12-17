@@ -49,7 +49,7 @@ export default function DashboardPage() {
     <div>
       {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
-      <section className="relative mb-8 overflow-hidden rounded-2xl bg-ink px-6 py-7 text-white sm:px-8 sm:py-9">
+      <section className="relative mb-8 overflow-hidden rounded-2xl bg-night px-6 py-7 text-white sm:px-8 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-36 hidden w-px bg-white/5 sm:block" />

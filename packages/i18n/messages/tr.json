@@ -6384,5 +6384,11 @@
     "prev": "Önceki",
     "next": "Sonraki",
     "pageInfo": "{from}–{to} / {count}"
+  },
+  "theme": {
+    "label": "Görünüm",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Otomatik (cihaza göre)"
   }
 }

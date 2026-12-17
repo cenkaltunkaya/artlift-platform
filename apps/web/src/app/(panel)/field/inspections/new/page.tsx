@@ -144,7 +144,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
                   type="button"
                   aria-label={t('removePhoto', { n: i + 1 })}
                   onClick={() => update({ photos: d.photos.filter((_, j) => j !== i) })}
-                  className="absolute end-1 top-1 flex size-9 items-center justify-center rounded-full bg-ink/70 text-white"
+                  className="absolute end-1 top-1 flex size-9 items-center justify-center rounded-full bg-night/70 text-white"
                 >
                   <X className="size-4" aria-hidden />
                 </button>

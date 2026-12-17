@@ -13,6 +13,8 @@
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
   --color-ink: #231f20;
+  /* Yan menü, alt sekme çubuğu ve karşılama alanı gibi her temada koyu kalan yüzeyler. */
+  --color-night: #231f20;
   --color-surface: #ffffff;
   --color-canvas: #f5f6f8;
   --color-line: #e3e6eb;
@@ -29,6 +31,26 @@
   --color-label-blue: #2f6fd6;
   --color-label-yellow: #e2b200;
   --color-label-red: #d33b32;
+}
+
+/* Koyu tema: html[data-theme='dark'] (bkz. lib/theme.ts). Yalnız belirteçler değişir; bileşenler aynı sınıfları kullanır. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #e6e8ec;
+  --color-night: #0f1114;
+  --color-surface: #1a1d22;
+  --color-canvas: #121417;
+  --color-line: #2c3139;
+  --color-muted: #9aa3b0;
+  --color-brand-soft: color-mix(in oklab, var(--color-brand) 22%, #1a1d22);
+  --color-brand-strong: color-mix(in oklab, var(--color-brand) 85%, white);
+  --color-danger: #f0704c;
+  --color-danger-soft: #3a1f18;
+  --color-success: #4cc48a;
+  --color-success-soft: #15291f;
+  --color-warning: #e3a84a;
+  --color-warning-soft: #332811;
 }
 
 @layer base {

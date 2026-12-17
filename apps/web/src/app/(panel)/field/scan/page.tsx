@@ -143,7 +143,7 @@ function Scanner() {
       </div>
 
       {!fromLink && (
-        <div className="relative mx-auto aspect-square w-full max-w-md overflow-hidden rounded-2xl bg-ink">
+        <div className="relative mx-auto aspect-square w-full max-w-md overflow-hidden rounded-2xl bg-night">
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video ref={video} playsInline muted className="size-full object-cover" />
           <div className="pointer-events-none absolute inset-[18%] rounded-2xl border-2 border-white/90" aria-hidden />

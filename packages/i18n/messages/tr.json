@@ -790,7 +790,13 @@
     },
     "maintenance": {
       "reassigned": "{period} için size {count} bakım devredildi"
-    }
+    },
+    "justNow": "Az önce",
+    "minutesAgo": "{count} dk önce",
+    "hoursAgo": "{count} sa önce",
+    "unreadCount": "{count} yeni",
+    "unread": "Okunmadı",
+    "emptyHint": "Arıza, iş emri ve teklif gelişmeleri burada görünür."
   },
   "audit": {
     "title": "İşlem geçmişi",

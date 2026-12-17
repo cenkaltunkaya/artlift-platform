@@ -1,6 +1,6 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell } from 'lucide-react';
+import { Bell, BellOff, ClipboardCheck, FilePenLine, FileText, HardHat, Package, Siren, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Popover } from 'radix-ui';
@@ -9,6 +9,18 @@ import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+
+/** Bildirim türünün ilk parçasına göre ikon (fault.new → fault). */
+const TYPE_ICON: Record<string, LucideIcon> = {
+  fault: Siren,
+  workorder: HardHat,
+  inspection: ClipboardCheck,
+  quote: FileText,
+  contract: FilePenLine,
+  stock: Package,
+  portal: UserCheck,
+  account: Wallet,
+};
 
 type Notification = { id: string; type: string; title: string; body: string; data: Record<string, string | number | boolean>; readAt: string | null; createdAt: string };
 
@@ -108,6 +120,14 @@ export function NotificationBell() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
   });
   const unread = data?.unread ?? 0;
+  // Son 24 saat "12 dk önce" gibi, daha eskisi tarih-saat olarak yazılır.
+  const when = (iso: string) => {
+    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+    if (min < 1) return t('justNow');
+    if (min < 60) return t('minutesAgo', { count: min });
+    if (min < 24 * 60) return t('hoursAgo', { count: Math.floor(min / 60) });
+    return d.dateTime(iso);
+  };
 
   return (
     <Popover.Root>
@@ -123,9 +143,12 @@ export function NotificationBell() {
         )}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-surface shadow-lg">
+        <Popover.Content align="end" sideOffset={8} className="z-50 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold">{t('title')}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              {t('title')}
+              {unread > 0 && <span className="rounded-full bg-brand-soft px-1.5 text-xs font-semibold text-brand">{t('unreadCount', { count: unread })}</span>}
+            </p>
             {unread > 0 && (
               <button className="text-xs font-medium text-brand hover:underline" onClick={() => readAll.mutate()}>
                 {t('markAllRead')}
@@ -135,14 +158,28 @@ export function NotificationBell() {
           {data?.items.length ? (
             <ul className="max-h-96 divide-y divide-line overflow-y-auto">
               {data.items.map((n) => (
-                <li key={n.id} className={cn(!n.readAt && (n.type === 'fault.trapped' ? 'bg-danger-soft' : 'bg-brand-soft/60'))}>
+                <li key={n.id} className={cn(!n.readAt && n.type === 'fault.trapped' && 'bg-danger-soft')}>
                   {(() => {
+                    const trapped = n.type === 'fault.trapped';
+                    const Icon = TYPE_ICON[n.type.split('.')[0] ?? ''] ?? Bell;
                     const body = (
-                      <>
-                        <p className={cn('text-sm font-medium', n.type === 'fault.trapped' && 'text-danger')}>{title(n)}</p>
-                        {n.body && <p className="mt-0.5 text-sm text-muted">{n.body}</p>}
-                        <p className="mt-1 text-xs text-muted">{d.dateTime(n.createdAt)}</p>
-                      </>
+                      <span className="flex gap-3">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4',
+                            trapped ? 'bg-danger text-white' : n.readAt ? 'bg-canvas text-muted' : 'bg-brand-soft text-brand',
+                          )}
+                        >
+                          <Icon />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block text-sm', n.readAt ? 'text-ink/80' : 'font-medium', trapped && 'font-semibold text-danger')}>{title(n)}</span>
+                          {n.body && <span className="mt-0.5 block text-sm text-muted">{n.body}</span>}
+                          <span className="mt-1 block text-xs text-muted">{when(n.createdAt)}</span>
+                        </span>
+                        {!n.readAt && <span aria-label={t('unread')} className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" />}
+                      </span>
                     );
                     const to = href(n);
                     return to ? (
@@ -157,7 +194,13 @@ export function NotificationBell() {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-10 text-center text-sm text-muted">{t('empty')}</p>
+            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-canvas text-muted">
+                <BellOff className="size-5" />
+              </span>
+              <p className="text-sm font-medium">{t('empty')}</p>
+              <p className="text-xs text-muted">{t('emptyHint')}</p>
+            </div>
           )}
         </Popover.Content>
       </Popover.Portal>

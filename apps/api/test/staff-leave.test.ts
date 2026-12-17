@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { addDays, DEFAULT_WORK_HOURS, istanbulDate, weekStartOf } from '@artlift/shared';
+import { addDays, DEFAULT_WORK_HOURS, istanbulDate, weekdayOf, weekStartOf } from '@artlift/shared';
 import { createStaff, loginAs, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
 import { StaffScanService } from '../src/staff/staff-scan.service.js';
 
@@ -248,12 +248,18 @@ describe('İzin ve bakım devri', () => {
     const m = list.items[0];
     expect(m.assignedTechnicianId).toBe(t1.id);
 
-    const tomorrow = addDays(TODAY, 1);
-    const l = await leave(t1.client, { type: 'EXCUSE', startDate: tomorrow, endDate: tomorrow });
+    // "Yarın" hafta sonuna denk gelirse izin iş günü içermez (LEAVE_NO_WORKDAYS): bu ay içindeki bir sonraki iş günü
+    // seçilir ve tarama onun bir gün öncesinin saatiyle çalıştırılır (test haftanın gününe bağlı kalmasın).
+    let leaveDay = addDays(TODAY, 1);
+    while (weekdayOf(leaveDay) > 4) leaveDay = addDays(leaveDay, 1);
+    // Ay değişirse bakım listesi o ayın olmaz; ay sonunda (hafta içiyse) izin bugünden başlatılır.
+    if (leaveDay.slice(0, 7) !== TODAY.slice(0, 7) && weekdayOf(TODAY) <= 4) leaveDay = TODAY;
+    const scanAt = at(addDays(leaveDay, -1));
+    const l = await leave(t1.client, { type: 'EXCUSE', startDate: leaveDay, endDate: leaveDay });
     await owner.post(`/leave/${l.id}/approve`, {});
     const scan = app.get(StaffScanService);
-    expect(await scan.leaveTomorrow(tenantId)).toBe(1);
-    expect(await scan.leaveTomorrow(tenantId)).toBe(0);
+    expect(await scan.leaveTomorrow(tenantId, scanAt)).toBe(1);
+    expect(await scan.leaveTomorrow(tenantId, scanAt)).toBe(0);
     const n = await notes(owner, 'leave.starts_tomorrow');
     expect(n).toHaveLength(1);
     expect(n[0].data).toMatchObject({ pendingMaintenance: 1 });

@@ -20,6 +20,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, 
 import { useTheme, type ThemePref } from '@/lib/theme';
 import { BackNavProvider, useBackNav } from '@/lib/back-nav';
 import { useEdgeSwipeBack } from '@/lib/no-swipe-nav';
+import { useScrollRestore } from '@/lib/scroll-restore';
 
 function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -264,6 +265,7 @@ function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const back = useBackNav()?.back;
   useEdgeSwipeBack();
+  useScrollRestore();
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();

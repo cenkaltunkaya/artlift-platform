@@ -95,7 +95,14 @@ test('telefonda soldan çekince önceki sayfaya döner, sağdan çekince bir şe
   await loginOwner(page);
   await page.goto('/faults');
   await expect(page.getByRole('heading', { level: 1, name: 'Arıza listesi' })).toBeVisible();
-  await page.getByRole('link', { name: 'Yeni arıza' }).first().click();
+  // Listede biraz aşağı inip öyle çıkıyoruz: soldan çekip dönünce aynı yere gelmeli.
+  const y0 = await page.evaluate(() => {
+    window.scrollTo(0, Math.min(300, document.documentElement.scrollHeight - window.innerHeight));
+    return window.scrollY;
+  });
+  expect(y0).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="/faults/new"]')?.click());
   await expect(page).toHaveURL(/\/faults\/new$/);
   const swipe = (fromX: number, toX: number) =>
     page.evaluate(
@@ -116,5 +123,6 @@ test('telefonda soldan çekince önceki sayfaya döner, sağdan çekince bir şe
   // Sol kenardan sağa çekme: önceki sayfaya döner.
   await swipe(5, 300);
   await expect(page).toHaveURL(/\/faults$/);
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y0);
   await ctx.close();
 });

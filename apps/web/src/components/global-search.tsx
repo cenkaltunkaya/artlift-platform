@@ -54,7 +54,7 @@ export function GlobalSearch() {
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
-          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm" />
+          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm" />
           <D.Content
             aria-describedby={undefined}
             className="dialog-content fixed inset-x-0 top-0 z-50 flex max-h-[100dvh] flex-col bg-surface shadow-2xl ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-[12vh] sm:max-h-[70vh] sm:w-[calc(100%-2rem)] sm:max-w-xl sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2"

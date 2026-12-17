@@ -9,7 +9,9 @@ export default function NotFound() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-5 py-10 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="Artlift" className="mb-10 h-9 w-auto" />
+      <img src="/logo.svg" alt="Artlift" className="mb-10 h-9 w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-white.svg" alt="Artlift" className="mb-10 hidden h-9 w-auto dark:block" />
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface text-muted shadow-sm">
         <SearchX className="size-7" />
       </span>

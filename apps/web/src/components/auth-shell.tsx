@@ -24,7 +24,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
   const style = b ? ({ '--brand': b.primaryColor } as CSSProperties) : undefined;
   return (
     <div style={style} className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 size-[28rem] rounded-full bg-brand/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-16 w-px bg-white/10" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-28 w-px bg-white/5" />
@@ -54,7 +54,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
       <main className="flex flex-col bg-surface px-5 py-6 sm:px-10">
         <div className="flex items-center justify-between lg:justify-end">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={b?.logoUrl ?? '/logo.svg'} alt={b?.name ?? 'Artlift'} className="h-9 w-auto lg:hidden" />
+          <img src={b?.logoUrl ?? '/logo.svg'} alt={b?.name ?? 'Artlift'} className="h-9 w-auto lg:hidden dark:h-11 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
           <LocaleSwitcher />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">

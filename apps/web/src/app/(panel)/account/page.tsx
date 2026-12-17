@@ -3,7 +3,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { BalanceText, useMoney } from '@/components/account/parts';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { ExportButton } from '@/components/reports/parts';
 
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
@@ -22,6 +24,16 @@ type ReminderResult = { sent: { id: string; name: string }[]; skipped: { id: str
 
 /** Cari bakiyeleri: yaşlandırma, süzgeç, çoklu seçip ödeme hatırlatması. */
 export default function AccountBalancesPage() {
+  return (
+    <Suspense>
+      <AccountBalances />
+    </Suspense>
+  );
+}
+
+function AccountBalances() {
+  const params = useSearchParams();
+  const initialFilter = FILTERS.find((f) => f === params.get('filter')) ?? 'nonzero';
   const t = useTranslations('account');
   const tc = useTranslations('common');
   const can = useCan();
@@ -29,7 +41,7 @@ export default function AccountBalancesPage() {
   const day = useDay();
   const errorText = useErrorText();
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('nonzero');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(initialFilter);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [repeat, setRepeat] = useState<{ days: number; names: string[] } | null>(null);
@@ -50,6 +62,12 @@ export default function AccountBalancesPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ filter, limit: '50' });
+    if (query) p.set('q', query);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const canRemind = can('account.manage');
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -81,10 +99,13 @@ export default function AccountBalancesPage() {
         title={t('balances.title')}
         description={t('balances.description')}
         actions={
-          can('payment.collect') &&
+          <>
+            <ExportButton reportKey="account-balances" query={exportQuery} />
+            {can('payment.collect') &&
           can('payment.read') && (
             <LinkButton href="/account/payments/new">{t('payments.new')}</LinkButton>
-          )
+          )}
+          </>
         }
       />
       <Card>

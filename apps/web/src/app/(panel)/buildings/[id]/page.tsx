@@ -1,7 +1,7 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -76,6 +76,13 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                 <Navigation className="size-4" aria-hidden />
                 {tm('directions')}
               </a>
+            )}
+            {/* Aşama 13: bina yöneticisine aylık bakım özeti (önizleme, PDF, e-posta) */}
+            {can('report.read') && can('maintenance.read') && !archived && (
+              <LinkButton href={`/reports/monthly-summary?buildingId=${id}`} variant="secondary">
+                <CalendarCheck className="size-4" aria-hidden />
+                {t('monthlySummary')}
+              </LinkButton>
             )}
             {can('building.archive') && (
               <ArchiveButton

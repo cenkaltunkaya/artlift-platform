@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { todayIso } from '@/lib/quotes';
 import { thisMonth, type LeaveCalendar } from '@/lib/staff';
+import { ExportButton } from '@/components/reports/parts';
 
 /** İzin listesi (ay): her gün kim izinli, nöbetçi kim. Takvim/Gantt yok; telefonda okunur düz liste. */
 export default function LeaveListPage() {
@@ -39,7 +40,12 @@ export default function LeaveListPage() {
         icon={<CalendarDays />}
         title={t('title')}
         description={t('description')}
-        actions={<MonthPicker month={month} onChange={setMonth} max={null} />}
+        actions={
+          <>
+            <MonthPicker month={month} onChange={setMonth} max={null} />
+            <ExportButton reportKey="leaves" query={`month=${month}&limit=500`} />
+          </>
+        }
       />
       <Card>
         <div className="border-b border-line p-3">

@@ -4,7 +4,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Search, Wrench, ClipboardCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
 import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles';
 import { ReassignButton } from '@/components/staff/reassign-dialog';
 import { useCan } from '@/lib/session';
@@ -16,6 +17,7 @@ import { api } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
 import type { Page, StaffRef } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 type ListResponse = Page<MaintenanceRow> & { period: string; counts: Record<MaintenanceStatus, number> };
 
@@ -25,18 +27,20 @@ function shiftPeriod(p: string, n: number) {
   return d.toISOString().slice(0, 7);
 }
 
-export default function MaintenanceListPage() {
+function MaintenanceList() {
   const t = useTranslations('maintenance');
   const tc = useTranslations('common');
   const can = useCan();
   const f = useFormatter();
   const d = useDate();
   const current = periodOf(new Date());
-  const [period, setPeriod] = useState(current);
+  // Yönetim paneli ve raporlar menüsü listeyi ay ve işaret süzgeciyle açar (?period=2026-12&flag=UNSIGNED).
+  const params = useSearchParams();
+  const [period, setPeriod] = useState(() => (/^\d{4}-\d{2}$/.test(params.get('period') ?? '') ? params.get('period')! : current));
   const [status, setStatus] = useState<MaintenanceStatus | ''>('');
   const [tech, setTech] = useState('');
   const [region, setRegion] = useState('');
-  const [flag, setFlag] = useState('');
+  const [flag, setFlag] = useState(() => ((MAINTENANCE_FLAGS as readonly string[]).includes(params.get('flag') ?? '') ? params.get('flag')! : ''));
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
 
@@ -57,6 +61,16 @@ export default function MaintenanceListPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ period, limit: '100' });
+    if (status) p.set('status', status);
+    if (tech) p.set('technicianId', tech);
+    if (region) p.set('region', region);
+    if (flag) p.set('flag', flag);
+    if (query) p.set('q', query);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
   const total = counts ? counts.PLANNED + counts.IN_PROGRESS + counts.COMPLETED : 0;
@@ -71,6 +85,7 @@ export default function MaintenanceListPage() {
         description={t('description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <ExportButton reportKey="maintenance" query={exportQuery} />
             <MaintenanceQuickToggles />
             {can('maintenance.manage') && period >= current && (
               <ReassignButton period={period} defaultFrom={tech || undefined} />
@@ -243,5 +258,13 @@ export default function MaintenanceListPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+export default function MaintenanceListPage() {
+  return (
+    <Suspense>
+      <MaintenanceList />
+    </Suspense>
   );
 }

@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { useCan } from '@/lib/session';
 import { useStockFormat, type Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 export default function MaterialsPage() {
   const t = useTranslations('stock.materials');
@@ -41,6 +42,14 @@ export default function MaterialsPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ archived, limit: '50' });
+    if (query) p.set('q', query);
+    if (category) p.set('category', category);
+    if (critical) p.set('belowCritical', 'true');
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   // Kritik altındaki malzeme sayısı (aktif kartlar): listenin üstünde uyarı ve filtre düğmesinde gösterilir.
   const low = useQuery({
@@ -60,6 +69,7 @@ export default function MaterialsPage() {
         description={t('description')}
         actions={
           <>
+            <ExportButton reportKey="materials" query={exportQuery} />
             {can('stock.move') && (
               <LinkButton href="/stock/movements/new" variant="secondary">
                 <ArrowLeftRight className="size-4" aria-hidden />

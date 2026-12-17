@@ -4,8 +4,10 @@ import {
   average,
   averageMetrics,
   faultsAfterMaintenance,
+  faultTimings,
   isInLastDays,
   istanbulDate,
+  monthsBetween,
   performanceRange,
   PERFORMANCE_VERSION,
   rate,
@@ -47,11 +49,14 @@ export class PerformanceService {
     throw Errors.notFound();
   }
 
-  /** Personel listesi için toplu hesap. */
-  async compute(tx: Tx, tenantId: string, userIds: string[], period: PerformancePeriod, month: string): Promise<Map<string, Result>> {
+  /**
+   * Personel listesi için toplu hesap. `range` verilirse dönem yerine bu aralık kullanılır (Aşama 13 yönetim paneli
+   * "Personel özeti" aynı hesabı panelin tarih aralığıyla çağırır).
+   */
+  async compute(tx: Tx, tenantId: string, userIds: string[], period: PerformancePeriod, month: string, range?: { from: string; to: string }): Promise<Map<string, Result>> {
     const s = await this.settings.staffSettings(tenantId);
     const handoverDays = (await this.settings.accountSettings(tenantId)).handoverDays;
-    const r = performanceRange(period, month);
+    const r = range ? { ...range, months: monthsBetween(range) } : performanceRange(period, month);
     const from = localStart(r.from);
     const to = localStart(addDays(r.to, 1));
     const now = new Date();
@@ -114,6 +119,9 @@ export class PerformanceService {
 
       // Arıza
       const fl = faults.filter((f) => f.assigneeId === uid);
+      // Süre tanımları firma geneli raporla ortak (packages/shared faultTimings).
+      const tm = new Map(fl.map((f) => [f.id, faultTimings(f)]));
+      const tim = (f: { id: string }) => tm.get(f.id)!;
       const claim = fl.filter((f) => f.assignMethod === 'CLAIM');
       const claimInHours = claim.filter((f) => !f.outOfHours && f.assignedAt);
       const arrivals = fl.filter((f) => f.arrivedAt && f.assignedAt && !f.trapped);
@@ -175,10 +183,10 @@ export class PerformanceService {
           faultByAssign: fl.filter((f) => f.assignMethod === 'ASSIGN').length,
           faultByOnCall: fl.filter((f) => f.assignMethod === 'ON_CALL').length,
           faultByField: fl.filter((f) => f.assignMethod === 'FIELD').length,
-          faultAvgClaimMinutes: average(claimInHours.map((f) => minutes(f.createdAt, f.assignedAt!))),
-          faultAvgArrivalMinutes: average(arrivals.map((f) => minutes(f.assignedAt!, f.arrivedAt!))),
-          faultAvgArrivalTrappedMinutes: average(arrivalsTrapped.map((f) => minutes(f.assignedAt!, f.arrivedAt!))),
-          faultAvgOnSiteMinutes: average(onSite.map((f) => minutes(f.arrivedAt!, f.resolvedAt!))),
+          faultAvgClaimMinutes: average(claimInHours.map((f) => tim(f).claim!)),
+          faultAvgArrivalMinutes: average(arrivals.map((f) => tim(f).arrival!)),
+          faultAvgArrivalTrappedMinutes: average(arrivalsTrapped.map((f) => tim(f).arrival!)),
+          faultAvgOnSiteMinutes: average(onSite.map((f) => tim(f).onSite!)),
           faultRepeat7: rep7.size,
           faultRepeat30: rep30.size,
           faultNotWorkingRate: rate(notWorking.length, fl.length),

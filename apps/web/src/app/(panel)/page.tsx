@@ -1,5 +1,5 @@
 'use client';
-import { IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -83,6 +83,22 @@ export default function DashboardPage() {
           <AttendanceCard />
         </div>
       )}
+      {/* Aşama 13: yetkiliye yönetim paneline giden belirgin bağlantı (ofisin ana sayfası değişmez) */}
+      {!isCustomer && can('report.dashboard') && (
+        <Link
+          href="/reports/dashboard"
+          className="group mb-6 flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft px-4 py-4 transition-colors hover:border-brand sm:px-5"
+        >
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-5">
+            <Gauge />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-brand-strong">{t('reportsPanel.title')}</span>
+            <span className="block text-sm text-muted">{t('reportsPanel.text')}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
+        </Link>
+      )}
       {!isCustomer && <DashboardOverview />}
       {!isCustomer && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
@@ -93,6 +109,7 @@ export default function DashboardPage() {
         {can('fault.claim') && <Shortcut href="/field/faults" icon={<Siren />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
         {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
         {can('maintenance.perform') && <Shortcut href="/field" icon={<Wrench />} title={t('field.title')} text={t('field.text')} />}
+        {!isCustomer && can('report.read') && <Shortcut href="/reports" icon={<PieChart />} title={t('reports.title')} text={t('reports.text')} />}
         {can('maintenance.read') && <Shortcut href="/maintenance" icon={<ClipboardCheck />} title={t('maintenance.title')} text={t('maintenance.text')} />}
         {!isCustomer && (can('leave.request') || can('expense.submit')) && <Shortcut href="/me" icon={<UserRound />} title={t('me.title')} text={t('me.text')} />}
         {(can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage')) && <Shortcut href="/staff/approvals" icon={<Inbox />} title={t('approvals.title')} text={t('approvals.text')} />}

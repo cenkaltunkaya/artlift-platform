@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { staffSettingsSchema, type StaffSettings, inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { reportSettingsSchema, type ReportSettings, staffSettingsSchema, type StaffSettings, inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
@@ -84,6 +84,19 @@ export class SettingsController {
   @RequirePermission('settings.manage')
   updateFaults(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(faultSettingsSchema)) body: FaultSettings, @Req() req: AppRequest) {
     return this.settings.updateFaultSettings(auth, body, requestMeta(req).ip);
+  }
+
+  /** Aşama 13: rapor ayarları (arıza hedef süreleri, haftalık özet). Rapor okuyan herkes görür. */
+  @Get('settings/reports')
+  @RequirePermission('report.read')
+  reports(@CurrentAuth() auth: AuthContext) {
+    return this.settings.reportSettings(auth.tenantId);
+  }
+
+  @Put('settings/reports')
+  @RequirePermission('settings.manage')
+  updateReports(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(reportSettingsSchema)) body: ReportSettings, @Req() req: AppRequest) {
+    return this.settings.updateReportSettings(auth, body, requestMeta(req).ip);
   }
 
   /** Stok ayarı (eksi stok): stok ekranları ve saha okur. */

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { ENV, type Env } from '../config/env.js';
@@ -30,5 +30,14 @@ export class StorageService {
 
   read(key: string): Readable {
     return createReadStream(this.path(key));
+  }
+
+  /** Süresi dolan geçici dosyayı siler (Aşama 13: arka planda hazırlanan rapor dosyaları 7 gün sonra). Yoksa sessiz geçer. */
+  async remove(key: string) {
+    try {
+      await unlink(this.path(key));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    }
   }
 }

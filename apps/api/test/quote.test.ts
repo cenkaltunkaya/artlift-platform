@@ -293,6 +293,10 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
       ['Kapı kontağı', '150.00', 1, 'PIECE'],
       ['Kablo', '0.00', 2.5, 'METER'],
     ]);
+    // Düğmeye tekrar basılınca yeni taslak açılmaz, hazırlanan taslak döner.
+    const again = await owner.post(`/quotes/from-fault/${f.id}`, {});
+    expect(again.body.id).toBe(res.body.id);
+    expect((await sql(`SELECT count(*)::int AS n FROM quote WHERE fault_id = $1`, [f.id]))[0].n).toBe(1);
   });
 });
 

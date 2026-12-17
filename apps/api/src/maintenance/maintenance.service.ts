@@ -14,7 +14,7 @@ import {
   type Checklist,
   type CheckResult,
 } from '@artlift/shared';
-import { PrismaService } from '../db/prisma.service.js';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError, Errors } from '../common/errors.js';
 import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
@@ -179,6 +179,26 @@ export class MaintenanceService {
     if (q.flag === 'FAR') where.locationStatus = { in: ['FAR', 'MISSING'] };
     if (q.flag === 'FAULTS') where.faultCount = { gt: 0 };
     return where;
+  }
+
+  /**
+   * Aşama 13: ayın bakım sayıları, liste ekranının süzgeç tanımıyla (panel ve liste aynı sayıyı gösterir; kabul 17).
+   * Oranların paydası: toplam (tamamlama) ve tamamlanan (imzasız / QR'sız / binadan uzak).
+   */
+  async monthCounts(tx: Tx, period: string, filters: { technicianId?: string; region?: string } = {}) {
+    const q = (extra: Partial<ListQuery> = {}) => this.where({ period, limit: 1, ...filters, ...extra } as ListQuery);
+    const grouped = await tx.maintenance.groupBy({ by: ['status'], where: q(), _count: { _all: true } });
+    const count = (s: string) => grouped.find((g) => g.status === s)?._count._all ?? 0;
+    return {
+      period,
+      total: grouped.reduce((a, g) => a + g._count._all, 0),
+      planned: count('PLANNED'),
+      inProgress: count('IN_PROGRESS'),
+      completed: count('COMPLETED'),
+      unsigned: await tx.maintenance.count({ where: q({ flag: 'UNSIGNED' }) }),
+      qrSkipped: await tx.maintenance.count({ where: q({ flag: 'QR_SKIPPED', status: 'COMPLETED' }) }),
+      far: await tx.maintenance.count({ where: q({ flag: 'FAR', status: 'COMPLETED' }) }),
+    };
   }
 
   /** Ofis listesi: ay, durum, teknisyen, bölge ve uyarı süzgeçleri; üstte sayılar. */

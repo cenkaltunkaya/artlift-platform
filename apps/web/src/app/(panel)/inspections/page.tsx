@@ -20,6 +20,7 @@ import type { InspectionPage, OverviewPage, OverviewRow } from '@/lib/inspection
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 const TABS = ['labels', 'records', 'pending', 'appointments'] as const;
 type Tab = (typeof TABS)[number];
@@ -175,6 +176,18 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
           </Select>
         )}
         <SearchBox value={q} onChange={setQ} label={t('filter.search')} />
+        <ExportButton
+          reportKey="labels"
+          query={() => {
+            const p = new URLSearchParams();
+            if (status) p.set('status', status);
+            if (color) p.set('color', color);
+            if (technician) p.set('technicianId', technician);
+            if (show) p.set(show, 'true');
+            if (query) p.set('q', query);
+            return p;
+          }}
+        />
       </div>
       {list.isLoading ? (
         <div className="flex flex-col gap-3 p-4">
@@ -229,7 +242,9 @@ function InspectionsPage() {
   const router = useRouter();
   const params = useSearchParams();
   const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'labels';
-  const labelStatus = (LABEL_STATUSES as readonly string[]).includes(params.get('labelStatus') ?? '') ? (params.get('labelStatus') as LabelStatus) : '';
+  // Raporlar menüsü ve panel "?status=EXPIRED" ile de açar.
+  const rawStatus = params.get('labelStatus') ?? params.get('status') ?? '';
+  const labelStatus = (LABEL_STATUSES as readonly string[]).includes(rawStatus) ? (rawStatus as LabelStatus) : '';
   const pending = useQuery({
     queryKey: ['inspections', 'pending-count'],
     queryFn: () => api<InspectionPage>('/inspections?status=PENDING_APPROVAL&limit=1'),

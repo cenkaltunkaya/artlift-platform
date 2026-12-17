@@ -152,6 +152,11 @@ async function resolve(tx: Tx, tenant: TenantInfo, channel: OutboxChannel, input
         const pref = await tx.notificationPreference.findUnique({ where: { tenantId_userId_category_channel: { tenantId: tenant.id, userId: u.id, category: 'PORTAL_EMAILS', channel: 'EMAIL' } } });
         optedOut = pref?.enabled === false;
       }
+      // Aşama 13: haftalık yönetim özeti "Profilim > Bildirimler"den kapatılabilir.
+      if (channel === 'EMAIL' && input.kind === 'REPORT_DIGEST') {
+        const pref = await tx.notificationPreference.findUnique({ where: { tenantId_userId_category_channel: { tenantId: tenant.id, userId: u.id, category: 'REPORT_DIGEST', channel: 'EMAIL' } } });
+        optedOut = pref?.enabled === false;
+      }
     }
     if (t.customerId) customer = await tx.customer.findUnique({ where: { id: t.customerId }, select: customerSelect });
   } else if (t.type === 'BUILDING_MANAGER') {
@@ -315,6 +320,9 @@ function pushUrl(data: Record<string, unknown>): string {
   if (typeof data.advanceId === 'string') return `/advances/${data.advanceId}`;
   if (typeof data.expenseId === 'string') return `/expenses/${data.expenseId}`;
   if (typeof data.assignmentId === 'string') return `/asset-assignments/${data.assignmentId}`;
+  // Aşama 13: arka planda hazırlanan Excel → "Dışa aktarmalarım"; çok indirme uyarısı → indirme geçmişi.
+  if (typeof data.reportExportId === 'string') return `/reports/exports`;
+  if (typeof data.exportAlertUserId === 'string') return `/reports/downloads`;
   return '/';
 }
 

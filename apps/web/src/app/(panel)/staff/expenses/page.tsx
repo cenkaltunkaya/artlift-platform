@@ -11,6 +11,7 @@ import { Card, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useQuoteFormat } from '@/lib/quotes';
 import type { Expense, ExpenseStatus, PaymentSource } from '@/lib/staff';
+import { ExportButton } from '@/components/reports/parts';
 
 const STATUSES: (ExpenseStatus | '')[] = ['SUBMITTED', 'APPROVED', 'REJECTED', ''];
 
@@ -37,7 +38,24 @@ export default function ExpensesPage() {
   });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader icon={<ReceiptText />} title={t('listTitle')} description={t('listHint')} />
+      <PageHeader
+        icon={<ReceiptText />}
+        title={t('listTitle')}
+        description={t('listHint')}
+        actions={
+          <ExportButton
+            reportKey="expenses"
+            query={() => {
+              const p = new URLSearchParams({ limit: '500' });
+              if (status) p.set('status', status);
+              if (source) p.set('paymentSource', source);
+              if (from) p.set('from', from);
+              if (to) p.set('to', to);
+              return p;
+            }}
+          />
+        }
+      />
       <Card>
         <div className="flex flex-col gap-3 border-b border-line p-3">
           <Tabs

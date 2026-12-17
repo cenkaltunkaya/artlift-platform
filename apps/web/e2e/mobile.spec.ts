@@ -39,6 +39,27 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
     '/faults/stats?period=custom&from=2026-01-01&to=2026-12-31',
     `/faults?tab=all&elevatorId=${e.id}&counted=true`,
     ...(pr.items[0] ? [`/part-requests/${pr.items[0].id}`] : []),
+    // Aşama 13: raporlar ve yönetim paneli
+    '/reports',
+    '/reports/dashboard',
+    '/reports/dashboard?period=this_year',
+    '/reports/dashboard?period=custom&from=2026-01-01&to=2026-12-31',
+    '/reports/revenue',
+    '/reports/profit',
+    '/reports/profit?view=customer',
+    '/reports/profit?view=work_order',
+    '/reports/fault-durations',
+    '/reports/repeat-faults',
+    '/reports/parts-usage',
+    '/reports/parts-usage?source=faults',
+    '/reports/maintenance-revenue',
+    '/reports/quote-conversion',
+    '/reports/maintenance-trend',
+    '/reports/stock-value',
+    '/reports/exports',
+    '/reports/downloads',
+    `/reports/monthly-summary?buildingId=${b.id}`,
+    `/buildings/${b.id}`,
   ];
   for (const path of [...extra, '/', '/users', '/roles', '/settings', '/profile', '/audit', '/customers', '/customers/new', '/elevators', '/elevators/new', '/import', '/on-call', '/field', '/maintenance', '/faults', '/faults/new', '/field/faults', '/portal-users', '/stock/materials', '/stock/materials/new', '/stock/materials/import', '/stock/depots', '/stock/movements', '/stock/movements/new', '/stock/count', '/stock/my', '/quotes', '/quotes?view=awaiting', '/quotes/new', `/quotes/${draft.id}`, `/quotes/${sent.id}`, '/contracts', '/contracts/new', `/contracts/${contract.id}`, '/contracts/uncovered', '/contracts/liftdesk', `/customers/${c.id}`, `/elevators/${e.id}`, '/work-orders', '/work-orders?tab=quotes', `/work-orders/${wo.id}`, '/field/work-orders', `/field/work-orders/${wo.id}`, '/inspections', '/inspections?tab=records', '/inspections?tab=pending', '/inspections?tab=appointments', '/inspections/new', `/inspections/new?elevator=${e.id}`, `/inspections/${ins.id}`, '/field/inspections', `/field/inspections/new?elevator=${e.id}`, '/messages', '/settings/message-templates', '/profile/notifications', `/account/customers/${c.id}`, '/me', '/me/leave', '/me/leave/new', '/me/expenses', '/me/expenses/new', '/me/advances', '/me/assets', '/me/documents', '/me/timesheet', '/me/performance', '/me/account', '/staff', '/staff/approvals', '/staff/leave', '/staff/timesheets', '/staff/advances', '/staff/expenses', '/staff/assets', '/staff/performance', `/staff/${ownerId}`, `/staff/${ownerId}?tab=timesheet`, `/staff/${ownerId}?tab=account`, `/staff/${ownerId}?tab=performance`]) {
     await page.goto(path);

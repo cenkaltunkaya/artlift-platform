@@ -128,6 +128,8 @@ export const MESSAGE_KINDS = {
   PAYMENT_RECEIPT: C(['SMS', 'EMAIL'], ['amount', 'number', 'link'], ['link']),
   PAYMENT_REMINDER: C(['SMS', 'EMAIL'], ['customer', 'amount', 'link'], ['link']),
   STATEMENT: C(['EMAIL'], ['customer', 'period']),
+  /** Aşama 13: bina yöneticisine aylık bakım özeti (ofis tek tıkla gönderir; fiyat/borç/maliyet yok). */
+  MONTHLY_SUMMARY: C(['EMAIL'], ['building', 'period', 'link'], ['link']),
   // Personel (düzenlenemez)
   FAULT_TRAPPED: S(['SMS'], ['building', 'address', 'elevator', 'number', 'link']),
   FAULT_TRAPPED_UNCLAIMED: S(['SMS'], ['building', 'elevator', 'number', 'minutes', 'link']),
@@ -139,6 +141,11 @@ export const MESSAGE_KINDS = {
   PASSWORD_RESET: { audience: 'SELF', channels: ['SMS'], vars: ['code'], required: [], editable: false, urgent: true },
   PASSWORD_RESET_EMAIL: { audience: 'SELF', channels: ['EMAIL'], vars: ['company', 'link', 'minutes'], required: [], editable: false, urgent: true },
   SMS_TEST: { audience: 'SELF', channels: ['SMS'], vars: [], required: [], editable: false, urgent: true },
+  /**
+   * Aşama 13: haftalık yönetim özeti (yalnız sayılar; kişi adı/telefonu ve ek yok). Alıcı: report.dashboard sahibi
+   * personel; kişi "Profilim > Bildirimler"den kapatabilir (REPORT_DIGEST kategorisi).
+   */
+  REPORT_DIGEST: S(['EMAIL'], ['company', 'period', 'revenue', 'payments', 'openBalance', 'maintenanceRate', 'faults', 'faultTimes', 'pendingQuotes', 'expiredLabels', 'staffCash', 'link'], false),
 } as const satisfies Record<string, KindDef>;
 
 export type MessageKind = keyof typeof MESSAGE_KINDS;
@@ -261,6 +268,8 @@ export const NOTIFICATION_CATEGORIES = {
   MY_WORK: { side: 'COMPANY', channel: 'PUSH', locked: false },
   OFFICE_ALERTS: { side: 'COMPANY', channel: 'PUSH', locked: false },
   PORTAL_EMAILS: { side: 'CUSTOMER', channel: 'EMAIL', locked: false },
+  /** Aşama 13: haftalık yönetim özeti e-postası (yalnız yönetim paneli yetkisi olanlara gider). */
+  REPORT_DIGEST: { side: 'COMPANY', channel: 'EMAIL', locked: false },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -279,6 +288,8 @@ const STAFF_OWN_NOTIFICATIONS = [
   'asset.signature_pending',
   'attendance.forgot_checkout',
   'maintenance.reassigned',
+  // Aşama 13: arka planda hazırlanan Excel dosyası hazır
+  'report.export_ready',
 ];
 /** Ek istekler 1: kişi kapatamaz, gece de sesli gelir (acil parça talebi, tekrar uyarısı, parça onaylandı). */
 const URGENT_PART_NOTIFICATIONS = ['fault.parts_requested', 'fault.parts_request_escalated', 'fault.parts_approved'];

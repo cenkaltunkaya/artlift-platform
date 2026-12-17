@@ -23,6 +23,7 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Page, StaffRef } from '@/lib/types';
 import type { WorkOrderListItem, WorkOrderPage } from '@/lib/work-orders';
+import { ExportButton } from '@/components/reports/parts';
 
 const TABS = [
   'open',
@@ -182,6 +183,18 @@ function WorkOrdersList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: tab !== 'quotes',
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (tab === 'all') p.set('view', 'all');
+    else if (tab === 'overdue') p.set('overdue', 'true');
+    else if (tab !== 'open' && tab !== 'quotes') p.set('status', tab);
+    if (tab === 'ON_HOLD' && hold) p.set('holdReason', hold);
+    if (type) p.set('type', type);
+    if (responsible) p.set('responsibleId', responsible);
+    if (query) p.set('q', query);
+    return p;
+  };
   const pendingQuotes = useQuery({
     queryKey: ['quotes', 'work_order_pending', 'count'],
     queryFn: () => api<Page<{ id: string }>>('/quotes?view=work_order_pending&limit=100'),
@@ -216,12 +229,15 @@ function WorkOrdersList() {
         title={t('title')}
         description={t('description')}
         actions={
-          can('workorder.manage') && (
-            <Button variant="secondary" onClick={() => setNewOpen(true)}>
-              <Plus className="size-4" aria-hidden />
-              {t('new')}
-            </Button>
-          )
+          <>
+            {tab !== 'quotes' && <ExportButton reportKey="work-orders" query={exportQuery} />}
+            {can('workorder.manage') && (
+              <Button variant="secondary" onClick={() => setNewOpen(true)}>
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </Button>
+            )}
+          </>
         }
       />
       <Card>

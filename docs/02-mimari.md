@@ -612,3 +612,82 @@ Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
   - Portal: `building_staff` kapsamı için `PortalScope.staffBuildingIds` eklendi; yönetici ve görevli asansörde/arızada `awaitingParts` görür, sakinin yanıtında anahtar hiç yoktur.
 - **Bildirim türleri (Aşama 11 tablosuna):** `fault.parts_requested` (acil, `URGENT_FAULTS`), `fault.parts_request_escalated` (acil, `URGENT_FAULTS`), `fault.parts_approved` (acil, `URGENT_FAULTS`), `fault.parts_rejected` (`MY_WORK`), `fault.parts_customer_silent` (`OFFICE_ALERTS`), `fault.parts_not_in_vehicle` (`OFFICE_ALERTS`); e-posta `QUOTE_OFFICE_APPROVED/REJECTED`. Metinlerde kişi adı/telefon yok.
 - **Web (17.12.2026):** saha arıza ekranında "Parça ekle" (mevcut parça seçici, fiyatsız; taslak telefonda, çekimsizken `artlift.pr-outbox` kuyruğu ve `clientId` ile tek gönderim), talep durumu ve geri çekme, "Sonra döneceğim"; kapatma formuna onaylı parçalar bir kez eklenir (`approvedPrefill`), onay bekleyen talepte "Yine de kapat" (`closeWithPendingParts`), reddedilen talepte not zorunlu ve "Çalışmıyor" öne gelir. Ofis: `/part-requests` (sekmeler + sayılar), `/part-requests/:id` (talep, araçtaki adet, son 5 arıza, karttan fiyatlı düzenlenebilir kalemler, işçilik, SMS bilgisi, "Ben bakıyorum"/devral, "Teklifi gönder", müşteri kararı, iptal); ana sayfa kırmızı şeridi ve "En çok arıza" kartı; açık ekranda uyarı kutusu zildeki bildirim sorgusundan tetiklenir (son 1 saatteki okunmamış `fault.parts_requested`, başlığın altında; alttaki kaydet çubuklarını örtmez). `/faults/stats` süzgeçleri adreste tutulur; asansör satırı `/faults?tab=all&elevatorId=…&from=…&to=…&counted=true` açar (bina satırı bina kartını açar; arıza listesinde bina süzgeci yok). "Müşteri kararını işle" ad/sıfat/numara gönderir (telefon/yüz yüze yolda zorunlu). Arıza ayarları iki süreyi gönderir.
+
+## Aşama 13'te eklenenler (17.12.2026) — raporlar ve yönetim paneli
+
+Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".
+
+#### C.1 Mevcut koddan yeniden kullanılacaklar
+
+| Ne | Nerede | Nasıl kullanılır |
+|---|---|---|
+| Excel üretici (`buildWorkbook`, çok sayfa, sayı hücreleri metin ondalıkla, float yok) | `apps/api/src/stock/xlsx.ts` | Ortak yere taşınır (`apps/api/src/common/xlsx.ts`); tarih hücresi ve sütun biçimi eklenir. Yeni kütüphane gerekmez. |
+| Dosya gönderimi (`sendFile`, `Content-Disposition`) | `account.controller.ts` | Ortak yardımcıya alınır. |
+| BAYT aktarım kaydı + `audit.log('account.export')` deseni | `account/export.service.ts` | İndirme kaydı için aynı desen (`report.export`). |
+| Liste süzgeç şemaları (`faultListSchema`, `maintenanceListSchema`, `quoteListSchema`, `contractListSchema`, `workOrderListSchema`, `inspectionListSchema`, `balanceListSchema`, `paymentListSchema`, `chequeListSchema`, `materialListSchema`, `movementListSchema`, `expenseListSchema`, `advanceListSchema`, `assetListSchema`, `leaveListSchema`) | `packages/shared/src/*` | Excel uç noktası aynı şemayı alır, `limit/cursor` yerine "tamamı". Liste servis fonksiyonları sayfasız çağrılabilecek şekilde ayrılır (aynı süzgeç → aynı sayı, kabul 10 ve 17). |
+| Ayrı DTO'lar (maliyet alanları) | `quotes/quote-views.ts`, `stock/views.ts`, `work-orders/views.ts` | Excel satırları **aynı görünüm fonksiyonlarından** üretilir; maliyet sütunu ayrı yazılmaz. |
+| Yaşlandırma (`agingOf`, `agingBucket`) | `account/account.service.ts` | Panelde aynen. |
+| Teklif istatistiği (`QuoteService.stats`) | `quotes/quote.service.ts` | Dönem (`from/to`), tip ve hazırlayan süzgeciyle genişletilir; bugün tüm zamanlar. |
+| En çok arıza (`/faults/stats/top`, `/faults/stats/elevators`, dönem tipleri `FAULT_STATS_PERIODS`) | `faults/`, `packages/shared/src/fault-parts.ts` | Dönem seçici tüm raporlarda bu tiplerle ortaklaştırılır. Excel buradan başlar. |
+| Performans ölçütleri (üstlenme, varış, çözüm, tekrar eden arıza) | `staff/` `PerformanceService` | Firma geneli süreler aynı hesaptan (kişi filtresiz) türetilir; iki yerde farklı formül olmamalı. |
+| Puantaj özeti (`/attendance/summary`) | `staff/staff.controller.ts` | Excel ve PDF kaynağı. |
+| Ana sayfa (`DashboardOverview`, `TopFaultsCard`, `StatTile`) | `apps/web/src/components/dashboard/` | Yönetim paneli aynı bileşen diliyle ayrı sayfa; ana sayfa ofis için değişmez. Tasarım birimi panel düzenini öneriyle getirir. |
+| Giden kutusu + e-posta + sessiz saat | `messaging/` | Zamanlanmış özet ve müşteri aylık özet e-postası. |
+| PDF (pdfkit + DejaVu) | `account-pdf.service.ts` vb. | Panel PDF'i, puantaj PDF'i, müşteri aylık özeti. |
+| Tarama deseni (tekil hatırlatma anahtarı) | `inspection_reminder`, `staff_reminder` | Haftalık özetin "bir kez" garantisi için `report_digest(tenant_id, user_id, period_key)` tekil anahtar. |
+
+#### C.2 Veri modeli ve performans: özet tablo mı, canlı sorgu mu?
+
+**Öneri: canlı sorgu + kısa önbellek; özet tablo yalnız iki yerde.**
+
+- Ölçek: tek firma, yüzlerce asansör, ayda birkaç yüz bakım/arıza, birkaç bin cari satırı. Doğru indekslerle canlı `GROUP BY` sorguları milisaniyeler içinde döner. Özet tablo, "panel ile liste farklı sayı gösteriyor" türünden hatanın en sık kaynağıdır (kabul 2 ve 17). Ayrıca cari satırları değiştirilemez, ters kayıtla düzeltilir; geçmiş ayın cirosu canlı sorguyla da sabit kalır.
+- Panel uç noktası tek istekte tüm kutucukları döner (`GET /reports/dashboard?period=…&compare=…`), sonuç firma+dönem anahtarıyla **2–5 dakika** bellekte tutulur ("Son güncelleme" saati yanıtta). Redis henüz yok; süreç içi önbellek yeterli, Redis gelince taşınır.
+- **Özet tablo gereken yerler:**
+  1. **Ay sonu stok değeri:** geçmiş bir tarihteki stok değeri hareketlerden yeniden hesaplanabilir ama malzemenin alış fiyatı tek ve günceldir (geçmiş fiyat yok). Karşılaştırma için her ayın 1'inde `stock_value_snapshot(tenant_id, month, depot_id, value)` yazılır (tarama, tekil anahtar).
+  2. **Ay başı asansör/sözleşme sayısı:** arşiv ve sözleşme değişiklikleri geçmişi bozar; `monthly_fleet_snapshot(tenant_id, month, active, installing, archived, uncovered)`.
+  İkisi de yalnız "geçmişle karşılaştırma" için; bugünün değeri her zaman canlı.
+- **Gerekebilecek indeksler** (explain ile doğrulanır): `account_entry(tenant_id, entry_date)`, `account_entry(tenant_id, elevator_id, entry_date)`, `payment(tenant_id, paid_at)`, `fault(tenant_id, created_at)`, `maintenance(tenant_id, period, status)`, `stock_movement_line(tenant_id, material_id)` + hareket tarihi, `quote(tenant_id, sent_at, status)`.
+- **Excel büyük dosya:** 5.000 satıra kadar istek içinde akışla üretilir; üstü `report_export` tablosuna iş olarak yazılır ve mesaj işçisiyle aynı desende (`FOR UPDATE SKIP LOCKED`) bir işçi üretir, S3'e koyar, 7 gün sonra siler. Tablo: `report_export(id, tenant_id, user_id, report_key, filters jsonb, status, row_count, has_contact, has_cost, file_key, expires_at, created_at)`; indirme kaydı `audit_log`'a ayrıca yazılır.
+- **Kârlılık için yeni alan:** `stock_movement_line.unit_cost` bugün yalnız **girişte** dolu; kullanım (bakım/arıza/iş emri) satırlarında maliyet anlık görüntüsü yok. Bu aşamada kullanım satırına o anki alış fiyatı yazılmaya başlanır. Geçmiş satırlar güncel alış fiyatıyla hesaplanır ve yanıtta `estimated: true` döner (B.4). İş emri malzemesinde (`work_order` satırları) birim maliyet anlık görüntüsü zaten var.
+- **Asansöre gelir bağlama:** `account_entry` üzerinde asansör isteğe bağlı. Bakım ve tamirat borçlarında dolu olmalı; revizyon/montaj kısmi borçlarında iş emrinden doldurulmalı. Asansörsüz borçlar (elle borç, cari geneli) kârlılıkta "cari geneli" satırında toplanır, asansörlere dağıtılmaz. Doluluk oranı geliştirme başında veriyle kontrol edilmeli.
+- **Müşteri aylık özeti:** canlı sorgu (bina × ay), PDF istek anında; önbellek gerekmez.
+
+#### C.3 Yetkiler ve sızıntı riskleri
+
+- Yeni izinler `PERMISSION_CATALOG`'a `report: ['read', 'dashboard', 'export', 'export_contact', 'profit', 'audit_exports']` ve `portal` altına `report_monthly` olarak eklenir; `owner` zaten hepsini alır. Ofis şablonuna Soru 1/7/8 sonucuna göre `report.read` (+ `report.export`) eklenir. Migration'da mevcut rollere varsayılanlar yazılır.
+- Excel uç noktası **ilgili liste uç noktasının modül iznini de** ister (ör. cari bakiye Excel'i = `account.read` + `report.export`). Tek bir genel "export" izniyle her listeye erişim açılmamalı.
+- Maliyet sütunları satır görünüm fonksiyonundan gelir; Excel sütun listesi elle yazılırsa `view_cost` kontrolü atlanabilir — **en büyük risk**. Yetki testleri: her Excel raporu için "maliyet yetkisi olmayan dosyasında maliyet başlığı yok" testi.
+- Teknisyen kapsamı: `assertCompanyUser` + modül izni; teknisyende `report.*` yok. "Performansım" ayrı uç noktada kalır.
+- Portal aylık özeti kişinin bina kümesiyle süzülür (Aşama 5 kapsam kuralı); kapsam dışı bina 404. Sakin/görevli 403.
+- Panel önbelleği **firma + izin kümesi** anahtarıyla tutulmalı (maliyet yetkisi olanla olmayanın yanıtı karışmasın) ya da önbellek yalnız ham sayılarda tutulup DTO her istekte süzülmeli.
+- İndirme kaydı, dışa aktarma başarısız olsa da "denendi" olarak yazılmalı mı? Öneri: yalnız dosya kullanıcıya verildiğinde yazılır; arka plan işinde dosya indirildiğinde ayrıca `report.download` yazılır.
+
+#### C.4 Riskler ve dikkat edilecekler
+
+- **Tek doğru sayı:** panel, Excel ve liste aynı sorgu fonksiyonunu kullanmazsa sayılar ayrışır ve sahibin güveni kaybolur. Her panel sayısı için "dokununca açılan liste toplamı = panel" testi (kabul 2, 17).
+- **Ciro tanımı:** Soru 2 cevabı tüm raporlarda tutarlı uygulanmalı; KDV hariç/dahil ve tevkifat ayrımı açık yazılmalı. Açılış Fişi her zaman ciro dışı.
+- **Zaman dilimi:** dönem sınırları Europe/Istanbul gününe göre (`timestamptz`); ay sonu ve yaz saati yok ama yine de sınır testleri yazılmalı.
+- **Arıza süreleri:** çevrimdışı gelen kayıtlarda telefon saati ile sunucu saati farkı; Aşama 12'deki "10 dakikadan fazla fark" işaretli kayıtlar ortalamaya girmeli mi? Öneri: girer ama orta değer de gösterilir; işaretli kayıt sayısı dipnotta.
+- **Personel verisi:** panelde personel satırları sıralanmamalı (Aşama 12 kararı); varsayılan sıralama ada göre.
+- **Kârlılık yanıltabilir:** işçilik yok (Soru 4 "Malzeme" ise), geçmiş parça maliyeti tahmini. Ekranda kalıcı bir açıklama satırı: "Kâr = gelir − malzeme maliyeti; işçilik dahil değildir."
+- **Puantaj PDF'i** Aşama 12 kararlarında var, kodda uç nokta bulunamadı; Aşama 12 web ekranları `03-yapilacaklar.md`'de hâlâ açık görünüyor ama sayfalar repoda var. Durum ana oturumda netleştirilmeli.
+- **Kusurdan teklif kabul oranı** (Aşama 9 raporu) için ayrı sayı bulunamadı; teklifin kusura bağlantısı varsa süzgeç olarak eklenir.
+- **Excel'de formül enjeksiyonu:** `=`, `+`, `-`, `@` ile başlayan metin hücreleri (ör. müşterinin yazdığı not) Excel'de formül gibi çalışabilir. Üretici satır içi metin (`inlineStr`) yazdığı için risk düşük; yine de bu karakterlerle başlayan metinlerin başına `'` eklenmesi ve testi önerilir.
+
+#### Uygulama notları (Aşama 13 sunucu tarafı, 17.12.2026)
+
+Kod: `apps/api/src/reports/`, `packages/shared/src/report.ts`, migration `20261220100000_raporlar`. Tasarımdan sapmalar ve netleşen kararlar:
+
+- **Excel satırları liste fonksiyonunu sayfa sayfa okuyarak üretilir.** C.1'de "liste servis fonksiyonları sayfasız çağrılabilecek şekilde ayrılır" deniyordu; bunun yerine her rapor tanımı (`export-defs.ts`) aynı liste servis fonksiyonunu imleçle sonuna kadar çağırır. Aynı fonksiyon ve aynı süzgeç → ekran ve dosya aynı satırlar (kabul 10); mevcut listeleri yeniden yazma riski yok. Yalnız `limit` alan personel listeleri (avans, harcama, izin) kendi üst sınırlarıyla (500) okunur.
+- **Maliyet/iletişim sütunları:** sütun tanımında `cost: <izin>` / `contact` işareti vardır; izin yoksa sütun başlığıyla birlikte dosyadan çıkarılır. Değerler zaten satır görünüm fonksiyonundan (ayrı DTO) gelir; iki kat koruma. Cari bakiye dosyasında telefon/e-posta, izin yoksa veritabanından hiç okunmaz.
+- **Arka plan Excel:** `report_export` işi; işçi ayrı bir zamanlayıcıyla (`ReportExportService`, 30 sn) çalışır, iş sırasında kişinin yetkisi yeniden okunur. Dosya şimdilik yerel depoda (`StorageService`; S3 sürücüsü geldiğinde aynı arayüz). Yalnız işi başlatan kişi indirir (başkasına 404); süre dolunca 410. İndirme kaydı: istek anında `report.export` (arka planda ise `async: true`, satır sayısı boş), dosya indirilince ayrıca `report.download`.
+- **Çok indirme uyarısı:** son 1 saatte `report.export` + `report.pdf` sayısı 20'yi aşınca `report.audit_exports` sahiplerine zil (push metninde ad yok); aynı kişi için 24 saatte bir kez (`report.export_alert` kaydı).
+- **Ciro:** "bu ay" ayın tamamıdır; ters kayıt kendi kayıt gününde düşülür; tahsilatta ters kaydedilen makbuz hiç sayılmaz (makbuz gününe göre). Kârlılıkta iş emri maliyeti teslim gününe yazılır; tek asansörlü iş emri asansöre, diğerleri "cari geneli" satırına.
+- **Kârlılık izni:** `report.profit` + `stock.view_cost` + `workorder.view_cost` birlikte gerekir (biri eksikse rapor 403; kısmi görünüm yok).
+- **Panel önbelleği:** süreç içi, 3 dakika, anahtar firma + dönem + ilgili izin kümesi; testte kapalı. Haftalık özet ve PDF önbelleği atlar.
+- **Haftalık özet:** yalnız pazartesi 08:30'dan sonra (o gün kaçarsa o hafta gitmez); dönem geçen pazartesi–pazar; firma ayarı `reports.weeklyDigest` ile kapatılabilir; kişi "REPORT_DIGEST" bildirim kategorisinden kapatır. E-posta sağlayıcısı yoksa giden kutusunda "sağlayıcı ayarlı değil" olarak kalır.
+- **Aylık özet:** portal `GET /portal/reports/monthly` yalnız bina yöneticisi kapsamı (cari yöneticisi tüm binalar); ofis tarafı önizleme/PDF ve `POST /reports/monthly-summary/email` (otomatik e-posta yok — Soru 6 "Portal"). Yanıt yalnız seçilmiş alanlardan kurulur (fiyat, borç, maliyet, iç not, telefon yok).
+- **Çıkışta birim maliyet:** `OUT` ve `USAGE` satırlarında `unit_cost` boşsa malzemenin o anki alış fiyatı yazılır (yoksa boş → "maliyet eksik"). Geçmiş satırlar bugünkü alış fiyatıyla hesaplanır ve `estimated: true`.
+- **Puantaj PDF'i:** `GET /attendance/summary/pdf?month=` (`attendance.read`), indirme kaydına `report.pdf` olarak geçer.
+- **Ay başı özet tabloları:** taramanın o aydaki ilk çalışması yazar; tablolar değiştirilemez (tetikleyici). İlk ay için karşılaştırma "—".
+- **Excel yazıcısı** `apps/api/src/common/xlsx.ts`'e taşındı: para/sayı/tarih/tarih-saat hücreleri, `= + - @` ile başlayan metne `quotePrefix` (formül çalışmaz), kontrol karakterleri temizlenir.

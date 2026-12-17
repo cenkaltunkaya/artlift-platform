@@ -261,6 +261,7 @@ model AuditLog {
 
   @@index([tenantId, entityType, entityId])
   @@index([tenantId, createdAt])
+  @@index([tenantId, action, createdAt])
   @@map("audit_log")
 }
 
@@ -527,6 +528,7 @@ model Maintenance {
   @@unique([tenantId, elevatorId, period])
   @@index([tenantId, period, status])
   @@index([tenantId, performedById])
+  @@index([tenantId, completedAt])
   @@map("maintenance")
 }
 
@@ -768,7 +770,7 @@ model StockMovementLine {
   depotId          String        @map("depot_id") @db.Uuid
   depot            Depot         @relation(fields: [depotId], references: [id], onDelete: Restrict)
   quantity         Decimal       @db.Decimal(18, 3)
-  /// Girişte birim alış fiyatı (iç bilgi)
+  /// Girişte birim alış fiyatı; Aşama 13'ten beri çıkış/kullanımda o anki alış fiyatı (iç bilgi, kârlılık)
   unitCost         Decimal?      @map("unit_cost") @db.Decimal(18, 2)
   /// Sayımda: sistemdeki ve sayılan miktar
   expectedQuantity Decimal?      @map("expected_quantity") @db.Decimal(18, 3)
@@ -902,6 +904,8 @@ model Quote {
 
   @@unique([tenantId, number, revision])
   @@index([tenantId, status, type])
+  @@index([tenantId, sentAt, status])
+  @@index([tenantId, decidedAt])
   @@index([tenantId, customerId])
   @@index([tenantId, buildingId])
   @@index([tenantId, contractId])
@@ -1617,6 +1621,8 @@ model AccountEntry {
 
   @@unique([tenantId, number])
   @@index([tenantId, customerId, entryDate])
+  @@index([tenantId, entryDate])
+  @@index([tenantId, elevatorId, entryDate])
   @@index([tenantId, invoiceStatus, entryDate])
   @@index([tenantId, refType, refId])
   @@index([tenantId, workOrderId])
@@ -1733,6 +1739,7 @@ model Payment {
   @@unique([tenantId, number])
   @@unique([tenantId, clientId])
   @@index([tenantId, customerId, paidOn])
+  @@index([tenantId, paidOn])
   @@index([tenantId, collectedById])
   @@map("payment")
 }
@@ -2492,4 +2499,79 @@ model FaultPartRequestLine {
 
   @@index([tenantId, requestId])
   @@map("fault_part_request_line")
+}
+
+// ============================================================
+// Aşama 13 — raporlar ve yönetim paneli
+// Sayılar canlı sorguyla hesaplanır; özet tablolar yalnızca geçmişle karşılaştırma için (ay başı anlık görüntü).
+// ============================================================
+
+/// Excel dışa aktarma işi (5.000 satırdan büyük listeler arka planda hazırlanır, 7 gün sonra dosya silinir).
+/// İndirme kaydı ayrıca audit_log'a yazılır (report.export / report.download). Dosyanın içeriği kayda yazılmaz.
+model ReportExport {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  reportKey    String    @map("report_key")
+  filters      Json      @default("{}")
+  /// QUEUED / RUNNING / READY / FAILED / EXPIRED
+  status       String    @default("QUEUED")
+  rowCount     Int?      @map("row_count")
+  hasContact   Boolean   @default(false) @map("has_contact")
+  hasCost      Boolean   @default(false) @map("has_cost")
+  fileKey      String?   @map("file_key")
+  fileName     String?   @map("file_name")
+  error        String    @default("")
+  expiresAt    DateTime? @map("expires_at") @db.Timestamptz(3)
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt   DateTime? @map("finished_at") @db.Timestamptz(3)
+  downloadedAt DateTime? @map("downloaded_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, userId, createdAt])
+  @@map("report_export")
+}
+
+/// Haftalık özet e-postasının "bir kez" garantisi: (firma, kişi, hafta) tekil.
+model ReportDigest {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// Haftanın pazartesisi ("2026-12-14")
+  periodKey String   @map("period_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId, periodKey])
+  @@map("report_digest")
+}
+
+/// Ay başı stok değeri (alış fiyatıyla) — geçmiş fiyat tutulmadığı için karşılaştırma bu anlık görüntüden yapılır.
+model StockValueSnapshot {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  /// Ayın ilk günü
+  month     DateTime @db.Date
+  depotId   String   @map("depot_id") @db.Uuid
+  value     Decimal  @db.Decimal(18, 2)
+  currency  String   @default("TRY")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, month, depotId])
+  @@map("stock_value_snapshot")
+}
+
+/// Ay başı asansör sayıları (aktif, montajda, arşivde, sözleşmesiz).
+model MonthlyFleetSnapshot {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  month      DateTime @db.Date
+  active     Int
+  installing Int
+  archived   Int
+  uncovered  Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, month])
+  @@map("monthly_fleet_snapshot")
 }

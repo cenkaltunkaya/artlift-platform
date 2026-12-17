@@ -16,6 +16,7 @@ import { fullName } from '@/lib/format';
 import { todayIso, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Asset, AssetStatus, AssetType } from '@/lib/staff';
+import { ExportButton } from '@/components/reports/parts';
 
 /** En yakın kalibrasyon / muayene / sigorta / kasko bitişi (30 gün içinde veya geçmişse uyarı). */
 function nextExpiry(a: Asset): string | null {
@@ -49,6 +50,14 @@ export default function AssetsPage() {
       return api<Asset[]>(`/assets?${p}`);
     },
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider. */
+  const exportQuery = () => {
+    const p = new URLSearchParams();
+    if (type) p.set('type', type);
+    if (status) p.set('status', status);
+    if (query) p.set('q', query);
+    return p;
+  };
   const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   const today = todayIso();
   return (
@@ -58,12 +67,15 @@ export default function AssetsPage() {
         title={t('listTitle')}
         description={t('listHint')}
         actions={
-          can('asset.manage') && (
+          <>
+            <ExportButton reportKey="assets" query={exportQuery} />
+            {can('asset.manage') && (
             <Button onClick={() => setAdd(true)}>
               <Plus className="size-4" aria-hidden />
               {t('add')}
             </Button>
-          )
+          )}
+          </>
         }
       />
       <Card>

@@ -1,11 +1,13 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Lock, TriangleAlert } from 'lucide-react';
+import { Clock, FileDown, Lock, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
+import { ExportButton } from '@/components/reports/parts';
+import { sharePdf } from '@/lib/account';
 import { MonthPicker, useDuration, useMonthLabel } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -24,6 +26,18 @@ export default function TimesheetsPage() {
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const [month, setMonth] = useState(thisMonth);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  // Aşama 13: mali müşavire puantaj PDF'i
+  const pdf = async () => {
+    setPdfBusy(true);
+    try {
+      await sharePdf(`/api/v1/attendance/summary/pdf?month=${month}`, `puantaj_${month}.pdf`);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const q = useQuery({
     queryKey: ['attendance', 'summary', month],
     queryFn: () => api<TimesheetSummaryList>(`/attendance/summary?month=${month}`),
@@ -55,6 +69,11 @@ export default function TimesheetsPage() {
         actions={
           <>
             <MonthPicker month={month} onChange={setMonth} />
+            <Button variant="secondary" loading={pdfBusy} disabled={!q.data?.items.length} onClick={pdf}>
+              <FileDown className="size-4" aria-hidden />
+              {t('pdf')}
+            </Button>
+            <ExportButton reportKey="attendance-summary" query={`month=${month}`} disabled={!q.data?.items.length} />
             {can('attendance.manage') && (
               <Button
                 variant="secondary"

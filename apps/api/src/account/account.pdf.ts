@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
-type Company = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+export type Company = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
 
 /** Müşteriye giden cari ekstresi. İç gerekçe, maliyet, oluşturan kişi gibi alanlar bu veriye hiç girmez. */
 export type StatementPdfData = {
@@ -40,7 +40,7 @@ export type ReceiptPdfData = {
 const fmtDay = (s: string, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(`${s}T12:00:00Z`));
 
-function start(title: string, company: Company) {
+export function start(title: string, company: Company) {
   const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: title, Author: company.name } });
   doc.registerFont('regular', FONT);
   doc.registerFont('bold', FONT_BOLD);
@@ -54,7 +54,7 @@ const INK = '#231F20';
 const MUTED = '#6B7280';
 const LINE = '#E5E7EB';
 
-function header(doc: PDFKit.PDFDocument, company: Company, title: string, lines: string[]) {
+export function header(doc: PDFKit.PDFDocument, company: Company, title: string, lines: string[]) {
   const W = doc.page.width - 80;
   const brand = /^#[0-9a-fA-F]{6}$/.test(company.color) ? company.color : '#3E6CBD';
   let x = 40;

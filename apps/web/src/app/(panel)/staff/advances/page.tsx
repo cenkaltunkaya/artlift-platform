@@ -16,6 +16,7 @@ import { fullName } from '@/lib/format';
 import { useQuoteFormat } from '@/lib/quotes';
 import { thisMonth, type Advance, type AdvanceStatus, type Deductions } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 const TABS = ['advances', 'deductions', 'accounts'] as const;
 const STATUSES: (AdvanceStatus | '')[] = ['', 'REQUESTED', 'APPROVED', 'PAID', 'CLOSED', 'REJECTED'];
@@ -162,7 +163,12 @@ export default function AdvancesPage() {
   });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader icon={<HandCoins />} title={t('listTitle')} description={t('listHint')} />
+      <PageHeader
+        icon={<HandCoins />}
+        title={t('listTitle')}
+        description={t('listHint')}
+        actions={<ExportButton reportKey="advances" query={status ? `status=${status}&limit=500` : 'limit=500'} />}
+      />
       <Tabs tabs={TABS} value={tab} onChange={setTab} label={t('listTitle')} text={(x) => tt(x)} />
       {tab === 'advances' && (
         <Card>

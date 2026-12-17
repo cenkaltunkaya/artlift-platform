@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { sendFile } from '../common/send-file.js';
 import { z } from 'zod';
 import {
   addDefectsSchema,
@@ -34,13 +35,6 @@ const photoUpload = FileFieldsInterceptor([{ name: 'photo', maxCount: 1 }], { li
 const list = (f: Files | undefined) => (f?.files ?? []).map((p) => ({ ...p, fieldname: 'files' }));
 
 const elevatorQuery = z.object({ elevatorId: z.uuid().optional() });
-
-function sendFile(res: Response, f: { mime: string; stream: NodeJS.ReadableStream }) {
-  res.setHeader('Content-Type', f.mime);
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  f.stream.pipe(res);
-}
 
 /**
  * Yıllık denetim (Aşama 9). Okuma: inspection.read / manage / record (teknisyen yalnızca kendi kapsamı — serviste).

@@ -19,7 +19,8 @@ export const PERMISSION_CATALOG = {
   /** Aşama 8: workorder — bina yöneticisi kapsamındaki iş emirlerini görür (salt okuma + "Teslim aldım"). */
   /** Aşama 9: inspection — bina yöneticisi denetim geçmişini, raporları ve kusurları görür. */
   /** Aşama 10: account — bakiye, hareketler, ekstre ve makbuzlar; pay — online ödeme (bina yöneticisi). */
-  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection', 'account', 'pay'],
+  /** Aşama 13: report_monthly — bina yöneticisi binasının aylık bakım özetini (ve PDF'ini) görür. */
+  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection', 'account', 'pay', 'report_monthly'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
@@ -69,6 +70,12 @@ export const PERMISSION_CATALOG = {
   asset: ['read', 'manage'],
   /** read_own: kendi sayıları + isimsiz firma ortalaması; read: herkesin sayıları. */
   performance: ['read_own', 'read'],
+  /**
+   * Aşama 13 (raporlar). read: Raporlar menüsü (ayrıca ilgili modül izni gerekir); dashboard: yönetim paneli, panel PDF'i,
+   * haftalık özet e-postası; export: Excel'e aktarma (ilgili liste izniyle birlikte); export_contact: Excel'de müşteri
+   * telefon/e-posta sütunları; profit: kârlılık raporu; audit_exports: indirme geçmişi.
+   */
+  report: ['read', 'dashboard', 'export', 'export_contact', 'profit', 'audit_exports'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -161,6 +168,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'expense.approve',
       'asset.read',
       'asset.manage',
+      'report.read',
+      'report.export',
     ],
   },
   {
@@ -170,7 +179,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
     mobile: true,
     permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
   },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay'] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay', 'portal.report_monthly'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
 ];

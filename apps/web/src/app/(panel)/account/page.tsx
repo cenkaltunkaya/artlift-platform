@@ -3,7 +3,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { BalanceText, useMoney } from '@/components/account/parts';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -23,6 +24,16 @@ type ReminderResult = { sent: { id: string; name: string }[]; skipped: { id: str
 
 /** Cari bakiyeleri: yaşlandırma, süzgeç, çoklu seçip ödeme hatırlatması. */
 export default function AccountBalancesPage() {
+  return (
+    <Suspense>
+      <AccountBalances />
+    </Suspense>
+  );
+}
+
+function AccountBalances() {
+  const params = useSearchParams();
+  const initialFilter = FILTERS.find((f) => f === params.get('filter')) ?? 'nonzero';
   const t = useTranslations('account');
   const tc = useTranslations('common');
   const can = useCan();
@@ -30,7 +41,7 @@ export default function AccountBalancesPage() {
   const day = useDay();
   const errorText = useErrorText();
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('nonzero');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(initialFilter);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [repeat, setRepeat] = useState<{ days: number; names: string[] } | null>(null);

@@ -63,7 +63,8 @@ function compared<T extends string | number | null>(
   };
 }
 
-const CACHE_MS = 3 * 60_000;
+// Panel kutucuğu ile ayrıntı listesinin toplamı her an aynı olmalı (kabul 2 ve 17): önbellek kısa tutulur.
+const CACHE_MS = 10_000;
 const OPEN_WO = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'] as const;
 const SENT_SMS = ['SENT', 'DELIVERED', 'UNDELIVERED'] as const;
 
@@ -711,7 +712,7 @@ export class DashboardService {
             uncovered: snap.uncovered,
           }
         : null,
-      drill: { path: '/contracts', query: { tab: 'uncovered' } },
+      drill: { path: '/contracts/uncovered', query: {} },
     };
   }
 

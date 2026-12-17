@@ -46,14 +46,24 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `${path} yatay taşıyor`).toBeLessThanOrEqual(0);
   }
-  await page.getByRole('button', { name: 'Menüyü aç' }).click();
+  // Alt çubuktaki Menü her sayfada tam menüyü açar (alt sayfada üstte geri düğmesi olduğu için).
+  const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
+  await tabs.getByRole('button', { name: 'Menü' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Yönetim' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Roller ve yetkiler' }).click();
   await expect(page).toHaveURL(/\/roles$/);
 
-  // Sahadaki personel için alt sekme çubuğu: tek dokunuşla Arızalarım'a geçilir.
-  const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
+  // Yetkilinin alt çubuğu idari: Arızalar ofis listesine gider ve seçili görünür.
+  await expect(tabs.getByRole('link', { name: 'Teklifler' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Bakımlar' })).toHaveCount(0);
   await tabs.getByRole('link', { name: 'Arızalar' }).click();
-  await expect(page).toHaveURL(/\/field\/faults$/);
-  await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/field/faults');
+  await expect(page).toHaveURL(/\/faults$/);
+  await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/faults');
+
+  // Alt sayfada üst çubukta hep görünen geri düğmesi: Yeni arıza → Arıza listesi.
+  await page.goto('/faults/new');
+  await page.mouse.wheel(0, 2000);
+  await page.getByRole('banner').getByRole('link', { name: 'Arıza listesi' }).click();
+  await expect(page).toHaveURL(/\/faults$/);
+  await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeVisible();
 });

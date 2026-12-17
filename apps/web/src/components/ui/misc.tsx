@@ -55,7 +55,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 
 export function PageHeader({ title, description, actions, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex [.gap-6>&]:mb-0 flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {icon && (
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">

@@ -94,7 +94,9 @@
       "stock": "Stok",
       "menu": "Menü",
       "payments": "Tahsilat",
-      "me": "Ben"
+      "me": "Ben",
+      "approvals": "Onaylar",
+      "profile": "Profilim"
     },
     "fieldInspections": "Denetimlerim",
     "inspections": "Denetim / Etiket takibi",
@@ -688,7 +690,11 @@
       "disabled": "İki adımlı doğrulama kapatıldı."
     },
     "notificationsTitle": "Bildirim tercihlerim",
-    "notificationsText": "Anlık bildirimi aç, hangi bildirimleri alacağını seç."
+    "notificationsText": "Anlık bildirimi aç, hangi bildirimleri alacağını seç.",
+    "identity": {
+      "twoFactorOn": "İki adımlı doğrulama açık",
+      "twoFactorOff": "İki adımlı doğrulama kapalı"
+    }
   },
   "sessions": {
     "none": "Açık oturum yok.",

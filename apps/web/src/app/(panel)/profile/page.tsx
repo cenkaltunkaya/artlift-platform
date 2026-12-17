@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePasswordSchema, LOCALES, toLocale, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronRight, KeyRound, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, KeyRound, MonitorSmartphone, Shield, ShieldCheck, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -293,23 +293,60 @@ function SessionsCard() {
   );
 }
 
+/** Sayfanın başında kim olduğunuzu gösteren kart: baş harfler, ad, rol, telefon, güvenlik durumu. */
+function IdentityCard() {
+  const t = useTranslations('profile');
+  const me = useMe();
+  const u = me.user;
+  const roles = me.roles.map((r) => r.name);
+  return (
+    <Card className="flex flex-wrap items-center gap-x-5 gap-y-4 p-5">
+      <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xl font-semibold text-brand-strong">
+        {`${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`.toLocaleUpperCase('tr')}
+      </span>
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="truncate text-lg font-semibold">
+          {u.firstName} {u.lastName}
+        </p>
+        <p className="mt-0.5 text-sm text-muted">
+          {roles.length ? roles.join(', ') : me.tenant.name}
+          <span aria-hidden> · </span>
+          <span className="ltr-nums" dir="ltr">
+            {formatPhone(u.phone)}
+          </span>
+        </p>
+        <p className="mt-2 flex flex-wrap gap-2">
+          {u.totpEnabled ? (
+            <Badge tone="success">
+              <ShieldCheck className="size-3.5" aria-hidden />
+              {t('identity.twoFactorOn')}
+            </Badge>
+          ) : (
+            <Badge tone="neutral">
+              <Shield className="size-3.5" aria-hidden />
+              {t('identity.twoFactorOff')}
+            </Badge>
+          )}
+        </p>
+      </div>
+      <Link
+        href="/profile/notifications"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 sm:w-auto text-sm font-medium transition-colors hover:border-brand/40 hover:text-brand"
+      >
+        <Bell className="size-4" aria-hidden />
+        {t('notificationsTitle')}
+        <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+      </Link>
+    </Card>
+  );
+}
+
 export default function ProfilePage() {
   const t = useTranslations('profile');
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
-      <Link href="/profile/notifications" className="group">
-        <Card className="flex min-h-16 items-center gap-4 p-4 transition-colors group-hover:border-brand/40">
-          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand [&>svg]:size-5">
-            <Bell />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">{t('notificationsTitle')}</span>
-            <span className="block text-sm text-muted">{t('notificationsText')}</span>
-          </span>
-          <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
-        </Card>
-      </Link>
+      <IdentityCard />
       <ProfileCard />
       <PasswordCard />
       <TwoFactorCard />

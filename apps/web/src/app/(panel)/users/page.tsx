@@ -26,7 +26,7 @@ function PushIndicator({ user, push }: { user: User; push: Map<string, PushSumma
       <span className="sr-only">{t('on')}</span>
     </span>
   ) : (
-    <span title={t('off')} className="inline-flex text-danger">
+    <span title={t('off')} className="inline-flex text-muted/70">
       <BellOff className="size-4" aria-hidden />
       <span className="sr-only">{t('off')}</span>
     </span>

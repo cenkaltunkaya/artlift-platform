@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { ChevronDown } from 'lucide-react';
+import { useAccordionItem } from './accordion';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -18,8 +20,19 @@ export function CardHeader({
   /** Başlığın önündeki küçük marka renkli ikon; kartın konusunu bir bakışta anlatır. */
   icon?: ReactNode;
 }) {
+  const acc = useAccordionItem();
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none' : 'flex-wrap')}>
+      {acc && (
+        <button
+          type="button"
+          aria-expanded={acc.open}
+          onClick={acc.toggle}
+          className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <span className="sr-only">{title}</span>
+        </button>
+      )}
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
@@ -31,7 +44,13 @@ export function CardHeader({
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10')}>{actions}</div>}
+      {acc && (
+        <ChevronDown
+          aria-hidden
+          className={cn('pointer-events-none size-5 shrink-0 self-center text-muted transition-transform', acc.open && 'rotate-180 text-brand')}
+        />
+      )}
     </div>
   );
 }
@@ -55,7 +74,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 
 export function PageHeader({ title, description, actions, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex [.gap-6>&]:mb-0 flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
         {icon && (
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/30 [&>svg]:size-6">
@@ -232,7 +251,7 @@ export function FormSection({ icon, title, description, children }: { icon?: Rea
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
 export function FormActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-(--tabbar-h) z-10 flex items-center justify-end gap-2 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3.5 backdrop-blur sm:px-6">
+    <div className="sticky bottom-(--tabbar-h) z-10 flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5 rounded-b-xl border-t border-line bg-surface/95 px-5 py-3 backdrop-blur sm:flex-nowrap sm:px-6 sm:py-3.5 max-sm:[&>p]:basis-full max-sm:[&>p]:text-end">
       {children}
     </div>
   );

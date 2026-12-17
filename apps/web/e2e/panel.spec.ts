@@ -57,6 +57,14 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('option', { name: /^Teklifler/ })).toHaveCount(0);
   expect(quoteCalls).toHaveLength(0);
   await tech.keyboard.press('Escape');
+  // Telefonda teknisyenin alt çubuğu saha işleridir; idari sekmeler (Teklifler, Onaylar) görünmez.
+  await tech.setViewportSize({ width: 390, height: 844 });
+  const techTabs = tech.getByRole('navigation', { name: 'Hızlı geçiş' });
+  await expect(techTabs.getByRole('link', { name: 'Bakımlar' })).toBeVisible();
+  await expect(techTabs.getByRole('link', { name: 'Arızalar' })).toHaveAttribute('href', '/field/faults');
+  await expect(techTabs.getByRole('link', { name: 'Teklifler' })).toHaveCount(0);
+  await expect(techTabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
+  await tech.setViewportSize({ width: 1280, height: 800 });
   // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
   await tech.goto('/settings');
   await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
@@ -207,4 +215,25 @@ test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', a
   await page.getByRole('menuitemradio', { name: /Otomatik/ }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await ctx.close();
+});
+
+test('ayarlar bölümleri kapalı gelir, biri açılınca diğeri kapanır, #bağlantı ilgili bölümü açar', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/settings');
+  const faults = page.getByRole('button', { name: 'Arıza ayarları', exact: true });
+  const maint = page.getByRole('button', { name: 'Bakım ayarları', exact: true });
+  await expect(faults).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Arıza ayarlarını kaydet' })).toBeHidden();
+  await faults.click();
+  await expect(faults).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Arıza ayarlarını kaydet' })).toBeVisible();
+  await maint.click();
+  await expect(maint).toHaveAttribute('aria-expanded', 'true');
+  await expect(faults).toHaveAttribute('aria-expanded', 'false');
+  await maint.click();
+  await expect(maint).toHaveAttribute('aria-expanded', 'false');
+
+  await page.goto('/settings#messaging');
+  await page.reload();
+  await expect(page.locator('#messaging').getByRole('button', { expanded: true })).toHaveCount(1);
 });

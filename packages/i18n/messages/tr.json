@@ -116,7 +116,8 @@
     "advances": "Avanslar",
     "expenses": "Harcamalar",
     "assets": "Demirbaş ve zimmet",
-    "performance": "Performans"
+    "performance": "Performans",
+    "partRequests": "Acil parça talepleri"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -2119,7 +2120,8 @@
     "flag": {
       "trapped": "Mahsur var",
       "outOfHours": "Mesai dışı",
-      "recurring": "Son 30 günde {count} arıza daha"
+      "recurring": "Son 30 günde {count} arıza daha",
+      "awaitingParts": "Parça onayı bekliyor"
     },
     "title": "Arıza listesi",
     "description": "Açılan arızalar mesai içinde havuza, mesai dışında nöbetçiye düşer.",
@@ -2138,7 +2140,15 @@
     "filter": {
       "technician": "Teknisyen",
       "region": "Bölge",
-      "trapped": "Mahsur kalma"
+      "trapped": "Mahsur kalma",
+      "awaitingParts": "Parça onayı bekleyenler",
+      "cause": "Sebep",
+      "causeNone": "Sebebi henüz yok (açık)",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "oneElevator": "Seçili asansör",
+      "counted": "sayıma girenler",
+      "clearElevator": "Asansör süzgecini kaldır"
     },
     "emptyOpen": "Açık arıza yok.",
     "empty": "Arıza bulunamadı.",
@@ -2253,7 +2263,9 @@
       "total": "Toplam süre",
       "opened": "Bildirim",
       "elevator": "Asansör şu an"
-    }
+    },
+    "statsLink": "En çok arıza",
+    "filteredCount": "{count}{more} arıza listeleniyor"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -2310,7 +2322,11 @@
     "checklist": "Arıza kontrol listesi",
     "checklistHint": "Her satır bir madde. Değişiklik yeni varışlara uygulanır.",
     "saved": "Arıza ayarları kaydedildi.",
-    "save": "Arıza ayarlarını kaydet"
+    "save": "Arıza ayarlarını kaydet",
+    "partsEscalation": "Acil parça talebi tekrar uyarısı (dakika)",
+    "partsEscalationHint": "Sahadan gelen parça talebi bu süre içinde fiyatlanmazsa yetkililere bir kez daha uyarı gider.",
+    "partsSilent": "Müşteri cevap vermedi uyarısı (dakika)",
+    "partsSilentHint": "Parça teklifi müşteriye gönderildikten sonra bu süre içinde cevap gelmezse ofise \"telefonla arayın\" uyarısı gider (mesai içinde)."
   },
   "register": {
     "title": "Müşteri portalına kayıt",
@@ -2385,7 +2401,8 @@
       "noMaintenance": "Henüz yok",
       "label": "Muayene etiketi",
       "openFault": "Açık arıza"
-    }
+    },
+    "awaitingParts": "Parça onayı bekleniyor"
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -3001,7 +3018,16 @@
       "channel": "Nasıl bildirdi?",
       "note": "Not (isteğe bağlı)",
       "document": "İmzalı belge (isteğe bağlı)",
-      "documentHint": "Fotoğraf çekin veya PDF seçin"
+      "documentHint": "Fotoğraf çekin veya PDF seçin",
+      "person": "Onay veren kişi",
+      "optional": "isteğe bağlı",
+      "byName": "Adı soyadı",
+      "byNamePlaceholder": "Ör. Mehmet Yılmaz",
+      "byRole": "Sıfatı",
+      "byRoleRequired": "Onay veren kişinin sıfatını seçin.",
+      "phone": "Aranan numara (isteğe bağlı)",
+      "phoneHint": "Telefonla aradığınız numara; kayda geçer.",
+      "personRequired": "Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunludur."
     },
     "detail": {
       "notFound": "Teklif bulunamadı",
@@ -3075,7 +3101,9 @@
       "email": {
         "title": "{number} e-postayla gönderilsin mi?",
         "text": "Teklifin PDF'i ekli e-posta bina yöneticisinin, yoksa carinin e-posta adresine gider ve mesaj geçmişine yazılır."
-      }
+      },
+      "decisionPerson": "Onay veren",
+      "recordedBy": "Kaydeden, ne zaman"
     },
     "settings": {
       "title": "Teklif ayarları",
@@ -6141,6 +6169,220 @@
       "WITHDRAWN": "Geri çekildi",
       "CANCELLED": "İptal",
       "INSTALLED": "Takıldı"
+    },
+    "field": {
+      "title": "Parça talebi",
+      "hint": "Parça gerekiyorsa seçip onaya gönderin; fiyatı ofis belirler, müşteri onaylar.",
+      "add": "Parça ekle",
+      "queued": "Çekim gelince gönderilecek",
+      "statusHint": {
+        "AWAITING_PRICE": "Gönderildi, ofis fiyatlıyor.",
+        "QUOTED": "Müşteriye gönderildi, onay bekleniyor.",
+        "APPROVED": "Onaylandı: değişimi yapabilirsiniz. Parçalar kapatma formunda hazır gelir.",
+        "REJECTED": "Müşteri parçayı onaylamadı. Arızayı parçasız kapatın ve kısa bir not yazın.",
+        "WITHDRAWN": "Talebi geri çektiniz.",
+        "CANCELLED": "Ofis talebi iptal etti.",
+        "INSTALLED": "Parça takıldı, arıza kapandı."
+      },
+      "withdraw": "Geri çek",
+      "withdrawConfirm": "Talep ofise artık görünmez. Yanlış parça seçtiyseniz yeniden \"Parça ekle\" deyin.",
+      "withdrawn": "Talep geri çekildi.",
+      "leave": "Sonra döneceğim",
+      "leaveConfirm": "Arıza size atanmış olarak açık kalır (\"Parça onayı bekliyor\"). Onay gelince bildirim alırsınız; aynı arızaya QR ile yeniden varış yaparsınız.",
+      "left": "Binadan ayrıldınız; arıza açık kaldı.",
+      "leftHint": "Parça onayı bekleniyor. Onay gelince bildirim alırsınız; binaya dönünce \"Sahaya vardım (QR)\" ile devam edin.",
+      "sentLater": "{count, plural, one {Bekleyen parça talebi gönderildi.} other {Bekleyen # parça talebi gönderildi.}}",
+      "composeTitle": "Parça ekle",
+      "composeHint": "Parçayı seçin, adedini yazın ve onaya gönderin. Not ve fotoğraf isteğe bağlıdır.",
+      "discard": "Vazgeç",
+      "parts": "Gereken parçalar",
+      "partsHint": "Aracınızdakiler önce gelir. Listede yoksa elle yazın; ofis karşılığını seçer.",
+      "note": "Kısa not (isteğe bağlı)",
+      "notePlaceholder": "Ör. kapı dedektörü yanmış",
+      "needPart": "En az bir parça seçin",
+      "send": "Onaya gönder",
+      "sent": "Gönderildi, ofis fiyatlıyor.",
+      "queuedToast": "Çekim yok: talep telefonda bekliyor, çekim gelince gönderilecek.",
+      "approvedPrefilled": "{count, plural, one {Onaylanan parça forma eklendi.} other {Onaylanan # parça forma eklendi.}} Taktıklarınızı bırakın, takmadıklarınızı silin.",
+      "pendingCloseTitle": "Parça talebi onay bekliyor",
+      "pendingCloseText": "Bu arızada fiyat veya müşteri onayı bekleyen parça talebi var. Parçasız mı kapatıyorsunuz?",
+      "closeAnyway": "Yine de kapat",
+      "rejectedNote": "Müşteri parçayı onaylamadı: kapatırken kısa bir not yazın."
+    },
+    "strip": {
+      "label": "Acil parça talepleri",
+      "one": "Sahadan acil parça talebi",
+      "many": "{count} acil parça talebi",
+      "line": "{building} – {elevator} · {tech} onay bekliyor · {wait}"
+    },
+    "alert": {
+      "title": "Acil parça talebi",
+      "titleMany": "{count} acil parça talebi",
+      "dismiss": "Uyarıyı kapat",
+      "open": "Talebi aç"
+    },
+    "list": {
+      "title": "Acil parça talepleri",
+      "description": "Sahadaki teknisyenlerin onay bekleyen parça talepleri. Fiyatlayıp tek düğmeyle müşteriye gönderin.",
+      "tabs": "Talep durumu",
+      "tab": {
+        "open": "Açık",
+        "AWAITING_PRICE": "Fiyat bekleyen",
+        "QUOTED": "Müşteri bekleyen",
+        "APPROVED": "Onaylanan",
+        "all": "Tümü"
+      },
+      "empty": "Bu listede talep yok.",
+      "emptyHint": "Teknisyen sahadan parça istediğinde burada ve ana sayfada kırmızı şeritte görünür.",
+      "late": "Geç gelen",
+      "lines": "{count, plural, one {1 parça} other {# parça}}",
+      "unregistered": "{count} kayıtsız",
+      "waiting": "{wait} bekliyor",
+      "claimedBy": "{name} bakıyor"
+    },
+    "office": {
+      "faultCard": "Acil parça talepleri"
+    },
+    "detail": {
+      "back": "Acil parça talepleri",
+      "notFound": "Talep bulunamadı.",
+      "subtitle": "Acil parça talebi",
+      "claim": "Ben bakıyorum",
+      "claimed": "Talep sizde; diğer ekranlarda adınız görünür.",
+      "takeOver": "Devral",
+      "takeOverText": "Bu talebe {name} bakıyor. Devralırsanız talep size geçer.",
+      "claimedByMe": "Siz",
+      "nobody": "Kimse",
+      "cancel": "Talebi iptal et",
+      "cancelText": "Talep ve bağlı teklif iptal olur; teknisyen görür. Gerekçe yazın.",
+      "cancelReason": "İptal gerekçesi",
+      "cancelled": "Talep iptal edildi.",
+      "cancelledText": "Talep iptal edildi. Gerekçe: {reason}",
+      "withdrawnText": "Teknisyen talebi geri çekti. {reason}",
+      "strip": {
+        "status": "Durum",
+        "technician": "Teknisyen",
+        "waiting": "Bekleme",
+        "claimed": "Bakan"
+      },
+      "warning": {
+        "NO_SMS_PHONE": "SMS gidemeyecek — müşteriyi telefonla arayın.",
+        "LATE_REQUEST": "Geç gelen talep: arıza kapandıktan sonra ulaştı (teknisyen çekimsiz yerdeydi).",
+        "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin."
+      },
+      "transfer": "Transfer yap",
+      "requestTitle": "Teknisyenin talebi",
+      "requestedBy": "{name} · {time}",
+      "unregistered": "Kayıtsız parça",
+      "inVehicle": "araçta: {qty}",
+      "notInVehicle": "araçta yok",
+      "photo": "Fotoğraf {n}",
+      "faultTitle": "Arıza ve asansör",
+      "description": "Arıza",
+      "faultStatus": "Arıza durumu",
+      "elevatorState": "Asansör şu an",
+      "elevator": "Asansör",
+      "building": "Bina",
+      "manager": "Yönetici",
+      "vehicle": "Teknisyenin aracı",
+      "noVehicle": "Araç deposu yok",
+      "recentTitle": "Asansörün son arızaları",
+      "recentEmpty": "Bu asansörde başka arıza yok.",
+      "quoteTitle": "Teklif",
+      "quoteHint": "Satış fiyatı ve KDV malzeme kartından geldi; değiştirebilir, işçilik ekleyebilirsiniz.",
+      "lineName": "{n}. kalemin adı",
+      "laborPlaceholder": "Kalem adı",
+      "laborDefault": "Değişim işçiliği",
+      "removeLine": "{name} kalemini kaldır",
+      "pickMatch": "Katalogdan karşılığını seçin",
+      "quantity": "Adet",
+      "unitPrice": "Birim fiyat",
+      "vat": "KDV %",
+      "addLabor": "İşçilik ekle",
+      "unpriced": "Kayıtsız parçanın karşılığını seçin veya fiyat yazın.",
+      "smsTo": "SMS şu numaraya gidecek: {phone}",
+      "send": "Teklifi gönder",
+      "noSendPermission": "Teklif gönderme yetkiniz yok; yetkili bir kişiye haber verin.",
+      "sentSms": "Teklif gönderildi. SMS: {phone}",
+      "sentNoSms": "Teklif gönderildi. SMS gidemedi — müşteriyi telefonla arayın.",
+      "quoteSent": "Gönderilen teklif",
+      "sentAt": "Gönderim: {time}",
+      "recordDecision": "Müşteri kararını işle",
+      "decided": "Karar: {time}",
+      "decisionSaved": "Karar kaydedildi: {status}",
+      "noQuote": "Bu talep için teklif yok."
     }
+  },
+  "faultStats": {
+    "card": {
+      "title": "En çok arıza yapan asansörler",
+      "period": "Son 3 ay · {from} – {to}",
+      "periodShort": "Son 3 ay",
+      "empty": "Bu dönemde arıza yok.",
+      "trapped": "{count} mahsur",
+      "open": "açık",
+      "faults": "arıza",
+      "rule": "İptaller ve kullanıcı hatası sayılmaz.",
+      "showAll": "Tümünü göster"
+    },
+    "back": "Arıza listesi",
+    "title": "En çok arıza yapan asansörler",
+    "description": "Dönem içinde açılan arızalar. İptaller sayılmaz; kullanıcı hatası toplama girmez, ayrı sütunda görünür.",
+    "period": {
+      "label": "Dönem",
+      "1m": "1 ay",
+      "3m": "3 ay",
+      "12m": "12 ay",
+      "ytd": "Bu yıl",
+      "custom": "Tarih aralığı"
+    },
+    "groupByBuilding": "Binaya göre topla",
+    "filter": {
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "badRange": "Başlangıç ve bitiş tarihini seçin (bitiş başlangıçtan önce olamaz).",
+      "region": "Bölge",
+      "customer": "Cari",
+      "customerSearch": "Cari ara",
+      "clearCustomer": "Cari süzgecini kaldır",
+      "building": "Bina",
+      "buildingHint": "Önce cari seçin.",
+      "technician": "Bakım teknisyeni",
+      "trappedOnly": "Yalnız mahsur kalmalı",
+      "includeArchived": "Arşivdekileri de göster",
+      "hideZero": "0 arıza olanları gizle",
+      "toggle": "Süzgeçler",
+      "toggleCount": "Süzgeçler ({count})"
+    },
+    "tile": {
+      "total": "Toplam arıza",
+      "trapped": "Mahsur kalma",
+      "userError": "Kullanıcı hatası (sayılmaz)",
+      "open": "Şu an açık"
+    },
+    "range": "{from} – {to}",
+    "countElevators": "{count} asansör",
+    "countBuildings": "{count} bina",
+    "empty": "Bu süzgeçlere uyan kayıt yok.",
+    "trappedCount": "{count} mahsur",
+    "elevatorCount": "{count, plural, one {1 asansör} other {# asansör}}",
+    "col": {
+      "elevator": "Asansör",
+      "building": "Bina",
+      "customer": "Cari",
+      "region": "Bölge",
+      "total": "Toplam",
+      "trapped": "Mahsur",
+      "ordinary": "Olağan",
+      "extraordinary": "Olağan dışı",
+      "userError": "Kullanıcı hatası",
+      "open": "Açık",
+      "lastFaultAt": "Son arıza",
+      "technician": "Bakım teknisyeni",
+      "runState": "Durum"
+    },
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "pageInfo": "{from}–{to} / {count}"
   }
 }

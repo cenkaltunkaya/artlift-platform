@@ -1,6 +1,7 @@
 'use client';
 import type { Checklist, FaultCause, FaultStatus, LocationStatus, RunState } from '@artlift/shared';
 import type { FieldPartView } from './maintenance';
+import type { ApprovedPart, FieldPartRequest } from './part-requests';
 
 type UserRef = { id: string; firstName: string; lastName: string; phone: string };
 
@@ -29,6 +30,10 @@ export type FaultRow = {
   managerInformed: boolean;
   alertCount: number;
   recentCount?: number;
+  /** Ek istekler 1: "Parça onayı bekliyor" rozeti */
+  awaitingParts?: boolean;
+  /** Ek istekler 1: "Sonra döneceğim" anı (varış bilgisi korunur) */
+  leftSiteAt?: string | null;
   assignee: UserRef | null;
   openedBy: UserRef;
   elevator: {
@@ -69,6 +74,9 @@ export type FaultDetail = FaultRow & {
   latitude: number | null;
   longitude: number | null;
   receivedAt: string | null;
+  /** Ek istekler 1: parça talepleri (fiyatsız) ve kapatma formuna hazır gelen onaylı parçalar */
+  partRequests?: FieldPartRequest[];
+  approvedParts?: ApprovedPart[];
 };
 
 /** İki an arası süre: "1 sa 12 dk". */

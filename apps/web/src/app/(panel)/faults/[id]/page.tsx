@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ClipboardCheck, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert } from 'lucide-react';
+import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,8 @@ import { mapsUrl } from '@/components/registry/location-picker';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/field';
-import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
@@ -44,6 +45,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const t = useTranslations('faults');
   const tdur = useTranslations('faults.duration');
   const tw = useTranslations('staff.warning');
+  const tpr = useTranslations('partRequests');
   const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -153,7 +155,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                   ))}
               </Select>
             )}
-            {can('quote.create') && f.status !== 'CANCELLED' && (
+            {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
               <Button variant="secondary" loading={quoting} onClick={partsQuote}>
                 <FilePlus2 className="size-4" aria-hidden />
                 {t('partsQuote')}
@@ -256,6 +258,41 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+
+      {(f.partRequests ?? []).length > 0 && (
+        <Card>
+          <CardHeader icon={<PackageSearch />} title={tpr('office.faultCard')} />
+          <ul className="divide-y divide-line">
+            {(f.partRequests ?? []).map((r) => {
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Badge tone={PART_REQUEST_TONE[r.status]}>{tpr(`status.${r.status}`)}</Badge>
+                      <span className="text-[13px] text-muted">
+                        {fullName(r.requestedBy)} · {d.dateTime(r.requestedAt)}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-sm">{r.lines.map((l) => `${l.name} × ${l.quantity}`).join(', ')}</span>
+                  </span>
+                  {can('quote.create') && <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />}
+                </>
+              );
+              return (
+                <li key={r.id}>
+                  {can('quote.create') ? (
+                    <Link href={`/part-requests/${r.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 px-5 py-3">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       {f.status === 'RESOLVED' && (
         <div className="grid gap-6 lg:grid-cols-2">

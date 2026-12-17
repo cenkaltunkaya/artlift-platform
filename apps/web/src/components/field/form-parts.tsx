@@ -23,7 +23,18 @@ type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
  * miktar −/+ ile değişir. Listede olmayan parça elle yazılabilir (stoktan düşmez, ofiste "kayıtsız parça").
  * Çekim yoksa liste gelmez; elle yazma açılır ve taslak telefonda kalır.
  */
-export function PartsCard({ draft, update }: Props) {
+export function PartsCard({
+  draft,
+  update,
+  title,
+  hint,
+}: {
+  draft: Pick<Draft, 'parts'>;
+  update: (patch: Pick<Draft, 'parts'>) => void;
+  /** Başlık ve açıklama (acil parça talebinde farklı metin) */
+  title?: string;
+  hint?: string;
+}) {
   const t = useTranslations('field.form');
   const f = useStockFormat();
   const [q, setQ] = useState('');
@@ -68,7 +79,7 @@ export function PartsCard({ draft, update }: Props) {
 
   return (
     <Card>
-      <CardHeader title={t('parts')} description={t('partsHint')} />
+      <CardHeader title={title ?? t('parts')} description={hint ?? t('partsHint')} />
       <div className="flex flex-col gap-3 p-4">
         {draft.parts.length > 0 && (
           <ul className="divide-y divide-line rounded-lg border border-line">
@@ -232,7 +243,15 @@ export function PartsCard({ draft, update }: Props) {
   );
 }
 
-export function PhotosCard({ draft, update, storageFull }: Props & { storageFull: boolean }) {
+export function PhotosCard({
+  draft,
+  update,
+  storageFull,
+}: {
+  draft: Pick<Draft, 'photos'>;
+  update: (patch: Pick<Draft, 'photos'>) => void;
+  storageFull: boolean;
+}) {
   const t = useTranslations('field.form');
   const input = useRef<HTMLInputElement>(null);
   const add = async (files: FileList | null) => {

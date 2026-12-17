@@ -14,6 +14,7 @@ import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
+import { PartRequestAlert } from './part-requests/office';
 import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from './ui/menu';
 
@@ -306,6 +307,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
+      {!isCustomerUser && <PartRequestAlert />}
       {showTabs && <MobileTabBar onMenu={() => setOpen(true)} />}
     </div>
   );

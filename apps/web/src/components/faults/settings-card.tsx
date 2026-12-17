@@ -24,6 +24,9 @@ function Editor({ initial }: { initial: FaultSettings }) {
   const [text, setText] = useState(group.items.map((i) => i.title).join('\n'));
   const [alertIds, setAlertIds] = useState<string[]>(initial.alertUserIds);
   const [minutes, setMinutes] = useState(String(initial.escalationMinutes));
+  // Ek istekler 1: acil parça talebi tekrar uyarısı ve "müşteri cevap vermedi" süreleri
+  const [partsMinutes, setPartsMinutes] = useState(String(initial.partsEscalationMinutes ?? 15));
+  const [silentMinutes, setSilentMinutes] = useState(String(initial.partsCustomerSilentMinutes ?? 120));
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
@@ -43,7 +46,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
       });
     setBusy(true);
     try {
-      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes) });
+      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes), partsEscalationMinutes: Number(partsMinutes), partsCustomerSilentMinutes: Number(silentMinutes) });
       qc.setQueryData(['fault-settings'], saved);
       setDirty(false);
       toast.success(t('saved'));
@@ -91,6 +94,42 @@ function Editor({ initial }: { initial: FaultSettings }) {
             />
           )}
         </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t('partsEscalation')} hint={t('partsEscalationHint')}>
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                type="number"
+                min={5}
+                max={240}
+                value={partsMinutes}
+                onChange={(e) => {
+                  setPartsMinutes(e.target.value);
+                  setDirty(true);
+                }}
+                className="w-24!"
+              />
+            )}
+          </Field>
+          <Field label={t('partsSilent')} hint={t('partsSilentHint')}>
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                type="number"
+                min={15}
+                max={1440}
+                value={silentMinutes}
+                onChange={(e) => {
+                  setSilentMinutes(e.target.value);
+                  setDirty(true);
+                }}
+                className="w-24!"
+              />
+            )}
+          </Field>
+        </div>
         <Field label={t('checklist')} hint={t('checklistHint')}>
           {(id, d) => (
             <Textarea

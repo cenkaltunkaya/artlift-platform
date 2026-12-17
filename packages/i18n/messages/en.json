@@ -116,7 +116,8 @@
     "advances": "Advances",
     "expenses": "Expenses",
     "assets": "Assets",
-    "performance": "Performance"
+    "performance": "Performance",
+    "partRequests": "Urgent part requests"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -2119,7 +2120,8 @@
     "flag": {
       "trapped": "Person trapped",
       "outOfHours": "After hours",
-      "recurring": "{count} more in last 30 days"
+      "recurring": "{count} more in last 30 days",
+      "awaitingParts": "Awaiting part approval"
     },
     "title": "Fault list",
     "description": "New faults go to the pool during working hours and to the on-call person after hours.",
@@ -2138,7 +2140,15 @@
     "filter": {
       "technician": "Technician",
       "region": "Region",
-      "trapped": "Trapped"
+      "trapped": "Trapped",
+      "awaitingParts": "Awaiting part approval",
+      "cause": "Cause",
+      "causeNone": "No cause yet (open)",
+      "from": "From",
+      "to": "To",
+      "oneElevator": "Selected elevator",
+      "counted": "counted only",
+      "clearElevator": "Remove elevator filter"
     },
     "emptyOpen": "No open faults.",
     "empty": "No faults found.",
@@ -2253,7 +2263,9 @@
       "total": "Total time",
       "opened": "Reported",
       "elevator": "Elevator now"
-    }
+    },
+    "statsLink": "Most faults",
+    "filteredCount": "{count}{more} faults listed"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -2310,7 +2322,11 @@
     "checklist": "Fault checklist",
     "checklistHint": "One item per line. Applies to new arrivals.",
     "saved": "Fault settings saved.",
-    "save": "Save fault settings"
+    "save": "Save fault settings",
+    "partsEscalation": "Urgent part request repeat alert (minutes)",
+    "partsEscalationHint": "If a part request from the field is not priced within this time, managers are alerted once more.",
+    "partsSilent": "Customer did not respond alert (minutes)",
+    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours)."
   },
   "register": {
     "title": "Customer portal registration",
@@ -2385,7 +2401,8 @@
       "noMaintenance": "None yet",
       "label": "Inspection label",
       "openFault": "Open fault"
-    }
+    },
+    "awaitingParts": "Awaiting part approval"
   },
   "portalUsers": {
     "title": "Portal users",
@@ -3001,7 +3018,16 @@
       "channel": "How did they tell you?",
       "note": "Note (optional)",
       "document": "Signed document (optional)",
-      "documentHint": "Take a photo or choose a PDF"
+      "documentHint": "Take a photo or choose a PDF",
+      "person": "Person who decided",
+      "optional": "optional",
+      "byName": "Full name",
+      "byNamePlaceholder": "e.g. John Smith",
+      "byRole": "Role",
+      "byRoleRequired": "Select the role of the person who decided.",
+      "phone": "Number called (optional)",
+      "phoneHint": "The number you called; it is recorded.",
+      "personRequired": "For decisions taken by phone or in person, the name and role of the person are required."
     },
     "detail": {
       "notFound": "Quote not found",
@@ -3075,7 +3101,9 @@
       "email": {
         "title": "Email {number}?",
         "text": "An email with the quote PDF goes to the building manager's address (or the customer's) and is recorded in the message log."
-      }
+      },
+      "decisionPerson": "Decided by",
+      "recordedBy": "Recorded by, when"
     },
     "settings": {
       "title": "Quote settings",
@@ -6141,6 +6169,220 @@
       "WITHDRAWN": "Withdrawn",
       "CANCELLED": "Cancelled",
       "INSTALLED": "Installed"
+    },
+    "field": {
+      "title": "Part request",
+      "hint": "If a part is needed, select it and send for approval; the office sets the price and the customer approves.",
+      "add": "Add part",
+      "queued": "Will be sent when there is signal",
+      "statusHint": {
+        "AWAITING_PRICE": "Sent, the office is pricing it.",
+        "QUOTED": "Sent to the customer, awaiting approval.",
+        "APPROVED": "Approved: you can replace the part. Parts are prefilled in the closing form.",
+        "REJECTED": "The customer did not approve the part. Close the fault without the part and write a short note.",
+        "WITHDRAWN": "You withdrew the request.",
+        "CANCELLED": "The office cancelled the request.",
+        "INSTALLED": "Part installed, fault closed."
+      },
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "The office will no longer see the request. If you picked the wrong part, use \"Add part\" again.",
+      "withdrawn": "Request withdrawn.",
+      "leave": "I will come back later",
+      "leaveConfirm": "The fault stays open and assigned to you (\"Awaiting part approval\"). You will be notified on approval and arrive again with the QR code.",
+      "left": "You left the site; the fault stays open.",
+      "leftHint": "Awaiting part approval. You will be notified; when you are back on site continue with \"Arrived on site (QR)\".",
+      "sentLater": "{count, plural, one {Pending part request sent.} other {# pending part requests sent.}}",
+      "composeTitle": "Add part",
+      "composeHint": "Select the part, enter the quantity and send for approval. Note and photos are optional.",
+      "discard": "Cancel",
+      "parts": "Parts needed",
+      "partsHint": "Parts in your vehicle come first. If it is not listed, type it; the office will match it.",
+      "note": "Short note (optional)",
+      "notePlaceholder": "e.g. door detector burnt",
+      "needPart": "Select at least one part",
+      "send": "Send for approval",
+      "sent": "Sent, the office is pricing it.",
+      "queuedToast": "No signal: the request is kept on the phone and will be sent when there is signal.",
+      "approvedPrefilled": "{count, plural, one {The approved part was added to the form.} other {# approved parts were added to the form.}} Keep what you installed, remove the rest.",
+      "pendingCloseTitle": "Part request awaiting approval",
+      "pendingCloseText": "This fault has a part request awaiting price or customer approval. Close it without the part?",
+      "closeAnyway": "Close anyway",
+      "rejectedNote": "The customer did not approve the part: write a short note when closing."
+    },
+    "strip": {
+      "label": "Urgent part requests",
+      "one": "Urgent part request from the field",
+      "many": "{count} urgent part requests",
+      "line": "{building} – {elevator} · {tech} awaiting approval · {wait}"
+    },
+    "alert": {
+      "title": "Urgent part request",
+      "titleMany": "{count} urgent part requests",
+      "dismiss": "Dismiss alert",
+      "open": "Open request"
+    },
+    "list": {
+      "title": "Urgent part requests",
+      "description": "Part requests from technicians on site awaiting approval. Price them and send to the customer with one button.",
+      "tabs": "Request status",
+      "tab": {
+        "open": "Open",
+        "AWAITING_PRICE": "Awaiting price",
+        "QUOTED": "Awaiting customer",
+        "APPROVED": "Approved",
+        "all": "All"
+      },
+      "empty": "No requests in this list.",
+      "emptyHint": "When a technician requests a part, it appears here and in the red strip on the home page.",
+      "late": "Late",
+      "lines": "{count, plural, one {1 part} other {# parts}}",
+      "unregistered": "{count} unregistered",
+      "waiting": "waiting {wait}",
+      "claimedBy": "{name} is on it"
+    },
+    "office": {
+      "faultCard": "Urgent part requests"
+    },
+    "detail": {
+      "back": "Urgent part requests",
+      "notFound": "Request not found.",
+      "subtitle": "Urgent part request",
+      "claim": "I'm on it",
+      "claimed": "The request is yours; your name is shown on other screens.",
+      "takeOver": "Take over",
+      "takeOverText": "{name} is on this request. If you take over, it moves to you.",
+      "claimedByMe": "You",
+      "nobody": "Nobody",
+      "cancel": "Cancel request",
+      "cancelText": "The request and the linked quote are cancelled; the technician sees it. Write a reason.",
+      "cancelReason": "Reason for cancelling",
+      "cancelled": "Request cancelled.",
+      "cancelledText": "The request was cancelled. Reason: {reason}",
+      "withdrawnText": "The technician withdrew the request. {reason}",
+      "strip": {
+        "status": "Status",
+        "technician": "Technician",
+        "waiting": "Waiting",
+        "claimed": "Handled by"
+      },
+      "warning": {
+        "NO_SMS_PHONE": "SMS cannot be sent — call the customer.",
+        "LATE_REQUEST": "Late request: it arrived after the fault was closed (the technician had no signal).",
+        "NOT_IN_VEHICLE": "Part not in the vehicle — transfer it from the warehouse."
+      },
+      "transfer": "Make a transfer",
+      "requestTitle": "Technician's request",
+      "requestedBy": "{name} · {time}",
+      "unregistered": "Unregistered part",
+      "inVehicle": "in vehicle: {qty}",
+      "notInVehicle": "not in vehicle",
+      "photo": "Photo {n}",
+      "faultTitle": "Fault and elevator",
+      "description": "Fault",
+      "faultStatus": "Fault status",
+      "elevatorState": "Elevator now",
+      "elevator": "Elevator",
+      "building": "Building",
+      "manager": "Manager",
+      "vehicle": "Technician's vehicle",
+      "noVehicle": "No vehicle depot",
+      "recentTitle": "Recent faults of this elevator",
+      "recentEmpty": "No other faults on this elevator.",
+      "quoteTitle": "Quote",
+      "quoteHint": "Sale price and VAT come from the material card; you can change them and add labour.",
+      "lineName": "Name of line {n}",
+      "laborPlaceholder": "Line name",
+      "laborDefault": "Replacement labour",
+      "removeLine": "Remove line {name}",
+      "pickMatch": "Pick the matching catalogue item",
+      "quantity": "Qty",
+      "unitPrice": "Unit price",
+      "vat": "VAT %",
+      "addLabor": "Add labour",
+      "unpriced": "Pick a catalogue match for the unregistered part or enter a price.",
+      "smsTo": "SMS will be sent to: {phone}",
+      "send": "Send quote",
+      "noSendPermission": "You are not allowed to send quotes; inform an authorised person.",
+      "sentSms": "Quote sent. SMS: {phone}",
+      "sentNoSms": "Quote sent. SMS could not be sent — call the customer.",
+      "quoteSent": "Sent quote",
+      "sentAt": "Sent: {time}",
+      "recordDecision": "Record customer decision",
+      "decided": "Decision: {time}",
+      "decisionSaved": "Decision recorded: {status}",
+      "noQuote": "No quote for this request."
     }
+  },
+  "faultStats": {
+    "card": {
+      "title": "Elevators with the most faults",
+      "period": "Last 3 months · {from} – {to}",
+      "periodShort": "Last 3 months",
+      "empty": "No faults in this period.",
+      "trapped": "{count} trapped",
+      "open": "open",
+      "faults": "faults",
+      "rule": "Cancelled faults and user errors are not counted.",
+      "showAll": "Show all"
+    },
+    "back": "Fault list",
+    "title": "Elevators with the most faults",
+    "description": "Faults opened in the period. Cancelled faults are not counted; user errors are excluded from the total and shown separately.",
+    "period": {
+      "label": "Period",
+      "1m": "1 month",
+      "3m": "3 months",
+      "12m": "12 months",
+      "ytd": "This year",
+      "custom": "Date range"
+    },
+    "groupByBuilding": "Group by building",
+    "filter": {
+      "from": "From",
+      "to": "To",
+      "badRange": "Select start and end dates (end cannot be before start).",
+      "region": "Region",
+      "customer": "Customer",
+      "customerSearch": "Search customer",
+      "clearCustomer": "Remove customer filter",
+      "building": "Building",
+      "buildingHint": "Select a customer first.",
+      "technician": "Maintenance technician",
+      "trappedOnly": "Only with entrapment",
+      "includeArchived": "Include archived",
+      "hideZero": "Hide elevators with 0 faults",
+      "toggle": "Filters",
+      "toggleCount": "Filters ({count})"
+    },
+    "tile": {
+      "total": "Total faults",
+      "trapped": "Entrapments",
+      "userError": "User error (not counted)",
+      "open": "Open now"
+    },
+    "range": "{from} – {to}",
+    "countElevators": "{count} elevators",
+    "countBuildings": "{count} buildings",
+    "empty": "No records match these filters.",
+    "trappedCount": "{count} trapped",
+    "elevatorCount": "{count, plural, one {1 elevator} other {# elevators}}",
+    "col": {
+      "elevator": "Elevator",
+      "building": "Building",
+      "customer": "Customer",
+      "region": "Region",
+      "total": "Total",
+      "trapped": "Trapped",
+      "ordinary": "Ordinary",
+      "extraordinary": "Extraordinary",
+      "userError": "User error",
+      "open": "Open",
+      "lastFaultAt": "Last fault",
+      "technician": "Maintenance technician",
+      "runState": "Status"
+    },
+    "prev": "Previous",
+    "next": "Next",
+    "pageInfo": "{from}–{to} of {count}"
   }
 }

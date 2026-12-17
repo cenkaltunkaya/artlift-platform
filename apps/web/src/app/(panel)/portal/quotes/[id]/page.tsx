@@ -22,6 +22,7 @@ import { useDay, type PortalQuote } from '@/lib/quotes';
 export default function PortalQuotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('portalQuotes');
+  const tch = useTranslations('quotes.channel');
   const tt = useTranslations('quotes.type');
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -74,6 +75,7 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
         <Alert tone={x.status === 'REJECTED' ? 'warning' : 'success'}>
           {x.status === 'REJECTED' ? t('rejectedState', { date: d.dateTime(x.decision.decidedAt) }) : t('approvedState', { date: d.dateTime(x.decision.decidedAt) })}
           {x.decision.decidedBy && ` · ${fullName(x.decision.decidedBy)}`}
+          {x.decision.source === 'OFFICE' && x.decision.byName && ` · ${x.decision.byName}${x.decision.channel ? ` (${tch(x.decision.channel)})` : ''}`}
           {x.decision.note && <span className="mt-1 block">{x.decision.note}</span>}
         </Alert>
       )}

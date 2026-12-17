@@ -35,7 +35,16 @@ export function NotificationBell() {
     Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]));
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
   const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);
-  const href = (n: Notification) => inspectionHref(n) ?? staffHref(n) ?? otherHref(n);
+  const href = (n: Notification) => partRequestHref(n) ?? inspectionHref(n) ?? staffHref(n) ?? otherHref(n);
+  // Ek istekler 1: acil parça talebi bildirimleri ofiste talep ekranına, teknisyende arızanın saha ekranına gider.
+  const partRequestHref = (n: Notification): string | null => {
+    const d = n.data ?? {};
+    if (typeof d.partRequestId !== 'string') return null;
+    const toTech = n.type === 'fault.parts_approved' || n.type === 'fault.parts_rejected';
+    if (!toTech && can('quote.create')) return `/part-requests/${d.partRequestId}`;
+    if (typeof d.faultId === 'string') return can('fault.claim') && toTech ? `/field/faults/${d.faultId}` : can('fault.read') ? `/faults/${d.faultId}` : `/field/faults/${d.faultId}`;
+    return null;
+  };
   // Aşama 12: personel bildirimleri kaydın kendi sayfasına (çalışan ve onaylayan aynı adresi açar).
   const staffHref = (n: Notification): string | null => {
     const d = n.data ?? {};
@@ -158,7 +167,7 @@ export function NotificationBell() {
           {data?.items.length ? (
             <ul className="max-h-96 divide-y divide-line overflow-y-auto">
               {data.items.map((n) => (
-                <li key={n.id} className={cn(!n.readAt && n.type === 'fault.trapped' && 'bg-danger-soft')}>
+                <li key={n.id} className={cn(!n.readAt && (n.type === 'fault.trapped' || n.type === 'fault.parts_requested') && 'bg-danger-soft')}>
                   {(() => {
                     const trapped = n.type === 'fault.trapped';
                     const Icon = TYPE_ICON[n.type.split('.')[0] ?? ''] ?? Bell;

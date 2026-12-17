@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { BarChart3, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -35,6 +35,8 @@ export const NAV: NavGroup[] = [
       { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim' },
       { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform' },
       { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read' },
+      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
+      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
     ],
   },

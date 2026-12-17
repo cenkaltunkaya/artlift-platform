@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
 import { AttendanceCard } from '@/components/staff/parts';
 import { DashboardOverview } from '@/components/dashboard/overview';
+import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { useRouter } from 'next/navigation';
@@ -46,6 +47,7 @@ export default function DashboardPage() {
 
   return (
     <div>
+      {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
       <section className="relative mb-8 overflow-hidden rounded-2xl bg-ink px-6 py-7 text-white sm:px-8 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />

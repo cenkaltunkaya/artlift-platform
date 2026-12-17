@@ -19,7 +19,7 @@ import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/com
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { fullName, useDate } from '@/lib/format';
+import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
@@ -46,6 +46,7 @@ function QuoteDetailView({ id }: { id: string }) {
   const tt = useTranslations('quotes.type');
   const tch = useTranslations('quotes.channel');
   const tsrc = useTranslations('quotes.decisionSource');
+  const trole = useTranslations('quotes.decisionByRole');
   const can = useCan();
   const qc = useQueryClient();
   const router = useRouter();
@@ -327,8 +328,22 @@ function QuoteDetailView({ id }: { id: string }) {
                 <Card>
                   <CardHeader icon={<Gavel />} title={t('decisionTitle')} />
                   <dl className="flex flex-col gap-2 p-5 text-sm">
+                    {x.decision.source === 'OFFICE' && x.decision.byName && (
+                      <div>
+                        <dt className="text-muted">{t('decisionPerson')}</dt>
+                        <dd>
+                          {x.decision.byName}
+                          {x.decision.byRole ? ` (${trole(x.decision.byRole)})` : ''}
+                          {x.decision.phone && (
+                            <span className="ms-1.5 text-muted" dir="ltr">
+                              · {formatPhone(x.decision.phone)}
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
                     <div>
-                      <dt className="text-muted">{t('decidedBy')}</dt>
+                      <dt className="text-muted">{x.decision.source === 'OFFICE' ? t('recordedBy') : t('decidedBy')}</dt>
                       <dd>
                         {x.decision.decidedBy ? fullName(x.decision.decidedBy) : '—'} · {d.dateTime(x.decision.decidedAt)}
                       </dd>

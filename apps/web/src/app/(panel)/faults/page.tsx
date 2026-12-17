@@ -1,10 +1,11 @@
 'use client';
-import { FAULT_TABS } from '@artlift/shared';
+import { FAULT_CAUSES, FAULT_TABS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRight, CircleAlert, Plus, Search, TriangleAlert, UserCheck, Wrench } from 'lucide-react';
+import { BarChart3, ChevronRight, CircleAlert, Plus, Search, TriangleAlert, UserCheck, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
@@ -20,12 +21,21 @@ import type { Page, StaffRef } from '@/lib/types';
 type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number } };
 type Tab = (typeof FAULT_TABS)[number];
 
-export default function FaultsPage() {
+function FaultsList() {
   const t = useTranslations('faults');
   const tc = useTranslations('common');
   const can = useCan();
   const d = useDate();
-  const [tab, setTab] = useState<Tab>('open');
+  // Adresten gelen süzgeçler ("En çok arıza" satırı: asansör + dönem + yalnız sayıma girenler).
+  const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => ((FAULT_TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'open'));
+  const [elevatorId, setElevatorId] = useState(params.get('elevatorId') ?? '');
+  const [counted, setCounted] = useState(params.get('counted') === 'true');
+  const [from, setFrom] = useState(params.get('from') ?? '');
+  const [to, setTo] = useState(params.get('to') ?? '');
+  const [cause, setCause] = useState(params.get('cause') ?? '');
+  const [awaitingParts, setAwaitingParts] = useState(params.get('awaitingParts') === 'true');
+  const dateOk = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
   const [tech, setTech] = useState('');
   const [region, setRegion] = useState('');
   const [trapped, setTrapped] = useState(false);
@@ -34,12 +44,18 @@ export default function FaultsPage() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['faults', 'list', tab, tech, region, trapped, query],
+    queryKey: ['faults', 'list', tab, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ tab, limit: '100' });
       if (tech) p.set('assigneeId', tech);
       if (region) p.set('region', region);
       if (trapped) p.set('trapped', 'true');
+      if (elevatorId) p.set('elevatorId', elevatorId);
+      if (counted) p.set('counted', 'true');
+      if (from && dateOk(from)) p.set('from', from);
+      if (to && dateOk(to)) p.set('to', to);
+      if (cause) p.set('cause', cause);
+      if (awaitingParts) p.set('awaitingParts', 'true');
       if (query) p.set('q', query);
       if (pageParam) p.set('cursor', pageParam);
       return api<ListResponse>(`/faults?${p}`);
@@ -58,12 +74,18 @@ export default function FaultsPage() {
         title={t('title')}
         description={t('description')}
         actions={
-          can('fault.open') && (
-            <LinkButton href="/faults/new">
-              <Plus className="size-4" aria-hidden />
-              {t('new')}
+          <>
+            <LinkButton href="/faults/stats" variant="secondary">
+              <BarChart3 className="size-4" aria-hidden />
+              {t('statsLink')}
             </LinkButton>
-          )
+            {can('fault.open') && (
+              <LinkButton href="/faults/new">
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </LinkButton>
+            )}
+          </>
         }
       />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -114,7 +136,52 @@ export default function FaultsPage() {
             <input type="checkbox" checked={trapped} onChange={(e) => setTrapped(e.target.checked)} className="size-4 accent-[var(--color-danger)]" />
             {t('filter.trapped')}
           </label>
+          <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+            <input type="checkbox" checked={awaitingParts} onChange={(e) => setAwaitingParts(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
+            {t('filter.awaitingParts')}
+          </label>
+          <Select aria-label={t('filter.cause')} value={cause} onChange={(e) => setCause(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
+            <option value="">
+              {t('filter.cause')}: {tc('all')}
+            </option>
+            {FAULT_CAUSES.map((c) => (
+              <option key={c} value={c}>
+                {t(`cause.${c}`)}
+              </option>
+            ))}
+            <option value="NONE">{t('filter.causeNone')}</option>
+          </Select>
+          <label className="flex h-9 items-center gap-2 text-sm text-muted">
+            {t('filter.from')}
+            <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-9 w-auto! text-sm" />
+          </label>
+          <label className="flex h-9 items-center gap-2 text-sm text-muted">
+            {t('filter.to')}
+            <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-9 w-auto! text-sm" />
+          </label>
+          {(elevatorId || counted) && (
+            <span className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand-soft ps-3 pe-1 text-sm text-brand-strong">
+              {elevatorId ? (rows[0] && rows[0].elevator.id === elevatorId ? elevatorLabel(rows[0].elevator) : t('filter.oneElevator')) : ''}
+              {counted ? ` · ${t('filter.counted')}` : ''}
+              <button
+                type="button"
+                aria-label={t('filter.clearElevator')}
+                onClick={() => {
+                  setElevatorId('');
+                  setCounted(false);
+                }}
+                className="flex size-7 items-center justify-center rounded-md hover:bg-surface"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </span>
+          )}
         </div>
+        {list.data && (elevatorId || from || to || cause || awaitingParts) && (
+          <p className="border-b border-line px-4 py-2 text-[13px] text-muted" data-testid="fault-count">
+            {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}
+          </p>
+        )}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
@@ -154,5 +221,13 @@ export default function FaultsPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+export default function FaultsPage() {
+  return (
+    <Suspense>
+      <FaultsList />
+    </Suspense>
   );
 }

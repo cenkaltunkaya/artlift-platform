@@ -666,7 +666,11 @@
       "disabled": "Two-step verification is off."
     },
     "notificationsTitle": "My notifications",
-    "notificationsText": "Turn on push notifications and choose which ones you receive."
+    "notificationsText": "Turn on push notifications and choose which ones you receive.",
+    "identity": {
+      "twoFactorOn": "Two-step verification on",
+      "twoFactorOff": "Two-step verification off"
+    }
   },
   "sessions": {
     "none": "No open sessions.",

@@ -728,6 +728,140 @@ Teknisyen başka personelin izin bakiyesini, puantajını, avansını, harcamas�
 
 ---
 
+### Ek istekler 1 kararları (17.12.2026, proje sahibiyle) — acil parça talebi ve en çok arıza yapan asansörler
+> Sahibin 16.12 istekleri. Sorular önerildiği gibi onaylandı: onay beklerken teknisyen binadan ayrılabilir (arıza "Parça onayı bekliyor" olarak açık kalır), acil parça bildirimi teklif gönderme yetkisi olan herkese gider ("ben bakıyorum" işaretiyle), küçük tutarda da müşteri onayı atlanmaz (sahibin tarifine uygun), ana sayfa sayımı son 3 ay, sayım asansöre göre (ayrıntıda binaya göre topla), "kullanıcı hatası" arızaları sayıya girmez, ayrı sütunda görünür. Müşterinin telefon uygulamasına bildirim Aşama 14'te; o zamana kadar SMS bağlantısı.
+
+#### B.1 Acil parça talebi
+
+#### Akış
+
+```
+Teknisyen sahada  ──"Onaya gönder"──▶  FİYAT BEKLİYOR  ──ofis "Teklifi gönder"──▶  MÜŞTERİ ONAYI BEKLİYOR
+                                                                                        │
+                                   ┌───────── müşteri portaldan Onayla ─────────────────┤
+                                   ├───────── ofis "Telefonla onay aldım" ──────────────┤
+                                   ▼                                                    ▼
+                               ONAYLANDI ──teknisyen parçayı takıp arızayı kapatır──▶ TAKILDI
+                                                                     (stoktan düşer, borç yazılır)
+Yan çıkışlar: REDDEDİLDİ (müşteri/ofis), İPTAL (teknisyen veya ofis, gerekçeli)
+```
+
+#### Teknisyen tarafı (telefon)
+- Arıza ekranında, arıza "sahada" (varış yapılmış) iken **"Parça ekle"** düğmesi.
+- Parça seçici bugünkü seçicinin aynısıdır: önce **kendi aracındakiler** (adediyle), sonra "Arıza ve bakım listesinde göster" işaretliler, sonra tüm katalog. **Fiyat görünmez.** Listede yoksa elle yazılır ("kayıtsız parça", ofis karşılığını seçer).
+- Her satır: parça, adet. Talep geneli: kısa not (isteğe bağlı, ör. "kapı dedektörü yanmış"), en fazla 3 fotoğraf (isteğe bağlı).
+- Teknisyenin zaman baskısı için: **zorunlu olan yalnızca en az bir parça.** Not ve fotoğraf isteğe bağlı.
+- **"Onaya gönder"** → ekranda "Gönderildi, ofis fiyatlıyor" yazar ve talebin durumu canlı görünür (Fiyat bekliyor → Müşteriye gönderildi → Onaylandı/Reddedildi).
+- **Çekim yoksa** (makine dairesi): talep telefonda bekler, ekranda "Çekim gelince gönderilecek" yazar; çekim gelince bir kez gönderilir, tekrar gönderilirse ikinci talep oluşmaz.
+- Bir arızada birden fazla talep olabilir (ilk parçadan sonra ikinci sorun çıkarsa).
+- Ofis henüz fiyatlamadıysa teknisyen talebi **geri çekebilir** ("yanlış parça seçtim"); fiyatlandıktan sonra yalnızca ofis iptal eder.
+- Soru 1 "Evet" ise: talep bekliyorken teknisyen **"Sonra döneceğim"** der; arıza "Parça onayı bekliyor" olarak açık kalır, başka arızayı üstlenebilir. Onay gelince bildirimle aynı arızaya döner, QR ile yeniden varış yapar.
+
+#### Ofis tarafı (web ve telefon)
+- **Ana sayfa şeridi** (kırmızı, en üstte): **"Sahadan acil parça talebi"** — alt satır: "{Bina} – {asansör} · {teknisyen} onay bekliyor · {kaç dakikadır}". Birden fazlaysa "3 acil parça talebi". Dokununca talep ekranı açılır. Talep fiyatlanana kadar şerit kalkmaz.
+- **Bildirim:** zil + telefona/bilgisayara sesli anlık bildirim. Metin: **"Acil parça talebi · ARZ-2026-0123 · Gül Apt. A asansörü — teknisyen sahada onay bekliyor."** (Anlık bildirimde kişi adı ve telefon olmaz, Aşama 11 kuralı.) Bu bildirim **acil** sayılır: kişi kapatamaz, gece de sesli gelir. **SMS gitmez** (maliyet).
+- Program açıkken ekranın köşesinde ayrıca kısa bir uyarı kutusu çıkar (hangi sayfada olursanız olun).
+- **15 dakika** içinde kimse fiyatlamazsa uyarı yetkililere tekrar gider (süre firma ayarı).
+- **Talep ekranı (tek ekran):** solda teknisyenin talebi (parçalar, not, fotoğraflar, asansör ve arıza bilgisi, asansörün son arızaları); sağda teklif: kalemler talepten gelir, **satış fiyatı ve KDV malzeme kartından hazır gelir**; ofis değiştirebilir, işçilik kalemi ekleyebilir (ör. "Kapı dedektörü değişim işçiliği"). Teklif tipi **Yedek parça**. Altta toplam ve tek düğme: **"Teklifi gönder"**. Gönderimden önce "SMS şu numaraya gidecek: 0532 *** ** 12" bilgisi çıkar; numara yoksa **"SMS gidemeyecek — müşteriyi telefonla arayın"** uyarısı.
+- Kayıtsız parça varsa ofis önce katalogdan karşılığını seçer veya serbest kalem olarak fiyatlar.
+- **"Ben bakıyorum"**: talebi açan kişinin adı diğer ofis ekranlarında görünür (iki kişi aynı anda fiyatlamasın).
+
+#### Müşteri onayı
+- **Portaldan:** bina yöneticisi (veya carinin yöneticisi) SMS/e-postadaki bağlantıdan teklifi açar, **Onayla / Reddet**. Bugünkü portal onayı aynen kullanılır; kim, ne zaman, hangi cihazdan kaydedilir. Görevli ve sakin teklif görmez (mevcut kural).
+- **Müşteri telefonuna uygulama bildirimi** iOS/Android uygulamasıyla (Aşama 14) gelir. O zamana kadar SMS + e-posta bağlantısı.
+- Teklif SMS'i **sessiz saatte** (21:00–08:30) bekletilir; gece nöbetinde çıkan talepte ofis/nöbetçi yetkili müşteriyi telefonla arar.
+- **Ofisin "Telefonla onay aldım" kaydı** (Cenk'in örneği): teklifte **"Müşteri adına onayla"** düğmesi. Doldurulanlar:
+  - **Onay veren kişinin adı** — zorunlu (ör. "Mehmet Yılmaz").
+  - **Sıfatı** — Bina yöneticisi / Görevli / Cari yetkilisi / Diğer (zorunlu).
+  - **Nasıl** — Telefon (varsayılan) / Yüz yüze / Yazılı / E-posta.
+  - **Aranan numara** — bina kartındaki numaralardan seçilir veya yazılır (isteğe bağlı).
+  - Not ve belge fotoğrafı (isteğe bağlı).
+  - Sistem kendisi yazar: **kaydı giren kişi, tarih ve saat**. Bu kayıt değiştirilemez, silinemez; işlem geçmişinde ve teklif ekranında "Onay: Mehmet Yılmaz (Bina yöneticisi), telefonla · Kaydeden: Ayşe K. · 16.12.2026 14:32" şeklinde görünür.
+  - Aynı şekilde **"Müşteri adına reddet"** vardır.
+  - Kayıt bina yöneticisinin portalında da görünür ("Telefonla onayladınız · 16.12.2026 14:32"). E-postası varsa bilgi e-postası gider; **SMS gitmez** (maliyet kuralı).
+- Bu yetki (`quote.record_decision`) **teknisyende yoktur.** Teknisyen müşteriyle sahada konuştuysa ofisi arar, ofis girer. (Bkz. C.5 risk notu.)
+
+#### Onaydan sonra
+- Teknisyene **acil anlık bildirim** + zil: **"Parça onaylandı · ARZ-2026-0123 · Gül Apt. A — değişimi yapabilirsiniz."** Kendisine atanmış arıza olduğu için kapatılamaz.
+- Ofisin şeridi kapanır; talep "Onaylandı" listesine geçer.
+- Arıza kapatma formunda onaylanan parçalar **hazır doldurulmuş** gelir. Teknisyen gerçekten taktığını işaretler (adedi azaltabilir; taktığı başka bir parça varsa ekler). Kapatınca parçalar **aracının deposundan** düşer (aracı yoksa merkez depodan; eksi stok kuralı Aşama 6'daki gibi: form reddedilmez, ofise uyarı).
+- Arıza kapanınca bağlı onaylı teklif **"iş yapıldı"** olur ve toplamı cariye borç yazılır (mevcut Aşama 10 kuralı). Daha az parça takıldıysa ofis tutarı gerekçeyle düşürür.
+- **Parça araçta yoksa:** talep ekranında teknisyenin aracındaki adet görünür. Onaylanan parça araçta yoksa ofise "Parça araçta yok — depodan transfer edin" uyarısı çıkar; ofis transfer yapar, teknisyen depodan alır.
+
+#### Reddedilirse / cevap gelmezse
+- **Reddedildi:** teknisyene bildirim: "Müşteri parçayı onaylamadı." Teknisyen arızayı parçasız kapatır; asansör durumu **"Parça bekliyor"** veya **"Çalışmıyor"** seçilir ve not zorunludur. **Güvenlikle ilgili parçada** (kapı kilidi, dedektör, fren vb.) asansörü kullanıma kapatma kararı teknisyenindir; sistem yalnızca "Çalışmıyor" seçeneğini öne getirir, zorlamaz.
+- **Cevap yok:** müşteriye gönderimden **2 saat** sonra (mesai içinde) ofise "Müşteri cevap vermedi — telefonla arayın" uyarısı (süre ayar). Teklifin normal 30 günlük geçerliliği aynen kalır; 7 günlük hatırlatma da mevcut kuraldır.
+
+#### Arızanın durumu
+- Arıza listesinde ve detayında yeni rozet: **"Parça onayı bekliyor"** (fiyat bekliyor veya müşteri bekliyor iken). Ofis arıza listesinde bu rozetle süzebilir.
+- Portalda bina yöneticisi ve görevli asansörü **"Parça onayı bekleniyor"** olarak görür (fiyat görmeden). Sakin yalnızca "Arızalı" görür.
+
+#### Kabul kriterleri
+
+1. **Verildiğinde** teknisyen bir arızada sahada (varış yapılmış), **"Parça ekle"den kapı dedektörü seçip "Onaya gönder" dediğinde**, **o zaman** talep "Fiyat bekliyor" olur; teklif gönderme yetkisi olan herkese acil anlık bildirim gider ve ana sayfalarında kırmızı "Sahadan acil parça talebi" şeridi görünür.
+2. **Verildiğinde** teknisyen parça seçicisini açtı, **o zaman** yanıtta hiçbir fiyat, maliyet veya tutar yer almaz; talep ekranında da göremez.
+3. **Verildiğinde** teknisyen makine dairesinde çekimsiz, **"Onaya gönder" dediğinde**, **o zaman** talep telefonda bekler ve "Çekim gelince gönderilecek" yazar; çekim gelince bir kez gönderilir, aynı talep tekrar gönderilirse ikinci kez oluşmaz.
+4. **Verildiğinde** talep "Fiyat bekliyor", **ofis talep ekranını açtığında**, **o zaman** kalemler talepten, satış fiyatları ve KDV malzeme kartından dolu gelir; ofis fiyatı değiştirip işçilik ekleyebilir ve tek düğmeyle gönderir.
+5. **Verildiğinde** binada yönetici telefonu kayıtlı değil, **ofis "Teklifi gönder" dediğinde**, **o zaman** "SMS gidemeyecek — müşteriyi telefonla arayın" uyarısı çıkar; teklif yine gönderilmiş sayılır.
+6. **Verildiğinde** talep 15 dakikadır fiyatlanmadı, **o zaman** yetkililere bir kez tekrar uyarı gider.
+7. **Verildiğinde** bina yöneticisi teklifi portaldan onayladı, **o zaman** teknisyene "Parça onaylandı" acil bildirimi gider, ofis şeridi kapanır ve arızanın rozeti kalkar.
+8. **Verildiğinde** ofis müşteriyi telefonla aradı, **"Müşteri adına onayla" dediğinde ve onay verenin adını boş bıraktığında**, **o zaman** kaydedemez. Ad ve sıfat girilince teklif "Onaylandı" olur; onay veren, yol (telefon), kaydeden kişi, tarih ve saat işlem geçmişine yazılır ve değiştirilemez.
+9. **Verildiğinde** teknisyen rolündeki kullanıcı, **"Müşteri adına onayla"yı çağırmaya çalıştığında**, **o zaman** 403 alır.
+10. **Verildiğinde** teklif onaylandı, **teknisyen arızayı kapatırken**, **o zaman** onaylı parçalar formda dolu gelir; kapatınca aracının deposundan düşer ve teklif toplamı cariye bir kez borç yazılır.
+11. **Verildiğinde** onaylanan parça teknisyenin aracında yok, **o zaman** ofise "Parça araçta yok" uyarısı gider; teknisyen yine de arızayı kapatabilir (stok eksiye düşer, Aşama 6 kuralı).
+12. **Verildiğinde** müşteri reddetti, **o zaman** teknisyene bildirim gider; arıza parçasız kapatılabilir, not zorunludur ve borç yazılmaz.
+13. **Verildiğinde** Soru 1 "Evet" ve talep onay bekliyor, **teknisyen "Sonra döneceğim" dediğinde**, **o zaman** arıza açık kalır, "Parça onayı bekliyor" rozetiyle görünür; teknisyen başka arıza üstlenebilir ve onaydan sonra aynı arızaya QR ile yeniden varış yapar.
+14. **Verildiğinde** bina yöneticisi portalda asansörü açtı, **o zaman** "Parça onayı bekleniyor" durumunu görür; görevli de görür, sakin yalnızca "Arızalı" görür; hiçbirinin yanıtında maliyet ve iç not yoktur.
+
+#### Kapsam dışı
+- Müşterinin telefonuna uygulama bildirimi (Aşama 14, iOS/Android).
+- Tedarikçiden parça siparişi, parça rezervasyonu.
+- Belli tutarın altında onaysız takma (Soru 3 "Evet" olursa ayar olarak eklenir).
+- Telefon görüşmesinin ses kaydı.
+- Teknisyenin fiyat görmesi veya müşteriye sahada fiyat söylemesi.
+- Bakım formundan parça talebi (bu taslak yalnızca arıza için; aynı yapı sonra bakıma da açılabilir).
+
+#### B.2 En çok arıza yapan asansörler
+
+#### Ana sayfa kartı
+- Başlık: **"En çok arıza yapan asansörler"**, alt satırda dönem ("son 3 ay").
+- İlk **5** satır: sıra, "{Bina} – {asansör adı/kodu}", arıza sayısı; içinde mahsur kalma varsa küçük kırmızı "2 mahsur" etiketi; açık arızası varsa "açık" etiketi.
+- Altta **"Tümünü göster"** (5'ten az asansör olsa da görünür; boş dönemde "Bu dönemde arıza yok").
+- Satıra dokununca o asansörün arıza listesi açılır.
+- Kartı **arıza görme yetkisi olan** (ofis, yetkili) görür. Teknisyen görmez.
+
+#### Sayım kuralları
+- Sayılan: dönem içinde **açılan** arızalar. **İptal edilen arızalar sayılmaz** (yanlış açılan, mükerrer).
+- "Kullanıcı hatası" ile kapananlar: Soru 6'ya göre (önerimiz: toplama girmez, ayrı sütunda).
+- Henüz kapanmamış arızanın sebebi belli değildir; toplama girer.
+- Mahsur kalma ayrı sayılır ve gösterilir (toplamın içindedir).
+- Arşivdeki asansörler varsayılan olarak listede yoktur (süzgeçle açılır).
+- Eşit sayıda olanlar: önce mahsur sayısı fazla olan, sonra son arızası daha yeni olan üstte.
+
+#### "Tümünü göster" sayfası
+- **Süzgeçler:** dönem (1 ay / 3 ay / 12 ay / bu yıl / tarih aralığı), bölge, cari, bina, bakım teknisyeni, yalnız mahsur kalmalı, arşivdekileri de göster.
+- **Sütunlar:** sıra, asansör (kod + ad), bina, cari, bölge, **toplam arıza**, mahsur kalma, olağan, olağan dışı, kullanıcı hatası, açık arıza, son arıza tarihi, bakım teknisyeni, asansör durumu (çalışıyor / çalışmıyor / parça bekliyor).
+- **"Binaya göre topla"** düğmesi: aynı tablo bina satırlarıyla (binadaki asansör sayısı ayrıca yazılır).
+- Sütun başlığına dokununca sıralanır. Tüm asansörler listelenir (arızası 0 olanlar en sonda, "0 arıza olanları gizle" seçeneğiyle).
+- **"En detayına kadar":** satıra dokununca o asansörün o dönemdeki **arıza listesi** açılır (mevcut arıza listesi, asansör + dönem süzgeci dolu); oradan her arızanın formu, fotoğrafları, kullanılan parçaları, teknisyeni ve süreleri açılır.
+- Telefonda tablo yerine kart listesi görünür (asansör, bina, toplam, mahsur).
+- **Excel çıktısı** 13. aşamada (raporlar) eklenir; bu sayfa o aşamada raporlar menüsüne de bağlanır.
+
+#### Kabul kriterleri
+1. **Verildiğinde** son 3 ayda A asansörü 7, B asansörü 4 arıza yaptı ve A'nın arızalarından 1'i iptal edildi, **ana sayfa açıldığında**, **o zaman** A 6, B 4 arızayla bu sırada görünür.
+2. **Verildiğinde** C asansörünün 5 arızasından 3'ü "Kullanıcı hatası" ile kapandı ve Soru 6 "Girmesin", **o zaman** C'nin toplamı 2'dir; "Tümünü göster" sayfasında kullanıcı hatası sütununda 3 görünür.
+3. **Verildiğinde** dönemde 12 asansör arıza yaptı, **o zaman** ana sayfa kartında yalnız ilk 5 görünür; "Tümünü göster" ile tüm asansörler listelenir.
+4. **Verildiğinde** ofis "Tümünü göster" sayfasında dönemi 12 ay ve bölgeyi "Nilüfer" seçti, **o zaman** yalnız o bölgenin asansörleri, 12 aylık sayılarla listelenir.
+5. **Verildiğinde** ofis bir satıra dokundu, **o zaman** o asansörün aynı dönemdeki arızaları listelenir; listedeki sayı ile satırdaki toplam aynıdır.
+6. **Verildiğinde** "Binaya göre topla" seçildi, **o zaman** 2 asansörlü bir binanın satırında iki asansörün toplamı ve "2 asansör" yazar.
+7. **Verildiğinde** teknisyen rolündeki kullanıcı ana sayfayı açtı, **o zaman** kart görünmez; sayfanın adresini doğrudan açarsa 403 alır.
+
+#### Kapsam dışı
+- Arızaların parçaya/maddeye göre analizi ("en çok hangi parça bozuluyor") — 13. aşamada önerilir.
+- Grafik/çizelge görünümü, Excel çıktısı (13. aşama).
+- Asansör başına arıza maliyeti ve kârlılık (maliyet yetkisiyle, 13. aşama).
+- Otomatik "bu asansör çok arıza yapıyor, revizyon teklifi ver" önerisi (ileride düşünülebilir).
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).

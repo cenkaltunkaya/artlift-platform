@@ -522,3 +522,72 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 12 kararları". Adlar öneridir; uy
 - **Hassas alanlar:** doğum tarihi ve acil durum kişisi yalnızca `staff.sensitive` veya kişinin kendisi için yanıta konur (anahtar hiç yer almaz); yazmak da `staff.sensitive` ister. Sağlık muayenesi belgesinde belge no ve dosya saklanmaz, yalnızca tarih.
 - **Yer tutucular / yapılmayanlar:** `performance_month` aylık anlık görüntüsü yazılmadı (performans canlı hesaplanır, yanıtta `version` var); onaylı harcamanın geri alınması yok; araç deposunun merkeze transferi stok ekranından yapılır; harcamadan stok girişi istemci tarafından mevcut stok ucuyla yapılır; izindeki kişiye bildirim kesme yalnızca arıza akışlarında (iş emri/denetim atamalarında yok).
 - **Risk:** çok küçük ekipte "firma ortalaması" (isimsiz) ile kişinin kendi sayısından diğer personelin sayıları çıkarılabilir; ortalama, dönemde bakım veya arıza kaydı olan personelden hesaplanır ve kişi sayısı (`companyAverageCount`) döner. Gerekirse en az 3 kişi şartı eklenebilir.
+
+## Ek istekler 1 (17.12.2026) — acil parça talebi, en çok arıza
+
+Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
+
+#### C.1 Mevcut durum (kod incelemesi, 16.12.2026)
+
+**Hazır ve yeniden kullanılacak:**
+- `POST /quotes/from-fault/:faultId` (`quote.service.ts › fromFault`): arızadan PARTS/REPAIR taslak teklif; `quote.faultId` bağı var. Ofis arıza detayında "Parça teklifi hazırla" düğmesi var (`apps/web/src/app/(panel)/faults/[id]/page.tsx`).
+- Teklif kalemi malzeme kartından satış fiyatı/KDV ile dolar; `send` → `QUOTE_SENT` SMS + PDF'li e-posta (bina yöneticisi, cari ayarı, sessiz saat); `sendPreview` "SMS gidecek mi, hangi numaraya" bilgisini zaten veriyor.
+- Portal onayı: `portalDecide` (karar veren, zaman, cihaz, IP). Ofis kararı: `POST /quotes/:id/decision` (`recordDecision`; `quote.record_decision`; kanal PHONE/WRITTEN/EMAIL/IN_PERSON, not, belge, `decidedById`, `decidedAt`, IP, audit).
+- Arıza kapanınca bağlı onaylı teklif borcu: `account.chargeFaultQuotesSafe` → `chargeQuoteTx` (teklif CONVERTED + `workDoneAt`).
+- Saha parça seçici `GET /stock/parts` (`stock.service.ts › parts`): araç stoğu önce, **fiyat dönmüyor**. Kullanım: `stock.recordUsage` (FAULT kaynaklı, araç deposu, eksi stok kuralı).
+- Bildirim: `notifyUsers` (zil + web push, aynı işlemde), kategoriler `URGENT_FAULTS` (kilitli) / `MY_WORK` / `OFFICE_ALERTS`; `isUrgentNotification`. `usersWithPermission`.
+- Ana sayfa `DashboardOverview` (`apps/web/src/components/dashboard/overview.tsx`): kutucuklar + "dikkat gerektirenler" listesi; yeni kart ve şerit buraya eklenir (tasarım biriminin özet paneli düzeniyle uyumlu).
+- Arıza listesi `elevatorId` süzgeci var; `recentCounts` (son 30 gün, asansör başı, iptaller hariç) tekrar eden arıza için var — sayım mantığı genelleştirilebilir.
+
+**Eksikler / boşluklar:**
+1. **Parçalar yalnızca kapatmada yazılıyor** (`completeFaultSchema.parts`). Açık arızada `fromFault` boş kalemli teklif açar → teknisyenin kapanmadan önce parça bildirebileceği bir kayıt yok.
+2. **Teknisyenin talep gönderme ucu ve izni yok.** Aşama 7'deki "teknisyen teklif gerekiyor notu + fotoğraf gönderir" kuralı kodda yok (fault servisinde teklif notu bulunmuyor).
+3. **Arıza durumu yok:** `FAULT_STATUSES` içinde onay bekleme yok; `RUN_STATES.WAITING_PARTS` yalnızca kapanışta seçiliyor. Teknisyenin "sonra döneceğim" ile sahadan ayrılması (IN_PROGRESS → ASSIGNED, varış bilgisi korunarak) yok; mevcut `undoArrive` varış bilgisini siliyor, bu iş için kullanılamaz.
+4. **Teknisyene karar bildirimi yok:** `portalDecide` ve `recordDecision` yalnızca hazırlayan + `quote.send` sahiplerine `quote.decided` (OFFICE_ALERTS, acil değil) gönderiyor; `recordDecision` hiç bildirim göndermiyor.
+5. **Telefonla onayda "onay veren kişi" alanı yok:** yalnızca kanal + serbest not. Kaydeden (`decidedById`) ve zaman var; onay verenin adı/sıfatı yapısal değil.
+6. **Acil parça bildirim türü, şerit, 15 dk tekrar uyarısı, "ben bakıyorum" kilidi yok.**
+7. **Onaylı parçaların kapanış formuna ön doldurulması yok.**
+8. **"En çok arıza" için uç ve ekran yok;** arıza listesinde tarih aralığı ve sebep süzgeci yok.
+9. Portal kullanıcılarına anlık bildirim yok (Aşama 11 kapsam dışı, Aşama 14).
+
+#### C.2 Veri modeli değişiklikleri (öneri)
+- **Yeni tablo `fault_part_request`:** `id`, `tenant_id`, `fault_id`, `requested_by_id`, `requested_at` (telefondaki an), `received_at`, `client_request_id` (tekil; çevrimdışı tekrar gönderim), `note`, `photo_file_ids[]`, `status` (`AWAITING_PRICE` / `QUOTED` / `APPROVED` / `REJECTED` / `WITHDRAWN` / `CANCELLED` / `INSTALLED`), `quote_id` (null olabilir), `claimed_by_id` + `claimed_at` ("ben bakıyorum"), `escalated_at`, `cancel_reason`, `version`, zaman damgaları.
+- **Yeni tablo `fault_part_request_line`:** `material_id` (null → kayıtsız parça), `name`, `quantity numeric(18,3)`, `unit`. **Fiyat sütunu yok.**
+- Teknisyenin talebi değiştirilemez kayıt olarak kalır; ofisin fiyat/kalem değişiklikleri teklif tarafında (revizyonlarla) yaşar. Durum, bağlı teklifin durumundan güncellenir (send/decide/cancel/revise sırasında aynı işlem içinde).
+- **`quote` tablosuna:** `decision_by_name` (text), `decision_by_role` (enum: BUILDING_MANAGER / CARETAKER / CUSTOMER_CONTACT / OTHER), `decision_phone` (text, isteğe bağlı), `urgent` (bool; talepten açılanlar). `quoteDecisionSchema`'ya ad + sıfat eklenir: kanal PHONE/IN_PERSON iken **zorunlu**. Mevcut ofis kararları için alanlar boş kalır.
+- **`fault` tablosuna:** `awaiting_parts` (bool, hızlı süzgeç/rozet için; talep durumlarından türetilir) ve "sonra dönerim" için `left_site_at` (varış verisi silinmeden). Durum listesine yeni değer eklemek yerine rozet önerilir: mevcut OPEN/ASSIGNED/IN_PROGRESS mantığına (havuz, nöbet, süre ölçümü) dokunmamak için.
+- **Sayım için:** `fault(tenant_id, created_at, elevator_id)` dizini; sorgu `status <> 'CANCELLED'`, sebep ve mahsur ayrımıyla `GROUP BY elevator_id` (bina modu `GROUP BY building_id`). Ana sayfa sorgusu 5 satır + kısa önbellek (1–5 dk).
+- Belge numarası gerekmez (talep, arıza numarası ile anılır). Para alanı eklenmiyor.
+
+#### C.3 Yetkiler
+- **Yeni `fault.request_parts`** (teknisyen şablonu; kapsam: yalnızca kendisine atanmış ve sahada olduğu arıza). Talep yanıtı fiyatsız ayrı DTO.
+- **Yeni `fault.parts_request.manage`** veya mevcut `quote.create` + `quote.send` ile fiyatlama (öneri: mevcut izinler yeter; talep listesi `quote.create` ile görülür, bildirim `quote.send` sahiplerine gider).
+- Müşteri adına onay: mevcut `quote.record_decision` (ofis + yetkili). Teknisyende yok.
+- "En çok arıza" kartı ve sayfası: `fault.read`. Yeni izin gerekmiyor. Teknisyende 403.
+- Portal: bina yöneticisi/görevli asansörde "Parça onayı bekleniyor" durumunu görür; teklif yalnız `portal.quote`.
+- Zorunlu yetki testleri: teknisyen parça seçici ve talep yanıtında fiyat yok; teknisyen başkasının arızasına talep açamaz (404); teknisyen `decision` çağıramaz (403); teknisyen sayım ucuna erişemez (403); görevli teklifi göremez (403).
+
+#### C.4 Bildirim türleri (Aşama 11 tablosuna eklenecek)
+| Olay | Kanal | Alıcı | Kategori |
+|---|---|---|---|
+| `fault.parts_requested` | Zil + push (acil) + ana sayfa şeridi + açık ekranda uyarı kutusu | `quote.send` sahipleri (Soru 2'ye göre) | `URGENT_FAULTS` (kilitli) |
+| `fault.parts_request_escalated` (15 dk) | Zil + push (acil) | Arıza ayarlarındaki yetkililer | `URGENT_FAULTS` |
+| `fault.parts_approved` | Zil + push (acil) | Arızanın teknisyeni | `URGENT_FAULTS` |
+| `fault.parts_rejected` | Zil + push | Arızanın teknisyeni | `MY_WORK` |
+| `fault.parts_customer_silent` (2 saat) | Zil + push | Teklifi gönderen + ofis | `OFFICE_ALERTS` |
+| Ofisin müşteri adına kaydı | E-posta (varsa) + portalda görünür | Bina yöneticisi | — (SMS yok) |
+| `QUOTE_SENT` | SMS + e-posta (mevcut, sessiz saate tabi) | Bina yöneticisi | — |
+
+`isUrgentNotification` ve `notificationCategory` güncellenir; push metninde kişi adı/telefon yok (yalnızca arıza no + bina/asansör). Çeviri anahtarları tr/en.
+
+#### C.5 Riskler ve dikkat
+- **Telefonla onay itirazı:** en güçlü kanıt yapısal kayıt (ad, sıfat, numara, kaydeden, zaman). Ofisin müşteri adına onayından sonra yöneticiye bilgi SMS'i göndermemek maliyet kuralından geliyor; itiraz yaşanırsa bu SMS'in açılması (ayar) düşünülmeli — Cenk'e ileride sorulabilir.
+- **Kimin onayı geçerli:** portalda yalnız bina yöneticisi onaylayabiliyor; telefonda ofis "görevli" sıfatıyla da girebiliyor. Bu bilinçli bir esneklik; sıfat kaydedildiği için sonradan görülebilir.
+- **Bina yöneticisinin portal hesabı yoksa** SMS bağlantısı giriş ekranında takılır. Başlangıçta portal kayıtlı yönetici az olacak; gerçekte çoğu onay telefon yoluyla gelecek. "Onay için tek kullanımlık, girişsiz bağlantı" ileride ele alınabilir (güvenlik değerlendirmesi gerekir; bu taslağın kapsamında değil).
+- **Çifte borç:** aynı arızaya iki onaylı teklif olursa kapanışta ikisi de borç yazar (bugünkü davranış). Talep başına tek teklif kuralı + revizyon zinciri korunmalı.
+- **Kapanış sırası:** teknisyen arızayı onaydan **önce** kapatırsa teklif otomatik "iş yapıldı" olmaz, ofisin "onaylı işler" listesinde kalır. Talep bekliyorken kapatma uyarı vermeli ("Parça talebi onay bekliyor; parçasız mı kapatıyorsunuz?").
+- **Çevrimdışı:** talep gönderimi ve kapanış ayrı kuyruk kayıtlarıdır; sıralama korunmalı (talep sunucuya ulaşmadan kapanış gelirse talep kapalı arızaya düşer → reddedilmez, ofise "geç gelen talep" olarak görünür).
+- **Gece nöbeti:** acil push sesli gelir; ofis kimse yoksa yalnızca yetkili (Cenk) uyanır. Soru 2 "Herkes" olsa bile gece yalnızca nöbet sorumlusu yetkililere gitmesi ayrıca değerlendirilebilir.
+- **Liftdesk:** bu iki iş için Liftdesk ekran görüntüsü istenmedi; Liftdesk'te benzer bir "parça onayı" veya "arıza istatistiği" ekranı varsa fikir için istenebilir.
+- **Aşama 13 ilişkisi:** "en çok arıza" sayfası raporlar aşamasının ilk parçasıdır; Excel çıktısı ve grafikler orada eklenir, sorgu ve süzgeçler orada yeniden kullanılır.
+- **Doküman:** onaydan sonra kararlar `docs/01-gereksinimler.md`'ye (Aşama 4/7 eki ve 13'e not), bildirim satırları Aşama 11 tablosuna, bekleyen işler `docs/03-yapilacaklar.md`'ye işlenir.

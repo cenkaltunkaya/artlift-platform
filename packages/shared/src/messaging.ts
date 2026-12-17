@@ -117,6 +117,9 @@ export const MESSAGE_KINDS = {
   PORTAL_APPROVED: C(['SMS'], ['link'], ['link']),
   PORTAL_REJECTED: C(['SMS'], []),
   QUOTE_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'link'], ['link']),
+  /** Ek istekler 1: ofis müşteri adına onay/ret kaydetti — yöneticiye yalnızca bilgi e-postası (SMS yok, maliyet kuralı). */
+  QUOTE_OFFICE_APPROVED: C(['EMAIL'], ['building', 'number', 'person', 'date', 'link'], ['link']),
+  QUOTE_OFFICE_REJECTED: C(['EMAIL'], ['building', 'number', 'person', 'date', 'link'], ['link']),
   WORK_ORDER_CUSTOMER_WAIT: C(['SMS', 'EMAIL'], ['building', 'number', 'tasks', 'link'], ['link']),
   WORK_ORDER_DELIVERED: C(['SMS', 'EMAIL'], ['building', 'number', 'date', 'link'], ['link']),
   WORK_ORDER_DELIVERED_UNSIGNED: C(['SMS', 'EMAIL'], ['building', 'number', 'date', 'pdf', 'link'], ['pdf', 'link']),
@@ -263,14 +266,34 @@ export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
 
 /** Zil bildirim türü → kategori. Mahsur kalma, kendisine atanan arıza ve acil mesaj hatası kapatılamaz. */
+const STAFF_OWN_NOTIFICATIONS = [
+  'leave.approved',
+  'leave.rejected',
+  'leave.cancelled',
+  'leave.accrued',
+  'advance.approved',
+  'advance.rejected',
+  'advance.paid',
+  'expense.approved',
+  'expense.rejected',
+  'asset.signature_pending',
+  'attendance.forgot_checkout',
+  'maintenance.reassigned',
+];
+/** Ek istekler 1: kişi kapatamaz, gece de sesli gelir (acil parça talebi, tekrar uyarısı, parça onaylandı). */
+const URGENT_PART_NOTIFICATIONS = ['fault.parts_requested', 'fault.parts_request_escalated', 'fault.parts_approved'];
 export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
+  if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
+  if (type === 'fault.parts_rejected') return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
+  // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, mesai hatırlatması, bakım devri)
+  if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
   return 'OFFICE_ALERTS';
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */
-export const isUrgentNotification = (type: string) => type === 'fault.trapped' || type === 'message.urgent_failed';
+export const isUrgentNotification = (type: string) => type === 'fault.trapped' || type === 'message.urgent_failed' || URGENT_PART_NOTIFICATIONS.includes(type);
 
 export const updatePreferencesSchema = z.object({
   items: z

@@ -1,7 +1,17 @@
 'use client';
 import { FAULT_CAUSES, RUN_STATES, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileText, Hand, HandCoins, Navigation, Phone, QrCode, TriangleAlert } from 'lucide-react';
+import {
+  Car,
+  CheckCircle2,
+  FileText,
+  Hand,
+  HandCoins,
+  Navigation,
+  Phone,
+  QrCode,
+  TriangleAlert,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,16 +20,18 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@/components/part-requests/field';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton, buttonClass } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
-import { api, post } from '@/lib/api';
+import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, useDate } from '@/lib/format';
 import type { FaultDetail } from '@/lib/faults';
 import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from '@/lib/maintenance';
+import { PENDING_REQUEST } from '@/lib/part-requests';
 import { useCan, useMe } from '@/lib/session';
 
 /** Tekli seçim düğmeleri (asansör durumu, arıza sebebi). */
@@ -53,7 +65,29 @@ function Form({ f }: { f: FaultDetail }) {
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(f.id, 'fault'));
+  const tp = useTranslations('partRequests.field');
+  // Ek istekler 1: onaylanan parçalar kapatma formunda hazır gelir (talep başına bir kez; teknisyen azaltabilir/silebilir).
+  const withApproved = (d: Draft): Draft => {
+    const done = new Set(d.approvedPrefill ?? []);
+    const fresh = (f.approvedParts ?? []).filter((p) => !done.has(p.partRequestId));
+    if (!fresh.length) return d;
+    return {
+      ...d,
+      parts: [...d.parts, ...fresh.map((p) => ({ materialId: p.materialId, name: p.name, quantity: p.quantity, unit: p.unit }))],
+      approvedPrefill: [...done, ...new Set(fresh.map((p) => p.partRequestId))],
+    };
+  };
+  const [draft, setDraft] = useState<Draft>(() => withApproved(loadDraft(f.id, 'fault')));
+  // Form açıkken onay gelirse (ekran yenilenince) yeni onaylı parçalar da eklenir.
+  useEffect(() => {
+    setDraft((d) => withApproved(d));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.approvedParts]);
+  const prefilled = (f.approvedParts ?? []).length;
+  const requests = f.partRequests ?? [];
+  const pending = requests.some((r) => PENDING_REQUEST.includes(r.status));
+  // Müşteri reddettiyse (onaylı talep yoksa) parçasız kapatılır ve not zorunludur (sunucu da denetler).
+  const rejected = requests.some((r) => r.status === 'REJECTED') && !requests.some((r) => r.status === 'APPROVED' || r.status === 'INSTALLED');
   const [storageFull, setStorageFull] = useState(false);
   const [busy, setBusy] = useState(false);
   const items = ((f.checklist ?? []) as Checklist).flatMap((g) => g.items);
@@ -63,18 +97,22 @@ function Form({ f }: { f: FaultDetail }) {
   }, [f.id, draft]);
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const toggle = (id: string) => update({ faultyItems: draft.faultyItems.includes(id) ? draft.faultyItems.filter((x) => x !== id) : [...draft.faultyItems, id] });
-  const ready = !!draft.runState && !!draft.cause && managerReady(draft);
+  const noteMissing = rejected && draft.note.trim().length < 3;
+  const ready = !!draft.runState && !!draft.cause && managerReady(draft) && !noteMissing;
 
-  const finish = async () => {
+  const finish = async (closeWithPendingParts = pending) => {
     setBusy(true);
     try {
-      const r = await completeOrQueue(f.id, draft, elevatorLabel(f.elevator), 'fault');
+      const r = await completeOrQueue(f.id, { ...draft, closeWithPendingParts }, elevatorLabel(f.elevator), 'fault');
       void qc.invalidateQueries({ queryKey: ['faults'] });
       if (r.queued) toast.warning(tform('queued'));
       else toast.success(t('done', { number: r.number ?? '' }));
       router.replace(r.queued ? '/field/faults' : `/field/faults/${f.id}`);
     } catch (e) {
-      toast.error(errorText(e));
+      // Sunucu onay bekleyen talep gördüyse (ekran eski kaldıysa) teknisyene sorulur: "yine de kapat".
+      if (e instanceof ApiError && e.code === 'PARTS_REQUEST_PENDING')
+        confirm({ title: tp('pendingCloseTitle'), description: tp('pendingCloseText'), confirmLabel: tp('closeAnyway'), danger: true, run: () => finish(true) });
+      else toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -102,9 +140,11 @@ function Form({ f }: { f: FaultDetail }) {
         </ul>
       </Card>
       <Card className="flex flex-col gap-5 p-4">
-        <Choice label={t('runState')} options={RUN_STATES} value={draft.runState} onChange={(runState) => update({ runState })} text={(v) => tf(`runState.${v}`)} />
+        <Choice label={t('runState')} options={rejected ? (['NOT_WORKING', 'WAITING_PARTS', 'WORKING'] as const) : RUN_STATES} value={draft.runState} onChange={(runState) => update({ runState })} text={(v) => tf(`runState.${v}`)} />
         <Choice label={t('cause')} options={FAULT_CAUSES} value={draft.cause} onChange={(cause) => update({ cause })} text={(v) => tf(`cause.${v}`)} />
       </Card>
+      <ApprovedPartsNote count={prefilled} />
+      {rejected && <Alert tone="warning">{tp('rejectedNote')}</Alert>}
       <PartsCard draft={draft} update={update} />
       <PhotosCard draft={draft} update={update} storageFull={storageFull} />
       <NoteCard draft={draft} update={update} />
@@ -113,8 +153,12 @@ function Form({ f }: { f: FaultDetail }) {
         ready={ready}
         busy={busy}
         label={t('complete')}
-        hint={!draft.runState || !draft.cause ? t('needChoices') : tform('needManager')}
-        onComplete={() => confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: finish })}
+        hint={!draft.runState || !draft.cause ? t('needChoices') : noteMissing ? tp('rejectedNote') : tform('needManager')}
+        onComplete={() =>
+          pending
+            ? confirm({ title: tp('pendingCloseTitle'), description: tp('pendingCloseText'), confirmLabel: tp('closeAnyway'), danger: true, run: () => finish(true) })
+            : confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: () => finish(false) })
+        }
       />
     </div>
   );
@@ -130,7 +174,14 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const router = useRouter();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const q = useQuery({ queryKey: ['faults', id], queryFn: () => api<FaultDetail>(`/faults/${id}`) });
+  const tp = useTranslations('partRequests.field');
+  const [composing, setComposing] = useState(false);
+  // Talep durumu canlı görünsün: onay beklerken sık yenilenir.
+  const q = useQuery({
+    queryKey: ['faults', id],
+    queryFn: () => api<FaultDetail>(`/faults/${id}`),
+    refetchInterval: (query) => ((query.state.data?.partRequests ?? []).some((r) => PENDING_REQUEST.includes(r.status)) ? 15_000 : false),
+  });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/field/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
   const f = q.data;
@@ -178,7 +229,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
               {t('directions')}
             </a>
           )}
-          {f.status === 'IN_PROGRESS' && mine && (
+          {f.status === 'IN_PROGRESS' && mine && !(f.partRequests ?? []).length && (
             <Button
               size="sm"
               variant="ghost"
@@ -205,13 +256,33 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           {t('claim')}
         </Button>
       )}
+      {f.status === 'ASSIGNED' && mine && !f.departedAt && (
+        <Button
+          variant="secondary"
+          className="h-12 w-full text-base"
+          onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}
+        >
+          <Car className="size-5" aria-hidden />
+          {t('depart')}
+        </Button>
+      )}
+      {f.status === 'ASSIGNED' && mine && f.departedAt && (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <Car className="size-4" aria-hidden />
+          {t('departedAt', { time: d.dateTime(f.departedAt) })}
+        </p>
+      )}
       {f.status === 'ASSIGNED' && mine && (
         <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} className="h-12 w-full">
           <QrCode className="size-5" aria-hidden />
           {t('arrive')}
         </LinkButton>
       )}
-      {f.status === 'IN_PROGRESS' && mine && <Form f={f} />}
+      {f.status === 'ASSIGNED' && mine && f.leftSiteAt && <Alert tone="brand">{tp('leftHint')}</Alert>}
+      {!composing && (
+        <FieldPartRequestsCard f={f} canAdd={f.status === 'IN_PROGRESS' && mine && can('fault.request_parts')} onAdd={() => setComposing(true)} />
+      )}
+      {f.status === 'IN_PROGRESS' && mine && (composing ? <PartRequestComposer f={f} onClose={() => setComposing(false)} /> : <Form f={f} />)}
       {f.status === 'RESOLVED' && (
         <Card className="flex flex-col items-center gap-3 p-6 text-center">
           <CheckCircle2 className="size-10 text-success" aria-hidden />

@@ -19,7 +19,7 @@ describe('Personel yönetimi', () => {
   it('yetkili teknisyen ekler; teknisyen yalnızca izin verilen işlemleri yapabilir', async () => {
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
     const me = await tech.client.get('/me');
-    expect(me.body.permissions.sort()).toEqual(['building.read', 'customer.read', 'elevator.read', 'fault.claim', 'fault.open', 'inspection.read', 'inspection.record', 'maintenance.perform', 'oncall.read', 'payment.collect', 'stock.read_own', 'workorder.perform']);
+    expect(me.body.permissions.sort()).toEqual(['advance.request', 'attendance.record', 'building.read', 'customer.read', 'elevator.read', 'expense.submit', 'fault.claim', 'fault.open', 'fault.request_parts', 'inspection.read', 'inspection.record', 'leave.request', 'maintenance.perform', 'oncall.read', 'payment.collect', 'performance.read_own', 'stock.read_own', 'workorder.perform']);
     expect((await tech.client.get('/users')).status).toBe(403);
     expect((await tech.client.get('/roles')).status).toBe(403);
     expect((await tech.client.post('/users', {})).status).toBe(403);

@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FaultStatusBadge } from '@/components/faults/badges';
+import { TopFaultsCard } from './top-faults';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -263,7 +264,7 @@ export function DashboardOverview() {
       </div>
 
       {(seeFaults || showUpcoming) && (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className={cn('grid gap-5 lg:grid-cols-2', seeFaults && showUpcoming && 'xl:grid-cols-3')}>
           {seeFaults && (
             <Card className="min-w-0">
               <CardHeader
@@ -301,6 +302,7 @@ export function DashboardOverview() {
               )}
             </Card>
           )}
+          {seeFaults && <TopFaultsCard />}
           {showUpcoming && (
             <Card className="min-w-0">
               <CardHeader icon={<CalendarClock />} title={t('upcoming.title')} description={t('upcoming.description')} />

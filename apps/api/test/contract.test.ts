@@ -51,7 +51,7 @@ async function setup(count = 2) {
 async function approvedMaintenanceQuote(customerId: string, lines: { elevatorId: string; unitPrice: string }[]) {
   const q = (await owner.post('/quotes', { type: 'MAINTENANCE', customerId, lines })).body;
   await owner.post(`/quotes/${q.id}/send`);
-  const d = await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' });
+  const d = await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
   expect(d.body.status).toBe('APPROVED');
   return q;
 }
@@ -252,7 +252,7 @@ describe('Günlük tarama ve yenileme', () => {
     expect((await owner.post('/contracts/renewal-quotes', { contractIds: [k.id], increasePercent: '10' })).body.skipped[0]).toMatchObject({ contractId: k.id, reason: 'OPEN_RENEWAL_QUOTE' });
 
     await owner.post(`/quotes/${qid}/send`);
-    await owner.post(`/quotes/${qid}/decision`, { decision: 'APPROVED', channel: 'PHONE' });
+    await owner.post(`/quotes/${qid}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
     const conv = await owner.post(`/quotes/${qid}/convert`);
     expect(conv.status).toBe(201);
     expect(conv.body).toMatchObject({ renewal: true, contract: { id: k.id } });
@@ -284,7 +284,7 @@ describe('Yenileme teklifinde iç maliyet', () => {
       })
     ).body;
     await owner.post(`/quotes/${q.id}/send`);
-    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' });
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
     const conv = await owner.post(`/quotes/${q.id}/convert`, { startDate: '2026-01-01' });
     expect(conv.status).toBe(201);
     const r = await owner.post('/contracts/renewal-quotes', { contractIds: [conv.body.contract.id], increasePercent: '10' });

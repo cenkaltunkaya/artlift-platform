@@ -48,9 +48,19 @@ export const faultSettingsSchema = z.object({
   alertUserIds: z.array(z.uuid()).max(20).default([]),
   /** Mahsur kalma: bu kadar dakika içinde üstlenilmezse SMS tekrarlanır. */
   escalationMinutes: z.coerce.number().int().min(1).max(60).default(5),
+  /** Ek istekler 1: acil parça talebi bu kadar dakika fiyatlanmazsa yetkililere bir kez tekrar uyarı. */
+  partsEscalationMinutes: z.coerce.number().int().min(5).max(240).default(15),
+  /** Ek istekler 1: müşteriye gönderilen parça teklifine mesai içinde bu kadar dakika cevap gelmezse ofise uyarı. */
+  partsCustomerSilentMinutes: z.coerce.number().int().min(15).max(1440).default(120),
 });
 export type FaultSettings = z.output<typeof faultSettingsSchema>;
-export const DEFAULT_FAULT_SETTINGS: FaultSettings = { checklist: DEFAULT_FAULT_CHECKLIST, alertUserIds: [], escalationMinutes: 5 };
+export const DEFAULT_FAULT_SETTINGS: FaultSettings = {
+  checklist: DEFAULT_FAULT_CHECKLIST,
+  alertUserIds: [],
+  escalationMinutes: 5,
+  partsEscalationMinutes: 15,
+  partsCustomerSilentMinutes: 120,
+};
 
 /** Ofiste (veya sahada telefonla gelen bildirimle) arıza açma. */
 export const createFaultSchema = z.object({
@@ -83,13 +93,20 @@ export const completeFaultSchema = z.object({
   runState: z.enum(RUN_STATES, 'errors.required'),
   cause: z.enum(FAULT_CAUSES, 'errors.required'),
   /** Kullanılan parçalar; listeden seçilenler (materialId) stoktan düşer (Aşama 6). */
-    parts: fieldPartsSchema,
+  parts: fieldPartsSchema,
   note: z.string().trim().max(2000, 'errors.too_long').default(''),
   signerName: z.string().trim().max(120, 'errors.too_long').default(''),
   managerInformed: z.boolean().default(false),
   completedAt: z.iso.datetime({ offset: true }),
+  /**
+   * Ek istekler 1: arızada fiyat/müşteri onayı bekleyen parça talebi varken kapatma, teknisyen "parçasız kapat"ı
+   * onaylamadıysa 409 PARTS_REQUEST_PENDING ile durur.
+   */
+  closeWithPendingParts: z.boolean().default(false),
 });
 export type CompleteFaultInput = z.output<typeof completeFaultSchema>;
+
+const listDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
 
 export const FAULT_TABS = ['open', 'resolved', 'all'] as const;
 export const faultListSchema = z.object({
@@ -99,6 +116,18 @@ export const faultListSchema = z.object({
   elevatorId: z.uuid().optional(),
   region: z.string().trim().max(80).optional(),
   trapped: z.enum(['true']).optional(),
+  /** Ek istekler 1: "Parça onayı bekliyor" rozetliler */
+  awaitingParts: z.enum(['true']).optional(),
+  /** Ek istekler 1: açılış tarihi aralığı (Türkiye günü, iki uç dahil) */
+  from: listDate.optional(),
+  to: listDate.optional(),
+  /** Ek istekler 1: sebep; NONE = sebebi henüz yok (kapanmamış) */
+  cause: z.enum([...FAULT_CAUSES, 'NONE']).optional(),
+  /**
+   * Ek istekler 1: yalnız "en çok arıza" sayımına girenler (iptal ve kullanıcı hatası hariç). Asansör satırından
+   * açılan listedeki sayı satırdaki toplamla aynı olsun diye.
+   */
+  counted: z.enum(['true']).optional(),
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),

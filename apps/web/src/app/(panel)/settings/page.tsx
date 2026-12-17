@@ -15,6 +15,7 @@ import { ContractSettingsCard, QuoteSettingsCard } from '@/components/quotes/set
 import { WorkOrderSettingsCard } from '@/components/work-orders/settings-card';
 import { InspectionSettingsCard } from '@/components/inspections/settings-card';
 import { WorkHoursCard } from '@/components/staff/work-hours-card';
+import { StaffSettingsCard } from '@/components/staff/settings-card';
 import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { MessagingSettingsCard } from '@/components/messages/settings-card';
 import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/settings-cards';
@@ -228,6 +229,7 @@ export default function SettingsPage() {
           {can('account.read') && <AccountSettingsCard />}
           {can('payment.settings') && <OnlinePaymentCard />}
           {(can('message.read') || can('message.settings')) && <MessagingSettingsCard />}
+          {(can('staff.read') || can('staff.manage') || can('settings.manage')) && <StaffSettingsCard />}
           {can('settings.manage') && <SmsTestCard />}
           <SettingsForm initial={settings.data} roles={roles.data} />
         </div>

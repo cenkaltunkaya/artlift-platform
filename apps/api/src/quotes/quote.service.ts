@@ -31,6 +31,7 @@ import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../cont
 import { Prisma } from '../generated/prisma/client.js';
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
+import { onQuoteEvent } from '../faults/part-request-sync.js';
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -50,7 +51,7 @@ const DECISION_FILE_MAX = 10 * 1024 * 1024;
 
 export const canViewCost = (auth: AuthContext) => auth.permissions.has('quote.view_cost');
 /** Teklif gönderilince SMS gidecek numara: carinin SMS ayarı açık ve müşteri (aday değil) ise bina yöneticisi, yoksa cari telefonu. */
-const sendSmsPhone = (q: { customer: { smsEnabled: boolean; status: string; phone: string | null }; building: { managerPhone: string | null } | null }) =>
+export const sendSmsPhone = (q: { customer: { smsEnabled: boolean; status: string; phone: string | null }; building: { managerPhone: string | null } | null }) =>
   q.customer.smsEnabled && q.customer.status === 'ACTIVE' ? (q.building?.managerPhone ?? q.customer.phone ?? null) : null;
 const dec = (v: string | null | undefined) => (v === null || v === undefined ? null : new Prisma.Decimal(v));
 
@@ -151,6 +152,11 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
 
   get(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => this.detail(tx, auth, await this.load(tx, id)));
+  }
+
+  /** Aynı işlem içinde ofis ayrıntısı (acil parça talebi ekranı). */
+  async getInTx(tx: Tx, auth: AuthContext, id: string) {
+    return this.detail(tx, auth, await this.load(tx, id));
   }
 
   private async detail(tx: Tx, auth: AuthContext, q: QuoteRow) {
@@ -362,6 +368,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         select: { id: true, number: true, description: true, parts: true, elevator: { select: { id: true, archivedAt: true, buildingId: true, building: { select: { customerId: true } } } } },
       });
       if (!f) throw Errors.notFound();
+      // Ek istekler 1 (çifte borç önlemi): açık acil parça talebi olan arızada teklif talep ekranından açılır (talep başına tek teklif).
+      if (await tx.faultPartRequest.count({ where: { faultId, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } })) throw Errors.conflict('FAULT_HAS_PART_REQUEST');
       const parts = (Array.isArray(f.parts) ? f.parts : []) as { materialId?: string | null; name?: string; quantity?: number; unit?: string | null }[];
       const materialIds = parts.map((p) => p.materialId).filter((v): v is string => Boolean(v));
       const live = new Set((await tx.material.findMany({ where: { id: { in: materialIds }, archivedAt: null }, select: { id: true } })).map((m) => m.id));
@@ -399,57 +407,62 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   /** Yalnızca taslak düzenlenir. `lines` gönderilirse kalemler bu listeyle değiştirilir. */
   update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const before = await this.load(tx, id);
-      if (before.version !== input.version) throw Errors.versionConflict();
-      if (before.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
-      const type = input.type ?? before.type;
-      const customerId = input.customerId ?? before.customerId;
-      const buildingId = input.buildingId !== undefined ? input.buildingId : before.buildingId;
-      const lineEls = input.lines ? this.lineElevators(type, input.lines) : before.lines.map((l) => l.elevatorId).filter((v): v is string => Boolean(v));
-      const elevatorIds = [...new Set([...(input.elevatorIds ?? before.elevatorIds), ...lineEls])];
-      const customer = await this.assertParties(tx, customerId, buildingId, elevatorIds);
-      const discountType = input.discountType !== undefined ? input.discountType : before.discountType;
-      const discountValue = input.discountValue !== undefined ? input.discountValue : before.discountValue?.toFixed(2);
-      await tx.quote.update({
-        where: { id },
-        data: {
-          type,
-          customerId,
-          buildingId: buildingId ?? null,
-          elevatorIds,
-          ...(input.title !== undefined ? { title: input.title } : {}),
-          ...(input.note !== undefined ? { note: input.note } : {}),
-          ...(input.terms !== undefined ? { terms: input.terms } : {}),
-          ...(input.validityDays !== undefined ? { validityDays: input.validityDays } : {}),
-          ...(input.withholdingTenths !== undefined ? { withholdingTenths: input.withholdingTenths } : {}),
-          ...(customerId !== before.customerId ? { addVat: customer.addVat } : {}),
-          discountType: discountType && discountValue ? discountType : null,
-          discountValue: discountType && discountValue ? dec(discountValue) : null,
-          version: { increment: 1 },
-        },
-      });
-      if (input.lines) {
-        const existing = new Map(before.lines.map((l) => [l.id, { materialId: l.materialId, unitCost: l.unitCost, laborCost: l.laborCost }]));
-        const lines = await this.resolveLines(tx, auth, input.lines, existing);
-        await tx.quoteLine.deleteMany({ where: { quoteId: id } });
-        if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: id })) });
-      }
-      const lineCount = input.lines ? input.lines.length : before.lines.length;
-      if (!WORK_ITEM_TYPES.includes(type) && input.en81Items === undefined && input.customerTasks === undefined && (before.en81Items.length || before.customerTasks.length))
-        throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
-      await this.writeWorkItems(tx, auth, id, type, elevatorIds, lineCount, input.en81Items, input.customerTasks);
-      const after = await this.refreshTotals(tx, id);
-      await this.audit.log(tx, {
-        tenantId: auth.tenantId,
-        userId: auth.userId,
-        action: 'quote.update',
-        entityType: 'quote',
-        entityId: id,
-        before: { customerId: before.customerId, type: before.type, lines: before.lines.length, netTotal: before.netTotal.toFixed(2) },
-        after: { customerId, type, lines: input.lines?.length ?? before.lines.length, netTotal: after.netTotal.toFixed(2) },
-        ip,
-      });
+      await this.updateInTx(tx, auth, id, input, ip);
       return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  /** Taslak düzenleme (aynı işlem içinde; acil parça talebinin tek düğmeli gönderiminden de çağrılır). */
+  async updateInTx(tx: Tx, auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    const before = await this.load(tx, id);
+    if (before.version !== input.version) throw Errors.versionConflict();
+    if (before.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
+    const type = input.type ?? before.type;
+    const customerId = input.customerId ?? before.customerId;
+    const buildingId = input.buildingId !== undefined ? input.buildingId : before.buildingId;
+    const lineEls = input.lines ? this.lineElevators(type, input.lines) : before.lines.map((l) => l.elevatorId).filter((v): v is string => Boolean(v));
+    const elevatorIds = [...new Set([...(input.elevatorIds ?? before.elevatorIds), ...lineEls])];
+    const customer = await this.assertParties(tx, customerId, buildingId, elevatorIds);
+    const discountType = input.discountType !== undefined ? input.discountType : before.discountType;
+    const discountValue = input.discountValue !== undefined ? input.discountValue : before.discountValue?.toFixed(2);
+    await tx.quote.update({
+      where: { id },
+      data: {
+        type,
+        customerId,
+        buildingId: buildingId ?? null,
+        elevatorIds,
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.note !== undefined ? { note: input.note } : {}),
+        ...(input.terms !== undefined ? { terms: input.terms } : {}),
+        ...(input.validityDays !== undefined ? { validityDays: input.validityDays } : {}),
+        ...(input.withholdingTenths !== undefined ? { withholdingTenths: input.withholdingTenths } : {}),
+        ...(customerId !== before.customerId ? { addVat: customer.addVat } : {}),
+        discountType: discountType && discountValue ? discountType : null,
+        discountValue: discountType && discountValue ? dec(discountValue) : null,
+        version: { increment: 1 },
+      },
+    });
+    if (input.lines) {
+      const existing = new Map(before.lines.map((l) => [l.id, { materialId: l.materialId, unitCost: l.unitCost, laborCost: l.laborCost }]));
+      const lines = await this.resolveLines(tx, auth, input.lines, existing);
+      await tx.quoteLine.deleteMany({ where: { quoteId: id } });
+      if (lines.length) await tx.quoteLine.createMany({ data: lines.map((l) => ({ ...l, quoteId: id })) });
+    }
+    const lineCount = input.lines ? input.lines.length : before.lines.length;
+    if (!WORK_ITEM_TYPES.includes(type) && input.en81Items === undefined && input.customerTasks === undefined && (before.en81Items.length || before.customerTasks.length))
+      throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
+    await this.writeWorkItems(tx, auth, id, type, elevatorIds, lineCount, input.en81Items, input.customerTasks);
+    const after = await this.refreshTotals(tx, id);
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'quote.update',
+      entityType: 'quote',
+      entityId: id,
+      before: { customerId: before.customerId, type: before.type, lines: before.lines.length, netTotal: before.netTotal.toFixed(2) },
+      after: { customerId, type, lines: input.lines?.length ?? before.lines.length, netTotal: after.netTotal.toFixed(2) },
+      ip,
     });
   }
 
@@ -457,37 +470,45 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
 
   /** Taslak → Gönderildi. Geçerlilik bugünden başlar. Bina yöneticisine (carinin SMS ayarı açıksa) portal bağlantılı SMS. */
   async send(auth: AuthContext, id: string, validityDays: number | undefined, ip: string) {
-    const r = await this.prisma.tx(auth.tenantId, async (tx) => {
-      const q = await this.load(tx, id);
-      if (q.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
-      if (!q.lines.length) throw Errors.conflict('QUOTE_EMPTY');
-      if (q.type === 'MAINTENANCE' && !q.lines.some((l) => l.elevatorId)) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
-      const days = validityDays ?? q.validityDays;
-      const validUntil = addDays(today(), days);
-      const { count } = await tx.quote.updateMany({
-        where: { id, status: 'DRAFT', version: q.version },
-        data: { status: 'SENT', sentAt: new Date(), sentById: auth.userId, validityDays: days, validUntil: toDay(validUntil), reminderSentAt: null, version: { increment: 1 } },
-      });
-      if (!count) throw Errors.versionConflict();
-      // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
-      await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
-      // Bina yöneticisine (carinin SMS ayarı açıksa; aday cariye gitmez) portal bağlantılı SMS + PDF ekli e-posta.
-      // Aynı işlemde giden kutusuna; tutar ve iç bilgi metne girmez (PDF müşteri belgesidir).
-      const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
-      const params = { building: q.building?.name ?? q.customer.name, number: q.number, link };
-      const msgOpts = { ref: { type: 'quote', id }, dedupe: `QUOTE_SENT:${id}`, createdById: auth.userId };
-      await this.messages.enqueue(tx, auth.tenantId, {
-          kind: 'QUOTE_SENT',
-          channels: ['SMS', 'EMAIL'],
-          target: q.buildingId ? { type: 'BUILDING_MANAGER', buildingId: q.buildingId } : { type: 'CUSTOMER', customerId: q.customerId },
-          params,
-          attachments: [{ type: 'QUOTE', id }],
-          ...msgOpts,
-        });
-      return { q, detail: await this.detail(tx, auth, await this.load(tx, id)) };
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.sendInTx(tx, auth, id, validityDays, ip);
+      return this.detail(tx, auth, await this.load(tx, id));
     });
-    return r.detail;
+  }
+
+  /** Gönderim (aynı işlem içinde). Dönen: SMS gidecek (gizlenmiş) numara; yoksa null. */
+  async sendInTx(tx: Tx, auth: AuthContext, id: string, validityDays: number | undefined, ip: string) {
+    const q = await this.load(tx, id);
+    if (q.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
+    if (!q.lines.length) throw Errors.conflict('QUOTE_EMPTY');
+    if (q.type === 'MAINTENANCE' && !q.lines.some((l) => l.elevatorId)) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+    const days = validityDays ?? q.validityDays;
+    const validUntil = addDays(today(), days);
+    const { count } = await tx.quote.updateMany({
+      where: { id, status: 'DRAFT', version: q.version },
+      data: { status: 'SENT', sentAt: new Date(), sentById: auth.userId, validityDays: days, validUntil: toDay(validUntil), reminderSentAt: null, version: { increment: 1 } },
+    });
+    if (!count) throw Errors.versionConflict();
+    // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
+    await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
+    // Bina yöneticisine (carinin SMS ayarı açıksa; aday cariye gitmez) portal bağlantılı SMS + PDF ekli e-posta.
+    // Aynı işlemde giden kutusuna; tutar ve iç bilgi metne girmez (PDF müşteri belgesidir).
+    const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
+    const params = { building: q.building?.name ?? q.customer.name, number: q.number, link };
+    const msgOpts = { ref: { type: 'quote', id }, dedupe: `QUOTE_SENT:${id}`, createdById: auth.userId };
+    await this.messages.enqueue(tx, auth.tenantId, {
+        kind: 'QUOTE_SENT',
+        channels: ['SMS', 'EMAIL'],
+        target: q.buildingId ? { type: 'BUILDING_MANAGER', buildingId: q.buildingId } : { type: 'CUSTOMER', customerId: q.customerId },
+        params,
+        attachments: [{ type: 'QUOTE', id }],
+        ...msgOpts,
+      });
+    // Ek istekler 1: acil parça talebinden açılan teklif gönderildi → talep "Müşteri onayı bekliyor".
+    await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'SENT' });
+    const phone = sendSmsPhone(q);
+    return { smsPhone: phone ? maskPhone(phone) : null };
   }
 
   /** Gönder onayı için: gönderimde SMS gidecek mi, hangi (gizlenmiş) numaraya. */
@@ -601,6 +622,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       await tx.inspectionDefect.updateMany({ where: { quoteId: id }, data: { quoteId: rev.id, updatedAt: new Date() } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.supersede', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'SUPERSEDED', by: rev.id }, ip });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
+      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'REVISED', newQuoteId: rev.id });
       return this.detail(tx, auth, await this.load(tx, rev.id));
     });
   }
@@ -634,6 +656,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           decisionUserAgent: '',
           decisionIp: ip,
           decisionFileId: fileId,
+          decisionByName: input.byName,
+          decisionByRole: input.byRole ?? null,
+          decisionPhone: input.phone ?? null,
           version: { increment: 1 },
         },
       });
@@ -645,10 +670,23 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         entityType: 'quote',
         entityId: id,
         before: { status: q.status },
-        after: { status: input.decision, source: 'OFFICE', channel: input.channel, note: input.note, fileId },
+        after: { status: input.decision, source: 'OFFICE', channel: input.channel, note: input.note, fileId, byName: input.byName, byRole: input.byRole ?? null, phone: input.phone ?? null },
         ip,
       });
       if (input.decision === 'APPROVED' && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id);
+      // Ek istekler 1: yöneticiye bilgi e-postası (e-postası varsa; SMS yok — maliyet kuralı). Portalda da görünür.
+      const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
+      await this.messages.enqueue(tx, auth.tenantId, {
+        kind: input.decision === 'APPROVED' ? 'QUOTE_OFFICE_APPROVED' : 'QUOTE_OFFICE_REJECTED',
+        channels: ['EMAIL'],
+        target: q.buildingId ? { type: 'BUILDING_MANAGER', buildingId: q.buildingId } : { type: 'CUSTOMER', customerId: q.customerId },
+        params: { building: q.building?.name ?? q.customer.name, number: quoteNumber(q), person: input.byName, link },
+        date: new Date(),
+        ref: { type: 'quote', id },
+        dedupe: `QUOTE_OFFICE_DECISION:${id}`,
+        createdById: auth.userId,
+      });
+      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: input.decision });
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -659,6 +697,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(q.status)) throw Errors.conflict('QUOTE_CLOSED');
       await tx.quote.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.cancel', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'CANCELLED', reason }, ip });
+      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'CANCELLED', reason });
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -869,6 +908,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         ip: meta.ip,
       });
       if (approve && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id);
+      // Ek istekler 1: talep onaylandı/reddedildi → teknisyene bildirim, ofis şeridi ve arıza rozeti kalkar (aynı işlemde).
+      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id, { type: approve ? 'APPROVED' : 'REJECTED' });
       const office = await usersWithPermission(tx, 'quote.send');
       await notifyUsers(tx, auth.tenantId, [q.createdBy.id, ...office], 'quote.decided', {
         quoteId: id,

@@ -454,3 +454,161 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 11 kararları". Adlar öneridir; uy
 - **Personel anlık bildirim özeti** `GET /push-subscriptions/summary` (yol `users/:id` ile çakıştığı için `users/push-status` değil).
 - **Yer tutucular:** Verimor teslim raporu (DLR) yok, durum `SENT`'te kalır; `is_commercial: false` alanının adı Verimor dokümanından doğrulanacak. Bakiye ekranda gösterilir, düşük bakiye uyarısı yok. WhatsApp sağlayıcısı kapalı yer tutucu (`DisabledWhatsAppProvider`), ayarda `whatsappEnabled` false. Ayarlardaki "Test SMS'i" teşhis aracı olduğu için doğrudan gönderir ama mesaj kaydına da yazılır.
 - **Test ortamı:** test fikstürü sessiz saati kapalı başlatır (testler günün her saatinde aynı sonucu versin); sessiz saat testi kendisi açar.
+
+## Aşama 12'de eklenenler (16.12.2026) — personel
+
+Kararlar: `docs/01-gereksinimler.md` "Aşama 12 kararları". Adlar öneridir; uygulamada mevcut desenlere uyulur.
+
+#### C.1 Veri modeli önerisi (adlar mimaride kesinleşir)
+- `staff_profile` (`user_id` tekil): `hire_date`, `seniority_start`, `birth_date` (hassas), `job_title`, `employment_type`, `extra_leave_days`, `emergency_name`, `emergency_phone`, `terminated_on`. `app_user`'a sütun eklemek yerine ayrı tablo: hassas alanlar ayrı DTO ile kolay ayrılır, portal kullanıcılarında boş satır olmaz.
+- `leave_request`: `number` (`IZN-YYYY-NNNN`), `user_id`, `type`, `subtype`, `start_date`, `end_date`, `start_half`, `end_half`, `days numeric(5,1)` (sunucu hesaplar), `status` (`REQUESTED/APPROVED/REJECTED/CANCELLED`), `decided_by_id/at`, `decision_note`, `oncall_decision` (`HANDED_OVER/LEFT_EMPTY/NONE`), `client_id` (tekil).
+- `leave_ledger` (ekleme-yalnız): `user_id`, `kind` (`OPENING/ACCRUAL/USAGE/ADJUSTMENT/REVERSAL`), `days numeric(5,1)`, `effective_on`, `ref_id`, `reason`. Hak ediş tekilliği (`user_id`, `kind=ACCRUAL`, yıl dönümü tarihi). Bakiye = toplam.
+- `attendance_event` (ekleme-yalnız): `user_id`, `kind` (`CHECK_IN/CHECK_OUT/CALLOUT_DEPART`), `at` (telefon), `received_at`, `lat/lng/accuracy_m`, `source` (`BUTTON/AUTO/OFFICE`), `estimated`, `supersedes_id` + `reason` (düzeltme), `client_id`. Günlük özet sorguyla hesaplanır; `timesheet_month(user_id, month, locked_at, locked_by_id)` kilit için.
+- `fault.departed_at` (nöbet "Yola çıktım").
+- `staff_ledger` (personel hesabı, ekleme-yalnız): `user_id`, `kind` (`ADVANCE/DEDUCTION/CASH_REPAY/EXPENSE_OWED/REIMBURSED/OFFSET/ASSET_DAMAGE/REVERSAL`), `amount numeric(18,2)` (imzalı), `currency`, `ref_type/ref_id`, `cash_movement_id`.
+- `advance`: `number` (`AVN-`), `amount`, `reason`, `installments`, `status`, `paid_from_account_id`, `paid_at`, `client_id`.
+- `expense`: `number` (`MSR-`), `user_id`, `spent_on`, `category`, `amount`, `vat_amount` (isteğe bağlı), `payment_source` (`OWN/COLLECTION_CASH/COMPANY_CARD`), `cash_part`/`own_part` (aşım bölünmesi), `ref_type/ref_id`, `file_ids`, `no_receipt_reason`, `status`, `decided_by_id/at`, `client_id`.
+- `cash_movement.kind` genişler: `ADVANCE_OUT`, `EXPENSE`, `REIMBURSE_OUT`, `CASH_REPAY_IN`.
+- `asset` (demirbaş): `code` (`DMR-0001`), `name`, `type`, `serial`, `plate`, `purchased_on`, `value numeric(18,2)` (iç), `calibration_until`, `vehicle_inspection_until`, `insurance_until`, `casco_until`, `status`, `depot_id` (araç), `archived_at`.
+- `asset_assignment`: `number` (`ZMT-`), `asset_id`, `user_id`, `given_at`, `given_by_id`, `condition_out`, `out_file_ids`, `out_signature_file_id`, `returned_at`, `condition_in` (`OK/DAMAGED/LOST`), `in_file_ids`, `in_signature_file_id`, `client_id`. Bir demirbaşın aynı anda tek açık zimmeti (kısmi tekil indeks).
+- `staff_document`: `user_id`, `type`, `doc_no`, `issued_on`, `valid_until`, `file_ids`. Hatırlatma günlüğü Aşama 9 `inspection_reminder` deseniyle (tekil anahtar: belge + bitiş + eşik).
+- **`maintenance.assigned_technician_id`** (yeni, anlık görüntü): ay listesi açılırken asansörün o anki bakım teknisyeni yazılır; izin devri bu alanı o ay için değiştirir. Performansın "atananı tamamlama" ölçütü ve izin devri buna dayanır. Mevcut kayıtlar için geriye dönük doldurma: tamamlanmışlarda `performed_by_id`, açıklarda bugünkü atama.
+- Performans: `packages/shared` içinde saf hesap fonksiyonları (tanımlar tek yerde); canlı sorguyla hesaplanır. Ay kapanınca `performance_month(user_id, month, metrics jsonb)` anlık görüntüsü önerilir (sonradan düzeltilen kayıtlar geçmiş değerlendirmeyi oynatmasın; hangi tanım sürümüyle hesaplandığı da yazılır).
+
+#### C.2 Kurallar ve riskler
+- **Yasal sayılar ayardır:** izin kademeleri (14/20/26, yaş istisnası 20), haftalık 45 saat, günlük 11 saat, yıllık 270 saat, cumartesi sayımı. İş Kanunu md. 41, 53, 56, 63 ve Fazla Çalışma Yönetmeliği'ne göre yazıldı; mali müşavir teyit etmeden "kesin" denmez. Ekranlarda "yasal tavsiye değildir" notu.
+- **Mesai ayarı karışıklığı:** mevcut 09:00–19:00 ayarı arıza yönlendirmesi içindir; puantaj bundan hesaplanırsa herkes günde 10 saat çalışmış görünür. İki ayar ayrı tutulmalı ve ekranda adları net olmalı.
+- **Hafta tatili:** nöbetçi 7 gün sorumlu; pazar gecesi çağrıldıysa 24 saat kesintisiz dinlenme bozulabilir. Sistem yalnızca uyarır.
+- **Fazla çalışma onayı:** işçinin yazılı onayı gerekir (sözleşmede veya yıllık). Sistem tutmaz; dış iş olarak avukata/mali müşavire.
+- **Teslim mekanizması uyumsuzluğu:** Aşama 10'da teslim tahsilat başına (`payment.handed_over_at`) ve personel kasası eksiye düşmez. Harcamanın tahsilat parasından düşmesi, teslimin **tutar bazlı virmana** dönmesini gerektirir (teslim edilen = kasa bakiyesi; eski tahsilatlar FIFO ile "teslim edildi" sayılır). 3 gün uyarısı da bu hesaba geçmeli. Mimar karar vermeli; Aşama 10 testleri kırılmamalı.
+- **Arıza zaman alanlarının anlamı:** nöbet ve ofis atamasında `assigned_at` açılış anına yakın; "üstlenme süresi" yalnızca havuzdan üstlenmede (`CLAIM`) anlamlı. Arızanın el değiştirmesi kayıtta tutulmuyor (yalnızca son atanan); performans son atanana yazılır, el değiştirme geçmişi `audit_log`'dan okunabiliyorsa kullanılmalı.
+- **Bakım bitiş saati telefondan gelir** (sınırlanmış); çevrimdışı gönderimlerde süre güvenilir ama `received_at` gecikmesi performansa girmemeli (çekimsiz makine dairesi teknisyenin suçu değil).
+- **Kısa bakım uyarısı** (10 dk altı) sahte bakım işareti olabilir ama hidrolik/az duraklı asansörde normal de olabilir; eşik ayardır ve yalnızca bilgi.
+- **Saat sahteciliği:** telefon saati değiştirilerek giriş saati oynanabilir; `received_at` ve fark işareti bu yüzden zorunlu.
+- **Performans tanımları değişirse** geçmiş aylar farklı görünür; ay anlık görüntüsü ve tanım sürümü bu yüzden önemli.
+- **İzindeki kişiye bildirim kesme** mevcut bildirim alıcı seçimine (havuz, mahsur) tek bir "bugün izinli mi" süzgeci olarak eklenmeli; nöbet devri yapılmadan nöbetçi izinliyse mesai dışı arıza **izinli nöbetçiye değil yetkililere** gitmeli.
+- **Yetki testleri zorunlu:** teknisyen başkasının izin/puantaj/avans/harcama/performans verisini alamaz (404); ofis `performance.read` olmadan performans alamaz; `staff.sensitive` olmadan doğum tarihi dönmez; `asset.manage` olmadan demirbaş değeri dönmez; müşteri rolleri hiçbir `staff/leave/attendance/advance/expense/asset/performance` ucuna erişemez (403).
+- **Çevrimdışı tekrar gönderim:** giriş-çıkış, harcama, zimmet imzası `client_id` ile tekil; ikinci kez yazılmaz.
+
+#### C.3 KVKK
+- **Çalışan aydınlatma metni** ayrı hazırlanmalı (müşteri metninden farklı): konum (yalnızca günü başlat/bitir ve iş başlatma anında), giriş-çıkış, iş kayıtlarından performans çıkarımı, fotoğraf ve imza, avans/harcama, zimmet, belge tarihleri. Hukuki dayanak çoğunlukla iş sözleşmesinin ifası, hukuki yükümlülük ve meşru menfaat; açık rıza gerekmeyebilir, avukat belirler. Personel ilk girişte metni görür, okuduğu sürüm ve tarih saklanır (`kvkk_consent_*` alanları mevcut).
+- **Sürekli konum takibi yok;** mesai dışında ve izinde konum alınmaz.
+- **Sağlık verisi** (özel nitelikli) tutulmaz: rapor fotoğrafı, tanı, muayene sonucu yok; yalnızca tarih.
+- **Doğum tarihi ve acil durum kişisi** yalnızca `staff.sensitive` ile görünür.
+- **Otomatik karar yok:** performans sayıları kişi aleyhine otomatik sonuç üretmez (KVKK md. 11/1-g itiraz hakkı).
+- **Saklama süresi:** personel ayrıldıktan sonra özlük niteliğindeki kayıtlar (izin, puantaj, avans, zimmet) için öneri 10 yıl, konum noktaları için daha kısa (ör. 2 yıl) ve sonra silme/anonimleştirme; avukatla teyit.
+- **VERBİS** kaydı gerekip gerekmediği avukata sorulmalı.
+
+#### C.4 Bağımlılıklar
+- Aşama 2 (mesai ayarı, tatil listesi, nöbet takvimi), Aşama 3–4 (bakım/arıza zaman ve konum alanları), Aşama 6 (araç deposu), Aşama 8 (iş emri ekip ve varış kayıtları), Aşama 10 (kasa, personel kasası, teslim), Aşama 11 (anlık bildirim, kişisel tercih, imza/foto yükleme).
+- Aşama 13: Excel çıktıları (puantaj, avans kesintileri, harcamalar) ve yönetim paneline performans özeti.
+- Aşama 14: mobil uygulamada giriş-çıkış ve harcama ekranları aynı uçları kullanır.
+
+**Uygulama notları (16.12.2026, Aşama 12 sunucu; migration `20261218100000_personel`)**
+
+- **Harcama ve personel kasası (C.2 "teslim mekanizması uyumsuzluğu" kararı):** "personel kasası eksiye düşmez" kuralı **korundu**. Teslim tutar bazlı virmana çevrilmedi; tahsilat başına teslim kaldı, ama `payment.spent_amount` (numeric(18,2)) eklendi. Tahsilat parasından onaylanan harcama personel kasasına `EXPENSE` hareketi yazar ve en eski teslim edilmemiş tahsilatlardan FIFO ile düşülür; tamamen harcanan tahsilat `handed_over_at` alır (teslim yaşı ve 3 gün uyarısı kendiliğinden kapanır). Teslimde yalnızca kalan tutar (`amount − spent_amount`) merkez kasaya taşınır; kalan 0 ise hareket yazılmaz. Kasadaki paradan fazlası kayıt reddedilmeden "kendi cebinden" (`own_part`) sayılır, personel hesabına `EXPENSE_OWED` (eksi) satırı yazılır ve ofise uyarı gider. Böylece Aşama 10 testleri değişmeden geçer. Bilinen risk: harcanmış bir tahsilat sonradan ters kaydedilirse personel kasası eksiye düşebilir (ofis düzeltmesi gerekir).
+- **Kasa hareketi bağlantısı:** `cash_movement.ref_type/ref_id` eklendi (`ADVANCE`, `EXPENSE`, `STAFF`). Avans ödemesi ve harcama iadesi seçilen firma kasası/bankasından çıkar; personel kasası ve online hesap kaynak olamaz (`CASH_ACCOUNT_INVALID_TARGET`); kasa (CASH) eksiye düşmez.
+- **Nöbet çağrısı:** `attendance_event` içinde `CALLOUT_DEPART` türü yok; "Yola çıktım" `fault.departed_at` alanına yazılır (`POST /faults/:id/depart`, yalnızca atanan kişi, ASSIGNED durumunda, tekrar basılırsa ilk an korunur). Çağrı süresi puantajda mesai dışı + kapanmış arızalardan hesaplanır; `departed_at` yoksa varıştan ayardaki yol süresi (30 dk) geri alınır ve "tahmini" işaretlenir.
+- **Giriş-çıkış saat farkı:** istemci isteğe bağlı `sentAt` (gönderim anındaki telefon saati) yollar; fark bununla ölçülür (çevrimdışı bekleyen kayıt doğal gecikme yüzünden işaretlenmesin). Fark 10 dk'yı aşarsa kayıt işaretlenir ve dokunma anı aynı farkla sunucu saatine göre düzeltilir; gelecekteki an sunucu anına çekilir. `sentAt` yoksa dokunma anıyla karşılaştırılır. Koordinat hiçbir yanıtta dönmez (yalnızca `locationMissing`).
+- **Puantaj kilidi:** `timesheet_month.snapshot` (jsonb) kilit anındaki hesabı saklar; kilitli ay bu görüntüden döner. Yalnızca bitmiş ay kilitlenir (`TIMESHEET_MONTH_OPEN`). Kilitli aya ofis düzeltmesi/elle kayıt hem serviste hem veritabanı tetikleyicisinde reddedilir (`TIMESHEET_LOCKED`). Ay sınırındaki haftada haftalık 45 saati aşan süre haftanın son saatlerine yazılır; ay toplamı yalnızca o ayın günlerinden oluşur.
+- **Değiştirilemezlik (tetikleyici):** `leave_ledger` (tamamen), `attendance_event` (yalnızca `approved_at/approved_by_id`), `timesheet_month`, `staff_ledger` (yalnızca `reversed_by_id` bir kez). Düzeltme her zaman yeni satırla (`REVERSAL`, `supersedes_id`) yapılır.
+- **İzin:** yıl dönümü hakkı açılış tarihinden sonraki (açılış yoksa personel kartının açıldığı günden sonraki) yıl dönümlerinde yazılır; geçmiş yıllar geriye dönük yazılmaz (açılış bakiyesi elle girilir, bir kez: `LEAVE_OPENING_EXISTS`). Tekil kısmi indeks aynı gün ikinci hakkı engeller. Onaylı izin iptali/kısaltması `REVERSAL` satırı yazar. Açılış/düzeltme `staff.manage` ister (B.12).
+- **İzindeki personel:** bugün onaylı izinde olanlar havuz ve mahsur kalma bildirimlerinden çıkarılır; mesai dışında nöbetçi izindeyse arıza nöbetçiye atanmaz, "nöbetçi yok" akışıyla yetkililere gider (eskalasyon da aynı). İzindeki kişiye ofis yine atayabilir ama yanıtta `warnings: ['ASSIGNEE_ON_LEAVE']` döner; `GET /on-call/staff` her kişi için `onLeave` verir.
+- **Bakım ataması:** `maintenance.assigned_technician_id` ay açılışında (`ensurePeriod`) doldurulur; geçmiş kayıtlar migration'da `COALESCE(performed_by_id, asansörün bakım teknisyeni)` ile dolduruldu. İzin devri için `POST /maintenance/reassign` (`maintenance.manage`) ve `reassigned_at` eklendi: devir yapılmış kayıtta "Bakımlarım" ve görüntüleme yetkisi devralana geçer; devir yoksa asansör kartındaki teknisyen geçerli (mevcut davranış). Asansör kartı değişmez.
+- **Kullanıcı arşivi:** eski `POST /users/:id/archive` da ayrılış kontrol listesini denetler: açık madde (kalan izin hariç) varsa gövdede `reason` (≥3) yoksa 409 `OFFBOARDING_REASON_REQUIRED` (`meta.items`). Yeni `POST /staff/:id/archive` her zaman gerekçe ister.
+- **Ofis rolü** B.12'ye göre `asset.read` + `asset.manage` aldı; bu yüzden ofis demirbaş değerini görür. Değerin ofisten de gizlenmesi istenirse `asset.manage` yalnızca yetkiliye bırakılmalı (ürün kararı).
+- **Bildirim türleri:** karar bildirimleri ayrı türlerdir (`leave.approved/rejected/cancelled`, `advance.approved/rejected/paid`, `expense.approved/rejected`) çünkü sunucudaki ICU alt kümesi `select` desteklemiyor. Kişinin kendi işi olan türler "Benim işlerim" kategorisinde. Kişi adı geçen bildirimlerin push metni adsızdır. Push tıklama adresleri web ekranlarıyla kesinleşti: `/leave/:id`, `/advances/:id`, `/expenses/:id`, `/asset-assignments/:id` (çalışan ve onaylayan aynı sayfayı açar; işlem düğmeleri yetkiye göre görünür).
+- **Taramalar** (`StaffScanService.scan`, saatlik; testte kapalı, elle çağrılır): her çalışmada ay bakım listesi, izin hakkı, gece tahmini çıkış ve "günü bitirmeyi unuttun"; 08:00 sonrası günlük işler (yarın izne çıkan, devredilmemiş nöbet, belge 60/30/0 gün, demirbaş tarihleri 30 gün, kilitlenmemiş ay, ay sonu kesinti hatırlatması, bekleyen harcama özeti). Hepsi `staff_reminder` tekil anahtarıyla bir kez çalışır.
+- **Hassas alanlar:** doğum tarihi ve acil durum kişisi yalnızca `staff.sensitive` veya kişinin kendisi için yanıta konur (anahtar hiç yer almaz); yazmak da `staff.sensitive` ister. Sağlık muayenesi belgesinde belge no ve dosya saklanmaz, yalnızca tarih.
+- **Yer tutucular / yapılmayanlar:** `performance_month` aylık anlık görüntüsü yazılmadı (performans canlı hesaplanır, yanıtta `version` var); onaylı harcamanın geri alınması yok; araç deposunun merkeze transferi stok ekranından yapılır; harcamadan stok girişi istemci tarafından mevcut stok ucuyla yapılır; izindeki kişiye bildirim kesme yalnızca arıza akışlarında (iş emri/denetim atamalarında yok).
+- **Risk:** çok küçük ekipte "firma ortalaması" (isimsiz) ile kişinin kendi sayısından diğer personelin sayıları çıkarılabilir; ortalama, dönemde bakım veya arıza kaydı olan personelden hesaplanır ve kişi sayısı (`companyAverageCount`) döner. Gerekirse en az 3 kişi şartı eklenebilir.
+
+## Ek istekler 1 (17.12.2026) — acil parça talebi, en çok arıza
+
+Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
+
+#### C.1 Mevcut durum (kod incelemesi, 16.12.2026)
+
+**Hazır ve yeniden kullanılacak:**
+- `POST /quotes/from-fault/:faultId` (`quote.service.ts › fromFault`): arızadan PARTS/REPAIR taslak teklif; `quote.faultId` bağı var. Ofis arıza detayında "Parça teklifi hazırla" düğmesi var (`apps/web/src/app/(panel)/faults/[id]/page.tsx`).
+- Teklif kalemi malzeme kartından satış fiyatı/KDV ile dolar; `send` → `QUOTE_SENT` SMS + PDF'li e-posta (bina yöneticisi, cari ayarı, sessiz saat); `sendPreview` "SMS gidecek mi, hangi numaraya" bilgisini zaten veriyor.
+- Portal onayı: `portalDecide` (karar veren, zaman, cihaz, IP). Ofis kararı: `POST /quotes/:id/decision` (`recordDecision`; `quote.record_decision`; kanal PHONE/WRITTEN/EMAIL/IN_PERSON, not, belge, `decidedById`, `decidedAt`, IP, audit).
+- Arıza kapanınca bağlı onaylı teklif borcu: `account.chargeFaultQuotesSafe` → `chargeQuoteTx` (teklif CONVERTED + `workDoneAt`).
+- Saha parça seçici `GET /stock/parts` (`stock.service.ts › parts`): araç stoğu önce, **fiyat dönmüyor**. Kullanım: `stock.recordUsage` (FAULT kaynaklı, araç deposu, eksi stok kuralı).
+- Bildirim: `notifyUsers` (zil + web push, aynı işlemde), kategoriler `URGENT_FAULTS` (kilitli) / `MY_WORK` / `OFFICE_ALERTS`; `isUrgentNotification`. `usersWithPermission`.
+- Ana sayfa `DashboardOverview` (`apps/web/src/components/dashboard/overview.tsx`): kutucuklar + "dikkat gerektirenler" listesi; yeni kart ve şerit buraya eklenir (tasarım biriminin özet paneli düzeniyle uyumlu).
+- Arıza listesi `elevatorId` süzgeci var; `recentCounts` (son 30 gün, asansör başı, iptaller hariç) tekrar eden arıza için var — sayım mantığı genelleştirilebilir.
+
+**Eksikler / boşluklar:**
+1. **Parçalar yalnızca kapatmada yazılıyor** (`completeFaultSchema.parts`). Açık arızada `fromFault` boş kalemli teklif açar → teknisyenin kapanmadan önce parça bildirebileceği bir kayıt yok.
+2. **Teknisyenin talep gönderme ucu ve izni yok.** Aşama 7'deki "teknisyen teklif gerekiyor notu + fotoğraf gönderir" kuralı kodda yok (fault servisinde teklif notu bulunmuyor).
+3. **Arıza durumu yok:** `FAULT_STATUSES` içinde onay bekleme yok; `RUN_STATES.WAITING_PARTS` yalnızca kapanışta seçiliyor. Teknisyenin "sonra döneceğim" ile sahadan ayrılması (IN_PROGRESS → ASSIGNED, varış bilgisi korunarak) yok; mevcut `undoArrive` varış bilgisini siliyor, bu iş için kullanılamaz.
+4. **Teknisyene karar bildirimi yok:** `portalDecide` ve `recordDecision` yalnızca hazırlayan + `quote.send` sahiplerine `quote.decided` (OFFICE_ALERTS, acil değil) gönderiyor; `recordDecision` hiç bildirim göndermiyor.
+5. **Telefonla onayda "onay veren kişi" alanı yok:** yalnızca kanal + serbest not. Kaydeden (`decidedById`) ve zaman var; onay verenin adı/sıfatı yapısal değil.
+6. **Acil parça bildirim türü, şerit, 15 dk tekrar uyarısı, "ben bakıyorum" kilidi yok.**
+7. **Onaylı parçaların kapanış formuna ön doldurulması yok.**
+8. **"En çok arıza" için uç ve ekran yok;** arıza listesinde tarih aralığı ve sebep süzgeci yok.
+9. Portal kullanıcılarına anlık bildirim yok (Aşama 11 kapsam dışı, Aşama 14).
+
+#### C.2 Veri modeli değişiklikleri (öneri)
+- **Yeni tablo `fault_part_request`:** `id`, `tenant_id`, `fault_id`, `requested_by_id`, `requested_at` (telefondaki an), `received_at`, `client_request_id` (tekil; çevrimdışı tekrar gönderim), `note`, `photo_file_ids[]`, `status` (`AWAITING_PRICE` / `QUOTED` / `APPROVED` / `REJECTED` / `WITHDRAWN` / `CANCELLED` / `INSTALLED`), `quote_id` (null olabilir), `claimed_by_id` + `claimed_at` ("ben bakıyorum"), `escalated_at`, `cancel_reason`, `version`, zaman damgaları.
+- **Yeni tablo `fault_part_request_line`:** `material_id` (null → kayıtsız parça), `name`, `quantity numeric(18,3)`, `unit`. **Fiyat sütunu yok.**
+- Teknisyenin talebi değiştirilemez kayıt olarak kalır; ofisin fiyat/kalem değişiklikleri teklif tarafında (revizyonlarla) yaşar. Durum, bağlı teklifin durumundan güncellenir (send/decide/cancel/revise sırasında aynı işlem içinde).
+- **`quote` tablosuna:** `decision_by_name` (text), `decision_by_role` (enum: BUILDING_MANAGER / CARETAKER / CUSTOMER_CONTACT / OTHER), `decision_phone` (text, isteğe bağlı), `urgent` (bool; talepten açılanlar). `quoteDecisionSchema`'ya ad + sıfat eklenir: kanal PHONE/IN_PERSON iken **zorunlu**. Mevcut ofis kararları için alanlar boş kalır.
+- **`fault` tablosuna:** `awaiting_parts` (bool, hızlı süzgeç/rozet için; talep durumlarından türetilir) ve "sonra dönerim" için `left_site_at` (varış verisi silinmeden). Durum listesine yeni değer eklemek yerine rozet önerilir: mevcut OPEN/ASSIGNED/IN_PROGRESS mantığına (havuz, nöbet, süre ölçümü) dokunmamak için.
+- **Sayım için:** `fault(tenant_id, created_at, elevator_id)` dizini; sorgu `status <> 'CANCELLED'`, sebep ve mahsur ayrımıyla `GROUP BY elevator_id` (bina modu `GROUP BY building_id`). Ana sayfa sorgusu 5 satır + kısa önbellek (1–5 dk).
+- Belge numarası gerekmez (talep, arıza numarası ile anılır). Para alanı eklenmiyor.
+
+#### C.3 Yetkiler
+- **Yeni `fault.request_parts`** (teknisyen şablonu; kapsam: yalnızca kendisine atanmış ve sahada olduğu arıza). Talep yanıtı fiyatsız ayrı DTO.
+- **Yeni `fault.parts_request.manage`** veya mevcut `quote.create` + `quote.send` ile fiyatlama (öneri: mevcut izinler yeter; talep listesi `quote.create` ile görülür, bildirim `quote.send` sahiplerine gider).
+- Müşteri adına onay: mevcut `quote.record_decision` (ofis + yetkili). Teknisyende yok.
+- "En çok arıza" kartı ve sayfası: `fault.read`. Yeni izin gerekmiyor. Teknisyende 403.
+- Portal: bina yöneticisi/görevli asansörde "Parça onayı bekleniyor" durumunu görür; teklif yalnız `portal.quote`.
+- Zorunlu yetki testleri: teknisyen parça seçici ve talep yanıtında fiyat yok; teknisyen başkasının arızasına talep açamaz (404); teknisyen `decision` çağıramaz (403); teknisyen sayım ucuna erişemez (403); görevli teklifi göremez (403).
+
+#### C.4 Bildirim türleri (Aşama 11 tablosuna eklenecek)
+| Olay | Kanal | Alıcı | Kategori |
+|---|---|---|---|
+| `fault.parts_requested` | Zil + push (acil) + ana sayfa şeridi + açık ekranda uyarı kutusu | `quote.send` sahipleri (Soru 2'ye göre) | `URGENT_FAULTS` (kilitli) |
+| `fault.parts_request_escalated` (15 dk) | Zil + push (acil) | Arıza ayarlarındaki yetkililer | `URGENT_FAULTS` |
+| `fault.parts_approved` | Zil + push (acil) | Arızanın teknisyeni | `URGENT_FAULTS` |
+| `fault.parts_rejected` | Zil + push | Arızanın teknisyeni | `MY_WORK` |
+| `fault.parts_customer_silent` (2 saat) | Zil + push | Teklifi gönderen + ofis | `OFFICE_ALERTS` |
+| Ofisin müşteri adına kaydı | E-posta (varsa) + portalda görünür | Bina yöneticisi | — (SMS yok) |
+| `QUOTE_SENT` | SMS + e-posta (mevcut, sessiz saate tabi) | Bina yöneticisi | — |
+
+`isUrgentNotification` ve `notificationCategory` güncellenir; push metninde kişi adı/telefon yok (yalnızca arıza no + bina/asansör). Çeviri anahtarları tr/en.
+
+#### C.5 Riskler ve dikkat
+- **Telefonla onay itirazı:** en güçlü kanıt yapısal kayıt (ad, sıfat, numara, kaydeden, zaman). Ofisin müşteri adına onayından sonra yöneticiye bilgi SMS'i göndermemek maliyet kuralından geliyor; itiraz yaşanırsa bu SMS'in açılması (ayar) düşünülmeli — Cenk'e ileride sorulabilir.
+- **Kimin onayı geçerli:** portalda yalnız bina yöneticisi onaylayabiliyor; telefonda ofis "görevli" sıfatıyla da girebiliyor. Bu bilinçli bir esneklik; sıfat kaydedildiği için sonradan görülebilir.
+- **Bina yöneticisinin portal hesabı yoksa** SMS bağlantısı giriş ekranında takılır. Başlangıçta portal kayıtlı yönetici az olacak; gerçekte çoğu onay telefon yoluyla gelecek. "Onay için tek kullanımlık, girişsiz bağlantı" ileride ele alınabilir (güvenlik değerlendirmesi gerekir; bu taslağın kapsamında değil).
+- **Çifte borç:** aynı arızaya iki onaylı teklif olursa kapanışta ikisi de borç yazar (bugünkü davranış). Talep başına tek teklif kuralı + revizyon zinciri korunmalı.
+- **Kapanış sırası:** teknisyen arızayı onaydan **önce** kapatırsa teklif otomatik "iş yapıldı" olmaz, ofisin "onaylı işler" listesinde kalır. Talep bekliyorken kapatma uyarı vermeli ("Parça talebi onay bekliyor; parçasız mı kapatıyorsunuz?").
+- **Çevrimdışı:** talep gönderimi ve kapanış ayrı kuyruk kayıtlarıdır; sıralama korunmalı (talep sunucuya ulaşmadan kapanış gelirse talep kapalı arızaya düşer → reddedilmez, ofise "geç gelen talep" olarak görünür).
+- **Gece nöbeti:** acil push sesli gelir; ofis kimse yoksa yalnızca yetkili (Cenk) uyanır. Soru 2 "Herkes" olsa bile gece yalnızca nöbet sorumlusu yetkililere gitmesi ayrıca değerlendirilebilir.
+- **Liftdesk:** bu iki iş için Liftdesk ekran görüntüsü istenmedi; Liftdesk'te benzer bir "parça onayı" veya "arıza istatistiği" ekranı varsa fikir için istenebilir.
+- **Aşama 13 ilişkisi:** "en çok arıza" sayfası raporlar aşamasının ilk parçasıdır; Excel çıktısı ve grafikler orada eklenir, sorgu ve süzgeçler orada yeniden kullanılır.
+- **Doküman:** onaydan sonra kararlar `docs/01-gereksinimler.md`'ye (Aşama 4/7 eki ve 13'e not), bildirim satırları Aşama 11 tablosuna, bekleyen işler `docs/03-yapilacaklar.md`'ye işlenir.
+
+#### C.6 Uygulama notları (sunucu, 17.12.2026)
+- **Migration:** `20261219100000_acil_parca_en_cok_ariza` — `fault_part_request` + `fault_part_request_line` (RLS, silme yok; teknisyenin alanları ve satırlar tetikleyiciyle değiştirilemez), `fault.awaiting_parts` + `fault.left_site_at`, `quote.decision_by_name/role/phone` + `quote.urgent`, `fault(tenant_id, created_at, elevator_id)` dizini, `quote_decision_immutable` tetikleyicisi (karar kaydedildikten sonra kim/ne zaman/yol/onay veren değişmez), var olan teknisyen rollerine `fault.request_parts`.
+- **Uç noktalar:** teknisyen `POST /faults/:id/part-requests` (çok parçalı, `clientId` tekil), `GET /faults/:id/part-requests`, `POST /faults/:id/leave-site` ("Sonra döneceğim"), `POST /fault-part-requests/:id/withdraw`; ofis `GET /fault-part-requests` (`view=open|awaiting_price|all`), `GET /fault-part-requests/strip`, `GET /fault-part-requests/:id` (talep ekranı: öneri kalemleri, araçtaki adet, son arızalar, SMS bilgisi), `POST …/:id/claim` ("Ben bakıyorum", `force` ile devralma), `POST …/:id/quote` (taslak), `POST …/:id/send` (tek düğme; `quote.create` + `quote.send`), `POST …/:id/cancel`; sayım `GET /faults/stats/top`, `GET /faults/stats/elevators` (`fault.read`). Arıza listesine `awaitingParts`, `from`, `to`, `cause` (`NONE` = sebebi yok), `counted` süzgeçleri.
+- **Durum senkronu:** teklif gönderim/karar/iptal/revizyon aynı işlemde `onQuoteEvent` ile talebi günceller (`faults/part-request-sync.ts`). Revizyonda talep yeni revizyona taşınır ve yeniden "Fiyat bekliyor" olur (şerit geri gelir). Teklif iptali talebi iptal eder.
+- **Çifte borç önlemi:** talep başına tek teklif (`fault_part_request.quote_id` benzersiz + revizyon zinciri); açık talebi olan arızada `POST /quotes/from-fault/:faultId` 409 `FAULT_HAS_PART_REQUEST`. Borç mevcut `chargeFaultQuotesSafe` ile kapanışta bir kez yazılır (teklif `work_done_at`).
+- **Kapanış:** fiyat/müşteri bekleyen talep varken `complete` 409 `PARTS_REQUEST_PENDING`; teknisyen onaylarsa `closeWithPendingParts: true` ile kapatır. Müşteri reddettiyse (onaylı talep yoksa) not zorunlu; asansör durumu zorlanmaz (teknisyenin kararı). Onaylı talepler kapanışta "Takıldı" olur. Onaylı parçalar arıza ayrıntısında `approvedParts` olarak gelir (bağlı teklifin malzeme kalemleri + talepte kayıtsız kalıp aynı adla teklife giren kalemler; işçilik girmez; fiyat yok).
+- **Sapmalar / kararlar:**
+  - Talep, varış yapılmış arızada (`arrived_at` dolu) kabul edilir: "Sonra döneceğim" sonrası veya kapanıştan sonra çevrimdışı kuyruktan ulaşan talep reddedilmez; kapanıştan sonra gelen `late: true` ("geç gelen") işaretlenir ve talep ekranında `LATE_REQUEST` uyarısı çıkar.
+  - Yeniden varışta (sonra döneceğim → QR) ilk varış anı ve kontrol listesi korunur; konum bilgisi yeni varışınkiyle güncellenir. Parça talebi olan arızada "varışı geri al" 409.
+  - Teknisyene "Parça onaylandı/onaylanmadı" bildirimi yalnızca arıza açıkken gider (kapandıysa anlamsız). Push adresi: teknisyene `/field/faults/:id`, ofise `/part-requests/:id` (veride `partRequestId` olan bildirimler).
+  - Yeni bildirim türü `fault.parts_not_in_vehicle` (`OFFICE_ALERTS`, alıcı: `stock.move` sahipleri): onaylanan parça teknisyenin aracında yoksa/yetmiyorsa "Parça araçta yok — depodan transfer edin". C.4 tablosunda yoktu; kararın ("ofise uyarı") karşılığıdır.
+  - "Müşteri cevap vermedi" uyarısı: gönderimden ayardaki süre (varsayılan 120 dk) geçmiş ve tarama anı mesai içindeyse bir kez. Süre takvim süresidir (mesai dışı saatler düşülmez); gece gönderilen teklifte uyarı ertesi sabah mesai başında gider.
+  - 15 dk tekrar uyarısı süresi sunucuya ulaşma anından (`received_at`) sayılır; alıcı arıza ayarlarındaki yetkililer, seçilmemişse firma yetkilileri (mahsur kalma kuralıyla aynı). Süreler arıza ayarlarında: `partsEscalationMinutes` (15), `partsCustomerSilentMinutes` (120). Web ayar kartı bu iki alanı henüz göndermiyor: kaydedince varsayılana döner (web ekranı eklenince düzelir).
+  - Ofisin müşteri adına kararında ad + sıfat yalnızca **telefon ve yüz yüze** yolunda zorunlu (C.2); yazılı/e-posta yolunda isteğe bağlı. Yöneticiye bilgi e-postası yeni mesaj türleriyle: `QUOTE_OFFICE_APPROVED` / `QUOTE_OFFICE_REJECTED` (yalnız e-posta, düzenlenebilir metin). Portal karar görünümüne ofis kaydında yol (`channel`) ve onay veren (`byName`, `byRole`) eklendi; kaydeden personel ve not görünmez.
+  - Kayıtsız parça içeren talepte, ofis karşılığını seçmeden veya fiyat yazmadan gönderim 409 `PART_REQUEST_UNPRICED_LINE` (malzemesiz ve fiyatı 0 olan kalem).
+  - Talep ekranı ve şerit `quote.create` ile görülür; ana sayfa için ayrı uç yok, web `GET /fault-part-requests/strip` ve `GET /faults/stats/top` çağırır.
+  - "En çok arıza": ana sayfa sorgusu için önbellek kullanılmadı (dizinle yeterli; test ortamında firma kimlikleri sabit olduğundan önbellek sonuçları bozardı). "Açık arıza" sütunu dönemden bağımsız şu an açık olanlardır; "son arıza tarihi" dönem içindeki iptal olmayan son arızadır (kullanıcı hatası dahil). Sayfalama `offset/limit` (sıralama hesaplanan sütunlara göre olduğu için imleç yerine). Asansör satırından açılan liste: `GET /faults?tab=all&elevatorId=…&from=…&to=…&counted=true` — sayı satırdaki toplamla aynıdır.
+  - Portal: `building_staff` kapsamı için `PortalScope.staffBuildingIds` eklendi; yönetici ve görevli asansörde/arızada `awaitingParts` görür, sakinin yanıtında anahtar hiç yoktur.
+- **Bildirim türleri (Aşama 11 tablosuna):** `fault.parts_requested` (acil, `URGENT_FAULTS`), `fault.parts_request_escalated` (acil, `URGENT_FAULTS`), `fault.parts_approved` (acil, `URGENT_FAULTS`), `fault.parts_rejected` (`MY_WORK`), `fault.parts_customer_silent` (`OFFICE_ALERTS`), `fault.parts_not_in_vehicle` (`OFFICE_ALERTS`); e-posta `QUOTE_OFFICE_APPROVED/REJECTED`. Metinlerde kişi adı/telefon yok.
+- **Web (17.12.2026):** saha arıza ekranında "Parça ekle" (mevcut parça seçici, fiyatsız; taslak telefonda, çekimsizken `artlift.pr-outbox` kuyruğu ve `clientId` ile tek gönderim), talep durumu ve geri çekme, "Sonra döneceğim"; kapatma formuna onaylı parçalar bir kez eklenir (`approvedPrefill`), onay bekleyen talepte "Yine de kapat" (`closeWithPendingParts`), reddedilen talepte not zorunlu ve "Çalışmıyor" öne gelir. Ofis: `/part-requests` (sekmeler + sayılar), `/part-requests/:id` (talep, araçtaki adet, son 5 arıza, karttan fiyatlı düzenlenebilir kalemler, işçilik, SMS bilgisi, "Ben bakıyorum"/devral, "Teklifi gönder", müşteri kararı, iptal); ana sayfa kırmızı şeridi ve "En çok arıza" kartı; açık ekranda uyarı kutusu zildeki bildirim sorgusundan tetiklenir (son 1 saatteki okunmamış `fault.parts_requested`, başlığın altında; alttaki kaydet çubuklarını örtmez). `/faults/stats` süzgeçleri adreste tutulur; asansör satırı `/faults?tab=all&elevatorId=…&from=…&to=…&counted=true` açar (bina satırı bina kartını açar; arıza listesinde bina süzgeci yok). "Müşteri kararını işle" ad/sıfat/numara gönderir (telefon/yüz yüze yolda zorunlu). Arıza ayarları iki süreyi gönderir.

@@ -2,7 +2,18 @@ import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, R
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { arriveFaultSchema, assignFaultSchema, cancelFaultSchema, completeFaultSchema, createFaultSchema, faultListSchema } from '@artlift/shared';
+import {
+  arriveFaultSchema,
+  assignFaultSchema,
+  cancelFaultSchema,
+  completeFaultSchema,
+  createFaultSchema,
+  createPartRequestSchema,
+  faultListSchema,
+  faultStatsSchema,
+  faultTopSchema,
+  PART_REQUEST_PHOTO_MAX,
+} from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -11,6 +22,8 @@ import { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js';
 import { FaultService } from './fault.service.js';
 import { FaultPdfService } from './fault-pdf.service.js';
+import { FaultStatsService } from './fault-stats.service.js';
+import { PartRequestService } from './part-request.service.js';
 import { WorkOrderPdfService } from '../work-orders/work-order-pdf.service.js';
 import { AccountPdfService } from '../account/account-pdf.service.js';
 
@@ -38,12 +51,30 @@ export const uploadedList = (files: { photos?: UploadedFile[]; signature?: Uploa
   ...(files?.signature ?? []).map((f) => ({ ...f, fieldname: 'signature' })),
 ];
 
+const photoUpload = FileFieldsInterceptor([{ name: 'photos', maxCount: PART_REQUEST_PHOTO_MAX }], { limits: { fileSize: FILE_MAX_BYTES + 1, files: PART_REQUEST_PHOTO_MAX } });
+
 @Controller('faults')
 export class FaultController {
   constructor(
     private readonly faults: FaultService,
     private readonly pdf: FaultPdfService,
+    private readonly stats: FaultStatsService,
+    private readonly partRequests: PartRequestService,
   ) {}
+
+  /** Ek istekler 1 — ana sayfa kartı "En çok arıza yapan asansörler" (ilk 5; varsayılan son 3 ay). */
+  @Get('stats/top')
+  @RequirePermission('fault.read')
+  top(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(faultTopSchema)) q: z.output<typeof faultTopSchema>) {
+    return this.stats.top(auth, q);
+  }
+
+  /** Ek istekler 1 — "Tümünü göster": süzgeç, sıralama, binaya göre toplama, sayfalama. */
+  @Get('stats/elevators')
+  @RequirePermission('fault.read')
+  elevatorStats(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(faultStatsSchema)) q: z.output<typeof faultStatsSchema>) {
+    return this.stats.list(auth, q);
+  }
 
   @Get()
   @RequirePermission('fault.read')
@@ -87,10 +118,44 @@ export class FaultController {
     return this.faults.assign(auth, id, body.userId, requestMeta(req).ip);
   }
 
+  /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */
+  @Post(':id/depart')
+  @RequirePermission('fault.claim')
+  depart(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.depart(auth, id, requestMeta(req).ip);
+  }
+
   @Post(':id/cancel')
   @RequirePermission('fault.manage')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelFaultSchema)) body: { reason: string }, @Req() req: AppRequest) {
     return this.faults.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  /** Ek istekler 1 — "Sonra döneceğim": parça onayı beklerken sahadan ayrıl; arıza açık kalır. */
+  @Post(':id/leave-site')
+  @RequirePermission('fault.claim')
+  leaveSite(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.leaveSite(auth, id, requestMeta(req).ip);
+  }
+
+  /** Ek istekler 1 — "Onaya gönder" (çok parçalı: "data" JSON + en fazla 3 "photos"). Yanıt fiyatsızdır. */
+  @Post(':id/part-requests')
+  @RequirePermission('fault.request_parts')
+  @UseInterceptors(photoUpload)
+  requestParts(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { data?: string } | undefined,
+    @UploadedFiles() files: { photos?: UploadedFile[] } | undefined,
+    @Req() req: AppRequest,
+  ) {
+    return this.partRequests.create(auth, id, parseData(createPartRequestSchema, body?.data), uploadedList(files), requestMeta(req).ip);
+  }
+
+  /** Arızanın parça talepleri (fiyatsız). Erişim serviste: ofis, arızanın teknisyeni veya açan. */
+  @Get(':id/part-requests')
+  partRequestList(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.partRequests.forFault(auth, id);
   }
 
   @Post(':id/undo-arrive')

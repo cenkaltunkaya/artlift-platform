@@ -30,7 +30,7 @@ type InviteInput = z.output<typeof createInviteSchema>;
 type PortalFaultInput = z.output<typeof portalFaultSchema>;
 
 /** Müşteri tarafı kişinin portal kapsamı. */
-export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[] };
+export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[]; staffBuildingIds: string[] };
 
 const customerAssignment = { role: { side: 'CUSTOMER' as const, archivedAt: null } };
 
@@ -87,6 +87,7 @@ export class PortalService {
     return {
       buildingIds: await resolve(assignments),
       managerBuildingIds: await resolve(assignments.filter((a) => a.role.systemKey === 'building_manager')),
+      staffBuildingIds: await resolve(assignments.filter((a) => a.role.systemKey === 'building_staff')),
     };
   }
 
@@ -394,7 +395,9 @@ export class PortalService {
   /** Ana sayfa: bağlı binalar ve asansörleri (durum, etiket, son bakım, açık arıza). */
   async home(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const { buildingIds, managerBuildingIds } = await this.scope(tx, auth.userId);
+      const { buildingIds, managerBuildingIds, staffBuildingIds } = await this.scope(tx, auth.userId);
+      // Ek istekler 1: "Parça onayı bekleniyor" yalnızca yönetici ve görevliye (fiyatsız); sakin yalnızca "Arızalı" görür.
+      const seesParts = new Set([...managerBuildingIds, ...staffBuildingIds]);
       const buildings = await tx.building.findMany({
         where: { id: { in: buildingIds }, archivedAt: null },
         orderBy: { name: 'asc' },
@@ -418,7 +421,7 @@ export class PortalService {
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
-              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, createdAt: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, createdAt: true, awaitingParts: true } },
             },
           },
         },
@@ -444,7 +447,8 @@ export class PortalService {
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
             labelStatus: status(e.labelColor, labelValidUntil),
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
-            openFaults: faults,
+            openFaults: faults.map(({ awaitingParts, ...f }) => (seesParts.has(b.id) ? { ...f, awaitingParts } : f)),
+            ...(seesParts.has(b.id) ? { awaitingParts: faults.some((f) => f.awaitingParts) } : {}),
           })),
         })),
       };
@@ -478,12 +482,16 @@ export class PortalService {
             where: { status: { not: 'CANCELLED' } },
             orderBy: { createdAt: 'desc' },
             take: 30,
-            select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, resolvedAt: true, runState: true },
+            select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, resolvedAt: true, runState: true, awaitingParts: true },
           },
         },
       });
       // Aşama 9: bina yöneticisi ek olarak sıradaki denetim randevusunu görür (görevli/sakin yalnızca etiket rengi, bitiş, durum).
-      const manager = (await this.scope(tx, auth.userId)).managerBuildingIds.includes(scoped.buildingId);
+      const sc = await this.scope(tx, auth.userId);
+      const manager = sc.managerBuildingIds.includes(scoped.buildingId);
+      // Ek istekler 1: "Parça onayı bekleniyor" yönetici ve görevliye; sakin yalnızca "Arızalı" görür (fiyat hiçbirinde yok).
+      const seesParts = manager || sc.staffBuildingIds.includes(scoped.buildingId);
+      const faults = e.faults.map(({ awaitingParts, ...f }) => (seesParts ? { ...f, awaitingParts } : f));
       const appointment = manager
         ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] } }, select: { plannedOn: true, timeWindow: true } })
         : null;
@@ -497,6 +505,8 @@ export class PortalService {
           ? { inspectionAppointment: appointment ? { plannedOn: appointment.plannedOn.toISOString().slice(0, 10), timeWindow: appointment.timeWindow } : null }
           : {}),
         maintenances: e.maintenances.map(({ signatureFileId, period, ...m }) => ({ ...m, period: period.toISOString().slice(0, 7), signed: !!signatureFileId })),
+        faults,
+        ...(seesParts ? { awaitingParts: e.faults.some((f) => f.awaitingParts && f.status !== 'RESOLVED') } : {}),
       };
     });
   }

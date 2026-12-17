@@ -120,6 +120,19 @@ export const maintenanceListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+/**
+ * Aşama 12: izindeki teknisyenin o ayki bekleyen bakımlarını başka teknisyene devretme (asansör kartındaki kalıcı
+ * teknisyen değişmez). elevatorIds verilmezse kişinin o aydaki tüm bekleyen bakımları devredilir.
+ */
+export const maintenanceReassignSchema = z
+  .object({
+    fromUserId: z.uuid(),
+    toUserId: z.uuid(),
+    period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_period').optional(),
+    elevatorIds: z.array(z.uuid()).max(1000).optional(),
+  })
+  .refine((v) => v.fromUserId !== v.toUserId, { message: 'errors.same_user', path: ['toUserId'] });
+
 /** İki konum arası mesafe (metre, haversine). */
 export function distanceM(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
   const R = 6371000;

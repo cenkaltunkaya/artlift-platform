@@ -1,5 +1,5 @@
 'use client';
-import type { ContractSource, ContractStatus, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
+import type { ContractSource, ContractStatus, DecisionByRole, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
 import { parseDecimalInput, STOCK_UNITS } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { QuoteCustomerTask, QuoteEn81Item } from '@/components/quotes/work-items';
@@ -114,7 +114,14 @@ export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'cost
     note: string;
     userAgent: string | null;
     hasFile: boolean;
+    /** Ek istekler 1: müşteri adına kararda onay veren kişi, sıfatı ve aranan numara */
+    byName?: string;
+    byRole?: DecisionByRole | null;
+    phone?: string | null;
   } | null;
+  /** Ek istekler 1: sahadan acil parça talebinden açıldı */
+  urgent?: boolean;
+  partRequest?: { id: string; status: string } | null;
   cancelledAt: string | null;
   cancelReason: string | null;
   renewalPeriodStart: string | null;
@@ -144,7 +151,7 @@ export type PortalQuote = {
   validUntil: string | null;
   sentAt: string | null;
   canDecide: boolean;
-  decision: { source: 'PORTAL' | 'OFFICE'; decidedAt: string; decidedBy: StaffRef | null; note: string } | null;
+  decision: { source: 'PORTAL' | 'OFFICE'; decidedAt: string; decidedBy: StaffRef | null; note: string; channel?: DecisionChannel | null; byName?: string; byRole?: DecisionByRole | null } | null;
   lines: QuoteLine[];
   totals: QuoteTotalsView;
   en81Items?: QuoteEn81Item[];

@@ -15,10 +15,29 @@ import { formatPhone, fullName } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { cn } from '@/lib/cn';
 
-export type OnCallUser = { id: string; firstName: string; lastName: string; phone: string };
-type Week = { weekStart: string; weekEnd: string; user: OnCallUser | null; note: string; version: number | null };
+export type OnCallUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  onLeave?: boolean;
+};
+type LeaveSpan = { user: { id: string } | null; startDate: string; endDate: string };
+type Week = {
+  weekStart: string;
+  weekEnd: string;
+  user: OnCallUser | null;
+  note: string;
+  version: number | null;
+};
 type ListResponse = { current: string; weeks: Week[] };
-type NowResponse = { inWorkHours: boolean; localDate: string; weekStart: string; user: OnCallUser | null };
+type NowResponse = {
+  inWorkHours: boolean;
+  localDate: string;
+  weekStart: string;
+  user: OnCallUser | null;
+  onLeave?: boolean;
+};
 
 const WEEKS = 12;
 
@@ -32,7 +51,7 @@ function NowCard({ workHours }: { workHours?: WorkHours }) {
   const t = useTranslations('onCall');
   const now = useQuery({ queryKey: ['on-call', 'now'], queryFn: () => api<NowResponse>('/on-call/now'), refetchInterval: 60_000 });
   if (!now.data) return <Skeleton className="h-28" />;
-  const { inWorkHours, user } = now.data;
+  const { inWorkHours, user, onLeave } = now.data;
   return (
     <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
       <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', inWorkHours ? 'bg-success/10 text-success' : 'bg-brand-soft text-brand')}>
@@ -41,7 +60,10 @@ function NowCard({ workHours }: { workHours?: WorkHours }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted">{inWorkHours ? t('now.inHours') : t('now.outOfHours')}</p>
         {user ? (
-          <p className="mt-0.5 text-lg font-semibold">{t('now.person', { name: fullName(user) })}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-lg font-semibold">
+            {t('now.person', { name: fullName(user) })}
+            {onLeave && <Badge tone="danger">{t('onLeave')}</Badge>}
+          </p>
         ) : (
           <p className="mt-0.5 text-lg font-semibold text-warning">{t('now.nobody')}</p>
         )}
@@ -98,7 +120,19 @@ function WorkHoursSummary({ workHours }: { workHours: WorkHours }) {
   );
 }
 
-function WeekRow({ week, current, staff, editable }: { week: Week; current: string; staff: OnCallUser[]; editable: boolean }) {
+function WeekRow({
+  week,
+  current,
+  staff,
+  editable,
+  leaves,
+}: {
+  week: Week;
+  current: string;
+  staff: OnCallUser[];
+  editable: boolean;
+  leaves: LeaveSpan[];
+}) {
   const t = useTranslations('onCall');
   const day = useDay();
   const qc = useQueryClient();
@@ -128,6 +162,10 @@ function WeekRow({ week, current, staff, editable }: { week: Week; current: stri
           {day(week.weekStart)} – {day(week.weekEnd, true)}
         </span>
         {isCurrent && <Badge tone="brand">{t('thisWeek')}</Badge>}
+        {week.user &&
+          leaves.some(
+            (l) => l.user?.id === week.user!.id && l.startDate <= week.weekEnd && l.endDate >= week.weekStart,
+          ) && <Badge tone="danger">{t('onLeaveWeek')}</Badge>}
       </div>
       {editable ? (
         <>
@@ -142,6 +180,7 @@ function WeekRow({ week, current, staff, editable }: { week: Week; current: stri
             {staff.map((s) => (
               <option key={s.id} value={s.id}>
                 {fullName(s)}
+                {s.onLeave ? ` (${t('onLeave')})` : ''}
               </option>
             ))}
             {week.user && !staff.some((s) => s.id === week.user!.id) && <option value={week.user.id}>{fullName(week.user)}</option>}
@@ -179,6 +218,12 @@ export default function OnCallPage() {
   const list = useQuery({
     queryKey: ['on-call', 'list', from ?? ''],
     queryFn: () => api<ListResponse>(`/on-call?weeks=${WEEKS}${from ? `&from=${from}` : ''}`),
+  });
+  const leaves = useQuery({
+    queryKey: ['leave', 'approved'],
+    queryFn: () => api<LeaveSpan[]>('/leave?status=APPROVED&limit=500'),
+    enabled: can('leave.read') || can('leave.approve'),
+    staleTime: 60_000,
   });
   const start = list.data?.weeks[0]?.weekStart;
   const unassignedAhead = list.data?.weeks.filter((w) => w.weekStart >= list.data!.current && !w.user).length ?? 0;
@@ -220,7 +265,14 @@ export default function OnCallPage() {
             {list.data ? (
               <ul className="divide-y divide-line">
                 {list.data.weeks.map((w) => (
-                  <WeekRow key={`${w.weekStart}:${w.version ?? 0}`} week={w} current={list.data.current} staff={staff.data ?? []} editable={editable} />
+                  <WeekRow
+                    key={`${w.weekStart}:${w.version ?? 0}`}
+                    week={w}
+                    current={list.data.current}
+                    staff={staff.data ?? []}
+                    editable={editable}
+                    leaves={leaves.data ?? []}
+                  />
                 ))}
               </ul>
             ) : (

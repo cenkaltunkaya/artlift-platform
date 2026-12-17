@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
 import { toast } from 'sonner';
-import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import { AwaitingPartsBadge, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { PortalInspectionCard } from '@/components/inspections/portal';
@@ -97,6 +97,7 @@ function ElevatorPage({ id }: { id: string }) {
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{e.code}</span>
           <RunStateBadge state={e.runState} />
+          {e.awaitingParts && <AwaitingPartsBadge label={t('awaitingParts')} />}
           <ElevatorWorkBadge status={e.workStatus} />
           <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
         </p>
@@ -116,6 +117,7 @@ function ElevatorPage({ id }: { id: string }) {
                     <span className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-mono">{f.number}</span>
                       <FaultStatusBadge status={f.status} />
+                      {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={t('awaitingParts')} />}
                       {f.trapped && <Siren className="size-4 text-danger" aria-label={tf('flag.trapped')} />}
                     </span>
                     <span className="block truncate text-sm">{f.description}</span>

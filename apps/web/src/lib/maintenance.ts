@@ -79,6 +79,10 @@ export type Draft = {
   signature: string | null; // data URL (PNG); isteğe bağlı
   signerName: string;
   managerInformed: boolean;
+  /** Ek istekler 1: onay bekleyen parça talebi varken "yine de kapat" (yalnız arıza) */
+  closeWithPendingParts?: boolean;
+  /** Ek istekler 1: kapatma formuna eklenmiş onaylı parça taleplerinin kimlikleri (bir kez eklensin) */
+  approvedPrefill?: string[];
 };
 
 export const emptyDraft = (): Draft => ({ answers: {}, faultyItems: [], runState: null, cause: null, parts: [], note: '', photos: [], signature: null, signerName: '', managerInformed: false });
@@ -131,7 +135,7 @@ export async function sendCompletion(kind: FieldKind, id: string, completedAt: s
   const signed = Boolean(d.signature);
   const common = { completedAt, parts: d.parts, note: d.note, signerName: signed ? d.signerName : '', managerInformed: d.managerInformed };
   const data =
-    kind === 'maintenance' ? { ...common, answers: d.answers } : { ...common, faultyItems: d.faultyItems, runState: d.runState, cause: d.cause };
+    kind === 'maintenance' ? { ...common, answers: d.answers } : { ...common, faultyItems: d.faultyItems, runState: d.runState, cause: d.cause, closeWithPendingParts: Boolean(d.closeWithPendingParts) };
   const form = new FormData();
   form.append('data', JSON.stringify(data));
   for (const [i, p] of d.photos.entries()) form.append('photos', await dataUrlToBlob(p), `foto-${i + 1}.jpg`);

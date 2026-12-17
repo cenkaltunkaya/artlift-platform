@@ -1,5 +1,5 @@
 'use client';
-import { DECISION_CHANNELS, type DecisionChannel } from '@artlift/shared';
+import { DECISION_BY_ROLES, DECISION_CHANNELS, type DecisionByRole, type DecisionChannel } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Download, MessageCircle, Paperclip, Share2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -65,11 +65,20 @@ export function ShareDialog({ quote, open, onOpenChange, justSent }: { quote: Qu
   );
 }
 
-/** Ofisin "müşteri onayladı / reddetti" kaydı: kanal, not ve isteğe bağlı imzalı belge (fotoğraf/PDF). */
+/**
+ * Ofisin "müşteri onayladı / reddetti" kaydı: kanal, onay veren kişi (ad, sıfat, aranan numara), not ve isteğe bağlı
+ * imzalı belge (fotoğraf/PDF). Ek istekler 1: telefon ve yüz yüze yolda ad ve sıfat zorunludur (sunucu da denetler).
+ * Kaydeden kişi ve zaman sunucuda yazılır; kayıt sonradan değiştirilemez.
+ */
 export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: QuoteDetail; open: boolean; onOpenChange: (o: boolean) => void; onDone: (q: QuoteDetail) => void }) {
   const t = useTranslations('quotes.decision');
   const tch = useTranslations('quotes.channel');
+  const trole = useTranslations('quotes.decisionByRole');
   const errorText = useErrorText();
+  const [byName, setByName] = useState('');
+  const [byRole, setByRole] = useState<DecisionByRole | null>(null);
+  const [phone, setPhone] = useState('');
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | null>(null);
   const [channel, setChannel] = useState<DecisionChannel | null>(null);
   const [note, setNote] = useState('');
@@ -77,12 +86,17 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunlu (itirazda kanıt).
+  const personRequired = channel === 'PHONE' || channel === 'IN_PERSON';
+  const personMissing = personRequired && (byName.trim().length < 2 || !byRole);
+
   const submit = async () => {
-    if (!decision || !channel) return;
+    if (!decision || !channel || personMissing) return;
     setBusy(true);
     setError(null);
+    setFields({});
     try {
-      const data = { decision, channel, note: note.trim() };
+      const data = { decision, channel, note: note.trim(), byName: byName.trim(), byRole, phone: phone.trim() || null };
       let q: QuoteDetail;
       if (file) {
         const form = new FormData();
@@ -93,7 +107,8 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
       onDone(q);
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof ApiError ? errorText(e) : errorText(e));
+      if (e instanceof ApiError && e.body.fields && Object.keys(e.body.fields).length) setFields(e.body.fields);
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -116,7 +131,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
-          <Button loading={busy} disabled={!decision || !channel} onClick={submit} variant={decision === 'REJECTED' ? 'danger' : 'primary'}>
+          <Button loading={busy} disabled={!decision || !channel || personMissing} onClick={submit} variant={decision === 'REJECTED' ? 'danger' : 'primary'}>
             {t('save')}
           </Button>
         </>
@@ -146,6 +161,47 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
             ))}
           </div>
         </fieldset>
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
+          <p className="text-sm font-medium">
+            {t('person')}
+            {!personRequired && <span className="ms-1 font-normal text-muted">({t('optional')})</span>}
+          </p>
+          <Field label={personRequired ? t('byName') : `${t('byName')} (${t('optional')})`} error={fields.byName}>
+            {(id, d) => (
+              <Input
+                id={id}
+                aria-describedby={d}
+                aria-invalid={!!fields.byName || undefined}
+                value={byName}
+                onChange={(e) => setByName(e.target.value)}
+                maxLength={120}
+                autoComplete="off"
+                placeholder={t('byNamePlaceholder')}
+              />
+            )}
+          </Field>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-medium">{personRequired ? t('byRole') : `${t('byRole')} (${t('optional')})`}</legend>
+            <div role="radiogroup" className="grid grid-cols-2 gap-2">
+              {DECISION_BY_ROLES.map((r) => (
+                <button key={r} type="button" role="radio" aria-checked={byRole === r} className={choice(byRole === r, 'brand')} onClick={() => setByRole(byRole === r ? null : r)}>
+                  {trole(r)}
+                </button>
+              ))}
+            </div>
+            {fields.byRole && (
+              <p className="mt-1 text-[13px] text-danger" role="alert">
+                {t('byRoleRequired')}
+              </p>
+            )}
+          </fieldset>
+          <Field label={t('phone')} hint={t('phoneHint')} error={fields.phone}>
+            {(id, d) => (
+              <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" />
+            )}
+          </Field>
+          {personMissing && <p className="text-[13px] text-muted">{t('personRequired')}</p>}
+        </div>
         <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}</Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t('document')}</span>

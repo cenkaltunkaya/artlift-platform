@@ -571,7 +571,7 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     // Onaylanmadan kalemler işe eklenmez.
     expect((await owner.get(`/work-orders/${w.id}`)).body.materials.map((m: { material: { id: string } }) => m.material.id)).toEqual([s.motor.id]);
     expect((await owner.post(`/work-orders/from-quote/${draft.id}`, {})).body.code).toBe('QUOTE_IS_EXTRA');
-    await owner.post(`/quotes/${draft.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' });
+    await owner.post(`/quotes/${draft.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
     const after = (await owner.get(`/work-orders/${w.id}`)).body;
     expect(after.materials.find((m: { material: { id: string } }) => m.material.id === valve.id)).toMatchObject({ quoted: 1, outOfQuote: false });
     expect(after.extraQuotes).toMatchObject([{ id: draft.id, status: 'CONVERTED' }]);
@@ -745,7 +745,10 @@ describe('Tarama: hatırlatma ve uyarılar', () => {
 
     const q2 = await revisionQuote(s, { en81Items: [] });
     expect((await svc.scan()).quoteReminders).toBe(0);
+    // Karar zamanı tetikleyiciyle korunur (Ek istekler 1); zamanı geriye almak için test tetikleyiciyi geçici kapatır.
+    await sql(`ALTER TABLE quote DISABLE TRIGGER quote_decision_immutable`);
     await sql(`UPDATE quote SET decided_at = now() - interval '4 days' WHERE id = $1`, [q2.id]);
+    await sql(`ALTER TABLE quote ENABLE TRIGGER quote_decision_immutable`);
     expect((await svc.scan()).quoteReminders).toBe(1);
     expect((await svc.scan()).quoteReminders).toBe(0);
     expect(await notes(owner, 'workorder.quote_pending')).toHaveLength(1);

@@ -28,7 +28,7 @@ export class FaultPdfService {
     return this.renderRecord(tenantId, await this.faults.getByPublicToken(tenantId, token));
   }
 
-  private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['get']>>) {
+  private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['getInternal']>>) {
     if (f.status !== 'RESOLVED') throw Errors.conflict('FAULT_NOT_RESOLVED');
     const s = await this.settings.get(tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(tenantId) : null;

@@ -112,12 +112,17 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await page.getByRole('button', { name: 'Müşteri kararını işle' }).click();
   const dec = page.getByRole('dialog');
   await dec.getByRole('radio', { name: 'Onayladı' }).click();
-  await dec.getByRole('radio', { name: 'Telefon' }).click();
+  await dec.getByRole('radio', { name: 'Telefon', exact: true }).click();
+  // Ek istekler 1: telefonla onayda onay verenin adı ve sıfatı zorunlu.
+  await expect(dec.getByRole('button', { name: 'Kararı kaydet' })).toBeDisabled();
+  await dec.getByLabel('Adı soyadı').fill('Ayşe Demir');
+  await dec.getByRole('radio', { name: 'Cari yetkilisi' }).click();
   await dec.getByLabel('Not (isteğe bağlı)').fill('Yönetici telefonda onayladı');
   await dec.getByRole('button', { name: 'Kararı kaydet' }).click();
   await expect(page.getByRole('heading', { level: 1 }).getByText('Onaylandı')).toBeVisible();
   await expect(page.getByText('Ofis işaretledi · Telefon').first()).toBeVisible();
   await expect(page.getByText('Yönetici telefonda onayladı')).toBeVisible();
+  await expect(page.getByText('Ayşe Demir (Cari yetkilisi)')).toBeVisible();
   await expect(page.getByText(/Cari henüz aday/)).toBeVisible();
 
   // Listede "Onaylanan işler" görünümünde.

@@ -63,13 +63,28 @@ export class OnCallService {
     const row = await this.prisma.tx(auth.tenantId, (tx) =>
       tx.onCallWeek.findUnique({ where: { tenantId_weekStart: { tenantId: auth.tenantId, weekStart: toDb(weekStart) } }, include: { user: { select: userSelect } } }),
     );
-    return { inWorkHours: isWorkingTime(now, cfg), localDate: localParts(now).date, weekStart, user: row?.user ?? null };
+    const localDate = localParts(now).date;
+    // Aşama 12: onaylı izindeki nöbetçiye iş gönderilmez; arıza yönlendirmesi onLeave=true ise nöbetçi yok sayar.
+    const onLeave = row?.user ? await this.onLeaveIds(auth.tenantId, localDate).then((s) => s.has(row.user!.id)) : false;
+    return { inWorkHours: isWorkingTime(now, cfg), localDate, weekStart, user: row?.user ?? null, onLeave };
   }
 
-  staff(auth: AuthContext) {
-    return this.prisma.tx(auth.tenantId, (tx) =>
-      tx.user.findMany({ where: staffWhere, select: userSelect, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] }),
-    );
+  /** Belirli günde (Türkiye saati) onaylı izinde olan personel. */
+  async onLeaveIds(tenantId: string, date: string, tx?: Tx): Promise<Set<string>> {
+    const run = (t: Tx) =>
+      t.leaveRequest.findMany({ where: { status: 'APPROVED', startDate: { lte: toDb(date) }, endDate: { gte: toDb(date) } }, select: { userId: true } });
+    const rows = tx ? await run(tx) : await this.prisma.tx(tenantId, run);
+    return new Set(rows.map((r) => r.userId));
+  }
+
+  /** Nöbet/atama listesindeki personel; bugün izinde olanlar `onLeave: true` ile işaretlenir. */
+  async staff(auth: AuthContext, now = new Date()) {
+    const date = localParts(now).date;
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const users = await tx.user.findMany({ where: staffWhere, select: userSelect, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] });
+      const away = await this.onLeaveIds(auth.tenantId, date, tx);
+      return users.map((u) => ({ ...u, onLeave: away.has(u.id) }));
+    });
   }
 
   /** Tek haftayı atar veya boşaltır (izin, takas). */

@@ -1,0 +1,90 @@
+'use client';
+import { EXPENSE_PAYMENT_SOURCES } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
+import { ReceiptText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { ExpenseRows } from '@/components/staff/lists';
+import { Tabs } from '@/components/staff/parts';
+import { Input, Select } from '@/components/ui/field';
+import { Card, PageHeader } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { useQuoteFormat } from '@/lib/quotes';
+import type { Expense, ExpenseStatus, PaymentSource } from '@/lib/staff';
+
+const STATUSES: (ExpenseStatus | '')[] = ['SUBMITTED', 'APPROVED', 'REJECTED', ''];
+
+/** Harcamalar (ofis): türe, kişiye, döneme, ödeme şekline göre süzülür. Resmi muhasebe kaydı BAYT'tadır. */
+export default function ExpensesPage() {
+  const t = useTranslations('hr.expense');
+  const ts = useTranslations('hr.expenseStatus');
+  const tp = useTranslations('staff.paymentSource');
+  const f = useQuoteFormat();
+  const [status, setStatus] = useState<ExpenseStatus | ''>('SUBMITTED');
+  const [source, setSource] = useState<PaymentSource | ''>('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const q = useQuery({
+    queryKey: ['expenses', 'list', status, source, from, to],
+    queryFn: () => {
+      const p = new URLSearchParams({ limit: '300' });
+      if (status) p.set('status', status);
+      if (source) p.set('paymentSource', source);
+      if (from) p.set('from', from);
+      if (to) p.set('to', to);
+      return api<{ items: Expense[]; total: string }>(`/expenses?${p}`);
+    },
+  });
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader icon={<ReceiptText />} title={t('listTitle')} description={t('listHint')} />
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-line p-3">
+          <Tabs
+            tabs={STATUSES}
+            value={status}
+            onChange={setStatus}
+            label={t('statusFilter')}
+            text={(s) => (s ? ts(s) : t('all'))}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Select
+              aria-label={t('paymentSource')}
+              value={source}
+              onChange={(e) => setSource(e.target.value as PaymentSource | '')}
+              className="h-9 w-auto! text-sm"
+            >
+              <option value="">{t('allSources')}</option>
+              {EXPENSE_PAYMENT_SOURCES.map((s) => (
+                <option key={s} value={s}>
+                  {tp(s)}
+                </option>
+              ))}
+            </Select>
+            <Input
+              type="date"
+              aria-label={t('from')}
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 w-auto! text-sm"
+            />
+            <Input
+              type="date"
+              aria-label={t('to')}
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 w-auto! text-sm"
+            />
+          </div>
+        </div>
+        <ExpenseRows items={q.data?.items} loading={q.isLoading} showUser />
+        {q.data && q.data.items.length > 0 && (
+          <div className="flex justify-between border-t border-line px-4 py-3 text-sm font-semibold">
+            <span>{t('total')}</span>
+            <span className="tabular-nums">{f.money(q.data.total)}</span>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

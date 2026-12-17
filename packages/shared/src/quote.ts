@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FX_ZERO, fx, fxAdd, fxAllocate, fxCmp, fxDiv, fxIsZero, fxMin, fxMul, fxPercent, fxRound, fxSub, fxText, type Fixed } from './decimal.js';
 import { STOCK_UNITS } from './stock.js';
 import { addDays } from './workhours.js';
+import { optionalPhoneSchema } from './registry.js';
 
 /**
  * Teklif motoru ve sözleşmeler (Aşama 7). Kararlar: docs/01-gereksinimler.md "Aşama 7 kararları",
@@ -23,6 +24,9 @@ export type WithholdingTenths = (typeof WITHHOLDING_TENTHS)[number];
 export const DECISION_SOURCES = ['PORTAL', 'OFFICE'] as const;
 export const DECISION_CHANNELS = ['PHONE', 'WRITTEN', 'EMAIL', 'IN_PERSON'] as const;
 export type DecisionChannel = (typeof DECISION_CHANNELS)[number];
+/** Ek istekler 1: ofisin müşteri adına kararında onay verenin sıfatı. Çeviri: quotes.decisionByRole.* */
+export const DECISION_BY_ROLES = ['BUILDING_MANAGER', 'CARETAKER', 'CUSTOMER_CONTACT', 'OTHER'] as const;
+export type DecisionByRole = (typeof DECISION_BY_ROLES)[number];
 
 export const CONTRACT_STATUSES = ['DRAFT', 'ACTIVE', 'EXPIRED', 'TERMINATED'] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
@@ -366,11 +370,24 @@ export const fromFaultQuoteSchema = z.object({ type: z.enum(['PARTS', 'REPAIR'])
 export const sendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
 export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365) });
 
-export const quoteDecisionSchema = z.object({
-  decision: z.enum(['APPROVED', 'REJECTED']),
-  channel: z.enum(DECISION_CHANNELS),
-  note: z.string().trim().max(1000, 'errors.too_long').default(''),
-});
+/**
+ * Ofisin müşteri adına kararı. Ek istekler 1: telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı
+ * zorunludur (itirazda kanıt); aranan numara isteğe bağlı. Kaydeden kişi ve zaman sunucuda yazılır.
+ */
+export const quoteDecisionSchema = z
+  .object({
+    decision: z.enum(['APPROVED', 'REJECTED']),
+    channel: z.enum(DECISION_CHANNELS),
+    note: z.string().trim().max(1000, 'errors.too_long').default(''),
+    byName: z.string().trim().max(120, 'errors.too_long').default(''),
+    byRole: z.enum(DECISION_BY_ROLES).nullish(),
+    phone: optionalPhoneSchema,
+  })
+  .superRefine((v, ctx) => {
+    if (v.channel !== 'PHONE' && v.channel !== 'IN_PERSON') return;
+    if (v.byName.length < 2) ctx.addIssue({ code: 'custom', path: ['byName'], message: 'errors.decision_by_name_required' });
+    if (!v.byRole) ctx.addIssue({ code: 'custom', path: ['byRole'], message: 'errors.decision_by_role_required' });
+  });
 export const portalQuoteRejectSchema = z.object({ reason: z.string().trim().max(1000, 'errors.too_long').default('') });
 export const cancelQuoteSchema = z.object({ reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
 /** Bakım teklifinden sözleşme: başlangıç (varsayılan bugün). */

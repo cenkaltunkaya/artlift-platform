@@ -382,9 +382,17 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     if (!access.viewCost) return base;
     const materialCost = materials.reduce((s, m) => ('cost' in m && m.cost ? s.plus(m.cost) : s), new Prisma.Decimal(0));
     const extra = w.extraQuotes.filter((q) => q.status === 'CONVERTED' || q.status === 'APPROVED').reduce((s, q) => s.plus(q.netTotal), new Prisma.Decimal(0));
+    // Aşama 12: iş emrine bağlanan onaylı harcamalar (malzeme alımı vb.) ve işçilik günü (varış kaydı olan her personel
+    // için o gün 1 adam-gün; saat ücreti girilmez).
+    const expenses = await tx.expense.aggregate({ where: { refType: 'WORK_ORDER', refId: w.id, status: 'APPROVED' }, _sum: { amount: true } });
+    const labor = await tx.$queryRaw<{ n: number }[]>`
+      SELECT count(DISTINCT (created_by_id, (occurred_at AT TIME ZONE 'Europe/Istanbul')::date))::int AS n
+      FROM work_order_entry WHERE work_order_id = ${w.id}::uuid AND kind = 'ARRIVAL'`;
     return {
       ...base,
       costs: {
+        expenseTotal: (expenses._sum.amount ?? new Prisma.Decimal(0)).toFixed(2),
+        laborDays: labor[0]?.n ?? 0,
         quoteNetTotal: w.quote ? moneyText(w.quote.netTotal) : null,
         quoteCostTotal: w.quote ? moneyText(w.quote.costTotal) : null,
         extraQuotesNetTotal: extra.toFixed(2),

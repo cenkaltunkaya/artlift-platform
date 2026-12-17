@@ -303,11 +303,18 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
 
 /** Anlık bildirim dokununca açılacak ekran (zildeki yönlendirmenin sade hâli; web gerekirse `notificationId` ile yönlendirir). */
 function pushUrl(data: Record<string, unknown>): string {
+  // Ek istekler 1: ofise giden acil parça bildirimleri talep ekranını açar (teknisyene gidenlerde talep kimliği yok → saha arızası).
+  if (typeof data.partRequestId === 'string') return `/part-requests/${data.partRequestId}`;
   if (typeof data.faultId === 'string') return `/field/faults/${data.faultId}`;
   if (typeof data.workOrderId === 'string') return `/work-orders/${data.workOrderId}`;
   if (typeof data.quoteId === 'string') return `/quotes/${data.quoteId}`;
   if (typeof data.contractId === 'string') return `/contracts/${data.contractId}`;
   if (typeof data.inspectionId === 'string') return `/inspections/${data.inspectionId}`;
+  // Aşama 12: kayıt sayfaları üst düzeyde; çalışan da onaylayan da aynı adresi açar.
+  if (typeof data.leaveId === 'string') return `/leave/${data.leaveId}`;
+  if (typeof data.advanceId === 'string') return `/advances/${data.advanceId}`;
+  if (typeof data.expenseId === 'string') return `/expenses/${data.expenseId}`;
+  if (typeof data.assignmentId === 'string') return `/asset-assignments/${data.assignmentId}`;
   return '/';
 }
 

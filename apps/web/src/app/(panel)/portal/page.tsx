@@ -5,7 +5,7 @@ import { BalanceText } from '@/components/account/parts';
 import type { PortalAccountHome } from '@/lib/account';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { FaultStatusBadge } from '@/components/faults/badges';
+import { AwaitingPartsBadge, FaultStatusBadge } from '@/components/faults/badges';
 import { ElevatorTile } from '@/components/registry/elevator-tile';
 import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LinkButton } from '@/components/ui/button';
@@ -134,6 +134,7 @@ export default function PortalHomePage() {
                         <dd className="flex items-center gap-2">
                           <span className="font-mono text-xs">{f.number}</span>
                           <FaultStatusBadge status={f.status} />
+                          {f.awaitingParts && <AwaitingPartsBadge label={t('awaitingParts')} />}
                         </dd>
                       </div>
                     ))}

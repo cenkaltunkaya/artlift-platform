@@ -1,5 +1,5 @@
 import type { Permission } from '@artlift/shared';
-import { MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -35,6 +35,8 @@ export const NAV: NavGroup[] = [
       { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim' },
       { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform' },
       { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read' },
+      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
+      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
     ],
   },
@@ -90,6 +92,26 @@ export const NAV: NavGroup[] = [
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
       { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },
+    ],
+  },
+  {
+    key: 'me',
+    items: [
+      // Aşama 12: kişinin kendi izin, mesai, harcama, avans, zimmet ve performans ekranları (telefon).
+      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') },
+    ],
+  },
+  {
+    key: 'hr',
+    items: [
+      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage') },
+      { href: '/staff', key: 'staffCards', icon: IdCard, permission: 'staff.read' },
+      { href: '/staff/leave', key: 'leaveList', icon: CalendarDays, permission: 'leave.read' },
+      { href: '/staff/timesheets', key: 'timesheets', icon: Clock, permission: 'attendance.read' },
+      { href: '/staff/advances', key: 'advances', icon: HandCoins, permission: 'advance.manage' },
+      { href: '/staff/expenses', key: 'expenses', icon: ReceiptText, permission: 'expense.approve' },
+      { href: '/staff/assets', key: 'assets', icon: Package, permission: 'asset.read' },
+      { href: '/staff/performance', key: 'performance', icon: BarChart3, permission: 'performance.read' },
     ],
   },
   {

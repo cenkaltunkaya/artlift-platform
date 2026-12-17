@@ -5,6 +5,9 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { UsersService } from './users.service.js';
 
+/** Aşama 12: açık işten ayrılış maddesi varsa gerekçe zorunlu (gövde boş da gelebilir — eski istemciler). */
+const archiveBody = z.preprocess((v) => v ?? {}, z.object({ reason: z.string().trim().max(500, 'errors.too_long').default('') }));
+
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
@@ -44,8 +47,8 @@ export class UsersController {
 
   @Post(':id/archive')
   @RequirePermission('user.archive')
-  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
-    return this.users.archive(auth, id, requestMeta(req).ip);
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(archiveBody)) body: z.output<typeof archiveBody>, @Req() req: AppRequest) {
+    return this.users.archive(auth, id, requestMeta(req).ip, body.reason);
   }
 
   @Post(':id/restore')

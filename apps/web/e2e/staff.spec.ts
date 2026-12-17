@@ -1,0 +1,254 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { loginOwner, randomPhone } from './helpers';
+
+/**
+ * Aşama 12 (personel) kritik akışları: izin, giriş-çıkış, harcama, zimmet ve yetki sınırları.
+ * Tarihler Türkiye saatine bağlı olmasın diye izin ileri bir yılın hafta içine verilir; giriş-çıkış
+ * kontrolü gün adı yerine "SS:DD – SS:DD" satırının varlığına bakar.
+ */
+const H = { 'x-requested-with': 'artlift' };
+const tagOf = () => String(Date.now()).slice(-6);
+
+async function mk(page: Page, url: string, data: object) {
+  const r = await page.request.post(url, { headers: H, data });
+  expect(r.status(), await r.text()).toBe(201);
+  return r.json();
+}
+
+/** Yeni personel açar, kendi bağlamında giriş yaptırır (konum izni verilmiş, İstanbul'da). */
+async function staffPage(
+  owner: Page,
+  browser: Browser,
+  roleName: string,
+  firstName: string,
+  lastName: string,
+) {
+  const roles = (await (await owner.request.get('/api/v1/roles', { headers: H })).json()) as {
+    id: string;
+    name: string;
+  }[];
+  const role = roles.find((r) => r.name === roleName)!;
+  const phone = randomPhone();
+  const created = await mk(owner, '/api/v1/users', {
+    firstName,
+    lastName,
+    phone,
+    roleAssignments: [{ roleId: role.id }],
+  });
+  const ctx = await browser.newContext({
+    locale: 'tr-TR',
+    geolocation: { latitude: 41.0082, longitude: 28.9784 },
+    permissions: ['geolocation'],
+  });
+  const p = await ctx.newPage();
+  await p.goto('/login');
+  await p.getByLabel('Telefon numarası').fill(phone);
+  await p.getByLabel('Şifre', { exact: true }).fill(created.tempPassword);
+  await p.getByRole('button', { name: 'Giriş yap' }).click();
+  await p.waitForURL(/change-password/);
+  await p.getByLabel('Mevcut şifre').fill(created.tempPassword);
+  await p.getByLabel('Yeni şifre', { exact: true }).fill('Personel2026');
+  await p.getByLabel('Yeni şifre (tekrar)').fill('Personel2026');
+  await p.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith('/change-password'));
+  return { page: p, ctx, id: (created.user?.id ?? created.id) as string, name: `${firstName} ${lastName}` };
+}
+
+/** 1x1 PNG (fiş fotoğrafı yerine). */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('teknisyen izin ister, yetkili onaylar, kalan izin düşer', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Izinli', `Tek${tag}`);
+  // Açılış bakiyesi 10 gün
+  await mk(page, `/api/v1/leave/ledger/${tech.id}`, {
+    kind: 'OPENING',
+    days: '10.0',
+    effectiveOn: '2026-01-01',
+    reason: 'E2E açılış',
+  });
+
+  const t = tech.page;
+  await t.goto('/me/leave');
+  await expect(t.getByTestId('leave-balance')).toHaveText('10.0');
+  await t.getByRole('link', { name: 'İzin iste' }).first().click();
+  await expect(t.getByRole('heading', { level: 1, name: 'İzin iste' })).toBeVisible();
+  // Gelecek yılın sıradan bir salı-çarşamba (resmî tatil değil)
+  await t.getByLabel('Başlangıç').fill('2027-03-09');
+  await t.getByLabel('Bitiş').fill('2027-03-10');
+  await expect(t.getByTestId('leave-days')).toHaveText('2.0');
+  await t.getByRole('button', { name: 'İzni iste' }).click();
+  await expect(t.getByText(/İzin talebi gönderildi: IZN-/)).toBeVisible();
+  await t.waitForURL(/\/me\/leave$/);
+  await expect(t.getByText('Onay bekliyor').first()).toBeVisible();
+
+  // Yetkili onay bekleyenlerde görür, talebi açar ve onaylar
+  await page.goto('/staff/approvals');
+  await page
+    .getByRole('link', { name: new RegExp(`Izinli Tek${tag}`) })
+    .first()
+    .click();
+  await page.waitForURL(/\/leave\/[0-9a-f-]{36}$/);
+  await page.getByRole('button', { name: 'Onayla' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Onayla' }).click();
+  await expect(page.getByText('İzin onaylandı').first()).toBeVisible();
+
+  await t.goto('/me/leave');
+  await expect(t.getByTestId('leave-balance')).toHaveText('8.0');
+  await tech.ctx.close();
+});
+
+test('teknisyen günü başlatıp bitirir, puantajda görünür', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Mesai', `Tek${tag}`);
+  const t = tech.page;
+  await t.goto('/');
+  await t.getByRole('button', { name: 'Günü başlat' }).click();
+  await expect(t.getByText('Çalışıyorsunuz')).toBeVisible();
+  await t.getByRole('button', { name: 'Günü bitir' }).click();
+  await expect(t.getByRole('button', { name: 'Günü başlat' })).toBeVisible();
+
+  // Kendi puantajında ve ofisin gördüğü kartta giriş-çıkış satırı
+  await t.goto('/me/timesheet');
+  await expect(t.getByText(/\d{2}:\d{2} – \d{2}:\d{2}/).first()).toBeVisible();
+  await page.goto(`/staff/${tech.id}?tab=timesheet`);
+  await expect(page.getByText(/\d{2}:\d{2} – \d{2}:\d{2}/).first()).toBeVisible();
+  await expect(page.getByTestId('ts-worked')).toBeVisible();
+  await tech.ctx.close();
+});
+
+test('teknisyen fişli harcama girer, ofis onaylar', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Harcama', `Tek${tag}`);
+  const office = await staffPage(page, browser, 'Ofis Personeli', 'Onayci', `Ofis${tag}`);
+  const t = tech.page;
+  await t.goto('/me/expenses/new');
+  await expect(t.getByRole('heading', { level: 1, name: 'Harcama gir' })).toBeVisible();
+  await t.getByTestId('receipt-input').setInputFiles({ name: 'fis.png', mimeType: 'image/png', buffer: PNG });
+  await expect(t.getByRole('img', { name: 'Fiş fotoğrafı 1' })).toBeVisible();
+  await t.getByLabel('Tutar').fill('245,50');
+  await t.getByRole('radio', { name: 'Yakıt' }).click();
+  await t.getByRole('radio', { name: /Kendi cebimden/ }).click();
+  await t.getByRole('button', { name: 'Harcamayı gönder' }).click();
+  await t.waitForURL(/\/expenses\/[0-9a-f-]{36}$/);
+  const url = new URL(t.url()).pathname;
+  await expect(t.getByText('Onay bekliyor').first()).toBeVisible();
+
+  const o = office.page;
+  await o.goto('/staff/approvals');
+  await expect(o.getByRole('link', { name: new RegExp(`Harcama Tek${tag}`) }).first()).toBeVisible();
+  await o.goto(url);
+  await o.getByRole('button', { name: 'Onayla' }).click();
+  await o.getByRole('dialog').getByRole('button', { name: 'Onayla' }).click();
+  await expect(o.getByText('Harcama onaylandı').first()).toBeVisible();
+
+  await t.reload();
+  await expect(t.getByText('Onaylandı').first()).toBeVisible();
+  // Kendi cebinden ödendiği için firmanın ona borcu oluşur
+  const acc = await (await t.request.get('/api/v1/me/account', { headers: H })).json();
+  expect(acc.owedToStaff).toBe('245.50');
+  await tech.ctx.close();
+  await office.ctx.close();
+});
+
+test('ofis demirbaş zimmetler, teknisyen imzalar, tutanak PDF açılır', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Zimmet', `Tek${tag}`);
+  const office = await staffPage(page, browser, 'Ofis Personeli', 'Depocu', `Ofis${tag}`);
+  const asset = await mk(office.page, '/api/v1/assets', {
+    name: `E2E Pens ampermetre ${tag}`,
+    type: 'MEASURING',
+    serial: `SN${tag}`,
+  });
+
+  const o = office.page;
+  await o.goto(`/staff/assets/${asset.id}`);
+  await expect(
+    o.getByRole('heading', { level: 1, name: new RegExp(`Pens ampermetre ${tag}`) }),
+  ).toBeVisible();
+  await o.getByRole('button', { name: 'Zimmetle' }).click();
+  const dlg = o.getByRole('dialog');
+  await dlg.getByLabel('Kişi', { exact: true }).selectOption({ label: tech.name });
+  await dlg.getByLabel('Teslim durumu').fill('Sağlam, kutusuyla');
+  await dlg.getByRole('button', { name: 'Zimmetle' }).click();
+  await expect(o.getByText(/Zimmet verildi: ZMT-/)).toBeVisible();
+
+  const t = tech.page;
+  await t.goto('/me/assets');
+  await expect(t.getByText(/1 zimmet imzanızı bekliyor/)).toBeVisible();
+  await t.getByRole('button', { name: 'İmzala' }).click();
+  const sd = t.getByRole('dialog');
+  const pad = sd.getByLabel('İmza');
+  const box = (await pad.boundingBox())!;
+  await t.mouse.move(box.x + 20, box.y + 30);
+  await t.mouse.down();
+  await t.mouse.move(box.x + 80, box.y + 60, { steps: 5 });
+  await t.mouse.move(box.x + 140, box.y + 25, { steps: 5 });
+  await t.mouse.up();
+  await sd.getByRole('button', { name: 'Teslim aldım, imzala' }).click();
+  await expect(t.getByText('Zimmet imzalandı')).toBeVisible();
+  await expect(t.getByText('İmzalı').first()).toBeVisible();
+
+  const link = t.getByRole('link', { name: 'Zimmet tutanağı (PDF)' }).first();
+  const href = (await link.getAttribute('href'))!;
+  const pdf = await t.request.get(href);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
+  // Ofis de değerini görür; teknisyenin yanıtında değer alanı yoktur
+  const mine = await (await t.request.get('/api/v1/me/assets', { headers: H })).json();
+  expect(JSON.stringify(mine)).not.toContain('"value"');
+  await tech.ctx.close();
+  await office.ctx.close();
+});
+
+test('teknisyen başkasının kartını ve performansını göremez; performans tablosunda puan yok', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const meRes = await (await page.request.get('/api/v1/me', { headers: H })).json();
+  const ownerId = meRes.user.id as string;
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Yetkisiz', `Tek${tag}`);
+  const t = tech.page;
+
+  await t.goto(`/staff/${ownerId}`);
+  await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+  await t.goto('/staff/performance');
+  await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+  for (const url of [
+    `/api/v1/performance/${ownerId}?month=2026-11`,
+    `/api/v1/performance/${ownerId}/records?month=2026-11&metric=maintCompleted`,
+    `/api/v1/staff/${ownerId}`,
+    `/api/v1/leave/balance/${ownerId}`,
+    '/api/v1/performance?month=2026-11',
+  ]) {
+    const r = await t.request.get(url, { headers: H });
+    expect([403, 404], url).toContain(r.status());
+  }
+  // Kendi performansı açılır; firma ortalaması adsızdır
+  await t.goto('/me/performance');
+  await expect(t.getByRole('heading', { level: 1, name: 'Performansım' })).toBeVisible();
+  await expect(t.getByText(/Puan veya sıralama yoktur/)).toBeVisible();
+
+  // Yetkili performans tablosu: kişi başına sayılar, puan/sıra sütunu yok
+  await page.goto('/staff/performance');
+  const table = page.getByTestId('performance-table');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Kişi' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: /puan|sıra|skor/i })).toHaveCount(0);
+  await expect(page.getByText(/otomatik karar için kullanılmaz/)).toBeVisible();
+  await tech.ctx.close();
+});

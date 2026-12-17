@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, R
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { completeMaintenanceSchema, maintenanceListSchema, startMaintenanceSchema } from '@artlift/shared';
+import { completeMaintenanceSchema, maintenanceListSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -43,6 +43,13 @@ export class MaintenanceController {
   @RequirePermission('maintenance.perform')
   start(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(startMaintenanceSchema)) body: z.output<typeof startMaintenanceSchema>, @Req() req: AppRequest) {
     return this.maintenance.start(auth, body, requestMeta(req).ip);
+  }
+
+  /** Aşama 12: izindeki teknisyenin o ayki bekleyen bakımlarını başka teknisyene devretme. */
+  @Post('reassign')
+  @RequirePermission('maintenance.manage')
+  reassign(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenanceReassignSchema)) body: z.output<typeof maintenanceReassignSchema>, @Req() req: AppRequest) {
+    return this.maintenance.reassign(auth, body, requestMeta(req).ip);
   }
 
   /** Erişim kontrolü serviste: ofis (maintenance.read) veya ilgili teknisyen. */

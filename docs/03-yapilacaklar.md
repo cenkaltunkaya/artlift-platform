@@ -21,6 +21,15 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 12 (personel: izin, mesai, avans, zimmet, performans) için
+- [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
+- [ ] 📱 Her personel için işe giriş tarihi, (aynı işverende önceki çalışma varsa) kıdem başlangıcı, doğum tarihi ve **bugünkü kalan izin günü** — mali müşavirden veya özlük dosyasından. Program bitince elle girilecekler listesine eklenebilir.
+- [ ] 📱 Mali müşavirle: izin sayımında cumartesi, haftalık çalışma süresi ve ara dinlenme, fazla mesai ve nöbet ücreti uygulaması, avans kesintisinin bordroda gösterilişi, puantajı hangi biçimde istediği.
+- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): çalışan aydınlatma metni, fazla çalışma onay yazısı, VERBİS gerekliliği, saklama süreleri.
+- [ ] 📱 Mevcut zimmet listesi: aletler ve ölçü cihazları (kalibrasyon tarihleriyle), araç plakaları (muayene/sigorta/kasko tarihleriyle), şirket telefonları, iş güvenliği malzemeleri. Program bitince elle girilecek.
+- [ ] 📱 personelin MYK belgesi, İSG eğitimi ve ehliyet bitiş tarihleri.
+- [ ] 📱/💻 Liftdesk'te personel, izin veya zimmet ekranı varsa ekran görüntüleri (yoksa "yok" demen yeterli).
+
 ### Aşama 11 (bildirim kanalları: e-posta, SMS, anlık bildirim, WhatsApp) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 💻 E-posta servisi hesabını aç (soru 1 "Servis" ise; ekip adım adım tarif eder; kart bilgisi gerekebilir). Anahtar GitHub gizli ayarına girilir, sohbete yazılmaz.
@@ -85,6 +94,11 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Aşama 10 web ekranları: ofis (Cari ve tahsilat menüsü), saha (Tahsilatlarım / Tahsilat al), portal (Hesabım); sahibin telefondan bakıp onaylaması bekleniyor
 - [x] Aşama 11 sunucu (giden kutusu, e-posta, anlık bildirim, mesaj geçmişi, mesaj metinleri, bildirim tercihleri; WhatsApp kapalı yer tutucu)
 - [x] Aşama 11 web ekranları (mesaj geçmişi, mesaj ayarları ve metinleri, bildirim tercihleri, anlık bildirim izni, şifre sıfırlama ve abonelikten çıkış sayfaları); sahibin telefondan bakıp onaylaması bekleniyor
+- [x] 💻 Aşama 12 sunucu (izin, giriş-çıkış ve puantaj, avans ve personel hesabı, harcama, zimmet, personel belgeleri, performans; günlük taramalar)
+- [ ] 💻 Aşama 12 web ekranları (ofis personel menüsü, saha "Günü başlat/bitir", İzinlerim, Harcamalarım, Zimmetlerim, Performansım)
+- [x] 💻 Ek istekler 1 sunucu (acil parça talebi, müşteri adına onayda onay veren kişi, en çok arıza yapan asansörler; 17.12.2026)
+- [x] 💻 Ek istekler 1 web ekranları (17.12.2026): saha "Parça ekle / Onaya gönder / Sonra döneceğim" (çekimsiz kuyruk), ofis talep ekranı (`/part-requests/:id`) ve listesi, ana sayfa kırmızı şeridi + açık ekranda uyarı kutusu, "Müşteri kararını işle" penceresine onay veren ad/sıfat/numara, arıza ayarlarına iki süre, ana sayfa "En çok arıza yapan asansörler" kartı ve `/faults/stats` sayfası, arıza listesine tarih/sebep/parça onayı süzgeci, portalda "Parça onayı bekleniyor"
+- [ ] 📱 Ek istekler 1 ekranlarına telefondan bakıp onay ver (saha parça talebi, ofis talep ekranı, ana sayfa şeridi ve "En çok arıza" kartı, "Tümünü göster" sayfası)
 - [ ] Canlı sunucuda anlık bildirim için VAPID anahtarlarını üret ve GitHub gizli ayarına ekle (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); yoksa "Bildirimleri aç" düğmesi "hazır değil" der
 - [ ] Verimor dokümanından "ticari değil" alanının adını ve teslim raporu yöntemini doğrula
 - [ ] Satış öncesi destek hazırlığı (Aşama 15'e kadar): kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, dışarıdan erişim izleme (site çökünce sahibin telefonuna bildirim), yedeklerin sunucu dışı kopyası ve geri yükleme denemesi, arıza durumunda ne yapılacağını anlatan kısa el kitabı

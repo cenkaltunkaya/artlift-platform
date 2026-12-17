@@ -1,6 +1,6 @@
 'use client';
 import type { FaultStatus, RunState } from '@artlift/shared';
-import { Moon, Repeat, Siren } from 'lucide-react';
+import { Moon, PackageSearch, Repeat, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 
@@ -25,8 +25,19 @@ export function RunStateBadge({ state, hideWorking }: { state: RunState; hideWor
   return <Badge tone={runTone[state]}>{t(state)}</Badge>;
 }
 
-/** Mahsur kalma, mesai dışı ve tekrarlayan arıza işaretleri. */
-export function FaultFlags({ f }: { f: { trapped: boolean; outOfHours: boolean; recentCount?: number } }) {
+/** Ek istekler 1: arızada fiyat veya müşteri onayı bekleyen parça talebi var. */
+export function AwaitingPartsBadge({ label }: { label?: string }) {
+  const t = useTranslations('faults.flag');
+  return (
+    <Badge tone="warning" className="gap-1">
+      <PackageSearch className="size-3.5" aria-hidden />
+      {label ?? t('awaitingParts')}
+    </Badge>
+  );
+}
+
+/** Mahsur kalma, mesai dışı, tekrarlayan arıza ve parça onayı işaretleri. */
+export function FaultFlags({ f }: { f: { trapped: boolean; outOfHours: boolean; recentCount?: number; awaitingParts?: boolean; status?: FaultStatus } }) {
   const t = useTranslations('faults.flag');
   return (
     <span className="flex flex-wrap gap-1">
@@ -42,6 +53,7 @@ export function FaultFlags({ f }: { f: { trapped: boolean; outOfHours: boolean; 
           {t('outOfHours')}
         </Badge>
       )}
+      {f.awaitingParts && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && <AwaitingPartsBadge />}
       {!!f.recentCount && (
         <Badge tone="warning" className="gap-1">
           <Repeat className="size-3.5" aria-hidden />

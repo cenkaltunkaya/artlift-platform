@@ -60,8 +60,11 @@ html[data-theme='dark'] {
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Yana çekince sayfa kaymasın / tarayıcı geri-ileri gitmesin (bkz. lib/no-swipe-nav.ts). */
+    overscroll-behavior-x: none;
   }
   body {
+    overscroll-behavior-x: none;
     @apply bg-canvas text-ink antialiased;
     font-feature-settings: 'tnum' 0;
   }

@@ -46,8 +46,6 @@ export default function DashboardPage() {
 
   return (
     <div>
-      {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
-      {!isCustomer && can('fault.claim') && <EnablePushBanner />}
       <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white sm:mb-8 sm:px-8 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
@@ -77,6 +75,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* Uyarılar üst bandın altında (Cenk 17.12). */}
+      {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
+      {!isCustomer && can('fault.claim') && <EnablePushBanner />}
       {!isCustomer && can('attendance.record') && (
         <div className="mb-6">
           <AttendanceCard />

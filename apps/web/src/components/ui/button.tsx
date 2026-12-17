@@ -8,8 +8,8 @@ type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-brand text-white hover:bg-brand-strong shadow-sm',
-  secondary: 'bg-surface text-ink border border-line hover:bg-canvas',
-  ghost: 'text-ink hover:bg-canvas',
+  secondary: 'btn-secondary bg-surface text-ink border border-line hover:bg-canvas',
+  ghost: 'btn-ghost text-ink hover:bg-canvas',
   danger: 'bg-danger text-white hover:opacity-90',
 };
 

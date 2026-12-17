@@ -1,0 +1,172 @@
+import type { FieldLocation } from '@artlift/shared';
+import { newClientId } from '../lib/ids';
+import type { Outbox } from '../offline/outbox';
+import type { OutboxFile } from '../offline/types';
+import type { Draft, DraftPart } from './drafts';
+
+/**
+ * Saha işlemleri kuyruğa girer (çekim varsa hemen gider). Uçlar ve gövdeler web saha ekranlarıyla AYNIDIR
+ * (apps/web/src/lib/maintenance.ts, faults, work-orders, inspections); iş kuralı sunucudadır.
+ */
+const at = () => new Date().toISOString();
+const parts = (p: DraftPart[]) =>
+  p.filter((x) => x.name.trim() && x.quantity > 0).map((x) => ({ materialId: x.materialId ?? null, name: x.name.trim(), quantity: x.quantity, unit: x.unit ?? null }));
+
+export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
+  return o.enqueue({
+    clientId: newClientId(),
+    action: 'MAINTENANCE_START',
+    method: 'POST',
+    path: '/maintenance/start',
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: 'MAINTENANCE',
+    refId: a.maintenanceId,
+  });
+}
+
+export function completeMaintenance(o: Outbox, id: string, label: string, d: Draft) {
+  return o.enqueue({
+    clientId: d.clientId,
+    action: 'MAINTENANCE_COMPLETE',
+    method: 'POST',
+    path: `/maintenance/${id}/complete`,
+    body: {
+      answers: d.answers,
+      parts: parts(d.parts),
+      note: d.note.trim(),
+      signerName: d.signerName.trim(),
+      signatureMissingReason: d.signatureMissingReason.trim(),
+      managerInformed: d.managerInformed,
+      completedAt: at(),
+    },
+    multipart: true,
+    files: d.photos,
+    label,
+    refType: 'MAINTENANCE',
+    refId: id,
+  });
+}
+
+export function departFault(o: Outbox, id: string, label: string) {
+  return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/depart`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
+}
+
+export function arriveFault(o: Outbox, a: { faultId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
+  return o.enqueue({
+    clientId: newClientId(),
+    action: 'FAULT_ARRIVE',
+    method: 'POST',
+    path: '/faults/arrive',
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, faultId: a.faultId, at: a.at, description: '' },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: 'FAULT',
+    refId: a.faultId,
+  });
+}
+
+export function completeFault(o: Outbox, id: string, label: string, d: Draft) {
+  return o.enqueue({
+    clientId: d.clientId,
+    action: 'FAULT_COMPLETE',
+    method: 'POST',
+    path: `/faults/${id}/complete`,
+    body: {
+      faultyItems: d.faultyItems,
+      runState: d.runState,
+      cause: d.cause,
+      parts: parts(d.parts),
+      note: d.note.trim(),
+      signerName: d.signerName.trim(),
+      managerInformed: d.managerInformed,
+      completedAt: at(),
+      closeWithPendingParts: d.closeWithPendingParts,
+    },
+    multipart: true,
+    files: d.photos,
+    label,
+    refType: 'FAULT',
+    refId: id,
+  });
+}
+
+/** Acil parça talebi: kuyruk kimliği talebin `clientId`'sidir (tekrar gönderimde ikinci talep oluşmaz). */
+export function requestParts(o: Outbox, faultId: string, label: string, clientId: string, lines: DraftPart[], note: string, photos: OutboxFile[]) {
+  return o.enqueue({
+    clientId,
+    action: 'FAULT_PART_REQUEST',
+    method: 'POST',
+    path: `/faults/${faultId}/part-requests`,
+    body: { clientId, requestedAt: at(), note: note.trim(), lines: parts(lines) },
+    multipart: true,
+    files: photos,
+    label,
+    refType: 'FAULT',
+    refId: faultId,
+  });
+}
+
+export function leaveSite(o: Outbox, id: string, label: string) {
+  return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/leave-site`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
+}
+
+export function arriveWorkOrder(o: Outbox, a: { workOrderId: string; label: string; method: 'QR' | 'MANUAL' | 'LOCATION'; code: string; location: FieldLocation | null; at: string }) {
+  const clientId = newClientId();
+  return o.enqueue({
+    clientId,
+    action: 'WORK_ORDER_ENTRY',
+    method: 'POST',
+    path: `/work-orders/${a.workOrderId}/arrive`,
+    body: { clientId, method: a.method, code: a.code, qrSkipReason: '', location: a.location, occurredAt: a.at },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: 'WORK_ORDER',
+    refId: a.workOrderId,
+  });
+}
+
+export function markStep(o: Outbox, workOrderId: string, stepId: string, label: string, status: 'DONE' | 'NOT_NEEDED' | 'TODO', reason: string, note: string, photos: OutboxFile[], clientId = newClientId()) {
+  return o.enqueue({
+    clientId,
+    action: 'WORK_ORDER_ENTRY',
+    method: 'POST',
+    path: `/work-orders/${workOrderId}/steps/${stepId}/mark`,
+    body: { clientId, status, reason: reason.trim(), note: note.trim(), occurredAt: at() },
+    multipart: true,
+    files: photos,
+    label,
+    refType: 'WORK_ORDER',
+    refId: workOrderId,
+  });
+}
+
+export function workOrderNote(o: Outbox, workOrderId: string, label: string, text: string) {
+  const clientId = newClientId();
+  return o.enqueue({ clientId, action: 'WORK_ORDER_ENTRY', method: 'POST', path: `/work-orders/${workOrderId}/notes`, body: { clientId, text: text.trim() }, multipart: false, files: [], label, refType: 'WORK_ORDER', refId: workOrderId });
+}
+
+export function recordInspection(
+  o: Outbox,
+  clientId: string,
+  label: string,
+  data: { elevatorId: string; inspectedOn: string; labelColor: string; validUntil: string | null; bodyName: string; inspectorName: string; reportNo: string; note: string },
+  files: OutboxFile[],
+) {
+  return o.enqueue({
+    clientId,
+    action: 'INSPECTION_RECORD',
+    method: 'POST',
+    path: '/inspections/record',
+    body: { clientId, kind: 'ANNUAL', ...data },
+    multipart: true,
+    files,
+    label,
+    refType: 'ELEVATOR',
+    refId: data.elevatorId,
+  });
+}

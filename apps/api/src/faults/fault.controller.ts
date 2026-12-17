@@ -17,7 +17,7 @@ import {
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext, AllowOutdatedApp } from '../common/request.js';
 import { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js';
 import { FaultService } from './fault.service.js';
@@ -139,6 +139,7 @@ export class FaultController {
   }
 
   /** Ek istekler 1 — "Onaya gönder" (çok parçalı: "data" JSON + en fazla 3 "photos"). Yanıt fiyatsızdır. */
+@AllowOutdatedApp()
   @Post(':id/part-requests')
   @RequirePermission('fault.request_parts')
   @UseInterceptors(photoUpload)
@@ -165,6 +166,7 @@ export class FaultController {
   }
 
   /** Çok parçalı: "data" (JSON), "photos" (en fazla 3), "signature" (isteğe bağlı PNG). */
+@AllowOutdatedApp()
   @Post(':id/complete')
   @RequirePermission('fault.claim')
   @UseInterceptors(upload)

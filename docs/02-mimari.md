@@ -48,7 +48,7 @@ artlift-platform/
 │  ├─ shared/         zod şemaları, tipler, izin anahtarları, enum'lar (API+web+mobil ortak)
 │  ├─ i18n/           tr.json, en.json, ar.json + yardımcılar
 │  └─ config/         ortak tsconfig
-│  (ui/ ve api-client/ mobil aşamasında açılacak; şimdilik bileşenler apps/web'de — ADR-0001)
+│  api-client/      Aşama 14: istek sarmalayıcı + tipler (mobil). ui/ açılmaz, yalnız tasarım token'ları shared'da (ADR-0006)
 ├─ infra/
 │  ├─ docker-compose.yml        geliştirme: postgres (redis, minio, mailpit gerektiği aşamada)
 │  └─ deploy/                   üretim compose + nginx/caddy + yedekleme betikleri
@@ -126,7 +126,7 @@ Aşama 3'te eklenenler:
 ```
 maintenance.read  maintenance.perform  maintenance.skip_qr  maintenance.manage
 ```
-Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmış asansörleri ve kendi başlattığı bakımları görür; bakım detayına ofis (`maintenance.read`) veya ilgili teknisyen erişir (servis içinde denetlenir, aksi 404). Cari/bina/asansör okumalarında `ASSIGNED` kapsamı henüz uygulanmıyor; mobil uygulama aşamasında (14) bağlanacak.
+Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmış asansörleri ve kendi başlattığı bakımları görür; bakım detayına ofis (`maintenance.read`) veya ilgili teknisyen erişir (servis içinde denetlenir, aksi 404). Cari/bina/asansör okumalarında `ASSIGNED` kapsamı henüz uygulanmıyor; mobil uygulama aşamasında (14) bağlanacak. Kural: "Aşama 14 — Mobil uygulama" M.8.
 
 **Bakım** (`maintenance` tablosu): `(tenant_id, elevator_id, period)` tekil; ay listesi, liste açıldığında ve bakım başlatılırken eksik kayıtlar oluşturularak açılır (tekrar çalıştırmak güvenli). Kontrol listesi başlatılırken firma şablonundan (`tenant.settings.maintenance.checklist`) kopyalanır. Tamamlama tek istektir (JSON + en fazla 3 fotoğraf + imza PNG); telefonda çekim yoksa istek yerel kuyrukta (localStorage) bekler ve çekim gelince gönderilir. Telefonun bildirdiği bitiş anı başlangıçtan önce veya gelecekte olamaz (sınırlanır), sunucuya ulaşma anı ayrıca saklanır. Numara `BK-YYYY-NNNN` tamamlanınca verilir. Bakım ücreti iç bilgidir: yalnızca `maintenance.read` sahibine döner, PDF'e girmez.
 
@@ -691,3 +691,205 @@ Kod: `apps/api/src/reports/`, `packages/shared/src/report.ts`, migration `202612
 - **Puantaj PDF'i:** `GET /attendance/summary/pdf?month=` (`attendance.read`), indirme kaydına `report.pdf` olarak geçer.
 - **Ay başı özet tabloları:** taramanın o aydaki ilk çalışması yazar; tablolar değiştirilemez (tetikleyici). İlk ay için karşılaştırma "—".
 - **Excel yazıcısı** `apps/api/src/common/xlsx.ts`'e taşındı: para/sayı/tarih/tarih-saat hücreleri, `= + - @` ile başlayan metne `quotePrefix` (formül çalışmaz), kontrol karakterleri temizlenir.
+
+## Aşama 14 — Mobil uygulama (18.12.2026)
+
+Kararlar: `docs/01-gereksinimler.md` "Aşama 14 kararları". Teknik seçimlerin gerekçesi: [ADR-0006](adr/0006-mobil-uygulama.md). Liftdesk mobil ekran görüntüleri gelmediği için ekran ayrıntıları tasarım biriminde netleşir; aşağıdaki sunucu ve veri kuralları ekranlardan bağımsızdır.
+
+**Temel ilke:** uygulama yeni iş kuralı icat etmez. Bakım, arıza, parça talebi, iş emri, denetim, tahsilat, personel ve portal işlemleri **web'in kullandığı uçların aynısıyla** yapılır. Bu aşamada sunucuya yalnız şunlar eklenir: cihaz kaydı, saha veri paketi, işlenemeyen kayıtlar, uygulama bildirimi kanalı, hesap silme, sürüm denetimi, teknisyen kapsamı (`ASSIGNED`) ve konum işareti.
+
+#### M.1 Yapı ve paketler
+
+```
+apps/mobile/                Expo (React Native, TypeScript strict), expo-router
+  app/(auth) (field) (office) (portal)   rol tarafına göre üç ekran grubu
+  src/offline/              SQLite (paket + kuyruk), dosya alanı, gönderici
+  src/push/                 izin, kanal kurulumu, token kaydı
+packages/shared/            mevcut: zod şemaları, izin anahtarları, saf hesaplar (+ design-tokens.ts, outbox-rules.ts)
+packages/i18n/              mevcut: tr.json / en.json (yeni anahtarlar `mobile.*`)
+packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır; web'in `lib/api.ts`'e geçişi ayrı iş)
+```
+
+- **Kütüphaneler** (Expo SDK ile uyumlu sürümler): expo-router, @tanstack/react-query (web'deki desen), expo-secure-store, expo-local-authentication, expo-sqlite, expo-file-system, expo-camera (QR + fener), expo-image-manipulator (fotoğraf 1600 px JPEG, web'le aynı), expo-location, expo-notifications, expo-updates, expo-background-fetch, use-intl.
+- `packages/shared` içinde Node'a özgü içe aktarma (`node:*`, `crypto` vb.) yasaktır; mobil paketleyici (Metro) bunu çalıştıramaz. CI'a lint kuralı eklenir.
+- Turborepo: `apps/mobile` lint, typecheck ve testleri CI'da koşar; derleme CI'da değil, EAS'ta yapılır.
+- pnpm monorepo Expo'nun monorepo rehberine göre kurulur. Metro sembolik bağlantılarda sorun çıkarırsa kök `.npmrc`'de `node-linker=hoisted` değerlendirilir; bu tüm repoyu etkilediği için ayrı karar olarak yazılır.
+- **Firma:** her istekte `X-Tenant` başlığı (ADR-0002). Değer derleme ayarından gelir (`EXPO_PUBLIC_TENANT=artlift`); ileride satışta giriş ekranına "firma kodu" eklenir, sunucu değişmez.
+- Uygulama kimliği: iOS bundle id ve Android paket adı `tr.com.artlift.app` (mağaza kaydından sonra değiştirilemez). Görünen ad "Artlift" (alınmışsa "Artlift Asansör").
+- Tasarım: web'deki token'lar (renk, boşluk, yazı boyu) `packages/shared/src/design-tokens.ts`'e saf sabit olarak taşınır; web Tailwind ayarı ve mobil aynı dosyayı okur. Yön bağımsız stil (`marginStart/End`, `paddingStart/End`) kullanılır.
+
+#### M.2 Kimlik doğrulama ve oturum
+
+- Mevcut mobil yol kullanılır: `X-Client: mobile` başlığıyla `POST /auth/login` token'ları gövdede döner (`auth.controller.ts`), istekler `Authorization: Bearer`. Rolün `mobile_access` bayrağı girişte zaten denetleniyor (`NO_CLIENT_ACCESS`); uygulama bu kodu "Bu hesap için mobil uygulama kapalı" metniyle gösterir. Yenilemede de bayrak yeniden denetlenir (bayrak sonradan kapatılırsa oturum düşer).
+- Token'lar expo-secure-store'da (`AFTER_FIRST_UNLOCK`: arka planda gönderim yapılabilsin). Erişim token'ı yalnız bellekte; yenileme `packages/api-client`'ta **tek uçuş** (aynı anda 5 istek 401 alırsa tek yenileme yapılır; dönüşümlü token'ın 30 sn tolerans kuralı ADR-0003'te).
+- **Yüz/parmak izi:** uygulama içi kilit (expo-local-authentication). Açılınca token okunur; sunucuya biyometrik bilgi gitmez. Kapatılabilir.
+- **Oturum 30 gün** (mevcut). Süre dolunca veya kişi şifresini sıfırlayınca yalnız yeniden giriş istenir; telefondaki veri **silinmez** (aynı kişi girerse bekleyen kayıtlar gönderilmeye devam eder).
+- **Telefondaki veriyi silme sinyali:** `session` tablosuna `revoke_reason` eklenir: `LOGOUT`, `PASSWORD_CHANGE`, `REUSE_DETECTED`, `ADMIN` (yönetici "tüm oturumları kapat"), `USER_ARCHIVED`, `ACCOUNT_DELETED`, `MOBILE_ACCESS_OFF`. Yenileme isteği oturum `ADMIN`/`USER_ARCHIVED`/`ACCOUNT_DELETED` ile kapatılmışsa 401 `SESSION_WIPE` döner; uygulama indirilen paketi, kuyruğu ve dosyaları siler, giriş ekranına döner. Diğer sebeplerde 401 `UNAUTHORIZED` (yalnız yeniden giriş). Pasife alınan kişinin oturumu her istekte zaten düşüyor; o yanıt da `SESSION_WIPE` olur.
+- **Çıkış:** kuyrukta kayıt varsa uygulama uyarır ve ikinci onay ister (kabul 8). Çıkışta `POST /auth/logout` + cihazın bildirim kaydı kapatılır. Aynı telefonda **başka kişi** giriş yaparsa önceki kişinin yerel verisi silinir (bekleyen kayıt varsa aynı uyarı).
+- **Hem personel hem müşteri rolü olan kişi:** `GET /me` her iki tarafı döner; uygulama girişte taraf seçtirir, seçim yalnız ekranı belirler. Sunucu her istekte izin + kapsamı ayrıca denetler (istemciye güvenilmez).
+
+#### M.3 Çevrimdışı veri ve gönderim kuyruğu
+
+**İndirilen paket (yalnız teknisyen):**
+- `GET /field/sync` → kişinin bugünkü saha paketi; `ETag` ile (değişmemişse 304). İçerik: bu ayın bakımları (`maintenance.assigned_technician_id` = kişi veya kişinin başlattığı), kişiye atanmış açık arızalar, ekibinde olduğu açık iş emirleri ve adımları, denetim randevuları, bu kayıtların asansör özetleri (kod, ad, bina adı, adres, konum, tahrik tipi, bina yöneticisinin adı ve telefonu), firma kontrol listesi şablonları (bakım, arıza, iş emri adım ve denetim şablonları), kişinin araç stoğu (fiyatsız), `payment.collect` varsa paketteki carilerin açık bakiyesi (`balanceAsOf` zamanıyla). Havuzdaki arızalar pakete **girmez** (çekim ister).
+- `GET /field/sync/catalog` → malzeme kataloğu (kod, ad, birim; **fiyat ve maliyet yok**), ayrı ETag (seyrek değişir, büyük olabilir).
+- Paket görünümleri ayrı dosyadadır (`apps/api/src/field/sync.views.ts`); mevcut görünüm fonksiyonları yeniden kullanılmaz, alanlar tek tek seçilir. İçerik testi: yanıt JSON'unda hiçbir düzeyde `price`, `cost`, `amount`, `unitCost`, `note` (iç not) anahtarı yoktur (bakiye hariç, o da yalnız `payment.collect` ile).
+- Kapsamdan çıkan kayıt bir sonraki pakette yoktur; uygulama paketi bütün olarak değiştirdiği için ayrı "silinenler" listesi gerekmez (ADR-0006).
+- Yenileme: açılışta, ön plandayken 15 dk'da bir, elle çekerek yenileme ve sistemin verdiği arka plan fırsatında. Ekranda "Son güncelleme: 08:12".
+
+**Gönderim kuyruğu (telefonda, SQLite):**
+- Satır: `client_id` (UUIDv7, telefonda üretilir), tür, HTTP yöntemi + yol, JSON gövde, dosya yolları, oluşturma anı, deneme sayısı, son hata kodu, durum (`PENDING`/`SENDING`/`SENT`/`UNPROCESSED`). Dosyalar `documentDirectory/outbox/<client_id>/` altında; gönderilince silinir. Kamera görüntüsü galeriye yazılmaz.
+- **Sıra korunur:** kuyruk tek tek ve oluşturma sırasıyla gönderilir (ör. parça talebi kapanıştan önce). Paralel gönderim yok; bugünkü hacimde gerek yok.
+- Her gönderimde `sentAt` (telefon saati; Aşama 12 deseni) ve mevcut tekilleştirme alanları (`clientId` / `client_request_id`) aynen yollanır; aynı kayıt ikinci kez yazılmaz.
+- **Yanıt sınıflandırması** (`packages/shared/src/outbox-rules.ts`, saf fonksiyon; web kuyruğu da ileride kullanır):
+  | Yanıt | Ne olur |
+  |---|---|
+  | 2xx | Gönderildi; dosyalar silinir |
+  | Ağ hatası, zaman aşımı, 408, 429, 5xx | Kuyruk durur, artan aralıkla (30 sn → 15 dk) tekrar denenir |
+  | 401 | Token yenilenir, tekrar denenir; `SESSION_WIPE` gelirse yerel veri silinir |
+  | 400, 403, 404, 409, 410, 422 | **İşlenemedi:** kayıt ham hâliyle `POST /field/unprocessed`'e gönderilir (M.4), telefonda "işlenemedi" olarak kalır, kuyruk sıradakine geçer |
+- Uygulama her bağlantıda cihaz kaydını günceller (M.5): bekleyen kayıt sayısı ve en eski bekleyen kaydın zamanı. Ofis personel listesi bunu gösterir (kabul 9).
+- **12 saat hatırlatması** telefonda yerel bildirimdir (çekim olmasa da çalışır): en eski bekleyen kayıttan 12 saat sonra bir kez "3 kayıt hâlâ gönderilmedi, çekimli bir yerde uygulamayı açın".
+- **Çekim isteyen işlemler** (havuzdan üstlenme, yeni arıza açma, ofis ve müşteri ekranları, ödeme) kuyruğa girmez; çekim yokken düğme sönük ve sebebi yazılı.
+- Uygulama güncellemesi yerel veritabanını silmez; şema değişikliği uygulama içi sürüm numaralı geçişle yapılır.
+
+**Konum kuralı (son 10 dakika):**
+- Konum yalnız uygulama açıkken ve yalnız iş anlarında alınır (QR, başlat, varış, günü başlat/bitir). Arka planda konum izni istenmez.
+- Uygulama son alınan konumu zamanıyla bellekte tutar. İş anında 15 sn içinde konum alınamazsa ve son konum **10 dakikadan yeni** ise o kullanılır.
+- İsteklerdeki konum nesnesi genişler (`packages/shared`): `{ latitude, longitude, accuracy?, capturedAt?, source?: 'LIVE' | 'PREVIOUS' }`. Sunucu `PREVIOUS` konumu yalnız `capturedAt`, işlem anından (`at`/`sentAt`) en çok 10 dk önceyse kabul eder; daha eskiyse konum yokmuş gibi davranır (mevcut "konum zorunlu" kuralı aynen işler). Mesafe denetimi (`field/site-check.ts`) değişmez.
+- Saklama: konum tutan dört tabloya (`maintenance`, `fault`, `work_order_entry`, `attendance_event`) `location_source` (`LIVE`/`PREVIOUS`, boş = eski kayıt) ve `location_captured_at` eklenir. Ofis ekranında "önceki konum" rozeti.
+
+#### M.4 İşlenemeyen saha kayıtları
+
+- Tablo **`field_unprocessed`**: `id`, `tenant_id`, `user_id` (gönderen), `device_id?`, `client_id` (firma içinde tekil; tekrar gönderim ikinci satır yazmaz), `action` (ör. `MAINTENANCE_COMPLETE`, `FAULT_COMPLETE`, `FAULT_PART_REQUEST`, `WORK_ORDER_ENTRY`, `INSPECTION_RECORD`, `PAYMENT_FIELD`, `ATTENDANCE`, `EXPENSE`, `ASSET_SIGNATURE`), `method`, `path`, `target_type?` + `target_id?` (yoldan çözülen kayıt), `payload` (jsonb, gönderilen gövde), `file_ids` (yüklenen fotoğraf/imza), `error_status` (HTTP kodu), `error_code` (ör. `MAINTENANCE_SKIPPED`), `occurred_at` (telefondaki işlem anı), `received_at`, `status` (`OPEN`/`LINKED`/`CLOSED`), `resolved_by_id`, `resolved_at`, `resolution_note`, `linked_type?` + `linked_id?`, `created_at`. Silme yok; çözüm `audit_log`'a yazılır.
+- `POST /field/unprocessed` (çok parçalı; JSON + en fazla 10 dosya): herhangi bir saha izni olan personel yalnız **kendi** kaydını yazar. Yazılınca `field.unprocessed` sahiplerine `field.unprocessed_created` bildirimi (`OFFICE_ALERTS`; push metninde kişi adı yok).
+- Ofis ekranı: liste (açık/çözülmüş), ayrıntı (gövde okunur biçimde: tarih, asansör, kontrol listesi, parçalar, not + fotoğraflar), iki eylem:
+  - **Kayda bağla:** ofis hedef kaydı seçer (aynı tür: bakım, arıza, iş emri…). Dosyalar ve form özeti hedef kaydın geçmişine **ek kayıt** olarak iliştirilir (iş emrinde mevcut `ADDENDUM`, diğerlerinde `audit_log` + dosya bağlantısı). İş kuralı yeniden çalıştırılmaz (bakım tamamlanmaz, stok düşülmez); gerekiyorsa ofis bunu ilgili ekrandan elle yapar. Bu, ilk sürüm için bilinçli sadeliktir.
+  - **Kapat:** gerekçe zorunlu (≥3 karakter).
+- Teknisyen kendi işlenemeyen kayıtlarının durumunu `GET /field/unprocessed?mine=1` ile görür (telefondaki "Bekleyen gönderimler" ekranı çözüldü/kapatıldı bilgisini buradan alır).
+- İzin: **`field.unprocessed`** (`PERMISSION_CATALOG`'a `field: ['unprocessed']`); varsayılan Ofis ve Yetkili, migration'la mevcut rollere eklenir. Teknisyen ofis listesine 403 alır.
+
+#### M.5 Uygulama bildirimi (push)
+
+**Cihaz tablosu `mobile_device`:** `id`, `tenant_id`, `user_id`, `session_id` (aktif oturum), `installation_id` (uygulamanın ilk kurulumda ürettiği UUID; `(tenant_id, installation_id)` tekil), `platform` (`IOS`/`ANDROID`), `app_version`, `os_version`, `model`, `push_provider` (`EXPO`), `push_token?` (Expo token), `native_token?` (FCM/APNs token; sağlayıcı değişirse kullanılır), `push_status` (`GRANTED`/`DENIED`/`NOT_ASKED`/`UNSUPPORTED`), `critical_alerts` (iOS kritik uyarı izni verildi mi), `dnd_override` (Android "Acil arızalar" kanalı rahatsız etme modunu aşabiliyor mu), `pending_count`, `oldest_pending_at`, `last_seen_at`, `revoked_at`, `revoke_reason`, `created_at`, `updated_at`.
+- `PUT /mobile/devices/:installationId` hem kayıt hem "nabız"dır (açılışta, bildirim izni değişince, her bağlantıda). Aynı kurulum başka kişiyle girilirse satır yeni kişiye geçer, eski kişinin bildirimi kesilir. Çıkışta `POST /mobile/devices/:installationId/unregister`.
+- Bildirim yalnız **oturumu açık** cihaza gider (`session_id` aktif oturuma bağlı); oturum kapanınca o telefona bildirim gitmez.
+- `UNSUPPORTED`: Google servisi olmayan Android (token alınamadı).
+
+**Giden kutusu (Aşama 11) değişiklikleri:**
+- `MessageChannel` enum'una **`APP`** eklenir. Mesajın `to` alanı `mobile_device.id`'dir (web'de `push_subscription.id` olduğu gibi). `MessageWorker` içine `deliverApp` eklenir: `MobilePushProvider` (`expo` | `fake` | `none`; `MOBILE_PUSH_PROVIDER`) ile gönderir. Sağlayıcı yoksa `SKIPPED / PROVIDER_NOT_CONFIGURED` (mevcut desen).
+- Expo "bilet" döner; teslim sonucu ("makbuz") 15 dk sonra toplu sorgulanır (mesaj işçisiyle aynı zamanlayıcı). `DeviceNotRegistered` gelirse cihazın `push_token`'ı boşaltılır, `push_status = NOT_ASKED` olur (telefon açılınca yeniden kaydolur).
+- Gönderilen yük: başlık (firma adı), gövde (adsız/fiyatsız metin; Aşama 11 kuralı), `data: { url, notificationId, type }`, `badge` (kişinin okunmamış zil bildirimi sayısı, gönderim anında), Android `channelId`, `priority: high` (acilde), iOS `interruptionLevel` (`time-sensitive`; cihazda `critical_alerts` varsa mahsur kalmada `critical` + kritik ses). Alan adları Expo belgesinden doğrulanır.
+- **Android kanalları** uygulama açılışında kurulur ve kategori adlarıyla birebir eşleşir: `urgent_faults` (en yüksek önem, alarm sesi, rahatsız etme izni istenir), `new_faults`, `my_work`, `office_alerts`, `customer_updates`, `customer_urgent`. Eşleme `packages/shared` `notificationCategory` fonksiyonundan.
+
+**Personel bildirimleri** (`messaging/outbox.ts` `notifyUsers`):
+- Zil satırı yazıldıktan sonra kişinin `push_status = GRANTED` ve oturumu açık cihazlarına `APP` mesajı yazılır; tercih (`notification_preference`, kanal `PUSH`) ve kilitli kategori kuralları aynen geçerlidir. Kişi için tek "anlık bildirim" tercihi vardır, web ve uygulama ayrı ayrı açılıp kapanmaz.
+- **Çift bildirim önleme:** kişinin en az bir etkin uygulama cihazı varsa, `form_factor = MOBILE` olan **web** aboneliklerine personel bildirimi gönderilmez; masaüstü tarayıcıya gider. `push_subscription.form_factor` (`MOBILE`/`DESKTOP`) yeni sütundur; abonelikte tarayıcı bilgisinden hesaplanır, mevcut satırlar migration'da aynı kuralla doldurulur.
+- **Google servisi olmayan telefon (Karar 8):** etkin cihazlarının hepsi `UNSUPPORTED` olan ve web aboneliği de olmayan kişiye, mahsur kalma ve kendisine atanan acil arızada **mesai içinde de** SMS gider (`FAULT_TRAPPED` / `FAULT_ON_CALL` metinleri). Yardımcı: `usersWithoutPush(tx, ids)`.
+- Personel listesi özeti (`GET /push-subscriptions/summary`) genişler: kişi başına uygulama sürümü, son görülme, bildirim durumu (açık / kapalı / desteklenmiyor), kritik uyarı/rahatsız etme izni, bekleyen kayıt sayısı. Ofis "Telefonlar" listesi bu uçtan beslenir (`user.read`).
+
+**Müşteri bildirimleri (yeni):**
+- Müşteri tarafı olaylar da `notification` satırı olarak yazılır (uygulamada zil listesi ve rozet sayısı bundan) ve aynı yoldan `APP` mesajı üretir. Yeni zil türleri: `portal.fault_received`, `portal.fault_on_the_way`, `portal.fault_closed`, `portal.maintenance_done`, `portal.quote_sent`, `portal.parts_approval_needed`, `portal.work_order_customer_wait`, `portal.work_order_delivered`, `portal.label_due`, `portal.inspection_appointment`, `portal.registration_approved`, `portal.registration_rejected`, `portal.registration_pending`, `portal.payment_receipt`.
+- Alıcılar mevcut portal kapsamından hesaplanır (`PortalScope`): teklif/parça onayı/iş emri/denetim/makbuz → ilgili `portal.*` iznine sahip bina/cari yöneticileri; arıza olayları → bildiren kişi + bina yöneticileri (kabul tablosu `docs/01` B.5). Sakin ve görevli yalnız kendi bildirdiği arızanın olaylarını alır.
+- Yeni kategoriler (`NOTIFICATION_CATEGORIES`): `CUSTOMER_UPDATES` (müşteri, kapatılabilir) ve `CUSTOMER_URGENT` (yalnız "ekip yolda", kilitli).
+- **Sessiz saat:** müşteriye giden acil olmayan `APP` mesajına mevcut `notBefore` kuralı uygulanır (bugün yalnız SMS/WhatsApp'a uygulanıyor). "Ekip yolda" acildir, hemen gider (kabul 14).
+- **Karar 6 anahtarı:** `tenant.settings.messaging.skipSmsWhenPush` (varsayılan `false`), mevcut `PUT /settings/messaging` ile. Açıkken, müşteri SMS'i yazılırken aynı telefon numarasına sahip, kapsamı tutan, `GRANTED` cihazı olan ve kategoriyi kapatmamış portal kullanıcısı varsa SMS satırı `SKIPPED` + `skip_reason = APP_PUSH_ACTIVE` olarak yazılır (mesaj geçmişinde görünür). **Acil müşteri SMS'leri hiçbir zaman atlanmaz.**
+- Ayarlar > Mesajlar ekranındaki "uygulamayı kullanan yönetici sayısı" sayımı `mobile_device` + portal rol atamasından hesaplanır.
+
+#### M.6 Hesap silme
+
+- **`GET /me/delete-account`** → ön bilgi: `{ mode: 'ANONYMIZE' | 'REQUEST', warnings: ['LAST_MANAGER' …] }`. Tek onaylı bina yöneticisi ise `LAST_MANAGER` (kabul 18).
+- **`POST /me/delete-account`** (gövde: şifre; iki adımlı doğrulama açıksa kod):
+  - **Müşteri tarafı kişi (yalnız müşteri rolleri):** tek işlemde anonimleştirme — ad "Silinmiş", soyad "kullanıcı", telefon `deleted:<kullanıcı id>` (biçim dışı ve tekil; numara serbest kalır, aynı telefonla yeniden kayıt olunabilir), e-posta boş, şifre özeti rastgele, iki adımlı doğrulama silinir, `status = INACTIVE`, `archived_at` dolu, rol atamaları arşivlenir, tüm oturumlar `ACCOUNT_DELETED` ile kapanır, cihaz ve web abonelikleri iptal, bildirim tercihleri olduğu gibi kalır. Kişinin bildirdiği arızalarda `fault.reporter_name` "Silinmiş kullanıcı", `fault.reporter_phone` boş yapılır; `message.recipient` alanındaki numara/adres maskelenir (Aşama 11 KVKK notu). İş kayıtları silinmez. `audit_log`'a `user.self_deleted` (önce/sonra kişisel alan içermez). `LAST_MANAGER` ise `portal.manage` sahiplerine `portal.manager_left` bildirimi.
+  - **Personel (şirket rolü olan herkes):** veri değişmez; `account_deletion_request` satırı açılır ve `user.archive` sahiplerine `user.deletion_requested` bildirimi gider. Yanıt `{ mode: 'REQUEST' }`; ekran "yasal saklama süreleri nedeniyle hemen silinmez" metnini gösterir.
+- Tablo **`account_deletion_request`**: `id`, `tenant_id`, `user_id`, `source` (`APP`/`WEB`), `status` (`OPEN`/`DONE`/`REJECTED`), `handled_by_id`, `handled_at`, `note`, `created_at`. Ofis uçları: `GET /account-deletion-requests`, `POST /account-deletion-requests/:id/resolve` (`{ status, note }`), izin `user.archive`. Personelin fiilî silinmesi mevcut arşiv akışıyla + saklama süresi dolunca anonimleştirme (süre avukat teyidine bağlı; bu aşamada otomatik silme yok).
+- **Herkese açık sayfa** (Google şartı): web'de `/hesap-silme` — ne silinir, ne saklanır, nasıl yapılır; giriş yapan kişi aynı uçla siler veya talep açar. Mağaza kayıtlarında bu adres verilir.
+
+#### M.7 Sürüm denetimi, bağlantılar, güncelleme
+
+- Uygulama her istekte `X-App-Version` (ör. `1.2.0`) ve `X-App-Platform` (`ios`/`android`) yollar.
+- `AppVersionGuard`: `X-Client: mobile` isteklerinde sürüm `MOBILE_MIN_VERSION`'dan eskiyse 426 `APP_UPDATE_REQUIRED` (`meta: { minVersion, storeUrl }`). **Muaf uçlar** `@AllowOutdatedApp()` ile işaretlenir: `auth/*`, `mobile/devices/*`, `field/unprocessed`, ve kuyruğa giren tüm saha gönderim uçları (bakım/arıza tamamlama, parça talebi, iş emri kaydı, denetim kaydı, sahadan tahsilat, giriş-çıkış, harcama, zimmet imzası). Böylece eski sürüm bekleyen kaydını gönderir ama yeni iş başlatamaz (kabul 19).
+- `GET /public/mobile/config` (oturumsuz): `{ minVersion, latestVersion, storeUrls, webUrl }`; uygulama açılışta bakar.
+- **Uygulama bağlantıları:** web, `/.well-known/apple-app-site-association` ve `/.well-known/assetlinks.json` dosyalarını sunar (Next.js rotası; içerik ortam değişkenlerinden). Uygulamada açılan yollar: `/q/*` (asansör QR'ı; mevcut etiketler değişmez), `/f/*`, `/field/*`, `/portal/*`, bildirim adresleri (`pushUrl`). Uygulama yüklü değilse aynı adres web'de açılır; `/q/*` sayfasına "Uygulamayı indir" bağlantıları eklenir (oturumsuz kişiye yine yalnız firma adı ve telefonu). Alan adı bugün `panel.artlift.com.tr`; portal alt alan adı açılınca o da eklenir.
+- **Havadan güncelleme:** EAS Update, kanallar `preview` (iç deneme) ve `production`. `runtimeVersion` politikası `fingerprint`: yerel modül değişince havadan güncelleme o sürüme gitmez, mağaza sürümü gerekir.
+
+#### M.8 Teknisyen kapsamı (`ASSIGNED`) ve yetki kuralları
+
+- Mimari §6'da "mobil aşamasında bağlanacak" denen cari/bina/asansör okuma kapsamı bu aşamada uygulanır. Hazır **Teknisyen** rolünün atamaları migration'la `TENANT` → `ASSIGNED` yapılır; yeni teknisyen ataması varsayılan `ASSIGNED`.
+- `ASSIGNED` kişinin okuyabildiği asansörler (tek yardımcı: `assignedElevatorIds(tx, userId)`): bakım teknisyeni veya arıza teknisyeni olduğu asansörler ∪ bu ay bakımı kendisine atanmış olanlar ∪ kendisine atanmış açık arızaların asansörleri ∪ havuzdaki açık arızaların asansörleri (arıza açıkken) ∪ ekibinde olduğu açık iş emirlerinin asansörleri ∪ denetim randevusu olanlar. Bina ve cari okumaları bu asansörlerin bina/carisiyle sınırlanır. Liste sorgularına süzgeç, tekil isteğe kapsam dışıysa **404** (kaydın varlığı sızmaz).
+- QR okutma (`GET /elevators/by-code/:code`) da aynı kapsama tabidir: kapsam dışı asansör 404 döner, uygulama "Bu asansör size atanmamış veya bulunamadı" der (varlığı ayrıca sızdırılmaz); havuzda açık arızası varsa açılır.
+- Ofis ve yetkili uygulamada web'in uçlarını aynı izinlerle kullanır; mobil özel izin yoktur. Teknisyen ofis uçlarına (parça talebi fiyatlama, müşteri adına onay, işlenemeyen kayıtlar) 403 alır.
+- Yeni tabloların hepsinde `tenant_id` + RLS; sorgular `PrismaService.tx(tenantId, …)` içinden. `mobile_device.push_token` ve `native_token` hiçbir yanıtta dönmez.
+- Müşteri tarafı kişi yalnız `/portal/*`, `/me/*`, `/notifications/*`, `/mobile/devices/*` uçlarını kullanır (Aşama 5 kuralı aynen).
+
+#### M.9 Yeni ve değişen API uçları
+
+| Uç | İzin / kim | Not |
+|---|---|---|
+| `GET /public/mobile/config` | Oturumsuz | En düşük sürüm, mağaza bağlantıları |
+| `PUT /mobile/devices/:installationId` | Giriş yapmış herkes (kendi cihazı) | Kayıt + nabız (bildirim durumu, sürüm, bekleyen kayıt) |
+| `POST /mobile/devices/:installationId/unregister` | Kendi cihazı | Çıkışta |
+| `GET /field/sync` | `maintenance.perform` veya `fault.claim` veya `workorder.perform` veya `inspection.record` | Saha paketi, ETag, fiyatsız |
+| `GET /field/sync/catalog` | Aynı | Fiyatsız malzeme kataloğu, ETag |
+| `POST /field/unprocessed` | Saha izni olan personel (kendi kaydı) | Çok parçalı, `clientId` tekil |
+| `GET /field/unprocessed` | `field.unprocessed`; `?mine=1` ile kişinin kendisi | Liste |
+| `GET /field/unprocessed/:id` | `field.unprocessed` veya gönderen | Ayrıntı + dosyalar |
+| `POST /field/unprocessed/:id/link` | `field.unprocessed` | Hedef kayda ek olarak bağla |
+| `POST /field/unprocessed/:id/close` | `field.unprocessed` | Gerekçe zorunlu |
+| `GET /me/delete-account` | Giriş yapmış herkes | Ön bilgi ve uyarılar |
+| `POST /me/delete-account` | Giriş yapmış herkes | Müşteri: anonimleştirme; personel: talep |
+| `GET /account-deletion-requests` | `user.archive` | Personel silme talepleri |
+| `POST /account-deletion-requests/:id/resolve` | `user.archive` | Sonuçlandır |
+| `GET /push-subscriptions/summary` (değişir) | Mevcut | + uygulama sürümü, son görülme, bekleyen kayıt, izinler |
+| `PUT /settings/messaging` (değişir) | `message.settings` | + `skipSmsWhenPush` |
+| `POST /auth/refresh` (değişir) | — | Silme sinyali `SESSION_WIPE` |
+| Web: `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/hesap-silme` | Oturumsuz | Uygulama bağlantıları, hesap silme sayfası |
+
+Tüm uçlar OpenAPI'ye girer (mimari §8'deki "mobil istemci ihtiyacı doğduğunda" koşulu bu aşamada gerçekleşti); `packages/api-client` tipleri zod şemalarından türetilir.
+
+#### M.10 Veri modeli değişiklikleri (tek migration: `…_mobil`)
+
+| Değişiklik | Tür |
+|---|---|
+| `mobile_device` | Yeni tablo (M.5) |
+| `field_unprocessed` | Yeni tablo (M.4) |
+| `account_deletion_request` | Yeni tablo (M.6) |
+| `session.revoke_reason` | Yeni sütun (mevcut iptal noktaları sebebi yazar) |
+| `push_subscription.form_factor` | Yeni sütun (`MOBILE`/`DESKTOP`, geriye dönük doldurulur) |
+| `MessageChannel` + `APP` | Enum değeri |
+| `maintenance`, `fault`, `work_order_entry`, `attendance_event`: `location_source`, `location_captured_at` | Yeni sütunlar (boş olabilir) |
+| `role_assignment`: hazır Teknisyen rolünün atamaları `ASSIGNED` | Veri geçişi |
+| `field.unprocessed` izni Ofis ve Yetkili rollerine | Veri geçişi |
+| `tenant.settings.messaging.skipSmsWhenPush` (false) | Ayar (zod varsayılanı) |
+| `NOTIFICATION_CATEGORIES` + `CUSTOMER_UPDATES`, `CUSTOMER_URGENT`; yeni zil türleri (`portal.*`, `field.unprocessed_created`, `portal.manager_left`, `user.deletion_requested`) | `packages/shared` + çeviriler |
+
+Hepsi `tenant_id` + RLS politikası + `created_at`/`updated_at`; kayıt silinmez.
+
+#### M.11 Test stratejisi
+
+- **API (Vitest + Supertest + gerçek PostgreSQL), zorunlu yetki testleri:** teknisyen kapsam dışı asansör/bina/cari için 404 ve paketinde o asansör yok (kabul 12); teknisyen `field/unprocessed` listesine, parça talebi fiyatlama ve müşteri adına onay uçlarına 403 (kabul 21); sakin teklif bildirimi almaz; `mobile_access` kapalı rol giremez ve yenileyemez (kabul 11); başka firmanın cihazı/işlenemeyen kaydı görünmez (RLS).
+- **İçerik testleri:** saha paketi ve katalogda fiyat/maliyet/iç not anahtarı yok (derin tarama, kabul 3); müşteri bildirim gövdesinde ad, telefon, tutar yok (kabul 15).
+- **Akış testleri:** aynı `clientId` ile iki gönderim tek kayıt (kabul 4); yönetici oturum kapatınca yenileme `SESSION_WIPE`, şifre sıfırlamada değil (kabul 10); eski sürüm 426 alır ama saha gönderim ucu kabul eder (kabul 19); 11 dk önceki `PREVIOUS` konum yok sayılır, 6 dk önceki kabul edilir (kabul 5); hesap silme anonimleştirir ve aynı telefonla yeniden kayıt olunur (kabul 17), son yönetici uyarısı (kabul 18); `notifyUsers` uygulama cihazı olan kişinin mobil web aboneliğine göndermez (kabul 2); sessiz saatte müşteri bildirimi 08:30'a ertelenir, "ekip yolda" hemen (kabul 14); `skipSmsWhenPush` açıkken SMS `APP_PUSH_ACTIVE` ile atlanır, acil SMS atlanmaz; `UNSUPPORTED` cihazlı teknisyene mesai içinde mahsur SMS'i; sahte Expo sağlayıcısında `DeviceNotRegistered` token'ı boşaltır.
+- **`packages/shared` birim testleri:** `outbox-rules.ts` (yanıt sınıflandırması), konum tazelik fonksiyonu, kategori → Android kanalı eşlemesi.
+- **Mobil (jest-expo + React Native Testing Library):** kuyruk sırası ve tekrar deneme, işlenemedi yolu, `SESSION_WIPE`'ta yerel verinin silinmesi, çıkış uyarısı, fiyat alanının hiçbir ekranda olmaması (anlık görüntü).
+- **Gerçek cihaz kontrol listesi** (her mağaza sürümünden önce, bir iPhone + bir Android): uçak modunda bakım/arıza/parça talebi/tahsilat, kilitli telefonda mahsur kalma bildirimi ve rahatsız etme modu, QR + fener, galeride fotoğraf olmaması (kabul 1, 4, 5, 10, 22). Otomatik uçtan uca (Maestro) ilk sürümde isteğe bağlıdır.
+
+#### M.12 Derleme, yayın ve gizli anahtarlar
+
+- **EAS profilleri** (`apps/mobile/eas.json`): `development` (geliştirici derlemesi), `preview` (iç dağıtım / TestFlight / Google iç test, test sunucusuna bağlı), `production` (mağaza). Gönderim `eas submit`. Derlemeyi ekip başlatır; GitHub'dan elle tetiklenen iş akışı isteğe bağlı (`EXPO_TOKEN`).
+- **Kimlik bilgileri EAS'ta tutulur, repoya girmez:** Apple dağıtım sertifikası ve profil (EAS üretir), **APNs anahtarı (.p8)**, App Store Connect API anahtarı, Google Play hizmet hesabı JSON'u (gönderim için), **FCM v1 hizmet hesabı** (Android bildirimi için Expo'ya yüklenir), Android imza anahtarı (EAS üretir ve saklar; kaybı uygulamanın güncellenememesi demektir, EAS'tan bir yedeği sahibin şifreli kasasına alınır).
+- **Sunucu ortam değişkenleri** (`apps/api/.env.example` güncellenir): `MOBILE_PUSH_PROVIDER` (`expo` | `fake` | `none`), `EXPO_ACCESS_TOKEN` (gizli; Expo "push güvenliği" açık), `MOBILE_MIN_VERSION`, `MOBILE_LATEST_VERSION`, `MOBILE_IOS_STORE_URL`, `MOBILE_ANDROID_STORE_URL`. Gizli olan yalnız `EXPO_ACCESS_TOKEN`; GitHub gizli ayarından `.env.runtime`'a yazılır (Verimor şifresi deseni).
+- **Web ortam değişkenleri** (`apps/web/.env.example`): `APPLE_TEAM_ID`, `MOBILE_BUNDLE_ID` (`tr.com.artlift.app`), `ANDROID_CERT_SHA256` (assetlinks için; gizli değil).
+- **Mobil ortam değişkenleri** (`apps/mobile/.env.example`, yeni): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_TENANT`. `EXPO_PUBLIC_*` değerleri uygulamanın içine gömülür; **gizli değer konmaz**.
+- Hata kayıt servisi (ör. Sentry) ilk sürümde yok; eklenirse kişisel veri göndermeyecek şekilde ayarlanır ve mağaza gizlilik formlarına eklenir.
+
+#### M.13 Riskler ve dikkat
+
+- **Apple incelemesi:** yalnız çalışan uygulaması reddi riski tek uygulamayla azaltıldı; red gelirse yedek yol personel tarafının Apple Business Manager ile özel dağıtımı. İnceleme ekibine test firmasında teknisyen ve bina yöneticisi deneme hesabı verilir; canlı müşteri verisi gösterilmez.
+- **Kritik uyarı izni** onaylanmayabilir; o durumda `time-sensitive` + mevcut SMS emniyeti (Aşama 11) yeterli kabul edilir.
+- **iOS arka plan:** gönderim ve paket yenileme garanti değil; "çekimli yerde uygulamayı açın" hatırlatması ve ofisin bekleyen kayıt görünürlüğü bu yüzden var.
+- **Expo bağımlılığı ve yurt dışı aktarım:** bildirim içeriği adsız/fiyatsız; aydınlatma metnine yurt dışı aktarım maddesi (avukat). Expo'dan çıkış yolu `native_token` ile hazır.
+- **`ASSIGNED` geçişi web saha ekranlarını da etkiler:** teknisyenin bugün gördüğü bazı asansör kartları kapanır (kural gereği). Geçiş öncesi test sunucusunda teknisyen hesabıyla bakım/arıza/iş emri/denetim akışları denenmeli.
+- **Mağaza gizlilik beyanları** (Apple "uygulama gizliliği", Google "veri güvenliği"): ad, telefon, e-posta, konum (yalnız iş anında), fotoğraf, imza, cihaz bildirim kimliği. Konum/kamera/bildirim izin metinleri tr/en çeviri dosyasından ve neden istendiğini açıkça yazar.
+- **Ödeme:** fiziksel hizmet olduğu için uygulama içi satın alma gerekmez; iyzico sayfası uygulama içi tarayıcıda açılır, kart bilgisi uygulamaya girmez.
+- Google kişisel geliştirici hesabında yayından önce kapalı test şartı (bugün 12 test kullanıcısı / 14 gün) vardır, kuruluş hesabında yoktur; hesap açılırken güncel kural teyit edilir.

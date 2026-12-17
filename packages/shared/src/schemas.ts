@@ -48,7 +48,8 @@ export const changePasswordSchema = z.object({
 
 export const roleAssignmentSchema = z.object({
   roleId: z.uuid(),
-  scopeType: z.enum(SCOPE_TYPES).default('TENANT'),
+  /** Boşsa sunucu belirler: hazır Teknisyen rolü ASSIGNED (Aşama 14), diğerleri TENANT. */
+  scopeType: z.enum(SCOPE_TYPES).optional(),
   scopeId: z.uuid().nullable().default(null),
 });
 

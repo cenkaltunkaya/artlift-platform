@@ -166,7 +166,7 @@ export class StaffService {
       const items = await offboardingChecklist(tx, userId);
       const terminatedOn = input.terminatedOn ?? istanbulDate();
       await tx.user.update({ where: { id: userId }, data: { status: 'INACTIVE', archivedAt: new Date(), version: { increment: 1 } } });
-      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'USER_ARCHIVED' } });
       await tx.staffProfile.updateMany({ where: { userId }, data: { terminatedOn: toDay(terminatedOn), version: { increment: 1 } } });
       const owners = await tx.user.count({ where: { status: 'ACTIVE', archivedAt: null, roleAssignments: { some: { role: { systemKey: 'owner' } } } } });
       if (owners < 1) throw Errors.conflict('LAST_OWNER');

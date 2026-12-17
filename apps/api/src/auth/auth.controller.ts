@@ -5,12 +5,13 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { loginSchema, passwordResetConfirmSchema, passwordResetEmailConfirmSchema, passwordResetEmailRequestSchema, passwordResetRequestSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentTenant, Public, requestMeta, type AppRequest, type TenantContext } from '../common/request.js';
+import { AllowOutdatedApp, CurrentTenant, Public, requestMeta, type AppRequest, type TenantContext } from '../common/request.js';
 import { AuthService, type IssuedTokens, type Meta } from './auth.service.js';
 import { REFRESH_COOKIE, TokenService } from './token.service.js';
 
 const STRICT = { default: { limit: limit(10), ttl: 60_000 } };
 
+@AllowOutdatedApp()
 @Controller('auth')
 export class AuthController {
   constructor(

@@ -89,7 +89,7 @@ export class UsersService {
     const passwordHash = await hashPassword(tempPassword);
     const user = await this.prisma.tx(auth.tenantId, async (tx) => {
       await this.assertPhoneFree(tx, input.phone);
-      await this.validateAssignments(tx, auth, input.roleAssignments);
+      const assignments = await this.validateAssignments(tx, auth, input.roleAssignments);
       const created = await tx.user.create({
         data: {
           tenantId: auth.tenantId,
@@ -101,7 +101,7 @@ export class UsersService {
           passwordHash,
           mustChangePassword: true,
           roleAssignments: {
-            create: input.roleAssignments.map((a) => ({ tenantId: auth.tenantId, ...a })),
+            create: assignments.map((a) => ({ tenantId: auth.tenantId, ...a })),
           },
           permissionOverrides: {
             create: input.permissionOverrides.map((o) => ({ tenantId: auth.tenantId, ...o })),
@@ -131,10 +131,10 @@ export class UsersService {
       if (before.version !== input.version) throw Errors.versionConflict();
       if (input.phone && input.phone !== before.phone) await this.assertPhoneFree(tx, input.phone);
       if (input.roleAssignments) {
-        await this.validateAssignments(tx, auth, input.roleAssignments);
+        const assignments = await this.validateAssignments(tx, auth, input.roleAssignments);
         await tx.roleAssignment.deleteMany({ where: { userId: id } });
         await tx.roleAssignment.createMany({
-          data: input.roleAssignments.map((a) => ({ tenantId: auth.tenantId, userId: id, ...a })),
+          data: assignments.map((a) => ({ tenantId: auth.tenantId, userId: id, ...a })),
         });
       }
       if (input.permissionOverrides) {
@@ -188,7 +188,7 @@ export class UsersService {
         data: { status: 'INACTIVE', archivedAt: new Date(), version: { increment: 1 } },
         select: userSelect,
       });
-      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'USER_ARCHIVED' } });
       await this.ensureOwnerRemains(tx);
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.archive', entityType: 'user', entityId: id, before: user, after: { ...after, reason: reason.trim(), checklist }, ip });
       return after;
@@ -219,7 +219,7 @@ export class UsersService {
         where: { id },
         data: { passwordHash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, version: { increment: 1 } },
       });
-      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'PASSWORD_CHANGE' } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.reset_password', entityType: 'user', entityId: id, ip });
     });
     return { tempPassword };
@@ -239,7 +239,7 @@ export class UsersService {
   revokeSessions(auth: AuthContext, userId: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if (!(await tx.user.count({ where: { id: userId } }))) throw Errors.notFound();
-      const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'ADMIN' } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.revoke_sessions', entityType: 'user', entityId: userId, after: { count }, ip });
       return { count };
     });
@@ -252,18 +252,21 @@ export class UsersService {
   /**
    * Şirket rolleri firma geneli (TENANT) veya atanan kayıtlar (ASSIGNED) kapsamında verilir.
    * Müşteri rolleri bir cari/binaya bağlanmalıdır; bu kayıtlar Aşama 1'de geldiği için şimdilik reddedilir.
-   * "owner" rolünü yalnızca bir yetkili verebilir.
+   * "owner" rolünü yalnızca bir yetkili verebilir. Aşama 14: kapsam verilmezse hazır Teknisyen rolü ASSIGNED
+   * (kişinin işleriyle sınırlı), diğer roller TENANT olur.
    */
   private async validateAssignments(tx: Tx, auth: AuthContext, list: CreateInput['roleAssignments']) {
     const roles = await tx.role.findMany({ where: { id: { in: list.map((a) => a.roleId) }, archivedAt: null } });
-    for (const a of list) {
+    return list.map((a) => {
       const role = roles.find((r) => r.id === a.roleId);
       if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
       if (role.systemKey === 'owner' && !auth.isOwner) throw Errors.forbidden();
-      if (role.side === 'COMPANY' && !['TENANT', 'ASSIGNED'].includes(a.scopeType))
+      const scopeType = a.scopeType ?? (role.systemKey === 'technician' ? 'ASSIGNED' : 'TENANT');
+      if (role.side === 'COMPANY' && !['TENANT', 'ASSIGNED'].includes(scopeType))
         throw Errors.badRequest('INVALID_SCOPE');
       if (role.side === 'CUSTOMER') throw Errors.badRequest('SCOPE_NOT_AVAILABLE');
-    }
+      return { roleId: a.roleId, scopeType, scopeId: a.scopeId };
+    });
   }
 
   private async ensureOwnerRemains(tx: Tx) {

@@ -1,0 +1,67 @@
+import en from '@artlift/i18n/messages/en.json';
+import tr from '@artlift/i18n/messages/tr.json';
+import { getLocales } from 'expo-localization';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { IntlProvider, useTranslations } from 'use-intl';
+import { kv, KV } from '../lib/kv';
+import { TIME_ZONE } from '../lib/time';
+
+/**
+ * Çeviriler web ile ortak (`packages/i18n`). Dil cihaz dilinden başlar (tr/en; desteklenmeyen dil → tr), uygulama
+ * içinden değiştirilebilir. Arapça 16.12.2026'da kaldırıldı (CLAUDE.md); stiller yine yön bağımsız yazılır.
+ */
+export const LOCALES = ['tr', 'en'] as const;
+export type Locale = (typeof LOCALES)[number];
+const MESSAGES = { tr, en } as const;
+
+export type Messages = typeof tr;
+declare module 'use-intl' {
+  interface AppConfig {
+    Messages: Messages;
+    Locale: Locale;
+  }
+}
+
+export function deviceLocale(): Locale {
+  const code = getLocales()[0]?.languageCode ?? 'tr';
+  return (LOCALES as readonly string[]).includes(code) ? (code as Locale) : 'tr';
+}
+
+const LocaleCtx = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({ locale: 'tr', setLocale: () => undefined });
+export const useLocale = () => useContext(LocaleCtx);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(deviceLocale);
+  useEffect(() => {
+    void kv.get(KV.locale).then((saved) => {
+      if (saved && (LOCALES as readonly string[]).includes(saved)) setLocaleState(saved as Locale);
+    });
+  }, []);
+  const setLocale = useCallback((l: Locale) => {
+    setLocaleState(l);
+    void kv.set(KV.locale, l);
+  }, []);
+  const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);
+  return (
+    <LocaleCtx.Provider value={value}>
+      <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone={TIME_ZONE} onError={() => undefined}>
+        {children}
+      </IntlProvider>
+    </LocaleCtx.Provider>
+  );
+}
+
+/** Sunucu hatasını kullanıcının dilinde metne çevirir (`messageKey` → `errors.*`). */
+export function useErrorText() {
+  const t = useTranslations();
+  return useCallback(
+    (e: unknown): string => {
+      const key =
+        e && typeof e === 'object' && 'body' in e
+          ? ((e as { body?: { messageKey?: string } }).body?.messageKey ?? 'errors.internal')
+          : 'errors.internal';
+      return t.has(key as never) ? t(key as never) : t('errors.internal');
+    },
+    [t],
+  );
+}

@@ -1,0 +1,190 @@
+import NetInfo from '@react-native-community/netinfo';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
+import { useTranslations } from 'use-intl';
+import type { UpdateRequiredMeta } from './api/client';
+import type { SessionState } from './auth/session';
+import { APP_VERSION, PLATFORM } from './config';
+import { heartbeat } from './device/device';
+import { versionState, type MobileConfig } from './lib/version';
+import { SYNC_INTERVAL_MS } from './offline/sync';
+import { pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
+import { initServices, setServiceListeners, type Services } from './services';
+import { OUTBOX_REMINDER_HOURS } from '@artlift/shared';
+
+/**
+ * Uygulama durumu: oturum, çekim, güncelleme zorunluluğu, kuyruk ve saha paketi tazeleme.
+ * Gönderim kuyruğu açılışta, çekim gelince, ön plana dönünce ve 15 dk'da bir boşaltılır; saha paketi de aynı anlarda
+ * (ETag ile) yenilenir. Her bağlantıda cihaz nabzı gönderilir (bekleyen kayıt sayısı ofiste görünür).
+ */
+
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30_000, networkMode: 'always' } },
+});
+
+type AppCtx = {
+  services: Services;
+  session: SessionState;
+  online: boolean;
+  update: UpdateRequiredMeta | null;
+  updateAvailable: boolean;
+  /** Kuyruk değişince artar (ekranlar yeniden okur). */
+  outboxTick: number;
+  /** Paket yenilenince artar. */
+  packageTick: number;
+  syncing: boolean;
+  push: PushInfo | null;
+  refreshPush: (ask: boolean) => Promise<void>;
+  flushNow: () => Promise<void>;
+  syncNow: () => Promise<void>;
+};
+
+const Ctx = createContext<AppCtx | null>(null);
+
+export function useApp(): AppCtx {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('AppProvider missing');
+  return v;
+}
+
+export function AppProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+  const [svc, setSvc] = useState<Services | null>(null);
+  const [session, setSession] = useState<SessionState>({ status: 'loading' });
+  const [online, setOnline] = useState(true);
+  const [update, setUpdate] = useState<UpdateRequiredMeta | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [outboxTick, setOutboxTick] = useState(0);
+  const [packageTick, setPackageTick] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [push, setPush] = useState<PushInfo | null>(null);
+  const t = useTranslations('mobile.push');
+  const tAll = useTranslations();
+  const pushRef = useRef<PushInfo | null>(null);
+
+  // Başlatma: servisler, sürüm denetimi, oturum.
+  useEffect(() => {
+    let off = () => undefined as void;
+    void (async () => {
+      setServiceListeners({
+        onUpdateRequired: (m) => setUpdate(m),
+        onOutboxChange: () => setOutboxTick((n) => n + 1),
+        onWiped: () => {
+          queryClient.clear();
+          setPackageTick((n) => n + 1);
+          setOutboxTick((n) => n + 1);
+        },
+      });
+      const s = await initServices();
+      off = s.session.subscribe(setSession);
+      setSvc(s);
+      s.api
+        .request<MobileConfig>('/public/mobile/config', { auth: false, timeoutMs: 8_000 })
+        .then((cfg) => {
+          const v = versionState(APP_VERSION, cfg, PLATFORM);
+          if (v.required) setUpdate({ minVersion: v.minVersion, storeUrl: v.storeUrl });
+          setUpdateAvailable(v.available);
+        })
+        .catch(() => undefined);
+      await s.session.restore();
+    })();
+    return () => off();
+  }, []);
+
+  // Çekim durumu.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    return NetInfo.addEventListener((st) => setOnline(st.isConnected !== false && st.isInternetReachable !== false));
+  }, []);
+
+  const signedIn = session.status === 'signedIn';
+  const side = session.status === 'signedIn' ? session.side : null;
+
+  const beat = useCallback(async () => {
+    if (!svc || !pushRef.current) return;
+    const pending = await svc.outbox.pendingSummary();
+    await heartbeat(svc.api, pushRef.current, pending).catch(() => undefined);
+    // 12 saat hatırlatması (çekim olmasa da çalışır): en eski bekleyen kayıttan 12 saat sonra bir kez.
+    const at = pending.oldestAt ? new Date(new Date(pending.oldestAt).getTime() + OUTBOX_REMINDER_HOURS * 3_600_000) : null;
+    await scheduleOutboxReminder(at, t('reminderTitle'), t('reminderBody')).catch(() => undefined);
+  }, [svc, t]);
+
+  const refreshPush = useCallback(
+    async (ask: boolean) => {
+      const info = await pushInfo(ask).catch(() => null);
+      pushRef.current = info;
+      setPush(info);
+      await beat();
+    },
+    [beat],
+  );
+
+  const flushNow = useCallback(async () => {
+    if (!svc || !signedIn) return;
+    await svc.outbox.flush({ force: true }).catch(() => undefined);
+    await beat();
+  }, [svc, signedIn, beat]);
+
+  const syncNow = useCallback(async () => {
+    if (!svc || side !== 'field') return;
+    setSyncing(true);
+    try {
+      await svc.sync.refresh().catch(() => undefined);
+      setPackageTick((n) => n + 1);
+    } finally {
+      setSyncing(false);
+    }
+  }, [svc, side]);
+
+  // Giriş sonrası: bildirim kanalları + izin (saha kişisine ilk açılışta sorulur) + cihaz kaydı.
+  useEffect(() => {
+    if (!svc || !signedIn) return;
+    void (async () => {
+      await setupNotifications((cat) => {
+        const key = `notificationCategories.${cat}.title`;
+        return tAll.has(key as never) ? tAll(key as never) : cat;
+      }).catch(() => undefined);
+      await refreshPush(true);
+    })();
+  }, [svc, signedIn, refreshPush, tAll]);
+
+  // Açılışta, ön plana dönünce, çekim gelince ve 15 dk'da bir: kuyruk + paket.
+  const tick = useCallback(async () => {
+    if (!svc || !signedIn) return;
+    await svc.outbox.flush().catch(() => undefined);
+    if (side === 'field') {
+      await svc.sync.refresh().catch(() => undefined);
+      setPackageTick((n) => n + 1);
+    }
+    await beat();
+  }, [svc, signedIn, side, beat]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    void tick();
+    const id = setInterval(() => void tick(), Math.min(SYNC_INTERVAL_MS, 60_000 * 15));
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && void tick());
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [signedIn, tick]);
+
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) void tick();
+    wasOnline.current = online;
+  }, [online, tick]);
+
+  const value = useMemo<AppCtx | null>(
+    () =>
+      svc
+        ? { services: svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, syncNow }
+        : null,
+    [svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, syncNow],
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>{value ? <Ctx.Provider value={value}>{children}</Ctx.Provider> : fallback}</QueryClientProvider>
+  );
+}

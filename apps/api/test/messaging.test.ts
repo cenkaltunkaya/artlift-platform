@@ -352,7 +352,7 @@ describe('Aşama 11: mahsur kalma, anlık bildirim, "ekip yolda"', () => {
     const portal = await subscribe(r.client, 'portal');
     expect(portal.status).toBe(403);
     expect(portal.body.code).toBe('PUSH_NOT_AVAILABLE');
-    expect((await r.client.get('/me/notification-preferences')).body.items.map((i: { category: string }) => i.category)).toEqual(['PORTAL_EMAILS']);
+    expect((await r.client.get('/me/notification-preferences')).body.items.map((i: { category: string }) => i.category)).toEqual(['PORTAL_EMAILS', 'CUSTOMER_UPDATES', 'CUSTOMER_URGENT']);
 
     await subscribe(tech2.client, 'ok');
     expect((await tech2.client.post('/me/push/subscriptions/remove', { endpoint: 'https://push.example.com/send/ok' })).status).toBe(204);

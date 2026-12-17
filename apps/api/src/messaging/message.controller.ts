@@ -58,9 +58,11 @@ export class MessagesController {
 
   /** Sessiz saat, SMS sınırı, gönderen bilgileri: ofis görür, yalnız yetkili (message.settings) değiştirir. */
   @Get('settings/messaging')
-  settings(@CurrentAuth() auth: AuthContext) {
+  async settings(@CurrentAuth() auth: AuthContext) {
     if (!auth.permissions.has('message.settings') && !auth.permissions.has('message.read')) throw Errors.forbidden();
-    return this.messages.settings(auth.tenantId);
+    // Aşama 14: uygulama bildirimi açık bina yöneticisi sayısı (yalnız sayı; kayıtta saklanmaz).
+    const [settings, appManagerCount] = await Promise.all([this.messages.settings(auth.tenantId), this.messages.appManagerCount(auth.tenantId)]);
+    return { ...settings, appManagerCount };
   }
 
   @Put('settings/messaging')
@@ -181,7 +183,9 @@ export class MeNotificationsController {
   @Post('push/subscriptions')
   @HttpCode(201)
   subscribe(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(pushSubscriptionSchema)) body: z.output<typeof pushSubscriptionSchema>, @Req() req: AppRequest) {
-    return this.messages.subscribe(auth, body, requestMeta(req).ip);
+    // Aşama 14: telefon/bilgisayar ayrımı için tarayıcı bilgisi gövdede yoksa istek başlığından alınır.
+    const ua = req.headers['user-agent'];
+    return this.messages.subscribe(auth, { ...body, userAgent: body.userAgent ?? (typeof ua === 'string' ? ua.slice(0, 300) : undefined) }, requestMeta(req).ip);
   }
 
   @Post('push/subscriptions/remove')

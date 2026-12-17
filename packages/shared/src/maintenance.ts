@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldLocationSchema } from './location.js';
 import { fieldPartsSchema } from './stock.js';
 
 /**
@@ -73,11 +74,8 @@ export const maintenanceSettingsSchema = z.object({
 export type MaintenanceSettings = z.output<typeof maintenanceSettingsSchema>;
 export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, locationRequired: true, qrRequired: true, checklist: DEFAULT_CHECKLIST };
 
-const coordinate = z.object({
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  accuracy: z.number().min(0).max(100000).optional(),
-});
+/** Aşama 14: konum nesnesi `capturedAt` ve `source` (LIVE/PREVIOUS) alanlarıyla genişledi (bkz. location.ts). */
+const coordinate = fieldLocationSchema;
 
 /**
  * Sahada bakımı başlatma: QR okutarak veya kod yazarak. Kodla başlatmanın ve konumun
@@ -88,6 +86,8 @@ export const startMaintenanceSchema = z.object({
   method: z.enum(START_METHODS),
   qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
   location: coordinate.nullable(),
+  /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
+  at: z.iso.datetime({ offset: true }).optional(),
 });
 
 /** Tamamlama verisi (fotoğraf ve imza dosya olarak ayrıca gelir). */

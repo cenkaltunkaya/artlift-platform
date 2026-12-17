@@ -5,14 +5,15 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { post } from '@/lib/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, post } from '@/lib/api';
+import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
-import { NAV } from './nav';
+import { NAV, type NavItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { EmptyState } from './ui/misc';
@@ -32,6 +33,28 @@ function activeHref(pathname: string, hrefs: string[]) {
 }
 
 const NAV_OPEN_KEY = 'artlift.nav.open';
+
+/** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
+function useNavCounts(enabled: boolean): Record<NonNullable<NavItem['count']>, number> {
+  const q = useQuery({
+    queryKey: unprocessedCountKey,
+    queryFn: () => api<UnprocessedPage>('/field/unprocessed?status=OPEN&limit=1'),
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
+  });
+  return { fieldUnprocessed: q.data?.openCount ?? 0 };
+}
+
+function CountBadge({ n, label }: { n: number; label: string }) {
+  if (!n) return null;
+  return (
+    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] font-semibold text-white tabular-nums">
+      <span aria-hidden>{n > 99 ? '99+' : n}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
@@ -63,6 +86,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       return next;
     });
   const isOpen = (o: Record<string, boolean>, key: string) => o[key] ?? key === activeGroup;
+  const counts = useNavCounts(!isCustomer && can('field.unprocessed'));
+  const countOf = (i: NavItem) => (i.count ? counts[i.count] : 0);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
@@ -94,6 +119,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <i.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
+                      <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
                     </Link>
                   </li>
                 );
@@ -120,6 +146,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               >
                 <span className="flex-1 text-start">{t(`group.${g.key}`)}</span>
+                {!expanded && <CountBadge n={items.reduce((n, i) => n + countOf(i), 0)} label={t('openCount', { count: items.reduce((n, i) => n + countOf(i), 0) })} />}
                 {!expanded && g.key === activeGroup && <span aria-hidden className="size-1.5 rounded-full bg-brand" />}
                 <ChevronDown aria-hidden className={cn('size-3.5 transition-transform duration-200', !expanded && '-rotate-90 rtl:rotate-90')} />
               </button>
@@ -242,7 +269,8 @@ function MobileTabBar({ tabs, onMenu }: { tabs: Tab[]; onMenu: () => void }) {
  */
 function pageWidth(pathname: string) {
   if (
-    pathname.startsWith('/field') ||
+    pathname === '/field' ||
+    pathname.startsWith('/field/') ||
     pathname === '/profile' ||
     pathname === '/me' ||
     pathname.startsWith('/me/')

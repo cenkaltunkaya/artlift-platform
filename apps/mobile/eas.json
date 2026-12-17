@@ -1,0 +1,47 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "node": "22.12.0",
+      "pnpm": "10.28.0",
+      "env": { "EXPO_PUBLIC_TENANT": "artlift" }
+    },
+    "development": {
+      "extends": "base",
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development",
+      "env": {
+        "APP_VARIANT": "development",
+        "EXPO_PUBLIC_API_URL": "https://panel.artlift.com.tr/api/v1",
+        "EXPO_PUBLIC_WEB_URL": "https://panel.artlift.com.tr"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_API_URL": "https://panel.artlift.com.tr/api/v1",
+        "EXPO_PUBLIC_WEB_URL": "https://panel.artlift.com.tr"
+      }
+    },
+    "production": {
+      "extends": "base",
+      "channel": "production",
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "production",
+        "EXPO_PUBLIC_API_URL": "https://panel.artlift.com.tr/api/v1",
+        "EXPO_PUBLIC_WEB_URL": "https://panel.artlift.com.tr"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "DOLDURULACAK_APP_STORE_CONNECT_UYGULAMA_NO" },
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
+  }
+}

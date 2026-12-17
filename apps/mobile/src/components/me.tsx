@@ -1,0 +1,110 @@
+import * as LocalAuthentication from 'expo-local-authentication';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, Platform, View } from 'react-native';
+import { useTranslations } from 'use-intl';
+import { useApp } from '../app-state';
+import { availableSides } from '../auth/session';
+import { APP_VERSION } from '../config';
+import { LOCALES, useLocale } from '../i18n';
+import { kv, KV } from '../lib/kv';
+import { T } from '../ui/theme';
+import { Badge, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
+import { StatusBanners } from './banners';
+import { openWeb } from './web-link';
+
+/** "Ben": profil, dil, bildirim, yüz/parmak izi, taraf değiştirme, web bağlantıları, hesap silme, çıkış. */
+export function MeScreen({ webLinks = [] }: { webLinks?: { label: string; path: string }[] }) {
+  const { services, session, push, refreshPush } = useApp();
+  const t = useTranslations('mobile');
+  const { locale, setLocale } = useLocale();
+  const [bio, setBio] = useState(false);
+  const [bioAvailable, setBioAvailable] = useState(false);
+  useEffect(() => {
+    void kv.get(KV.biometric).then((v) => setBio(v === '1'));
+    if (Platform.OS !== 'web') void LocalAuthentication.hasHardwareAsync().then(async (h) => setBioAvailable(h && (await LocalAuthentication.isEnrolledAsync())));
+  }, []);
+  if (session.status !== 'signedIn') return null;
+  const me = session.me;
+  const sides = availableSides(me);
+
+  const logout = async () => {
+    const r = await services.session.logout();
+    if (r.done) return;
+    Alert.alert(t('field.me.logoutPendingTitle'), t('field.me.logoutPending', { count: r.pending }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('field.me.logoutAnyway'), style: 'destructive', onPress: () => void services.session.logout({ force: true }) },
+    ]);
+  };
+
+  return (
+    <Screen>
+      <StatusBanners />
+      <Card>
+        <P bold>
+          {me.user.firstName} {me.user.lastName}
+        </P>
+        <P small muted>
+          {me.user.phone} · {me.tenant.name}
+        </P>
+        <Row wrap>
+          {me.roles.map((r) => (
+            <Badge key={r.id} label={r.name} tone="brand" />
+          ))}
+        </Row>
+      </Card>
+
+      <H2>{t('field.me.language')}</H2>
+      <Segmented testID="locale" value={locale} options={LOCALES.map((l) => ({ value: l, label: l === 'tr' ? 'Türkçe' : 'English' }))} onChange={setLocale} />
+
+      {Platform.OS !== 'web' && (
+        <>
+          <H2>{t('field.me.push')}</H2>
+          <Card>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <P>{t('field.me.push')}</P>
+              <Badge label={t(`push.status.${push?.pushStatus ?? 'NOT_ASKED'}`)} tone={push?.pushStatus === 'GRANTED' ? 'success' : 'danger'} />
+            </Row>
+            {push?.pushStatus !== 'GRANTED' && (
+              <Button
+                variant="secondary"
+                title={t('field.me.enablePush')}
+                onPress={() => (push?.pushStatus === 'DENIED' ? void Linking.openSettings() : void refreshPush(true))}
+              />
+            )}
+          </Card>
+        </>
+      )}
+
+      {bioAvailable && (
+        <Check
+          label={t('field.me.biometric')}
+          value={bio}
+          onChange={(v) => {
+            setBio(v);
+            void kv.set(KV.biometric, v ? '1' : null);
+          }}
+        />
+      )}
+
+      {sides.length > 1 && <Button variant="secondary" title={t('side.change')} onPress={() => router.push('/choose-side')} />}
+
+      {webLinks.length > 0 && (
+        <>
+          <H2>{t('field.me.web')}</H2>
+          <View style={{ gap: T.space.sm }}>
+            {webLinks.map((l) => (
+              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} onPress={() => void openWeb(l.path)} />
+            ))}
+          </View>
+        </>
+      )}
+
+      <View style={{ gap: T.space.sm, marginTop: T.space.lg }}>
+        <Button variant="secondary" title={t('field.me.deleteAccount')} onPress={() => router.push('/account/delete')} testID="delete-account" />
+        <Button variant="danger" title={t('field.me.logout')} onPress={() => void logout()} testID="logout" />
+        <P small muted>{t('field.me.version', { version: APP_VERSION })}</P>
+      </View>
+    </Screen>
+  );
+}

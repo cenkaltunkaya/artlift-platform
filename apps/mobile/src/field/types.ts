@@ -1,0 +1,133 @@
+import type {
+  Checklist,
+  DriveType,
+  FaultStatus,
+  MaintenanceStatus,
+  RunState,
+  StockUnit,
+} from '@artlift/shared';
+
+/**
+ * `GET /field/sync` yanıtı (apps/api/src/field/sync.views.ts ile birebir). Fiyat, maliyet ve iç not YOKTUR.
+ * Paket bütün olarak değiştirilir (fark eşitlemesi yok; ADR-0006).
+ */
+export type SyncMaintenance = {
+  id: string;
+  elevatorId: string;
+  period: string;
+  status: MaintenanceStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  performedByMe: boolean;
+};
+export type SyncFault = {
+  id: string;
+  number: string;
+  elevatorId: string;
+  status: FaultStatus;
+  trapped: boolean;
+  description: string;
+  source: string;
+  outOfHours: boolean;
+  createdAt: string;
+  assignedAt: string | null;
+  departedAt: string | null;
+  arrivedAt: string | null;
+  leftSiteAt: string | null;
+  awaitingParts: boolean;
+};
+export type SyncWorkOrderStep = {
+  id: string;
+  position: number;
+  title: string;
+  required: boolean;
+  status: 'TODO' | 'DONE' | 'NOT_NEEDED';
+  elevatorId: string | null;
+  doneAt: string | null;
+};
+export type SyncWorkOrder = {
+  id: string;
+  number: string;
+  type: 'REVISION' | 'INSTALLATION';
+  status: string;
+  title: string;
+  buildingId: string;
+  elevatorIds: string[];
+  createdElevatorId: string | null;
+  responsibleIsMe: boolean;
+  plannedStart: string | null;
+  plannedEnd: string | null;
+  startedAt: string | null;
+  steps: SyncWorkOrderStep[];
+};
+export type SyncAppointment = {
+  id: string;
+  elevatorId: string;
+  plannedOn: string | null;
+  timeWindow: string;
+  bodyName: string;
+  status: string;
+};
+export type SyncElevator = {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  buildingId: string;
+  driveType: DriveType | null;
+  lifecycle: string;
+  runState: RunState;
+  labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
+  labelValidUntil: string | null;
+  maintenanceTechnicianIsMe: boolean;
+  faultTechnicianIsMe: boolean;
+  archived: boolean;
+};
+export type SyncBuilding = {
+  id: string;
+  name: string;
+  customerId: string;
+  region: string | null;
+  city: string | null;
+  district: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  managerName: string | null;
+  managerPhone: string | null;
+};
+export type SyncStock = { materialId: string; code: string; name: string; unit: StockUnit; quantity: string };
+export type FieldPackage = {
+  userId: string;
+  period: string;
+  maintenances: SyncMaintenance[];
+  faults: SyncFault[];
+  workOrders: SyncWorkOrder[];
+  inspectionAppointments: SyncAppointment[];
+  elevators: SyncElevator[];
+  buildings: SyncBuilding[];
+  vehicleDepots: { id: string; name: string; plate: string | null }[];
+  vehicleStock: SyncStock[];
+  customers: { id: string; name: string; balance: string | null }[];
+  templates: {
+    maintenanceChecklist: Checklist;
+    faultChecklist: Checklist;
+    workOrderSteps: Record<string, unknown>;
+    inspectionItems: Record<string, unknown>;
+    inspectionBodies: string[];
+    maintenanceRules: { locationRequired: boolean; qrRequired: boolean; radiusM: number };
+  };
+  generatedAt: string;
+  balanceAsOf: string | null;
+};
+export type CatalogItem = {
+  id: string;
+  code: string;
+  name: string;
+  unit: StockUnit;
+  category: string | null;
+  brand: string | null;
+  barcode: string | null;
+  showInField: boolean;
+};
+export type Catalog = { items: CatalogItem[]; generatedAt: string };

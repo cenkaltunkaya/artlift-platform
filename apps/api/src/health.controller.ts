@@ -1,8 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
-import { Public } from './common/request.js';
+import { AllowOutdatedApp, Public } from './common/request.js';
 import { PrismaService } from './db/prisma.service.js';
 
 @Controller('health')
+@AllowOutdatedApp()
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 

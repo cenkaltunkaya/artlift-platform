@@ -22,7 +22,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { OnCallService, staffWhere } from '../oncall/oncall.service.js';
-import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
+import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from '../messaging/message.service.js';
@@ -34,6 +34,7 @@ import { PENDING_PART_REQUEST_STATUSES } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { usersWithoutPush } from '../messaging/app-push.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -359,9 +360,21 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (input.notWorking) await tx.elevator.update({ where: { id: e.id }, data: { runState: 'NOT_WORKING' } });
       const data = { faultId: f.id, number, building: e.building.name, elevator: e.name, trapped: input.trapped };
       if (assigneeId) await this.notifyUsers(tx, auth.tenantId, [assigneeId], input.trapped ? 'fault.trapped' : 'fault.assigned', data);
+      let notified: string[] = [];
       if (!assigneeId || input.trapped) {
-        const all = (await this.claimers(tx, auth.tenantId, now)).map((u) => u.id).filter((id) => id !== assigneeId);
-        await this.notifyUsers(tx, auth.tenantId, all, input.trapped ? 'fault.trapped' : 'fault.new', data);
+        notified = (await this.claimers(tx, auth.tenantId, now)).map((u) => u.id).filter((id) => id !== assigneeId);
+        await this.notifyUsers(tx, auth.tenantId, notified, input.trapped ? 'fault.trapped' : 'fault.new', data);
+      }
+      // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye (Google servisi olmayan telefon, web aboneliği yok) mahsur
+      // kalmada ve kendisine atanan arızada mesai içinde de SMS.
+      if (!outOfHours) {
+        const urgentTo = input.trapped ? [...(assigneeId ? [assigneeId] : []), ...notified] : assigneeId ? [assigneeId] : [];
+        const noPush = await usersWithoutPush(tx, urgentTo);
+        if (noPush.length) {
+          const kind = input.trapped ? 'FAULT_TRAPPED' : 'FAULT_ON_CALL';
+          const link = `${await this.notify.origin(auth.tenantId, tx)}/field/faults/${f.id}`;
+          await this.notify.toStaff(tx, auth.tenantId, noPush, kind, { building: e.building.name, address: e.building.address ?? '', elevator: e.name, number, link }, { ref: { type: 'fault', id: f.id }, dedupe: `${kind}:${f.id}:nopush` });
+        }
       }
       // SMS'ler aynı işlemde giden kutusuna yazılır; işçi gönderir (istek SMS'i beklemez).
       if (smsKind) {
@@ -418,7 +431,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /** Ofisten atama veya başka teknisyene devretme (sahaya varılmadan). */
   async assign(auth: AuthContext, id: string, userId: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, include: { elevator: { select: { name: true, building: { select: { name: true } } } } } });
+      const f = await tx.fault.findUnique({ where: { id }, include: { elevator: { select: { name: true, building: { select: { name: true, address: true } } } } } });
       if (!f) throw Errors.notFound();
       if (f.status !== 'OPEN' && f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNABLE');
       await this.assertStaff(tx, userId);
@@ -431,6 +444,12 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         elevator: f.elevator.name,
         trapped: f.trapped,
       });
+      // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye mesai içinde de SMS (mesai dışı kuralına ek).
+      if ((await usersWithoutPush(tx, [userId])).length && isWorkingTime(new Date(), await this.settings.workHours(auth.tenantId))) {
+        const kind = f.trapped ? 'FAULT_TRAPPED' : 'FAULT_ON_CALL';
+        const link = `${await this.notify.origin(auth.tenantId, tx)}/field/faults/${id}`;
+        await this.notify.toStaff(tx, auth.tenantId, [userId], kind, { building: f.elevator.building.name, address: f.elevator.building.address ?? '', elevator: f.elevator.name, number: f.number, link }, { ref: { type: 'fault', id }, dedupe: `${kind}:${id}:nopush:${userId}` });
+      }
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.assign', entityType: 'fault', entityId: id, before: { assigneeId: f.assigneeId }, after: { assigneeId: userId, onLeave }, ip });
       // İzindeki kişiye atama engellenmez (ofis bilerek yapabilir) ama uyarı döner.
       return { ok: true, warnings: onLeave ? ['ASSIGNEE_ON_LEAVE'] : [] };
@@ -475,7 +494,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   async arrive(auth: AuthContext, input: ArriveInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
-    assertStartAllowed(auth, cfg, input);
+    const loc = fieldLocation(input.location, input.at);
+    assertStartAllowed(auth, cfg, { ...input, location: loc });
     const fcfg = await this.settings.faultSettings(auth.tenantId);
     const now = new Date();
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
@@ -523,7 +543,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
-      const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'fault', id: f.id } }, cfg, e.building, input.location);
+      const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'fault', id: f.id } }, cfg, e.building, loc);
       // Ek istekler 1: "Sonra döneceğim" sonrası yeniden varış — ilk varış anı ve kontrol listesi korunur.
       const returning = f.status === 'ASSIGNED' && Boolean(f.arrivedAt) && Boolean(f.leftSiteAt);
       await tx.fault.update({
@@ -536,7 +556,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           arrivedAt: returning ? f.arrivedAt : now,
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
-          ...locationData(input.location),
+          ...locationData(loc),
           distanceM: site.distanceM,
           locationStatus: site.locationStatus,
           ...(returning ? {} : { checklist: fcfg.checklist as Prisma.InputJsonValue }),

@@ -81,7 +81,23 @@ export type Preferences = {
 
 export type PushConfig = { configured: boolean; publicKey: string | null; subscriptions: number };
 
-export type PushSummaryRow = { userId: string; subscriptions: number; lastSeenAt: string | null };
+/** Aşama 14: kişinin uygulama cihazları özeti ("Telefonlar"); uygulaması yoksa null. Token dönmez. */
+export type AppDeviceSummary = {
+  devices: number;
+  platform: 'IOS' | 'ANDROID';
+  appVersion: string;
+  lastSeenAt: string;
+  pushStatus: 'ON' | 'OFF' | 'UNSUPPORTED';
+  criticalAlerts: boolean;
+  dndOverride: boolean;
+  pendingCount: number;
+  oldestPendingAt: string | null;
+};
+
+export type PushSummaryRow = { userId: string; subscriptions: number; lastSeenAt: string | null; app: AppDeviceSummary | null };
+
+/** Telefonda 12 saatten uzun bekleyen kayıt (teknisyene hatırlatma da bu sürede gider). */
+export const PENDING_STALE_MS = 12 * 60 * 60 * 1000;
 
 export type EmailStatus = {
   emailEnabled: boolean;

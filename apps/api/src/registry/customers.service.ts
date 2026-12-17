@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AccountService } from '../account/account.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
+import { customerScopeWhere } from '../field/assigned-scope.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
 type UpdateInput = z.output<typeof updateCustomerSchema>;
@@ -29,7 +30,8 @@ export class CustomersService {
   list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.customer.findMany({
-        where: { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: searchWhere(q.q) },
+        // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.
+        where: { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] },
         select: customerSelect,
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take: q.limit + 1,
@@ -43,7 +45,7 @@ export class CustomersService {
 
   get(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const c = await tx.customer.findUnique({ where: { id }, select: customerSelect });
+      const c = await tx.customer.findFirst({ where: { AND: [{ id }, await customerScopeWhere(tx, auth)] }, select: customerSelect });
       if (!c) throw Errors.notFound();
       const counts = await this.counts(tx, [id]);
       return { ...c, ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
@@ -183,7 +185,7 @@ export class CustomersService {
       if (key.length >= 3) or.push({ search: { startsWith: key } });
       if (!or.length) return [];
       return tx.customer.findMany({
-        where: { OR: or, ...(q.excludeId ? { id: { not: q.excludeId } } : {}) },
+        where: { OR: or, ...(q.excludeId ? { id: { not: q.excludeId } } : {}), AND: [await customerScopeWhere(tx, auth)] },
         select: { id: true, name: true, code: true, phone: true, taxNumber: true, archivedAt: true },
         take: 5,
       });

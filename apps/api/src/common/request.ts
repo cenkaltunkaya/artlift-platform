@@ -17,6 +17,11 @@ export interface AuthContext {
   mustChangePassword: boolean;
   /** Rolü iki adımlı doğrulama gerektiriyor ama kullanıcı henüz açmamış. */
   twoFactorSetupRequired: boolean;
+  /**
+   * Aşama 14 (M.8): şirket rollerinin hepsi ASSIGNED kapsamındaysa (hazır Teknisyen) cari/bina/asansör okumaları kişinin
+   * işleriyle sınırlanır. Boş = TENANT (firma geneli).
+   */
+  dataScope?: 'TENANT' | 'ASSIGNED';
 }
 
 export type AppRequest = Request & { tenant?: TenantContext; auth?: AuthContext };
@@ -47,3 +52,13 @@ export const CurrentTenant = createParamDecorator((_: unknown, ctx: ExecutionCon
 export function requestMeta(req: AppRequest) {
   return { ip: req.ip ?? '', userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300) };
 }
+
+export const ALLOW_OUTDATED_APP = 'allowOutdatedApp';
+/**
+ * Aşama 14 (M.7): eski uygulama sürümü de kullanabilir. Giriş/oturum, cihaz kaydı, işlenemeyen kayıt ve kuyruğa giren
+ * saha gönderim uçları işaretlenir: eski sürüm bekleyen kaydını gönderir ama yeni iş başlatamaz.
+ */
+export const AllowOutdatedApp = () => SetMetadata(ALLOW_OUTDATED_APP, true);
+
+/** İstek mobil uygulamadan mı (X-Client: mobile). */
+export const isMobileRequest = (req: Request) => req.headers['x-client'] === 'mobile';

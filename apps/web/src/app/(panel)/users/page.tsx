@@ -1,6 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BellOff, BellRing, ChevronRight, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { BellOff, BellRing, ChevronRight, Plus, Search, ShieldCheck, Smartphone, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
@@ -19,17 +19,31 @@ import type { Page, User } from '@/lib/types';
 function PushIndicator({ user, push }: { user: User; push: Map<string, PushSummaryRow> | null }) {
   const t = useTranslations('users.push');
   if (!push || !user.roleAssignments.some((r) => r.role.side === 'COMPANY') || user.status !== 'ACTIVE') return null;
-  const on = push.has(user.id);
-  return on ? (
-    <span title={t('on')} className="inline-flex text-success">
-      <BellRing className="size-4" aria-hidden />
-      <span className="sr-only">{t('on')}</span>
-    </span>
-  ) : (
-    <span title={t('off')} className="inline-flex text-muted/70">
-      <BellOff className="size-4" aria-hidden />
-      <span className="sr-only">{t('off')}</span>
-    </span>
+  const row = push.get(user.id);
+  // Aşama 14: web aboneliği veya uygulama bildirimi açık olan cihaz.
+  const on = !!row && (row.subscriptions > 0 || row.app?.pushStatus === 'ON');
+  const pending = row?.app?.pendingCount ?? 0;
+  return (
+    <>
+      {on ? (
+        <span title={t('on')} className="inline-flex text-success">
+          <BellRing className="size-4" aria-hidden />
+          <span className="sr-only">{t('on')}</span>
+        </span>
+      ) : (
+        <span title={t('off')} className="inline-flex text-muted/70">
+          <BellOff className="size-4" aria-hidden />
+          <span className="sr-only">{t('off')}</span>
+        </span>
+      )}
+      {pending > 0 && (
+        <span title={t('pending', { count: pending })} className="inline-flex items-center gap-0.5 rounded-md bg-warning-soft px-1 text-[11px] font-semibold text-warning tabular-nums">
+          <Smartphone className="size-3.5" aria-hidden />
+          <span aria-hidden>{pending}</span>
+          <span className="sr-only">{t('pending', { count: pending })}</span>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -65,12 +79,18 @@ export default function UsersPage() {
         title={t('title')}
         description={t('description')}
         actions={
-          can('user.create') && (
-            <LinkButton href="/users/new">
-              <Plus className="size-4" aria-hidden />
-              {t('new')}
+          <>
+            <LinkButton href="/users/phones" variant="secondary">
+              <Smartphone className="size-4" aria-hidden />
+              {t('phones.button')}
             </LinkButton>
-          )
+            {can('user.create') && (
+              <LinkButton href="/users/new">
+                <Plus className="size-4" aria-hidden />
+                {t('new')}
+              </LinkButton>
+            )}
+          </>
         }
       />
 

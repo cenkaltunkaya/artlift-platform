@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldLocationSchema } from './location.js';
 import { fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMin, fxNeg, fxSub, fxText, FX_ZERO, type Fixed } from './decimal.js';
 import { addYears, decimalText, moneyText } from './quote.js';
 import { phoneSchema } from './schemas.js';
@@ -539,11 +540,8 @@ export const leaveListSchema = z.object({
 });
 export const monthQuerySchema = z.object({ month: monthText });
 
-const coordinate = z.object({
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  accuracy: z.number().min(0).max(100000).optional(),
-});
+/** Aşama 14: konum nesnesi `capturedAt` ve `source` (LIVE/PREVIOUS) alanlarıyla genişledi (bkz. location.ts). */
+const coordinate = fieldLocationSchema;
 
 /** "Günü başlat / bitir": konum yalnızca bu anda bir kez alınır (alınamazsa null → "konumsuz"). */
 export const attendanceEventSchema = z.object({

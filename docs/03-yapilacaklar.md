@@ -21,6 +21,24 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 14 (iOS ve Android uygulaması) için — kararlar onaylandı (18.12.2026)
+- [x] 📱 8 soruyu cevapla (18.12.2026, hepsi onaylandı)
+- [ ] 📱/💻 **D-U-N-S numarası başvurusu — ilk yapılacak iş.** Şirketin ücretsiz uluslararası kimlik numarası; Apple ve Google şirket hesabı bunu istiyor. 1–2 hafta sürebiliyor. Apple'ın D-U-N-S sorgulama sayfasından telefonla da yapılabilir. Şirket şahıs şirketiyse Claude'a yazın: o zaman Apple hesabı sizin adınıza kişisel açılır.
+- [ ] 📱 Teknisyenlerin telefonlarının **marka/model listesi** (şirket telefonu mu, kişisel mi; Huawei var mı). Google servisi olmayan telefona acil durumda SMS de gidecek.
+- [ ] 📱 **Liftdesk mobil uygulamasının ekran görüntüleri** (teknisyen ekranları; varsa müşteri ekranları). Fikir için, kopya yok.
+- [ ] 📱 **Deneme telefonları ve kişiler** (2 haftalık iç deneme): sizin telefonunuz + iPhone kullanan bir teknisyen + Android kullanan bir teknisyen + gönüllü bir bina yöneticisi. İsimlerini Claude'a yazın.
+- [ ] 📱 **Avukata** (mevcut KVKK işiyle birlikte): uygulamanın gizlilik politikası, hesap silme sayfası metni ve saklama süreleri; KVKK aydınlatma metnine mobil uygulama, anlık bildirim, konum (yalnız iş anında), kamera ve yurt dışı aktarım (Apple, Google, Expo bildirim servisi) maddeleri. Mağazaya gönderimden önce şart. Metin taslaklarını ekip hazırlar.
+- [ ] 📱 **Destek adresi:** mağazada görünecek destek e-postası (ör. destek@artlift.com.tr) ve gizlilik sayfası adresi (ör. artlift.com.tr/gizlilik) için karar.
+- [ ] 📱 **Mağaza görsellerini onayla:** uygulama simgesi (mevcut logodan), iPhone ve Android ekran görüntüleri, Google tanıtım görseli, kısa ve uzun açıklama (TR + EN). Tasarım birimi hazırlayıp telefonunuza gönderir.
+- [ ] 💻 **Apple Developer hesabı** (şirket adına, 99 $/yıl, her yıl yenilenir): D-U-N-S gelince. İmza yetkisi olan kişi açar; Apple kimliğinde iki adımlı doğrulama açık olmalı, şirketin web sitesi gerekir. Onay birkaç gün sürer.
+- [ ] 💻 **Google Play geliştirici hesabı** (şirket/kuruluş adına, bir kez 25 $): kimlik ve adres doğrulaması, birkaç gün.
+- [ ] 💻 **Firebase projesi** (ücretsiz, Android bildirimleri için): proje açıp Claude'un ekibini davet edin; anahtar dosyası sohbete yazılmaz, ekip doğrudan bildirim servisine yükler.
+- [ ] 💻 **Expo hesabı** (uygulamanın bulut derlemesi; Mac gerekmez; ücretsiz katman çoğunlukla yeter, gerekirse aylık ~19 $): hesabı şirket e-postasıyla açın, Claude'un ekibini ekleyin.
+- [ ] 💻 **Apple bildirim anahtarı:** Apple hesabı açılınca ekip adım adım yönlendirir (süresizdir). Anahtar gizli ayara girer, sohbete yazılmaz.
+- [ ] 💻 **Apple kritik uyarı izni başvurusu** (mahsur kalma bildiriminin sessizde de çalması için): ekip metni hazırlar, siz Apple hesabından gönderirsiniz. Haftalar sürebilir, onay garantisi yok; onaylanmazsa SMS emniyeti aynen sürer.
+- [ ] 📱 **Aşama sonunda:** teknisyenlerin telefonuna sahada birlikte kurulum, bildirim izinlerinin açılması (Android'de "Acil arızalar" için rahatsız etme izni, iPhone'da kritik uyarı izni geldiyse o).
+- Bu aşamayı etkileyen, önceki aşamalardan bekleyenler: e-posta servisi hesabı (müşteri e-postaları), KVKK aydınlatma metninin avukat kontrolü; Claude tarafında VAPID anahtarları (web bildirimi yedek olarak kalıyor).
+
 ### Aşama 13 (raporlar ve yönetim paneli) için
 - [x] 📱 8 soruyu cevapla (17.12.2026, hepsi onaylandı)
 - [ ] 📱/💻 Liftdesk'te rapor ekranı varsa (ör. "Raporlar" menüsü, Excel çıktısı) ekran görüntüleri; yoksa "yok" demesi yeterli.
@@ -113,4 +131,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] Canlı sunucuda anlık bildirim için VAPID anahtarlarını üret ve GitHub gizli ayarına ekle (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`); yoksa "Bildirimleri aç" düğmesi "hazır değil" der
 - [ ] Verimor dokümanından "ticari değil" alanının adını ve teslim raporu yöntemini doğrula
 - [ ] Satış öncesi destek hazırlığı (Aşama 15'e kadar): kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, dışarıdan erişim izleme (site çökünce sahibin telefonuna bildirim), yedeklerin sunucu dışı kopyası ve geri yükleme denemesi, arıza durumunda ne yapılacağını anlatan kısa el kitabı
+- [ ] 💻 Aşama 14 sunucu: cihaz kaydı, saha veri paketi, işlenemeyen saha kayıtları, uygulama bildirimi kanalı (Expo), müşteri bildirimleri, hesap silme, sürüm denetimi, teknisyen kapsamı (`ASSIGNED`), konum işareti
+- [ ] 💻 Aşama 14 mobil uygulama (`apps/mobile`): teknisyen, ofis ve müşteri ekranları, çevrimdışı paket ve gönderim kuyruğu, bildirimler, yüz/parmak iziyle açma
+- [ ] 💻 Aşama 14 web: hesap silme sayfası, uygulama bağlantı dosyaları, QR sayfasında "Uygulamayı indir", web saha ekranında "uygulamayı kullanın" uyarısı, ofis "Telefonlar" ve "İşlenemeyen saha kayıtları" ekranları
+- [ ] 💻 Aşama 14 mağaza hazırlığı: görseller ve açıklamalar (tasarım birimi), Apple/Google gizlilik formları taslağı, kritik uyarı başvuru metni, inceleme ekibi için deneme hesapları
 - [ ] Aşama 15: anahtarlı SSH girişi (şifreli girişi kapat), yedeklerin sunucu dışı kopyası, erişim izleme, test verisinin temizlenmesi

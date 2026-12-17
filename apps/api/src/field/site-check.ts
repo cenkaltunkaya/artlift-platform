@@ -1,12 +1,21 @@
 import { HttpStatus } from '@nestjs/common';
-import { distanceM, type MaintenanceSettings } from '@artlift/shared';
+import { acceptLocation, distanceM, type AcceptedLocation, type FieldLocation, type MaintenanceSettings } from '@artlift/shared';
 import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import type { Tx } from '../db/prisma.service.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
-export type SiteLocation = { latitude: number; longitude: number; accuracy?: number } | null;
+export type SiteLocation = { latitude: number; longitude: number; accuracy?: number } | AcceptedLocation | null;
+
+/**
+ * Aşama 14 (M.3): istekteki konumun kullanılacak hâli. "Önceki konum" (PREVIOUS) yalnız işlem anından en çok 10 dk önce
+ * alınmışsa kabul edilir; daha eskiyse konum yokmuş gibi davranılır ("konum zorunlu" kuralı aynen işler).
+ */
+export function fieldLocation(loc: FieldLocation | null | undefined, at?: string | Date | null): AcceptedLocation | null {
+  const when = at ? new Date(at) : new Date();
+  return acceptLocation(loc, Number.isNaN(when.getTime()) ? new Date() : when);
+}
 export type LocationStatus = 'VERIFIED' | 'FAR' | 'REFERENCE_SET' | 'MISSING';
 
 /**
@@ -56,4 +65,7 @@ export const locationData = (loc: SiteLocation) => ({
   latitude: loc?.latitude ?? null,
   longitude: loc?.longitude ?? null,
   accuracyM: loc?.accuracy === undefined ? null : Math.round(loc.accuracy),
+  // Aşama 14: konumun kaynağı (LIVE / PREVIOUS) ve alındığı an; ofis ekranında "önceki konum" rozeti.
+  locationSource: loc && 'source' in loc ? loc.source : null,
+  locationCapturedAt: loc && 'capturedAt' in loc ? loc.capturedAt : null,
 });

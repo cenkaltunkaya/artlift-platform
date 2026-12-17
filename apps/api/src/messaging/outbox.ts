@@ -1,8 +1,10 @@
 import { EventEmitter } from 'node:events';
 import { v7 as uuidv7 } from 'uuid';
 import {
+  androidChannelFor,
   fillTemplate,
   inQuietHours,
+  isCustomerNotification,
   isUrgentNotification,
   kindDef,
   localParts,
@@ -20,6 +22,7 @@ import {
 import type { Tx } from '../db/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dateText, defaultTemplate, formatIcu, tr } from './texts.js';
+import { activeDevices, canReceiveApp, CUSTOMER_APP_EVENTS, customerRecipients, customerSideUserIds, pushOptedOut, smsReplaceableByApp } from './app-push.js';
 
 /**
  * Giden kutusu (Aşama 11). Mesaj satırı, olayı yazan işlemle AYNI işlemde `QUEUED` olarak yazılır; gönderimi
@@ -218,6 +221,8 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
   const urgent = input.urgent ?? def.urgent ?? false;
   const results: EnqueueResult[] = [];
   let smsUsed: number | null = null;
+  // Aşama 14: bu müşteri mesajının uygulama bildirimi karşılığı (zil + APP) — alıcılar bir kez hesaplanır.
+  const app = def.audience === 'CUSTOMER' && !input.manual && !input.template ? await customerAppRecipients(tx, input) : null;
 
   for (const channel of input.channels) {
     const r = await resolve(tx, tenant, channel, input);
@@ -248,6 +253,14 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
       if (smsUsed >= tenant.messaging.smsMonthlyLimit) {
         status = 'SKIPPED';
         skipReason = 'SMS_LIMIT';
+      }
+    }
+    // Aşama 14 (Karar 6): "Uygulamada bildirimi açık olana SMS gönderme" açıksa ve aynı telefonlu, kapsamı tutan,
+    // uygulama bildirimi açık bir portal kullanıcısı bu olayın bildirimini alıyorsa SMS atlanır. Acil SMS atlanmaz.
+    if (status === 'QUEUED' && channel === 'SMS' && def.audience === 'CUSTOMER' && !urgent && tenant.messaging.skipSmsWhenPush && app && r.to) {
+      if (await appPushActiveFor(tx, app, r.to, now)) {
+        status = 'SKIPPED';
+        skipReason = 'APP_PUSH_ACTIVE';
       }
     }
     // Müşteriye sessiz saat: acil olmayan SMS sabah gider.
@@ -301,13 +314,105 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
     results.push({ id, channel, status, to: r.to, skipReason, notBefore: holdReason ? notBefore : null });
     if (status === 'QUEUED' && urgent) outboxSignal.emit('kick');
   }
+  // Aynı olay ikinci kez yazılmaya çalışılırsa (tekrar gönderim) bildirim de ikinci kez yazılmaz.
+  if (app && app.userIds.length && results.some((x) => x.status !== 'DUPLICATE')) {
+    // Aynı olay birden çok kanaldan (SMS + e-posta) kuyruğa girse de kişi aynı kayıt için tek bildirim alır.
+    const refKey = input.ref ? `${input.ref.type === 'work_order' ? 'workOrder' : input.ref.type}Id` : null;
+    const already = refKey
+      ? new Set(
+          (
+            await tx.notification.findMany({
+              where: { userId: { in: app.userIds }, type: app.type, data: { path: [refKey], equals: input.ref!.id } },
+              select: { userId: true },
+            })
+          ).map((n) => n.userId),
+        )
+      : new Set<string>();
+    const to = app.userIds.filter((id) => !already.has(id));
+    if (to.length) await notifyUsers(tx, tenantId, to, app.type, app.data, { now });
+  }
   return results;
+}
+
+interface AppRecipients {
+  type: string;
+  userIds: string[];
+  phones: Map<string, string>;
+  data: Record<string, unknown>;
+}
+
+/** Müşteri uygulama bildirimi yolu (ADR-0006): portaldaki ekranı açar. */
+function customerUrl(ref: EnqueueInput['ref'], type: string): string {
+  if (!ref) return '/portal';
+  if (ref.type === 'quote') return `/portal/quotes/${ref.id}`;
+  if (ref.type === 'fault') return `/portal/faults/${ref.id}`;
+  if (ref.type === 'work_order') return `/portal/work-orders/${ref.id}`;
+  if (ref.type === 'maintenance') return `/portal/maintenance/${ref.id}`;
+  if (type === 'portal.payment_receipt') return '/portal/account';
+  if (type.startsWith('portal.label') || type.startsWith('portal.inspection')) return '/portal/inspections';
+  return '/portal';
+}
+
+/**
+ * Bina/cari hedefli müşteri mesajı için uygulama bildirimi alıcıları: portal izni tutan yöneticiler; arıza olaylarında
+ * portaldan bildiren kişi de. Bildirim verisi adsız ve fiyatsızdır (yalnız bina/asansör adı ve kayıt numarası).
+ */
+async function customerAppRecipients(tx: Tx, input: EnqueueInput): Promise<AppRecipients | null> {
+  const event = CUSTOMER_APP_EVENTS[input.kind];
+  const t = input.target;
+  if (!event) {
+    // Portaldan arıza bildiren kişiye "arızanız alındı" (yalnız kişinin kendisi).
+    if (input.kind === 'FAULT_RECEIVED' && t.type === 'USER') {
+      const ids = await customerSideUserIds(tx, [t.userId]);
+      return ids.length ? { type: 'portal.fault_received', userIds: ids, phones: new Map(), data: appData(input, 'portal.fault_received') } : null;
+    }
+    return null;
+  }
+  // Kişiye doğrudan giden kopya (ör. "ekip yolda" bildirene SMS): bildirim bina hedefli çağrıda yazılır.
+  if (t.type === 'USER' || t.type === 'PHONE' || t.type === 'EMAIL') return null;
+  const scope = t.type === 'BUILDING_MANAGER' ? { buildingId: t.buildingId } : { customerId: t.customerId, buildingId: t.buildingId ?? null };
+  let type: string = event.type;
+  // Acil parça talebinden açılan teklif: "parça onayınız bekleniyor".
+  if (input.kind === 'QUOTE_SENT' && input.ref?.type === 'quote') {
+    const q = await tx.quote.findUnique({ where: { id: input.ref.id }, select: { faultId: true } });
+    if (q?.faultId) type = 'portal.parts_approval_needed';
+  }
+  const list = await customerRecipients(tx, scope, event.permission);
+  const ids = new Set(list.map((u) => u.id));
+  if (event.reporter && input.ref?.type === 'fault') {
+    const f = await tx.fault.findUnique({ where: { id: input.ref.id }, select: { source: true, openedById: true } });
+    if (f?.source === 'PORTAL') for (const id of await customerSideUserIds(tx, [f.openedById])) ids.add(id);
+  }
+  const phones = new Map(list.map((u) => [u.id, u.phone]));
+  return { type, userIds: [...ids], phones, data: appData(input, type) };
+}
+
+function appData(input: EnqueueInput, type: string): Record<string, unknown> {
+  const p = input.params ?? {};
+  const pick = (k: string) => (typeof p[k] === 'string' || typeof p[k] === 'number' ? String(p[k]) : undefined);
+  const data: Record<string, unknown> = { url: customerUrl(input.ref, type) };
+  for (const k of ['building', 'elevator', 'number']) if (pick(k) !== undefined) data[k] = pick(k);
+  if (input.date) data.date = input.date.toISOString();
+  if (input.ref) data[`${input.ref.type === 'work_order' ? 'workOrder' : input.ref.type}Id`] = input.ref.id;
+  return data;
+}
+
+/** Karar 6: bu telefona sahip alıcının uygulama bildirimi açık mı (izin + token + açık oturum + kategori kapalı değil). */
+async function appPushActiveFor(tx: Tx, app: AppRecipients, phone: string, now: Date): Promise<boolean> {
+  const candidates = [...app.phones].filter(([, p]) => p === phone).map(([id]) => id);
+  if (!candidates.length) return false;
+  const devices = (await activeDevices(tx, candidates, now)).filter(canReceiveApp);
+  if (!devices.length) return false;
+  const optedOut = await pushOptedOut(tx, candidates, notificationCategory(app.type));
+  return devices.some((d) => !optedOut.has(d.userId));
 }
 
 // ---------- Zil + anlık bildirim ----------
 
 /** Anlık bildirim dokununca açılacak ekran (zildeki yönlendirmenin sade hâli; web gerekirse `notificationId` ile yönlendirir). */
 function pushUrl(data: Record<string, unknown>): string {
+  // Aşama 14: müşteri bildirimleri kendi portal adresini taşır.
+  if (typeof data.url === 'string' && data.url.startsWith('/')) return data.url;
   // Ek istekler 1: ofise giden acil parça bildirimleri talep ekranını açar (teknisyene gidenlerde talep kimliği yok → saha arızası).
   if (typeof data.partRequestId === 'string') return `/part-requests/${data.partRequestId}`;
   if (typeof data.faultId === 'string') return `/field/faults/${data.faultId}`;
@@ -327,55 +432,83 @@ function pushUrl(data: Record<string, unknown>): string {
 }
 
 /**
- * Zil bildirimi yazar ve anlık bildirimi açık personele push mesajı kuyruğa ekler (aynı işlemde).
- * Push içeriğinde kişi adı/telefonu olmaz: cari/kişi adı geçen bildirimlerde ayrı, adsız metin kullanılır.
- * Kişi kategoriyi kapattıysa push gitmez ama zilde görünür; acil kategoriler kapatılamaz.
+ * Zil bildirimi yazar; anlık bildirimi açık personelin web aboneliklerine (PUSH) ve oturumu açık uygulama cihazlarına
+ * (APP, Aşama 14) mesaj kuyruğa ekler (aynı işlemde). İçerikte kişi adı/telefonu ve tutar olmaz: cari/kişi adı geçen
+ * bildirimlerde ayrı, adsız metin kullanılır. Kişi kategoriyi kapattıysa anlık bildirim gitmez ama zilde görünür; acil
+ * kategoriler kapatılamaz. Kişinin uygulama cihazı varsa aynı telefondaki tarayıcıya (MOBILE web aboneliği) ikinci kez
+ * gitmez. Müşteri bildirimlerinde (portal.*) acil olmayanlara sessiz saat uygulanır ("ekip yolda" hemen gider).
  */
-export async function notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {
+export async function notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>, opts: { now?: Date } = {}) {
   const ids = [...new Set(userIds)];
   if (!ids.length) return;
+  const now = opts.now ?? new Date();
   const urgent = isUrgentNotification(type);
+  const customer = isCustomerNotification(type);
   const rows = ids.map((userId) => ({ id: uuidv7(), tenantId, userId, type, title: `notifications.${type}`, data: data as Prisma.InputJsonValue, urgent }));
   await tx.notification.createMany({ data: rows });
 
-  const subs = await tx.pushSubscription.findMany({ where: { userId: { in: ids }, revokedAt: null }, select: { id: true, userId: true } });
-  if (!subs.length) return;
-  const category = notificationCategory(type);
-  const optedOut = NOTIFICATION_CATEGORIES[category].locked
-    ? new Set<string>()
-    : new Set(
-        (await tx.notificationPreference.findMany({ where: { userId: { in: ids }, category, channel: 'PUSH', enabled: false }, select: { userId: true } })).map((p) => p.userId),
+  const devices = (await activeDevices(tx, ids, now)).filter(canReceiveApp);
+  const appUsers = new Set(devices.map((d) => d.userId));
+  // Web aboneliği yalnız personelde; uygulaması olan kişinin telefon tarayıcısına ikinci kez gönderilmez.
+  const subs = customer
+    ? []
+    : (await tx.pushSubscription.findMany({ where: { userId: { in: ids }, revokedAt: null }, select: { id: true, userId: true, formFactor: true } })).filter(
+        (s) => !(appUsers.has(s.userId) && s.formFactor === 'MOBILE'),
       );
+  if (!subs.length && !devices.length) return;
+  const category = notificationCategory(type);
+  const optedOut = await pushOptedOut(tx, ids, category);
   const users = new Map(
-    (await tx.user.findMany({ where: { id: { in: [...new Set(subs.map((s) => s.userId))] }, status: 'ACTIVE', archivedAt: null }, select: { id: true, locale: true } })).map((u) => [u.id, u.locale]),
+    (await tx.user.findMany({ where: { id: { in: [...new Set([...subs.map((s) => s.userId), ...devices.map((d) => d.userId)])] }, status: 'ACTIVE', archivedAt: null }, select: { id: true, locale: true } })).map((u) => [u.id, u.locale]),
   );
-  const t = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true } });
+  const t = await tenantInfo(tx, tenantId);
   const notificationOf = new Map(rows.map((r) => [r.userId, r.id]));
   const url = pushUrl(data);
+  const key = type.replace(/\./g, '_');
+  const textFor = (locale: string) => formatIcu(tr(locale, `notifications.push.${key}`) ?? tr(locale, `notifications.${type}`) ?? tr(locale, 'notifications.push.fallback') ?? '', data, locale);
+  // Müşteriye sessiz saat: acil olmayan uygulama bildirimi sabah gider (SMS ile aynı kural).
+  let notBefore = now;
+  let holdReason: string | null = null;
+  if (customer && !urgent) {
+    const local = localParts(now);
+    const wait = minutesUntilQuietEnd(local.minutes, t.messaging.quietHours);
+    if (wait > 0 && inQuietHours(local.minutes, t.messaging.quietHours)) {
+      notBefore = new Date(Math.floor(now.getTime() / 60_000) * 60_000 + wait * 60_000);
+      holdReason = 'QUIET_HOURS';
+    }
+  }
   const out: Prisma.MessageCreateManyInput[] = [];
+  const base = (userId: string, locale: string, channel: 'PUSH' | 'APP', to: string, body: string, payload: Record<string, unknown>): Prisma.MessageCreateManyInput => ({
+    id: uuidv7(),
+    tenantId,
+    channel,
+    kind: 'NOTIFICATION',
+    urgent,
+    audience: customer ? 'CUSTOMER' : 'STAFF',
+    recipientUserId: userId,
+    to,
+    locale: toLocale(locale),
+    subject: t.companyName,
+    body,
+    data: { payload, notificationType: type } as Prisma.InputJsonValue,
+    refType: 'notification',
+    refId: notificationOf.get(userId) ?? null,
+    notBefore,
+    nextAttemptAt: notBefore,
+    holdReason,
+  });
+  const tag = `${type}:${String(data.faultId ?? data.workOrderId ?? data.quoteId ?? '')}`;
   for (const s of subs) {
     const locale = users.get(s.userId);
     if (!locale || optedOut.has(s.userId)) continue;
-    const key = type.replace(/\./g, '_');
-    const text = tr(locale, `notifications.push.${key}`) ?? tr(locale, `notifications.${type}`) ?? tr(locale, 'notifications.push.fallback') ?? '';
-    const body = formatIcu(text, data, locale);
-    const payload = { title: t.name, body, url, urgent, tag: `${type}:${String(data.faultId ?? data.workOrderId ?? data.quoteId ?? '')}`, notificationId: notificationOf.get(s.userId), type };
-    out.push({
-      id: uuidv7(),
-      tenantId,
-      channel: 'PUSH',
-      kind: 'NOTIFICATION',
-      urgent,
-      audience: 'STAFF',
-      recipientUserId: s.userId,
-      to: s.id,
-      locale: toLocale(locale),
-      subject: t.name,
-      body,
-      data: { payload, notificationType: type } as Prisma.InputJsonValue,
-      refType: 'notification',
-      refId: notificationOf.get(s.userId) ?? null,
-    });
+    const body = textFor(locale);
+    out.push(base(s.userId, locale, 'PUSH', s.id, body, { title: t.companyName, body, url, urgent, tag, notificationId: notificationOf.get(s.userId), type }));
+  }
+  for (const d of devices) {
+    const locale = users.get(d.userId);
+    if (!locale || optedOut.has(d.userId)) continue;
+    const body = textFor(locale);
+    out.push(base(d.userId, locale, 'APP', d.id, body, { title: t.companyName, body, url, urgent, notificationId: notificationOf.get(d.userId), type, category, channelId: androidChannelFor(category) }));
   }
   if (out.length) {
     await tx.message.createMany({ data: out });

@@ -22,7 +22,8 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
+import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
+import { mineOr, periodDate } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { AccountService } from '../account/account.service.js';
@@ -42,13 +43,7 @@ export { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 type ViewCheck = { performedById: string | null; assignedTechnicianId: string | null; reassignedAt: Date | null; elevator: { maintenanceTechnicianId: string | null } };
 
 /** "Bakımlarım": kartta benim olan (devredilmemiş), bana devredilen ve benim yaptığım bakımlar. */
-const mineOr = (userId: string): Prisma.MaintenanceWhereInput[] => [
-  { reassignedAt: null, elevator: { maintenanceTechnicianId: userId } },
-  { reassignedAt: { not: null }, assignedTechnicianId: userId },
-  { performedById: userId },
-];
 
-const periodDate = (p: string) => new Date(`${p}-01T00:00:00Z`);
 const periodText = (d: Date) => d.toISOString().slice(0, 7);
 const num = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
 
@@ -324,8 +319,8 @@ export class MaintenanceService {
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
   async start(auth: AuthContext, input: StartInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
-    assertStartAllowed(auth, cfg, input);
-    const loc = input.location;
+    const loc = fieldLocation(input.location, input.at);
+    assertStartAllowed(auth, cfg, { ...input, location: loc });
     const period = periodOf(new Date());
     const elevator = await this.prisma.tx(auth.tenantId, (tx) =>
       tx.elevator.findFirst({

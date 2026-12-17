@@ -7,6 +7,8 @@ export interface EffectiveAccess {
   isOwner: boolean;
   webAccess: boolean;
   mobileAccess: boolean;
+  /** Aşama 14: şirket rollerinin hepsi ASSIGNED ise kişinin işleriyle sınırlı (yetkili her zaman firma geneli). */
+  dataScope: 'TENANT' | 'ASSIGNED';
 }
 
 /**
@@ -33,9 +35,12 @@ export class PermissionService {
         else permissions.delete(o.permission);
       }
     }
+    const company = assignments.filter((a) => a.role.side === 'COMPANY');
+    const dataScope = !isOwner && company.length > 0 && company.every((a) => a.scopeType === 'ASSIGNED') ? 'ASSIGNED' : 'TENANT';
     return {
       permissions,
       isOwner,
+      dataScope,
       webAccess: assignments.some((a) => a.role.webAccess),
       mobileAccess: assignments.some((a) => a.role.mobileAccess),
     };

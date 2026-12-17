@@ -76,6 +76,8 @@ export const PERMISSION_CATALOG = {
    * telefon/e-posta sütunları; profit: kârlılık raporu; audit_exports: indirme geçmişi.
    */
   report: ['read', 'dashboard', 'export', 'export_contact', 'profit', 'audit_exports'],
+  /** Aşama 14: unprocessed — sahadan gelen ama sunucunun kabul etmediği kayıtları ("İşlenemeyen saha kayıtları") görme ve çözme. */
+  field: ['unprocessed'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -170,6 +172,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'asset.manage',
       'report.read',
       'report.export',
+      'field.unprocessed',
     ],
   },
   {

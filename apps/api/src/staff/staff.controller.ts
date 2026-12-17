@@ -49,7 +49,7 @@ import {
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext, AllowOutdatedApp } from '../common/request.js';
 import { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 import { assertCompanyUser } from './common.js';
 import { StaffService } from './staff.service.js';
@@ -254,6 +254,7 @@ export class AttendanceController {
   constructor(private readonly attendance: AttendanceService) {}
 
   /** "Günü başlat / Günü bitir" (konum yalnızca bu an; çevrimdışı tekrar clientId ile güvenli). */
+@AllowOutdatedApp()
   @Post('events')
   @RequirePermission('attendance.record')
   record(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(attendanceEventSchema)) body: z.output<typeof attendanceEventSchema>, @Req() req: AppRequest) {
@@ -454,6 +455,7 @@ export class ExpenseController {
 
   /** Çok parçalı: "data" (JSON, clientId zorunlu) + "photos" (fiş; en fazla 3). İzin serviste: expense.submit/approve. */
   @Post()
+  @AllowOutdatedApp()
   @UseInterceptors(upload)
   create(@CurrentAuth() auth: AuthContext, @Body() body: { data?: string }, @UploadedFiles() files: Files, @Req() req: AppRequest) {
     assertCompanyUser(auth);
@@ -562,6 +564,7 @@ export class AssetAssignmentController {
   }
 
   /** "Teslim aldım" + imza (zimmetlinin kendisi veya asset.manage). Çok parçalı: "data" + "signature". */
+@AllowOutdatedApp()
   @Post(':id/sign')
   @UseInterceptors(upload)
   sign(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: { data?: string }, @UploadedFiles() files: Files, @Req() req: AppRequest) {

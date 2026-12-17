@@ -1,0 +1,71 @@
+import type { FieldUnprocessedAction } from '@artlift/shared';
+
+/**
+ * Telefondaki gönderim kuyruğu satırı (mimari M.3). Sıra korunur: kayıtlar oluşturma sırasıyla (`seq`) tek tek gider.
+ * Dosyalar `documentDirectory/outbox/<clientId>/` altında; gönderilince (veya ofise iletildikten sonra) silinir.
+ */
+export type OutboxStatus = 'PENDING' | 'SENDING' | 'SENT' | 'UNPROCESSED';
+
+export type OutboxFile = {
+  /** Çok parçalı gövdedeki alan adı (photos, signature, files). */
+  field: string;
+  uri: string;
+  name: string;
+  type: string;
+};
+
+export type OutboxItem = {
+  clientId: string;
+  seq: number;
+  action: FieldUnprocessedAction;
+  method: 'POST' | 'PUT' | 'PATCH';
+  /** API yolu (taban yolsuz): /maintenance/<id>/complete */
+  path: string;
+  /** JSON gövde; çok parçalıysa "data" alanına yazılan nesne. */
+  body: unknown;
+  multipart: boolean;
+  files: OutboxFile[];
+  /** Ekranda görünen kısa ad (ör. "AL-00012 bakım"). */
+  label: string;
+  /** Bağlı kayıt (ekranlarda "gönderilmeyi bekliyor" rozeti için). */
+  refType: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER' | 'INSPECTION' | 'ELEVATOR' | null;
+  refId: string | null;
+  createdAt: string;
+  attempts: number;
+  status: OutboxStatus;
+  nextAttemptAt: string | null;
+  lastErrorStatus: number | null;
+  lastErrorCode: string | null;
+  /** Son deneme sunucuya ulaşmış olabilir mi (ağ kesildi/zaman aşımı/5xx)? Tekrarda "zaten yapıldı" yanıtı başarı sayılır. */
+  ambiguous: boolean;
+  /** İşlenemeyen kayıt ofise (`POST /field/unprocessed`) iletildi mi. */
+  reported: boolean;
+  sentAt: string | null;
+};
+
+export type NewOutboxItem = Pick<OutboxItem, 'clientId' | 'action' | 'method' | 'path' | 'body' | 'multipart' | 'files' | 'label'> &
+  Partial<Pick<OutboxItem, 'refType' | 'refId' | 'createdAt'>>;
+
+/** Telefondaki yerel veritabanı (SQLite; web ön izlemesinde ve testte bellek). */
+export interface LocalDb {
+  getMeta(key: string): Promise<string | null>;
+  setMeta(key: string, value: string | null): Promise<void>;
+  outboxInsert(item: OutboxItem): Promise<void>;
+  /** `seq` sırasıyla. */
+  outboxList(statuses?: OutboxStatus[]): Promise<OutboxItem[]>;
+  outboxGet(clientId: string): Promise<OutboxItem | null>;
+  outboxUpdate(clientId: string, patch: Partial<OutboxItem>): Promise<void>;
+  outboxDelete(clientId: string): Promise<void>;
+  outboxNextSeq(): Promise<number>;
+  /** Tüm iş verisini siler (paket, kuyruk, taslaklar). Kurulum kimliği ve dil tercihi ayrı depodadır. */
+  wipe(): Promise<void>;
+}
+
+/** Kuyruk dosyaları (fotoğraf/imza). Kamera görüntüsü galeriye yazılmaz; yalnız uygulamanın kendi alanında durur. */
+export interface FileStore {
+  /** Kaynağı (kamera önbelleği) `outbox/<clientId>/<name>` altına taşır; yeni adresi döner. */
+  keep(clientId: string, srcUri: string, name: string): Promise<string>;
+  remove(clientId: string): Promise<void>;
+  removeFile(uri: string): Promise<void>;
+  wipeAll(): Promise<void>;
+}

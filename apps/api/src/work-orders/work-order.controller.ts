@@ -29,7 +29,7 @@ import {
 } from '@artlift/shared';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext, AllowOutdatedApp } from '../common/request.js';
 import { parseData, sendPdf } from '../faults/fault.controller.js';
 import { FILE_MAX_BYTES } from '../field/uploads.js';
 import { WorkOrderService } from './work-order.service.js';
@@ -89,6 +89,7 @@ export class WorkOrderController {
   }
 
   /** Çok parçalı: "data" (JSON, markStepSchema) + "photos" (en fazla 5). */
+@AllowOutdatedApp()
   @Post(':id/steps/:stepId/mark')
   @UseInterceptors(photosUpload)
   markStep(
@@ -108,11 +109,13 @@ export class WorkOrderController {
     return this.wo.addStep(auth, id, body, requestMeta(req).ip);
   }
 
+@AllowOutdatedApp()
   @Post(':id/arrive')
   arrive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(arrivalSchema)) body: z.output<typeof arrivalSchema>, @Req() req: AppRequest) {
     return this.wo.arrive(auth, id, body, requestMeta(req).ip);
   }
 
+@AllowOutdatedApp()
   @Post(':id/notes')
   note(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(noteSchema)) body: z.output<typeof noteSchema>, @Req() req: AppRequest) {
     return this.wo.note(auth, id, body, requestMeta(req).ip);
@@ -124,6 +127,7 @@ export class WorkOrderController {
   }
 
   /** Çok parçalı: "data" (JSON, extraWorkSchema) + "photos" (en fazla 5). */
+@AllowOutdatedApp()
   @Post(':id/extra-work')
   @UseInterceptors(photosUpload)
   extraWork(
@@ -152,6 +156,7 @@ export class WorkOrderController {
     return this.wo.resume(auth, id, requestMeta(req).ip);
   }
 
+@AllowOutdatedApp()
   @Post(':id/customer-tasks/:taskId/mark')
   markCustomerTask(
     @CurrentAuth() auth: AuthContext,
@@ -181,6 +186,7 @@ export class WorkOrderController {
     return this.wo.returnMaterials(auth, id, body, requestMeta(req).ip);
   }
 
+@AllowOutdatedApp()
   @Post(':id/usage')
   usage(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderUsageSchema)) body: z.output<typeof workOrderUsageSchema>, @Req() req: AppRequest) {
     return this.wo.usage(auth, id, body, requestMeta(req).ip);

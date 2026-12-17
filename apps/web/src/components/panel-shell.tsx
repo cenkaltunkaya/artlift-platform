@@ -19,6 +19,7 @@ import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
 import { BackNavProvider, useBackNav } from '@/lib/back-nav';
+import { useNoSwipeNavigation } from '@/lib/no-swipe-nav';
 
 function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -262,6 +263,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const back = useBackNav()?.back;
+  useNoSwipeNavigation();
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();

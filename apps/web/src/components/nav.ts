@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { CloudOff, UserX, BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -11,6 +11,8 @@ export type NavItem = {
   audience?: 'customer';
   /** İzne ek görünürlük kuralı (yalnızca menü içindir; sunucu her isteği ayrıca denetler). */
   when?: (can: (p: Permission) => boolean) => boolean;
+  /** Menüde sayı rozeti (ör. açık işlenemeyen saha kaydı sayısı). */
+  count?: 'fieldUnprocessed';
 };
 export type NavGroup = { key: string; items: NavItem[] };
 
@@ -49,6 +51,8 @@ export const NAV: NavGroup[] = [
       // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
       { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
+      // Aşama 14: telefondan gelip sunucunun kabul etmediği saha kayıtları (ofis bağlar veya kapatır)
+      { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', count: 'fieldUnprocessed' },
     ],
   },
   {
@@ -131,6 +135,8 @@ export const NAV: NavGroup[] = [
       { href: '/users', key: 'users', icon: Users, permission: 'user.read' },
       { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
       { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
+      // Aşama 14: personelin "hesabımı sil" talepleri
+      { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive' },
     ],
   },
   {

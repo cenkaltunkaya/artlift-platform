@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import { flushOutbox, outbox, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+import { UseAppNotice } from '@/components/app-download';
 
 type Mine = { period: string; items: MaintenanceRow[]; active: MaintenanceRow | null };
 type Tab = 'todo' | 'done' | 'all';
@@ -86,6 +87,7 @@ export default function FieldPage() {
     <div className="flex flex-col gap-4 pb-24">
       {dialog}
       <PageHeader icon={<Wrench />} title={t('title')} description={mine.data ? t('description', { period: mine.data.period }) : undefined} />
+      <UseAppNotice />
       <OutboxBanner onSent={() => void qc.invalidateQueries({ queryKey: ['maintenance'] })} />
 
       {active && (

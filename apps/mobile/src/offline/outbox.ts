@@ -1,0 +1,204 @@
+import {
+  classifyOutboxResponse,
+  outboxReminderDue,
+  outboxRetryDelayMs,
+  type OutboxOutcome,
+  type OutboxResponse,
+} from '@artlift/shared';
+import type { FileStore, LocalDb, NewOutboxItem, OutboxItem } from './types';
+
+/**
+ * Gönderim kuyruğu (mimari M.3, M.4). Kurallar `packages/shared/src/outbox-rules.ts`'teki saf sınıflandırmadan gelir:
+ * - 2xx → SENT (dosyalar silinir)
+ * - ağ hatası / 408 / 429 / 5xx / 426 → kuyruk DURUR, artan aralıkla tekrar (30 sn → 15 dk)
+ * - 401 → istemci token'ı yeniler; yine 401 ise beklenir (yeniden giriş), veri silinmez
+ * - 401 SESSION_WIPE → yerel veri silinir
+ * - 400/403/404/409/410/422 (ve diğer 4xx) → İŞLENEMEDİ: ham kayıt `POST /field/unprocessed`'e, kuyruk sıradakine geçer
+ * Sıra korunur; paralel gönderim yok.
+ */
+
+export interface OutboxTransport {
+  /** Kaydı asıl ucuna gönderir. Ağ hatasında `status` boş döner (fırlatmaz). */
+  send(item: OutboxItem): Promise<OutboxResponse>;
+  /**
+   * İşlenemeyen kaydı ofise iletir (`POST /field/unprocessed`, dosyalarıyla).
+   * OK: kaydedildi · OK_NO_FILES: dosyalar çok büyüktü, kayıt dosyasız iletildi (dosyalar telefonda kalır) ·
+   * RETRY: çekim yok, sonra tekrar · GIVE_UP: kalıcı hata (telefonda kalır).
+   */
+  reportUnprocessed(item: OutboxItem): Promise<'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP'>;
+}
+
+export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOutcome | null; wiped: boolean };
+
+/**
+ * İlk deneme sunucuya ulaşmış ama yanıt kaybolmuşsa, tekrar gönderimde gelen bu kodlar "zaten yapıldı" demektir:
+ * kayıt gönderilmiş sayılır (ofise boşuna "işlenemedi" düşmesin). Yalnız `ambiguous` kayıtta uygulanır.
+ */
+export const ALREADY_APPLIED_CODES = new Set(['MAINTENANCE_ALREADY_DONE', 'FAULT_CLOSED']);
+
+/** Gönderilmiş kayıtlar ekranda bu kadar süre "gönderildi" olarak görünür, sonra silinir. */
+export const SENT_RETENTION_MS = 24 * 3_600_000;
+
+export interface OutboxDeps {
+  db: LocalDb;
+  files: FileStore;
+  transport: OutboxTransport;
+  now?: () => Date;
+  /** 401 SESSION_WIPE: telefondaki iş verisi silinir (oturum yöneticisi yapar). */
+  onWipe?: () => Promise<void>;
+  /** Kuyruk değişti (ekranlar ve cihaz nabzı için). */
+  onChange?: () => void;
+}
+
+export class Outbox {
+  private flushing: Promise<FlushResult> | null = null;
+  private readonly now: () => Date;
+
+  constructor(private readonly d: OutboxDeps) {
+    this.now = d.now ?? (() => new Date());
+  }
+
+  async enqueue(input: NewOutboxItem): Promise<OutboxItem> {
+    const item: OutboxItem = {
+      refType: null,
+      refId: null,
+      ...input,
+      createdAt: input.createdAt ?? this.now().toISOString(),
+      seq: await this.d.db.outboxNextSeq(),
+      attempts: 0,
+      status: 'PENDING',
+      nextAttemptAt: null,
+      lastErrorStatus: null,
+      lastErrorCode: null,
+      ambiguous: false,
+      reported: false,
+      sentAt: null,
+    };
+    await this.d.db.outboxInsert(item);
+    this.d.onChange?.();
+    return item;
+  }
+
+  list() {
+    return this.d.db.outboxList();
+  }
+
+  /** Bekleyen (gönderilmemiş) kayıt sayısı ve en eskisi: cihaz nabzı ve 12 saat hatırlatması için. */
+  async pendingSummary(): Promise<{ count: number; oldestAt: string | null }> {
+    const rows = await this.d.db.outboxList(['PENDING', 'SENDING']);
+    return { count: rows.length, oldestAt: rows[0]?.createdAt ?? null };
+  }
+
+  async reminderDue(): Promise<boolean> {
+    const s = await this.pendingSummary();
+    return outboxReminderDue(s.oldestAt ? new Date(s.oldestAt) : null, this.now());
+  }
+
+  /** Aynı anda tek gönderim turu (çağıranlar aynı sonucu bekler). */
+  flush(opts: { force?: boolean } = {}): Promise<FlushResult> {
+    this.flushing ??= this.run(!!opts.force).finally(() => {
+      this.flushing = null;
+    });
+    return this.flushing;
+  }
+
+  private async run(force: boolean): Promise<FlushResult> {
+    const result: FlushResult = { sent: 0, unprocessed: 0, stopped: null, wiped: false };
+    const now = this.now();
+    const triedReport = new Set<string>();
+    // Uygulama gönderim sırasında kapandıysa "gönderiliyor"da kalan kayıt yeniden beklemeye alınır (belirsiz).
+    for (const s of await this.d.db.outboxList(['SENDING']))
+      await this.d.db.outboxUpdate(s.clientId, { status: 'PENDING', ambiguous: true });
+
+    for (const item of await this.d.db.outboxList(['PENDING'])) {
+      if (!force && item.nextAttemptAt && new Date(item.nextAttemptAt).getTime() > now.getTime()) {
+        result.stopped = 'RETRY';
+        break; // sıra korunur: öndeki kayıt beklerken arkadakiler gönderilmez
+      }
+      await this.d.db.outboxUpdate(item.clientId, { status: 'SENDING' });
+      const res = await this.d.transport.send(item);
+      let outcome = classifyOutboxResponse(res);
+      if (outcome === 'UNPROCESSED' && item.ambiguous && res.code && ALREADY_APPLIED_CODES.has(res.code)) outcome = 'SENT';
+      const attempts = item.attempts + 1;
+
+      if (outcome === 'SENT') {
+        await this.d.db.outboxUpdate(item.clientId, {
+          status: 'SENT',
+          attempts,
+          sentAt: this.now().toISOString(),
+          lastErrorStatus: null,
+          lastErrorCode: null,
+          files: [],
+        });
+        await this.d.files.remove(item.clientId);
+        result.sent++;
+        this.d.onChange?.();
+        continue;
+      }
+      if (outcome === 'WIPE') {
+        result.wiped = true;
+        result.stopped = 'WIPE';
+        await this.d.onWipe?.();
+        return result;
+      }
+      if (outcome === 'UNPROCESSED') {
+        await this.d.db.outboxUpdate(item.clientId, {
+          status: 'UNPROCESSED',
+          attempts,
+          lastErrorStatus: res.status ?? null,
+          lastErrorCode: res.code ?? null,
+        });
+        result.unprocessed++;
+        triedReport.add(item.clientId);
+        await this.report(item.clientId);
+        this.d.onChange?.();
+        continue;
+      }
+      // RETRY veya REFRESH (istemci yenilemeyi denedi, olmadı): kuyruk durur, artan aralıkla tekrar.
+      const ambiguous = !res.status || res.status >= 500 || res.status === 408;
+      await this.d.db.outboxUpdate(item.clientId, {
+        status: 'PENDING',
+        attempts,
+        ambiguous: item.ambiguous || ambiguous,
+        lastErrorStatus: res.status ?? null,
+        lastErrorCode: res.code ?? null,
+        nextAttemptAt: new Date(this.now().getTime() + outboxRetryDelayMs(attempts)).toISOString(),
+      });
+      result.stopped = outcome;
+      this.d.onChange?.();
+      break;
+    }
+
+    // Ofise iletilemeyen işlenemedi kayıtları (çekim yoktu) tekrar denenir; eski "gönderildi" satırları temizlenir.
+    if (result.stopped !== 'RETRY') {
+      for (const u of await this.d.db.outboxList(['UNPROCESSED'])) if (!u.reported && !triedReport.has(u.clientId)) await this.report(u.clientId);
+    }
+    for (const s of await this.d.db.outboxList(['SENT']))
+      if (s.sentAt && now.getTime() - new Date(s.sentAt).getTime() > SENT_RETENTION_MS) await this.d.db.outboxDelete(s.clientId);
+    return result;
+  }
+
+  private async report(clientId: string) {
+    const item = await this.d.db.outboxGet(clientId);
+    if (!item || item.reported) return;
+    const r = await this.d.transport.reportUnprocessed(item);
+    if (r === 'OK') {
+      // Dosyalar artık sunucuda: telefondan silinir, kayıt "işlenemedi" olarak listede kalır.
+      await this.d.db.outboxUpdate(clientId, { reported: true, files: [] });
+      await this.d.files.remove(clientId);
+    } else if (r === 'OK_NO_FILES') {
+      await this.d.db.outboxUpdate(clientId, { reported: true });
+    }
+  }
+
+  /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (yalnız ofise iletilmişse). */
+  async dismiss(clientId: string): Promise<boolean> {
+    const item = await this.d.db.outboxGet(clientId);
+    if (!item || (item.status === 'UNPROCESSED' && !item.reported) || item.status === 'PENDING' || item.status === 'SENDING')
+      return false;
+    await this.d.db.outboxDelete(clientId);
+    await this.d.files.remove(clientId);
+    this.d.onChange?.();
+    return true;
+  }
+}

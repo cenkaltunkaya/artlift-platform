@@ -75,6 +75,9 @@
     "portalHome": "Binalarım",
     "portalApprovals": "Onay bekleyenler",
     "portalUsers": "Portal kullanıcıları",
+    "fieldUnprocessed": "İşlenemeyen saha kayıtları",
+    "accountDeletionRequests": "Hesap silme talepleri",
+    "openCount": "{count, plural, one {# açık kayıt} other {# açık kayıt}}",
     "myStock": "Aracımdaki stok",
     "materials": "Malzemeler",
     "depots": "Depolar",
@@ -381,7 +384,37 @@
     },
     "push": {
       "on": "Anlık bildirim açık",
-      "off": "Anlık bildirim kapalı"
+      "off": "Anlık bildirim kapalı",
+      "pending": "{count, plural, one {Telefonda # kayıt gönderilmeyi bekliyor} other {Telefonda # kayıt gönderilmeyi bekliyor}}"
+    },
+    "phones": {
+      "button": "Telefonlar",
+      "back": "Personel",
+      "title": "Telefonlar",
+      "description": "Kimin telefonunda uygulama var, bildirimi açık mı, telefonda gönderilmemiş kaydı var mı.",
+      "stat": {
+        "withApp": "Uygulamayı kullanan",
+        "pending": "Telefonda bekleyen kayıt",
+        "off": "Bildirimi kapalı"
+      },
+      "empty": "Etkin personel yok.",
+      "platform": {
+        "IOS": "iPhone",
+        "ANDROID": "Android"
+      },
+      "version": "Sürüm {version}",
+      "lastSeen": "son görülme {time}",
+      "devices": "{count, plural, one {# telefon} other {# telefon}}",
+      "noApp": "Uygulama yok",
+      "status": {
+        "ON": "Bildirim açık",
+        "OFF": "Bildirim kapalı",
+        "UNSUPPORTED": "Bildirim desteklenmiyor"
+      },
+      "critical": "Kritik uyarı izni var",
+      "dnd": "Sessizde de çalar",
+      "web": "{count, plural, one {Tarayıcı: # cihaz} other {Tarayıcı: # cihaz}}",
+      "pending": "{count, plural, one {# kayıt bekliyor} other {# kayıt bekliyor}}"
     }
   },
   "roles": {
@@ -5303,7 +5336,12 @@
       "whatsappOff": "Kapalı",
       "save": "Kaydet",
       "discard": "Vazgeç",
-      "saved": "Mesaj ayarları kaydedildi"
+      "saved": "Mesaj ayarları kaydedildi",
+      "appTitle": "Uygulama bildirimi",
+      "appText": "Müşteri telefon uygulamasını kullanıyorsa bildirimler ücretsiz gider. SMS'ler varsayılan olarak yine gönderilir.",
+      "skipSmsWhenPush": "Uygulamada bildirimi açık olana SMS gönderme",
+      "skipSmsWhenPushHint": "Açıksa, aynı numarayla uygulamada bildirimi açık olan kişiye acil olmayan SMS gitmez. Ekip yolda, mahsur kalma gibi acil SMS'ler her zaman gider.",
+      "appManagerCount": "{count, plural, =0 {Henüz uygulamayı kullanan bina yöneticisi yok} one {# bina yöneticisi uygulamada bildirim alıyor} other {# bina yöneticisi uygulamada bildirim alıyor}}"
     },
     "templates": {
       "title": "Mesaj metinleri",
@@ -5413,6 +5451,245 @@
     "undo": "Fikrinizi değiştirirseniz {company} ile iletişime geçin.",
     "invalidTitle": "Bağlantı geçersiz",
     "invalidText": "Bu bağlantı tanınmadı. E-postadaki bağlantının tamamını kullandığınızdan emin olun."
+  },
+  "fieldUnprocessed": {
+    "title": "İşlenemeyen saha kayıtları",
+    "description": "Telefondan gönderilen ama sisteme işlenemeyen kayıtlar. Saha emeği kaybolmasın: doğru kayda bağlayın veya gerekçeyle kapatın.",
+    "tabs": "Durum",
+    "tab": {
+      "OPEN": "Açık",
+      "LINKED": "Bağlandı",
+      "CLOSED": "Kapatıldı",
+      "ALL": "Tümü"
+    },
+    "empty": {
+      "OPEN": "Bekleyen kayıt yok",
+      "LINKED": "Bağlanan kayıt yok",
+      "CLOSED": "Kapatılan kayıt yok",
+      "ALL": "Henüz kayıt gelmedi"
+    },
+    "emptyHint": "Sahadan gelen bir kayıt işlenemezse burada görünür ve size bildirim gelir.",
+    "status": {
+      "OPEN": "Açık",
+      "LINKED": "Bağlandı",
+      "CLOSED": "Kapatıldı"
+    },
+    "action": {
+      "MAINTENANCE_START": "Bakım başlatma",
+      "MAINTENANCE_COMPLETE": "Bakım formu",
+      "FAULT_ARRIVE": "Arızaya varış",
+      "FAULT_COMPLETE": "Arıza formu",
+      "FAULT_PART_REQUEST": "Acil parça talebi",
+      "WORK_ORDER_ENTRY": "İş emri kaydı",
+      "INSPECTION_RECORD": "Denetim kaydı",
+      "PAYMENT_FIELD": "Sahadan tahsilat",
+      "ATTENDANCE": "Giriş-çıkış",
+      "EXPENSE": "Harcama",
+      "ASSET_SIGNATURE": "Zimmet imzası",
+      "OTHER": "Diğer kayıt"
+    },
+    "target": {
+      "MAINTENANCE": "Bakım",
+      "FAULT": "Arıza",
+      "WORK_ORDER": "İş emri",
+      "INSPECTION": "Denetim",
+      "PAYMENT": "Tahsilat",
+      "ATTENDANCE": "Giriş-çıkış",
+      "EXPENSE": "Harcama",
+      "ASSET_ASSIGNMENT": "Zimmet"
+    },
+    "files": "{count, plural, one {# fotoğraf} other {# fotoğraf}}",
+    "occurredAt": "Sahada: {time}",
+    "errorStatus": "Sistem kabul etmedi (kod {status})",
+    "reason": "Sebep: {reason}",
+    "loadMore": "Daha fazla göster",
+    "back": "İşlenemeyen kayıtlar",
+    "notFound": "Kayıt bulunamadı",
+    "link": "Kayda bağla",
+    "close": "Kaydı kapat",
+    "strip": {
+      "status": "Durum",
+      "sender": "Gönderen",
+      "occurredAt": "Sahadaki an",
+      "receivedAt": "Gelme anı"
+    },
+    "openInfo": "Bu kayıt sisteme işlenmedi. Bilgiyi ilgili kayda bağlayın; bakımı tamamlamak veya stok düşmek gerekiyorsa ilgili ekrandan elle yapın.",
+    "linkedTo": "{target} kaydına bağlandı.",
+    "openRecord": "Kaydı aç",
+    "closedText": "Kayıt gerekçeyle kapatıldı.",
+    "resolvedBy": "{name} · {time}",
+    "formTitle": "Sahada doldurulan bilgiler",
+    "formText": "Teknisyenin gönderdiği form olduğu gibi.",
+    "raw": "Ham veri (teknik)",
+    "infoTitle": "Kayıt bilgisi",
+    "suggestedTarget": "Ait olduğu kayıt",
+    "noTarget": "Belirlenemedi; bağlarken seçin.",
+    "request": "Gönderilen istek",
+    "photos": "Fotoğraflar ve imza",
+    "noPhotos": "Fotoğraf yok.",
+    "photo": "Fotoğraf {n}",
+    "closeTitle": "Kaydı kapat",
+    "closeText": "Kayıt bir yere bağlanmadan kapanır. Neden kapattığınızı yazın; teknisyen de görür.",
+    "closeReason": "Gerekçe",
+    "closed": "Kayıt kapatıldı",
+    "linkTitle": "Kayda bağla",
+    "linkText": "Fotoğraflar ve form özeti seçtiğiniz kaydın geçmişine ek olarak eklenir.",
+    "targetType": "Kayıt türü",
+    "targetRecord": "Kaydın sayfa adresi",
+    "targetRecordHint": "Bağlanacak kaydı başka sekmede açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın.",
+    "targetInvalid": "Bu bağlantıda kayıt bulunamadı.",
+    "note": "Not",
+    "linkRule": "Bağlamak bakımı tamamlamaz, stok düşmez; gerekirse bunu ilgili ekrandan siz yaparsınız.",
+    "linked": "Kayıt bağlandı",
+    "payload": {
+      "key": {
+        "note": "Not",
+        "notes": "Notlar",
+        "description": "Açıklama",
+        "at": "Zaman",
+        "sentAt": "Gönderme zamanı",
+        "startedAt": "Başlama",
+        "completedAt": "Bitiş",
+        "occurredAt": "Zaman",
+        "location": "Konum",
+        "latitude": "Enlem",
+        "longitude": "Boylam",
+        "accuracy": "Doğruluk (m)",
+        "capturedAt": "Konum zamanı",
+        "source": "Kaynak",
+        "items": "Kontrol listesi",
+        "checklist": "Kontrol listesi",
+        "parts": "Parçalar",
+        "lines": "Kalemler",
+        "materials": "Malzemeler",
+        "quantity": "Miktar",
+        "unit": "Birim",
+        "name": "Ad",
+        "label": "Madde",
+        "result": "Sonuç",
+        "value": "Değer",
+        "managerInformed": "Yönetici bilgilendirildi",
+        "managerName": "Yönetici",
+        "cause": "Sebep",
+        "resolution": "Yapılan iş",
+        "text": "Metin",
+        "kind": "Tür",
+        "amount": "Tutar",
+        "method": "Ödeme şekli",
+        "clientId": "Kayıt kimliği"
+      }
+    }
+  },
+  "accountDeletion": {
+    "office": {
+      "title": "Hesap silme talepleri",
+      "description": "Personelin uygulamadan veya web'den gönderdiği silme talepleri. Çalışan kaydı yasal saklama süreleri nedeniyle hemen silinmez.",
+      "tabs": "Durum",
+      "tab": {
+        "OPEN": "Bekleyen",
+        "DONE": "Sonuçlandı",
+        "REJECTED": "Reddedildi",
+        "ALL": "Tümü"
+      },
+      "empty": "Talep yok",
+      "status": {
+        "OPEN": "Bekliyor",
+        "DONE": "Sonuçlandı",
+        "REJECTED": "Reddedildi"
+      },
+      "archived": "Pasif",
+      "requestedAt": "Talep: {time}",
+      "source": {
+        "APP": "Uygulamadan",
+        "WEB": "Web'den"
+      },
+      "handled": "{name} · {time}",
+      "resolve": {
+        "DONE": "Sonuçlandır",
+        "REJECTED": "Reddet"
+      },
+      "resolveTitle": {
+        "DONE": "Talebi sonuçlandır",
+        "REJECTED": "Talebi reddet"
+      },
+      "resolveText": {
+        "DONE": "{name} kişisinin talebi tamamlandı olarak işaretlenir.",
+        "REJECTED": "{name} kişisinin talebi reddedilir."
+      },
+      "doneInfo": "Bu işlem kişiyi kendiliğinden pasife almaz. Önce Personel ekranından kişiyi pasife alın; kişisel bilgiler saklama süresi dolunca silinir.",
+      "note": "Not",
+      "resolved": "Talep güncellendi"
+    },
+    "self": {
+      "title": "Hesabımı sil",
+      "cardText": {
+        "ANONYMIZE": "Adınız, telefonunuz ve e-postanız silinir; bu işlem geri alınamaz.",
+        "REQUEST": "Personel hesabı hemen silinmez; talebiniz firmaya iletilir."
+      },
+      "requestPending": "Silme talebiniz alındı. Firmanız sonuçlandırınca size bilgi verilir.",
+      "button": {
+        "ANONYMIZE": "Hesabımı sil",
+        "REQUEST": "Silme talebi gönder"
+      },
+      "dialogTitle": {
+        "ANONYMIZE": "Hesabınız silinecek",
+        "REQUEST": "Hesap silme talebi"
+      },
+      "dialogText": {
+        "ANONYMIZE": "Bu işlem geri alınamaz. Hemen çıkış yapılır ve bu hesapla bir daha giriş yapılamaz.",
+        "REQUEST": "Çalışan kayıtları yasal saklama süreleri nedeniyle hemen silinmez. Talebiniz firmaya iletilir."
+      },
+      "confirm": {
+        "ANONYMIZE": "Hesabımı kalıcı olarak sil",
+        "REQUEST": "Talebi gönder"
+      },
+      "lastManager": "{count, plural, one {Binanızın başka yöneticisi yok. Hesabınızı silerseniz bina yöneticisiz kalır; firmaya haber verilir.} other {# binanın başka yöneticisi yok. Hesabınızı silerseniz bu binalar yöneticisiz kalır; firmaya haber verilir.}}",
+      "whatGoes": "Silinenler",
+      "whatStays": "Kalanlar",
+      "goes": {
+        "ANONYMIZE": "Adınız, telefonunuz, e-postanız, şifreniz, oturumlarınız ve bildirim kayıtlarınız.",
+        "REQUEST": "Şimdilik hiçbir şey. Firma talebi inceler; saklama süresi dolunca kişisel bilgileriniz silinir."
+      },
+      "stays": {
+        "ANONYMIZE": "Bildirdiğiniz arızalar ve binanın bakım geçmişi \"Silinmiş kullanıcı\" adıyla kalır.",
+        "REQUEST": "Çalışma, maaş ve iş kayıtları yasal süre boyunca saklanır."
+      },
+      "password": "Şifreniz",
+      "totp": "Doğrulama kodu (6 haneli)",
+      "understood": "Hesabımın kalıcı olarak silineceğini anladım",
+      "requestSent": "Silme talebiniz firmaya iletildi",
+      "requestAlreadyOpen": "Zaten açık bir silme talebiniz var"
+    },
+    "public": {
+      "title": "Hesap silme",
+      "intro": "{company} uygulaması ve web paneli için hesabınızı nasıl sileceğiniz, neyin silinip neyin saklandığı.",
+      "deleted": "Hesabınız silindi ve tüm oturumlarınız kapatıldı.",
+      "appTitle": "Uygulamadan nasıl silinir?",
+      "appStep": {
+        "1": "Uygulamada Profilim ekranını açın.",
+        "2": "En alttaki \"Hesabımı sil\"e dokunun.",
+        "3": "Şifrenizi yazıp onaylayın."
+      },
+      "webAlso": "Aynı işlemi web'de giriş yaptıktan sonra Profilim sayfasının en altından veya bu sayfadan yapabilirsiniz.",
+      "deletedTitle": "Ne silinir?",
+      "deletedText": "Bina yöneticisi, görevli ve sakin hesaplarında adınız, telefon numaranız, e-postanız ve şifreniz hemen silinir; oturumlarınız ve bildirim kayıtlarınız kapatılır. Aynı numarayla daha sonra yeniden kayıt olabilirsiniz.",
+      "keptTitle": "Ne saklanır?",
+      "keptText": "Bildirdiğiniz arızalar ve asansörün bakım, arıza, teklif kayıtları binanın geçmişi olduğu için silinmez; sizin adınız yerine \"Silinmiş kullanıcı\" yazar. Mesaj geçmişindeki telefon ve e-posta adresiniz gizlenir.",
+      "staffTitle": "Firma çalışanları",
+      "staffText": "Çalışan hesabı hemen silinmez; silme talebi firmaya iletilir. Çalışma ve iş kayıtları yasal saklama süreleri boyunca tutulur, süre dolunca kişisel bilgiler silinir.",
+      "loginText": "Hesabınızı şimdi silmek için giriş yapın.",
+      "login": "Giriş yap",
+      "legal": "Sorularınız için bakım firmanızla görüşebilirsiniz."
+    }
+  },
+  "appLinks": {
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "download": "Uygulamayı indirin",
+    "notice": {
+      "title": "Acil bildirimler için uygulamayı kullanın",
+      "text": "Mahsur kalma bildirimi uygulamada telefon kilitliyken de çalar; çekimsiz yerde de iş kaybolmaz. Bu ekran yedek olarak çalışmaya devam eder."
+    }
   },
   "notificationPrefs": {
     "title": "Bildirim tercihlerim",
@@ -7415,6 +7692,352 @@
       "save": "Kaydet",
       "title": "Rapor ayarları",
       "description": "Arıza hedef süreleri ve haftalık özet e-postası."
+    }
+  },
+  "mobile": {
+    "appName": "Artlift",
+    "permissions": {
+      "camera": "Asansör QR etiketini okutmak ve iş fotoğrafı çekmek için kamera kullanılır. Fotoğraflar galerinize kaydedilmez.",
+      "location": "Konum yalnız QR okuttuğunuzda, bakımı başlattığınızda veya sahaya vardığınızda alınır. Arka planda konum takibi yapılmaz.",
+      "faceId": "Uygulamayı yüz tanıma ile açmak için kullanılır. Yüz bilginiz sunucuya gönderilmez."
+    },
+    "common": {
+      "offline": "Çekim yok. Kayıtlar telefonda saklanıyor, çekim gelince gönderilecek.",
+      "needsConnection": "Bu işlem için çekim gerekli.",
+      "lastSync": "Son güncelleme: {time}",
+      "neverSynced": "İşler henüz telefona inmedi.",
+      "refresh": "Yenile",
+      "openInWeb": "Web'de aç",
+      "webOnlyHint": "Bu işlem uygulamada yok; tarayıcıda açılır.",
+      "call": "Ara",
+      "directions": "Yol tarifi",
+      "send": "Gönder",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "confirm": "Onayla",
+      "continue": "Devam et",
+      "back": "Geri",
+      "close": "Kapat",
+      "loading": "Yükleniyor…",
+      "retry": "Tekrar dene",
+      "none": "Yok",
+      "queued": "Kaydedildi. Çekim gelince sırayla gönderilecek.",
+      "pendingBadge": "Gönderilmeyi bekliyor",
+      "notInPackage": "Bu asansör size atanmamış veya bulunamadı.",
+      "error": "Bir sorun oluştu.",
+      "minutesAgo": "{count} dk önce",
+      "search": "Ara",
+      "required": "Zorunlu"
+    },
+    "auth": {
+      "title": "Giriş yap",
+      "subtitle": "Telefon numaranız ve şifrenizle giriş yapın.",
+      "phone": "Telefon numarası",
+      "phonePlaceholder": "05xx xxx xx xx",
+      "password": "Şifre",
+      "totpTitle": "İki adımlı doğrulama",
+      "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+      "totpCode": "Doğrulama kodu",
+      "login": "Giriş yap",
+      "forgot": "Şifremi unuttum",
+      "noMobileAccess": "Bu hesap için mobil uygulama kapalı, firmanızla görüşün.",
+      "wiped": "Bu telefondaki oturum firmanız tarafından kapatıldı; telefondaki iş verisi silindi.",
+      "expired": "Oturum süresi doldu. Yeniden giriş yapın; telefondaki bekleyen kayıtlarınız duruyor.",
+      "otherUserPendingTitle": "Başka kişinin kayıtları var",
+      "otherUserPending": "Bu telefonda başka bir kişinin {count} gönderilmemiş kaydı var. Devam ederseniz bu kayıtlar silinir.",
+      "continueAnyway": "Sil ve devam et",
+      "mustChangePassword": "Geçici şifrenizi değiştirmeniz gerekiyor. Şifre değiştirme ekranı tarayıcıda açılacak.",
+      "twoFactorSetup": "Firmanız iki adımlı doğrulama istiyor. Kurulumu tarayıcıda yapın.",
+      "locked": "Artlift kilitli",
+      "unlock": "Kilidi aç",
+      "unlockPrompt": "Artlift'i açın"
+    },
+    "side": {
+      "title": "Hangi ekranlarla devam edelim?",
+      "subtitle": "Seçiminizi sonra Ben ekranından değiştirebilirsiniz.",
+      "field": "Saha",
+      "fieldHint": "Bakım, arıza, iş emri ve denetim; çekimsiz de çalışır.",
+      "office": "Ofis",
+      "officeHint": "Bildirimler, arıza atama, acil parça talepleri, arama.",
+      "portal": "Müşteri",
+      "portalHint": "Asansörlerim, arıza bildirimi ve takibi.",
+      "change": "Ekranları değiştir"
+    },
+    "update": {
+      "title": "Güncelleme gerekli",
+      "body": "Bu sürüm artık desteklenmiyor. Yeni iş başlatmak için uygulamayı güncelleyin. Telefondaki bekleyen kayıtlar yine gönderilir.",
+      "minVersion": "En düşük sürüm: {version}",
+      "store": "Mağazada aç",
+      "pending": "Gönderilmeyi bekleyen kayıt: {count}",
+      "available": "Yeni sürüm var. Mağazadan güncelleyebilirsiniz."
+    },
+    "push": {
+      "off": "Acil arıza bildirimi kapalı. Açmak için dokunun.",
+      "unsupported": "Bu telefonda uygulama bildirimi desteklenmiyor; acil durumlar SMS ile gelir.",
+      "dndHint": "Acil arızaların sessiz modda da çalması için \"Rahatsız etmeyin\" iznini verin.",
+      "status": {
+        "GRANTED": "Açık",
+        "DENIED": "Kapalı",
+        "NOT_ASKED": "Sorulmadı",
+        "UNSUPPORTED": "Desteklenmiyor"
+      },
+      "reminderTitle": "Gönderilmeyen kayıt",
+      "reminderBody": "Kayıtlarınız hâlâ gönderilmedi. Çekimli bir yerde uygulamayı açın."
+    },
+    "tabs": {
+      "today": "Bugün",
+      "scan": "QR",
+      "outbox": "Gönderimler",
+      "me": "Ben",
+      "notifications": "Bildirimler",
+      "faults": "Arızalar",
+      "parts": "Parça",
+      "search": "Ara",
+      "home": "Asansörlerim",
+      "report": "Arıza bildir"
+    },
+    "field": {
+      "maintenances": "Bu ayın bakımları",
+      "maintenanceProgress": "{done}/{total} tamamlandı",
+      "myFaults": "Üstümdeki arızalar",
+      "pool": "Havuzdaki arızalar",
+      "poolHint": "Havuz çekim ister; üstlenmek için çekimli olun.",
+      "workOrders": "İş emirlerim",
+      "appointments": "Denetim randevularım",
+      "pendingCount": "{count} kayıt gönderilmeyi bekliyor",
+      "unprocessedCount": "{count} kayıt işlenemedi, ofise iletildi",
+      "noPackage": "İşler henüz telefona inmedi. Çekimli bir yerde aşağı çekip yenileyin.",
+      "sortNearest": "Yakından uzağa",
+      "sortDefault": "Sıralı",
+      "empty": "Bu bölümde iş yok.",
+      "trapped": "Mahsur",
+      "awaitingParts": "Parça onayı bekliyor",
+      "stock": "Araç stoğum",
+      "stockEmpty": "Araç deponuzda malzeme yok.",
+      "stockHint": "Salt okunur; fiyat bilgisi yoktur.",
+      "elevator": {
+        "manager": "Yönetici",
+        "address": "Adres",
+        "label": "Etiket",
+        "drive": "Tahrik",
+        "startMaintenance": "Bakımı başlat",
+        "continueMaintenance": "Bakıma devam et",
+        "arriveFault": "Arızaya varış",
+        "arriveWorkOrder": "İş emrine varış",
+        "recordInspection": "Denetim kaydı gir",
+        "noWork": "Bu asansörde size ait açık iş yok."
+      },
+      "scan": {
+        "title": "QR okut",
+        "hint": "Asansörün QR etiketini çerçeveye getirin.",
+        "torch": "Fener",
+        "manual": "Kodu elle yaz",
+        "codePlaceholder": "AL-00012",
+        "open": "Aç",
+        "permission": "QR okutmak için kamera izni gerekli.",
+        "grant": "İzin ver"
+      },
+      "maintenance": {
+        "title": "Bakım",
+        "start": "Bakımı başlat",
+        "startHint": "Başlatma anındaki konum kaydedilir.",
+        "qrSkipReason": "QR okutulamadıysa gerekçe",
+        "started": "Bakım başlatıldı.",
+        "checklist": "Kontrol listesi",
+        "allOk": "Tümü uygun",
+        "parts": "Kullanılan parçalar",
+        "addPart": "Parça ekle",
+        "partName": "Parça adı",
+        "partSearch": "Katalogda ara",
+        "quantity": "Miktar",
+        "removePart": "Parçayı çıkar",
+        "note": "Not",
+        "photos": "Fotoğraflar ({count}/{max})",
+        "addPhoto": "Fotoğraf çek",
+        "removePhoto": "Fotoğrafı sil",
+        "signerName": "İmzalayan / bilgi verilen kişi",
+        "signatureMissingReason": "İmza alınamadıysa açıklama",
+        "managerInformed": "Bina yöneticisi veya sorumlu bilgilendirildi",
+        "managerRequired": "Yöneticinin bilgilendirildiğini işaretleyin.",
+        "complete": "Bakımı tamamla",
+        "unanswered": "{count} madde işaretlenmedi.",
+        "draftSaved": "Form telefonda saklanıyor; uygulama kapansa da kaybolmaz.",
+        "done": "Bakım tamamlandı. Çekim varsa hemen, yoksa çekim gelince gönderilecek.",
+        "notStarted": "Bakım henüz başlatılmadı."
+      },
+      "location": {
+        "live": "Konum alındı",
+        "previous": "Önceki konum kullanıldı ({count} dk önce)",
+        "none": "Konum alınamadı",
+        "required": "Firmanızda konum zorunlu. Konum alınamazsa ofis işlemi reddedebilir."
+      },
+      "fault": {
+        "title": "Arıza",
+        "depart": "Yola çıktım",
+        "arrive": "Sahaya vardım",
+        "claim": "Üstlen",
+        "claimOffline": "Üstlenmek için çekim gerekli. Ofisi arayın.",
+        "claimed": "Arızayı üstlendiniz.",
+        "faultyItems": "Sorunlu bulunan maddeler",
+        "runState": "Asansör durumu",
+        "cause": "Arıza sebebi",
+        "complete": "Arızayı kapat",
+        "needChoices": "Asansör durumunu ve arıza sebebini seçin.",
+        "closeWithPendingParts": "Onay bekleyen parça talebi var; parçasız kapat",
+        "leaveSite": "Sonra döneceğim",
+        "done": "Arıza kapatma kaydedildi.",
+        "partRequest": "Acil parça talebi",
+        "partRequestHint": "Ofis fiyatlayıp müşteriye gönderir. Fiyat burada görünmez.",
+        "partRequestSend": "Onaya gönder",
+        "partRequestNote": "Talep notu",
+        "partRequestSent": "Parça talebi kaydedildi.",
+        "partsRequired": "En az bir parça ekleyin.",
+        "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin."
+      },
+      "workOrder": {
+        "title": "İş emri",
+        "steps": "Adımlar",
+        "arrive": "Sahaya vardım",
+        "done": "Yapıldı",
+        "notNeeded": "Gerek yok",
+        "reason": "Gerekçe",
+        "reasonRequired": "Gerekçe en az 3 karakter olmalı.",
+        "note": "İş emrine not",
+        "addNote": "Notu kaydet",
+        "stepStatus": {
+          "TODO": "Yapılacak",
+          "DONE": "Yapıldı",
+          "NOT_NEEDED": "Gerek yok"
+        }
+      },
+      "inspection": {
+        "title": "Denetim kaydı",
+        "inspectedOn": "Denetim tarihi (YYYY-AA-GG)",
+        "labelColor": "Etiket rengi",
+        "validUntil": "Geçerlilik bitişi (YYYY-AA-GG)",
+        "bodyName": "Muayene kuruluşu",
+        "inspectorName": "Muayene eden",
+        "reportNo": "Rapor no",
+        "note": "Not",
+        "files": "Rapor veya etiket fotoğrafı (1–5)",
+        "filesRequired": "En az bir fotoğraf ekleyin.",
+        "save": "Kaydı gönder",
+        "done": "Denetim kaydı ofisin onayına gönderilecek."
+      },
+      "outbox": {
+        "title": "Bekleyen gönderimler",
+        "empty": "Gönderilmeyi bekleyen kayıt yok.",
+        "sendNow": "Şimdi gönder",
+        "dismiss": "Listeden kaldır",
+        "attempts": "{count} deneme",
+        "lastError": "Son hata: {code}",
+        "unprocessedHint": "Sunucu bu kaydı kabul etmedi. Kayıt fotoğraflarıyla ofise iletildi; ofis doğru kayda bağlayacak.",
+        "notReported": "Ofise iletilmeyi bekliyor (çekim gerekli).",
+        "status": {
+          "PENDING": "Bekliyor",
+          "SENDING": "Gönderiliyor",
+          "SENT": "Gönderildi",
+          "UNPROCESSED": "İşlenemedi"
+        }
+      },
+      "me": {
+        "profile": "Profil",
+        "language": "Dil",
+        "push": "Uygulama bildirimi",
+        "enablePush": "Bildirimi aç",
+        "biometric": "Yüz veya parmak iziyle aç",
+        "logout": "Çıkış yap",
+        "logoutPendingTitle": "Gönderilmemiş kayıt var",
+        "logoutPending": "{count} kayıt gönderilmedi, çıkarsanız kaybolur.",
+        "logoutAnyway": "Yine de çık",
+        "deleteAccount": "Hesabımı sil",
+        "version": "Sürüm {version}",
+        "web": "Diğer işler (web)",
+        "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+      }
+    },
+    "office": {
+      "notifications": "Bildirimler",
+      "markAllRead": "Tümünü okundu yap",
+      "noNotifications": "Bildirim yok.",
+      "faults": "Açık arızalar",
+      "faultsEmpty": "Açık arıza yok.",
+      "assign": "Ata",
+      "assignTo": "Kime atansın?",
+      "assigned": "Arıza atandı.",
+      "unassigned": "Atanmadı (havuzda)",
+      "parts": "Acil parça talepleri",
+      "partsEmpty": "Bekleyen parça talebi yok.",
+      "waiting": "{count} dk bekliyor",
+      "claim": "Ben bakıyorum",
+      "claimedBy": "Bakan: {name}",
+      "sendQuote": "Teklifi gönder",
+      "sendQuoteHint": "Fiyatlar malzeme kartından alınır. Kayıtsız parça varsa web'de fiyatlayın.",
+      "quoteSent": "Teklif müşteriye gönderildi.",
+      "unregistered": "Kayıtsız parça",
+      "decision": "Müşteri adına karar",
+      "decisionHint": "Müşteri telefonla veya yüz yüze onay verdiyse kaydedin. Kayıt sonradan değiştirilemez.",
+      "approve": "Onayladı",
+      "reject": "Reddetti",
+      "channel": "Nasıl bildirdi?",
+      "byName": "Onay veren kişi",
+      "byRole": "Sıfatı",
+      "phone": "Aranan numara",
+      "saveDecision": "Kararı kaydet",
+      "decisionSaved": "Karar kaydedildi.",
+      "search": "Asansör, bina veya cari ara",
+      "searchHint": "En az 2 harf yazın.",
+      "noResults": "Sonuç yok.",
+      "elevators": "Asansörler",
+      "customers": "Cariler",
+      "more": "Diğer",
+      "web": {
+        "approvals": "Onay bekleyenler",
+        "unprocessed": "İşlenemeyen saha kayıtları",
+        "maintenance": "Bakım listesi ve konum zorunluluğu",
+        "quotes": "Teklifler",
+        "stock": "Stok",
+        "reports": "Raporlar",
+        "settings": "Ayarlar"
+      }
+    },
+    "portal": {
+      "home": "Asansörlerim",
+      "noElevators": "Size bağlı asansör yok.",
+      "lastMaintenance": "Son bakım: {date}",
+      "openFaults": "Açık arıza: {count}",
+      "report": "Arıza bildir",
+      "reportElevator": "Asansör",
+      "description": "Ne oldu?",
+      "descriptionHint": "Örn. 3. katta kapı açılmıyor.",
+      "trapped": "İçeride mahsur kalan var",
+      "trappedHint": "Mahsur kalma acil işlenir ve ekip hemen yönlendirilir.",
+      "submit": "Bildir",
+      "reported": "Arızanız alındı: {number}",
+      "faults": "Arızalar",
+      "maintenances": "Bakımlar",
+      "faultStatus": {
+        "OPEN": "Alındı",
+        "ASSIGNED": "Ekibe atandı",
+        "IN_PROGRESS": "Ekip sahada",
+        "RESOLVED": "Kapandı",
+        "CANCELLED": "İptal"
+      },
+      "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
+      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır."
+    },
+    "account": {
+      "deleteTitle": "Hesabımı sil",
+      "anonymizeIntro": "Adınız, telefonunuz ve e-postanız silinir; oturumlarınız kapanır. Bildirdiğiniz arızalar \"silinmiş kullanıcı\" adıyla kayıtta kalır. Bu işlem geri alınamaz.",
+      "requestIntro": "Personel hesapları yasal saklama süreleri nedeniyle hemen silinmez. Silme talebiniz firmanıza iletilir.",
+      "lastManager": "Binanızın tek onaylı yöneticisisiniz; hesabınızı silerseniz bina yöneticisiz kalır.",
+      "requestOpen": "Açık bir silme talebiniz zaten var.",
+      "password": "Şifreniz",
+      "totp": "Doğrulama kodu (iki adımlı doğrulama açıksa)",
+      "confirmDelete": "Hesabımı sil",
+      "confirmRequest": "Silme talebi gönder",
+      "doneAnonymized": "Hesabınız silindi.",
+      "doneRequest": "Talebiniz firmanıza iletildi."
     }
   }
 }

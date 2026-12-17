@@ -1,0 +1,235 @@
+import type { OutboxResponse } from '@artlift/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { MemoryDb } from './memory-db';
+import { MemoryFileStore } from './memory-files';
+import { Outbox, type OutboxTransport } from './outbox';
+import { ApiOutboxTransport } from './transport';
+import type { NewOutboxItem, OutboxItem } from './types';
+import { json, makeApi } from '../test/fakes';
+
+const item = (n: number, extra: Partial<NewOutboxItem> = {}): NewOutboxItem => ({
+  clientId: `00000000-0000-7000-8000-00000000000${n}`,
+  action: 'MAINTENANCE_COMPLETE',
+  method: 'POST',
+  path: `/maintenance/m${n}/complete`,
+  body: { n },
+  multipart: true,
+  files: [{ field: 'photos', uri: `file:///p${n}.jpg`, name: `p${n}.jpg`, type: 'image/jpeg' }],
+  label: `#${n}`,
+  ...extra,
+});
+
+function setup(responses: Record<string, OutboxResponse | OutboxResponse[]>, report: 'OK' | 'RETRY' = 'OK') {
+  let t = Date.parse('2026-12-17T08:00:00Z');
+  const db = new MemoryDb();
+  const files = new MemoryFileStore();
+  const sent: string[] = [];
+  const reported: OutboxItem[] = [];
+  const transport: OutboxTransport = {
+    send: async (i) => {
+      sent.push(i.path);
+      const r = responses[i.path];
+      if (Array.isArray(r)) return r.shift() ?? { status: 200 };
+      return r ?? { status: 200 };
+    },
+    reportUnprocessed: async (i) => {
+      reported.push(i);
+      return report;
+    },
+  };
+  const onWipe = vi.fn(async () => {
+    await db.wipe();
+    await files.wipeAll();
+  });
+  const outbox = new Outbox({ db, files, transport, now: () => new Date(t), onWipe });
+  const add = async (n: number, extra?: Partial<NewOutboxItem>) => {
+    const it = item(n, extra);
+    for (const f of it.files) await files.keep(it.clientId, f.uri, f.name);
+    return outbox.enqueue(it);
+  };
+  return { db, files, outbox, sent, reported, onWipe, add, tick: (ms: number) => (t += ms) };
+}
+
+describe('gönderim kuyruğu', () => {
+  it('kayıtlar oluşturma sırasıyla tek tek gönderilir, dosyalar silinir', async () => {
+    const s = setup({});
+    await s.add(1);
+    await s.add(2);
+    await s.add(3);
+    const r = await s.outbox.flush();
+    expect(r.sent).toBe(3);
+    expect(s.sent).toEqual(['/maintenance/m1/complete', '/maintenance/m2/complete', '/maintenance/m3/complete']);
+    expect(s.files.kept.size).toBe(0);
+    expect((await s.outbox.pendingSummary()).count).toBe(0);
+  });
+
+  it('ağ hatasında kuyruk durur, sıra korunur ve artan aralıkla tekrar denenir', async () => {
+    const s = setup({ '/maintenance/m1/complete': [{ status: null }, { status: 503 }, { status: 200 }] });
+    await s.add(1);
+    await s.add(2);
+    let r = await s.outbox.flush();
+    expect(r).toMatchObject({ sent: 0, stopped: 'RETRY' });
+    expect(s.sent).toEqual(['/maintenance/m1/complete']); // 2. kayıt öndekini geçmez
+    const first = (await s.outbox.list())[0]!;
+    expect(first.status).toBe('PENDING');
+    expect(first.attempts).toBe(1);
+    expect(Date.parse(first.nextAttemptAt!) - Date.parse('2026-12-17T08:00:00Z')).toBe(30_000);
+
+    r = await s.outbox.flush(); // süre dolmadı: denenmez
+    expect(s.sent).toHaveLength(1);
+    s.tick(30_000);
+    r = await s.outbox.flush();
+    expect(r.stopped).toBe('RETRY');
+    const again = (await s.outbox.list())[0]!;
+    expect(Date.parse(again.nextAttemptAt!) - Date.parse('2026-12-17T08:00:30Z')).toBe(60_000);
+    s.tick(60_000);
+    r = await s.outbox.flush();
+    expect(r.sent).toBe(2);
+  });
+
+  it('400/403/404/409/422 kayıt işlenemedi olur, ofise iletilir ve kuyruk sıradakine geçer', async () => {
+    for (const status of [400, 403, 404, 409, 410, 422, 413]) {
+      const s = setup({ '/maintenance/m1/complete': { status, code: 'MAINTENANCE_NOT_IN_PROGRESS' } });
+      await s.add(1);
+      await s.add(2);
+      const r = await s.outbox.flush();
+      expect(r).toMatchObject({ sent: 1, unprocessed: 1 });
+      const [a, b] = await s.outbox.list();
+      expect(a).toMatchObject({ status: 'UNPROCESSED', reported: true, lastErrorStatus: status, files: [] });
+      expect(b!.status).toBe('SENT');
+      expect(s.reported.map((x) => x.clientId)).toEqual([a!.clientId]);
+      expect(s.files.kept.size).toBe(0);
+    }
+  });
+
+  it('işlenemedi kaydı çekim yokken ofise iletilemezse telefonda kalır ve sonra tekrar iletilir', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 409, code: 'X' } }, 'RETRY');
+    await s.add(1);
+    await s.outbox.flush();
+    const a = (await s.outbox.list())[0]!;
+    expect(a).toMatchObject({ status: 'UNPROCESSED', reported: false });
+    expect(a.files).toHaveLength(1);
+    expect(await s.outbox.dismiss(a.clientId)).toBe(false); // ofise gitmeden silinemez
+    await s.outbox.flush();
+    expect(s.reported).toHaveLength(2);
+  });
+
+  it('401 SESSION_WIPE yerel veriyi siler ve kuyruğu durdurur', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 401, code: 'SESSION_WIPE' } });
+    await s.add(1);
+    await s.add(2);
+    const r = await s.outbox.flush();
+    expect(r).toMatchObject({ wiped: true, stopped: 'WIPE' });
+    expect(s.onWipe).toHaveBeenCalledTimes(1);
+    expect(await s.outbox.list()).toHaveLength(0);
+    expect(s.files.kept.size).toBe(0);
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it('401 (yenileme olmadı) veriyi silmez, kayıt bekler', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 401, code: 'UNAUTHORIZED' } });
+    await s.add(1);
+    const r = await s.outbox.flush();
+    expect(r.stopped).toBe('REFRESH');
+    expect(s.onWipe).not.toHaveBeenCalled();
+    expect((await s.outbox.list())[0]!.status).toBe('PENDING');
+  });
+
+  it('426 gelirse kayıt silinmez, beklenir', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 426, code: 'APP_UPDATE_REQUIRED' } });
+    await s.add(1);
+    expect((await s.outbox.flush()).stopped).toBe('RETRY');
+    expect((await s.outbox.list())[0]!.status).toBe('PENDING');
+  });
+
+  it('yanıtı kaybolan gönderimin tekrarında "zaten tamamlandı" başarı sayılır', async () => {
+    const s = setup({ '/maintenance/m1/complete': [{ status: null }, { status: 409, code: 'MAINTENANCE_ALREADY_DONE' }] });
+    await s.add(1);
+    await s.outbox.flush();
+    s.tick(30_000);
+    const r = await s.outbox.flush();
+    expect(r).toMatchObject({ sent: 1, unprocessed: 0 });
+  });
+
+  it('ilk denemede "zaten tamamlandı" işlenemedi sayılır (başkası tamamlamış)', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 409, code: 'MAINTENANCE_ALREADY_DONE' } });
+    await s.add(1);
+    expect((await s.outbox.flush()).unprocessed).toBe(1);
+  });
+
+  it('uygulama gönderim sırasında kapandıysa "gönderiliyor" kaydı yeniden denenir', async () => {
+    const s = setup({});
+    const it1 = await s.add(1);
+    await s.db.outboxUpdate(it1.clientId, { status: 'SENDING' });
+    expect((await s.outbox.flush()).sent).toBe(1);
+  });
+
+  it('12 saat hatırlatması en eski bekleyen kayda göre', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: null } });
+    await s.add(1);
+    expect(await s.outbox.reminderDue()).toBe(false);
+    s.tick(12 * 3_600_000);
+    expect(await s.outbox.reminderDue()).toBe(true);
+  });
+
+  it('aynı anda iki gönderim turu başlatılamaz', async () => {
+    const s = setup({});
+    await s.add(1);
+    const [a, b] = await Promise.all([s.outbox.flush(), s.outbox.flush()]);
+    expect(a).toBe(b);
+    expect(s.sent).toHaveLength(1);
+  });
+});
+
+describe('API köprüsü', () => {
+  const base = (status: number, code = 'X') => () => json(status, { code, messageKey: `errors.${code.toLowerCase()}` });
+
+  it('çok parçalı gönderimde data alanı ve dosyalar eklenir', async () => {
+    const { api, calls } = makeApi(() => json(200, { id: 'm1', number: 'BK-2026-0001' }));
+    api.setAccessToken('A');
+    const appended: string[] = [];
+    const t = new ApiOutboxTransport(api, async (form, field, f) => {
+      appended.push(`${field}:${f.name}`);
+      form.append(field, new Blob(['x']), f.name);
+    }, async () => 'inst');
+    const o = { ...item(1), seq: 1, createdAt: '2026-12-17T08:00:00Z', attempts: 0, status: 'PENDING', nextAttemptAt: null, lastErrorStatus: null, lastErrorCode: null, ambiguous: false, reported: false, sentAt: null, refType: null, refId: null } as OutboxItem;
+    expect(await t.send(o)).toEqual({ status: 200, code: null });
+    expect(appended).toEqual(['photos:p1.jpg']);
+    const form = calls[0]!.body as FormData;
+    expect(JSON.parse(String(form.get('data')))).toEqual({ n: 1 });
+  });
+
+  it('hata kodu ve durum sınıflandırma için döner; ağ hatasında status boş', async () => {
+    const { api } = makeApi(base(409, 'MAINTENANCE_NOT_IN_PROGRESS'));
+    api.setAccessToken('A');
+    const t = new ApiOutboxTransport(api, async () => undefined, async () => null);
+    const o = { ...item(1), multipart: false, seq: 1, createdAt: '2026-12-17T08:00:00Z' } as OutboxItem;
+    expect(await t.send(o)).toEqual({ status: 409, code: 'MAINTENANCE_NOT_IN_PROGRESS' });
+    const { api: off } = makeApi(() => 'NETWORK');
+    off.setAccessToken('A');
+    expect(await new ApiOutboxTransport(off, async () => undefined, async () => null).send(o)).toEqual({ status: null, code: 'NETWORK' });
+  });
+
+  it('işlenemeyen kayıt şemaya uygun gövdeyle /field/unprocessed ucuna gider', async () => {
+    const { fieldUnprocessedSchema } = await import('@artlift/shared');
+    const { api, calls } = makeApi(() => json(201, { id: 'u1' }));
+    api.setAccessToken('A');
+    const t = new ApiOutboxTransport(api, async (form, field, f) => form.append(field, new Blob(['x']), f.name), async () => '11111111-1111-4111-8111-111111111111');
+    const o = { ...item(1), seq: 1, createdAt: '2026-12-17T08:00:00.000Z', lastErrorStatus: 409, lastErrorCode: 'MAINTENANCE_NOT_IN_PROGRESS' } as OutboxItem;
+    expect(await t.reportUnprocessed(o)).toBe('OK');
+    expect(calls[0]!.url).toBe('https://x.test/api/v1/field/unprocessed');
+    const form = calls[0]!.body as FormData;
+    const data = JSON.parse(String(form.get('data')));
+    expect(fieldUnprocessedSchema.safeParse(data).success).toBe(true);
+    expect(form.getAll('files')).toHaveLength(1);
+  });
+
+  it('dosyalar çok büyükse (413) kayıt dosyasız iletilir, dosyalar telefonda kalır', async () => {
+    let n = 0;
+    const { api } = makeApi(() => (n++ === 0 ? json(413, { code: 'PAYLOAD_TOO_LARGE', messageKey: 'errors.payload_too_large' }) : json(201, {})));
+    api.setAccessToken('A');
+    const t = new ApiOutboxTransport(api, async (form, field, f) => form.append(field, new Blob(['x']), f.name), async () => null);
+    const o = { ...item(1), seq: 1, createdAt: '2026-12-17T08:00:00.000Z', lastErrorStatus: 422, lastErrorCode: 'VALIDATION' } as OutboxItem;
+    expect(await t.reportUnprocessed(o)).toBe('OK_NO_FILES');
+  });
+});

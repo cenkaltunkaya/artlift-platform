@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useEffect, type CSSProperties } from 'react';
+import { StoreLinks } from '@/components/app-download';
 import { useBranding } from '@/components/auth-shell';
 import { formatPhone } from '@/lib/format';
 
@@ -85,6 +86,12 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
           <span className="block font-medium text-brand">{t('register')}</span>
           <span className="block text-muted">{t('registerText')}</span>
         </Link>
+      )}
+      {/* Aşama 14: uygulama yüklü değilse etiket web'de açılır; mağaza bağlantıları (tanımlıysa) */}
+      {pub.data && (
+        <div className="w-full max-w-sm">
+          <StoreLinks withTitle />
+        </div>
       )}
       <Link href={`/login?next=${encodeURIComponent(`/q/${code}`)}`} className="text-sm text-muted hover:text-ink">
         {t('login')}

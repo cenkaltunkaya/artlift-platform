@@ -1,0 +1,49 @@
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { View } from 'react-native';
+import { useTranslations } from 'use-intl';
+import { useApp } from '../../../src/app-state';
+import { StatusBanners } from '../../../src/components/banners';
+import { openWeb } from '../../../src/components/web-link';
+import { useErrorText, useLocale } from '../../../src/i18n';
+import { day } from '../../../src/lib/time';
+import type { PortalHome } from '../../../src/portal/types';
+import { T } from '../../../src/ui/theme';
+import { Badge, Banner, Card, Empty, H2, P, Row, Screen } from '../../../src/ui/kit';
+
+/** Müşteri: asansörlerim (çalışma durumu, etiket, açık arızalar). Çekim ister. */
+export default function PortalHomeScreen() {
+  const { services } = useApp();
+  const t = useTranslations('mobile.portal');
+  const tr = useTranslations('faults.runState');
+  const tl = useTranslations('inspections.labelStatus');
+  const errorText = useErrorText();
+  const { locale } = useLocale();
+  const q = useQuery({ queryKey: ['portal-home'], queryFn: () => services.api.get<PortalHome>('/portal/home') });
+  return (
+    <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()} testID="portal-home">
+      <StatusBanners />
+      {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
+      {!!q.data?.pendingApprovals && <Banner tone="brand" text={t('pendingApprovals', { count: q.data.pendingApprovals })} onPress={() => void openWeb('/portal/approvals')} />}
+      {q.data?.buildings.length === 0 && <Empty text={t('noElevators')} />}
+      {q.data?.buildings.map((b) => (
+        <View key={b.id} style={{ gap: T.space.sm }}>
+          <H2>{b.name}</H2>
+          <P small muted>{[b.address, b.district, b.city].filter(Boolean).join(', ')}</P>
+          {b.elevators.map((e) => (
+            <Card key={e.id} onPress={() => router.push(`/portal/elevators/${e.id}`)} tone={e.openFaults.some((f) => f.trapped) ? 'danger' : e.runState !== 'WORKING' ? 'warning' : undefined}>
+              <P bold>{e.name}</P>
+              <Row wrap>
+                <Badge label={tr(e.runState)} tone={e.runState === 'WORKING' ? 'success' : e.runState === 'NOT_WORKING' ? 'danger' : 'warning'} />
+                {e.labelStatus && <Badge label={tl(e.labelStatus)} tone={e.labelStatus === 'VALID' ? 'success' : e.labelStatus === 'NONE' ? 'muted' : 'warning'} />}
+                {e.openFaults.length > 0 && <Badge tone="warning" label={t('openFaults', { count: e.openFaults.length })} />}
+              </Row>
+              {e.lastMaintenanceAt ? <P small muted>{t('lastMaintenance', { date: day(e.lastMaintenanceAt, locale) })}</P> : null}
+            </Card>
+          ))}
+        </View>
+      ))}
+      <P small muted>{t('webHint')}</P>
+    </Screen>
+  );
+}

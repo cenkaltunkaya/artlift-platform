@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { DeleteAccountCard } from '@/components/delete-account';
 import { setLocaleCookie } from '@/components/locale-switcher';
 import { PasswordInput } from '@/components/password-input';
 import { SessionList } from '@/components/session-list';
@@ -343,6 +344,7 @@ function IdentityCard() {
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
+  const me = useMe();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
@@ -351,6 +353,8 @@ export default function ProfilePage() {
       <PasswordCard />
       <TwoFactorCard />
       <SessionsCard />
+      {/* Aşama 14: Apple/Google şartı — hesabımı sil (müşteri: anonimleştirme, personel: talep) */}
+      <DeleteAccountCard totpEnabled={me.user.totpEnabled} />
     </div>
   );
 }

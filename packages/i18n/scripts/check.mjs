@@ -43,7 +43,7 @@ const walk = (dir) =>
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(f) && !/\.test\.ts$/.test(f) ? [p] : [];
   });
-const sources = [join(repo, 'apps/api/src'), join(repo, 'apps/web/src'), join(repo, 'packages/shared/src')]
+const sources = [join(repo, 'apps/api/src'), join(repo, 'apps/web/src'), join(repo, 'packages/shared/src'), join(repo, 'apps/mobile/src'), join(repo, 'apps/mobile/app')]
   .flatMap((d) => {
     try {
       return walk(d);

@@ -16,6 +16,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import type { FaultRow } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
+import { UseAppNotice } from '@/components/app-download';
 
 type Mine = { pool: FaultRow[]; mine: FaultRow[]; done: FaultRow[]; active: FaultRow | null };
 type Tab = 'mine' | 'pool' | 'done';
@@ -80,6 +81,7 @@ export default function FieldFaultsPage() {
     <div className="flex flex-col gap-4 pb-24">
       <PageHeader icon={<Siren />} title={t('title')} description={t('description')} />
       <EnablePushBanner />
+      <UseAppNotice />
       {data?.active && (
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>

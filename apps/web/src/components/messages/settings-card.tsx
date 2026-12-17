@@ -1,7 +1,7 @@
 'use client';
 import type { MessagingSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Gauge, Mail, MessageCircle, MessagesSquare, Moon, Siren } from 'lucide-react';
+import { Check, Gauge, Mail, MessageCircle, MessagesSquare, Moon, Siren, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -13,7 +13,10 @@ import { api, ApiError, put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 
-function MessagingForm({ initial, editable }: { initial: MessagingSettings; editable: boolean }) {
+/** GET /settings/messaging: ayarlar + uygulama bildirimi açık bina yöneticisi sayısı (Aşama 14; kayıtta saklanmaz). */
+type MessagingSettingsView = MessagingSettings & { appManagerCount?: number };
+
+function MessagingForm({ initial, editable, appManagerCount }: { initial: MessagingSettings; editable: boolean; appManagerCount: number | null }) {
   const t = useTranslations('messages.settings');
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -25,7 +28,8 @@ function MessagingForm({ initial, editable }: { initial: MessagingSettings; edit
     setBusy(true);
     setErrors({});
     try {
-      qc.setQueryData(['settings', 'messaging'], await put<MessagingSettings>('/settings/messaging', v));
+      const saved = await put<MessagingSettings>('/settings/messaging', v);
+      qc.setQueryData<MessagingSettingsView>(['settings', 'messaging'], (old) => ({ ...saved, appManagerCount: old?.appManagerCount }));
       void qc.invalidateQueries({ queryKey: ['messages', 'usage'] });
       toast.success(t('saved'));
     } catch (e) {
@@ -90,6 +94,25 @@ function MessagingForm({ initial, editable }: { initial: MessagingSettings; edit
           </Field>
         </FormSection>
 
+        {/* Aşama 14 (Karar 6): uygulamada bildirimi açık müşteriye SMS gönderme — varsayılan kapalı; acil SMS hiç atlanmaz */}
+        <FormSection icon={<Smartphone />} title={t('appTitle')} description={t('appText')}>
+          <div className="flex flex-col gap-3">
+            <SwitchRow
+              label={t('skipSmsWhenPush')}
+              description={t('skipSmsWhenPushHint')}
+              checked={v.skipSmsWhenPush}
+              disabled={!editable}
+              onChange={(skipSmsWhenPush) => setV({ ...v, skipSmsWhenPush })}
+            />
+            {appManagerCount !== null && (
+              <p data-testid="app-manager-count" className="flex items-center gap-2 rounded-lg bg-canvas px-4 py-3 text-sm">
+                <Smartphone className="size-4 shrink-0 text-muted" aria-hidden />
+                {t('appManagerCount', { count: appManagerCount })}
+              </p>
+            )}
+          </div>
+        </FormSection>
+
         <FormSection icon={<Mail />} title={t('emailTitle')} description={t('emailText')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('senderName')} hint={t('senderNameHint')} error={errors.senderName}>
@@ -131,7 +154,12 @@ function MessagingForm({ initial, editable }: { initial: MessagingSettings; edit
 export function MessagingSettingsCard() {
   const t = useTranslations('messages.settings');
   const can = useCan();
-  const q = useQuery({ queryKey: ['settings', 'messaging'], queryFn: () => api<MessagingSettings>('/settings/messaging') });
+  const q = useQuery({ queryKey: ['settings', 'messaging'], queryFn: () => api<MessagingSettingsView>('/settings/messaging') });
+  const split = (d: MessagingSettingsView) => {
+    const { appManagerCount, ...settings } = d;
+    return { settings: settings as MessagingSettings, appManagerCount: appManagerCount ?? null };
+  };
+  const data = q.data ? split(q.data) : null;
   const editable = can('message.settings');
   return (
     <Card id="messaging">
@@ -154,7 +182,7 @@ export function MessagingSettingsCard() {
           </>
         }
       />
-      {q.data ? <MessagingForm key={JSON.stringify(q.data)} initial={q.data} editable={editable} /> : <Skeleton className="m-5 h-40" />}
+      {data ? <MessagingForm key={JSON.stringify(data.settings)} initial={data.settings} editable={editable} appManagerCount={data.appManagerCount} /> : <Skeleton className="m-5 h-40" />}
     </Card>
   );
 }

@@ -75,6 +75,9 @@
     "portalHome": "My buildings",
     "portalApprovals": "Pending approvals",
     "portalUsers": "Portal users",
+    "fieldUnprocessed": "Unprocessed field records",
+    "accountDeletionRequests": "Account deletion requests",
+    "openCount": "{count, plural, one {# open record} other {# open records}}",
     "myStock": "My vehicle stock",
     "materials": "Materials",
     "depots": "Depots",
@@ -381,7 +384,37 @@
     },
     "push": {
       "on": "Push notifications on",
-      "off": "Push notifications off"
+      "off": "Push notifications off",
+      "pending": "{count, plural, one {# record waiting to be sent on the phone} other {# records waiting to be sent on the phone}}"
+    },
+    "phones": {
+      "button": "Phones",
+      "back": "Staff",
+      "title": "Phones",
+      "description": "Who has the app, whether notifications are on, and whether records are still waiting on the phone.",
+      "stat": {
+        "withApp": "Using the app",
+        "pending": "Records waiting on phones",
+        "off": "Notifications off"
+      },
+      "empty": "No active staff.",
+      "platform": {
+        "IOS": "iPhone",
+        "ANDROID": "Android"
+      },
+      "version": "Version {version}",
+      "lastSeen": "last seen {time}",
+      "devices": "{count, plural, one {# phone} other {# phones}}",
+      "noApp": "No app",
+      "status": {
+        "ON": "Notifications on",
+        "OFF": "Notifications off",
+        "UNSUPPORTED": "Notifications not supported"
+      },
+      "critical": "Critical alerts allowed",
+      "dnd": "Rings in silent mode",
+      "web": "{count, plural, one {Browser: # device} other {Browser: # devices}}",
+      "pending": "{count, plural, one {# record waiting} other {# records waiting}}"
     }
   },
   "roles": {
@@ -5303,7 +5336,12 @@
       "whatsappOff": "Off",
       "save": "Save",
       "discard": "Discard",
-      "saved": "Messaging settings saved"
+      "saved": "Messaging settings saved",
+      "appTitle": "App notifications",
+      "appText": "Customers using the phone app receive notifications for free. By default SMS messages are still sent.",
+      "skipSmsWhenPush": "Don't send SMS to people with app notifications on",
+      "skipSmsWhenPushHint": "When on, non-urgent SMS is not sent to a person with the same number who has app notifications on. Urgent SMS (team on the way, trapped passenger) is always sent.",
+      "appManagerCount": "{count, plural, =0 {No building manager uses the app yet} one {# building manager gets app notifications} other {# building managers get app notifications}}"
     },
     "templates": {
       "title": "Message texts",
@@ -5413,6 +5451,245 @@
     "undo": "If you change your mind, contact {company}.",
     "invalidTitle": "Invalid link",
     "invalidText": "This link was not recognised. Make sure you used the full link from the email."
+  },
+  "fieldUnprocessed": {
+    "title": "Unprocessed field records",
+    "description": "Records sent from phones that the system could not process. Don't lose field work: link them to the right record or close them with a reason.",
+    "tabs": "Status",
+    "tab": {
+      "OPEN": "Open",
+      "LINKED": "Linked",
+      "CLOSED": "Closed",
+      "ALL": "All"
+    },
+    "empty": {
+      "OPEN": "No records waiting",
+      "LINKED": "No linked records",
+      "CLOSED": "No closed records",
+      "ALL": "No records yet"
+    },
+    "emptyHint": "If a record from the field cannot be processed it appears here and you get a notification.",
+    "status": {
+      "OPEN": "Open",
+      "LINKED": "Linked",
+      "CLOSED": "Closed"
+    },
+    "action": {
+      "MAINTENANCE_START": "Maintenance start",
+      "MAINTENANCE_COMPLETE": "Maintenance form",
+      "FAULT_ARRIVE": "Fault arrival",
+      "FAULT_COMPLETE": "Fault form",
+      "FAULT_PART_REQUEST": "Urgent part request",
+      "WORK_ORDER_ENTRY": "Work order entry",
+      "INSPECTION_RECORD": "Inspection record",
+      "PAYMENT_FIELD": "Field collection",
+      "ATTENDANCE": "Check-in/out",
+      "EXPENSE": "Expense",
+      "ASSET_SIGNATURE": "Asset signature",
+      "OTHER": "Other record"
+    },
+    "target": {
+      "MAINTENANCE": "Maintenance",
+      "FAULT": "Fault",
+      "WORK_ORDER": "Work order",
+      "INSPECTION": "Inspection",
+      "PAYMENT": "Collection",
+      "ATTENDANCE": "Check-in/out",
+      "EXPENSE": "Expense",
+      "ASSET_ASSIGNMENT": "Asset assignment"
+    },
+    "files": "{count, plural, one {# photo} other {# photos}}",
+    "occurredAt": "In the field: {time}",
+    "errorStatus": "Rejected by the system (code {status})",
+    "reason": "Reason: {reason}",
+    "loadMore": "Show more",
+    "back": "Unprocessed records",
+    "notFound": "Record not found",
+    "link": "Link to record",
+    "close": "Close record",
+    "strip": {
+      "status": "Status",
+      "sender": "Sent by",
+      "occurredAt": "Time in the field",
+      "receivedAt": "Received"
+    },
+    "openInfo": "This record was not processed. Link the information to the right record; if the maintenance must be completed or stock deducted, do it manually on that screen.",
+    "linkedTo": "Linked to a {target} record.",
+    "openRecord": "Open record",
+    "closedText": "The record was closed with a reason.",
+    "resolvedBy": "{name} · {time}",
+    "formTitle": "Information filled in the field",
+    "formText": "The form as sent by the technician.",
+    "raw": "Raw data (technical)",
+    "infoTitle": "Record details",
+    "suggestedTarget": "Belongs to",
+    "noTarget": "Unknown; choose when linking.",
+    "request": "Request sent",
+    "photos": "Photos and signature",
+    "noPhotos": "No photos.",
+    "photo": "Photo {n}",
+    "closeTitle": "Close record",
+    "closeText": "The record is closed without linking. Write why you are closing it; the technician sees it too.",
+    "closeReason": "Reason",
+    "closed": "Record closed",
+    "linkTitle": "Link to record",
+    "linkText": "The photos and form summary are added to the selected record's history.",
+    "targetType": "Record type",
+    "targetRecord": "Record page address",
+    "targetRecordHint": "Open the record in another tab, copy the link from the address bar and paste it here.",
+    "targetInvalid": "No record found in this link.",
+    "note": "Note",
+    "linkRule": "Linking does not complete the maintenance or deduct stock; do that on the relevant screen if needed.",
+    "linked": "Record linked",
+    "payload": {
+      "key": {
+        "note": "Note",
+        "notes": "Notes",
+        "description": "Description",
+        "at": "Time",
+        "sentAt": "Sent at",
+        "startedAt": "Started",
+        "completedAt": "Finished",
+        "occurredAt": "Time",
+        "location": "Location",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "accuracy": "Accuracy (m)",
+        "capturedAt": "Location time",
+        "source": "Source",
+        "items": "Checklist",
+        "checklist": "Checklist",
+        "parts": "Parts",
+        "lines": "Lines",
+        "materials": "Materials",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "name": "Name",
+        "label": "Item",
+        "result": "Result",
+        "value": "Value",
+        "managerInformed": "Manager informed",
+        "managerName": "Manager",
+        "cause": "Cause",
+        "resolution": "Work done",
+        "text": "Text",
+        "kind": "Type",
+        "amount": "Amount",
+        "method": "Payment method",
+        "clientId": "Record ID"
+      }
+    }
+  },
+  "accountDeletion": {
+    "office": {
+      "title": "Account deletion requests",
+      "description": "Deletion requests sent by staff from the app or web. Employee records are not deleted immediately because of legal retention periods.",
+      "tabs": "Status",
+      "tab": {
+        "OPEN": "Waiting",
+        "DONE": "Completed",
+        "REJECTED": "Rejected",
+        "ALL": "All"
+      },
+      "empty": "No requests",
+      "status": {
+        "OPEN": "Waiting",
+        "DONE": "Completed",
+        "REJECTED": "Rejected"
+      },
+      "archived": "Inactive",
+      "requestedAt": "Requested: {time}",
+      "source": {
+        "APP": "From the app",
+        "WEB": "From the web"
+      },
+      "handled": "{name} · {time}",
+      "resolve": {
+        "DONE": "Complete",
+        "REJECTED": "Reject"
+      },
+      "resolveTitle": {
+        "DONE": "Complete request",
+        "REJECTED": "Reject request"
+      },
+      "resolveText": {
+        "DONE": "The request of {name} is marked as completed.",
+        "REJECTED": "The request of {name} is rejected."
+      },
+      "doneInfo": "This does not deactivate the person. First deactivate them on the Staff screen; personal data is deleted when the retention period ends.",
+      "note": "Note",
+      "resolved": "Request updated"
+    },
+    "self": {
+      "title": "Delete my account",
+      "cardText": {
+        "ANONYMIZE": "Your name, phone and email are deleted; this cannot be undone.",
+        "REQUEST": "Staff accounts are not deleted immediately; your request is sent to the company."
+      },
+      "requestPending": "Your deletion request was received. You will be informed when the company completes it.",
+      "button": {
+        "ANONYMIZE": "Delete my account",
+        "REQUEST": "Send deletion request"
+      },
+      "dialogTitle": {
+        "ANONYMIZE": "Your account will be deleted",
+        "REQUEST": "Account deletion request"
+      },
+      "dialogText": {
+        "ANONYMIZE": "This cannot be undone. You will be signed out and can never sign in with this account again.",
+        "REQUEST": "Employee records are not deleted immediately because of legal retention periods. Your request is sent to the company."
+      },
+      "confirm": {
+        "ANONYMIZE": "Delete my account permanently",
+        "REQUEST": "Send request"
+      },
+      "lastManager": "{count, plural, one {Your building has no other manager. If you delete your account the building will have no manager; the company is informed.} other {# buildings have no other manager. If you delete your account these buildings will have no manager; the company is informed.}}",
+      "whatGoes": "Deleted",
+      "whatStays": "Kept",
+      "goes": {
+        "ANONYMIZE": "Your name, phone, email, password, sessions and notification registrations.",
+        "REQUEST": "Nothing yet. The company reviews the request; your personal data is deleted when the retention period ends."
+      },
+      "stays": {
+        "ANONYMIZE": "Faults you reported and the building's maintenance history remain under the name \"Deleted user\".",
+        "REQUEST": "Work, payroll and job records are kept for the legal period."
+      },
+      "password": "Your password",
+      "totp": "Verification code (6 digits)",
+      "understood": "I understand my account will be deleted permanently",
+      "requestSent": "Your deletion request was sent to the company",
+      "requestAlreadyOpen": "You already have an open deletion request"
+    },
+    "public": {
+      "title": "Account deletion",
+      "intro": "How to delete your account for the {company} app and web panel, and what is deleted or kept.",
+      "deleted": "Your account was deleted and all your sessions were closed.",
+      "appTitle": "How to delete in the app",
+      "appStep": {
+        "1": "Open the My profile screen in the app.",
+        "2": "Tap \"Delete my account\" at the bottom.",
+        "3": "Enter your password and confirm."
+      },
+      "webAlso": "You can do the same on the web after signing in, at the bottom of the My profile page, or on this page.",
+      "deletedTitle": "What is deleted?",
+      "deletedText": "For building manager, staff and resident accounts your name, phone number, email and password are deleted immediately; your sessions and notification registrations are closed. You can register again later with the same number.",
+      "keptTitle": "What is kept?",
+      "keptText": "Faults you reported and the elevator's maintenance, fault and quote records are the building's history and are not deleted; \"Deleted user\" is shown instead of your name. Your phone and email are hidden in the message history.",
+      "staffTitle": "Company employees",
+      "staffText": "Employee accounts are not deleted immediately; a deletion request is sent to the company. Work and job records are kept for legal retention periods, then personal data is deleted.",
+      "loginText": "Sign in to delete your account now.",
+      "login": "Sign in",
+      "legal": "For questions, contact your maintenance company."
+    }
+  },
+  "appLinks": {
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "download": "Download the app",
+    "notice": {
+      "title": "Use the app for urgent notifications",
+      "text": "Trapped-passenger alerts ring in the app even when the phone is locked, and work is not lost without signal. This screen keeps working as a backup."
+    }
   },
   "notificationPrefs": {
     "title": "My notifications",
@@ -7415,6 +7692,352 @@
       "save": "Save",
       "title": "Report settings",
       "description": "Fault target times and the weekly summary email."
+    }
+  },
+  "mobile": {
+    "appName": "Artlift",
+    "permissions": {
+      "camera": "The camera is used to scan the elevator QR label and to take job photos. Photos are not saved to your gallery.",
+      "location": "Location is taken only when you scan a QR code, start a maintenance or arrive on site. There is no background tracking.",
+      "faceId": "Used to open the app with Face ID. Your face data is never sent to the server."
+    },
+    "common": {
+      "offline": "No signal. Records are kept on the phone and will be sent when you are back online.",
+      "needsConnection": "This action needs a connection.",
+      "lastSync": "Last updated: {time}",
+      "neverSynced": "Jobs have not been downloaded yet.",
+      "refresh": "Refresh",
+      "openInWeb": "Open in web",
+      "webOnlyHint": "Not available in the app; opens in the browser.",
+      "call": "Call",
+      "directions": "Directions",
+      "send": "Send",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "continue": "Continue",
+      "back": "Back",
+      "close": "Close",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "none": "None",
+      "queued": "Saved. It will be sent in order when you are back online.",
+      "pendingBadge": "Waiting to be sent",
+      "notInPackage": "This elevator is not assigned to you or was not found.",
+      "error": "Something went wrong.",
+      "minutesAgo": "{count} min ago",
+      "search": "Search",
+      "required": "Required"
+    },
+    "auth": {
+      "title": "Sign in",
+      "subtitle": "Sign in with your phone number and password.",
+      "phone": "Phone number",
+      "phonePlaceholder": "05xx xxx xx xx",
+      "password": "Password",
+      "totpTitle": "Two-step verification",
+      "totpHint": "Enter the 6-digit code from your authenticator app.",
+      "totpCode": "Verification code",
+      "login": "Sign in",
+      "forgot": "Forgot password",
+      "noMobileAccess": "The mobile app is turned off for this account. Please contact your company.",
+      "wiped": "Your company closed the session on this phone; job data on the phone was deleted.",
+      "expired": "Your session has expired. Please sign in again; your pending records are still on the phone.",
+      "otherUserPendingTitle": "Another person's records",
+      "otherUserPending": "This phone has {count} unsent records from another person. If you continue, they will be deleted.",
+      "continueAnyway": "Delete and continue",
+      "mustChangePassword": "You need to change your temporary password. The password screen will open in the browser.",
+      "twoFactorSetup": "Your company requires two-step verification. Please set it up in the browser.",
+      "locked": "Artlift is locked",
+      "unlock": "Unlock",
+      "unlockPrompt": "Open Artlift"
+    },
+    "side": {
+      "title": "Which screens do you want to use?",
+      "subtitle": "You can change this later on the Me screen.",
+      "field": "Field",
+      "fieldHint": "Maintenance, faults, work orders and inspections; works offline.",
+      "office": "Office",
+      "officeHint": "Notifications, fault assignment, urgent part requests, search.",
+      "portal": "Customer",
+      "portalHint": "My elevators, fault reporting and tracking.",
+      "change": "Change screens"
+    },
+    "update": {
+      "title": "Update required",
+      "body": "This version is no longer supported. Update the app to start new jobs. Pending records on the phone will still be sent.",
+      "minVersion": "Minimum version: {version}",
+      "store": "Open store",
+      "pending": "Records waiting to be sent: {count}",
+      "available": "A new version is available in the store."
+    },
+    "push": {
+      "off": "Urgent fault notifications are off. Tap to turn them on.",
+      "unsupported": "App notifications are not supported on this phone; urgent alerts come by SMS.",
+      "dndHint": "Allow \"Do not disturb\" access so urgent faults ring even in silent mode.",
+      "status": {
+        "GRANTED": "On",
+        "DENIED": "Off",
+        "NOT_ASKED": "Not asked",
+        "UNSUPPORTED": "Not supported"
+      },
+      "reminderTitle": "Unsent records",
+      "reminderBody": "Your records have still not been sent. Open the app where you have signal."
+    },
+    "tabs": {
+      "today": "Today",
+      "scan": "QR",
+      "outbox": "Outbox",
+      "me": "Me",
+      "notifications": "Notifications",
+      "faults": "Faults",
+      "parts": "Parts",
+      "search": "Search",
+      "home": "My elevators",
+      "report": "Report fault"
+    },
+    "field": {
+      "maintenances": "This month's maintenance",
+      "maintenanceProgress": "{done}/{total} done",
+      "myFaults": "My faults",
+      "pool": "Faults in the pool",
+      "poolHint": "The pool needs a connection; claiming requires signal.",
+      "workOrders": "My work orders",
+      "appointments": "My inspection appointments",
+      "pendingCount": "{count} records waiting to be sent",
+      "unprocessedCount": "{count} records could not be processed and were sent to the office",
+      "noPackage": "Jobs have not been downloaded yet. Pull down to refresh where you have signal.",
+      "sortNearest": "Nearest first",
+      "sortDefault": "In order",
+      "empty": "Nothing here.",
+      "trapped": "Trapped",
+      "awaitingParts": "Waiting for parts approval",
+      "stock": "My vehicle stock",
+      "stockEmpty": "There are no materials in your vehicle depot.",
+      "stockHint": "Read only; no prices.",
+      "elevator": {
+        "manager": "Manager",
+        "address": "Address",
+        "label": "Label",
+        "drive": "Drive",
+        "startMaintenance": "Start maintenance",
+        "continueMaintenance": "Continue maintenance",
+        "arriveFault": "Arrive at fault",
+        "arriveWorkOrder": "Arrive at work order",
+        "recordInspection": "Record inspection",
+        "noWork": "You have no open job on this elevator."
+      },
+      "scan": {
+        "title": "Scan QR",
+        "hint": "Point the camera at the elevator's QR label.",
+        "torch": "Torch",
+        "manual": "Type the code",
+        "codePlaceholder": "AL-00012",
+        "open": "Open",
+        "permission": "Camera permission is needed to scan QR codes.",
+        "grant": "Allow"
+      },
+      "maintenance": {
+        "title": "Maintenance",
+        "start": "Start maintenance",
+        "startHint": "Your location at the start is recorded.",
+        "qrSkipReason": "Reason if the QR could not be scanned",
+        "started": "Maintenance started.",
+        "checklist": "Checklist",
+        "allOk": "All OK",
+        "parts": "Parts used",
+        "addPart": "Add part",
+        "partName": "Part name",
+        "partSearch": "Search catalogue",
+        "quantity": "Quantity",
+        "removePart": "Remove part",
+        "note": "Note",
+        "photos": "Photos ({count}/{max})",
+        "addPhoto": "Take photo",
+        "removePhoto": "Delete photo",
+        "signerName": "Signer / person informed",
+        "signatureMissingReason": "Reason if no signature",
+        "managerInformed": "Building manager or contact was informed",
+        "managerRequired": "Confirm that the manager was informed.",
+        "complete": "Complete maintenance",
+        "unanswered": "{count} items not marked.",
+        "draftSaved": "The form is kept on the phone; it is not lost if the app closes.",
+        "done": "Maintenance completed. It is sent now if online, otherwise when signal returns.",
+        "notStarted": "Maintenance has not been started yet."
+      },
+      "location": {
+        "live": "Location captured",
+        "previous": "Previous location used ({count} min ago)",
+        "none": "Location not available",
+        "required": "Location is required in your company. Without it the office may reject the record."
+      },
+      "fault": {
+        "title": "Fault",
+        "depart": "On my way",
+        "arrive": "Arrived on site",
+        "claim": "Claim",
+        "claimOffline": "Claiming needs a connection. Call the office.",
+        "claimed": "You claimed the fault.",
+        "faultyItems": "Items found faulty",
+        "runState": "Elevator status",
+        "cause": "Fault cause",
+        "complete": "Close fault",
+        "needChoices": "Choose the elevator status and the fault cause.",
+        "closeWithPendingParts": "A parts request is pending; close without parts",
+        "leaveSite": "I'll come back later",
+        "done": "Fault closure saved.",
+        "partRequest": "Urgent parts request",
+        "partRequestHint": "The office prices it and sends it to the customer. Prices are not shown here.",
+        "partRequestSend": "Send for approval",
+        "partRequestNote": "Request note",
+        "partRequestSent": "Parts request saved.",
+        "partsRequired": "Add at least one part.",
+        "notInPackage": "This fault is not on the phone. Refresh where you have signal."
+      },
+      "workOrder": {
+        "title": "Work order",
+        "steps": "Steps",
+        "arrive": "Arrived on site",
+        "done": "Done",
+        "notNeeded": "Not needed",
+        "reason": "Reason",
+        "reasonRequired": "The reason must be at least 3 characters.",
+        "note": "Note to work order",
+        "addNote": "Save note",
+        "stepStatus": {
+          "TODO": "To do",
+          "DONE": "Done",
+          "NOT_NEEDED": "Not needed"
+        }
+      },
+      "inspection": {
+        "title": "Inspection record",
+        "inspectedOn": "Inspection date (YYYY-MM-DD)",
+        "labelColor": "Label colour",
+        "validUntil": "Valid until (YYYY-MM-DD)",
+        "bodyName": "Inspection body",
+        "inspectorName": "Inspector",
+        "reportNo": "Report no.",
+        "note": "Note",
+        "files": "Report or label photo (1–5)",
+        "filesRequired": "Add at least one photo.",
+        "save": "Send record",
+        "done": "The inspection record will be sent for office approval."
+      },
+      "outbox": {
+        "title": "Pending uploads",
+        "empty": "No records waiting to be sent.",
+        "sendNow": "Send now",
+        "dismiss": "Remove from list",
+        "attempts": "{count} attempts",
+        "lastError": "Last error: {code}",
+        "unprocessedHint": "The server did not accept this record. It was sent to the office with its photos; the office will link it to the right record.",
+        "notReported": "Waiting to be sent to the office (needs signal).",
+        "status": {
+          "PENDING": "Waiting",
+          "SENDING": "Sending",
+          "SENT": "Sent",
+          "UNPROCESSED": "Not processed"
+        }
+      },
+      "me": {
+        "profile": "Profile",
+        "language": "Language",
+        "push": "App notifications",
+        "enablePush": "Turn on notifications",
+        "biometric": "Open with face or fingerprint",
+        "logout": "Sign out",
+        "logoutPendingTitle": "Unsent records",
+        "logoutPending": "{count} records have not been sent; they will be lost if you sign out.",
+        "logoutAnyway": "Sign out anyway",
+        "deleteAccount": "Delete my account",
+        "version": "Version {version}",
+        "web": "Other tasks (web)",
+        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+      }
+    },
+    "office": {
+      "notifications": "Notifications",
+      "markAllRead": "Mark all as read",
+      "noNotifications": "No notifications.",
+      "faults": "Open faults",
+      "faultsEmpty": "No open faults.",
+      "assign": "Assign",
+      "assignTo": "Assign to whom?",
+      "assigned": "Fault assigned.",
+      "unassigned": "Not assigned (pool)",
+      "parts": "Urgent parts requests",
+      "partsEmpty": "No pending parts requests.",
+      "waiting": "Waiting {count} min",
+      "claim": "I'm on it",
+      "claimedBy": "Handled by: {name}",
+      "sendQuote": "Send quote",
+      "sendQuoteHint": "Prices come from the material cards. If there are unregistered parts, price them on the web.",
+      "quoteSent": "Quote sent to the customer.",
+      "unregistered": "Unregistered part",
+      "decision": "Decision on behalf of customer",
+      "decisionHint": "Record it if the customer approved by phone or in person. It cannot be changed later.",
+      "approve": "Approved",
+      "reject": "Rejected",
+      "channel": "How did they tell you?",
+      "byName": "Person who decided",
+      "byRole": "Role",
+      "phone": "Number called",
+      "saveDecision": "Save decision",
+      "decisionSaved": "Decision saved.",
+      "search": "Search elevator, building or customer",
+      "searchHint": "Type at least 2 letters.",
+      "noResults": "No results.",
+      "elevators": "Elevators",
+      "customers": "Customers",
+      "more": "More",
+      "web": {
+        "approvals": "Pending approvals",
+        "unprocessed": "Unprocessed field records",
+        "maintenance": "Maintenance list and location requirement",
+        "quotes": "Quotes",
+        "stock": "Stock",
+        "reports": "Reports",
+        "settings": "Settings"
+      }
+    },
+    "portal": {
+      "home": "My elevators",
+      "noElevators": "No elevators are linked to you.",
+      "lastMaintenance": "Last maintenance: {date}",
+      "openFaults": "Open faults: {count}",
+      "report": "Report fault",
+      "reportElevator": "Elevator",
+      "description": "What happened?",
+      "descriptionHint": "E.g. the door does not open on floor 3.",
+      "trapped": "Someone is trapped inside",
+      "trappedHint": "Trapped-person faults are handled urgently and a team is sent immediately.",
+      "submit": "Report",
+      "reported": "Your fault was received: {number}",
+      "faults": "Faults",
+      "maintenances": "Maintenance",
+      "faultStatus": {
+        "OPEN": "Received",
+        "ASSIGNED": "Assigned to a technician",
+        "IN_PROGRESS": "Team on site",
+        "RESOLVED": "Closed",
+        "CANCELLED": "Cancelled"
+      },
+      "pendingApprovals": "{count} records are waiting for your approval (open in web).",
+      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now."
+    },
+    "account": {
+      "deleteTitle": "Delete my account",
+      "anonymizeIntro": "Your name, phone and email are deleted and your sessions are closed. Faults you reported stay on record as \"deleted user\". This cannot be undone.",
+      "requestIntro": "Staff accounts are not deleted immediately because of legal retention periods. Your request is sent to your company.",
+      "lastManager": "You are the only approved manager of your building; if you delete your account the building will have no manager.",
+      "requestOpen": "You already have an open deletion request.",
+      "password": "Your password",
+      "totp": "Verification code (if two-step verification is on)",
+      "confirmDelete": "Delete my account",
+      "confirmRequest": "Send deletion request",
+      "doneAnonymized": "Your account was deleted.",
+      "doneRequest": "Your request was sent to your company."
     }
   }
 }

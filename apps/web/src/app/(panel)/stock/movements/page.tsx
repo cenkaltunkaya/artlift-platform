@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { useCan } from '@/lib/session';
 import { depotOption, type Depot, type MaterialDetail, type Movement } from '@/lib/stock';
 import type { Page } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 function Movements() {
   const t = useTranslations('stock.movements');
@@ -43,6 +44,16 @@ function Movements() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (type) p.set('type', type);
+    if (depotId) p.set('depotId', depotId);
+    if (materialId) p.set('materialId', materialId);
+    if (from) p.set('from', from);
+    if (to) p.set('to', to);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const filtered = Boolean(type || depotId || materialId || from || to);
 
@@ -53,12 +64,15 @@ function Movements() {
         title={t('title')}
         description={t('description')}
         actions={
-          can('stock.move') && (
+          <>
+            <ExportButton reportKey="stock-movements" query={exportQuery} />
+            {can('stock.move') && (
             <LinkButton href="/stock/movements/new">
               <Plus className="size-4" aria-hidden />
               {t('new')}
             </LinkButton>
-          )
+          )}
+          </>
         }
       />
       <Card>

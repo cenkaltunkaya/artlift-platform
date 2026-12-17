@@ -15,6 +15,7 @@ import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { ExportButton } from '@/components/reports/parts';
 
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
@@ -50,6 +51,12 @@ export default function AccountBalancesPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ filter, limit: '50' });
+    if (query) p.set('q', query);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const canRemind = can('account.manage');
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -81,10 +88,13 @@ export default function AccountBalancesPage() {
         title={t('balances.title')}
         description={t('balances.description')}
         actions={
-          can('payment.collect') &&
+          <>
+            <ExportButton reportKey="account-balances" query={exportQuery} />
+            {can('payment.collect') &&
           can('payment.read') && (
             <LinkButton href="/account/payments/new">{t('payments.new')}</LinkButton>
-          )
+          )}
+          </>
         }
       />
       <Card>

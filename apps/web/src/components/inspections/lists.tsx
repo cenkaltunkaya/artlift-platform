@@ -14,6 +14,7 @@ import type { Appointment, InspectionPage } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
 import { AppointmentActions } from './appointment-dialogs';
 import { AppointmentStatusBadge, ColorName, FixStateBadge, InspectionStatusBadge, KindBadge } from './badges';
+import { ExportButton } from '@/components/reports/parts';
 
 export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
@@ -74,6 +75,20 @@ export function RecordsList({ pendingOnly, elevatorId, limit = 50, compact }: { 
             </Select>
           )}
           <SearchBox value={q} onChange={setQ} label={t('filter.searchRecords')} />
+          {!elevatorId && (
+            <ExportButton
+              reportKey="inspections"
+              query={() => {
+                const p = new URLSearchParams();
+                if (pendingOnly) p.set('status', 'PENDING_APPROVAL');
+                if (color) p.set('color', color);
+                if (extra === 'openDefects') p.set('openDefects', 'true');
+                if (extra === 'soon' || extra === 'overdue') p.set('fixDeadline', extra);
+                if (query) p.set('q', query);
+                return p;
+              }}
+            />
+          )}
         </div>
       )}
       {list.isLoading ? (

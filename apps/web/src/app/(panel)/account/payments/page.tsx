@@ -14,6 +14,7 @@ import { fetchPage, type Payment } from '@/lib/account';
 import { fullName } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { ExportButton } from '@/components/reports/parts';
 
 function Payments() {
   const t = useTranslations('account');
@@ -25,9 +26,10 @@ function Payments() {
   const customerId = params.get('customer') ?? '';
   const [method, setMethod] = useState('');
   const [source, setSource] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [undelivered, setUndelivered] = useState(params.get('undelivered') === '1');
+  // Yönetim paneli tahsilat kutucuğu dönemle açar (?from=&to=).
+  const [from, setFrom] = useState(params.get('from') ?? '');
+  const [to, setTo] = useState(params.get('to') ?? '');
+  const [undelivered, setUndelivered] = useState(params.get('undelivered') === '1' || params.get('undelivered') === 'true');
   const list = useInfiniteQuery({
     queryKey: ['account', 'payments', customerId, method, source, from, to, undelivered],
     queryFn: ({ pageParam }) => {
@@ -44,6 +46,17 @@ function Payments() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (customerId) p.set('customerId', customerId);
+    if (method) p.set('method', method);
+    if (source) p.set('source', source);
+    if (from) p.set('from', from);
+    if (to) p.set('to', to);
+    if (undelivered) p.set('undelivered', 'true');
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
@@ -53,12 +66,15 @@ function Payments() {
         title={t('payments.title')}
         description={t('payments.description')}
         actions={
-          can('payment.collect') && (
+          <>
+            <ExportButton reportKey="payments" query={exportQuery} />
+            {can('payment.collect') && (
             <LinkButton href={`/account/payments/new${customerId ? `?customer=${customerId}` : ''}`}>
               <Plus className="size-4" aria-hidden />
               {t('payments.new')}
             </LinkButton>
-          )
+          )}
+          </>
         }
       />
       <Card>

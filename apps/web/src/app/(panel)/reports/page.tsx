@@ -1,0 +1,127 @@
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import {
+  BadgeCheck,
+  ChartNoAxesCombined,
+  ChevronRight,
+  ClipboardCheck,
+  FileSpreadsheet,
+  FileText,
+  FolderDown,
+  Gauge,
+  HardHat,
+  History,
+  Package,
+  PieChart,
+  TriangleAlert,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { NoAccess } from '@/components/reports/parts';
+import { LinkButton } from '@/components/ui/button';
+import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { api } from '@/lib/api';
+import { REPORT_MENU_PERMS, type Catalog } from '@/lib/reports';
+import { useCan } from '@/lib/session';
+
+const GROUP_ICON: Record<string, ReactNode> = {
+  dashboard: <Gauge />,
+  maintenance: <ClipboardCheck />,
+  fault: <TriangleAlert />,
+  quote: <FileText />,
+  workOrder: <HardHat />,
+  inspection: <BadgeCheck />,
+  account: <Wallet />,
+  stock: <Package />,
+  staff: <Users />,
+  profit: <ChartNoAxesCombined />,
+  downloads: <History />,
+};
+
+/**
+ * Raporlar menüsü (B.2): kişinin görebildiği başlıklar sunucudan gelir (yetkisi olmayan başlık hiç dönmez).
+ * Mevcut listeler yeniden yazılmaz: rapora dokununca liste ekranı süzgeçleri dolu açılır.
+ */
+export default function ReportsPage() {
+  const t = useTranslations('reports.catalog');
+  const tp = useTranslations('reportPages');
+  const can = useCan();
+  const allowed = REPORT_MENU_PERMS.some((p) => can(p));
+  const q = useQuery({ queryKey: ['reports', 'catalog'], queryFn: () => api<Catalog>('/reports/catalog'), enabled: allowed });
+  if (!allowed) return <NoAccess />;
+  const groups = q.data?.groups ?? [];
+  const dashboard = groups.find((g) => g.key === 'dashboard');
+  const rest = groups.filter((g) => g.key !== 'dashboard');
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        icon={<PieChart />}
+        title={tp('menu.title')}
+        description={tp('menu.description')}
+        actions={
+          can('report.export') ? (
+            <LinkButton href="/reports/exports" variant="secondary">
+              <FolderDown className="size-4" aria-hidden />
+              {tp('menu.myFiles')}
+            </LinkButton>
+          ) : undefined
+        }
+      />
+      {dashboard && (
+        <Link
+          href="/reports/dashboard"
+          className="group flex items-center gap-4 rounded-2xl bg-night px-5 py-5 text-white transition-colors hover:bg-night/90 sm:px-6"
+        >
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white [&>svg]:size-6">
+            <Gauge />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold">{t('dashboard.dashboard.name')}</span>
+            <span className="block text-sm text-white/65">{t('dashboard.dashboard.description')}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-white/60 rtl:rotate-180" aria-hidden />
+        </Link>
+      )}
+      {!q.data ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-48" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rest.map((g) => (
+            <Card key={g.key} className="min-w-0">
+              <CardHeader icon={GROUP_ICON[g.key]} title={t(`${g.key}._title`)} />
+              <ul className="divide-y divide-line">
+                {g.items.map((i) => (
+                  <li key={i.key}>
+                    <Link
+                      href={i.path}
+                      className="flex min-h-14 items-center gap-3 px-5 py-3 hover:bg-canvas/70 focus-visible:bg-canvas focus-visible:outline-none"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{t(`${g.key}.${i.key}.name`)}</span>
+                        <span className="block text-[13px] text-muted">{t(`${g.key}.${i.key}.description`)}</span>
+                      </span>
+                      {i.exportKey && can('report.export') && (
+                        <Badge className="shrink-0">
+                          <FileSpreadsheet className="size-3" aria-hidden />
+                          {tp('menu.excel')}
+                        </Badge>
+                      )}
+                      <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import type { Permission } from '@artlift/shared';
-import { BarChart3, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { REPORT_MENU_PERMS } from '@/lib/reports';
+import { BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -26,9 +27,19 @@ export const NAV: NavGroup[] = [
       { href: '/portal/work-orders', key: 'portalWorkOrders', icon: HardHat, permission: 'portal.workorder', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
       { href: '/portal/account', key: 'portalAccount', icon: Wallet, permission: 'portal.account', audience: 'customer' },
+      // Aşama 13: bina yöneticisine aylık bakım özeti
+      { href: '/portal/reports/monthly', key: 'portalMonthly', icon: CalendarCheck, permission: 'portal.report_monthly', audience: 'customer' },
     ],
   },
   { key: 'general', items: [{ href: '/', key: 'dashboard', icon: LayoutDashboard }] },
+  {
+    // Aşama 13: raporlar menüsü ve yönetim paneli (rapor sayfaları kendi izinlerini ayrıca denetler)
+    key: 'reports',
+    items: [
+      { href: '/reports/dashboard', key: 'reportsDashboard', icon: Gauge, permission: 'report.dashboard' },
+      { href: '/reports', key: 'reports', icon: PieChart, when: (can) => REPORT_MENU_PERMS.some((p) => can(p)) },
+    ],
+  },
   {
     key: 'maintenance',
     items: [

@@ -16,6 +16,7 @@ import { useDate } from '@/lib/format';
 import { useDay, useQuoteFormat, type QuoteListItem, type QuoteStats } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
 type View = (typeof VIEWS)[number];
@@ -55,6 +56,17 @@ function QuotesList() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (view !== 'all') p.set('view', view);
+    if (view === 'expiring') p.set('days', '7');
+    if (type) p.set('type', type);
+    if (status && view === 'all') p.set('status', status);
+    if (status === 'SUPERSEDED') p.set('superseded', 'true');
+    if (query) p.set('q', query);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const s = stats.data;
   const tiles = [
@@ -79,12 +91,15 @@ function QuotesList() {
         title={t('title')}
         description={t('description')}
         actions={
-          can('quote.create') && (
+          <>
+            <ExportButton reportKey="quotes" query={exportQuery} />
+            {can('quote.create') && (
             <LinkButton href="/quotes/new">
               <Plus className="size-4" aria-hidden />
               {t('new')}
             </LinkButton>
-          )
+          )}
+          </>
         }
       />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">

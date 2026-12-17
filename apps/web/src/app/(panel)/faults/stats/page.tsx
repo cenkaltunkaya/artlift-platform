@@ -37,6 +37,7 @@ import {
 import { fullName, useDate } from '@/lib/format';
 import { todayIso, useDay } from '@/lib/quotes';
 import type { Page, StaffRef } from '@/lib/types';
+import { ExportButton } from '@/components/reports/parts';
 
 const LIMIT = 50;
 type SortKey =
@@ -301,7 +302,12 @@ function FaultStats() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/faults">{t('back')}</BackLink>
-        <PageHeader icon={<BarChart3 />} title={t('title')} description={t('description')} />
+        <PageHeader
+          icon={<BarChart3 />}
+          title={t('title')}
+          description={t('description')}
+          actions={<ExportButton reportKey="fault-stats" query={() => query} disabled={!customReady} />}
+        />
       </div>
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">

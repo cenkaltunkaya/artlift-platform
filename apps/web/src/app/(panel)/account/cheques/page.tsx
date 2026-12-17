@@ -16,6 +16,7 @@ import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { ExportButton } from '@/components/reports/parts';
 
 /** Çekler: durum (portföyde → bankaya verildi → tahsil edildi / karşılıksız), vade süzgeci. */
 export default function ChequesPage() {
@@ -43,6 +44,13 @@ export default function ChequesPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (status) p.set('status', status);
+    if (due) p.set('dueWithin', due);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   const save = async () => {
@@ -63,7 +71,7 @@ export default function ChequesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader icon={<Banknote />} title={t('cheque.listTitle')} description={t('cheque.listText')} />
+      <PageHeader icon={<Banknote />} title={t('cheque.listTitle')} description={t('cheque.listText')} actions={<ExportButton reportKey="cheques" query={exportQuery} />} />
       <Card>
         <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row">
           <Select aria-label={t('cheque.status')} value={status} onChange={(e) => setStatus(e.target.value)} className="sm:w-52">

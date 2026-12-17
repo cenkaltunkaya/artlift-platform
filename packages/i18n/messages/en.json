@@ -55,7 +55,8 @@
       "inspections": "Annual inspection",
       "account": "Accounts & payments",
       "me": "My work",
-      "hr": "Human resources"
+      "hr": "Human resources",
+      "reports": "Reports"
     },
     "dashboard": "Home",
     "users": "Staff",
@@ -118,7 +119,9 @@
     "assets": "Assets",
     "performance": "Performance",
     "partRequests": "Urgent part requests",
-    "reports": "Reports"
+    "reports": "Reports",
+    "reportsDashboard": "Management dashboard",
+    "portalMonthly": "Monthly summary"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -280,6 +283,14 @@
     "staffCards": {
       "title": "Staff cards",
       "text": "Leave, timesheets, assets and documents"
+    },
+    "reportsPanel": {
+      "title": "Management dashboard",
+      "text": "Revenue, collections, maintenance and faults compared with last month and last year."
+    },
+    "reports": {
+      "title": "Reports",
+      "text": "Maintenance, fault, quote, account and stock reports; export to Excel."
     }
   },
   "users": {
@@ -1348,7 +1359,8 @@
     "archiveText": "The building will be removed from lists together with its {count} elevators. Nothing is deleted; you can restore it.",
     "archived": "Building archived",
     "restored": "Building restored",
-    "noLocation": "No location"
+    "noLocation": "No location",
+    "monthlySummary": "Monthly summary"
   },
   "map": {
     "searchAddress": "Search address",
@@ -5969,7 +5981,8 @@
       "callout": "Callout",
       "leaveDays": "Leave days",
       "lockedShort": "Locked",
-      "legalNote": "Calculations are for information only, not legal advice. Confirm with your accountant before payroll."
+      "legalNote": "Calculations are for information only, not legal advice. Confirm with your accountant before payroll.",
+      "pdf": "Download PDF"
     },
     "performance": {
       "mineTitle": "My performance",
@@ -6912,6 +6925,448 @@
     "digest": {
       "vsPrevious": "previous week",
       "minutes": "min (arrival / resolution avg)"
+    }
+  },
+  "reportPages": {
+    "back": "Reports",
+    "period": {
+      "label": "Period",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "this_quarter": "This quarter",
+      "this_year": "This year",
+      "last_12_months": "Last 12 months",
+      "custom": "Date range",
+      "from": "From",
+      "to": "To",
+      "badRange": "Start date cannot be after end date."
+    },
+    "compare": {
+      "none": "—",
+      "up": "+{pct}%",
+      "down": "−{pct}%",
+      "flat": "0%",
+      "vsLastMonth": "vs last month",
+      "vsLastYearMonth": "vs same month last year",
+      "vsPrevious": "vs previous period",
+      "vsLastYear": "vs same period last year"
+    },
+    "export": {
+      "button": "Export to Excel",
+      "title": "Export to Excel",
+      "description": "The filters on screen are applied as is; the file contains the whole list.",
+      "kvkk": "This file may contain personal data. Do not share it outside the company and delete it when you are done.",
+      "logged": "Every download is recorded with who, when and which filters.",
+      "download": "Download",
+      "cancel": "Cancel",
+      "close": "Close",
+      "myFiles": "My prepared files",
+      "queued": "The list is large, so the file is being prepared. You will get a notification when it is ready and can download it from \"My prepared files\".",
+      "done": "File downloaded ({count} rows)."
+    },
+    "menu": {
+      "title": "Reports",
+      "description": "Reports by topic. Tapping one opens the list with filters applied.",
+      "myFiles": "My prepared files",
+      "excel": "Excel"
+    },
+    "revenueKind": {
+      "MAINTENANCE": "Maintenance",
+      "REPAIR": "Repair / parts",
+      "REVISION": "Modernisation",
+      "INSTALLATION": "Installation",
+      "MANUAL": "Manual charge"
+    },
+    "costSource": {
+      "MAINTENANCE": "Used in maintenance",
+      "FAULT": "Used in fault",
+      "WORK_ORDER_MATERIAL": "Work order material",
+      "WORK_ORDER_EXPENSE": "Work order expense",
+      "UNREGISTERED_PART": "Unregistered part"
+    },
+    "dash": {
+      "title": "Management dashboard",
+      "description": "Summary of the selected period; tap a tile for details.",
+      "pdf": "Download PDF",
+      "range": "{from} – {to}",
+      "vatToggle": "Show incl. VAT",
+      "money": "Money",
+      "revenue": "Revenue (excl. VAT)",
+      "revenueGross": "Revenue (incl. VAT)",
+      "payments": "Collections",
+      "openBalance": "Open balance (today)",
+      "aging": {
+        "d0_30": "0–30 days",
+        "d31_60": "31–60 days",
+        "d61_90": "61–90 days",
+        "d90_plus": "90+ days"
+      },
+      "staffCash": "Cash held by staff",
+      "staffCashHint": "{count} collections; oldest {days} days",
+      "staffCashNone": "Nothing pending",
+      "toInvoice": "Awaiting invoicing",
+      "entries": "{count} entries",
+      "topDebtors": "Top 5 debtors",
+      "vatNote": "Amounts exclude VAT; open balance includes VAT. Reversals are deducted; the opening entry is not revenue.",
+      "vatIncludedNote": "Revenue and amount awaiting invoicing are shown including VAT.",
+      "work": "Work",
+      "completion": "Maintenance completion",
+      "completedOf": "Completed / total",
+      "unsigned": "Unsigned",
+      "qrSkipped": "Without QR",
+      "far": "Away from building",
+      "trend": "Completion rate, last 12 months",
+      "faultsOpened": "Faults opened",
+      "trapped": "Entrapments",
+      "claim": "Claim (working hours)",
+      "arrival": "Arrival",
+      "arrivalTrapped": "Arrival (entrapment)",
+      "resolution": "Resolution",
+      "minutes": "{n} min",
+      "avgMedian": "avg {avg} · median {median}",
+      "conversion": "Quote conversion rate",
+      "quotesSent": "Sent",
+      "quotesDecided": "Decided",
+      "approvedRejected": "{a} approved · {r} rejected",
+      "quotesPending": "Awaiting reply",
+      "woDelivered": "Work orders delivered",
+      "woOpen": "Open",
+      "woInProgress": "In progress",
+      "woOnHold": "On hold",
+      "woOverdue": "Overdue",
+      "labelsExpired": "Expired labels",
+      "labelsDueSoon": "Expiring soon",
+      "labelsRed": "Red label",
+      "labelsYellow": "Yellow label",
+      "assets": "Assets",
+      "stockValue": "Stock value (purchase price)",
+      "missingPrice": "Materials without purchase price",
+      "critical": "Materials at critical stock",
+      "elevatorsActive": "Active elevators",
+      "elevatorsInstalling": "Being installed",
+      "elevatorsArchived": "Archived",
+      "elevatorsUncovered": "Without contract",
+      "staff": "Staff summary",
+      "staffHint": "No ranking or score; sorted by name.",
+      "staffLine": "{m} maintenance · {f} faults · arrival {arrival} · {leave} days leave",
+      "col": {
+        "person": "Person",
+        "maint": "Maintenance",
+        "faults": "Faults resolved",
+        "arrival": "Avg arrival",
+        "unsigned": "Unsigned",
+        "leave": "Leave (days)",
+        "elevators": "Assigned elevators",
+        "onCall": "On call (weeks)"
+      },
+      "sms": "SMS: {messages} messages, {segments} segments",
+      "updatedAt": "Last updated: {time}"
+    },
+    "revenue": {
+      "back": "Management dashboard",
+      "title": "Revenue details",
+      "description": "Charges posted in the period; reversals are negative. The total matches the dashboard.",
+      "kind": "Kind",
+      "totalNet": "Total (excl. VAT)",
+      "totalGross": "Total (incl. VAT)",
+      "range": "{from} – {to}",
+      "count": "{count} entries",
+      "empty": "No revenue in this period.",
+      "reversal": "Reversal",
+      "col": {
+        "date": "Date",
+        "number": "Number",
+        "customer": "Customer",
+        "kind": "Kind",
+        "description": "Description",
+        "net": "Net",
+        "gross": "Incl. VAT"
+      }
+    },
+    "profit": {
+      "costMissing": "Cost missing",
+      "estimated": "Estimated",
+      "general": "Customer general",
+      "revenue": "Revenue",
+      "cost": "Material cost",
+      "profit": "Profit",
+      "revenueLines": "Revenue lines",
+      "costLines": "Cost lines",
+      "none": "No lines.",
+      "title": "Profitability",
+      "description": "Revenue − material cost; least profitable first.",
+      "laborNote": "Profit = revenue − material cost; labour is not included.",
+      "viewLabel": "View",
+      "view": {
+        "elevator": "Per elevator",
+        "customer": "Per customer",
+        "work_order": "Per work order"
+      },
+      "profitMargin": "Profit ({pct})",
+      "lossRows": "Loss-making rows",
+      "range": "{from} – {to}",
+      "count": "{count} rows",
+      "empty": "No revenue or cost in this period.",
+      "col": {
+        "elevator": "Elevator",
+        "customer": "Customer",
+        "work_order": "Work order"
+      },
+      "margin": "Margin",
+      "flags": "Warnings",
+      "legend": "\"Estimated\": past usage priced at today's purchase price. \"Cost missing\": a part has no purchase price, so profit may look higher than it is."
+    },
+    "durations": {
+      "title": "Fault durations",
+      "description": "Claim, arrival and resolution times; average and median. Over-target values in red.",
+      "region": "Region",
+      "technician": "Technician",
+      "minutes": "{n} min",
+      "range": "{from} – {to} · {count} faults, {trapped} entrapments, {outOfHours} out of hours",
+      "metric": {
+        "claim": "Claim (working hours)",
+        "arrival": "Arrival (excl. entrapment)",
+        "arrivalTrapped": "Arrival (entrapment)",
+        "resolution": "Resolution",
+        "arrivalInHours": "Arrival — working hours",
+        "arrivalOutOfHours": "Arrival — out of hours (on call)",
+        "onSite": "Time on site"
+      },
+      "medianLine": "median {median} · {count} records",
+      "targetLine": "Target {target} · over {over}",
+      "lateSync": "{count} records were synced late from the phone (clock difference possible).",
+      "byMonth": "By month",
+      "empty": "No faults in this period.",
+      "faultCount": "{count} faults",
+      "col": {
+        "month": "Month",
+        "count": "Faults",
+        "trapped": "Entrapment"
+      },
+      "legend": "Cells show average / median. Cancelled faults are excluded."
+    },
+    "repeat": {
+      "title": "Repeat faults",
+      "description": "A new fault on the same elevator after closing (user errors excluded).",
+      "window": "Window",
+      "days": "Within {n} days",
+      "closed": "Faults closed",
+      "repeated": "Repeated",
+      "range": "Closed between {from} and {to}",
+      "empty": "No repeat faults.",
+      "ofClosed": "of {closed} closed · {rate}",
+      "col": {
+        "elevator": "Elevator",
+        "building": "Building",
+        "region": "Region",
+        "technician": "Maintenance technician",
+        "closed": "Closed",
+        "repeated": "Repeated",
+        "rate": "Rate",
+        "faults": "Closed faults"
+      }
+    },
+    "parts": {
+      "title": "Most used parts",
+      "titleFaults": "Most failing parts",
+      "description": "Materials used in maintenance, faults and work orders; reversals excluded.",
+      "source": "Where used",
+      "sources": {
+        "all": "All",
+        "faults": "Faults only",
+        "maintenance": "Maintenance only",
+        "work_orders": "Work orders only"
+      },
+      "drive": "Drive type",
+      "range": "{from} – {to}",
+      "empty": "No parts used in this period.",
+      "usesLine": "{uses} uses · {faults} faults",
+      "costMissing": "Cost missing",
+      "estimated": "Estimated",
+      "col": {
+        "material": "Material",
+        "quantity": "Quantity",
+        "uses": "Uses",
+        "faults": "Faults",
+        "amount": "Amount (purchase)"
+      }
+    },
+    "mrev": {
+      "title": "Maintenance revenue per elevator",
+      "description": "Today's monthly maintenance fee of active elevators; missing fees first.",
+      "region": "Region",
+      "missingOnly": "Missing fee only",
+      "count": "Active elevators",
+      "missing": "Fee missing",
+      "monthlyTotal": "Monthly total",
+      "empty": "No elevators.",
+      "ends": "ends {date}",
+      "noPrice": "No fee",
+      "col": {
+        "elevator": "Elevator",
+        "building": "Building",
+        "region": "Region",
+        "price": "Monthly fee",
+        "source": "Source",
+        "contract": "Contract",
+        "end": "End"
+      }
+    },
+    "conversion": {
+      "empty": "No quotes in this breakdown.",
+      "line": "{sent} sent · {approved} approved · {rejected} rejected · {pending} pending",
+      "col": {
+        "sent": "Sent",
+        "sentAmount": "Sent amount",
+        "approved": "Approved",
+        "approvedAmount": "Approved amount",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "pending": "Pending",
+        "conversion": "Conversion"
+      },
+      "title": "Quote conversion",
+      "description": "Quotes sent in the period and their current result. Conversion = approved ÷ (approved + rejected).",
+      "type": "Type",
+      "source": "Source",
+      "creator": "Prepared by",
+      "range": "{from} – {to}",
+      "conversion": "Conversion rate",
+      "sent": "Sent ({amount})",
+      "approved": "Approved ({amount})",
+      "rejectedExpired": "Rejected / expired",
+      "pending": "Awaiting reply: {count} quotes, {amount}",
+      "byType": "By type",
+      "bySource": "By source",
+      "byCreator": "By preparer"
+    },
+    "trend": {
+      "title": "Maintenance completion (12 months)",
+      "description": "Monthly completion rate; maintenance closed unsigned, without QR or away from the building.",
+      "chart": "Completion rate",
+      "line": "{completed}/{total} · unsigned {unsigned} · no QR {qr} · away {far}",
+      "col": {
+        "month": "Month",
+        "total": "Total",
+        "completed": "Completed",
+        "rate": "Rate",
+        "unsigned": "Unsigned",
+        "qr": "No QR",
+        "far": "Away"
+      }
+    },
+    "stockValue": {
+      "title": "Stock value",
+      "description": "Per depot and company total, at purchase price.",
+      "total": "Total stock value",
+      "missingPrice": "No purchase price",
+      "critical": "At critical stock",
+      "byDepot": "Depots",
+      "missingCount": "{count} without price",
+      "history": "Stock value at month start",
+      "historyHint": "Value recorded on the 1st of each month."
+    },
+    "jobs": {
+      "title": "My prepared files",
+      "description": "Excel files for large lists are prepared here; they can be downloaded for {days} days, then deleted.",
+      "empty": "No prepared files.",
+      "emptyHint": "When you export a large list to Excel, the file is prepared here.",
+      "rows": "{count} rows",
+      "expires": "available until {date}",
+      "status": {
+        "QUEUED": "Queued",
+        "RUNNING": "Preparing",
+        "READY": "Ready",
+        "FAILED": "Failed",
+        "EXPIRED": "Expired"
+      },
+      "download": "Download"
+    },
+    "downloads": {
+      "title": "Download history",
+      "description": "Who downloaded which report and when. File contents are not stored.",
+      "from": "From",
+      "to": "To",
+      "user": "Person",
+      "reportLabel": "Report",
+      "report": {
+        "dashboard": "Management dashboard",
+        "monthly-summary": "Monthly maintenance summary"
+      },
+      "noFilters": "No filters",
+      "personal": "Personal data",
+      "contact": "Phone/email",
+      "cost": "Cost",
+      "async": "Background",
+      "empty": "No records.",
+      "rows": "{count} rows",
+      "col": {
+        "at": "Time",
+        "user": "Person",
+        "report": "Report",
+        "action": "Action",
+        "filters": "Filters",
+        "rows": "Rows",
+        "flags": "Content",
+        "ip": "IP"
+      },
+      "action": {
+        "export": "Excel",
+        "pdf": "PDF",
+        "download": "Prepared file downloaded"
+      }
+    },
+    "monthly": {
+      "maintDone": "Maintained",
+      "faults": "Faults",
+      "trapped": "Entrapments",
+      "openDefects": "Open defects",
+      "noElevators": "No elevators in this building.",
+      "maintenance": "Maintenance",
+      "form": "Form",
+      "technician": "Technician: {name}",
+      "notOk": "{count} items not OK",
+      "allOk": "All items OK",
+      "notDone": "Maintenance not done yet",
+      "labelUntil": "Label valid until: {date}",
+      "defects": "{count} open defects",
+      "faultList": "Faults this month",
+      "noFaults": "No faults.",
+      "trappedBadge": "Entrapment",
+      "closedAt": "closed {date}",
+      "pendingQuotes": "Quotes awaiting reply",
+      "validUntil": "valid until {date}",
+      "emailSkipped": "Email could not be sent: {reason}",
+      "emailQueued": "The summary is being emailed to the building manager.",
+      "backBuilding": "Building card",
+      "title": "Monthly maintenance summary",
+      "officeDescription": "The summary the building manager sees in the portal.",
+      "pdf": "Download PDF",
+      "email": "Send by email",
+      "building": "Building",
+      "pickBuilding": "Select a building",
+      "privacy": "The summary contains no prices, debts, costs, internal notes or technician phone numbers.",
+      "portalDescription": "Maintenance, faults and label status of your building's elevators for the month.",
+      "noBuildings": "You are not the manager of any building.",
+      "notAvailable": "You are not allowed to view this building's summary."
+    },
+    "settings": {
+      "saved": "Report settings saved",
+      "targets": "Fault target times",
+      "targetsHint": "Optional. If set, values over target appear in red in the fault durations report; leave empty for no colour.",
+      "target": {
+        "claimMinutes": "Claim (working hours)",
+        "arrivalMinutes": "Arrival",
+        "arrivalTrappedMinutes": "Arrival (entrapment)",
+        "resolutionMinutes": "Resolution"
+      },
+      "empty": "None",
+      "minutes": "minutes",
+      "weekly": "Weekly summary email",
+      "weeklyHint": "Every Monday at 08:30, people with dashboard access receive a numbers-only summary.",
+      "save": "Save",
+      "title": "Report settings",
+      "description": "Fault target times and the weekly summary email."
     }
   }
 }

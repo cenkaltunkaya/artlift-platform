@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { ExportButton } from '@/components/reports/parts';
 
 const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
   DRAFT: { icon: <FilePen />, tone: 'neutral' },
@@ -61,6 +62,15 @@ export default function ContractsPage() {
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
+  const exportQuery = () => {
+    const p = new URLSearchParams({ limit: '50' });
+    if (status && !expiring) p.set('status', status);
+    if (source) p.set('source', source);
+    if (expiring) p.set('expiringWithin', '30');
+    if (query) p.set('q', query);
+    return p;
+  };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
   const renewable = (s: ContractStatus) => s === 'ACTIVE' || s === 'EXPIRED';
@@ -95,6 +105,7 @@ export default function ContractsPage() {
         description={t('description')}
         actions={
           <>
+            <ExportButton reportKey="contracts" query={exportQuery} />
             <LinkButton href="/contracts/uncovered" variant="secondary">
               <Unlink className="size-4" aria-hidden />
               {t('uncovered')}

@@ -10,6 +10,7 @@ import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { ExportButton } from '@/components/reports/parts';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -46,17 +47,8 @@ function FaultsList() {
   const list = useInfiniteQuery({
     queryKey: ['faults', 'list', tab, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts],
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ tab, limit: '100' });
-      if (tech) p.set('assigneeId', tech);
-      if (region) p.set('region', region);
-      if (trapped) p.set('trapped', 'true');
-      if (elevatorId) p.set('elevatorId', elevatorId);
-      if (counted) p.set('counted', 'true');
-      if (from && dateOk(from)) p.set('from', from);
-      if (to && dateOk(to)) p.set('to', to);
-      if (cause) p.set('cause', cause);
-      if (awaitingParts) p.set('awaitingParts', 'true');
-      if (query) p.set('q', query);
+      const p = filters();
+      p.set('limit', '100');
       if (pageParam) p.set('cursor', pageParam);
       return api<ListResponse>(`/faults?${p}`);
     },
@@ -64,6 +56,21 @@ function FaultsList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: 30_000,
   });
+  /** Ekrandaki süzgeçler (liste ve Excel aynı süzgeci kullanır). */
+  function filters() {
+    const p = new URLSearchParams({ tab });
+    if (tech) p.set('assigneeId', tech);
+    if (region) p.set('region', region);
+    if (trapped) p.set('trapped', 'true');
+    if (elevatorId) p.set('elevatorId', elevatorId);
+    if (counted) p.set('counted', 'true');
+    if (from && dateOk(from)) p.set('from', from);
+    if (to && dateOk(to)) p.set('to', to);
+    if (cause) p.set('cause', cause);
+    if (awaitingParts) p.set('awaitingParts', 'true');
+    if (query) p.set('q', query);
+    return p;
+  }
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
 
@@ -75,6 +82,7 @@ function FaultsList() {
         description={t('description')}
         actions={
           <>
+            <ExportButton reportKey="faults" query={filters} />
             <LinkButton href="/faults/stats" variant="secondary">
               <BarChart3 className="size-4" aria-hidden />
               {t('statsLink')}

@@ -8,7 +8,8 @@ import { passwordSchema, phoneSchema } from './schemas.js';
  * (`messageTemplates.sms.<TÜR>`, `messageTemplates.email.<TÜR>.subject|body`).
  */
 
-export const MESSAGE_CHANNELS = ['PUSH', 'SMS', 'EMAIL', 'WHATSAPP'] as const;
+/** APP (Aşama 14): mobil uygulama bildirimi (Expo); `to` alanı `mobile_device.id`. */
+export const MESSAGE_CHANNELS = ['PUSH', 'SMS', 'EMAIL', 'WHATSAPP', 'APP'] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
 
 /** Sırada → Gönderiliyor → Gönderildi → Ulaştı / Ulaşmadı; ayrıca Atlandı, Hata, İptal. */
@@ -30,6 +31,8 @@ export const MESSAGE_SKIP_REASONS = [
   'SUBSCRIPTION_REVOKED',
   'EXPIRED',
   'DUPLICATE',
+  /** Aşama 14 (Karar 6): müşterinin uygulama bildirimi açık, "uygulamada bildirimi açık olana SMS gönderme" ayarı açık. */
+  'APP_PUSH_ACTIVE',
 ] as const;
 export type MessageSkipReason = (typeof MESSAGE_SKIP_REASONS)[number];
 
@@ -236,6 +239,11 @@ export const messagingSettingsSchema = z.object({
   senderName: z.string().trim().max(80, 'errors.too_long').default(''),
   /** WhatsApp (Meta doğrulamasından sonra açılır; altyapı hazır, gönderim yer tutucu). */
   whatsappEnabled: z.boolean().default(false),
+  /**
+   * Aşama 14 (Karar 6): müşteri SMS'i yazılırken aynı telefonlu, kapsamı tutan ve uygulama bildirimi açık portal
+   * kullanıcısı varsa SMS atlanır (APP_PUSH_ACTIVE). Varsayılan kapalı; acil SMS hiçbir zaman atlanmaz.
+   */
+  skipSmsWhenPush: z.boolean().default(false),
 });
 export type MessagingSettings = z.output<typeof messagingSettingsSchema>;
 export const DEFAULT_MESSAGING_SETTINGS: MessagingSettings = messagingSettingsSchema.parse({});
@@ -270,6 +278,10 @@ export const NOTIFICATION_CATEGORIES = {
   PORTAL_EMAILS: { side: 'CUSTOMER', channel: 'EMAIL', locked: false },
   /** Aşama 13: haftalık yönetim özeti e-postası (yalnız yönetim paneli yetkisi olanlara gider). */
   REPORT_DIGEST: { side: 'COMPANY', channel: 'EMAIL', locked: false },
+  /** Aşama 14: müşteriye uygulama bildirimi (teklif, bakım yapıldı, arıza kapandı...). Kapatılabilir. */
+  CUSTOMER_UPDATES: { side: 'CUSTOMER', channel: 'PUSH', locked: false },
+  /** Aşama 14: müşteriye acil uygulama bildirimi (yalnız "ekip yolda"). Kapatılamaz. */
+  CUSTOMER_URGENT: { side: 'CUSTOMER', channel: 'PUSH', locked: true },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -293,7 +305,28 @@ const STAFF_OWN_NOTIFICATIONS = [
 ];
 /** Ek istekler 1: kişi kapatamaz, gece de sesli gelir (acil parça talebi, tekrar uyarısı, parça onaylandı). */
 const URGENT_PART_NOTIFICATIONS = ['fault.parts_requested', 'fault.parts_request_escalated', 'fault.parts_approved'];
+/** Aşama 14: müşteri tarafı zil bildirimleri (uygulamada zil listesi + uygulama bildirimi). */
+export const CUSTOMER_NOTIFICATION_TYPES = [
+  'portal.fault_received',
+  'portal.fault_on_the_way',
+  'portal.fault_closed',
+  'portal.maintenance_done',
+  'portal.quote_sent',
+  'portal.parts_approval_needed',
+  'portal.work_order_customer_wait',
+  'portal.work_order_delivered',
+  'portal.label_due',
+  'portal.inspection_appointment',
+  'portal.registration_approved',
+  'portal.registration_rejected',
+  'portal.payment_receipt',
+] as const;
+export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
+export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);
+
 export function notificationCategory(type: string): NotificationCategory {
+  if (type === 'portal.fault_on_the_way') return 'CUSTOMER_URGENT';
+  if (isCustomerNotification(type)) return 'CUSTOMER_UPDATES';
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
@@ -304,7 +337,32 @@ export function notificationCategory(type: string): NotificationCategory {
   return 'OFFICE_ALERTS';
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */
-export const isUrgentNotification = (type: string) => type === 'fault.trapped' || type === 'message.urgent_failed' || URGENT_PART_NOTIFICATIONS.includes(type);
+export const isUrgentNotification = (type: string) =>
+  type === 'fault.trapped' || type === 'message.urgent_failed' || type === 'portal.fault_on_the_way' || URGENT_PART_NOTIFICATIONS.includes(type);
+
+/**
+ * Aşama 14: Android bildirim kanalları (uygulama açılışta kurar). Kategori adlarıyla birebir eşleşir; e-posta
+ * kategorileri uygulama bildirimi üretmez, gelirse "ofis uyarıları" kanalına düşer.
+ */
+export const ANDROID_CHANNELS = ['urgent_faults', 'new_faults', 'my_work', 'office_alerts', 'customer_updates', 'customer_urgent'] as const;
+export type AndroidChannel = (typeof ANDROID_CHANNELS)[number];
+export function androidChannelFor(category: NotificationCategory): AndroidChannel {
+  switch (category) {
+    case 'URGENT_FAULTS':
+      return 'urgent_faults';
+    case 'NEW_FAULTS':
+      return 'new_faults';
+    case 'MY_WORK':
+      return 'my_work';
+    case 'CUSTOMER_UPDATES':
+    case 'PORTAL_EMAILS':
+      return 'customer_updates';
+    case 'CUSTOMER_URGENT':
+      return 'customer_urgent';
+    default:
+      return 'office_alerts';
+  }
+}
 
 export const updatePreferencesSchema = z.object({
   items: z

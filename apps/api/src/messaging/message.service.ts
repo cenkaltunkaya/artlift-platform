@@ -31,6 +31,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { EMAIL_PROVIDER, PUSH_PROVIDER, type EmailProvider, type PushProvider } from './providers.js';
 import { enqueue, suppress, tenantInfo, type EnqueueInput } from './outbox.js';
 import { verifyUnsubscribeToken } from './email-html.js';
+import { activeDevices, canReceiveApp, formFactorOf } from './app-push.js';
 import { defaultTemplate } from './texts.js';
 
 const { company: _company, ...sampleWithoutCompany } = TEMPLATE_SAMPLE;
@@ -443,7 +444,8 @@ export class MessageService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if ((await this.side(tx, auth.userId)) !== 'COMPANY') throw new AppError(HttpStatus.FORBIDDEN, 'PUSH_NOT_AVAILABLE');
       const existing = await tx.pushSubscription.findUnique({ where: { tenantId_endpoint: { tenantId: auth.tenantId, endpoint: input.endpoint } } });
-      const data = { userId: auth.userId, p256dh: input.keys.p256dh, auth: input.keys.auth, userAgent: (input.userAgent ?? '').slice(0, 300), lastSeenAt: new Date(), revokedAt: null, revokeReason: null };
+      const userAgent = (input.userAgent ?? '').slice(0, 300);
+      const data = { userId: auth.userId, p256dh: input.keys.p256dh, auth: input.keys.auth, userAgent, formFactor: formFactorOf(userAgent), lastSeenAt: new Date(), revokedAt: null, revokeReason: null };
       const sub = existing
         ? await tx.pushSubscription.update({ where: { id: existing.id }, data })
         : await tx.pushSubscription.create({ data: { tenantId: auth.tenantId, endpoint: input.endpoint, ...data } });
@@ -462,11 +464,56 @@ export class MessageService {
     });
   }
 
-  /** Ofis: personelden kimin anlık bildirimi açık (abonelik sayısı, son görülme). */
+  /**
+   * Ofis: personelden kimin anlık bildirimi açık (web abonelik sayısı, son görülme). Aşama 14: + uygulama ("Telefonlar"
+   * listesi): sürüm, platform, son görülme, bildirim durumu (ON / OFF / UNSUPPORTED), kritik uyarı ve rahatsız etme
+   * izni, telefonda bekleyen kayıt sayısı. Token'lar dönmez.
+   */
   pushStatus(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.pushSubscription.groupBy({ by: ['userId'], where: { revokedAt: null }, _count: { _all: true }, _max: { lastSeenAt: true } });
-      return rows.map((r) => ({ userId: r.userId, subscriptions: r._count._all, lastSeenAt: r._max.lastSeenAt }));
+      const devices = await tx.mobileDevice.findMany({
+        where: { revokedAt: null },
+        select: { id: true, userId: true, platform: true, appVersion: true, lastSeenAt: true, pushStatus: true, criticalAlerts: true, dndOverride: true, pendingCount: true, oldestPendingAt: true },
+        orderBy: { lastSeenAt: 'desc' },
+      });
+      const live = new Map((await activeDevices(tx, [...new Set(devices.map((d) => d.userId))])).map((d) => [d.id, d]));
+      const byUser = new Map<string, typeof devices>();
+      for (const d of devices) byUser.set(d.userId, [...(byUser.get(d.userId) ?? []), d]);
+      const app = (userId: string) => {
+        const list = byUser.get(userId);
+        if (!list?.length) return null;
+        const latest = list[0]!;
+        const on = list.some((d) => live.has(d.id) && canReceiveApp(live.get(d.id)!));
+        const unsupported = list.every((d) => d.pushStatus === 'UNSUPPORTED');
+        const oldest = list.map((d) => d.oldestPendingAt).filter((x): x is Date => !!x).sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
+        return {
+          devices: list.length,
+          platform: latest.platform,
+          appVersion: latest.appVersion,
+          lastSeenAt: latest.lastSeenAt,
+          pushStatus: on ? ('ON' as const) : unsupported ? ('UNSUPPORTED' as const) : ('OFF' as const),
+          criticalAlerts: list.some((d) => d.criticalAlerts),
+          dndOverride: list.some((d) => d.dndOverride),
+          pendingCount: list.reduce((n, d) => n + d.pendingCount, 0),
+          oldestPendingAt: oldest,
+        };
+      };
+      const userIds = [...new Set([...rows.map((r) => r.userId), ...byUser.keys()])];
+      const web = new Map(rows.map((r) => [r.userId, r]));
+      return userIds.map((userId) => ({ userId, subscriptions: web.get(userId)?._count._all ?? 0, lastSeenAt: web.get(userId)?._max.lastSeenAt ?? null, app: app(userId) }));
+    });
+  }
+
+  /** Ayarlar > Mesajlar: uygulama bildirimi açık bina yöneticisi sayısı (SMS tasarrufunu görmek için). */
+  async appManagerCount(tenantId: string): Promise<number> {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const managers = await tx.user.findMany({
+        where: { status: 'ACTIVE', archivedAt: null, roleAssignments: { some: { role: { side: 'CUSTOMER', archivedAt: null, permissions: { some: { permission: 'portal.approve' } } } } } },
+        select: { id: true },
+      });
+      const devices = (await activeDevices(tx, managers.map((m) => m.id))).filter(canReceiveApp);
+      return new Set(devices.map((d) => d.userId)).size;
     });
   }
 

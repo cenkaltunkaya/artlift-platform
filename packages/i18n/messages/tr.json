@@ -615,6 +615,10 @@
       "export_contact": "Excel'de telefon ve e-posta sütunları",
       "profit": "Kârlılık raporu",
       "audit_exports": "İndirme geçmişi ve çok indirme uyarısı"
+    },
+    "field": {
+      "_title": "Saha",
+      "unprocessed": "İşlenemeyen saha kayıtlarını görme, bağlama ve kapatma"
     }
   },
   "settings": {
@@ -721,7 +725,21 @@
       "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})"
     },
     "portal": {
-      "pending": "{name} portal kaydı onay bekliyor ({place})"
+      "pending": "{name} portal kaydı onay bekliyor ({place})",
+      "fault_received": "Arıza bildiriminiz alındı",
+      "fault_on_the_way": "Arızanız için ekip yola çıktı",
+      "fault_closed": "Arızanız giderildi, servis formu hazır",
+      "maintenance_done": "Asansör bakımı yapıldı, servis formu hazır",
+      "quote_sent": "Yeni teklifiniz var",
+      "parts_approval_needed": "Arızanız için parça onayınız bekleniyor",
+      "work_order_customer_wait": "İş emri sizden bir işlem bekliyor",
+      "work_order_delivered": "İş tamamlandı ve teslim edildi",
+      "label_due": "Asansör muayene etiketi süresi yaklaşıyor",
+      "inspection_appointment": "Muayene randevusu oluşturuldu",
+      "registration_approved": "Kaydınız onaylandı",
+      "registration_rejected": "Kaydınız onaylanmadı",
+      "payment_receipt": "Ödemeniz alındı, makbuz hazır",
+      "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı"
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})"
@@ -788,7 +806,10 @@
       "expense_over_cash": "Harcama personel kasasını aştı ({number})",
       "asset_returned_damaged": "Zimmet hasarlı veya eksik iade edildi ({number})",
       "report_export_ready": "Excel dosyanız hazır.",
-      "report_export_burst": "Bir personel son 1 saatte çok sayıda rapor indirdi."
+      "report_export_burst": "Bir personel son 1 saatte çok sayıda rapor indirdi.",
+      "field_unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
+      "user_deletion_requested": "Yeni hesap silme talebi var",
+      "portal_manager_left": "Yöneticisi kalmayan bina var"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -838,6 +859,12 @@
     "report": {
       "export_ready": "Excel dosyanız hazır; 7 gün içinde indirin.",
       "export_burst": "Çok sayıda dışa aktarma: {name} son 1 saatte {count} rapor indirdi."
+    },
+    "field": {
+      "unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi"
+    },
+    "user": {
+      "deletion_requested": "{name} hesabının silinmesini istedi"
     }
   },
   "audit": {
@@ -1248,7 +1275,12 @@
     "part_request_closed": "Bu talep kapanmış.",
     "report_export_expired": "Dosyanın süresi doldu; raporu yeniden aktarın.",
     "report_export_not_ready": "Dosya henüz hazır değil.",
-    "report_too_large": "Rapor çok büyük; süzgeçleri daraltın."
+    "report_too_large": "Rapor çok büyük; süzgeçleri daraltın.",
+    "session_wipe": "Bu cihazdaki oturum kapatıldı. Lütfen yeniden giriş yapın.",
+    "app_update_required": "Uygulamanın yeni sürümü gerekli. Lütfen mağazadan güncelleyin.",
+    "unprocessed_already_resolved": "Bu kayıt zaten işlendi veya kapatıldı.",
+    "link_target_not_found": "Bağlanacak kayıt bulunamadı.",
+    "deletion_request_closed": "Bu silme talebi zaten sonuçlandırıldı."
   },
   "customers": {
     "title": "Cariler",
@@ -5101,7 +5133,8 @@
       "PUSH": "Anlık bildirim",
       "SMS": "SMS",
       "EMAIL": "E-posta",
-      "WHATSAPP": "WhatsApp"
+      "WHATSAPP": "WhatsApp",
+      "APP": "Uygulama bildirimi"
     },
     "status": {
       "QUEUED": "Sırada",
@@ -5126,7 +5159,8 @@
       "WHATSAPP_DISABLED": "WhatsApp kapalı",
       "SUBSCRIPTION_REVOKED": "Anlık bildirim aboneliği geçersiz",
       "EXPIRED": "Süresi doldu, gönderilmedi",
-      "DUPLICATE": "Aynı mesaj zaten gönderildi"
+      "DUPLICATE": "Aynı mesaj zaten gönderildi",
+      "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi"
     },
     "hold": {
       "QUIET_HOURS": "Sessiz saat nedeniyle bekletildi"
@@ -5357,6 +5391,14 @@
     "REPORT_DIGEST": {
       "title": "Haftalık yönetim özeti",
       "description": "Pazartesi 08:30'da geçen haftanın sayıları (yalnız yönetim paneli yetkisi olanlara)."
+    },
+    "CUSTOMER_UPDATES": {
+      "title": "Asansör bilgilendirmeleri",
+      "description": "Bakım, arıza, teklif, iş emri, muayene ve ödeme bilgileri."
+    },
+    "CUSTOMER_URGENT": {
+      "title": "Ekip yolda",
+      "description": "Arızanız için ekip yola çıktığında. Kapatılamaz."
     }
   },
   "unsubscribe": {

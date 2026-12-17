@@ -1,12 +1,12 @@
 'use client';
 import type { MessageChannel } from '@artlift/shared';
-import { BellRing, Mail, MessageCircle, MessageSquareText, Moon } from 'lucide-react';
+import { BellRing, Mail, MessageCircle, MessageSquareText, Moon, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { STATUS_TONE, type MessageRow } from '@/lib/messages';
 
-const CHANNEL_ICON: Record<MessageChannel, typeof Mail> = { SMS: MessageSquareText, EMAIL: Mail, PUSH: BellRing, WHATSAPP: MessageCircle };
+const CHANNEL_ICON: Record<MessageChannel, typeof Mail> = { SMS: MessageSquareText, EMAIL: Mail, PUSH: BellRing, WHATSAPP: MessageCircle, APP: Smartphone };
 
 export function ChannelIcon({ channel, className }: { channel: MessageChannel; className?: string }) {
   const Icon = CHANNEL_ICON[channel];

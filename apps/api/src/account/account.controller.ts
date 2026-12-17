@@ -36,7 +36,7 @@ import { ZodPipe } from '../common/zod.pipe.js';
 import { Errors } from '../common/errors.js';
 import { limit } from '../common/throttle.js';
 import type { UploadedFile as Upload } from '../common/images.js';
-import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext, AllowOutdatedApp } from '../common/request.js';
 import { sendPdf } from '../faults/fault.controller.js';
 import { sendFile } from '../common/send-file.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -307,6 +307,7 @@ export class PaymentController {
   }
 
   @Post()
+  @AllowOutdatedApp()
   @RequirePermission('payment.collect')
   create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(paymentCreateSchema)) body: z.output<typeof paymentCreateSchema>, @Req() req: AppRequest) {
     return this.payments.create(auth, body, requestMeta(req).ip);

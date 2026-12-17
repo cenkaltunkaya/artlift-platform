@@ -57,6 +57,17 @@ const schema = z.object({
   VAPID_SUBJECT: z.string().default('mailto:bildirim@artlift.com.tr'),
   /** Giden kutusu işçisi: kaç saniyede bir bakar (canlıda 5). */
   MESSAGE_WORKER_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(300).default(5),
+  /**
+   * Aşama 14 — mobil uygulama bildirimi: expo (Expo Push Service), fake (test) veya none (kapalı; "sağlayıcı ayarlı
+   * değil" diye atlanır). EXPO_ACCESS_TOKEN gizlidir (Expo "push güvenliği" açıkken gerekir); repoya girmez.
+   */
+  MOBILE_PUSH_PROVIDER: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['none', 'fake', 'expo']).default('none')),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** Desteklenen en eski uygulama sürümü: daha eskisi 426 APP_UPDATE_REQUIRED alır (bekleyen kayıt gönderimi hariç). */
+  MOBILE_MIN_VERSION: z.string().regex(/^\d{1,4}(\.\d{1,4}){0,2}$/).default('1.0.0'),
+  MOBILE_LATEST_VERSION: z.string().regex(/^\d{1,4}(\.\d{1,4}){0,2}$/).default('1.0.0'),
+  MOBILE_IOS_STORE_URL: z.string().default(''),
+  MOBILE_ANDROID_STORE_URL: z.string().default(''),
 })
   .refine((e) => e.SMS_PROVIDER !== 'verimor' || (e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD && e.VERIMOR_SOURCE_ADDR), {
     message: 'Verimor için VERIMOR_USERNAME, VERIMOR_PASSWORD ve VERIMOR_SOURCE_ADDR gerekli',

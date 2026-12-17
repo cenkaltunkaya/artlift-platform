@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
   changePasswordSchema,
+  isWipeReason,
   loginSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
@@ -139,7 +140,10 @@ export class AuthService {
     if (!parsed) throw Errors.unauthorized();
     const result = await this.prisma.tx(tenant.id, async (tx) => {
       const s = await tx.session.findUnique({ where: { id: parsed.sessionId } });
-      if (!s || s.revokedAt || s.expiresAt < new Date()) return null;
+      if (!s) return null;
+      // Aşama 14: yönetici kapattı / kişi arşivlendi / hesap silindi → telefon yerel veriyi siler (401 SESSION_WIPE).
+      if (s.revokedAt) return isWipeReason(s.revokeReason) ? ('wipe' as const) : null;
+      if (s.expiresAt < new Date()) return null;
       const current = safeEqualHex(parsed.hash, s.refreshHash);
       const previous =
         !current &&
@@ -148,7 +152,7 @@ export class AuthService {
         Date.now() - s.lastUsedAt.getTime() < REFRESH_REUSE_GRACE_MS;
       if (!current && !previous) {
         // Eski token tekrar kullanıldı: token çalınmış olabilir, oturumu kapat.
-        await tx.session.update({ where: { id: s.id }, data: { revokedAt: new Date() } });
+        await tx.session.update({ where: { id: s.id }, data: { revokedAt: new Date(), revokeReason: 'REUSE_DETECTED' } });
         await this.audit.log(tx, {
           tenantId: tenant.id,
           userId: s.userId,
@@ -160,7 +164,13 @@ export class AuthService {
         return 'revoked' as const;
       }
       const user = await tx.user.findUnique({ where: { id: s.userId } });
-      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
+      if (!user) return null;
+      if (user.status !== 'ACTIVE' || user.archivedAt) return 'wipe' as const;
+      // Aşama 14: rolün "mobil erişim" işareti sonradan kapatıldıysa mobil oturum düşer.
+      if (meta.client === 'mobile' && !(await this.perms.effective(tx, s.userId)).mobileAccess) {
+        await tx.session.update({ where: { id: s.id }, data: { revokedAt: new Date(), revokeReason: 'MOBILE_ACCESS_OFF' } });
+        return 'no_access' as const;
+      }
       const next = this.tokens.newRefresh(s.id);
       await tx.session.update({
         where: { id: s.id },
@@ -169,6 +179,8 @@ export class AuthService {
       const access = await this.tokens.signAccess({ sub: s.userId, tid: tenant.id, sid: s.id });
       return { access, refresh: next.raw, mustChangePassword: user.mustChangePassword };
     });
+    if (result === 'wipe') throw new AppError(HttpStatus.UNAUTHORIZED, 'SESSION_WIPE');
+    if (result === 'no_access') throw new AppError(HttpStatus.FORBIDDEN, 'NO_CLIENT_ACCESS');
     if (!result || result === 'revoked') throw Errors.unauthorized();
     return result;
   }
@@ -177,13 +189,13 @@ export class AuthService {
     const parsed = raw ? this.tokens.parseRefresh(raw) : null;
     if (!parsed) return;
     await this.prisma.tx(tenant.id, (tx) =>
-      tx.session.updateMany({ where: { id: parsed.sessionId, revokedAt: null }, data: { revokedAt: new Date() } }),
+      tx.session.updateMany({ where: { id: parsed.sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'LOGOUT' } }),
     );
   }
 
   async logoutSession(tenantId: string, sessionId: string) {
     await this.prisma.tx(tenantId, (tx) =>
-      tx.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } }),
+      tx.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'LOGOUT' } }),
     );
   }
 
@@ -258,7 +270,7 @@ export class AuthService {
         where: { id: user.id },
         data: { passwordHash: await hashPassword(input.newPassword), mustChangePassword: false, failedLoginCount: 0, lockedUntil: null, version: { increment: 1 } },
       });
-      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'PASSWORD_CHANGE' } });
       await this.audit.log(tx, { tenantId: tenant.id, userId: user.id, action: 'auth.password_reset_email', entityType: 'user', entityId: user.id, ip });
       return true;
     });
@@ -289,7 +301,7 @@ export class AuthService {
           version: { increment: 1 },
         },
       });
-      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'PASSWORD_CHANGE' } });
       await this.audit.log(tx, {
         tenantId: tenant.id,
         userId: user.id,
@@ -321,7 +333,7 @@ export class AuthService {
       });
       await tx.session.updateMany({
         where: { userId, revokedAt: null, id: { not: sessionId } },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), revokeReason: 'PASSWORD_CHANGE' },
       });
       await this.audit.log(tx, { tenantId, userId, action: 'auth.password_change', entityType: 'user', entityId: userId, ip });
     });

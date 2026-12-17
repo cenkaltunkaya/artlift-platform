@@ -44,7 +44,7 @@ import { QuoteService } from '../quotes/quote.service.js';
 import { PortalService } from '../portal/portal.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { AccountService } from '../account/account.service.js';
-import { assertStartAllowed, checkSite, locationData } from '../field/site-check.js';
+import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
 import { assertManagerInformed, FILE_MAX_BYTES, newPublicToken, storeUpload } from '../field/uploads.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { ELEVATOR_SEQUENCE } from '../registry/elevators.service.js';
@@ -741,18 +741,19 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         this.assertStatus(w, FIELD_OPEN);
         const elevators = await tx.elevator.findMany({ where: { id: { in: w.elevatorIds } }, select: { id: true, code: true, lifecycle: true } });
         let elevatorId: string | null = null;
+        const loc = fieldLocation(input.location, input.occurredAt);
         if (input.method === 'LOCATION') {
           if (w.type !== 'INSTALLATION' || !elevators.some((e) => e.lifecycle === 'INSTALLING')) throw Errors.badRequest('QR_REQUIRED');
-          if (!input.location) throw Errors.badRequest('LOCATION_REQUIRED');
+          if (!loc) throw Errors.badRequest('LOCATION_REQUIRED');
         } else {
-          assertStartAllowed(auth, cfg, { method: input.method, qrSkipReason: input.qrSkipReason, location: input.location });
+          assertStartAllowed(auth, cfg, { method: input.method, qrSkipReason: input.qrSkipReason, location: loc });
           const e = elevators.find((x) => x.code.toUpperCase() === input.code.toUpperCase());
           if (!e) throw Errors.badRequest('WORK_ORDER_ELEVATOR_MISMATCH');
           elevatorId = e.id;
         }
         const building = await tx.building.findUniqueOrThrow({ where: { id: w.building.id }, select: { id: true, latitude: true, longitude: true } });
         const entryId = uuidv7();
-        const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'workOrder', id } }, cfg, building, input.location);
+        const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'workOrder', id } }, cfg, building, loc);
         await tx.workOrderEntry.create({
           data: {
             id: entryId,
@@ -761,7 +762,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
             clientId: input.clientId,
             kind: 'ARRIVAL',
             data: { method: input.method, code: input.code || null, elevatorId, qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '' },
-            ...locationData(input.location),
+            ...locationData(loc),
             distanceM: site.distanceM,
             locationStatus: site.locationStatus,
             occurredAt: clampAt(input.occurredAt, w.createdAt),

@@ -14,6 +14,11 @@ import { EMAIL_PROVIDER, PUSH_PROVIDER, ProviderError, WHATSAPP_PROVIDER, type E
 import { isSuppressed, notifyUsers, outboxSignal, smsUsedThisMonth, suppress, tenantInfo, type Attachment, type TenantInfo } from './outbox.js';
 import { emailHtml, emailText, unsubscribeToken } from './email-html.js';
 import { formatIcu, tr } from './texts.js';
+import { DEVICE_NOT_REGISTERED, MOBILE_PUSH_PROVIDER, type MobilePushProvider } from './mobile-push.js';
+
+/** Expo makbuzu (teslim sonucu) bu kadar sonra sorulur; 24 saatten eski bilet sorulmaz. */
+const RECEIPT_DELAY_MS = 15 * 60_000;
+const RECEIPT_MAX_AGE_MS = 24 * 3_600_000;
 
 /** E-posta eki en fazla ~5 MB; büyükse yalnızca bağlantı gider (metinde zaten var). */
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
@@ -53,6 +58,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(EMAIL_PROVIDER) private readonly email: EmailProvider,
     @Inject(PUSH_PROVIDER) private readonly push: PushProvider,
     @Inject(WHATSAPP_PROVIDER) private readonly whatsapp: WhatsAppProvider,
+    @Inject(MOBILE_PUSH_PROVIDER) private readonly mobilePush: MobilePushProvider,
     private readonly maintenancePdf: MaintenancePdfService,
     private readonly faultPdf: FaultPdfService,
     private readonly quotePdf: QuotePdfService,
@@ -98,8 +104,40 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
         if (!batch.length) break;
         for (const m of batch) await this.process(t.id, m, now, result);
       }
+      await this.checkReceipts(t.id, now).catch((e) => this.logger.error(`Uygulama bildirimi makbuzları: ${(e as Error).message}`));
     }
     return result;
+  }
+
+  /**
+   * Aşama 14: Expo makbuzları (teslim sonucu) gönderimden 15 dk sonra toplu sorulur (mesaj işçisiyle aynı zamanlayıcı).
+   * Ulaştı → DELIVERED; hata → UNDELIVERED. DeviceNotRegistered: cihazın token'ı boşaltılır, bildirim durumu
+   * NOT_ASKED olur (telefon açılınca yeniden kaydolur).
+   */
+  private async checkReceipts(tenantId: string, now: Date) {
+    if (!this.mobilePush.configured) return;
+    const pending = await this.prisma.tx(tenantId, (tx) =>
+      tx.message.findMany({
+        where: { channel: 'APP', status: 'SENT', providerMessageId: { not: null }, sentAt: { lte: new Date(now.getTime() - RECEIPT_DELAY_MS), gte: new Date(now.getTime() - RECEIPT_MAX_AGE_MS) } },
+        select: { id: true, to: true, providerMessageId: true },
+        orderBy: { sentAt: 'asc' },
+        take: 300,
+      }),
+    );
+    if (!pending.length) return;
+    const receipts = await this.mobilePush.getReceipts(pending.map((p) => p.providerMessageId!));
+    await this.prisma.tx(tenantId, async (tx) => {
+      for (const p of pending) {
+        const r = receipts[p.providerMessageId!];
+        if (!r) continue;
+        if (r.status === 'ok') {
+          await tx.message.update({ where: { id: p.id }, data: { status: 'DELIVERED', deliveredAt: now } });
+          continue;
+        }
+        await tx.message.update({ where: { id: p.id }, data: { status: 'UNDELIVERED', error: (r.error ?? r.message ?? 'ERROR').slice(0, 300) } });
+        if (r.error === DEVICE_NOT_REGISTERED) await tx.mobileDevice.updateMany({ where: { id: p.to }, data: { pushToken: null, pushStatus: 'NOT_ASKED' } });
+      }
+    });
   }
 
   private claim(tenantId: string, now: Date): Promise<Message[]> {
@@ -140,7 +178,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
     const err = outcome as Extract<Outcome, { status: 'ERROR' }>;
     const final = err.permanent || m.attempts >= MESSAGE_MAX_ATTEMPTS;
     const wait = MESSAGE_RETRY_MINUTES[Math.min(m.attempts - 1, MESSAGE_RETRY_MINUTES.length - 1)]!;
-    const alert = m.urgent && m.channel !== 'PUSH' && !data.alerted;
+    const alert = m.urgent && m.channel !== 'PUSH' && m.channel !== 'APP' && !data.alerted;
     if (final) result.failed++;
     else result.retried++;
     this.logger.warn(`${m.kind} ${m.channel} gönderilemedi (deneme ${m.attempts}${final ? ', son' : ''}): ${err.error}`);
@@ -177,6 +215,8 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
         return this.deliverEmail(tenantId, m);
       case 'PUSH':
         return this.deliverPush(tenantId, m);
+      case 'APP':
+        return this.deliverApp(tenantId, m, now);
       case 'WHATSAPP':
         if (!this.whatsapp.configured) return { status: 'SKIPPED', reason: 'WHATSAPP_DISABLED' };
         return { status: 'SKIPPED', reason: 'WHATSAPP_DISABLED' };
@@ -259,6 +299,47 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
       throw e;
     }
     return { status: 'SENT', provider: this.push.name };
+  }
+
+  /**
+   * Aşama 14: uygulama bildirimi (Expo). Yalnız oturumu açık, izinli ve token'ı olan cihaza. Rozet: kişinin gönderim
+   * anındaki okunmamış zil sayısı. Android kanalı kategoriden; acilde yüksek öncelik; iOS'ta "zamana duyarlı", cihazda
+   * kritik uyarı izni varsa mahsur kalmada kritik uyarı + kritik ses.
+   */
+  private async deliverApp(tenantId: string, m: Message, now: Date): Promise<Outcome> {
+    if (!this.mobilePush.configured) return { status: 'SKIPPED', reason: 'PROVIDER_NOT_CONFIGURED' };
+    const ctx = await this.prisma.tx(tenantId, async (tx) => {
+      const d = await tx.mobileDevice.findUnique({ where: { id: m.to } });
+      if (!d || d.revokedAt || !d.pushToken || d.pushStatus !== 'GRANTED' || !d.sessionId || d.userId !== m.recipientUserId) return null;
+      const s = await tx.session.findUnique({ where: { id: d.sessionId }, select: { revokedAt: true, expiresAt: true, userId: true } });
+      if (!s || s.revokedAt || s.expiresAt < now || s.userId !== d.userId) return null;
+      const badge = await tx.notification.count({ where: { userId: d.userId, readAt: null } });
+      return { device: d, badge };
+    });
+    if (!ctx) return { status: 'SKIPPED', reason: 'SUBSCRIPTION_REVOKED' };
+    const payload = (((m.data ?? {}) as { payload?: Record<string, unknown> }).payload ?? {}) as Record<string, unknown>;
+    const type = String(payload.type ?? '');
+    const critical = type === 'fault.trapped' && ctx.device.platform === 'IOS' && ctx.device.criticalAlerts;
+    try {
+      const r = await this.mobilePush.send({
+        to: ctx.device.pushToken!,
+        title: String(payload.title ?? m.subject ?? ''),
+        body: m.body,
+        data: { url: payload.url ?? '/', notificationId: payload.notificationId ?? null, type },
+        badge: ctx.badge,
+        channelId: String(payload.channelId ?? 'office_alerts'),
+        priority: m.urgent ? 'high' : 'default',
+        interruptionLevel: critical ? 'critical' : m.urgent ? 'time-sensitive' : 'active',
+        sound: critical ? { critical: true, name: 'default', volume: 1 } : 'default',
+        ttlSeconds: m.urgent ? 3600 : 86_400,
+      });
+      return { status: 'SENT', provider: this.mobilePush.name, providerMessageId: r.ticketId };
+    } catch (e) {
+      if (e instanceof ProviderError && e.code === DEVICE_NOT_REGISTERED) {
+        await this.prisma.tx(tenantId, (tx) => tx.mobileDevice.update({ where: { id: ctx.device.id }, data: { pushToken: null, pushStatus: 'NOT_ASKED' } }));
+      }
+      throw e;
+    }
   }
 
   /** Acil mesaj (mahsur kalma, nöbet, şifre kodu, ekip yolda) gidemedi: yetkililere zil + push. */

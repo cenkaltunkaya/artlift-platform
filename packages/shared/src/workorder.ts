@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldLocationSchema } from './location.js';
 import { DRIVE_TYPES, type DriveType } from './registry.js';
 import { fieldPartSchema } from './stock.js';
 import { decimalText, EN81_COLORS } from './quote.js';
@@ -282,11 +283,8 @@ export function inspectionItemsFor(templates: WorkOrderSettings['inspectionTempl
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
 const reason = z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long');
-const coordinate = z.object({
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  accuracy: z.number().min(0).max(100000).optional(),
-});
+/** Aşama 14: konum nesnesi `capturedAt` ve `source` (LIVE/PREVIOUS) alanlarıyla genişledi (bkz. location.ts). */
+const coordinate = fieldLocationSchema;
 /** Saha kaydının istemcide üretilen tekil kimliği: çekimsizken bekleyen kayıt tekrar gönderilirse ikinci kez yazılmaz. */
 const clientId = z.uuid();
 const occurredAt = z.iso.datetime({ offset: true }).optional();

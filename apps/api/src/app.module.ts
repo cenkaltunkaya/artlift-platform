@@ -105,6 +105,15 @@ import { MonthlySummaryService } from './reports/monthly-summary.service.js';
 import { ReportScanService } from './reports/report-scan.service.js';
 import { StaffScanService } from './staff/staff-scan.service.js';
 import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
+import { createMobilePushProvider, MOBILE_PUSH_PROVIDER } from './messaging/mobile-push.js';
+import { AppVersionGuard } from './mobile/app-version.guard.js';
+import { MobileDevicesController, PublicMobileController } from './mobile/mobile.controller.js';
+import { MobileDeviceService } from './mobile/mobile-device.service.js';
+import { FieldController } from './field/field.controller.js';
+import { FieldSyncService } from './field/sync.service.js';
+import { FieldUnprocessedService } from './field/unprocessed.service.js';
+import { AccountDeletionRequestsController, MeAccountDeletionController } from './me/account-deletion.controller.js';
+import { AccountDeletionService } from './me/account-deletion.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -169,6 +178,12 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     ReportsController,
     AttendanceReportController,
     PortalReportController,
+    // Aşama 14: mobil uygulama
+    PublicMobileController,
+    MobileDevicesController,
+    FieldController,
+    MeAccountDeletionController,
+    AccountDeletionRequestsController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -179,6 +194,8 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Aşama 14: eski uygulama sürümü 426 (oturumdan önce; muaf uçlar @AllowOutdatedApp).
+    { provide: APP_GUARD, useClass: AppVersionGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     TenantMiddleware,
     TokenService,
@@ -246,6 +263,12 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     ReportPdfService,
     MonthlySummaryService,
     ReportScanService,
+    // Aşama 14: mobil uygulama (cihaz kaydı, saha paketi, işlenemeyen kayıtlar, hesap silme, uygulama bildirimi)
+    { provide: MOBILE_PUSH_PROVIDER, inject: [ENV], useFactory: (env: Env) => createMobilePushProvider(env) },
+    MobileDeviceService,
+    FieldSyncService,
+    FieldUnprocessedService,
+    AccountDeletionService,
   ],
 })
 export class AppModule implements NestModule {

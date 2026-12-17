@@ -173,6 +173,7 @@ export class PortalService {
       });
       if (r.kind === 'invite') await tx.inviteCode.update({ where: { id: r.id }, data: { usedCount: { increment: 1 } } });
       const approvers = await this.approverIds(tx, roleKey, scopeType, r.scopeId);
+      // Aşama 14: bina yöneticisinin uygulamasına da gider; kilit ekranı metni (notifications.push.portal_pending) adsızdır.
       await notifyUsers(tx, tenant.id, approvers, 'portal.pending', { userId: user.id, name: `${user.firstName} ${user.lastName}`, place: r.name, roleKey });
       await this.audit.log(tx, {
         tenantId: tenant.id,
@@ -322,6 +323,7 @@ export class PortalService {
       });
       // Onayda giriş bağlantılı SMS; retde "kaydınız onaylanmadı" SMS'i (gerekçe yazılmaz). Aynı işlemde giden kutusuna.
       const ref = { type: 'user', id: userId };
+      if (approve) await notifyUsers(tx, auth.tenantId, [userId], 'portal.registration_approved', { url: '/portal' });
       if (approve) await this.notify.toPhone(tx, auth.tenantId, u.phone, 'PORTAL_APPROVED', { link: `${await this.notify.origin(auth.tenantId, tx)}/login` }, { ref, dedupe: `PORTAL_APPROVED:${userId}`, createdById: auth.userId });
       else await this.notify.toPhone(tx, auth.tenantId, u.phone, 'PORTAL_REJECTED', {}, { ref, dedupe: `PORTAL_REJECTED:${userId}`, createdById: auth.userId });
       return { phone: u.phone };
@@ -335,7 +337,7 @@ export class PortalService {
       const u = await tx.user.findFirst({ where: { id: userId, roleAssignments: { some: customerAssignment } } });
       if (!u) throw Errors.notFound();
       await tx.user.update({ where: { id: userId }, data: { status: 'INACTIVE', archivedAt: new Date() } });
-      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'USER_ARCHIVED' } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.deactivate', entityType: 'user', entityId: userId, ip });
       return { ok: true };
     });

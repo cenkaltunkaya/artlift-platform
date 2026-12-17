@@ -615,6 +615,10 @@
       "export_contact": "Phone and email columns in Excel",
       "profit": "Profitability report",
       "audit_exports": "Download history and bulk-export alert"
+    },
+    "field": {
+      "_title": "Field",
+      "unprocessed": "View, link and close unprocessed field records"
     }
   },
   "settings": {
@@ -721,7 +725,21 @@
       "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})"
     },
     "portal": {
-      "pending": "{name} portal registration awaiting approval ({place})"
+      "pending": "{name} portal registration awaiting approval ({place})",
+      "fault_received": "Your fault report was received",
+      "fault_on_the_way": "A team is on the way for your fault",
+      "fault_closed": "Your fault was fixed, the service form is ready",
+      "maintenance_done": "Elevator maintenance done, the service form is ready",
+      "quote_sent": "You have a new quote",
+      "parts_approval_needed": "Your approval is needed for a part",
+      "work_order_customer_wait": "A work order is waiting for you",
+      "work_order_delivered": "The work was completed and delivered",
+      "label_due": "The elevator inspection label is due soon",
+      "inspection_appointment": "An inspection appointment was created",
+      "registration_approved": "Your registration was approved",
+      "registration_rejected": "Your registration was not approved",
+      "payment_receipt": "Your payment was received, the receipt is ready",
+      "manager_left": "A building manager deleted their account; the building has no manager left"
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})"
@@ -788,7 +806,10 @@
       "expense_over_cash": "An expense exceeded the staff cash ({number})",
       "asset_returned_damaged": "An assignment was returned damaged or missing ({number})",
       "report_export_ready": "Your Excel file is ready.",
-      "report_export_burst": "A staff member downloaded many reports in the last hour."
+      "report_export_burst": "A staff member downloaded many reports in the last hour.",
+      "field_unprocessed_created": "An unprocessed field record arrived",
+      "user_deletion_requested": "New account deletion request",
+      "portal_manager_left": "A building has no manager left"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -838,6 +859,12 @@
     "report": {
       "export_ready": "Your Excel file is ready; download it within 7 days.",
       "export_burst": "Many exports: {name} downloaded {count} reports in the last hour."
+    },
+    "field": {
+      "unprocessed_created": "An unprocessed field record arrived"
+    },
+    "user": {
+      "deletion_requested": "{name} asked for their account to be deleted"
     }
   },
   "audit": {
@@ -1248,7 +1275,12 @@
     "part_request_closed": "This request is closed.",
     "report_export_expired": "The file has expired; export the report again.",
     "report_export_not_ready": "The file is not ready yet.",
-    "report_too_large": "The report is too large; narrow the filters."
+    "report_too_large": "The report is too large; narrow the filters.",
+    "session_wipe": "The session on this device was closed. Please sign in again.",
+    "app_update_required": "A new version of the app is required. Please update from the store.",
+    "unprocessed_already_resolved": "This record has already been processed or closed.",
+    "link_target_not_found": "The record to link was not found.",
+    "deletion_request_closed": "This deletion request has already been resolved."
   },
   "customers": {
     "title": "Customers",
@@ -5101,7 +5133,8 @@
       "PUSH": "Push notification",
       "SMS": "SMS",
       "EMAIL": "E-mail",
-      "WHATSAPP": "WhatsApp"
+      "WHATSAPP": "WhatsApp",
+      "APP": "App notification"
     },
     "status": {
       "QUEUED": "Queued",
@@ -5126,7 +5159,8 @@
       "WHATSAPP_DISABLED": "WhatsApp is off",
       "SUBSCRIPTION_REVOKED": "Push subscription is no longer valid",
       "EXPIRED": "Expired, not sent",
-      "DUPLICATE": "The same message was already sent"
+      "DUPLICATE": "The same message was already sent",
+      "APP_PUSH_ACTIVE": "App notifications are on, SMS not sent"
     },
     "hold": {
       "QUIET_HOURS": "Held due to quiet hours"
@@ -5357,6 +5391,14 @@
     "REPORT_DIGEST": {
       "title": "Weekly management digest",
       "description": "Last week's numbers every Monday at 08:30 (dashboard permission only)."
+    },
+    "CUSTOMER_UPDATES": {
+      "title": "Elevator updates",
+      "description": "Maintenance, fault, quote, work order, inspection and payment updates."
+    },
+    "CUSTOMER_URGENT": {
+      "title": "Team on the way",
+      "description": "When a team sets off for your fault. Cannot be turned off."
     }
   },
   "unsubscribe": {

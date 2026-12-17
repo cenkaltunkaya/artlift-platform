@@ -6,7 +6,7 @@ import { completeMaintenanceSchema, maintenanceListSchema, maintenanceReassignSc
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext, AllowOutdatedApp } from '../common/request.js';
 import { FILE_MAX_BYTES, PHOTO_MAX, MaintenanceService } from './maintenance.service.js';
 import { MaintenancePdfService } from './maintenance-pdf.service.js';
 
@@ -64,6 +64,7 @@ export class MaintenanceController {
   }
 
   /** Çok parçalı gövde: "data" (JSON), "photos" (en fazla 3), "signature" (PNG). */
+@AllowOutdatedApp()
   @Post(':id/complete')
   @RequirePermission('maintenance.perform')
   @UseInterceptors(upload)

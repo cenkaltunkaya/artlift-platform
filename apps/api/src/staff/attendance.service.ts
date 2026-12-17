@@ -25,6 +25,7 @@ import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { assertSelfOr, assertStaffUser, dayText, fullName, monthDate, remember, toDay, todayIso, userRef } from './common.js';
+import { fieldLocation } from '../field/site-check.js';
 
 type EventRow = Prisma.AttendanceEventGetPayload<object>;
 const localMidnight = (date: string) => new Date(`${date}T00:00:00+03:00`);
@@ -96,6 +97,8 @@ export class AttendanceService {
         const lastIn = (await effective(tx, { userId: auth.userId, kind: 'CHECK_IN', at: { gte: new Date(at.getTime() - 20 * 3_600_000), lte: at } })).at(-1);
         if (lastIn) workDate = dayText(lastIn.workDate);
       }
+      // Aşama 14: "önceki konum" yalnız dokunma anından en çok 10 dk önce alınmışsa kullanılır.
+      const loc = fieldLocation(input.location, input.at);
       const e = await tx.attendanceEvent.create({
         data: {
           tenantId: auth.tenantId,
@@ -104,16 +107,18 @@ export class AttendanceService {
           at,
           receivedAt: now,
           workDate: toDay(workDate),
-          latitude: input.location ? new Prisma.Decimal(input.location.latitude.toFixed(7)) : null,
-          longitude: input.location ? new Prisma.Decimal(input.location.longitude.toFixed(7)) : null,
-          accuracyM: input.location?.accuracy !== undefined ? Math.round(input.location.accuracy) : null,
+          latitude: loc ? new Prisma.Decimal(loc.latitude.toFixed(7)) : null,
+          longitude: loc ? new Prisma.Decimal(loc.longitude.toFixed(7)) : null,
+          accuracyM: loc?.accuracy !== undefined ? Math.round(loc.accuracy) : null,
+          locationSource: loc?.source ?? null,
+          locationCapturedAt: loc?.capturedAt ?? null,
           source: 'BUTTON',
           clockSkew,
           clientId: input.clientId,
           createdById: auth.userId,
         },
       });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: `attendance.${input.kind.toLowerCase()}`, entityType: 'attendance_event', entityId: e.id, after: { at, workDate, clockSkew, locationMissing: !input.location }, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: `attendance.${input.kind.toLowerCase()}`, entityType: 'attendance_event', entityId: e.id, after: { at, workDate, clockSkew, locationMissing: !loc, locationSource: loc?.source ?? null }, ip });
       return { ...eventView(e), duplicate: false };
     });
   }

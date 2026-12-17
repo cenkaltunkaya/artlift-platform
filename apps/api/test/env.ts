@@ -17,3 +17,9 @@ process.env.STORAGE_DIR = './.test-storage';
 process.env.EMAIL_PROVIDER = 'fake';
 process.env.PUSH_PROVIDER = 'fake';
 process.env.EMAIL_WEBHOOK_SECRET = 'test-webhook-secret-0123456789';
+// Aşama 14: mobil uygulama bildirimi testte sahte sağlayıcıyla.
+process.env.MOBILE_PUSH_PROVIDER = 'fake';
+process.env.MOBILE_MIN_VERSION = '1.2.0';
+process.env.MOBILE_LATEST_VERSION = '1.3.0';
+process.env.MOBILE_IOS_STORE_URL = 'https://apps.apple.com/app/id000';
+process.env.MOBILE_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=tr.com.artlift.app';

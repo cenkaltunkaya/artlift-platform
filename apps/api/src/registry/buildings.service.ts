@@ -8,6 +8,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { archivedWhere } from './customers.service.js';
 import { buildingSearch, buildingSelect, buildingView, customerStatusWhere, searchWhere } from './views.js';
+import { buildingScopeWhere } from '../field/assigned-scope.js';
 
 type CreateInput = z.output<typeof createBuildingSchema>;
 type UpdateInput = z.output<typeof updateBuildingSchema>;
@@ -28,7 +29,8 @@ export class BuildingsService {
           ...(q.customerId ? { customerId: q.customerId } : {}),
           ...(q.region ? { region: q.region } : {}),
           customer: customerStatusWhere(q),
-          AND: searchWhere(q.q),
+          // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin binalarını görür.
+          AND: [...searchWhere(q.q), await buildingScopeWhere(tx, auth)],
         },
         select: { ...buildingSelect, _count: { select: { elevators: { where: { archivedAt: null } } } } },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -44,7 +46,11 @@ export class BuildingsService {
   }
 
   get(auth: AuthContext, id: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => buildingView(await this.find(tx, id)));
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Kapsam dışı binanın varlığı sızmaz: 404.
+      if (!(await tx.building.count({ where: { AND: [{ id }, await buildingScopeWhere(tx, auth)] } }))) throw Errors.notFound();
+      return buildingView(await this.find(tx, id));
+    });
   }
 
   /** Bölge önerileri (formda otomatik tamamlama ve liste filtresi için). */
@@ -52,7 +58,7 @@ export class BuildingsService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.building.groupBy({
         by: ['region'],
-        where: { archivedAt: null, region: { not: null } },
+        where: { archivedAt: null, region: { not: null }, AND: [await buildingScopeWhere(tx, auth)] },
         _count: { _all: true },
         orderBy: { region: 'asc' },
       });

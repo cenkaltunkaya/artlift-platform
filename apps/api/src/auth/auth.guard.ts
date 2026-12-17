@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+import { isWipeReason } from '@artlift/shared';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
@@ -41,15 +42,18 @@ export class AuthGuard implements CanActivate {
     const auth = await this.prisma.tx(tenant.id, async (tx) => {
       const session = await tx.session.findUnique({
         where: { id: payload.sid },
-        select: { userId: true, revokedAt: true, expiresAt: true },
+        select: { userId: true, revokedAt: true, revokeReason: true, expiresAt: true },
       });
-      if (!session || session.revokedAt || session.expiresAt < new Date() || session.userId !== payload.sub)
-        return null;
+      if (!session || session.userId !== payload.sub) return null;
+      // Aşama 14: yönetici "tüm oturumları kapat", arşiv ve hesap silme telefona "verini sil" sinyalidir.
+      if (session.revokedAt) return isWipeReason(session.revokeReason) ? ('wipe' as const) : null;
+      if (session.expiresAt < new Date()) return null;
       const user = await tx.user.findUnique({
         where: { id: payload.sub },
         select: { status: true, archivedAt: true, mustChangePassword: true, totpEnabled: true },
       });
-      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return null;
+      if (!user) return null;
+      if (user.status !== 'ACTIVE' || user.archivedAt) return 'wipe' as const;
       const access = await this.perms.effective(tx, payload.sub);
       let twoFactorSetupRequired = false;
       if (!user.totpEnabled) {
@@ -68,8 +72,10 @@ export class AuthGuard implements CanActivate {
         isOwner: access.isOwner,
         mustChangePassword: user.mustChangePassword,
         twoFactorSetupRequired,
+        dataScope: access.dataScope,
       };
     });
+    if (auth === 'wipe') throw new AppError(HttpStatus.UNAUTHORIZED, 'SESSION_WIPE');
     if (!auth) throw Errors.unauthorized();
     req.auth = auth;
 

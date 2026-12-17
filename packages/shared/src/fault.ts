@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldLocationSchema } from './location.js';
 import { fieldPartsSchema } from './stock.js';
 import { checklistSchema, type Checklist } from './maintenance.js';
 import { optionalPhoneSchema } from './registry.js';
@@ -83,8 +84,10 @@ export const arriveFaultSchema = z.object({
   code: z.string().trim().min(1).max(40),
   method: z.enum(['QR', 'MANUAL']),
   qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
-  location: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100000).optional() }).nullable(),
+  location: fieldLocationSchema.nullable(),
   faultId: z.uuid().optional(),
+  /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
+  at: z.iso.datetime({ offset: true }).optional(),
   description: z.string().trim().max(1000, 'errors.too_long').default(''),
 });
 

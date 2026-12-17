@@ -25,7 +25,7 @@ import {
 } from '@artlift/shared';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext, AllowOutdatedApp } from '../common/request.js';
 import { parseData } from '../faults/fault.controller.js';
 import { InspectionService } from './inspection.service.js';
 
@@ -122,6 +122,7 @@ export class InspectionController {
   }
 
   /** Sahadan kayıt (onay bekler). Çok parçalı: "data" (JSON, clientId zorunlu) + 1–5 "files". */
+@AllowOutdatedApp()
   @Post('record')
   @RequirePermission('inspection.record')
   @UseInterceptors(filesUpload)

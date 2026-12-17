@@ -12,6 +12,7 @@ import { archivedWhere } from './customers.service.js';
 import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
+import { elevatorScopeWhere } from '../field/assigned-scope.js';
 
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
@@ -49,11 +50,8 @@ export class ElevatorsService {
       where.building = buildingWhere;
       // Arama: asansörün kendi alanları ya da bina/cari adı.
       const words = searchWhere(q.q);
-      if (words.length) {
-        where.AND = words.map((w) => ({
-          OR: [w, { building: w }, { building: { customer: w } }],
-        }));
-      }
+      // Aşama 14: teknisyen (ASSIGNED) yalnız kapsamındaki asansörleri görür.
+      where.AND = [...words.map((w) => ({ OR: [w, { building: w }, { building: { customer: w } }] })), await elevatorScopeWhere(tx, auth)];
       const rows = await tx.elevator.findMany({
         where,
         select: elevatorSelect,
@@ -67,7 +65,11 @@ export class ElevatorsService {
   }
 
   get(auth: AuthContext, id: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => elevatorView(await this.find(tx, id)));
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Kapsam dışı asansörün varlığı sızmaz: 404.
+      if (!(await tx.elevator.count({ where: { AND: [{ id }, await elevatorScopeWhere(tx, auth)] } }))) throw Errors.notFound();
+      return elevatorView(await this.find(tx, id));
+    });
   }
 
   create(auth: AuthContext, input: CreateInput, ip: string) {
@@ -119,9 +121,9 @@ export class ElevatorsService {
 
   /** Aynı kimlik (tescil) numaralı başka asansör var mı? Engellemez, uyarır. */
   duplicates(auth: AuthContext, identityNo: string, excludeId?: string) {
-    return this.prisma.tx(auth.tenantId, (tx) =>
+    return this.prisma.tx(auth.tenantId, async (tx) =>
       tx.elevator.findMany({
-        where: { identityNo, ...(excludeId ? { id: { not: excludeId } } : {}) },
+        where: { identityNo, ...(excludeId ? { id: { not: excludeId } } : {}), AND: [await elevatorScopeWhere(tx, auth)] },
         select: { id: true, code: true, name: true, archivedAt: true, building: { select: { name: true } } },
         take: 5,
       }),
@@ -225,7 +227,8 @@ export class ElevatorsService {
   /** QR koddan asansör kimliği (giriş yapmış personel için yönlendirme). */
   findByCode(auth: AuthContext, code: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const e = await tx.elevator.findFirst({ where: { code: code.toUpperCase() }, select: { id: true } });
+      // QR okutma da kapsama tabidir (M.8): kapsam dışı asansör 404 (varlığı sızmaz).
+      const e = await tx.elevator.findFirst({ where: { AND: [{ code: code.toUpperCase() }, await elevatorScopeWhere(tx, auth)] }, select: { id: true } });
       if (!e) throw Errors.notFound();
       return e;
     });

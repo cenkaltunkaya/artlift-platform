@@ -93,7 +93,9 @@
       "stock": "Stock",
       "menu": "Menu",
       "payments": "Collect",
-      "me": "Me"
+      "me": "Me",
+      "approvals": "Approvals",
+      "profile": "Profile"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",

@@ -93,7 +93,9 @@
       "stock": "Stok",
       "menu": "Menü",
       "payments": "Tahsilat",
-      "me": "Ben"
+      "me": "Ben",
+      "approvals": "Onaylar",
+      "profile": "Profilim"
     },
     "fieldInspections": "Denetimlerim",
     "inspections": "Denetim / Etiket takibi",

@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, Building, ChevronDown, ChevronLeft, FileText, HandCoins, Inbox, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -18,6 +18,7 @@ import { PartRequestAlert } from './part-requests/office';
 import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
+import { BackNavProvider, useBackNav } from '@/lib/back-nav';
 
 function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -138,26 +139,61 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Telefonda sahadaki personel için alt sekme çubuğu: en sık kullanılan ekranlar tek dokunuşta. */
-function MobileTabBar({ onMenu }: { onMenu: () => void }) {
-  const t = useTranslations('nav.tab');
+type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[] };
+
+/**
+ * Telefonda alt sekme çubuğu, giren kişinin işine göre değişir (Cenk 17.12):
+ * - yetkili/ofis: idari işler (arızalar, teklifler, onaylar),
+ * - teknisyen: sahadaki işleri (arızalarım, bakımlarım, stok, ben),
+ * - bina yöneticisi / sakin: binaları, teklifleri, onayları, hesabı.
+ * Son sekme her zaman Menü'dür; geri kalan her şey oradadır.
+ */
+export function useMobileTabs(): Tab[] | null {
+  const t = useTranslations('nav');
   const can = useCan();
-  const pathname = usePathname();
-  const tabs = [
-    { href: '/', label: t('home'), icon: LayoutDashboard, show: true },
-    { href: '/field/faults', label: t('faults'), icon: Siren, show: can('fault.claim') },
-    { href: '/field', label: t('maintenance'), icon: Wrench, show: can('maintenance.perform') },
-    { href: '/stock/my', label: t('stock'), icon: Truck, show: can('stock.read_own') },
-    {
-      href: '/field/payments',
-      label: t('payments'),
-      icon: HandCoins,
-      show: can('payment.collect') && !can('payment.read'),
-    },
+  const isCustomer = useIsCustomer();
+  if (isCustomer) {
+    const tabs: (Tab | false)[] = [
+      { href: '/portal', label: t('tab.home'), icon: LayoutDashboard, also: ['/portal/elevators'] },
+      can('portal.quote') && { href: '/portal/quotes', label: t('portalQuotes'), icon: FileText },
+      can('portal.approve') && { href: '/portal/approvals', label: t('tab.approvals'), icon: UserCheck },
+      can('portal.account') && { href: '/portal/account', label: t('portalAccount'), icon: Wallet },
+      { href: '/profile', label: t('tab.profile'), icon: UserRound },
+    ];
+    return tabs.filter((x): x is Tab => !!x).slice(0, 4);
+  }
+  const office = can('fault.read') || can('quote.read');
+  if (office) {
+    const approvals = can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage');
+    const tabs: (Tab | false)[] = [
+      { href: '/', label: t('tab.home'), icon: LayoutDashboard },
+      can('fault.read') && { href: '/faults', label: t('tab.faults'), icon: Siren, also: ['/field/faults'] },
+      can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
+      approvals
+        ? { href: '/staff/approvals', label: t('tab.approvals'), icon: Inbox }
+        : can('customer.read') && { href: '/customers', label: t('customers'), icon: Building },
+    ];
+    return tabs.filter((x): x is Tab => !!x);
+  }
+  if (!(can('fault.claim') || can('maintenance.perform'))) return null;
+  const tabs: (Tab | false)[] = [
+    { href: '/', label: t('tab.home'), icon: LayoutDashboard },
+    can('fault.claim') && { href: '/field/faults', label: t('tab.faults'), icon: Siren },
+    can('maintenance.perform') && { href: '/field', label: t('tab.maintenance'), icon: Wrench },
+    can('stock.read_own') && { href: '/stock/my', label: t('tab.stock'), icon: Truck },
+    can('payment.collect') && !can('payment.read') && { href: '/field/payments', label: t('tab.payments'), icon: HandCoins },
     // Aşama 12: "Ben" (günü başlat/bitir, izin, harcama, zimmet...)
-    { href: '/me', label: t('me'), icon: UserRound, show: can('attendance.record') || can('expense.submit') },
-  ].filter((x) => x.show);
-  const current = activeHref(pathname, tabs.map((x) => x.href));
+    (can('attendance.record') || can('expense.submit')) && { href: '/me', label: t('tab.me'), icon: UserRound },
+  ];
+  return tabs.filter((x): x is Tab => !!x).slice(0, 5);
+}
+
+function MobileTabBar({ tabs, onMenu }: { tabs: Tab[]; onMenu: () => void }) {
+  const t = useTranslations('nav.tab');
+  const pathname = usePathname();
+  const direct = activeHref(pathname, tabs.map((x) => x.href));
+  const home = tabs[0]?.href;
+  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
   return (
     <nav
       aria-label={t('label')}
@@ -171,20 +207,26 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
             href={x.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight font-medium',
-              active ? 'text-white' : 'text-white/55',
+              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight transition-colors active:bg-white/5',
+              active ? 'font-semibold text-white' : 'font-medium text-white/60',
             )}
           >
-            <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand')}>
-              <x.icon className="size-5" aria-hidden />
+            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
+            <span
+              className={cn(
+                'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',
+                active ? 'bg-brand shadow-sm shadow-brand/40' : 'group-active:bg-white/10',
+              )}
+            >
+              <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
             </span>
             <span className="max-w-full truncate">{x.label}</span>
           </Link>
         );
       })}
-      <button type="button" onClick={onMenu} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/55">
-        <span className="flex h-7 w-12 items-center justify-center">
-          <MenuIcon className="size-5" aria-hidden />
+      <button type="button" onClick={onMenu} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
+        <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
+          <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
         </span>
         {t('menu')}
       </button>
@@ -210,7 +252,16 @@ function pageWidth(pathname: string) {
 }
 
 export function PanelShell({ children }: { children: ReactNode }) {
+  return (
+    <BackNavProvider>
+      <Shell>{children}</Shell>
+    </BackNavProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
+  const back = useBackNav()?.back;
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
@@ -223,7 +274,8 @@ export function PanelShell({ children }: { children: ReactNode }) {
   const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
   const blocked = !!currentItem?.permission && !can(currentItem.permission);
   const isCustomerUser = useIsCustomer();
-  const showTabs = !isCustomerUser && (can('fault.claim') || can('maintenance.perform'));
+  const mobileTabs = useMobileTabs();
+  const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
   const logout = async () => {
@@ -256,13 +308,24 @@ export function PanelShell({ children }: { children: ReactNode }) {
       </D.Root>
 
       <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
-        <button
-          className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
-          onClick={() => setOpen(true)}
-          aria-label={t('nav.openMenu')}
-        >
-          <MenuIcon className="size-5" />
-        </button>
+        {back && (
+          <Link
+            href={back.href}
+            className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-[15px] font-semibold text-brand active:bg-brand-soft lg:hidden"
+          >
+            <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />
+            <span className="truncate">{back.label}</span>
+          </Link>
+        )}
+        {!(back && showTabs) && (
+          <button
+            className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label={t('nav.openMenu')}
+          >
+            <MenuIcon className="size-5" />
+          </button>
+        )}
         {!isCustomerUser && <GlobalSearch />}
         <div className="flex-1" />
         <LocaleSwitcher persist />
@@ -324,7 +387,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         </div>
       </main>
       {!isCustomerUser && <PartRequestAlert />}
-      {showTabs && <MobileTabBar onMenu={() => setOpen(true)} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} />}
     </div>
   );
 }

@@ -57,6 +57,14 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('option', { name: /^Teklifler/ })).toHaveCount(0);
   expect(quoteCalls).toHaveLength(0);
   await tech.keyboard.press('Escape');
+  // Telefonda teknisyenin alt çubuğu saha işleridir; idari sekmeler (Teklifler, Onaylar) görünmez.
+  await tech.setViewportSize({ width: 390, height: 844 });
+  const techTabs = tech.getByRole('navigation', { name: 'Hızlı geçiş' });
+  await expect(techTabs.getByRole('link', { name: 'Bakımlar' })).toBeVisible();
+  await expect(techTabs.getByRole('link', { name: 'Arızalar' })).toHaveAttribute('href', '/field/faults');
+  await expect(techTabs.getByRole('link', { name: 'Teklifler' })).toHaveCount(0);
+  await expect(techTabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
+  await tech.setViewportSize({ width: 1280, height: 800 });
   // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
   await tech.goto('/settings');
   await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();

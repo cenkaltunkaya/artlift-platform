@@ -21,6 +21,15 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
 
+### Aşama 13 (raporlar ve yönetim paneli) için
+- [x] 📱 8 soruyu cevapla (17.12.2026, hepsi onaylandı)
+- [ ] 📱/💻 Liftdesk'te rapor ekranı varsa (ör. "Raporlar" menüsü, Excel çıktısı) ekran görüntüleri; yoksa "yok" demesi yeterli.
+- [ ] 📱 Muhasebeci/mali müşavirle: panelde "ciro"nun KDV hariç gösterilmesi uygun mu; puantajın Excel mi PDF mi istendiği (Aşama 12 listesinde zaten var, bu aşamada kesinleşmeli).
+- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): toplu dışa aktarılan müşteri listeleri için iç kural ("şirket dışına paylaşılmaz"), indirme kayıtlarının saklama süresi, bina yöneticisine giden aylık özetteki teknisyen adının aydınlatma metnine eklenmesi.
+- [ ] 💻 E-posta servisi hesabı (Aşama 11'den bekliyor): zamanlanmış özet ve müşteri aylık özet e-postası buna bağlı. Kurulmazsa bu iki özellik yalnız ekranda çalışır.
+- [ ] 📱 Malzeme kartlarında **alış fiyatlarının** dolu olması (malzemeler zaten "program bitince elle girilecekler" listesinde): boş alış fiyatı kârlılıkta "maliyet eksik" olarak görünür.
+- [ ] 📱 Cariler girilirken bakım sözleşmelerinin (ücretleriyle) girilmesi: asansör başı gelir ve kârlılık buna dayanır.
+
 ### Aşama 12 (personel: izin, mesai, avans, zimmet, performans) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 📱 Her personel için işe giriş tarihi, (aynı işverende önceki çalışma varsa) kıdem başlangıcı, doğum tarihi ve **bugünkü kalan izin günü** — mali müşavirden veya özlük dosyasından. Program bitince elle girilecekler listesine eklenebilir.

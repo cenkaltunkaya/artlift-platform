@@ -189,3 +189,22 @@ test('genel arama cariyi bulur ve Enter ile açar', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Genel arama' }).fill('teklif');
   await expect(page.getByRole('group', { name: 'Sayfalar' }).getByRole('option', { name: /Teklifler/ })).toBeVisible();
 });
+
+test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', async ({ browser }) => {
+  const ctx = await browser.newContext({ colorScheme: 'dark' });
+  const page = await ctx.newPage();
+  await loginOwner(page);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+
+  await page.getByRole('button', { name: /Yetkili Kullanıcı/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Açık' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: /Yetkili Kullanıcı/ }).click();
+  await page.getByRole('menuitemradio', { name: /Otomatik/ }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await ctx.close();
+});

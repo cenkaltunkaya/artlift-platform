@@ -5164,5 +5164,11 @@
     "title": "Bu sayfa bulunamadı",
     "text": "Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Ana sayfadan devam edebilirsiniz.",
     "home": "Ana sayfaya dön"
+  },
+  "theme": {
+    "label": "Görünüm",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Otomatik (cihaza göre)"
   }
 }

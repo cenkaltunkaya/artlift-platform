@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Siren, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, ChevronDown, HandCoins, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -15,7 +15,8 @@ import { LocaleSwitcher } from './locale-switcher';
 import { NAV } from './nav';
 import { NotificationBell } from './notification-bell';
 import { EmptyState } from './ui/misc';
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from './ui/menu';
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
+import { useTheme, type ThemePref } from '@/lib/theme';
 
 function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -152,7 +153,7 @@ function MobileTabBar({ onMenu }: { onMenu: () => void }) {
   return (
     <nav
       aria-label={t('label')}
-      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-ink pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
     >
       {tabs.map((x) => {
         const active = x.href === current;
@@ -206,6 +207,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
   const isCustomerUser = useIsCustomer();
   const showTabs = !isCustomerUser && (can('fault.claim') || can('maintenance.perform'));
 
+  const theme = useTheme();
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
     qc.clear();
@@ -217,14 +219,14 @@ export function PanelShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-ink lg:block print:hidden">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night lg:block print:hidden">
         <SidebarContent />
       </aside>
 
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
-          <D.Overlay className="fixed inset-0 z-40 bg-ink/50 lg:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-ink shadow-xl lg:hidden">
+          <D.Overlay className="fixed inset-0 z-40 bg-night/60 lg:hidden" />
+          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-xl lg:hidden">
             <D.Title className="sr-only">{t('nav.main')}</D.Title>
             <D.Description className="sr-only">{t('nav.main')}</D.Description>
             <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>
@@ -265,6 +267,20 @@ export function PanelShell({ children }: { children: ReactNode }) {
             <MenuItem icon={<Bell />} onSelect={() => router.push('/profile/notifications')}>
               {t('nav.notificationPrefs')}
             </MenuItem>
+            <MenuSeparator />
+            <MenuLabel>{t('theme.label')}</MenuLabel>
+            <MenuRadioGroup value={theme.pref} onValueChange={(v) => theme.set(v as ThemePref)}>
+              <MenuRadioItem value="light" icon={<Sun />}>
+                {t('theme.light')}
+              </MenuRadioItem>
+              <MenuRadioItem value="dark" icon={<Moon />}>
+                {t('theme.dark')}
+              </MenuRadioItem>
+              <MenuRadioItem value="system" icon={<MonitorSmartphone />}>
+                {t('theme.system')}
+              </MenuRadioItem>
+            </MenuRadioGroup>
+            <MenuSeparator />
             <MenuItem icon={<LogOut />} onSelect={logout} danger>
               {t('auth.logout')}
             </MenuItem>

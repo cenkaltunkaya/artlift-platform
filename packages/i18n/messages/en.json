@@ -5164,5 +5164,11 @@
     "title": "Page not found",
     "text": "The address may be mistyped or the page may have been removed. You can continue from the home page.",
     "home": "Back to home"
+  },
+  "theme": {
+    "label": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Automatic (device)"
   }
 }

@@ -59,6 +59,11 @@ export const quoteSelect = {
   decisionNote: true,
   decisionUserAgent: true,
   decisionFileId: true,
+  decisionByName: true,
+  decisionByRole: true,
+  decisionPhone: true,
+  urgent: true,
+  partRequest: { select: { id: true, status: true } },
   cancelledAt: true,
   cancelReason: true,
   convertedAt: true,
@@ -204,8 +209,15 @@ export function officeView(q: QuoteRow, withCost: boolean, day: string) {
           note: q.decisionNote,
           userAgent: q.decisionUserAgent,
           hasFile: Boolean(q.decisionFileId),
+          /** Ek istekler 1: müşteri adına kararda onay veren kişi, sıfatı ve aranan numara */
+          byName: q.decisionByName,
+          byRole: q.decisionByRole,
+          phone: q.decisionPhone,
         }
       : null,
+    /** Ek istekler 1: sahadan acil parça talebinden açıldı */
+    urgent: q.urgent,
+    partRequest: q.partRequest,
     cancelledAt: q.cancelledAt,
     cancelReason: q.cancelReason,
     convertedAt: q.convertedAt,
@@ -242,6 +254,7 @@ export const listSelect = {
   decidedAt: true,
   decisionSource: true,
   convertedAt: true,
+  urgent: true,
   createdAt: true,
   version: true,
   customer: { select: { id: true, name: true, status: true } },
@@ -278,6 +291,7 @@ export function listView(q: ListRow, withCost: boolean, day: string) {
     decidedAt: q.decidedAt,
     decisionSource: q.decisionSource,
     convertedAt: q.convertedAt,
+    urgent: q.urgent,
     contract: q.contract,
     workOrderId: q.workOrderId,
     sourceOfWorkOrder: q.sourceOf,
@@ -309,7 +323,18 @@ export function portalView(q: QuoteRow, day: string) {
     validUntil,
     sentAt: q.sentAt,
     canDecide: q.status === 'SENT' && !!validUntil && validUntil >= day,
-    decision: q.decidedAt ? { source: q.decisionSource, decidedAt: q.decidedAt, decidedBy: q.decisionSource === 'PORTAL' ? q.decidedBy : null, note: q.decisionSource === 'PORTAL' ? q.decisionNote : '' } : null,
+    // Ofisin müşteri adına kaydında kaydeden personel ve iç not görünmez; yol ve onay veren (müşterinin kendi kişisi) görünür.
+    decision: q.decidedAt
+      ? {
+          source: q.decisionSource,
+          decidedAt: q.decidedAt,
+          decidedBy: q.decisionSource === 'PORTAL' ? q.decidedBy : null,
+          note: q.decisionSource === 'PORTAL' ? q.decisionNote : '',
+          channel: q.decisionSource === 'OFFICE' ? q.decisionChannel : null,
+          byName: q.decisionSource === 'OFFICE' ? q.decisionByName : '',
+          byRole: q.decisionSource === 'OFFICE' ? q.decisionByRole : null,
+        }
+      : null,
     lines: q.lines.map((l, i) => publicLine(l, t.lines[i]!)),
     totals: publicTotals(t),
     ...workItemsView(q),

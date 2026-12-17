@@ -483,7 +483,8 @@
       "open": "Open fault records",
       "claim": "Claim faults and close on site",
       "assign": "Assign faults to technicians",
-      "manage": "Cancel faults"
+      "manage": "Cancel faults",
+      "request_parts": "Send urgent part requests from the field"
     },
     "portal": {
       "_title": "Customer portal",
@@ -682,7 +683,13 @@
     "fault": {
       "new": "New fault: {building} – {elevator} ({number})",
       "assigned": "Fault assigned to you: {building} – {elevator} ({number})",
-      "trapped": "URGENT – person trapped: {building} – {elevator} ({number})"
+      "trapped": "URGENT – person trapped: {building} – {elevator} ({number})",
+      "parts_requested": "Urgent part request · {number} · {building} {elevator} — technician waiting on site for approval.",
+      "parts_request_escalated": "Urgent part request not priced for {minutes} minutes · {number} · {building} {elevator}",
+      "parts_approved": "Part approved · {number} · {building} {elevator} — you can replace it now.",
+      "parts_rejected": "The customer did not approve the part · {number} · {building} {elevator}",
+      "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
+      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})"
@@ -1189,7 +1196,21 @@
     "already_archived": "This person is already archived.",
     "offboarding_reason_required": "There are open items (assets, debts, cash, etc.). Write a reason to archive.",
     "same_user": "You selected the same person.",
-    "date_range": "The end date cannot be before the start date, or the range is too long."
+    "date_range": "The end date cannot be before the start date, or the range is too long.",
+    "parts_required": "Select at least one part.",
+    "too_many_parts": "A request can have at most 20 parts.",
+    "decision_by_name_required": "Enter the name of the person who gave the decision.",
+    "decision_by_role_required": "Select the role of the person who gave the decision.",
+    "note_required_parts_rejected": "The customer did not approve the part: write a short note when closing.",
+    "fault_has_part_request": "This fault has an open urgent part request; use the request screen.",
+    "no_open_part_request": "There is no part request awaiting approval.",
+    "parts_request_pending": "A part request is awaiting approval. Close without the part?",
+    "part_request_already_priced": "The office has already priced this request; only the office can cancel it now.",
+    "part_request_not_awaiting_price": "This request is no longer awaiting a price.",
+    "part_request_claimed": "Someone else is already handling this request.",
+    "part_request_has_quote": "A quote has already been created for this request.",
+    "part_request_unpriced_line": "Pick a catalog item for the unregistered part or enter a price.",
+    "part_request_closed": "This request is closed."
   },
   "customers": {
     "title": "Customers",
@@ -3101,6 +3122,12 @@
       "tasksViewHint": "Tasks the customer must arrange.",
       "freeTask": "Type a task not in the list",
       "addTask": "Add"
+    },
+    "decisionByRole": {
+      "BUILDING_MANAGER": "Building manager",
+      "CARETAKER": "Caretaker",
+      "CUSTOMER_CONTACT": "Customer contact",
+      "OTHER": "Other"
     }
   },
   "contracts": {
@@ -4946,6 +4973,14 @@
       "PASSWORD_RESET_EMAIL": {
         "subject": "{company}: password reset",
         "body": "Hello,\n\nUse the link below to reset your password. The link is valid for {minutes} minutes and can be used only once:\n{link}\n\nIf you did not request this, you can ignore this e-mail."
+      },
+      "QUOTE_OFFICE_APPROVED": {
+        "subject": "{company}: quote {number} approved",
+        "body": "Hello,\n\nQuote {number} for {building} was recorded as approved on {date}, based on the approval given by {person}. To view the quote:\n{link}\n\nIf this record is wrong, please let us know.\n\n{company}"
+      },
+      "QUOTE_OFFICE_REJECTED": {
+        "subject": "{company}: quote {number} rejected",
+        "body": "Hello,\n\nQuote {number} for {building} was recorded as rejected on {date}, based on the answer given by {person}. To view the quote:\n{link}\n\nIf this record is wrong, please let us know.\n\n{company}"
       }
     },
     "parts": {
@@ -4982,7 +5017,9 @@
       "NOTIFICATION": "Push notification",
       "PASSWORD_RESET": "Password reset code",
       "PASSWORD_RESET_EMAIL": "Password reset e-mail",
-      "SMS_TEST": "Test SMS"
+      "SMS_TEST": "Test SMS",
+      "QUOTE_OFFICE_APPROVED": "Quote approval (recorded by office)",
+      "QUOTE_OFFICE_REJECTED": "Quote rejection (recorded by office)"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -6094,5 +6131,16 @@
     "title": "Page not found",
     "text": "The address may be mistyped or the page may have been removed. You can continue from the home page.",
     "home": "Back to home"
+  },
+  "partRequests": {
+    "status": {
+      "AWAITING_PRICE": "Awaiting price",
+      "QUOTED": "Sent to customer",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn",
+      "CANCELLED": "Cancelled",
+      "INSTALLED": "Installed"
+    }
   }
 }

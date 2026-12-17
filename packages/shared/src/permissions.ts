@@ -13,7 +13,8 @@ export const PERMISSION_CATALOG = {
   elevator: ['read', 'create', 'update', 'archive', 'print_label', 'assign_technician'],
   oncall: ['read', 'manage'],
   maintenance: ['read', 'perform', 'skip_qr', 'manage'],
-  fault: ['read', 'open', 'claim', 'assign', 'manage'],
+  /** Ek istekler 1: request_parts — sahada (varış yapılmış, kendisine atanmış) arızada acil parça talebi; fiyat görmez. */
+  fault: ['read', 'open', 'claim', 'assign', 'manage', 'request_parts'],
   /** Aşama 7: quote — bina yöneticisi kapsamındaki teklifleri görür, onaylar/reddeder. */
   /** Aşama 8: workorder — bina yöneticisi kapsamındaki iş emirlerini görür (salt okuma + "Teslim aldım"). */
   /** Aşama 9: inspection — bina yöneticisi denetim geçmişini, raporları ve kusurları görür. */
@@ -167,7 +168,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
   },
   { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay'] },
   { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },

@@ -18,6 +18,7 @@ const TABLES = [
   'account_reminder', 'export_batch', 'opening_import', 'online_payment', 'cheque', 'cash_movement', 'payment', 'account_allocation', 'account_entry', 'cash_account',
   'inspection_reminder', 'inspection_appointment', 'inspection_defect', 'inspection_file', 'inspection',
   'work_order_entry', 'work_order_inspection', 'work_order_material', 'work_order_customer_task', 'work_order_step', 'work_order_member', 'work_order',
+  'fault_part_request_line', 'fault_part_request',
   'quote_en81_item', 'quote_customer_task', 'quote_line', 'quote', 'contract_price', 'contract_elevator', 'contract',
   'stock_movement_line', 'stock_movement', 'stock_balance', 'material', 'depot',
   'elevator', 'building', 'customer',

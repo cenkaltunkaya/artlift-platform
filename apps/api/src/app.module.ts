@@ -38,6 +38,9 @@ import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js'
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
+import { FaultStatsService } from './faults/fault-stats.service.js';
+import { PartRequestService } from './faults/part-request.service.js';
+import { PartRequestController } from './faults/part-request.controller.js';
 import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
 import { PortalService } from './portal/portal.service.js';
@@ -117,6 +120,7 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     OnCallController,
     MaintenanceController,
     FaultController,
+    PartRequestController,
     PublicFormsController,
     PublicPortalController,
     PortalController,
@@ -182,6 +186,8 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     MaintenancePdfService,
     FaultService,
     FaultPdfService,
+    FaultStatsService,
+    PartRequestService,
     ManagerNotifyService,
     PortalService,
     MaterialsService,

@@ -28,12 +28,20 @@ import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from '../messaging/message.service.js';
 import { notifyUsers } from '../messaging/outbox.js';
 import { AccountService } from '../account/account.service.js';
+import { HttpStatus } from '@nestjs/common';
+import { AppError } from '../common/errors.js';
+import { PENDING_PART_REQUEST_STATUSES } from '@artlift/shared';
+import { refreshFaultAwaitingParts } from './part-request-sync.js';
+import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
 type CompleteInput = z.output<typeof completeFaultSchema>;
 type ListQuery = z.output<typeof faultListSchema>;
+
+/** Türkiye günü başı (sabit UTC+3). */
+const dayStart = (d: string) => new Date(`${d}T00:00:00+03:00`);
 
 /** Mahsur kalma SMS'i en fazla bu kadar kez gönderilir (ilk + tekrarlar). */
 export const MAX_TRAPPED_ALERTS = 6;
@@ -89,6 +97,8 @@ const listSelect = {
   signatureFileId: true,
   managerInformed: true,
   alertCount: true,
+  awaitingParts: true,
+  leftSiteAt: true,
   version: true,
   assignee: userRef,
   openedBy: userRef,
@@ -155,8 +165,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         ...(q.elevatorId ? { elevatorId: q.elevatorId } : {}),
         ...(q.trapped ? { trapped: true } : {}),
         ...(q.region ? { elevator: { building: { region: q.region } } } : {}),
+        ...(q.awaitingParts ? { awaitingParts: true } : {}),
+        ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: dayStart(q.from) } : {}), ...(q.to ? { lt: new Date(dayStart(q.to).getTime() + 86_400_000) } : {}) } } : {}),
+        ...(q.cause ? { cause: q.cause === 'NONE' ? null : q.cause } : {}),
         ...(q.q ? this.searchWhere(q.q) : {}),
       };
+      // "En çok arıza" satırından açılan liste: sayıma girenler (iptal ve kullanıcı hatası hariç) — sayı satırla aynı.
+      if (q.counted)
+        where.AND = [...((where.AND as Prisma.FaultWhereInput[] | undefined) ?? []), { status: { not: 'CANCELLED' } }, { OR: [{ cause: null }, { cause: { not: 'USER_ERROR' } }] }];
       const rows = await tx.fault.findMany({
         where,
         select: listSelect,
@@ -204,8 +220,30 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
       this.assertCanView(auth, f);
-      return this.detail(f);
+      return { ...this.detail(f), ...(await this.partsInfo(tx, id)) };
     });
+  }
+
+  /**
+   * Ek istekler 1: arızanın parça talepleri (fiyatsız saha görünümü) ve kapatma formunu dolduracak onaylı parçalar.
+   * Onaylı parçalar bağlı teklifin malzeme kalemlerinden (ofis kayıtsız parçanın karşılığını seçmiş olabilir) ve
+   * talepte kayıtsız kalıp teklife aynı adla giren kalemlerden gelir; işçilik kalemleri girmez. Fiyat yok.
+   */
+  private async partsInfo(tx: Tx, faultId: string) {
+    const rows = await tx.faultPartRequest.findMany({ where: { faultId }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
+    const approved = rows.filter((r) => r.status === 'APPROVED' && r.quoteId);
+    const approvedParts: { materialId: string | null; name: string; quantity: number; unit: string | null; partRequestId: string }[] = [];
+    for (const r of approved) {
+      const lines = await tx.quoteLine.findMany({ where: { quoteId: r.quoteId! }, select: { materialId: true, name: true, quantity: true, unit: true }, orderBy: { position: 'asc' } });
+      const unregistered = new Set(r.lines.filter((l) => !l.materialId).map((l) => l.name.trim().toLocaleLowerCase('tr')));
+      for (const l of lines)
+        if (l.materialId || unregistered.has(l.name.trim().toLocaleLowerCase('tr')))
+          approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: r.id });
+    }
+    return {
+      partRequests: rows.map(partRequestFieldView),
+      approvedParts,
+    };
   }
 
   /** Portal ve PDF için iç okuma (kapsam denetimi çağırandadır). */
@@ -424,6 +462,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
       await tx.fault.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.cancel', entityType: 'fault', entityId: id, after: { number: f.number, reason }, ip });
+      await this.cancelPartRequests(tx, auth, id, ip);
       return { ok: true };
     });
   }
@@ -485,6 +524,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         });
       }
       const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'fault', id: f.id } }, cfg, e.building, input.location);
+      // Ek istekler 1: "Sonra döneceğim" sonrası yeniden varış — ilk varış anı ve kontrol listesi korunur.
+      const returning = f.status === 'ASSIGNED' && Boolean(f.arrivedAt) && Boolean(f.leftSiteAt);
       await tx.fault.update({
         where: { id: f.id },
         data: {
@@ -492,13 +533,13 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           assigneeId: auth.userId,
           assignedAt: f.assignedAt ?? now,
           assignMethod: f.assignMethod ?? 'CLAIM',
-          arrivedAt: now,
+          arrivedAt: returning ? f.arrivedAt : now,
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
           ...locationData(input.location),
           distanceM: site.distanceM,
           locationStatus: site.locationStatus,
-          checklist: fcfg.checklist as Prisma.InputJsonValue,
+          ...(returning ? {} : { checklist: fcfg.checklist as Prisma.InputJsonValue }),
           version: { increment: 1 },
         },
       });
@@ -508,11 +549,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         action: 'fault.arrive',
         entityType: 'fault',
         entityId: f.id,
-        after: { number: f.number, elevator: e.code, created, method: input.method, ...site, locationRequired: cfg.locationRequired, qrRequired: cfg.qrRequired },
+        after: { number: f.number, elevator: e.code, created, returning, method: input.method, ...site, locationRequired: cfg.locationRequired, qrRequired: cfg.qrRequired },
         ip,
       });
       if (f.trapped && f.status === 'OPEN') await this.notify.onTheWay(tx, auth.tenantId, f.id);
-      return { id: f.id, number: f.number, resumed: false, created, ...site };
+      return { id: f.id, number: f.number, resumed: false, created, returning, ...site };
     });
   }
 
@@ -522,6 +563,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const f = await tx.fault.findUnique({ where: { id } });
       if (!f) throw Errors.notFound();
       if (f.status !== 'IN_PROGRESS' || f.assigneeId !== auth.userId) throw Errors.conflict('FAULT_NOT_IN_PROGRESS');
+      // Ek istekler 1: parça talebi açılmış arızada varış geri alınamaz (talep ve teklif bu arızaya bağlı).
+      if (await tx.faultPartRequest.count({ where: { faultId: id } })) throw Errors.conflict('FAULT_HAS_PART_REQUEST');
       const cancel = f.source === 'FIELD';
       await tx.fault.update({
         where: { id },
@@ -544,6 +587,38 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /**
+   * Ek istekler 1 — "Sonra döneceğim": parça talebi fiyat/müşteri onayı beklerken (veya onaylanıp parça alınacakken)
+   * teknisyen sahadan ayrılır. Arıza kendisine atanmış olarak açık kalır ("Parça onayı bekliyor"); varış bilgisi
+   * silinmez. Başka arızayı üstlenebilir; onaydan sonra aynı arızaya QR ile yeniden varış yapar.
+   */
+  async leaveSite(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true } });
+      if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
+      if (f.status !== 'IN_PROGRESS') throw Errors.conflict('FAULT_NOT_IN_PROGRESS');
+      const open = await tx.faultPartRequest.count({ where: { faultId: id, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } });
+      if (!open) throw Errors.conflict('NO_OPEN_PART_REQUEST');
+      const leftSiteAt = new Date();
+      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', leftSiteAt, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.leave_site', entityType: 'fault', entityId: id, after: { number: f.number, leftSiteAt, openPartRequests: open }, ip });
+      return { ok: true, status: 'ASSIGNED' as const, leftSiteAt: leftSiteAt.toISOString() };
+    });
+  }
+
+  /** Arıza iptal edilince açık parça talepleri ve bağlı (dönüşmemiş) teklifleri iptal olur. */
+  private async cancelPartRequests(tx: Tx, auth: AuthContext, faultId: string, ip: string) {
+    const open = await tx.faultPartRequest.findMany({ where: { faultId, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } }, select: { id: true, status: true, quoteId: true } });
+    const now = new Date();
+    for (const r of open) {
+      await tx.faultPartRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: auth.userId, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
+      if (r.quoteId)
+        await tx.quote.updateMany({ where: { id: r.quoteId, status: { in: ['DRAFT', 'SENT', 'APPROVED', 'EXPIRED'] }, workDoneAt: null }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.cancel', entityType: 'fault_part_request', entityId: r.id, before: { status: r.status }, after: { status: 'CANCELLED', reason: 'FAULT_CANCELLED', quoteId: r.quoteId }, ip });
+    }
+    if (open.length) await refreshFaultAwaitingParts(tx, faultId);
+  }
+
   /** Kapatma: sorunlu maddeler, asansör durumu, sebep; yönetici bilgilendirilmeli; imza isteğe bağlı. */
   async complete(auth: AuthContext, id: string, input: CompleteInput, files: UploadedFile[], ip: string) {
     const { signature, photos } = splitUploads(files, input.signerName);
@@ -555,6 +630,13 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
         if (f.status === 'RESOLVED') throw Errors.conflict('FAULT_CLOSED');
         if (f.status !== 'IN_PROGRESS') throw Errors.conflict('FAULT_NOT_IN_PROGRESS');
+        // Ek istekler 1: onay bekleyen parça talebi varken kapatma ancak "parçasız kapat" onayıyla; müşteri reddettiyse not zorunlu.
+        const requests = await tx.faultPartRequest.findMany({ where: { faultId: id }, select: { id: true, status: true } });
+        const pending = requests.filter((r) => (PENDING_PART_REQUEST_STATUSES as readonly string[]).includes(r.status));
+        if (pending.length && !input.closeWithPendingParts) throw Errors.conflict('PARTS_REQUEST_PENDING');
+        const approvedReqs = requests.filter((r) => r.status === 'APPROVED');
+        if (requests.some((r) => r.status === 'REJECTED') && !approvedReqs.length && input.note.length < 3)
+          throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { note: 'errors.note_required_parts_rejected' } });
         const known = new Set(((f.checklist ?? []) as Checklist).flatMap((g) => g.items.map((i) => i.id)));
         const faultyItems = [...new Set(input.faultyItems.filter((x) => known.has(x)))];
         const now = new Date();
@@ -585,13 +667,25 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         });
         // Asansörün durumu son kapatılan arızadan gelir.
         await tx.elevator.update({ where: { id: f.elevatorId }, data: { runState: input.runState } });
+        // Onaylı parça talepleri "Takıldı" (teklif borcu kapanıştan sonra bir kez yazılır).
+        if (approvedReqs.length)
+          await tx.faultPartRequest.updateMany({ where: { id: { in: approvedReqs.map((r) => r.id) }, status: 'APPROVED' }, data: { status: 'INSTALLED', installedAt: now, version: { increment: 1 } } });
         await this.audit.log(tx, {
           tenantId: auth.tenantId,
           userId: auth.userId,
           action: 'fault.resolve',
           entityType: 'fault',
           entityId: id,
-          after: { number: f.number, runState: input.runState, cause: input.cause, faultyItems: faultyItems.length, signed: Boolean(signature), managerInformed: true },
+          after: {
+            number: f.number,
+            runState: input.runState,
+            cause: input.cause,
+            faultyItems: faultyItems.length,
+            signed: Boolean(signature),
+            managerInformed: true,
+            partRequestsInstalled: approvedReqs.length,
+            closedWithPendingParts: pending.length,
+          },
           ip,
         });
         // Yöneticiye imzasızsa SMS, her durumda PDF ekli e-posta: aynı işlemde giden kutusuna (gönderim hatası kaydı bozmaz).

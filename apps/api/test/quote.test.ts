@@ -216,7 +216,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
 
     const manager = await portalUser('BUILDING', b1.id, 'building_manager', '0532 700 00 01');
     expect((await manager.get('/quotes')).status).toBe(403);
-    expect((await manager.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' })).status).toBe(403);
+    expect((await manager.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' })).status).toBe(403);
 
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     expect((await other.get(`/quotes/${q.id}`)).status).toBe(404);
@@ -252,7 +252,7 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
   it('ofis kararı: kanal, not ve imzalı belge; iptal gerekçeli', async () => {
     const { c, b1, m } = await setup();
     const q = (await repairQuote(c.id, b1.id, m.id)).body;
-    expect((await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE' })).body.code).toBe('QUOTE_NOT_SENT');
+    expect((await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' })).body.code).toBe('QUOTE_NOT_SENT');
     await owner.post(`/quotes/${q.id}/send`);
     const bad = await owner.agent
       .post(`/api/v1/quotes/${q.id}/decision`)
@@ -392,7 +392,7 @@ describe('Aday müşteri', () => {
     await owner.post(`/quotes/${q.body.id}/send`);
     await flush(app);
     expect(sms(app).outbox).toHaveLength(0);
-    await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON' });
+    await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
     expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('CUSTOMER_IS_PROSPECT');
 
     // Dönüştürürken SMS ayarı onay penceresinden değiştirilebilir.

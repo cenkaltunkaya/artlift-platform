@@ -682,7 +682,13 @@
       "payment_cheque_bounced": "Karşılıksız çek: {chequeNo} ({number})",
       "payment_online_received": "Online ödeme geldi ({number})",
       "fallback": "Yeni bildiriminiz var"
-    }
+    },
+    "justNow": "Az önce",
+    "minutesAgo": "{count} dk önce",
+    "hoursAgo": "{count} sa önce",
+    "unreadCount": "{count} yeni",
+    "unread": "Okunmadı",
+    "emptyHint": "Arıza, iş emri ve teklif gelişmeleri burada görünür."
   },
   "audit": {
     "title": "İşlem geçmişi",

@@ -88,3 +88,33 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await expect(page).toHaveURL(/\/faults$/);
   await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeVisible();
 });
+
+test('telefonda soldan çekince önceki sayfaya döner, sağdan çekince bir şey olmaz', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await loginOwner(page);
+  await page.goto('/faults');
+  await expect(page.getByRole('heading', { level: 1, name: 'Arıza listesi' })).toBeVisible();
+  await page.getByRole('link', { name: 'Yeni arıza' }).first().click();
+  await expect(page).toHaveURL(/\/faults\/new$/);
+  const swipe = (fromX: number, toX: number) =>
+    page.evaluate(
+      ([a, b]) => {
+        const mk = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
+        const fire = (type: string, x: number) =>
+          document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], cancelable: true, bubbles: true }));
+        fire('touchstart', a);
+        for (let i = 1; i <= 10; i++) fire('touchmove', a + ((b - a) * i) / 10);
+        fire('touchend', b);
+      },
+      [fromX, toX],
+    );
+  // Sağ kenardan sola çekme: sayfa değişmez.
+  await swipe(385, 100);
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/\/faults\/new$/);
+  // Sol kenardan sağa çekme: önceki sayfaya döner.
+  await swipe(5, 300);
+  await expect(page).toHaveURL(/\/faults$/);
+  await ctx.close();
+});

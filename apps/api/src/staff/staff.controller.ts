@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { sendFile } from '../common/send-file.js';
 import { z } from 'zod';
 import {
   advanceApproveSchema,
@@ -86,13 +87,6 @@ function parseData<S extends z.ZodType>(schema: S, body: { data?: string } | und
 
 const photosOf = (files: Files) => (files?.photos ?? []).map((f) => ({ ...f, fieldname: 'photos' }));
 const signatureOf = (files: Files) => files?.signature?.[0];
-
-function sendFile(res: Response, f: { mime: string; stream: NodeJS.ReadableStream }) {
-  res.setHeader('Content-Type', f.mime);
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  f.stream.pipe(res);
-}
 
 const staffListQuery = z.object({ archived: z.enum(['true', 'false']).optional().transform((v) => v === 'true') });
 const dayQuery = z.object({ userId: z.uuid(), date: z.iso.date() });

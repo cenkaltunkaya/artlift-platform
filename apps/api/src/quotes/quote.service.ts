@@ -10,6 +10,8 @@ import {
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
+  type quoteStatsSchema,
+  type QuoteSource,
   searchKey,
   updateQuoteSchema,
   type QuoteType,
@@ -41,6 +43,23 @@ type TaskInput = CreateInput['customerTasks'][number];
 /** EN 81-20 maddeleri ve müşteriye ait işler yalnızca bu tiplerde (Aşama 8). */
 const WORK_ITEM_TYPES: QuoteType[] = ['REVISION', 'INSTALLATION'];
 type ListQuery = z.output<typeof quoteListSchema>;
+
+/**
+ * Teklifin kaynağı (Aşama 13 dönüşüm raporu): arıza, denetim kusuru, sözleşme yenileme; hiçbiri değilse elle.
+ * Öncelik: arıza > kusur > yenileme.
+ */
+export function quoteSourceWhere(source: QuoteSource): Prisma.QuoteWhereInput {
+  switch (source) {
+    case 'fault':
+      return { faultId: { not: null } };
+    case 'defect':
+      return { faultId: null, inspectionDefects: { some: {} } };
+    case 'renewal':
+      return { faultId: null, inspectionDefects: { none: {} }, renewalPeriodStart: { not: null } };
+    case 'manual':
+      return { faultId: null, inspectionDefects: { none: {} }, renewalPeriodStart: null };
+  }
+}
 type DecisionInput = z.output<typeof quoteDecisionSchema>;
 
 export const QUOTE_SEQUENCE = 'QUOTE';
@@ -134,10 +153,22 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** Rapor özeti: duruma ve tipe göre sayılar, kabul oranı (eski revizyonlar hariç). */
-  stats(auth: AuthContext) {
+  /**
+   * Rapor özeti: duruma ve tipe göre sayılar, kabul oranı (eski revizyonlar hariç). Aşama 13: isteğe bağlı dönem
+   * (gönderim günü, Türkiye), tip, hazırlayan ve kaynak süzgeci; verilmezse tüm zamanlar (eski davranış).
+   */
+  stats(auth: AuthContext, q: z.output<typeof quoteStatsSchema> = {}) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const g = await tx.quote.groupBy({ by: ['status', 'type'], where: { status: { not: 'SUPERSEDED' } }, _count: { _all: true } });
+      const where: Prisma.QuoteWhereInput = {
+        status: { not: 'SUPERSEDED' },
+        ...(q.type ? { type: q.type } : {}),
+        ...(q.createdById ? { createdById: q.createdById } : {}),
+        ...(q.source ? quoteSourceWhere(q.source) : {}),
+        ...(q.from || q.to
+          ? { sentAt: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00+03:00`) } : {}), ...(q.to ? { lt: new Date(new Date(`${q.to}T00:00:00+03:00`).getTime() + 86_400_000) } : {}) } }
+          : {}),
+      };
+      const g = await tx.quote.groupBy({ by: ['status', 'type'], where, _count: { _all: true } });
       const byStatus: Record<string, number> = {};
       const byType: Record<string, number> = {};
       for (const r of g) {

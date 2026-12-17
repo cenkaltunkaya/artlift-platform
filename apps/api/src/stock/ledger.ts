@@ -121,6 +121,16 @@ export async function postMovement(tx: Tx, input: PostMovementInput) {
       WHERE b.tenant_id = ${input.tenantId}::uuid AND b.depot_id = v.d AND b.material_id = v.m`;
   }
 
+  // Aşama 13: çıkış ve kullanım satırlarına o anki alış fiyatı yazılır (kârlılık raporu "o günkü maliyet"le hesaplar;
+  // sonradan alış fiyatı değişse de geçmiş maliyet değişmez). Alış fiyatı boşsa satır boş kalır ("maliyet eksik").
+  if (input.type === 'OUT' || input.type === 'USAGE') {
+    const need = [...new Set(input.lines.filter((l) => l.quantity.isNegative() && l.unitCost === undefined).map((l) => l.materialId))];
+    if (need.length) {
+      const prices = new Map((await tx.material.findMany({ where: { id: { in: need } }, select: { id: true, purchasePrice: true } })).map((m) => [m.id, m.purchasePrice]));
+      for (const l of input.lines) if (l.quantity.isNegative() && l.unitCost === undefined) l.unitCost = prices.get(l.materialId) ?? null;
+    }
+  }
+
   const number = await nextDocumentNumber(tx, input.tenantId, MOVEMENT_SEQUENCE, MOVEMENT_PREFIX);
   const movement = await tx.stockMovement.create({
     data: {

@@ -117,7 +117,8 @@
     "expenses": "Expenses",
     "assets": "Assets",
     "performance": "Performance",
-    "partRequests": "Urgent part requests"
+    "partRequests": "Urgent part requests",
+    "reports": "Reports"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -497,7 +498,8 @@
       "workorder": "View work orders and confirm handover in the portal (building manager)",
       "inspection": "View inspection history, reports and defects in the portal (building manager)",
       "account": "View account balance, entries, receipts and statement in the portal (building manager)",
-      "pay": "Pay online in the portal (building manager)"
+      "pay": "Pay online in the portal (building manager)",
+      "report_monthly": "Monthly maintenance summary in portal (building manager)"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -591,6 +593,15 @@
       "_title": "Performance",
       "read_own": "Own performance figures",
       "read": "All staff performance"
+    },
+    "report": {
+      "_title": "Reports",
+      "read": "Reports menu (only reports for permitted modules)",
+      "dashboard": "Management dashboard, dashboard PDF and weekly digest email",
+      "export": "Export to Excel",
+      "export_contact": "Phone and email columns in Excel",
+      "profit": "Profitability report",
+      "audit_exports": "Download history and bulk-export alert"
     }
   },
   "settings": {
@@ -758,7 +769,9 @@
       "attendance_correction_requested": "New timesheet correction request ({workDate})",
       "advance_requested": "New advance request ({number})",
       "expense_over_cash": "An expense exceeded the staff cash ({number})",
-      "asset_returned_damaged": "An assignment was returned damaged or missing ({number})"
+      "asset_returned_damaged": "An assignment was returned damaged or missing ({number})",
+      "report_export_ready": "Your Excel file is ready.",
+      "report_export_burst": "A staff member downloaded many reports in the last hour."
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -804,7 +817,11 @@
     "hoursAgo": "{count} h ago",
     "unreadCount": "{count} new",
     "unread": "Unread",
-    "emptyHint": "Faults, work orders and quote updates appear here."
+    "emptyHint": "Faults, work orders and quote updates appear here.",
+    "report": {
+      "export_ready": "Your Excel file is ready; download it within 7 days.",
+      "export_burst": "Many exports: {name} downloaded {count} reports in the last hour."
+    }
   },
   "audit": {
     "title": "Activity log",
@@ -1211,7 +1228,10 @@
     "part_request_claimed": "Someone else is already handling this request.",
     "part_request_has_quote": "A quote has already been created for this request.",
     "part_request_unpriced_line": "Pick a catalog item for the unregistered part or enter a price.",
-    "part_request_closed": "This request is closed."
+    "part_request_closed": "This request is closed.",
+    "report_export_expired": "The file has expired; export the report again.",
+    "report_export_not_ready": "The file is not ready yet.",
+    "report_too_large": "The report is too large; narrow the filters."
   },
   "customers": {
     "title": "Customers",
@@ -5009,6 +5029,14 @@
       "QUOTE_OFFICE_REJECTED": {
         "subject": "{company}: quote {number} rejected",
         "body": "Hello,\n\nQuote {number} for {building} was recorded as rejected on {date}, based on the answer given by {person}. To view the quote:\n{link}\n\nIf this record is wrong, please let us know.\n\n{company}"
+      },
+      "MONTHLY_SUMMARY": {
+        "subject": "{company}: {building} monthly maintenance summary ({period})",
+        "body": "Hello,\n\nThe {period} maintenance summary for {building} is ready. To see maintenance dates, faults, label status and open defects:\n{link}\n\n{company}"
+      },
+      "REPORT_DIGEST": {
+        "subject": "{company}: weekly digest ({period})",
+        "body": "Hello,\n\nLast week at a glance ({period}):\n\nRevenue (excl. VAT): {revenue}\nPayments: {payments}\nOpen balance: {openBalance}\nMaintenance completion: {maintenanceRate}\nFaults opened: {faults}\nFault times: {faultTimes}\nQuotes awaiting reply: {pendingQuotes}\nExpired labels: {expiredLabels}\nCash held by staff: {staffCash}\n\nOpen dashboard: {link}\n\nYou can turn this email off in My profile > Notifications.\n{company}"
       }
     },
     "parts": {
@@ -5047,7 +5075,9 @@
       "PASSWORD_RESET_EMAIL": "Password reset e-mail",
       "SMS_TEST": "Test SMS",
       "QUOTE_OFFICE_APPROVED": "Quote approval (recorded by office)",
-      "QUOTE_OFFICE_REJECTED": "Quote rejection (recorded by office)"
+      "QUOTE_OFFICE_REJECTED": "Quote rejection (recorded by office)",
+      "MONTHLY_SUMMARY": "Monthly maintenance summary email",
+      "REPORT_DIGEST": "Weekly management digest"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -5305,6 +5335,10 @@
     "PORTAL_EMAILS": {
       "title": "E-mails to me",
       "description": "Informational e-mails sent to you, such as fault reports."
+    },
+    "REPORT_DIGEST": {
+      "title": "Weekly management digest",
+      "description": "Last week's numbers every Monday at 08:30 (dashboard permission only)."
     }
   },
   "unsubscribe": {
@@ -6390,5 +6424,494 @@
     "light": "Light",
     "dark": "Dark",
     "system": "Automatic (device)"
+  },
+  "reports": {
+    "title": "Reports",
+    "catalog": {
+      "dashboard": {
+        "_title": "Management dashboard",
+        "dashboard": {
+          "name": "Management dashboard",
+          "description": "Revenue, payments, maintenance, faults and quotes at a glance"
+        }
+      },
+      "maintenance": {
+        "_title": "Maintenance",
+        "monthly": {
+          "name": "Monthly maintenance list",
+          "description": "Maintenance by month, status, technician and region"
+        },
+        "trend": {
+          "name": "Maintenance completion (12 months)",
+          "description": "Monthly completion, unsigned, QR-skipped and far rates"
+        },
+        "unsigned": {
+          "name": "Unsigned / QR-skipped / far visits",
+          "description": "Flagged maintenance records"
+        },
+        "revenue": {
+          "name": "Maintenance revenue per elevator",
+          "description": "Current monthly price and contract end; missing prices first"
+        }
+      },
+      "fault": {
+        "_title": "Faults",
+        "open": {
+          "name": "Open faults",
+          "description": "By status, technician and region"
+        },
+        "top": {
+          "name": "Elevators with most faults",
+          "description": "Ranking by elevator and building"
+        },
+        "durations": {
+          "name": "Fault durations",
+          "description": "Claim, arrival and resolution; average and median"
+        },
+        "repeat": {
+          "name": "Repeat faults",
+          "description": "New fault within 7/30 days after closing"
+        },
+        "parts": {
+          "name": "Most failing parts",
+          "description": "Materials used in faults"
+        }
+      },
+      "quote": {
+        "_title": "Quotes and contracts",
+        "awaiting": {
+          "name": "Quotes awaiting reply",
+          "description": "By status and type"
+        },
+        "conversion": {
+          "name": "Quote conversion",
+          "description": "By period, type, author and source"
+        },
+        "contracts": {
+          "name": "Contracts",
+          "description": "Expiring, expired and uncovered elevators"
+        }
+      },
+      "workOrder": {
+        "_title": "Work orders",
+        "open": {
+          "name": "Work orders",
+          "description": "Open, overdue and on hold"
+        }
+      },
+      "inspection": {
+        "_title": "Inspections",
+        "expired": {
+          "name": "Expired labels",
+          "description": "Label status and follow-ups"
+        },
+        "records": {
+          "name": "Inspection records",
+          "description": "Inspection results and defects"
+        }
+      },
+      "account": {
+        "_title": "Accounts and payments",
+        "balances": {
+          "name": "Balances and aging",
+          "description": "0–30 / 31–60 / 61–90 / 90+ days"
+        },
+        "payments": {
+          "name": "Payments",
+          "description": "By method, account and staff"
+        },
+        "cheques": {
+          "name": "Cheque due dates",
+          "description": "Cheques in portfolio and in collection"
+        }
+      },
+      "stock": {
+        "_title": "Stock",
+        "materials": {
+          "name": "Materials and critical stock",
+          "description": "Quantities, critical levels and prices"
+        },
+        "movements": {
+          "name": "Stock movements",
+          "description": "In, out, transfer and usage"
+        },
+        "parts": {
+          "name": "Most used parts",
+          "description": "Used in maintenance, faults and work orders"
+        },
+        "value": {
+          "name": "Stock value",
+          "description": "Per depot, at purchase price"
+        }
+      },
+      "staff": {
+        "_title": "Staff",
+        "timesheet": {
+          "name": "Timesheet",
+          "description": "Monthly hours, overtime and leave"
+        },
+        "advances": {
+          "name": "Advances",
+          "description": "Advances and deductions"
+        },
+        "expenses": {
+          "name": "Expenses",
+          "description": "Staff expenses"
+        },
+        "assets": {
+          "name": "Assets",
+          "description": "Assignments and expiry dates"
+        },
+        "leaves": {
+          "name": "Leave",
+          "description": "Leave list"
+        },
+        "performance": {
+          "name": "Performance",
+          "description": "Per-person metrics (no ranking)"
+        }
+      },
+      "profit": {
+        "_title": "Profitability",
+        "profit": {
+          "name": "Profitability",
+          "description": "Revenue minus material cost per elevator, customer and work order"
+        }
+      },
+      "downloads": {
+        "_title": "Download history",
+        "history": {
+          "name": "Download history",
+          "description": "Who downloaded which report and when"
+        }
+      }
+    },
+    "columns": {
+      "aging0_30": "0–30 days",
+      "aging31_60": "31–60 days",
+      "aging61_90": "61–90 days",
+      "aging90": "90+ days",
+      "amount": "Amount",
+      "approved": "Approved",
+      "approvedAmount": "Approved amount",
+      "arrivalAvg": "Arrival avg (min)",
+      "arrivalInHoursAvg": "In-hours arrival avg (min)",
+      "arrivalMedian": "Arrival median (min)",
+      "arrivalOutOfHoursAvg": "Out-of-hours arrival avg (min)",
+      "arrivalTrappedAvg": "Trapped arrival avg (min)",
+      "arrivalTrappedMedian": "Trapped arrival median (min)",
+      "arrivedAt": "Arrived",
+      "assetType": "Type",
+      "assignedAt": "Claimed / assigned",
+      "autoRenew": "Auto renew",
+      "awaitingFollowUp": "Awaiting follow-up",
+      "awaitingParts": "Awaiting parts",
+      "balance": "Balance",
+      "bank": "Bank",
+      "belowCritical": "Below critical",
+      "body": "Inspection body",
+      "brand": "Brand",
+      "building": "Building",
+      "calibrationUntil": "Calibration until",
+      "calloutHours": "Call-out (h)",
+      "cashAccount": "Cash / bank account",
+      "category": "Category",
+      "cause": "Cause",
+      "chequeDue": "Cheque due",
+      "chequeNo": "Cheque no",
+      "claimAvg": "Claim avg (min)",
+      "claimMedian": "Claim median (min)",
+      "closed": "Closed faults",
+      "closedDayHours": "Closed day (h)",
+      "code": "Code",
+      "collectedBy": "Collected by",
+      "completedAt": "Completed",
+      "contract": "Contract",
+      "conversionPercent": "Conversion (%)",
+      "cost": "Cost",
+      "costMissing": "Cost missing",
+      "costTotal": "Cost total",
+      "createdAt": "Created",
+      "createdBy": "Created by",
+      "criticalLevel": "Critical level",
+      "customer": "Customer",
+      "customerCode": "Customer code",
+      "date": "Date",
+      "days": "Days",
+      "daysAtStaff": "Days with staff",
+      "daysLeft": "Days left",
+      "daysOver": "Overtime days",
+      "daysOverdue": "Days overdue",
+      "daysToDue": "Days to due",
+      "daysToEnd": "Days to end",
+      "daysWaiting": "Days waiting",
+      "decidedAt": "Decided",
+      "defects": "Defects",
+      "deliveredAt": "Delivered",
+      "depot": "Depot",
+      "description": "Description",
+      "dimension": "Breakdown",
+      "distanceM": "Distance (m)",
+      "drawer": "Drawer",
+      "elevator": "Elevator",
+      "elevatorCode": "Elevator code",
+      "elevatorCount": "Elevators",
+      "email": "Email",
+      "endDate": "End date",
+      "estimated": "Estimated",
+      "expired": "Expired",
+      "extraordinary": "Extraordinary",
+      "far": "Far from building",
+      "faultCount": "Faults",
+      "faultNumbers": "Fault numbers",
+      "firstDeductionMonth": "First deduction month",
+      "fixDeadline": "Fix deadline",
+      "grandTotal": "Grand total",
+      "holdReason": "Hold reason",
+      "holder": "Holder",
+      "holidayHours": "Holiday (h)",
+      "inspectedOn": "Inspected on",
+      "installments": "Installments",
+      "insuranceUntil": "Insurance until",
+      "kind": "Kind",
+      "labelColor": "Label colour",
+      "labelStatus": "Label status",
+      "labelValidUntil": "Label valid until",
+      "lastFaultAt": "Last fault",
+      "lastInspection": "Last inspection",
+      "lastPaymentOn": "Last payment",
+      "lateSync": "Late-synced records",
+      "leaveDays": "Leave (days)",
+      "leaveType": "Leave type",
+      "locked": "Locked",
+      "marginPercent": "Margin (%)",
+      "material": "Material",
+      "materialCode": "Material code",
+      "method": "Method",
+      "month": "Month",
+      "monthlyPrice": "Monthly price",
+      "monthlyTotal": "Monthly total",
+      "movementType": "Movement type",
+      "name": "Name",
+      "net": "Net (excl. VAT)",
+      "nextAppointment": "Next appointment",
+      "noReceipt": "No receipt",
+      "normalHours": "Normal (h)",
+      "note": "Note",
+      "number": "Number",
+      "openDefects": "Open defects",
+      "openFaults": "Open faults",
+      "openedAt": "Reported",
+      "ordinary": "Ordinary",
+      "outOfHours": "Out of hours",
+      "outstanding": "Outstanding",
+      "overdue": "Overdue",
+      "overtimeHours": "Overtime (h)",
+      "paidOn": "Paid on",
+      "payerName": "Payer",
+      "paymentSource": "Payment source",
+      "pending": "Pending",
+      "pendingAmount": "Pending amount",
+      "period": "Period",
+      "person": "Person",
+      "phone": "Phone",
+      "plannedEnd": "Planned end",
+      "plannedStart": "Planned start",
+      "plate": "Plate",
+      "priceSource": "Price source",
+      "profit": "Profit",
+      "purchasePrice": "Purchase price",
+      "purchasedOn": "Purchased on",
+      "qrSkipped": "QR skipped",
+      "quantity": "Quantity",
+      "quote": "Quote",
+      "quoteNet": "Quote amount (net)",
+      "rank": "Rank",
+      "ratePercent": "Rate (%)",
+      "reason": "Reason",
+      "reference": "Reference",
+      "region": "Region",
+      "rejected": "Rejected",
+      "repeated": "Repeated",
+      "reporterName": "Reported by",
+      "reporterPhone": "Reporter phone",
+      "resolutionAvg": "Resolution avg (min)",
+      "resolutionMedian": "Resolution median (min)",
+      "resolvedAt": "Resolved",
+      "responsible": "Responsible",
+      "revenue": "Revenue (excl. VAT)",
+      "runState": "Run state",
+      "salePrice": "Sale price",
+      "sent": "Sent",
+      "sentAmount": "Sent amount",
+      "sentAt": "Sent",
+      "serial": "Serial",
+      "signed": "Signed",
+      "source": "Source",
+      "spentOn": "Spent on",
+      "startDate": "Start date",
+      "startedAt": "Started",
+      "status": "Status",
+      "stockValue": "Stock value",
+      "technician": "Technician",
+      "title": "Title",
+      "totalFaults": "Total faults",
+      "trapped": "Trapped",
+      "type": "Type",
+      "undelivered": "Not handed over",
+      "unit": "Unit",
+      "unitCost": "Unit cost",
+      "userError": "User error",
+      "uses": "Uses",
+      "validUntil": "Valid until",
+      "value": "Value",
+      "vat": "VAT",
+      "vehicleInspectionUntil": "Vehicle inspection until",
+      "warnings": "Warnings",
+      "workOrder": "Work order",
+      "workedHours": "Worked (h)"
+    },
+    "exports": {
+      "faults": "Faults",
+      "fault-stats": "Top faults",
+      "maintenance": "Maintenance",
+      "quotes": "Quotes",
+      "contracts": "Contracts",
+      "work-orders": "Work orders",
+      "inspections": "Inspections",
+      "labels": "Labels",
+      "account-balances": "Customer balances",
+      "payments": "Payments",
+      "cheques": "Cheques",
+      "materials": "Materials",
+      "stock-movements": "Stock movements",
+      "attendance-summary": "Timesheet",
+      "advances": "Advances",
+      "expenses": "Expenses",
+      "assets": "Assets",
+      "leaves": "Leave",
+      "fault-durations": "Fault durations",
+      "parts-usage": "Parts usage",
+      "repeat-faults": "Repeat faults",
+      "maintenance-revenue": "Maintenance revenue",
+      "quote-conversion": "Quote conversion",
+      "profit": "Profitability"
+    },
+    "info": {
+      "sheet": "Info",
+      "title": "Report information",
+      "report": "Report",
+      "filters": "Filters",
+      "noFilters": "No filters (all)",
+      "exportedBy": "Exported by",
+      "exportedAt": "Exported at",
+      "rows": "Rows",
+      "costColumns": "Cost columns",
+      "contactColumns": "Phone / email columns",
+      "personalNote": "This file contains personal data; do not share it outside the company."
+    },
+    "aging": {
+      "d0_30": "0–30 days",
+      "d31_60": "31–60 days",
+      "d61_90": "61–90 days",
+      "d90_plus": "90+ days"
+    },
+    "paymentStatus": {
+      "ACTIVE": "Active",
+      "REVERSED": "Reversed"
+    },
+    "priceSource": {
+      "CONTRACT": "Contract",
+      "IMPORT": "Liftdesk import"
+    },
+    "quoteSource": {
+      "fault": "Fault",
+      "defect": "Inspection defect",
+      "renewal": "Contract renewal",
+      "manual": "Manual"
+    },
+    "conversion": {
+      "total": "Total",
+      "byType": "By type",
+      "bySource": "By source",
+      "byCreator": "By author"
+    },
+    "profitGeneral": "Customer general",
+    "monthly": {
+      "title": "Monthly maintenance summary",
+      "elevator": "Elevator",
+      "maintenance": "Maintenance",
+      "technician": "Technician",
+      "notOk": "Not OK",
+      "faults": "Faults",
+      "trapped": "Trapped",
+      "label": "Label",
+      "openDefects": "Open defects",
+      "notDone": "Not done",
+      "faultList": "Faults this month",
+      "date": "Date",
+      "number": "Number",
+      "reason": "Short reason",
+      "closedAt": "Closed",
+      "trappedMark": "[Trapped]",
+      "pendingQuotes": "Quotes awaiting reply",
+      "quoteTitle": "Subject",
+      "validUntil": "Valid until",
+      "footer": "All maintenance and fault forms are available in the portal."
+    },
+    "pdf": {
+      "dashboardTitle": "Management summary",
+      "printedOn": "Printed",
+      "vsPrevious": "previous period",
+      "vsPreviousYear": "last year",
+      "minutes": "min (avg / median)",
+      "money": "Money",
+      "revenue": "Revenue (excl. VAT)",
+      "payments": "Payments",
+      "openBalance": "Open balance",
+      "staffCash": "Cash held by staff",
+      "toInvoice": "Awaiting invoicing",
+      "topDebtors": "Top 5 debtors",
+      "amount": "Amount",
+      "maintenance": "Maintenance",
+      "completionRate": "Completion rate",
+      "completed": "Completed",
+      "unsigned": "Unsigned",
+      "qrSkipped": "QR skipped",
+      "far": "Far from building",
+      "faults": "Faults",
+      "opened": "Faults opened",
+      "trapped": "Trapped",
+      "claim": "Claim time (in hours)",
+      "arrival": "Arrival time",
+      "arrivalTrapped": "Arrival time (trapped)",
+      "resolution": "Resolution time",
+      "quotes": "Quotes",
+      "sent": "Quotes sent",
+      "sentAmount": "Amount sent",
+      "conversion": "Conversion rate",
+      "pendingQuotes": "Awaiting reply",
+      "workOrders": "Work orders",
+      "inProgress": "Open",
+      "overdue": "Overdue",
+      "delivered": "Delivered",
+      "inspections": "Inspections",
+      "expiredLabels": "Expired labels",
+      "redYellow": "Red / yellow labelled elevators",
+      "assets": "Assets",
+      "critical": "Materials below critical",
+      "stockValue": "Stock value (purchase price)",
+      "elevatorsActive": "Active elevators",
+      "elevatorsInstalling": "Elevators being installed",
+      "elevatorsUncovered": "Elevators without contract",
+      "vatNote": "Amounts exclude VAT. Comparison: previous period and same period last year.",
+      "confidential": "Confidential — internal use only",
+      "timesheetTitle": "Timesheet",
+      "timesheetNote": "Hours are decimal (e.g. 1.50 = 1 hour 30 minutes)."
+    },
+    "digest": {
+      "vsPrevious": "previous week",
+      "minutes": "min (arrival / resolution avg)"
+    }
   }
 }

@@ -673,3 +673,21 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".
 - **Puantaj PDF'i** Aşama 12 kararlarında var, kodda uç nokta bulunamadı; Aşama 12 web ekranları `03-yapilacaklar.md`'de hâlâ açık görünüyor ama sayfalar repoda var. Durum ana oturumda netleştirilmeli.
 - **Kusurdan teklif kabul oranı** (Aşama 9 raporu) için ayrı sayı bulunamadı; teklifin kusura bağlantısı varsa süzgeç olarak eklenir.
 - **Excel'de formül enjeksiyonu:** `=`, `+`, `-`, `@` ile başlayan metin hücreleri (ör. müşterinin yazdığı not) Excel'de formül gibi çalışabilir. Üretici satır içi metin (`inlineStr`) yazdığı için risk düşük; yine de bu karakterlerle başlayan metinlerin başına `'` eklenmesi ve testi önerilir.
+
+#### Uygulama notları (Aşama 13 sunucu tarafı, 17.12.2026)
+
+Kod: `apps/api/src/reports/`, `packages/shared/src/report.ts`, migration `20261220100000_raporlar`. Tasarımdan sapmalar ve netleşen kararlar:
+
+- **Excel satırları liste fonksiyonunu sayfa sayfa okuyarak üretilir.** C.1'de "liste servis fonksiyonları sayfasız çağrılabilecek şekilde ayrılır" deniyordu; bunun yerine her rapor tanımı (`export-defs.ts`) aynı liste servis fonksiyonunu imleçle sonuna kadar çağırır. Aynı fonksiyon ve aynı süzgeç → ekran ve dosya aynı satırlar (kabul 10); mevcut listeleri yeniden yazma riski yok. Yalnız `limit` alan personel listeleri (avans, harcama, izin) kendi üst sınırlarıyla (500) okunur.
+- **Maliyet/iletişim sütunları:** sütun tanımında `cost: <izin>` / `contact` işareti vardır; izin yoksa sütun başlığıyla birlikte dosyadan çıkarılır. Değerler zaten satır görünüm fonksiyonundan (ayrı DTO) gelir; iki kat koruma. Cari bakiye dosyasında telefon/e-posta, izin yoksa veritabanından hiç okunmaz.
+- **Arka plan Excel:** `report_export` işi; işçi ayrı bir zamanlayıcıyla (`ReportExportService`, 30 sn) çalışır, iş sırasında kişinin yetkisi yeniden okunur. Dosya şimdilik yerel depoda (`StorageService`; S3 sürücüsü geldiğinde aynı arayüz). Yalnız işi başlatan kişi indirir (başkasına 404); süre dolunca 410. İndirme kaydı: istek anında `report.export` (arka planda ise `async: true`, satır sayısı boş), dosya indirilince ayrıca `report.download`.
+- **Çok indirme uyarısı:** son 1 saatte `report.export` + `report.pdf` sayısı 20'yi aşınca `report.audit_exports` sahiplerine zil (push metninde ad yok); aynı kişi için 24 saatte bir kez (`report.export_alert` kaydı).
+- **Ciro:** "bu ay" ayın tamamıdır; ters kayıt kendi kayıt gününde düşülür; tahsilatta ters kaydedilen makbuz hiç sayılmaz (makbuz gününe göre). Kârlılıkta iş emri maliyeti teslim gününe yazılır; tek asansörlü iş emri asansöre, diğerleri "cari geneli" satırına.
+- **Kârlılık izni:** `report.profit` + `stock.view_cost` + `workorder.view_cost` birlikte gerekir (biri eksikse rapor 403; kısmi görünüm yok).
+- **Panel önbelleği:** süreç içi, 3 dakika, anahtar firma + dönem + ilgili izin kümesi; testte kapalı. Haftalık özet ve PDF önbelleği atlar.
+- **Haftalık özet:** yalnız pazartesi 08:30'dan sonra (o gün kaçarsa o hafta gitmez); dönem geçen pazartesi–pazar; firma ayarı `reports.weeklyDigest` ile kapatılabilir; kişi "REPORT_DIGEST" bildirim kategorisinden kapatır. E-posta sağlayıcısı yoksa giden kutusunda "sağlayıcı ayarlı değil" olarak kalır.
+- **Aylık özet:** portal `GET /portal/reports/monthly` yalnız bina yöneticisi kapsamı (cari yöneticisi tüm binalar); ofis tarafı önizleme/PDF ve `POST /reports/monthly-summary/email` (otomatik e-posta yok — Soru 6 "Portal"). Yanıt yalnız seçilmiş alanlardan kurulur (fiyat, borç, maliyet, iç not, telefon yok).
+- **Çıkışta birim maliyet:** `OUT` ve `USAGE` satırlarında `unit_cost` boşsa malzemenin o anki alış fiyatı yazılır (yoksa boş → "maliyet eksik"). Geçmiş satırlar bugünkü alış fiyatıyla hesaplanır ve `estimated: true`.
+- **Puantaj PDF'i:** `GET /attendance/summary/pdf?month=` (`attendance.read`), indirme kaydına `report.pdf` olarak geçer.
+- **Ay başı özet tabloları:** taramanın o aydaki ilk çalışması yazar; tablolar değiştirilemez (tetikleyici). İlk ay için karşılaştırma "—".
+- **Excel yazıcısı** `apps/api/src/common/xlsx.ts`'e taşındı: para/sayı/tarih/tarih-saat hücreleri, `= + - @` ile başlayan metne `quotePrefix` (formül çalışmaz), kontrol karakterleri temizlenir.

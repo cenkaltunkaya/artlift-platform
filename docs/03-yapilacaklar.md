@@ -29,6 +29,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 💻 E-posta servisi hesabı (Aşama 11'den bekliyor): zamanlanmış özet ve müşteri aylık özet e-postası buna bağlı. Kurulmazsa bu iki özellik yalnız ekranda çalışır.
 - [ ] 📱 Malzeme kartlarında **alış fiyatlarının** dolu olması (malzemeler zaten "program bitince elle girilecekler" listesinde): boş alış fiyatı kârlılıkta "maliyet eksik" olarak görünür.
 - [ ] 📱 Cariler girilirken bakım sözleşmelerinin (ücretleriyle) girilmesi: asansör başı gelir ve kârlılık buna dayanır.
+- [x] 💻 (Claude) Sunucu tarafı: panel, raporlar, Excel/PDF, indirme geçmişi, aylık özet, haftalık özet (17.12.2026).
+- [ ] 💻 (Claude) Web ekranları: Raporlar menüsü, panel, yeni rapor sayfaları, "Excel'e aktar" düğmeleri, indirme geçmişi, portal aylık özet.
 
 ### Aşama 12 (personel: izin, mesai, avans, zimmet, performans) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)

@@ -117,7 +117,8 @@
     "expenses": "Harcamalar",
     "assets": "Demirbaş ve zimmet",
     "performance": "Performans",
-    "partRequests": "Acil parça talepleri"
+    "partRequests": "Acil parça talepleri",
+    "reports": "Raporlar"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -497,7 +498,8 @@
       "workorder": "Portalda iş emirlerini görme ve teslim alma (bina yöneticisi)",
       "inspection": "Portalda denetim geçmişini, raporları ve kusurları görme (bina yöneticisi)",
       "account": "Portalda cari bakiyesi, hareketler, makbuzlar ve ekstre (bina yöneticisi)",
-      "pay": "Portaldan online ödeme (bina yöneticisi)"
+      "pay": "Portaldan online ödeme (bina yöneticisi)",
+      "report_monthly": "Portalda aylık bakım özeti (bina yöneticisi)"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -591,6 +593,15 @@
       "_title": "Performans",
       "read_own": "Kendi performans sayıları",
       "read": "Tüm personelin performansı"
+    },
+    "report": {
+      "_title": "Raporlar",
+      "read": "Raporlar menüsü (yalnız modül yetkisi olan raporlar)",
+      "dashboard": "Yönetim paneli, panel PDF'i ve haftalık özet e-postası",
+      "export": "Excel'e aktarma",
+      "export_contact": "Excel'de telefon ve e-posta sütunları",
+      "profit": "Kârlılık raporu",
+      "audit_exports": "İndirme geçmişi ve çok indirme uyarısı"
     }
   },
   "settings": {
@@ -758,7 +769,9 @@
       "attendance_correction_requested": "Yeni mesai düzeltme isteği ({workDate})",
       "advance_requested": "Yeni avans talebi ({number})",
       "expense_over_cash": "Harcama personel kasasını aştı ({number})",
-      "asset_returned_damaged": "Zimmet hasarlı veya eksik iade edildi ({number})"
+      "asset_returned_damaged": "Zimmet hasarlı veya eksik iade edildi ({number})",
+      "report_export_ready": "Excel dosyanız hazır.",
+      "report_export_burst": "Bir personel son 1 saatte çok sayıda rapor indirdi."
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -804,7 +817,11 @@
     "hoursAgo": "{count} sa önce",
     "unreadCount": "{count} yeni",
     "unread": "Okunmadı",
-    "emptyHint": "Arıza, iş emri ve teklif gelişmeleri burada görünür."
+    "emptyHint": "Arıza, iş emri ve teklif gelişmeleri burada görünür.",
+    "report": {
+      "export_ready": "Excel dosyanız hazır; 7 gün içinde indirin.",
+      "export_burst": "Çok sayıda dışa aktarma: {name} son 1 saatte {count} rapor indirdi."
+    }
   },
   "audit": {
     "title": "İşlem geçmişi",
@@ -1211,7 +1228,10 @@
     "part_request_claimed": "Bu talebe başka biri bakıyor.",
     "part_request_has_quote": "Bu talebin teklifi zaten açıldı.",
     "part_request_unpriced_line": "Kayıtsız parçanın karşılığını seçin veya fiyat yazın.",
-    "part_request_closed": "Bu talep kapanmış."
+    "part_request_closed": "Bu talep kapanmış.",
+    "report_export_expired": "Dosyanın süresi doldu; raporu yeniden aktarın.",
+    "report_export_not_ready": "Dosya henüz hazır değil.",
+    "report_too_large": "Rapor çok büyük; süzgeçleri daraltın."
   },
   "customers": {
     "title": "Cariler",
@@ -5009,6 +5029,14 @@
       "QUOTE_OFFICE_REJECTED": {
         "subject": "{company}: {number} teklifi reddedildi",
         "body": "Merhaba,\n\n{building} için {number} numaralı teklif, {person} tarafından verilen cevapla {date} tarihinde reddedildi olarak kaydedildi. Teklifi görmek için:\n{link}\n\nBu kayıtta bir yanlışlık varsa lütfen bize bildirin.\n\n{company}"
+      },
+      "MONTHLY_SUMMARY": {
+        "subject": "{company}: {building} aylık bakım özeti ({period})",
+        "body": "Merhaba,\n\n{building} binasının {period} ayı bakım özeti hazır. Bakım tarihleri, arızalar, etiket durumu ve açık kusurları görmek için:\n{link}\n\n{company}"
+      },
+      "REPORT_DIGEST": {
+        "subject": "{company}: haftalık özet ({period})",
+        "body": "Merhaba,\n\nGeçen haftanın özeti ({period}):\n\nCiro (KDV hariç): {revenue}\nTahsilat: {payments}\nAçık bakiye: {openBalance}\nBakım tamamlama: {maintenanceRate}\nAçılan arıza: {faults}\nArıza süreleri: {faultTimes}\nCevap bekleyen teklif: {pendingQuotes}\nSüresi geçen etiket: {expiredLabels}\nPersonelde bekleyen para: {staffCash}\n\nPaneli aç: {link}\n\nBu e-postayı Profilim > Bildirimler'den kapatabilirsiniz.\n{company}"
       }
     },
     "parts": {
@@ -5047,7 +5075,9 @@
       "PASSWORD_RESET_EMAIL": "Şifre sıfırlama e-postası",
       "SMS_TEST": "Deneme SMS'i",
       "QUOTE_OFFICE_APPROVED": "Teklif onayı (ofis kaydı)",
-      "QUOTE_OFFICE_REJECTED": "Teklif reddi (ofis kaydı)"
+      "QUOTE_OFFICE_REJECTED": "Teklif reddi (ofis kaydı)",
+      "MONTHLY_SUMMARY": "Aylık bakım özeti e-postası",
+      "REPORT_DIGEST": "Haftalık yönetim özeti"
     },
     "channel": {
       "PUSH": "Anlık bildirim",
@@ -5305,6 +5335,10 @@
     "PORTAL_EMAILS": {
       "title": "Bana gelen e-postalar",
       "description": "Arıza bildirimi gibi size giden bilgilendirme e-postaları."
+    },
+    "REPORT_DIGEST": {
+      "title": "Haftalık yönetim özeti",
+      "description": "Pazartesi 08:30'da geçen haftanın sayıları (yalnız yönetim paneli yetkisi olanlara)."
     }
   },
   "unsubscribe": {
@@ -6390,5 +6424,494 @@
     "light": "Açık",
     "dark": "Koyu",
     "system": "Otomatik (cihaza göre)"
+  },
+  "reports": {
+    "title": "Raporlar",
+    "catalog": {
+      "dashboard": {
+        "_title": "Yönetim paneli",
+        "dashboard": {
+          "name": "Yönetim paneli",
+          "description": "Ciro, tahsilat, bakım, arıza ve teklif özetleri"
+        }
+      },
+      "maintenance": {
+        "_title": "Bakım",
+        "monthly": {
+          "name": "Aylık bakım listesi",
+          "description": "Ay, durum, teknisyen ve bölgeye göre bakımlar"
+        },
+        "trend": {
+          "name": "Bakım tamamlama (12 ay)",
+          "description": "Ay ay tamamlama, imzasız, QR'sız ve uzak oranları"
+        },
+        "unsigned": {
+          "name": "İmzasız / QR'sız / uzak bakımlar",
+          "description": "İşaretli bakım kayıtları"
+        },
+        "revenue": {
+          "name": "Asansör başı bakım geliri",
+          "description": "Geçerli aylık ücret ve sözleşme bitişi; ücreti boş olanlar üstte"
+        }
+      },
+      "fault": {
+        "_title": "Arıza",
+        "open": {
+          "name": "Açık arızalar",
+          "description": "Duruma, teknisyene ve bölgeye göre"
+        },
+        "top": {
+          "name": "En çok arıza yapan asansörler",
+          "description": "Asansör ve bina bazında sıralama"
+        },
+        "durations": {
+          "name": "Arıza süreleri",
+          "description": "Üstlenme, varış ve çözüm; ortalama ve orta değer"
+        },
+        "repeat": {
+          "name": "Tekrar eden arızalar",
+          "description": "Kapanıştan sonra 7/30 gün içinde yeniden arıza"
+        },
+        "parts": {
+          "name": "En çok bozulan parçalar",
+          "description": "Arızalarda kullanılan malzemeler"
+        }
+      },
+      "quote": {
+        "_title": "Teklif ve sözleşme",
+        "awaiting": {
+          "name": "Cevap bekleyen teklifler",
+          "description": "Duruma ve tipe göre"
+        },
+        "conversion": {
+          "name": "Teklif dönüşümü",
+          "description": "Döneme, tipe, hazırlayana ve kaynağa göre"
+        },
+        "contracts": {
+          "name": "Sözleşmeler",
+          "description": "Bitişi yaklaşan, biten ve sözleşmesiz asansörler"
+        }
+      },
+      "workOrder": {
+        "_title": "İş emri",
+        "open": {
+          "name": "İş emirleri",
+          "description": "Açık, gecikmiş ve beklemede olanlar"
+        }
+      },
+      "inspection": {
+        "_title": "Denetim",
+        "expired": {
+          "name": "Süresi geçen etiketler",
+          "description": "Etiket durumu ve takip bekleyenler"
+        },
+        "records": {
+          "name": "Denetim kayıtları",
+          "description": "Denetim sonuçları ve kusurlar"
+        }
+      },
+      "account": {
+        "_title": "Cari ve tahsilat",
+        "balances": {
+          "name": "Cari bakiye ve yaşlandırma",
+          "description": "0–30 / 31–60 / 61–90 / 90+ gün"
+        },
+        "payments": {
+          "name": "Tahsilatlar",
+          "description": "Türe, hesaba ve personele göre"
+        },
+        "cheques": {
+          "name": "Çek vadeleri",
+          "description": "Portföydeki ve tahsildeki çekler"
+        }
+      },
+      "stock": {
+        "_title": "Stok",
+        "materials": {
+          "name": "Malzemeler ve kritik stok",
+          "description": "Miktar, kritik seviye ve fiyatlar"
+        },
+        "movements": {
+          "name": "Stok hareketleri",
+          "description": "Giriş, çıkış, transfer ve kullanım"
+        },
+        "parts": {
+          "name": "En çok kullanılan parçalar",
+          "description": "Bakım, arıza ve iş emrinde kullanılanlar"
+        },
+        "value": {
+          "name": "Stok değeri",
+          "description": "Depo depo, alış fiyatıyla"
+        }
+      },
+      "staff": {
+        "_title": "Personel",
+        "timesheet": {
+          "name": "Puantaj",
+          "description": "Aylık çalışma, fazla mesai ve izin"
+        },
+        "advances": {
+          "name": "Avanslar",
+          "description": "Avans ve kesintiler"
+        },
+        "expenses": {
+          "name": "Harcamalar",
+          "description": "Personel harcamaları"
+        },
+        "assets": {
+          "name": "Demirbaş ve zimmet",
+          "description": "Zimmet ve belge bitişleri"
+        },
+        "leaves": {
+          "name": "İzinler",
+          "description": "İzin listesi"
+        },
+        "performance": {
+          "name": "Performans",
+          "description": "Kişi bazında ölçütler (sıralama yok)"
+        }
+      },
+      "profit": {
+        "_title": "Kârlılık",
+        "profit": {
+          "name": "Kârlılık",
+          "description": "Asansör, cari ve iş emri başına gelir − malzeme maliyeti"
+        }
+      },
+      "downloads": {
+        "_title": "İndirme geçmişi",
+        "history": {
+          "name": "İndirme geçmişi",
+          "description": "Kim, ne zaman, hangi raporu indirdi"
+        }
+      }
+    },
+    "columns": {
+      "aging0_30": "0–30 gün",
+      "aging31_60": "31–60 gün",
+      "aging61_90": "61–90 gün",
+      "aging90": "90+ gün",
+      "amount": "Tutar",
+      "approved": "Onaylanan",
+      "approvedAmount": "Onaylanan tutar",
+      "arrivalAvg": "Varış ort. (dk)",
+      "arrivalInHoursAvg": "Mesai içi varış ort. (dk)",
+      "arrivalMedian": "Varış orta değer (dk)",
+      "arrivalOutOfHoursAvg": "Mesai dışı varış ort. (dk)",
+      "arrivalTrappedAvg": "Mahsur varış ort. (dk)",
+      "arrivalTrappedMedian": "Mahsur varış orta değer (dk)",
+      "arrivedAt": "Varış",
+      "assetType": "Tür",
+      "assignedAt": "Üstlenme / atama",
+      "autoRenew": "Otomatik yenileme",
+      "awaitingFollowUp": "Takip bekliyor",
+      "awaitingParts": "Parça onayı bekliyor",
+      "balance": "Bakiye",
+      "bank": "Banka",
+      "belowCritical": "Kritik altında",
+      "body": "Muayene kuruluşu",
+      "brand": "Marka",
+      "building": "Bina",
+      "calibrationUntil": "Kalibrasyon bitişi",
+      "calloutHours": "Çağrı (saat)",
+      "cashAccount": "Kasa / banka",
+      "category": "Kategori",
+      "cause": "Sebep",
+      "chequeDue": "Çek vadesi",
+      "chequeNo": "Çek no",
+      "claimAvg": "Üstlenme ort. (dk)",
+      "claimMedian": "Üstlenme orta değer (dk)",
+      "closed": "Kapanan arıza",
+      "closedDayHours": "Kapalı gün (saat)",
+      "code": "Kod",
+      "collectedBy": "Tahsil eden",
+      "completedAt": "Tamamlanma",
+      "contract": "Sözleşme",
+      "conversionPercent": "Dönüşüm (%)",
+      "cost": "Maliyet",
+      "costMissing": "Maliyet eksik",
+      "costTotal": "Maliyet toplamı",
+      "createdAt": "Oluşturma",
+      "createdBy": "Hazırlayan",
+      "criticalLevel": "Kritik seviye",
+      "customer": "Cari",
+      "customerCode": "Cari kodu",
+      "date": "Tarih",
+      "days": "Gün",
+      "daysAtStaff": "Personelde (gün)",
+      "daysLeft": "Kalan gün",
+      "daysOver": "Fazla mesai günü",
+      "daysOverdue": "Gecikme (gün)",
+      "daysToDue": "Vadeye kalan gün",
+      "daysToEnd": "Bitişe kalan gün",
+      "daysWaiting": "Bekleme (gün)",
+      "decidedAt": "Karar",
+      "defects": "Kusur",
+      "deliveredAt": "Teslim",
+      "depot": "Depo",
+      "description": "Açıklama",
+      "dimension": "Kırılım",
+      "distanceM": "Mesafe (m)",
+      "drawer": "Keşideci",
+      "elevator": "Asansör",
+      "elevatorCode": "Asansör kodu",
+      "elevatorCount": "Asansör sayısı",
+      "email": "E-posta",
+      "endDate": "Bitiş",
+      "estimated": "Tahmini",
+      "expired": "Süresi dolan",
+      "extraordinary": "Olağandışı",
+      "far": "Binadan uzak",
+      "faultCount": "Arıza sayısı",
+      "faultNumbers": "Arıza numaraları",
+      "firstDeductionMonth": "İlk kesinti ayı",
+      "fixDeadline": "Düzeltme son tarihi",
+      "grandTotal": "Genel toplam",
+      "holdReason": "Bekleme sebebi",
+      "holder": "Zimmetli kişi",
+      "holidayHours": "Bayram/tatil (saat)",
+      "inspectedOn": "Denetim tarihi",
+      "installments": "Taksit",
+      "insuranceUntil": "Sigorta bitişi",
+      "kind": "Tür",
+      "labelColor": "Etiket rengi",
+      "labelStatus": "Etiket durumu",
+      "labelValidUntil": "Etiket bitişi",
+      "lastFaultAt": "Son arıza",
+      "lastInspection": "Son denetim",
+      "lastPaymentOn": "Son tahsilat",
+      "lateSync": "Geç eşitlenen kayıt",
+      "leaveDays": "İzin (gün)",
+      "leaveType": "İzin türü",
+      "locked": "Kilitli",
+      "marginPercent": "Kâr oranı (%)",
+      "material": "Malzeme",
+      "materialCode": "Malzeme kodu",
+      "method": "Ödeme türü",
+      "month": "Ay",
+      "monthlyPrice": "Aylık ücret",
+      "monthlyTotal": "Aylık toplam",
+      "movementType": "Hareket türü",
+      "name": "Ad",
+      "net": "Net (KDV hariç)",
+      "nextAppointment": "Sıradaki randevu",
+      "noReceipt": "Fişsiz",
+      "normalHours": "Normal (saat)",
+      "note": "Not",
+      "number": "Numara",
+      "openDefects": "Açık kusur",
+      "openFaults": "Açık arıza",
+      "openedAt": "Bildirim",
+      "ordinary": "Olağan",
+      "outOfHours": "Mesai dışı",
+      "outstanding": "Kalan",
+      "overdue": "Gecikmiş",
+      "overtimeHours": "Fazla mesai (saat)",
+      "paidOn": "Tahsilat tarihi",
+      "payerName": "Ödeyen",
+      "paymentSource": "Ödeme kaynağı",
+      "pending": "Bekleyen",
+      "pendingAmount": "Bekleyen tutar",
+      "period": "Dönem",
+      "person": "Kişi",
+      "phone": "Telefon",
+      "plannedEnd": "Planlanan bitiş",
+      "plannedStart": "Planlanan başlangıç",
+      "plate": "Plaka",
+      "priceSource": "Ücret kaynağı",
+      "profit": "Kâr",
+      "purchasePrice": "Alış fiyatı",
+      "purchasedOn": "Alış tarihi",
+      "qrSkipped": "QR okutulmadı",
+      "quantity": "Miktar",
+      "quote": "Teklif",
+      "quoteNet": "Teklif tutarı (net)",
+      "rank": "Sıra",
+      "ratePercent": "Oran (%)",
+      "reason": "Gerekçe",
+      "reference": "Bağlı kayıt",
+      "region": "Bölge",
+      "rejected": "Reddedilen",
+      "repeated": "Tekrar eden",
+      "reporterName": "Bildiren",
+      "reporterPhone": "Bildiren telefonu",
+      "resolutionAvg": "Çözüm ort. (dk)",
+      "resolutionMedian": "Çözüm orta değer (dk)",
+      "resolvedAt": "Çözüm",
+      "responsible": "Sorumlu",
+      "revenue": "Gelir (KDV hariç)",
+      "runState": "Çalışma durumu",
+      "salePrice": "Satış fiyatı",
+      "sent": "Gönderilen",
+      "sentAmount": "Gönderilen tutar",
+      "sentAt": "Gönderim",
+      "serial": "Seri no",
+      "signed": "İmzalı",
+      "source": "Kaynak",
+      "spentOn": "Harcama tarihi",
+      "startDate": "Başlangıç",
+      "startedAt": "Başlama",
+      "status": "Durum",
+      "stockValue": "Stok değeri",
+      "technician": "Teknisyen",
+      "title": "Başlık",
+      "totalFaults": "Toplam arıza",
+      "trapped": "Mahsur kalma",
+      "type": "Tip",
+      "undelivered": "Teslim edilmedi",
+      "unit": "Birim",
+      "unitCost": "Birim maliyet",
+      "userError": "Kullanıcı hatası",
+      "uses": "Kullanım sayısı",
+      "validUntil": "Geçerlilik",
+      "value": "Değer",
+      "vat": "KDV",
+      "vehicleInspectionUntil": "Araç muayene bitişi",
+      "warnings": "Uyarı",
+      "workOrder": "İş emri",
+      "workedHours": "Çalışılan (saat)"
+    },
+    "exports": {
+      "faults": "Arızalar",
+      "fault-stats": "En çok arıza",
+      "maintenance": "Bakımlar",
+      "quotes": "Teklifler",
+      "contracts": "Sözleşmeler",
+      "work-orders": "İş emirleri",
+      "inspections": "Denetimler",
+      "labels": "Etiketler",
+      "account-balances": "Cari bakiyeleri",
+      "payments": "Tahsilatlar",
+      "cheques": "Çekler",
+      "materials": "Malzemeler",
+      "stock-movements": "Stok hareketleri",
+      "attendance-summary": "Puantaj",
+      "advances": "Avanslar",
+      "expenses": "Harcamalar",
+      "assets": "Demirbaşlar",
+      "leaves": "İzinler",
+      "fault-durations": "Arıza süreleri",
+      "parts-usage": "Parça kullanımı",
+      "repeat-faults": "Tekrar eden arızalar",
+      "maintenance-revenue": "Bakım geliri",
+      "quote-conversion": "Teklif dönüşümü",
+      "profit": "Kârlılık"
+    },
+    "info": {
+      "sheet": "Bilgi",
+      "title": "Rapor bilgisi",
+      "report": "Rapor",
+      "filters": "Süzgeçler",
+      "noFilters": "Süzgeç yok (tümü)",
+      "exportedBy": "İndiren",
+      "exportedAt": "İndirme zamanı",
+      "rows": "Satır sayısı",
+      "costColumns": "Maliyet sütunları",
+      "contactColumns": "Telefon / e-posta sütunları",
+      "personalNote": "Bu dosya kişisel veri içerir; şirket dışına paylaşmayın."
+    },
+    "aging": {
+      "d0_30": "0–30 gün",
+      "d31_60": "31–60 gün",
+      "d61_90": "61–90 gün",
+      "d90_plus": "90+ gün"
+    },
+    "paymentStatus": {
+      "ACTIVE": "Geçerli",
+      "REVERSED": "Ters kaydedildi"
+    },
+    "priceSource": {
+      "CONTRACT": "Sözleşme",
+      "IMPORT": "Liftdesk aktarımı"
+    },
+    "quoteSource": {
+      "fault": "Arıza",
+      "defect": "Denetim kusuru",
+      "renewal": "Sözleşme yenileme",
+      "manual": "Elle"
+    },
+    "conversion": {
+      "total": "Toplam",
+      "byType": "Tipe göre",
+      "bySource": "Kaynağa göre",
+      "byCreator": "Hazırlayana göre"
+    },
+    "profitGeneral": "Cari geneli",
+    "monthly": {
+      "title": "Aylık bakım özeti",
+      "elevator": "Asansör",
+      "maintenance": "Bakım",
+      "technician": "Teknisyen",
+      "notOk": "Uygun değil",
+      "faults": "Arıza",
+      "trapped": "Mahsur",
+      "label": "Etiket",
+      "openDefects": "Açık kusur",
+      "notDone": "Yapılmadı",
+      "faultList": "Bu ayın arızaları",
+      "date": "Tarih",
+      "number": "Numara",
+      "reason": "Kısa sebep",
+      "closedAt": "Kapanış",
+      "trappedMark": "[Mahsur]",
+      "pendingQuotes": "Cevap bekleyen teklifler",
+      "quoteTitle": "Konu",
+      "validUntil": "Geçerlilik",
+      "footer": "Bakım ve arıza formlarının tamamı portalda."
+    },
+    "pdf": {
+      "dashboardTitle": "Yönetim paneli özeti",
+      "printedOn": "Basım",
+      "vsPrevious": "önceki dönem",
+      "vsPreviousYear": "geçen yıl",
+      "minutes": "dk (ort. / orta değer)",
+      "money": "Para",
+      "revenue": "Ciro (KDV hariç)",
+      "payments": "Tahsilat",
+      "openBalance": "Açık bakiye",
+      "staffCash": "Personelde bekleyen para",
+      "toInvoice": "Faturalanmayı bekleyen",
+      "topDebtors": "En çok borçlu 5 cari",
+      "amount": "Tutar",
+      "maintenance": "Bakım",
+      "completionRate": "Tamamlama oranı",
+      "completed": "Tamamlanan",
+      "unsigned": "İmzasız",
+      "qrSkipped": "QR okutulmadan",
+      "far": "Binadan uzak",
+      "faults": "Arıza",
+      "opened": "Açılan arıza",
+      "trapped": "Mahsur kalma",
+      "claim": "Üstlenme süresi (mesai içi)",
+      "arrival": "Varış süresi",
+      "arrivalTrapped": "Varış süresi (mahsur)",
+      "resolution": "Çözüm süresi",
+      "quotes": "Teklif",
+      "sent": "Gönderilen teklif",
+      "sentAmount": "Gönderilen tutar",
+      "conversion": "Dönüşüm oranı",
+      "pendingQuotes": "Cevap bekleyen",
+      "workOrders": "İş emirleri",
+      "inProgress": "Devam eden",
+      "overdue": "Gecikmiş",
+      "delivered": "Teslim edilen",
+      "inspections": "Denetim",
+      "expiredLabels": "Süresi geçen etiket",
+      "redYellow": "Kırmızı / sarı etiketli asansör",
+      "assets": "Varlık",
+      "critical": "Kritik stoktaki malzeme",
+      "stockValue": "Stok değeri (alış fiyatıyla)",
+      "elevatorsActive": "Aktif asansör",
+      "elevatorsInstalling": "Montajdaki asansör",
+      "elevatorsUncovered": "Sözleşmesiz asansör",
+      "vatNote": "Tutarlar KDV hariçtir. Karşılaştırma: önceki dönem ve geçen yılın aynı dönemi.",
+      "confidential": "Gizli — yalnız firma içi kullanım",
+      "timesheetTitle": "Puantaj",
+      "timesheetNote": "Saatler ondalık saat olarak yazılmıştır (ör. 1,50 = 1 saat 30 dakika)."
+    },
+    "digest": {
+      "vsPrevious": "önceki hafta",
+      "minutes": "dk (varış / çözüm ort.)"
+    }
   }
 }

@@ -11,6 +11,7 @@ import {
   portalQuoteRejectSchema,
   quoteDecisionSchema,
   quoteListSchema,
+  quoteStatsSchema,
   sendQuoteSchema,
   updateQuoteSchema,
 } from '@artlift/shared';
@@ -39,8 +40,8 @@ export class QuoteController {
 
   @Get('stats')
   @RequirePermission('quote.read')
-  stats(@CurrentAuth() auth: AuthContext) {
-    return this.quotes.stats(auth);
+  stats(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteStatsSchema)) q: z.output<typeof quoteStatsSchema>) {
+    return this.quotes.stats(auth, q);
   }
 
   @Get(':id')

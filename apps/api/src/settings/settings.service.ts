@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  reportSettingsSchema,
+  DEFAULT_REPORT_SETTINGS,
+  type ReportSettings,
   DEFAULT_FAULT_SETTINGS,
   faultSettingsSchema,
   type FaultSettings,
@@ -193,6 +196,21 @@ export class SettingsService {
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.fault', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
     return this.faultSettings(auth.tenantId);
+  }
+
+  /** Aşama 13: rapor ayarları (arıza hedef süreleri — boşsa renk yok; haftalık özet e-postası). */
+  async reportSettings(tenantId: string): Promise<ReportSettings> {
+    const parsed = reportSettingsSchema.safeParse((await this.storedSettings(tenantId)).reports ?? {});
+    return parsed.success ? parsed.data : DEFAULT_REPORT_SETTINGS;
+  }
+
+  async updateReportSettings(auth: AuthContext, input: ReportSettings, ip: string) {
+    const before = await this.reportSettings(auth.tenantId);
+    await this.writeKey(auth.tenantId, 'reports', input);
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.reports', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+    );
+    return this.reportSettings(auth.tenantId);
   }
 
   /** Stok ayarları (Aşama 6): eksi stoka izin. */

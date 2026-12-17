@@ -38,6 +38,7 @@ import { limit } from '../common/throttle.js';
 import type { UploadedFile as Upload } from '../common/images.js';
 import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
 import { sendPdf } from '../faults/fault.controller.js';
+import { sendFile } from '../common/send-file.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { AccountService } from './account.service.js';
 import { AccountPdfService } from './account-pdf.service.js';
@@ -55,14 +56,6 @@ const searchQuery = z.object({ q: z.string().trim().max(100).optional() });
 const workOrderQuery = z.object({ status: z.enum(['PARTIAL', 'PENDING', 'DONE', 'OPEN']).optional() });
 const movementQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional(), limit: z.coerce.number().int().min(1).max(200).default(50), cursor: z.uuid().optional() });
 const invoiceFileBody = z.object({ refColumn: z.string().trim().max(120).optional(), invoiceColumn: z.string().trim().max(120).optional() });
-
-function sendFile(res: Response, f: { mime: string; stream: NodeJS.ReadableStream }, name?: string) {
-  res.setHeader('Content-Type', f.mime);
-  res.setHeader('Cache-Control', 'private, max-age=3600');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  if (name) res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(name)}"`);
-  f.stream.pipe(res);
-}
 
 /** Cari (ofis): bakiye listesi, ekstre, hareketler, borç kaynakları, Açılış Fişi, BAYT aktarımı, hatırlatma, ayarlar. */
 @Controller('account')

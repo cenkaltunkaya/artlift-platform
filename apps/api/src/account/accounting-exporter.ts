@@ -1,5 +1,5 @@
 import { ACCOUNTING_FORMAT_VERSION } from '@artlift/shared';
-import { buildWorkbook, type XlsxCell } from '../stock/xlsx.js';
+import { buildWorkbook, type XlsxCell } from '../common/xlsx.js';
 import { pdfMessages } from '../maintenance/maintenance.pdf.js';
 
 /** Aktarım dosyasına giren fatura satırı (cari hareketi). Tutarlar "1250.50" metni. */

@@ -15,7 +15,7 @@ import { allocateMaterialCodes } from './materials.service.js';
 import { defaultDepot } from './depots.service.js';
 import { StockService } from './stock.service.js';
 import { canViewCost, materialSearch } from './views.js';
-import { buildXlsx } from './xlsx.js';
+import { buildXlsx } from '../common/xlsx.js';
 
 export type UploadedFile = { buffer: Buffer; originalname: string; size: number };
 

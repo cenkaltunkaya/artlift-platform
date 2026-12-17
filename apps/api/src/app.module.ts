@@ -95,6 +95,14 @@ import { StaffAccountService } from './staff/staff-account.service.js';
 import { ExpenseService } from './staff/expense.service.js';
 import { AssetService } from './staff/asset.service.js';
 import { PerformanceService } from './staff/performance.service.js';
+import { AttendanceReportController, PortalReportController, ReportsController } from './reports/reports.controller.js';
+import { DashboardService } from './reports/dashboard.service.js';
+import { AnalyticsService } from './reports/analytics.service.js';
+import { ProfitService } from './reports/profit.service.js';
+import { ReportExportService } from './reports/report-export.service.js';
+import { ReportPdfService } from './reports/report-pdf.service.js';
+import { MonthlySummaryService } from './reports/monthly-summary.service.js';
+import { ReportScanService } from './reports/report-scan.service.js';
 import { StaffScanService } from './staff/staff-scan.service.js';
 import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
 
@@ -157,6 +165,10 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     AssetAssignmentController,
     PerformanceController,
     MeStaffController,
+    // Aşama 13: raporlar
+    ReportsController,
+    AttendanceReportController,
+    PortalReportController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -226,6 +238,14 @@ import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAI
     AssetService,
     PerformanceService,
     StaffScanService,
+    // Aşama 13: raporlar
+    DashboardService,
+    AnalyticsService,
+    ProfitService,
+    ReportExportService,
+    ReportPdfService,
+    MonthlySummaryService,
+    ReportScanService,
   ],
 })
 export class AppModule implements NestModule {

@@ -1,5 +1,5 @@
 'use client';
-import { ArrowUpRight, ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -13,19 +13,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 
+/** Kısayol: uygulama simgesi gibi küçük kutu (ikon + kısa ad). Açıklama üzerine gelince görünür; menüyü tekrarlayan büyük kartlar yerine. */
 function Shortcut({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
   return (
-    <Link href={href} className="group">
-      <Card className="flex h-full items-start gap-4 p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-brand/40 group-hover:shadow-md group-hover:shadow-ink/5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/15 transition-colors group-hover:bg-brand group-hover:text-white [&>svg]:size-5">{icon}</span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 font-medium">
-            {title}
-            <ArrowUpRight className="size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100 rtl:-scale-x-100" aria-hidden />
-          </span>
-          <span className="mt-0.5 block text-sm text-muted">{text}</span>
-        </span>
-      </Card>
+    <Link
+      href={href}
+      title={text}
+      className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center transition-colors hover:bg-canvas active:bg-canvas"
+    >
+      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand ring-1 ring-brand/15 transition-[background-color,color,transform] group-hover:bg-brand group-hover:text-white group-active:scale-95 [&>svg]:size-[22px]">
+        {icon}
+      </span>
+      <span className="line-clamp-2 text-xs leading-snug font-medium text-ink">{title}</span>
     </Link>
   );
 }
@@ -49,17 +48,17 @@ export default function DashboardPage() {
     <div>
       {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
-      <section className="relative mb-8 overflow-hidden rounded-2xl bg-night px-6 py-7 text-white sm:px-8 sm:py-9">
+      <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white sm:mb-8 sm:px-8 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-36 hidden w-px bg-white/5 sm:block" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
+        <div className="relative flex flex-wrap items-end justify-between gap-4 sm:gap-6">
           <div className="min-w-0">
             <p className="text-sm font-medium text-white/60">
               {me.tenant.name} · {today}
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
-            <p className="mt-2 max-w-xl text-[15px] text-white/65">{t('heroText')}</p>
+            <p className="mt-2 hidden max-w-xl text-[15px] text-white/65 sm:block">{t('heroText')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {can('fault.open') && (
@@ -79,7 +78,7 @@ export default function DashboardPage() {
       </section>
 
       {!isCustomer && can('attendance.record') && (
-        <div className="mb-6 max-w-xl">
+        <div className="mb-6">
           <AttendanceCard />
         </div>
       )}
@@ -104,7 +103,7 @@ export default function DashboardPage() {
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Card className="grid grid-cols-4 gap-1 p-2 sm:grid-cols-6 sm:p-3 xl:grid-cols-7">
         {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}
         {can('fault.claim') && <Shortcut href="/field/faults" icon={<Siren />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
         {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
@@ -119,7 +118,7 @@ export default function DashboardPage() {
         {can('settings.read') && <Shortcut href="/settings" icon={<Settings />} title={t('settings.title')} text={t('settings.text')} />}
         {can('audit.read') && <Shortcut href="/audit" icon={<History />} title={t('audit.title')} text={t('audit.text')} />}
         <Shortcut href="/profile" icon={<UserRound />} title={t('profile.title')} text={t('profile.text')} />
-      </div>
+      </Card>
     </div>
   );
 }

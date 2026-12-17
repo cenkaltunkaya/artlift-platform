@@ -237,7 +237,7 @@ export function AttendanceCard() {
   };
 
   return (
-    <Card className={cn('flex flex-col gap-3 p-4', checkedIn && 'border-success/40')}>
+    <Card className={cn('flex flex-col gap-3 p-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6', checkedIn && 'border-success/40')}>
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -262,15 +262,17 @@ export function AttendanceCard() {
         </div>
       </div>
       {queue.length > 0 && (
+        <div className="sm:col-span-2">
         <Alert tone="warning">
           <span className="flex items-center gap-2">
             <CloudUpload className="size-4 shrink-0" aria-hidden />
             {t('waiting', { count: queue.length })}
           </span>
         </Alert>
+        </div>
       )}
       <Button
-        className="h-14 w-full text-base"
+        className="h-14 w-full text-base sm:h-12 sm:w-auto sm:px-6"
         variant={checkedIn ? 'secondary' : 'primary'}
         loading={busy}
         onClick={tap}

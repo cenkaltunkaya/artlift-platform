@@ -3,6 +3,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
   ArrowUpDown,
   BadgeCheck,
+  FileWarning,
   Banknote,
   ChevronRight,
   ClipboardCheck,
@@ -437,9 +438,18 @@ function DashboardView() {
                     <span className="mt-2 flex flex-col gap-1">
                       <Line label={t('elevatorsInstalling')} value={d.elevators.installing} />
                       <Line label={t('elevatorsArchived')} value={d.elevators.archived} />
-                      <Line label={t('elevatorsUncovered')} value={d.elevators.uncovered} tone={d.elevators.uncovered ? 'warning' : undefined} />
                     </span>
                   </Kpi>
+                )}
+                {d.elevators && (
+                  <Kpi
+                    icon={<FileWarning />}
+                    tone={d.elevators.uncovered ? 'warning' : 'neutral'}
+                    label={t('elevatorsUncovered')}
+                    value={d.elevators.uncovered}
+                    href={drillHref(d.elevators.drill) ?? '/contracts/uncovered'}
+                    monthly={monthly}
+                  />
                 )}
               </div>
             </Section>

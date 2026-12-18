@@ -44,8 +44,25 @@ export function AccordionItem({ id, children }: { id: string; children: ReactNod
       <div
         ref={ref}
         data-open={open || undefined}
-        className="scroll-mt-20 [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden"
+        className={ITEM_CLASS}
       >
+        {children}
+      </div>
+    </Item.Provider>
+  );
+}
+
+const ITEM_CLASS =
+  'scroll-mt-20 [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
+
+/**
+ * Bağımsız açılır-kapanır kart (birden çok bölüm aynı anda açık olabilir; uzun formlar için).
+ * Açık/kapalı durumu dışarıdan yönetilir; kapalıyken başlıkta özet gösterilebilir (CardHeader description).
+ */
+export function FoldItem({ open, onToggle, children, id }: { open: boolean; onToggle: () => void; children: ReactNode; id?: string }) {
+  return (
+    <Item.Provider value={{ open, toggle: onToggle }}>
+      <div id={id} data-open={open || undefined} className={ITEM_CLASS}>
         {children}
       </div>
     </Item.Provider>

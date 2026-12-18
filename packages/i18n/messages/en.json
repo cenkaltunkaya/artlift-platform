@@ -3015,9 +3015,8 @@
       "internalLine": "Internal – not visible to the customer",
       "unitCost": "Unit cost",
       "fromCard": "from card",
-      "laborCost": "Labour cost",
+      "laborCost": "Labour cost (total)",
       "lineProfit": "Profit",
-      "more": "Discount and description",
       "lineNet": "Amount",
       "discountType": "Discount type",
       "discountPercent": "Percent (%)",
@@ -3050,8 +3049,24 @@
       "smsConfirmSend": "Send",
       "sectionMain": "Quote details",
       "sectionMainHint": "Choose who the quote is for and what it covers.",
-      "sectionTerms": "Discount, tax and terms",
-      "sectionTermsHint": "Overall discount, withholding, validity and notes the customer will see."
+      "summaryDiscount": "Discount {value}",
+      "summaryNoDiscount": "No discount",
+      "summaryNoWithholding": "No withholding",
+      "summaryValidity": "Valid {days} days",
+      "summaryNote": "Note to customer",
+      "summaryNoNote": "No note",
+      "summaryTermsEdited": "Terms changed for this quote",
+      "summaryTermsTemplate": "Terms from template",
+      "summaryElevators": "{count, plural, =0 {No lift selected} one {# lift selected} other {# lifts selected}}",
+      "showCosts": "Show costs",
+      "colName": "Item",
+      "lineDetails": "Item {n} details (VAT, discount, description)",
+      "lineDetailsTitle": "VAT, discount, description",
+      "duplicateLine": "Duplicate item",
+      "sectionDiscount": "Discount, withholding and validity",
+      "sectionDiscountHint": "Rarely changes; open to edit if needed.",
+      "sectionNotes": "Note to customer and terms",
+      "sectionNotesHint": "Shown on the PDF and in the portal."
     },
     "list": {
       "title": "Quotes",
@@ -3259,7 +3274,8 @@
       "tasksHint": "Things the customer must arrange before work starts. Printed on the quote PDF.",
       "tasksViewHint": "Tasks the customer must arrange.",
       "freeTask": "Type a task not in the list",
-      "addTask": "Add"
+      "addTask": "Add",
+      "tasksSummary": "{count, plural, =0 {Nothing selected} one {# item selected} other {# items selected}}"
     },
     "decisionByRole": {
       "BUILDING_MANAGER": "Building manager",
@@ -5767,7 +5783,8 @@
       "customers": "Customers",
       "elevators": "Elevators",
       "faults": "Faults",
-      "quotes": "Quotes"
+      "quotes": "Quotes",
+      "actions": "Quick create"
     },
     "keys": {
       "move": "move",
@@ -8046,5 +8063,29 @@
       "doneAnonymized": "Your account was deleted.",
       "doneRequest": "Your request was sent to your company."
     }
+  },
+  "quickCreate": {
+    "button": "Create",
+    "open": "Quick create (Alt+N)",
+    "title": "Quick create",
+    "description": "Open a new record.",
+    "close": "Close",
+    "sectionMain": "New record",
+    "sectionQuote": "Prepare a quote",
+    "sectionPersonal": "For me",
+    "fault": "Report fault",
+    "customer": "Add account",
+    "payment": "Take payment",
+    "stock": "Stock movement",
+    "leave": "Request leave",
+    "expense": "Enter expense",
+    "quoteHint": {
+      "MAINTENANCE": "Monthly maintenance fee",
+      "REVISION": "EN 81, upgrade",
+      "REPAIR": "Repair and labour",
+      "INSTALLATION": "Lift or platform",
+      "PARTS": "Parts sale only"
+    },
+    "quoteTitle": "{type} quote"
   }
 }

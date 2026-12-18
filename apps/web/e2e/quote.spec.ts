@@ -259,3 +259,42 @@ test('teknisyen teklif menüsünü görmez ve erişemez; maliyet yetkisi olmayan
   expect(body).not.toMatch(/"(unitCost|laborCost|cost|profit|profitRate)"/);
   await office.ctx.close();
 });
+
+// Tasarım 29. tur: uzun teklif formu açılır-kapanır bölümlerle kısalır (Cenk 18.12, Derya).
+test('teklif formu: kayıtlı taslakta bölümler özetle kapalı, kalem ayrıntısı ve maliyet anahtarı', async ({ page }) => {
+  await loginOwner(page);
+  const tag = Date.now().toString(36);
+  const c = await mk(page, '/api/v1/customers', { name: `E2E Katlanır Cari ${tag}` });
+  const line = (name: string, unitPrice: string) => ({ name, quantity: '1', unit: 'PIECE', unitPrice, vatRate: '20', discountType: null, discountValue: null, description: null, materialId: null, elevatorId: null });
+  const q = await mk(page, '/api/v1/quotes', {
+    type: 'REPAIR', customerId: c.id, buildingId: null, elevatorIds: [], title: 'Kapı tamiri', note: '', terms: '', validityDays: 30, withholdingTenths: 0,
+    discountType: null, discountValue: null, lines: [line('Kapı kilidi', '1000'), line('İşçilik', '500')], en81Items: [], customerTasks: [],
+  });
+  await page.goto(`/quotes/${q.id}`);
+  const main = page.getByRole('button', { name: 'Teklif bilgileri' });
+  await expect(main).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByText(`E2E Katlanır Cari ${tag} · Tamirat · Kapı tamiri`)).toBeVisible();
+  await expect(page.getByText('İndirim yok · Tevkifat yok · 30 gün geçerli')).toBeVisible();
+  await expect(page.getByLabel('Genel indirim', { exact: true })).toBeHidden();
+  await main.click();
+  await expect(page.getByRole('radio', { name: 'Tamirat' })).toBeVisible();
+
+  // Kalem tek satır: KDV ve maliyet ayrıntıda, maliyet anahtarla açılır ve hatırlanır.
+  const l1 = page.getByRole('listitem', { name: /^Kalem 1:/ });
+  await expect(l1.getByLabel('KDV %')).toHaveCount(0);
+  await l1.getByRole('button', { name: /Kalem 1 ayrıntıları/ }).click();
+  await expect(l1.getByLabel('KDV %')).toHaveValue('20');
+  await expect(l1.getByLabel('Birim maliyet')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Maliyetleri göster' }).click();
+  await expect(l1.getByLabel('Birim maliyet')).toBeVisible();
+  await l1.getByRole('button', { name: 'Kalemi çoğalt' }).click();
+  await expect(page.getByRole('listitem', { name: /^Kalem 2: Kapı kilidi/ })).toBeVisible();
+  // 1000 + 1000 + 500 = 2500 + %20 = 3000
+  await expect(page.getByTestId('grand-total')).toHaveText(/3\.000,00/);
+  await page.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText(/kaydedildi/).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole('listitem', { name: /^Kalem 1:/ }).getByRole('button', { name: /Kalem 1 ayrıntıları/ }).click();
+  await expect(page.getByRole('switch', { name: 'Maliyetleri göster' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('listitem', { name: /^Kalem 1:/ }).getByLabel('Birim maliyet')).toBeVisible();
+});

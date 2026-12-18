@@ -12,6 +12,7 @@ import type { QuoteListItem } from '@/lib/quotes';
 import { useCan, useIsCustomer } from '@/lib/session';
 import type { Customer, Elevator, Page } from '@/lib/types';
 import { NAV } from './nav';
+import { useQuickCreate } from './quick-create';
 
 type Hit = { id: string; href: string; icon: LucideIcon; title: string; meta?: string };
 type Group = { key: string; hits: Hit[] };
@@ -72,6 +73,8 @@ function Palette({ onClose }: { onClose: () => void }) {
   const t = useTranslations('search');
   const tn = useTranslations('nav');
   const tc = useTranslations('common');
+  const tqc = useTranslations('quickCreate');
+  const quick = useQuickCreate();
   const can = useCan();
   const isCustomer = useIsCustomer();
   const router = useRouter();
@@ -120,7 +123,22 @@ function Palette({ onClose }: { onClose: () => void }) {
     ).slice(0, LIMIT);
   }, [q, can, isCustomer, tn]);
 
+  // Komutlar: "arıza aç", "bakım teklifi", "tahsilat" yazınca hızlı oluştur seçenekleri en üstte çıkar (Elif, ofis).
+  const actions = useMemo<Hit[]>(() => {
+    if (!q || !quick) return [];
+    const needle = fold(q);
+    return [
+      ...quick.main,
+      ...quick.quotes.map((a) => ({ ...a, label: tqc('quoteTitle', { type: a.label }) })),
+      ...quick.personal,
+    ]
+      .filter((a) => fold(a.label).includes(needle) || fold(a.hint ?? '').includes(needle))
+      .map((a) => ({ id: a.key, href: a.href, icon: a.icon, title: a.label, meta: a.hint }))
+      .slice(0, LIMIT);
+  }, [q, quick, tqc]);
+
   const groups: Group[] = [
+    { key: 'actions', hits: actions },
     { key: 'pages', hits: pages },
     {
       key: 'customers',
@@ -214,7 +232,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       </div>
       <div ref={listRef} id="global-search-list" role="listbox" aria-label={t('results')} className="min-h-0 flex-1 overflow-y-auto p-2">
         {!q && <p className="px-3 py-8 text-center text-sm text-muted">{t('hint')}</p>}
-        {q && !ready && !pages.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('minLength')}</p>}
+        {q && !ready && !pages.length && !actions.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('minLength')}</p>}
         {ready && !loading && !flat.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('empty', { query: q })}</p>}
         {groups.map((g) => (
           <div key={g.key} role="group" aria-label={t(`group.${g.key}`)} className="pb-1">

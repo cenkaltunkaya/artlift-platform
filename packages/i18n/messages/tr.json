@@ -3070,7 +3070,25 @@
       "sectionMain": "Teklif bilgileri",
       "sectionMainHint": "Kime ve ne için teklif verdiğinizi seçin.",
       "sectionTerms": "İndirim, vergi ve şartlar",
-      "sectionTermsHint": "Genel indirim, tevkifat, geçerlilik süresi ve müşterinin göreceği notlar."
+      "sectionTermsHint": "Genel indirim, tevkifat, geçerlilik süresi ve müşterinin göreceği notlar.",
+      "summaryDiscount": "İndirim {value}",
+      "summaryNoDiscount": "İndirim yok",
+      "summaryNoWithholding": "Tevkifat yok",
+      "summaryValidity": "{days} gün geçerli",
+      "summaryNote": "Müşteriye not var",
+      "summaryNoNote": "Not yok",
+      "summaryTermsEdited": "Şartlar bu teklif için değiştirildi",
+      "summaryTermsTemplate": "Şartlar şablondan",
+      "summaryElevators": "{count, plural, =0 {Asansör seçilmedi} other {# asansör seçili}}",
+      "showCosts": "Maliyetleri göster",
+      "colName": "Kalem",
+      "lineDetails": "Kalem {n} ayrıntıları (KDV, indirim, açıklama)",
+      "lineDetailsTitle": "KDV, indirim, açıklama",
+      "duplicateLine": "Kalemi çoğalt",
+      "sectionDiscount": "İndirim, tevkifat ve geçerlilik",
+      "sectionDiscountHint": "Çoğu teklifte değişmez; gerekirse açıp düzenleyin.",
+      "sectionNotes": "Müşteriye not ve şartlar",
+      "sectionNotesHint": "PDF'te ve portalda görünür."
     },
     "list": {
       "title": "Teklifler",
@@ -3278,7 +3296,8 @@
       "tasksHint": "İşe başlamadan önce müşterinin yaptırması gerekenler. Teklif PDF'ine basılır.",
       "tasksViewHint": "Müşterinin yaptırması gereken işler.",
       "freeTask": "Listede olmayan iş yazın",
-      "addTask": "Ekle"
+      "addTask": "Ekle",
+      "tasksSummary": "{count, plural, =0 {Madde seçilmedi} other {# madde seçili}}"
     },
     "decisionByRole": {
       "BUILDING_MANAGER": "Bina yöneticisi",
@@ -5820,7 +5839,8 @@
       "customers": "Cariler",
       "elevators": "Asansörler",
       "faults": "Arızalar",
-      "quotes": "Teklifler"
+      "quotes": "Teklifler",
+      "actions": "Hızlı oluştur"
     },
     "keys": {
       "move": "gezin",
@@ -8120,5 +8140,29 @@
       "doneAnonymized": "Hesabınız silindi.",
       "doneRequest": "Talebiniz firmanıza iletildi."
     }
+  },
+  "quickCreate": {
+    "button": "Oluştur",
+    "open": "Hızlı oluştur (Alt+N)",
+    "title": "Hızlı oluştur",
+    "description": "Yeni bir kayıt açın.",
+    "close": "Kapat",
+    "sectionMain": "Kayıt aç",
+    "sectionQuote": "Teklif hazırla",
+    "sectionPersonal": "Kendim için",
+    "fault": "Arıza aç",
+    "customer": "Cari ekle",
+    "payment": "Tahsilat al",
+    "stock": "Stok hareketi",
+    "leave": "İzin iste",
+    "expense": "Harcama gir",
+    "quoteHint": {
+      "MAINTENANCE": "Aylık bakım ücreti",
+      "REVISION": "EN 81, yenileme",
+      "REPAIR": "Onarım ve işçilik",
+      "INSTALLATION": "Asansör, platform",
+      "PARTS": "Yalnız parça satışı"
+    },
+    "quoteTitle": "{type} teklifi"
   }
 }

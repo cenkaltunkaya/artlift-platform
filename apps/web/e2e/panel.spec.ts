@@ -64,6 +64,16 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(techTabs.getByRole('link', { name: 'Arızalar' })).toHaveAttribute('href', '/field/faults');
   await expect(techTabs.getByRole('link', { name: 'Teklifler' })).toHaveCount(0);
   await expect(techTabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
+  // Hızlı oluştur teknisyende yalnız saha işlerini gösterir; teklif ve cari çıkmaz.
+  await techTabs.getByRole('button', { name: /Hızlı oluştur/ }).click();
+  const sheet = tech.getByRole('dialog', { name: 'Hızlı oluştur' });
+  await expect(sheet.getByRole('link', { name: 'İzin iste' })).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Cari ekle' })).toHaveCount(0);
+  await expect(sheet.getByText('Teklif hazırla')).toHaveCount(0);
+  // Teknisyen arıza listesini görmez ama arıza açabilir: form yetkisiz ekranına düşmez.
+  await sheet.getByRole('link', { name: 'Arıza aç' }).click();
+  await expect(tech).toHaveURL(/\/faults\/new$/);
+  await expect(tech.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
   await tech.setViewportSize({ width: 1280, height: 800 });
   // Adresle açılan yetkisiz sayfada dönen boş ekran yerine açık uyarı görünür.
   await tech.goto('/settings');

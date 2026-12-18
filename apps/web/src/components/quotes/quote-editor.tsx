@@ -1,11 +1,11 @@
 'use client';
 import { calculateQuoteTotals, formatDecimalInput, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, Calculator, ChevronDown, Clock, FileText, ListOrdered, Lock, PenLine, ReceiptText, Send, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Calculator, ChevronDown, Clock, Copy, FileText, ListOrdered, Lock, PenLine, Percent, ReceiptText, Send, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CustomerPicker, type PickedCustomer } from '@/components/quotes/customer-picker';
 import { QuoteTotals } from '@/components/quotes/quote-view';
@@ -14,6 +14,7 @@ import { MaterialSearch } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { FoldItem } from '@/components/ui/accordion';
 import { Alert, Card, CardHeader } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -44,6 +45,8 @@ type LineState = {
   cardCost: string | null;
   open: boolean;
 };
+
+const COSTS_KEY = 'artlift.quote.showCosts';
 
 let seq = 0;
 const newKey = () => `l${++seq}`;
@@ -115,6 +118,29 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [error, setError] = useState<string | null>(null);
   const [presetApplied, setPresetApplied] = useState(false);
   const [smsConfirm, setSmsConfirm] = useState<{ id: string; phone: string } | null>(null);
+  // Bölümler: yeni teklifte üst bölümler açık, kayıtlı taslakta kapalı gelir (Cenk 18.12: "aç kapa menü").
+  const [fold, setFold] = useState<Record<string, boolean>>(() => ({ main: !initial, elevators: !initial }));
+  const isOpen = (k: string) => fold[k] ?? false;
+  /** Zorla açık duran bölüm (ör. hatalı alan) kapatılamaz; açık görünen bölüm kapatılırken mevcut durumdan hareket edilir. */
+  const toggleFold = (k: string, shown: boolean) => setFold((s) => ({ ...s, [k]: !shown }));
+  // Maliyet kutuları varsayılan gizli; tercih tarayıcıda hatırlanır (Derya: "Maliyetleri göster" anahtarı).
+  const [showCosts, setShowCosts] = useState(false);
+  useEffect(() => {
+    try {
+      setShowCosts(localStorage.getItem(COSTS_KEY) === '1');
+    } catch {
+      /* gizli sekme: varsayılan */
+    }
+  }, []);
+  const toggleCosts = () =>
+    setShowCosts((v) => {
+      try {
+        localStorage.setItem(COSTS_KEY, v ? '0' : '1');
+      } catch {
+        /* yalnız bu oturum */
+      }
+      return !v;
+    });
 
   const termsValue = terms ?? settings.data?.terms[type] ?? '';
   const validityValue = validity || String(settings.data?.validityDays ?? 30);
@@ -168,6 +194,10 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const setLine = (key: string, p: Partial<LineState>) => {
     touch();
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
+  };
+  const duplicateLine = (key: string) => {
+    touch();
+    setLines((ls) => ls.flatMap((l) => (l.key === key ? [l, { ...l, key: newKey(), id: undefined, open: false }] : [l])));
   };
   // Kullanıcı denemesi (yetkili-derya F16): silinen kalemin EN 81-20 maddeleri teklifte kalıp iş emrine adım olarak
   // geçiyordu. Bağlı maddeler kalemle birlikte düşer; bağlı olmayanlar için "kapsam dışı mı?" diye sorulur.
@@ -387,389 +417,490 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
     </Field>
   );
 
+  const chosenCount = chosenElevators.length;
+  const mainOpen = !customer || isOpen('main');
+  const elevatorsOpen = chosenCount === 0 || isOpen('elevators');
+  const termsOpen = generalInvalid || validityInvalid || isOpen('terms');
+  const discountSummary = normDecimal(discountValue)
+    ? t('summaryDiscount', { value: discountType === 'PERCENT' ? `%${discountValue}` : f.money(normDecimal(discountValue)!) })
+    : t('summaryNoDiscount');
+  const termsSummary = [discountSummary, withholding ? tw('tenths', { tenths: withholding }) : t('summaryNoWithholding'), t('summaryValidity', { days: validityValue })].join(' · ');
+  const notesSummary = [note.trim() ? t('summaryNote') : t('summaryNoNote'), terms !== null && settings.data && terms !== settings.data.terms[type] ? t('summaryTermsEdited') : t('summaryTermsTemplate')].join(' · ');
+  const mainSummary = [customer?.name, tt(type), title.trim() || null].filter(Boolean).join(' · ');
+  const label = (text: string, node: ReactNode, className?: string) => (
+    <label className={cn('flex min-w-0 flex-col gap-1', className)}>
+      <span className="text-[11px] font-medium text-muted sm:sr-only">{text}</span>
+      {node}
+    </label>
+  );
+  const numCls = 'h-10 w-full text-end tabular-nums';
+
   return (
     <div className="flex flex-col gap-5 pb-28">
-      {/* 1) Kime, ne için */}
-      <Card>
-        <CardHeader icon={<FileText />} title={t('sectionMain')} description={t('sectionMainHint')} />
-        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-sm font-medium">{t('customer')}</span>
-            <CustomerPicker
-              value={customer}
-              onChange={(c) => {
-                touch();
-                setCustomer(c);
-                setBuildingId('');
-                setElevatorIds([]);
-                setLines((ls) => ls.filter((l) => !l.elevatorId));
-              }}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* 1) Kime, ne için: kayıtlı taslakta kapalı gelir, başlıkta özet yazar. */}
+          <FoldItem open={mainOpen} onToggle={() => toggleFold('main', mainOpen)}>
+            <Card>
+              <CardHeader icon={<FileText />} title={t('sectionMain')} description={mainOpen ? t('sectionMainHint') : mainSummary} />
+              <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <span className="text-sm font-medium">{t('customer')}</span>
+                  <CustomerPicker
+                    value={customer}
+                    onChange={(c) => {
+                      touch();
+                      setCustomer(c);
+                      setBuildingId('');
+                      setElevatorIds([]);
+                      setLines((ls) => ls.filter((l) => !l.elevatorId));
+                    }}
+                  />
+                  {customer && !customer.addVat && <p className="text-[13px] text-muted">{t('noVatCustomer')}</p>}
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <span className="text-sm font-medium" id="quote-type">
+                    {t('type')}
+                  </span>
+                  <div role="radiogroup" aria-labelledby="quote-type" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {QUOTE_TYPES.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={type === k}
+                        onClick={() => {
+                          touch();
+                          // Şablon şartlar elle değiştirilmediyse yeni tipin şablonuna geçer.
+                          if (terms !== null && settings.data && terms === settings.data.terms[type]) setTerms(null);
+                          if (k === 'MAINTENANCE' && type !== 'MAINTENANCE') {
+                            const add = elevatorList.filter((e) => elevatorIds.includes(e.id) && !lineElevators.has(e.id)).map(elevatorLine);
+                            setLines((ls) => [...ls, ...add]);
+                          }
+                          if (k !== 'MAINTENANCE' && type === 'MAINTENANCE') setElevatorIds([...lineElevators] as string[]);
+                          setType(k);
+                        }}
+                        className={cn(
+                          'min-h-11 rounded-lg border px-2 text-sm font-medium transition-colors',
+                          type === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line bg-surface text-muted hover:text-ink',
+                        )}
+                      >
+                        {tt(k)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Field label={t('title')} hint={t('titleHint')}>
+                  {(id, d) => (
+                    <Input
+                      id={id}
+                      aria-describedby={d}
+                      value={title}
+                      onChange={(e) => {
+                        touch();
+                        setTitle(e.target.value);
+                      }}
+                      maxLength={200}
+                    />
+                  )}
+                </Field>
+                {customer && (
+                  <Field label={t('building')}>
+                    {(id) => (
+                      <Select
+                        id={id}
+                        value={buildingId}
+                        onChange={(e) => {
+                          touch();
+                          setBuildingId(e.target.value);
+                        }}
+                      >
+                        <option value="">{t('allBuildings')}</option>
+                        {(buildings.data?.items ?? []).map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                )}
+              </div>
+            </Card>
+          </FoldItem>
+
+          {/* 2) Asansörler: seçim yapıldıysa kapanabilir, başlıkta kaç asansör seçili olduğu yazar. */}
+          {customer && (
+            <FoldItem open={elevatorsOpen} onToggle={() => toggleFold('elevators', elevatorsOpen)}>
+              <Card>
+                <CardHeader
+                  icon={<ArrowUpDown />}
+                  title={maintenance ? t('maintenanceElevators') : t('elevators')}
+                  description={elevatorsOpen ? (maintenance ? t('maintenanceElevatorsHint') : t('elevatorsHint')) : t('summaryElevators', { count: chosenCount })}
+                />
+                {elevators.isLoading ? (
+                  <p className="px-5 py-4 text-sm text-muted">{t('loading')}</p>
+                ) : elevatorList.length === 0 ? (
+                  <div className="flex flex-col items-start gap-2 px-5 py-4 text-sm text-muted">
+                    <p>{t('noElevators')}</p>
+                    {can('building.create') && (
+                      <Link href={`/customers/${customer.id}`} className="font-medium text-brand hover:underline">
+                        {t('addBuildingElevator')}
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {elevatorList.map((e) => (
+                      <li key={e.id}>
+                        <label className="flex min-h-12 cursor-pointer items-center gap-3 px-5 py-2 hover:bg-canvas/60">
+                          <Checkbox checked={elevatorChecked(e.id)} onChange={() => toggleElevator(e)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{e.name}</span>
+                            <span className="block truncate text-xs text-muted">
+                              <span className="font-mono">{e.code}</span> · {e.building.name}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </FoldItem>
+          )}
+
+          {/* 3) Kalemler: her kalem tek satır; KDV, indirim, açıklama ve maliyet satıra dokununca açılır. */}
+          <Card>
+            <CardHeader
+              icon={<ListOrdered />}
+              title={t('lines')}
+              description={maintenance ? t('linesHintMaintenance') : t('linesHint')}
+              actions={
+                withCost ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showCosts}
+                    onClick={toggleCosts}
+                    className={cn(
+                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors',
+                      showCosts ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink',
+                    )}
+                  >
+                    <Lock className="size-3.5" aria-hidden />
+                    {t('showCosts')}
+                  </button>
+                ) : undefined
+              }
             />
-            {customer && !customer.addVat && <p className="text-[13px] text-muted">{t('noVatCustomer')}</p>}
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-sm font-medium" id="quote-type">
-              {t('type')}
-            </span>
-            <div role="radiogroup" aria-labelledby="quote-type" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {QUOTE_TYPES.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={type === k}
+            <div className="flex flex-col gap-3 p-3 sm:p-4">
+              {lines.length > 0 && (
+                <div aria-hidden className="hidden grid-cols-[1.25rem_minmax(0,1fr)_4rem_6.25rem_6.75rem_6.5rem_5rem] gap-x-2 px-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase sm:grid">
+                  <span />
+                  <span>{t('colName')}</span>
+                  <span className="text-end">{t('quantity')}</span>
+                  <span>{t('unit')}</span>
+                  <span className="text-end">{maintenance ? t('monthlyPrice') : t('unitPrice')}</span>
+                  <span className="text-end">{t('lineNet')}</span>
+                  <span />
+                </div>
+              )}
+              {lines.length > 0 && (
+                <ol className="flex flex-col gap-2">
+                  {lines.map((l, i) => {
+                    const tot = preview?.lines[i];
+                    const bad = lineInvalid(l);
+                    const costBad = withCost && (invalid(l.unitCost) || invalid(l.laborCost));
+                    const detailBad =
+                      invalid(l.discountValue) ||
+                      (l.discountType === 'PERCENT' && Number(normDecimal(l.discountValue) ?? 0) > 100) ||
+                      invalid(l.vatRate, true) ||
+                      Number(normDecimal(l.vatRate) ?? 0) > 100 ||
+                      costBad;
+                    const open = l.open || detailBad;
+                    const extras = !!(normDecimal(l.discountValue) || l.description.trim());
+                    return (
+                      <li key={l.key} className={cn('rounded-xl border', bad ? 'border-danger/40 bg-danger-soft/30' : 'border-line')} aria-label={t('lineN', { n: i + 1, name: l.name || t('newLine') })}>
+                        <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 p-2.5 sm:grid-cols-[1.25rem_minmax(0,1fr)_4rem_6.25rem_6.75rem_6.5rem_5rem]">
+                          <span className="text-xs text-muted tabular-nums">{i + 1}.</span>
+                          <div className="col-span-2 min-w-0 sm:col-span-1">
+                            {l.elevatorId ? (
+                              <p className="truncate text-sm font-medium">{l.name}</p>
+                            ) : (
+                              <Input
+                                aria-label={t('lineName', { n: i + 1 })}
+                                value={l.name}
+                                onChange={(e) => setLine(l.key, { name: e.target.value })}
+                                placeholder={t('lineNamePlaceholder')}
+                                aria-invalid={!l.materialId && !l.name.trim()}
+                                className="h-10 font-medium"
+                              />
+                            )}
+                            {l.materialId && <p className="mt-0.5 truncate text-[11px] text-muted">{t('fromMaterial')}{l.materialCode ? ` · ${l.materialCode}` : ''}</p>}
+                          </div>
+                          <div className="order-last flex items-center justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setLine(l.key, { open: !l.open })}
+                              aria-expanded={open}
+                              aria-label={t('lineDetails', { n: i + 1 })}
+                              title={t('lineDetailsTitle')}
+                              className={cn('relative flex size-10 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink', open && 'text-brand')}
+                            >
+                              <ChevronDown className={cn('size-4.5 transition-transform', open && 'rotate-180')} aria-hidden />
+                              {extras && !open && <span aria-hidden className="absolute end-2 top-2 size-1.5 rounded-full bg-brand" />}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={t('removeLine', { name: l.name || String(i + 1) })}
+                              onClick={() => removeLine(l.key)}
+                              className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger"
+                            >
+                              <Trash2 className="size-4" aria-hidden />
+                            </button>
+                          </div>
+                          <div className="col-span-3 grid grid-cols-[0.8fr_1.3fr_1.4fr] gap-2 sm:contents">
+                            {label(
+                              t('quantity'),
+                              <Input inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-invalid={invalid(l.quantity, true)} className={numCls} dir="ltr" />,
+                            )}
+                            {label(
+                              t('unit'),
+                              <Select value={l.unit} onChange={(e) => setLine(l.key, { unit: e.target.value as QuoteUnit })} className="h-10 w-full ps-2.5! pe-7!">
+                                {unitOptions}
+                              </Select>,
+                            )}
+                            {label(
+                              l.elevatorId ? t('monthlyPrice') : t('unitPrice'),
+                              <Input inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} aria-invalid={invalid(l.unitPrice)} placeholder="0,00" className={numCls} dir="ltr" />,
+                            )}
+                          </div>
+                          <p className="col-span-2 flex items-baseline justify-between ps-1 text-sm sm:col-span-1 sm:block sm:ps-0 sm:text-end">
+                            <span className="text-muted sm:sr-only">{t('lineNet')}</span>
+                            <span className="font-semibold tabular-nums">{tot ? f.money(tot.amount) : '—'}</span>
+                          </p>
+                        </div>
+                        {open && (
+                          <div className="grid gap-3 border-t border-line bg-canvas/40 p-3 sm:grid-cols-[6rem_9rem_8rem_minmax(0,1fr)] sm:rounded-b-xl">
+                            <Field label={t('vatRate')}>
+                              {(id) => <Input id={id} inputMode="decimal" value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })} aria-invalid={invalid(l.vatRate, true)} className={numCls} dir="ltr" />}
+                            </Field>
+                            <Field label={t('discountType')}>
+                              {(id) => (
+                                <Select id={id} value={l.discountType} onChange={(e) => setLine(l.key, { discountType: e.target.value as DiscountType })} className="h-10">
+                                  <option value="PERCENT">{t('discountPercent')}</option>
+                                  <option value="AMOUNT">{t('discountAmount')}</option>
+                                </Select>
+                              )}
+                            </Field>
+                            {money(`disc-${i}`, t('discount'), l.discountValue, (v) => setLine(l.key, { discountValue: v }))}
+                            <Field label={t('description')}>
+                              {(id) => <Textarea id={id} rows={1} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} className="min-h-10" />}
+                            </Field>
+                            {withCost && (showCosts || costBad) && (
+                              <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed border-warning/50 bg-warning-soft/30 p-2.5 sm:col-span-4 sm:grid-cols-4">
+                                <p className="col-span-2 flex items-center gap-1.5 text-xs font-semibold text-warning sm:col-span-4">
+                                  <Lock className="size-3.5" aria-hidden />
+                                  {t('internalLine')}
+                                </p>
+                                {money(`cost-${i}`, t('unitCost'), l.unitCost, (v) => setLine(l.key, { unitCost: v }), { placeholder: l.materialId ? t('fromCard') : '0,00' })}
+                                {money(`labor-${i}`, t('laborCost'), l.laborCost, (v) => setLine(l.key, { laborCost: v }))}
+                                <p className="col-span-2 self-end pb-2 text-sm text-muted">
+                                  {t('lineProfit')}: <span className={cn('font-medium tabular-nums', Number(tot?.profit ?? 0) < 0 ? 'text-danger' : 'text-ink')}>{tot?.profit ? f.money(tot.profit) : '—'}</span>
+                                </p>
+                              </div>
+                            )}
+                            {!l.elevatorId && (
+                              <div className="sm:col-span-4">
+                                <Button variant="ghost" className="h-9 px-2 text-[13px]" onClick={() => duplicateLine(l.key)}>
+                                  <Copy className="size-4" aria-hidden />
+                                  {t('duplicateLine')}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              {lines.length === 0 && <p className="px-1 text-sm text-muted">{maintenance ? t('emptyMaintenance') : t('empty')}</p>}
+              <MaterialSearch
+                label={t('addMaterial')}
+                exclude={[]}
+                allowRepeat
+                onPick={(m, full) => {
+                  touch();
+                  setLines((ls) => [
+                    ...ls,
+                    {
+                      key: newKey(),
+                      materialId: m.id,
+                      materialCode: m.code,
+                      elevatorId: null,
+                      name: m.name,
+                      description: '',
+                      quantity: '1',
+                      unit: m.unit,
+                      unitPrice: moneyIn(full.salePrice, locale),
+                      discountType: 'PERCENT',
+                      discountValue: '',
+                      vatRate: full.vatRate !== null && full.vatRate !== undefined ? plainIn(full.vatRate, locale) : defaultVat,
+                      unitCost: '',
+                      laborCost: '',
+                      hadCost: false,
+                      cardCost: withCost && full.purchasePrice !== null && full.purchasePrice !== undefined ? String(full.purchasePrice) : null,
+                      open: false,
+                    },
+                  ]);
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  className="h-11 sm:h-10"
                   onClick={() => {
                     touch();
-                    // Şablon şartlar elle değiştirilmediyse yeni tipin şablonuna geçer.
-                    if (terms !== null && settings.data && terms === settings.data.terms[type]) setTerms(null);
-                    if (k === 'MAINTENANCE' && type !== 'MAINTENANCE') {
-                      const add = elevatorList.filter((e) => elevatorIds.includes(e.id) && !lineElevators.has(e.id)).map(elevatorLine);
-                      setLines((ls) => [...ls, ...add]);
-                    }
-                    if (k !== 'MAINTENANCE' && type === 'MAINTENANCE') setElevatorIds([...lineElevators] as string[]);
-                    setType(k);
+                    setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
                   }}
-                  className={cn(
-                    'min-h-11 rounded-lg border px-2 text-sm font-medium transition-colors',
-                    type === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line bg-surface text-muted hover:text-ink',
+                >
+                  <Clock className="size-4" aria-hidden />
+                  {t('addLabor')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="h-11 sm:h-10"
+                  onClick={() => {
+                    touch();
+                    setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
+                  }}
+                >
+                  <PenLine className="size-4" aria-hidden />
+                  {t('addFree')}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          {/* 3b) Revizyon/montaj: EN 81-20 tespitleri ve müşteriye ait işler */}
+          {workType && customer && (
+            <WorkItemsEditor
+              showEn81={type === 'REVISION'}
+              tasksOpenByDefault={type === 'INSTALLATION'}
+              elevators={elevatorList.filter((e) => elevatorIds.includes(e.id))}
+              lines={lines.map((l) => ({ key: l.key, name: l.name }))}
+              en81={en81}
+              setEn81={setEn81}
+              tasks={tasks}
+              setTasks={setTasks}
+            />
+          )}
+
+          {/* 4) İndirim, tevkifat, geçerlilik: çoğu teklifte değişmez; kapalı gelir, başlıkta özet yazar. */}
+          <FoldItem open={termsOpen} onToggle={() => toggleFold('terms', termsOpen)}>
+            <Card>
+              <CardHeader icon={<Percent />} title={t('sectionDiscount')} description={termsOpen ? t('sectionDiscountHint') : termsSummary} />
+              <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+                <Field label={t('generalDiscountType')}>
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={discountType}
+                      onChange={(e) => {
+                        touch();
+                        setDiscountType(e.target.value as DiscountType);
+                      }}
+                    >
+                      <option value="PERCENT">{t('discountPercent')}</option>
+                      <option value="AMOUNT">{t('discountAmount')}</option>
+                    </Select>
                   )}
-                >
-                  {tt(k)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Field label={t('title')} hint={t('titleHint')}>
-            {(id, d) => (
-              <Input
-                id={id}
-                aria-describedby={d}
-                value={title}
-                onChange={(e) => {
+                </Field>
+                {money('general-discount', t('generalDiscount'), discountValue, (v) => {
                   touch();
-                  setTitle(e.target.value);
-                }}
-                maxLength={200}
-              />
-            )}
-          </Field>
-          {customer && (
-            <Field label={t('building')}>
-              {(id) => (
-                <Select
-                  id={id}
-                  value={buildingId}
-                  onChange={(e) => {
-                    touch();
-                    setBuildingId(e.target.value);
-                  }}
-                >
-                  <option value="">{t('allBuildings')}</option>
-                  {(buildings.data?.items ?? []).map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          )}
+                  setDiscountValue(v);
+                })}
+                <Field label={t('withholding')} hint={t('withholdingHint')}>
+                  {(id, d) => (
+                    <Select
+                      id={id}
+                      aria-describedby={d}
+                      value={withholding}
+                      onChange={(e) => {
+                        touch();
+                        setWithholding(Number(e.target.value));
+                      }}
+                    >
+                      {WITHHOLDING_TENTHS.map((w) => (
+                        <option key={w} value={w}>
+                          {w === 0 ? tw('none') : tw('tenths', { tenths: w })}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('validityDays')} hint={t('validityHint')}>
+                  {(id, d) => (
+                    <Input
+                      id={id}
+                      aria-describedby={d}
+                      inputMode="numeric"
+                      value={validityValue}
+                      aria-invalid={validityInvalid}
+                      onChange={(e) => {
+                        touch();
+                        setValidity(e.target.value.replace(/\D/g, '').slice(0, 3));
+                      }}
+                      dir="ltr"
+                      className="text-end tabular-nums"
+                    />
+                  )}
+                </Field>
+              </div>
+            </Card>
+          </FoldItem>
+
+          {/* 5) Müşteriye not ve şartlar: şablondan gelir; kapalı gelir. */}
+          <FoldItem open={isOpen('notes')} onToggle={() => toggleFold('notes', isOpen('notes'))}>
+            <Card>
+              <CardHeader icon={<ReceiptText />} title={t('sectionNotes')} description={isOpen('notes') ? t('sectionNotesHint') : notesSummary} />
+              <div className="grid gap-4 p-4 sm:p-5">
+                <Field label={t('note')} hint={t('noteHint')}>
+                  {(id, d) => (
+                    <Textarea
+                      id={id}
+                      aria-describedby={d}
+                      rows={2}
+                      value={note}
+                      onChange={(e) => {
+                        touch();
+                        setNote(e.target.value);
+                      }}
+                    />
+                  )}
+                </Field>
+                <Field label={t('terms')} hint={t('termsHint')}>
+                  {(id, d) => (
+                    <Textarea
+                      id={id}
+                      aria-describedby={d}
+                      rows={4}
+                      value={termsValue}
+                      onChange={(e) => {
+                        touch();
+                        setTerms(e.target.value);
+                      }}
+                    />
+                  )}
+                </Field>
+              </div>
+            </Card>
+          </FoldItem>
         </div>
-      </Card>
 
-      {/* 2) Asansörler */}
-      {customer && (
-        <Card>
-          <CardHeader icon={<ArrowUpDown />} title={maintenance ? t('maintenanceElevators') : t('elevators')} description={maintenance ? t('maintenanceElevatorsHint') : t('elevatorsHint')} />
-          {elevators.isLoading ? (
-            <p className="px-5 py-4 text-sm text-muted">{t('loading')}</p>
-          ) : elevatorList.length === 0 ? (
-            <div className="flex flex-col items-start gap-2 px-5 py-4 text-sm text-muted">
-              <p>{t('noElevators')}</p>
-              {can('building.create') && (
-                <Link href={`/customers/${customer.id}`} className="font-medium text-brand hover:underline">
-                  {t('addBuildingElevator')}
-                </Link>
-              )}
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {elevatorList.map((e) => (
-                <li key={e.id}>
-                  <label className="flex min-h-12 cursor-pointer items-center gap-3 px-5 py-2 hover:bg-canvas/60">
-                    <Checkbox checked={elevatorChecked(e.id)} onChange={() => toggleElevator(e)} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{e.name}</span>
-                      <span className="block truncate text-xs text-muted">
-                        <span className="font-mono">{e.code}</span> · {e.building.name}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
-
-      {/* 3) Kalemler */}
-      <Card>
-        <CardHeader icon={<ListOrdered />} title={t('lines')} description={maintenance ? t('linesHintMaintenance') : t('linesHint')} />
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          {lines.length > 0 && (
-            <ol className="flex flex-col gap-3">
-              {lines.map((l, i) => {
-                const tot = preview?.lines[i];
-                const bad = lineInvalid(l);
-                return (
-                  <li key={l.key} className={cn('rounded-xl border p-3', bad ? 'border-danger/40 bg-danger-soft/30' : 'border-line')} aria-label={t('lineN', { n: i + 1, name: l.name || t('newLine') })}>
-                    <div className="flex items-start gap-2">
-                      <span className="mt-2.5 w-5 shrink-0 text-xs text-muted tabular-nums">{i + 1}.</span>
-                      <div className="min-w-0 flex-1">
-                        {l.elevatorId ? (
-                          <p className="pt-2 font-medium">{l.name}</p>
-                        ) : (
-                          <Input
-                            aria-label={t('lineName', { n: i + 1 })}
-                            value={l.name}
-                            onChange={(e) => setLine(l.key, { name: e.target.value })}
-                            placeholder={t('lineNamePlaceholder')}
-                            aria-invalid={!l.materialId && !l.name.trim()}
-                            className="h-11 font-medium sm:h-10"
-                          />
-                        )}
-                        {l.materialId && <p className="mt-0.5 text-xs text-muted">{t('fromMaterial')}{l.materialCode ? ` · ${l.materialCode}` : ''}</p>}
-                      </div>
-                      <Button variant="ghost" className="h-11 shrink-0 px-3" aria-label={t('removeLine', { name: l.name || String(i + 1) })} onClick={() => removeLine(l.key)}>
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <Field label={t('quantity')}>
-                        {(id) => (
-                          <Input id={id} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-invalid={invalid(l.quantity, true)} className="h-11 text-end tabular-nums sm:h-10" dir="ltr" />
-                        )}
-                      </Field>
-                      <Field label={t('unit')}>
-                        {(id) => (
-                          <Select id={id} value={l.unit} onChange={(e) => setLine(l.key, { unit: e.target.value as QuoteUnit })} className="h-11 sm:h-10">
-                            {unitOptions}
-                          </Select>
-                        )}
-                      </Field>
-                      {money(`price-${i}`, l.elevatorId ? t('monthlyPrice') : t('unitPrice'), l.unitPrice, (v) => setLine(l.key, { unitPrice: v }))}
-                      <Field label={t('vatRate')}>
-                        {(id) => (
-                          <Input id={id} inputMode="decimal" value={l.vatRate} onChange={(e) => setLine(l.key, { vatRate: e.target.value })} aria-invalid={invalid(l.vatRate, true)} className="h-11 text-end tabular-nums sm:h-10" dir="ltr" />
-                        )}
-                      </Field>
-                    </div>
-                    {withCost && (
-                      <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg border border-dashed border-warning/50 bg-warning-soft/30 p-2.5 sm:grid-cols-4">
-                        <p className="col-span-2 flex items-center gap-1.5 text-xs font-semibold text-warning sm:col-span-4">
-                          <Lock className="size-3.5" aria-hidden />
-                          {t('internalLine')}
-                        </p>
-                        {money(`cost-${i}`, t('unitCost'), l.unitCost, (v) => setLine(l.key, { unitCost: v }), { placeholder: l.materialId ? t('fromCard') : '0,00' })}
-                        {money(`labor-${i}`, t('laborCost'), l.laborCost, (v) => setLine(l.key, { laborCost: v }))}
-                        <p className="col-span-2 self-end pb-2 text-sm text-muted">
-                          {t('lineProfit')}: <span className={cn('font-medium tabular-nums', Number(tot?.profit ?? 0) < 0 ? 'text-danger' : 'text-ink')}>{tot?.profit ? f.money(tot.profit) : '—'}</span>
-                        </p>
-                      </div>
-                    )}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <button type="button" onClick={() => setLine(l.key, { open: !l.open })} aria-expanded={l.open} className="inline-flex min-h-10 items-center gap-1 text-sm text-brand">
-                        <ChevronDown className={cn('size-4 transition-transform', l.open && 'rotate-180')} aria-hidden />
-                        {t('more')}
-                      </button>
-                      <p className="text-sm">
-                        <span className="text-muted">{t('lineNet')}: </span>
-                        <span className="font-semibold tabular-nums">{tot ? f.money(tot.amount) : '—'}</span>
-                      </p>
-                    </div>
-                    {l.open && (
-                      <div className="mt-2 grid gap-3 sm:grid-cols-[auto_10rem_1fr]">
-                        <Field label={t('discountType')}>
-                          {(id) => (
-                            <Select id={id} value={l.discountType} onChange={(e) => setLine(l.key, { discountType: e.target.value as DiscountType })} className="h-11 sm:h-10">
-                              <option value="PERCENT">{t('discountPercent')}</option>
-                              <option value="AMOUNT">{t('discountAmount')}</option>
-                            </Select>
-                          )}
-                        </Field>
-                        {money(`disc-${i}`, t('discount'), l.discountValue, (v) => setLine(l.key, { discountValue: v }))}
-                        <Field label={t('description')}>
-                          {(id) => <Textarea id={id} rows={1} value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} className="min-h-11" />}
-                        </Field>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-          {lines.length === 0 && <p className="text-sm text-muted">{maintenance ? t('emptyMaintenance') : t('empty')}</p>}
-          <MaterialSearch
-            label={t('addMaterial')}
-            exclude={[]}
-            allowRepeat
-            onPick={(m, full) => {
-              touch();
-              setLines((ls) => [
-                ...ls,
-                {
-                  key: newKey(),
-                  materialId: m.id,
-                  materialCode: m.code,
-                  elevatorId: null,
-                  name: m.name,
-                  description: '',
-                  quantity: '1',
-                  unit: m.unit,
-                  unitPrice: moneyIn(full.salePrice, locale),
-                  discountType: 'PERCENT',
-                  discountValue: '',
-                  vatRate: full.vatRate !== null && full.vatRate !== undefined ? plainIn(full.vatRate, locale) : defaultVat,
-                  unitCost: '',
-                  laborCost: '',
-                  hadCost: false,
-                  cardCost: withCost && full.purchasePrice !== null && full.purchasePrice !== undefined ? String(full.purchasePrice) : null,
-                  open: false,
-                },
-              ]);
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              className="h-11 sm:h-10"
-              onClick={() => {
-                touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
-              }}
-            >
-              <Clock className="size-4" aria-hidden />
-              {t('addLabor')}
-            </Button>
-            <Button
-              variant="secondary"
-              className="h-11 sm:h-10"
-              onClick={() => {
-                touch();
-                setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
-              }}
-            >
-              <PenLine className="size-4" aria-hidden />
-              {t('addFree')}
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* 3b) Revizyon/montaj: EN 81-20 tespitleri ve müşteriye ait işler */}
-      {workType && customer && (
-        <WorkItemsEditor
-          showEn81={type === 'REVISION'}
-          elevators={elevatorList.filter((e) => elevatorIds.includes(e.id))}
-          lines={lines.map((l) => ({ key: l.key, name: l.name }))}
-          en81={en81}
-          setEn81={setEn81}
-          tasks={tasks}
-          setTasks={setTasks}
-        />
-      )}
-
-      {/* 4) Genel indirim, tevkifat, toplamlar */}
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
-        <Card>
-          <CardHeader icon={<ReceiptText />} title={t('sectionTerms')} description={t('sectionTermsHint')} />
-          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-            <Field label={t('generalDiscountType')}>
-              {(id) => (
-                <Select
-                  id={id}
-                  value={discountType}
-                  onChange={(e) => {
-                    touch();
-                    setDiscountType(e.target.value as DiscountType);
-                  }}
-                >
-                  <option value="PERCENT">{t('discountPercent')}</option>
-                  <option value="AMOUNT">{t('discountAmount')}</option>
-                </Select>
-              )}
-            </Field>
-            {money('general-discount', t('generalDiscount'), discountValue, (v) => {
-              touch();
-              setDiscountValue(v);
-            })}
-            <Field label={t('withholding')} hint={t('withholdingHint')}>
-              {(id, d) => (
-                <Select
-                  id={id}
-                  aria-describedby={d}
-                  value={withholding}
-                  onChange={(e) => {
-                    touch();
-                    setWithholding(Number(e.target.value));
-                  }}
-                >
-                  {WITHHOLDING_TENTHS.map((w) => (
-                    <option key={w} value={w}>
-                      {w === 0 ? tw('none') : tw('tenths', { tenths: w })}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={t('validityDays')} hint={t('validityHint')}>
-              {(id, d) => (
-                <Input
-                  id={id}
-                  aria-describedby={d}
-                  inputMode="numeric"
-                  value={validityValue}
-                  aria-invalid={validityInvalid}
-                  onChange={(e) => {
-                    touch();
-                    setValidity(e.target.value.replace(/\D/g, '').slice(0, 3));
-                  }}
-                  dir="ltr"
-                  className="text-end tabular-nums"
-                />
-              )}
-            </Field>
-            <Field label={t('note')} hint={t('noteHint')} className="sm:col-span-2">
-              {(id, d) => (
-                <Textarea
-                  id={id}
-                  aria-describedby={d}
-                  rows={2}
-                  value={note}
-                  onChange={(e) => {
-                    touch();
-                    setNote(e.target.value);
-                  }}
-                />
-              )}
-            </Field>
-            <Field label={t('terms')} hint={t('termsHint')} className="sm:col-span-2">
-              {(id, d) => (
-                <Textarea
-                  id={id}
-                  aria-describedby={d}
-                  rows={4}
-                  value={termsValue}
-                  onChange={(e) => {
-                    touch();
-                    setTerms(e.target.value);
-                  }}
-                />
-              )}
-            </Field>
-          </div>
-        </Card>
-        {/* Toplamlar uzun formda göz önünde kalsın. */}
+        {/* Toplamlar geniş ekranda sağda sabit durur; telefonda en altta. */}
         <Card className="lg:sticky lg:top-20">
           <CardHeader icon={<Calculator />} title={t('totals')} />
           <div className="p-4 sm:p-5">

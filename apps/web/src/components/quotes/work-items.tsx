@@ -1,12 +1,13 @@
 'use client';
 import { EN81_COLORS, type En81Color } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ListChecks, PenLine, Plus, Search, Trash2 } from 'lucide-react';
+import { ClipboardList, HardHat, ListChecks, PenLine, Plus, Search, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Input, Select } from '@/components/ui/field';
+import { FoldItem } from '@/components/ui/accordion';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { En81Dot, En81Legend } from '@/components/work-orders/badges';
 import { api } from '@/lib/api';
@@ -253,6 +254,7 @@ export function WorkItemsEditor({
   tasks,
   setTasks,
   showEn81,
+  tasksOpenByDefault = false,
 }: {
   elevators: { id: string; code: string; name: string }[];
   lines: { key: string; name: string }[];
@@ -261,8 +263,13 @@ export function WorkItemsEditor({
   tasks: TaskState[];
   setTasks: (fn: (x: TaskState[]) => TaskState[]) => void;
   showEn81: boolean;
+  /** Müşteriye ait işler bölümü: montajda açık, revizyonda kapalı gelir (başlıkta seçili sayı yazar). */
+  tasksOpenByDefault?: boolean;
 }) {
   const t = useTranslations('quotes.workItems');
+  const [tasksOpenRaw, setTasksOpen] = useState(tasksOpenByDefault);
+  const tasksBad = tasks.some((x) => !x.templateId && !x.title.trim());
+  const tasksOpen = tasksOpenRaw || tasksBad;
   const settings = useWorkOrderSettings();
   const [pickOpen, setPickOpen] = useState(false);
   const [forElevator, setForElevator] = useState('');
@@ -276,7 +283,7 @@ export function WorkItemsEditor({
     <>
       {showEn81 && (
         <Card>
-          <CardHeader title={t('en81Title')} description={t('en81Hint')} />
+          <CardHeader icon={<ClipboardList />} title={t('en81Title')} description={t('en81Hint')} />
           <div className="flex flex-col gap-3 p-4 sm:p-5">
             <En81Legend />
             {elevators.length > 1 && (
@@ -442,8 +449,9 @@ export function WorkItemsEditor({
         </Card>
       )}
 
+      <FoldItem open={tasksOpen} onToggle={() => setTasksOpen(!tasksOpen)}>
       <Card>
-        <CardHeader title={t('tasksTitle')} description={t('tasksHint')} />
+        <CardHeader icon={<HardHat />} title={t('tasksTitle')} description={tasksOpen ? t('tasksHint') : t('tasksSummary', { count: tasks.length })} />
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="grid gap-1 sm:grid-cols-2">
             {s?.customerTaskTemplates.map((tpl) => {
@@ -519,6 +527,7 @@ export function WorkItemsEditor({
           </div>
         </div>
       </Card>
+      </FoldItem>
     </>
   );
 }

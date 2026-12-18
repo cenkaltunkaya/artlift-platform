@@ -2094,7 +2094,19 @@
       "descriptionFaultArrive": "Asansördeki QR etiketini okutun; arıza sahada başlar.",
       "descriptionFaultNew": "Asansördeki QR etiketini okutun. O asansörde açık arıza varsa alınır, yoksa yeni arıza açılır.",
       "faultCreated": "Bu asansörde açık arıza yoktu; yeni arıza kaydı açıldı.",
-      "startingFault": "Arıza başlatılıyor…"
+      "startingFault": "Arıza başlatılıyor…",
+      "checking": "Asansör kontrol ediliyor…",
+      "choiceAssigned": "Bu asansörde size atanmış açık arıza var: {number}",
+      "choiceTrapped": "Bu asansörde mahsur kalma arızası var: {number}",
+      "choiceText": "Arızaya geldiyseniz varışı kaydedin. Bakım için geldiyseniz bakımı ayrıca başlatın.",
+      "arriveFault": "Arızaya varış ({number})",
+      "startMaintenanceAnyway": "Yine de bakımı başlat",
+      "noneTitle": "Bu asansörde şu an başlatılacak bakım yok",
+      "noneText": "Bu ayın bakımı tamamlanmış ya da asansör bakımda değil. Arıza için geldiyseniz arıza kaydını aşağıdan açın.",
+      "openFault": "Arıza kaydı aç / arızaya var",
+      "confirmTitle": "Açık arıza var",
+      "trapped": "Mahsur",
+      "scanAgain": "Yeniden okut"
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -3003,6 +3015,10 @@
       "lineNamePlaceholder": "Kalem adı (ör. İşçilik)",
       "fromMaterial": "Malzeme kartından",
       "removeLine": "{name} kalemini çıkar",
+      "removeLineTitle": "Kalem silinsin mi?",
+      "removeLineLinked": "{count, plural, one {Bu kaleme bağlı # EN 81-20 maddesi de teklif kapsamından çıkar.} other {Bu kaleme bağlı # EN 81-20 maddesi de teklif kapsamından çıkar.}}",
+      "removeLineAsk": "Bu kalem çıkınca kapsam dışı kalan EN 81-20 maddesi var mı? (ör. müşteri kabul etmedi) Kapsam dışı olanları işaretleyin; işaretlenmeyenler teklifte ve iş emrinde kalır.",
+      "removeLineConfirm": "Kalemi sil",
       "quantity": "Miktar",
       "unit": "Birim",
       "monthlyPrice": "Aylık ücret",
@@ -4549,7 +4565,12 @@
       "reason": "Gerekçe",
       "invoice": "BAYT'ta faturalansın",
       "save": "Kaydet",
-      "done": "Satır yazıldı"
+      "done": "Satır yazıldı",
+      "isMaintenance": "Bu bir aylık bakım ücreti",
+      "maintenancePeriod": "Bakım dönemi (ay)",
+      "maintenanceHint": "Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Aynı ay iki kez yazılmasın diye dönem kontrol edilir.",
+      "duplicateTitle": "Bu ayın bakım borcu zaten yazılmış",
+      "confirmDuplicate": "Yine de yaz"
     },
     "openingSingle": {
       "open": "Açılış Fişi gir",
@@ -5579,8 +5600,29 @@
         "kind": "Tür",
         "amount": "Tutar",
         "method": "Ödeme şekli",
-        "clientId": "Kayıt kimliği"
+        "clientId": "Kayıt kimliği",
+        "siteMethod": "Yöntem",
+        "code": "Asansör kodu",
+        "qrSkipReason": "QR okutulamama gerekçesi",
+        "trapped": "Mahsur kalma",
+        "confirmOpenFault": "Açık arızaya rağmen bakım onayı"
+      },
+      "value": {
+        "QR": "QR okutuldu",
+        "MANUAL": "Kod elle yazıldı",
+        "CASH": "Nakit",
+        "CHEQUE": "Çek"
       }
+    },
+    "reasonShort": {
+      "LOCATION_TOO_FAR": "Binadan uzakta (konum sınırın dışında)."
+    },
+    "related": {
+      "elevator": "Asansör",
+      "fault": "Arıza",
+      "maintenance": "Bakım",
+      "maintenancePeriod": "{period} bakımı",
+      "workOrder": "İş emri"
     }
   },
   "accountDeletion": {

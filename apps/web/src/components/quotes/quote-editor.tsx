@@ -81,6 +81,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const t = useTranslations('quotes.editor');
   const tt = useTranslations('quotes.type');
   const tw = useTranslations('quotes.withholding');
+  const tc = useTranslations('common');
+  const tWork = useTranslations('quotes.workItems');
   const can = useCan();
   const router = useRouter();
   const qc = useQueryClient();
@@ -106,7 +108,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? 'PERCENT');
   const [discountValue, setDiscountValue] = useState(initial?.discountType === 'AMOUNT' ? moneyIn(initial.discountValue, locale) : plainIn(initial?.discountValue, locale));
   const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial, locale) : []));
-  const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items));
+  const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items, lines));
   const [tasks, setTasksRaw] = useState<TaskState[]>(() => tasksFromDetail(initial?.customerTasks));
   const [dirty, setDirty] = useState(!initial);
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
@@ -167,9 +169,25 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
     touch();
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
   };
-  const removeLine = (key: string) => {
+  // Kullanıcı denemesi (yetkili-derya F16): silinen kalemin EN 81-20 maddeleri teklifte kalıp iş emrine adım olarak
+  // geçiyordu. Bağlı maddeler kalemle birlikte düşer; bağlı olmayanlar için "kapsam dışı mı?" diye sorulur.
+  const [removing, setRemoving] = useState<{ key: string; name: string } | null>(null);
+  const [outOfScope, setOutOfScope] = useState<Set<string>>(new Set());
+  const dropLine = (key: string, alsoDrop: Set<string> = new Set()) => {
     touch();
     setLines((ls) => ls.filter((l) => l.key !== key));
+    setEn81Raw((xs) => xs.filter((x) => x.lineKey !== key && !alsoDrop.has(x.key)));
+  };
+  const removeLine = (key: string) => {
+    // Başka kaleme bağlı maddeler etkilenmez; soru yalnız bu kaleme bağlı veya hiçbir kaleme bağlı olmayan madde varsa.
+    const affected = en81.some((x) => x.lineKey === key || !x.lineKey || !lines.some((l) => l.key === x.lineKey));
+    if (type === 'REVISION' && affected) {
+      const l = lines.find((x) => x.key === key);
+      setOutOfScope(new Set());
+      setRemoving({ key, name: l?.name ?? '' });
+      return;
+    }
+    dropLine(key);
   };
 
   const maintenance = type === 'MAINTENANCE';
@@ -275,7 +293,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
         ...(withCost ? { unitCost: cost(l.unitCost, l.hadCost), laborCost: cost(l.laborCost, l.hadCost) } : {}),
       };
     }),
-    ...(workType ? workItemsBody(type === 'REVISION' ? en81 : [], tasks, lines.length) : { en81Items: [], customerTasks: [] }),
+    ...(workType ? workItemsBody(type === 'REVISION' ? en81 : [], tasks, lines) : { en81Items: [], customerTasks: [] }),
   });
 
   const save = async (): Promise<QuoteDetail | null> => {
@@ -653,7 +671,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
         <WorkItemsEditor
           showEn81={type === 'REVISION'}
           elevators={elevatorList.filter((e) => elevatorIds.includes(e.id))}
-          lines={lines.map((l) => l.name)}
+          lines={lines.map((l) => ({ key: l.key, name: l.name }))}
           en81={en81}
           setEn81={setEn81}
           tasks={tasks}
@@ -798,6 +816,61 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           </>
         }
       />
+      {removing &&
+        (() => {
+          const linked = en81.filter((x) => x.lineKey === removing.key);
+          const unlinked = en81.filter((x) => !x.lineKey || !lines.some((l) => l.key === x.lineKey));
+          return (
+            <Dialog
+              open
+              onOpenChange={(o) => !o && setRemoving(null)}
+              title={t('removeLineTitle')}
+              description={removing.name || undefined}
+              footer={
+                <>
+                  <Button variant="secondary" onClick={() => setRemoving(null)}>
+                    {tc('cancel')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      dropLine(removing.key, outOfScope);
+                      setRemoving(null);
+                    }}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {t('removeLineConfirm')}
+                  </Button>
+                </>
+              }
+            >
+              <div className="flex flex-col gap-3 text-sm">
+                {linked.length > 0 && <Alert tone="warning">{t('removeLineLinked', { count: linked.length })}</Alert>}
+                {unlinked.length > 0 && (
+                  <fieldset className="flex flex-col gap-1">
+                    <legend className="mb-2 text-muted">{t('removeLineAsk')}</legend>
+                    {unlinked.map((x) => (
+                      <label key={x.key} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-canvas">
+                        <Checkbox
+                          checked={outOfScope.has(x.key)}
+                          onChange={(e) =>
+                            setOutOfScope((cur) => {
+                              const next = new Set(cur);
+                              if (e.target.checked) next.add(x.key);
+                              else next.delete(x.key);
+                              return next;
+                            })
+                          }
+                        />
+                        <span className="min-w-0 flex-1">{x.title || tWork('freeItem')}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+              </div>
+            </Dialog>
+          );
+        })()}
     </div>
   );
 }

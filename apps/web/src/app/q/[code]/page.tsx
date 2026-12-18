@@ -24,7 +24,10 @@ async function staffLookup(code: string): Promise<string | null> {
     const p = await fetch(`/api/v1/portal/by-code/${encodeURIComponent(code)}`, { credentials: 'include', headers: H });
     return p.ok ? `/portal/elevators/${((await p.json()) as { id: string }).id}` : null;
   }
-  if (!isOwner && permissions.includes('maintenance.perform') && !permissions.includes('maintenance.read')) {
+  // Saha personeli (bakım yapan veya arıza üstlenen, ofis listesini görmeyen): QR ekranı önce sunucuya "bu asansörde ne
+  // yapılmalı?" diye sorar (GET /maintenance/scan/:code); atanmış arıza varsa bakım yerine arızaya varış önerilir.
+  const field = permissions.includes('maintenance.perform') || permissions.includes('fault.claim');
+  if (!isOwner && field && !permissions.includes('maintenance.read')) {
     return `/field/scan?code=${encodeURIComponent(code)}`;
   }
   const r = await fetch(`/api/v1/elevators/by-code/${encodeURIComponent(code)}`, { credentials: 'include', headers: H });

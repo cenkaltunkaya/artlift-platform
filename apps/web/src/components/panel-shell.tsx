@@ -281,6 +281,12 @@ function pageWidth(pathname: string) {
   return '80rem';
 }
 
+/** Yalnız personelin açtığı kişisel/saha sayfaları (müşteri tarafına kapalı). */
+const STAFF_ONLY_PREFIXES = ['/me', '/field', '/field-unprocessed', '/leave', '/advances', '/expenses', '/asset-assignments'];
+function isStaffOnlyPath(pathname: string) {
+  return STAFF_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function PanelShell({ children }: { children: ReactNode }) {
   return (
     <BackNavProvider>
@@ -304,8 +310,10 @@ function Shell({ children }: { children: ReactNode }) {
   // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
   const navItems = NAV.flatMap((g) => g.items);
   const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
-  const blocked = !!currentItem?.permission && !can(currentItem.permission);
   const isCustomerUser = useIsCustomer();
+  // Müşteri tarafı kişi (yönetici, görevli, sakin) personelin kişisel/saha sayfalarını adresle de açamaz (kullanıcı
+  // denemesi: kapıcı /me'de "izin, avans, zimmet" görüyordu). Sunucu bu uçları zaten reddeder.
+  const blocked = (!!currentItem?.permission && !can(currentItem.permission)) || (isCustomerUser && isStaffOnlyPath(pathname));
   const mobileTabs = useMobileTabs();
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 

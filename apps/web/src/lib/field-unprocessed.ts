@@ -33,6 +33,17 @@ export type UnprocessedDetail = Omit<UnprocessedRow, 'fileCount' | 'user'> & {
   user: UnprocessedPerson | null;
   resolvedBy: UnprocessedPerson | null;
   files: { id: string; name: string; mime: string; size: number }[];
+  /** Hata metninin değişkenleri (ör. LOCATION_TOO_FAR: distance, radius); sunucuda hesaplanamazsa null. */
+  errorParams?: Record<string, number> | null;
+  /** Okunur özet: asansör ve kayıt numaraları (ham kimlik yerine). */
+  related?: UnprocessedRelated;
+};
+
+export type UnprocessedRelated = {
+  elevator: { id: string; code: string; name: string; building: string } | null;
+  fault: { id: string; number: string } | null;
+  maintenance: { id: string; number: string | null; period: string } | null;
+  workOrder: { id: string; number: string } | null;
 };
 
 export const UNPROCESSED_TONE: Record<FieldUnprocessedStatus, 'danger' | 'success' | 'neutral'> = {
@@ -71,9 +82,20 @@ export const extractId = (s: string) => UUID_RE.exec(s)?.[0]?.toLowerCase() ?? n
 export const unprocessedCountKey = ['field-unprocessed', 'open-count'] as const;
 
 type T = { (key: string, values?: Record<string, string | number>): string; has: (key: string) => boolean };
-/** Sunucunun reddetme sebebi: bilinen hata kodu çevrilir, değilse HTTP kodu yazılır. */
-export function errorReason(code: string, status: number, t: T): string {
+/**
+ * Değişkenli hata metinleri: değişkenler (sunucunun `errorParams`'ı) yoksa çevrilmemiş "{distance}" yazmasın diye
+ * kısa metin kullanılır (kullanıcı denemesi, ofis-elif).
+ */
+const PARAM_ERRORS: Record<string, string[]> = { LOCATION_TOO_FAR: ['distance', 'radius'] };
+
+/** Sunucunun reddetme sebebi: bilinen hata kodu çevrilir (değişkenleriyle), değilse HTTP kodu yazılır. */
+export function errorReason(code: string, status: number, t: T, params?: Record<string, number> | null): string {
   const key = `errors.${code.toLowerCase()}`;
-  if (code && t.has(key)) return t('fieldUnprocessed.reason', { reason: t(key) });
+  const needs = PARAM_ERRORS[code];
+  if (needs && !needs.every((k) => typeof params?.[k] === 'number')) {
+    const short = `fieldUnprocessed.reasonShort.${code}`;
+    if (t.has(short)) return t('fieldUnprocessed.reason', { reason: t(short) });
+  }
+  if (code && t.has(key)) return t('fieldUnprocessed.reason', { reason: t(key, params ?? undefined) });
   return t('fieldUnprocessed.errorStatus', { status });
 }

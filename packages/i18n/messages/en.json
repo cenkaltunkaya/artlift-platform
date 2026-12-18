@@ -2094,7 +2094,19 @@
       "descriptionFaultArrive": "Scan the QR label on the elevator; the fault starts on site.",
       "descriptionFaultNew": "Scan the elevator's QR label. An open fault on it is taken; otherwise a new fault is opened.",
       "faultCreated": "No open fault on this elevator; a new fault was opened.",
-      "startingFault": "Starting fault…"
+      "startingFault": "Starting fault…",
+      "checking": "Checking the lift…",
+      "choiceAssigned": "There is an open fault assigned to you on this lift: {number}",
+      "choiceTrapped": "There is a trapped-passenger fault on this lift: {number}",
+      "choiceText": "If you came for the fault, record your arrival. If you came for maintenance, start it separately.",
+      "arriveFault": "Arrive at fault ({number})",
+      "startMaintenanceAnyway": "Start maintenance anyway",
+      "noneTitle": "No maintenance to start on this lift right now",
+      "noneText": "This month's maintenance is done or the lift is not under maintenance. If you came for a fault, open the fault record below.",
+      "openFault": "Open fault record / arrive",
+      "confirmTitle": "Open fault",
+      "trapped": "Trapped",
+      "scanAgain": "Scan again"
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -3003,6 +3015,10 @@
       "lineNamePlaceholder": "Item name (e.g. Labour)",
       "fromMaterial": "From material card",
       "removeLine": "Remove item {name}",
+      "removeLineTitle": "Remove this item?",
+      "removeLineLinked": "{count, plural, one {# EN 81-20 item linked to this line will also be removed from the quote scope.} other {# EN 81-20 items linked to this line will also be removed from the quote scope.}}",
+      "removeLineAsk": "Do any EN 81-20 items fall out of scope once this line is removed? (e.g. the customer declined) Tick the ones that are out of scope; unticked items stay on the quote and the work order.",
+      "removeLineConfirm": "Remove item",
       "quantity": "Quantity",
       "unit": "Unit",
       "monthlyPrice": "Monthly fee",
@@ -4549,7 +4565,12 @@
       "reason": "Reason",
       "invoice": "Invoice in BAYT",
       "save": "Save",
-      "done": "Line recorded"
+      "done": "Line recorded",
+      "isMaintenance": "This is a monthly maintenance fee",
+      "maintenancePeriod": "Maintenance period (month)",
+      "maintenanceHint": "Maintenance charges are posted automatically when the maintenance is completed. The period is checked so the same month is not charged twice.",
+      "duplicateTitle": "This month's maintenance charge has already been posted",
+      "confirmDuplicate": "Post anyway"
     },
     "openingSingle": {
       "open": "Enter opening balance",
@@ -5579,8 +5600,29 @@
         "kind": "Type",
         "amount": "Amount",
         "method": "Payment method",
-        "clientId": "Record ID"
+        "clientId": "Record ID",
+        "siteMethod": "Method",
+        "code": "Lift code",
+        "qrSkipReason": "Reason QR was not scanned",
+        "trapped": "Trapped passenger",
+        "confirmOpenFault": "Maintenance confirmed despite open fault"
+      },
+      "value": {
+        "QR": "QR scanned",
+        "MANUAL": "Code typed in",
+        "CASH": "Cash",
+        "CHEQUE": "Cheque"
       }
+    },
+    "reasonShort": {
+      "LOCATION_TOO_FAR": "Away from the building (location outside the limit)."
+    },
+    "related": {
+      "elevator": "Lift",
+      "fault": "Fault",
+      "maintenance": "Maintenance",
+      "maintenancePeriod": "{period} maintenance",
+      "workOrder": "Work order"
     }
   },
   "accountDeletion": {

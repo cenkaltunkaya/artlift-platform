@@ -11,14 +11,30 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
-import { Alert } from '@/components/ui/misc';
-import { post } from '@/lib/api';
+import { Alert, Badge } from '@/components/ui/misc';
+import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { currentPosition } from '@/lib/maintenance';
 import { submitField } from '@/lib/work-orders';
 import { useCan } from '@/lib/session';
 
 type StartResult = { id: string; resumed: boolean; created?: boolean; locationStatus: string; distanceM: number | null };
+
+/** GET /maintenance/scan/:code — QR okutulunca yapılacak iş önerisi (sunucu karar verir). */
+type ScanFault = { id: string; number: string; status: string; trapped: boolean; assignedToMe: boolean };
+type ScanContext = {
+  elevator: { id: string; code: string; name: string; building: { id: string; name: string } };
+  faults: ScanFault[];
+  maintenance: { id: string; status: string; mine: boolean; inProgressByMe: boolean } | null;
+  suggestion:
+    | { action: 'FAULT_ARRIVE'; faultId: string }
+    | { action: 'MAINTENANCE_RESUME'; maintenanceId: string }
+    | { action: 'MAINTENANCE_START'; maintenanceId: string }
+    | { action: 'NONE' };
+};
+
+type Scan = { code: string; method: 'QR' | 'MANUAL'; reason: string };
+type Busy = null | 'checking' | 'location' | 'starting';
 
 function Scanner() {
   const t = useTranslations('field.scan');
@@ -29,12 +45,19 @@ function Scanner() {
   const errorText = useErrorText();
   const video = useRef<HTMLVideoElement>(null);
   const [cameraError, setCameraError] = useState(false);
-  const [busy, setBusy] = useState<null | 'location' | 'starting'>(null);
+  const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [reason, setReason] = useState('');
+  // Bulunan QR (kamera/bağlantı). Hata sonrası kendiliğinden SIFIRLANMAZ: kullanıcı denemesinde (teknisyen-hakan)
+  // LOCATION_TOO_FAR sonrası sıfırlanıp yeniden çalışan etki saniyede ~33 istekle sonsuz "başlatılıyor…" döngüsüne
+  // giriyordu. Yeniden deneme yalnız kullanıcının "Tekrar dene" / "Yeniden okut" dokunuşuyla olur.
   const found = useRef(false);
+  const last = useRef<Scan | null>(null);
+  const [ctx, setCtx] = useState<ScanContext | null>(null);
+  const [none, setNone] = useState(false);
+  const [confirm, setConfirm] = useState<{ number: string; text: string; faultId: string } | null>(null);
   // mode=fault: arızaya varış (fault= verilmişse o arıza; yoksa asansördeki arıza ya da sahada yeni arıza).
   const faultMode = params.get('mode') === 'fault';
   const faultId = params.get('fault') ?? undefined;
@@ -42,42 +65,111 @@ function Scanner() {
   const woId = params.get('mode') === 'workorder' ? params.get('wo') : null;
   const cfg = useMaintenanceSettings().data;
 
-  const start = useCallback(
-    async (code: string, method: 'QR' | 'MANUAL', qrSkipReason = '') => {
-      setError(null);
-      setBusy('location');
-      // Konum alınamazsa da istek gider: konum zorunluysa sunucu reddeder, değilse "konumsuz" işaretlenir.
-      const location = await currentPosition();
-      setBusy('starting');
-      if (woId) {
-        try {
-          const r = await submitField({ workOrderId: woId, kind: 'arrive', path: `/work-orders/${woId}/arrive`, method: 'POST', data: { method, code, qrSkipReason, location }, label: code });
-          if (r.queued) toast.warning(tw('sync.queued'));
-          else toast.success(tw('field.arrived'));
-          router.replace(`/field/work-orders/${woId}`);
-        } catch (e) {
-          setBusy(null);
-          found.current = false;
-          setError(errorText(e));
-        }
+  // İşlevler her çizimde yeniden kurulur; etkiler bunlara bağımlı değildir (ref üzerinden en güncel hâli çağrılır).
+  const fail = (e: unknown) => {
+    setBusy(null);
+    setError(errorText(e));
+  };
+
+  const arriveWorkOrder = async (s: Scan, location: Awaited<ReturnType<typeof currentPosition>>) => {
+    try {
+      const r = await submitField({ workOrderId: woId!, kind: 'arrive', path: `/work-orders/${woId}/arrive`, method: 'POST', data: { method: s.method, code: s.code, qrSkipReason: s.reason, location }, label: s.code });
+      if (r.queued) toast.warning(tw('sync.queued'));
+      else toast.success(tw('field.arrived'));
+      router.replace(`/field/work-orders/${woId}`);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const arriveFault = async (s: Scan, fid: string | undefined) => {
+    setError(null);
+    setBusy('location');
+    const location = await currentPosition();
+    setBusy('starting');
+    try {
+      const r = await post<StartResult>('/faults/arrive', { code: s.code, method: s.method, qrSkipReason: s.reason, location, faultId: fid });
+      if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
+      if (r.created) toast.info(t('faultCreated'));
+      router.replace(`/field/faults/${r.id}`);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const startMaintenance = async (s: Scan, confirmOpenFault: boolean) => {
+    setError(null);
+    setConfirm(null);
+    setBusy('location');
+    // Konum alınamazsa da istek gider: konum zorunluysa sunucu reddeder, değilse "konumsuz" işaretlenir.
+    const location = await currentPosition();
+    setBusy('starting');
+    try {
+      const r = await post<StartResult>('/maintenance/start', { code: s.code, method: s.method, qrSkipReason: s.reason, location, ...(confirmOpenFault ? { confirmOpenFault: true } : {}) });
+      if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
+      if (r.locationStatus === 'REFERENCE_SET' && !r.resumed) toast.info(t('referenceSet'));
+      router.replace(`/field/${r.id}`);
+    } catch (e) {
+      // Bu asansörde kişiye atanmış açık arıza var: önce sorulur, onaylanırsa confirmOpenFault ile yeniden gönderilir.
+      if (e instanceof ApiError && e.code === 'FAULT_ASSIGNED_ON_ELEVATOR' && typeof e.body.meta?.faultId === 'string') {
+        setBusy(null);
+        setConfirm({ number: String(e.body.meta.number ?? ''), text: errorText(e), faultId: e.body.meta.faultId });
         return;
       }
-      try {
-        const r = faultMode
-          ? await post<StartResult>('/faults/arrive', { code, method, qrSkipReason, location, faultId })
-          : await post<StartResult>('/maintenance/start', { code, method, qrSkipReason, location });
-        if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
-        if (r.locationStatus === 'REFERENCE_SET' && !r.resumed) toast.info(t('referenceSet'));
-        if (r.created) toast.info(t('faultCreated'));
-        router.replace(faultMode ? `/field/faults/${r.id}` : `/field/${r.id}`);
-      } catch (e) {
-        setBusy(null);
-        found.current = false;
-        setError(errorText(e));
-      }
-    },
-    [router, t, tw, errorText, faultMode, faultId, woId],
-  );
+      fail(e);
+    }
+  };
+
+  /** Okunan kodla yapılacak işi belirler. Her okuma için bir kez çağrılır; kendiliğinden tekrar denemez. */
+  const handle = async (s: Scan) => {
+    last.current = s;
+    setError(null);
+    setCtx(null);
+    setNone(false);
+    if (woId) {
+      setBusy('location');
+      const location = await currentPosition();
+      setBusy('starting');
+      return arriveWorkOrder(s, location);
+    }
+    if (faultMode) return arriveFault(s, faultId);
+    // Bakım ekranı: önce sunucuya "bu asansörde ne yapılmalı?" diye sorulur (atanmış arıza varsa önce o önerilir).
+    setBusy('checking');
+    let c: ScanContext;
+    try {
+      c = await api<ScanContext>(`/maintenance/scan/${encodeURIComponent(s.code)}`);
+    } catch (e) {
+      return fail(e);
+    }
+    setBusy(null);
+    switch (c.suggestion.action) {
+      case 'FAULT_ARRIVE':
+        setCtx(c);
+        return;
+      case 'MAINTENANCE_RESUME':
+        router.replace(`/field/${c.suggestion.maintenanceId}`);
+        return;
+      case 'MAINTENANCE_START':
+        return startMaintenance(s, false);
+      default:
+        setCtx(c);
+        setNone(true);
+    }
+  };
+  const handleRef = useRef(handle);
+  handleRef.current = handle;
+  const run = useCallback((s: Scan) => void handleRef.current(s), []);
+
+  /** Kullanıcının elle tekrar denemesi: bağlantı/elle kodda aynı kod, kamerada yeniden okutma. */
+  const retry = () => {
+    if (last.current && (fromLink || last.current.method === 'MANUAL')) run(last.current);
+    else {
+      setError(null);
+      setCtx(null);
+      setNone(false);
+      found.current = false;
+    }
+  };
 
   // QR etiketi telefonun kendi kamerasıyla okutulduysa (/q/AL-00012) kod adres satırında gelir.
   const fromLink = params.get('code');
@@ -86,28 +178,28 @@ function Scanner() {
   useEffect(() => {
     if (fromLink && !found.current) {
       found.current = true;
-      void start(codeFromQr(fromLink), linkMethod);
+      run({ code: codeFromQr(fromLink), method: linkMethod, reason: '' });
     }
-  }, [fromLink, linkMethod, start]);
+  }, [fromLink, linkMethod, run]);
 
   useEffect(() => {
     if (fromLink) return;
     let stream: MediaStream | null = null;
     let raf = 0;
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const ctx2d = canvas.getContext('2d', { willReadFrequently: true })!;
     const tick = () => {
       const v = video.current;
       if (v && v.readyState === v.HAVE_ENOUGH_DATA && !found.current) {
         canvas.width = v.videoWidth;
         canvas.height = v.videoHeight;
-        ctx.drawImage(v, 0, 0);
-        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        ctx2d.drawImage(v, 0, 0);
+        const img = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
         const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
         if (qr?.data) {
           found.current = true;
           navigator.vibrate?.(80);
-          void start(codeFromQr(qr.data), 'QR');
+          run({ code: codeFromQr(qr.data), method: 'QR', reason: '' });
         }
       }
       raf = requestAnimationFrame(tick);
@@ -128,7 +220,10 @@ function Scanner() {
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((tr) => tr.stop());
     };
-  }, [fromLink, start]);
+  }, [fromLink, run]);
+
+  const suggested = ctx && ctx.suggestion.action === 'FAULT_ARRIVE' ? ctx.faults.find((f) => f.id === (ctx.suggestion as { faultId: string }).faultId) : null;
+  const maintenanceStartable = !!ctx?.maintenance && ctx.maintenance.status !== 'COMPLETED' && can('maintenance.perform');
 
   // QR zorunluysa kodla başlatma yetki + gerekçe ister; ayar kapalıysa herkes kodla başlatabilir.
   const reasonNeeded = cfg?.qrRequired !== false;
@@ -155,15 +250,56 @@ function Scanner() {
         <Alert tone="brand">
           <span className="flex items-center gap-2">
             {busy === 'location' ? <MapPin className="size-4" aria-hidden /> : <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {busy === 'location' ? t('locating') : faultMode ? t('startingFault') : t('starting')}
+            {busy === 'location' ? t('locating') : busy === 'checking' ? t('checking') : faultMode ? t('startingFault') : t('starting')}
           </span>
         </Alert>
       )}
       {error && <Alert>{error}</Alert>}
-      {error && fromLink && (
-        <Button variant="secondary" onClick={() => void start(codeFromQr(fromLink), linkMethod)}>
-          {t('retry')}
+      {error && last.current && (
+        <Button variant="secondary" className="h-12" onClick={retry}>
+          {fromLink || last.current.method === 'MANUAL' ? t('retry') : t('scanAgain')}
         </Button>
+      )}
+
+      {/* QR okutulunca: bu asansörde kişiye atanmış (veya havuzda mahsur) arıza varsa önce arızaya varış önerilir. */}
+      {ctx && suggested && last.current && (
+        <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4" role="status">
+          <p className="font-semibold text-danger">
+            {suggested.assignedToMe ? t('choiceAssigned', { number: suggested.number }) : t('choiceTrapped', { number: suggested.number })}
+            {suggested.trapped && <Badge tone="danger" className="ms-2">{t('trapped')}</Badge>}
+          </p>
+          <p className="text-sm text-ink">
+            {ctx.elevator.code} · {ctx.elevator.name} · {ctx.elevator.building.name}
+          </p>
+          <p className="text-sm text-muted">{t('choiceText')}</p>
+          <Button className="h-12 text-base" variant="danger" disabled={!!busy} onClick={() => void arriveFault(last.current!, suggested.id)}>
+            {t('arriveFault', { number: suggested.number })}
+          </Button>
+          {maintenanceStartable && (
+            <Button variant="secondary" className="h-12" disabled={!!busy} onClick={() => void startMaintenance(last.current!, true)}>
+              {t('startMaintenanceAnyway')}
+            </Button>
+          )}
+        </div>
+      )}
+      {ctx && none && last.current && (
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4" role="status">
+          <p className="font-semibold">{t('noneTitle')}</p>
+          <p className="text-sm text-ink">
+            {ctx.elevator.code} · {ctx.elevator.name} · {ctx.elevator.building.name}
+          </p>
+          <p className="text-sm text-muted">{t('noneText')}</p>
+          {ctx.faults.map((f) => (
+            <Button key={f.id} variant="secondary" className="h-12" disabled={!!busy} onClick={() => void arriveFault(last.current!, f.id)}>
+              {t('arriveFault', { number: f.number })}
+            </Button>
+          ))}
+          {can('fault.claim') && ctx.faults.length === 0 && (
+            <Button variant="secondary" className="h-12" disabled={!!busy} onClick={() => void arriveFault(last.current!, undefined)}>
+              {t('openFault')}
+            </Button>
+          )}
+        </div>
       )}
 
       {canSkip ? (
@@ -189,7 +325,8 @@ function Scanner() {
               disabled={!manualCode.trim() || (reasonNeeded && reason.trim().length < 3)}
               onClick={() => {
                 setManualOpen(false);
-                void start(codeFromQr(manualCode), 'MANUAL', reason.trim());
+                found.current = true;
+                run({ code: codeFromQr(manualCode), method: 'MANUAL', reason: reason.trim() });
               }}
             >
               {t('start')}
@@ -208,6 +345,23 @@ function Scanner() {
           )}
         </div>
       </Dialog>
+
+      <Dialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={t('confirmTitle')}
+        description={confirm?.text}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => confirm && last.current && void startMaintenance(last.current, true)}>
+              {t('startMaintenanceAnyway')}
+            </Button>
+            <Button variant="danger" onClick={() => confirm && last.current && void arriveFault(last.current, confirm.faultId)}>
+              {t('arriveFault', { number: confirm?.number ?? '' })}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

@@ -87,6 +87,8 @@ function ElevatorPage({ id }: { id: string }) {
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/portal" className="text-brand hover:underline">{t('back')}</Link>} />;
   const e = q.data;
+  // Yönetici ve görevliye `awaitingParts` alanı gelir, sakine gelmez: sakin başkasının arıza formunu göremez.
+  const seesAll = e.awaitingParts !== undefined;
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -120,10 +122,11 @@ function ElevatorPage({ id }: { id: string }) {
                       {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={t('awaitingParts')} />}
                       {f.trapped && <Siren className="size-4 text-danger" aria-label={tf('flag.trapped')} />}
                     </span>
-                    <span className="block truncate text-sm">{f.description}</span>
+                    {f.description && <span className="block truncate text-sm">{f.description}</span>}
                     <span className="block text-[13px] text-muted">{d.dateTime(f.createdAt)}</span>
                   </span>
-                  {f.status === 'RESOLVED' && (
+                  {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
+                  {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
                     <a href={`/api/v1/portal/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" aria-label={t('pdf', { number: f.number })} className="text-brand">
                       <FileText className="size-5" aria-hidden />
                     </a>

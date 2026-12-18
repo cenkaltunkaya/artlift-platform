@@ -14,42 +14,74 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { errorReason, extractId, targetHref, unprocessedCountKey, UNPROCESSED_TONE, type UnprocessedDetail } from '@/lib/field-unprocessed';
+import { errorReason, extractId, targetHref, unprocessedCountKey, UNPROCESSED_TONE, type UnprocessedDetail, type UnprocessedRelated } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** Gövdedeki kayıt kimliği alanları: ham kimlik yerine (varsa) kayıt numarası bağlantısı gösterilir. */
+const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Yalnız teknik olan alanlar (ham veride kalır). */
+const HIDDEN_KEYS = new Set(['clientId', 'deviceId', 'idempotencyKey']);
+
+type PayloadCtx = { action: string; related?: UnprocessedRelated };
+
 /**
  * Gönderilen gövdeyi okunur biçimde gösterir: tarih, evet/hayır, kontrol listesi ve parça listeleri satır satır.
- * Alan adları bilinenlerde çevrilir, bilinmeyende olduğu gibi yazılır (teknik ayrıntı "Ham veri"de).
+ * Alan adları bilinenlerde çevrilir; kayıt kimlikleri (faultId...) kayıt numarasıyla gösterilir, eşleşmeyen kimlik ve
+ * teknik alanlar gizlenir (kullanıcı denemesi, ofis-elif / yetkili-selim). Teknik ayrıntı "Ham veri"de.
  */
-function PayloadView({ value, depth = 0 }: { value: unknown; depth?: number }) {
+function PayloadView({ value, depth = 0, ctx }: { value: unknown; depth?: number; ctx: PayloadCtx }) {
   const t = useTranslations('fieldUnprocessed.payload');
+  const tu = useTranslations('fieldUnprocessed');
   const tc = useTranslations('common');
   const d = useDate();
-  const label = (k: string) => (t.has(`key.${k}`) ? t(`key.${k}`) : k);
-  const scalar = (v: unknown): ReactNode => {
+  // "method" tahsilatta ödeme şekli, bakım/arıza/iş emrinde başlatma yöntemidir (QR / kod).
+  const label = (k: string) => {
+    if (k === 'method' && ctx.action !== 'PAYMENT_FIELD') return t('key.siteMethod');
+    return t.has(`key.${k}`) ? t(`key.${k}`) : k;
+  };
+  const relatedLink = (k: string, v: string): ReactNode | undefined => {
+    const r = ctx.related;
+    if (k === 'faultId' && r?.fault?.id === v) return <Link href={`/faults/${v}`} className="font-medium text-brand hover:underline">{tu('related.fault')} {r.fault.number}</Link>;
+    if (k === 'maintenanceId' && r?.maintenance?.id === v)
+      return <Link href={`/maintenance/${v}`} className="font-medium text-brand hover:underline">{r.maintenance.number ?? tu('related.maintenancePeriod', { period: r.maintenance.period })}</Link>;
+    if (k === 'workOrderId' && r?.workOrder?.id === v) return <Link href={`/work-orders/${v}`} className="font-medium text-brand hover:underline">{r.workOrder.number}</Link>;
+    if (k === 'elevatorId' && r?.elevator?.id === v) return <Link href={`/elevators/${v}`} className="font-medium text-brand hover:underline">{r.elevator.code}</Link>;
+    return undefined;
+  };
+  const scalar = (v: unknown, k?: string): ReactNode => {
     if (v === null || v === undefined || v === '') return <span className="text-muted">—</span>;
     if (typeof v === 'boolean') return v ? tc('yes') : tc('no');
     if (typeof v === 'string' && ISO_RE.test(v)) return d.dateTime(v);
+    if (k === 'method' && typeof v === 'string' && t.has(`value.${v}`)) return t(`value.${v}`);
     if (typeof v === 'number' || typeof v === 'string') return <span className="break-words whitespace-pre-wrap">{String(v)}</span>;
     return null;
   };
   if (!isRecord(value)) {
-    if (Array.isArray(value)) return <ArrayView items={value} depth={depth} />;
+    if (Array.isArray(value)) return <ArrayView items={value} depth={depth} ctx={ctx} />;
     return <>{scalar(value)}</>;
   }
-  const entries = Object.entries(value);
+  const entries = Object.entries(value).flatMap(([k, v]): [string, unknown, ReactNode?][] => {
+    if (HIDDEN_KEYS.has(k)) return [];
+    if (typeof v === 'string' && UUID_VALUE.test(v)) {
+      const link = relatedLink(k, v);
+      return link ? [[k, v, link]] : [];
+    }
+    return [[k, v]];
+  });
   if (!entries.length) return <span className="text-muted">—</span>;
   return (
     <dl className={depth ? 'grid gap-2 text-sm' : 'grid gap-3 text-sm sm:grid-cols-2'}>
-      {entries.map(([k, v]) => {
-        const wide = Array.isArray(v) || isRecord(v) || (typeof v === 'string' && v.length > 40);
+      {entries.map(([k, v, link]) => {
+        const wide = Array.isArray(v) || isRecord(v) || (typeof v === 'string' && v.length > 40 && !link);
         return (
           <div key={k} className={wide && !depth ? 'sm:col-span-2' : undefined}>
-            <dt className="text-muted">{label(k)}</dt>
-            <dd className="mt-0.5">{Array.isArray(v) ? <ArrayView items={v} depth={depth + 1} /> : isRecord(v) ? <div className="rounded-lg border border-line p-3"><PayloadView value={v} depth={depth + 1} /></div> : scalar(v)}</dd>
+            <dt className="text-muted">{link ? relatedLabel(k, tu, label) : label(k)}</dt>
+            <dd className="mt-0.5">
+              {link ?? (Array.isArray(v) ? <ArrayView items={v} depth={depth + 1} ctx={ctx} /> : isRecord(v) ? <div className="rounded-lg border border-line p-3"><PayloadView value={v} depth={depth + 1} ctx={ctx} /></div> : scalar(v, k))}
+            </dd>
           </div>
         );
       })}
@@ -57,14 +89,29 @@ function PayloadView({ value, depth = 0 }: { value: unknown; depth?: number }) {
   );
 }
 
-function ArrayView({ items, depth }: { items: unknown[]; depth: number }) {
+function relatedLabel(k: string, tu: (key: string) => string, fallback: (k: string) => string) {
+  switch (k) {
+    case 'faultId':
+      return tu('related.fault');
+    case 'maintenanceId':
+      return tu('related.maintenance');
+    case 'workOrderId':
+      return tu('related.workOrder');
+    case 'elevatorId':
+      return tu('related.elevator');
+    default:
+      return fallback(k);
+  }
+}
+
+function ArrayView({ items, depth, ctx }: { items: unknown[]; depth: number; ctx: PayloadCtx }) {
   if (!items.length) return <span className="text-muted">—</span>;
   return (
     <ul className="flex flex-col gap-2">
       {items.map((it, i) => (
         <li key={i} className={isRecord(it) ? 'rounded-lg border border-line p-3' : 'flex gap-2'}>
           {!isRecord(it) && <span className="text-muted tabular-nums">{i + 1}.</span>}
-          <PayloadView value={it} depth={depth + 1} />
+          <PayloadView value={it} depth={depth + 1} ctx={ctx} />
         </li>
       ))}
     </ul>
@@ -76,8 +123,18 @@ function LinkDialog({ r, open, onOpenChange, onDone }: { r: UnprocessedDetail; o
   const t = useTranslations('fieldUnprocessed');
   const tc = useTranslations('common');
   const errorText = useErrorText();
-  const [type, setType] = useState<FieldUnprocessedTarget>(r.targetType ?? 'MAINTENANCE');
-  const [target, setTarget] = useState(r.targetId ?? '');
+  // Sunucunun bulduğu kayıt (arıza/bakım/iş emri) önceden seçili gelir; ofis adres kopyalamak zorunda kalmaz.
+  const guess: [FieldUnprocessedTarget, string] | null = r.targetType && r.targetId
+    ? [r.targetType, r.targetId]
+    : r.related?.fault
+      ? ['FAULT', r.related.fault.id]
+      : r.related?.maintenance
+        ? ['MAINTENANCE', r.related.maintenance.id]
+        : r.related?.workOrder
+          ? ['WORK_ORDER', r.related.workOrder.id]
+          : null;
+  const [type, setType] = useState<FieldUnprocessedTarget>(guess?.[0] ?? 'MAINTENANCE');
+  const [target, setTarget] = useState(guess?.[1] ?? '');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -174,7 +231,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
               <CloudOff />
             </HeaderIcon>
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t(`action.${r.action}`)}</h1>
-            <p className="mt-1 text-sm text-muted">{errorReason(r.errorCode, r.errorStatus, tr)}</p>
+            <p className="mt-1 text-sm text-muted">{errorReason(r.errorCode, r.errorStatus, tr, r.errorParams)}</p>
           </div>
           {open && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -230,13 +287,19 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
         <Card>
           <CardHeader icon={<ListChecks />} title={t('formTitle')} description={t('formText')} />
           <div className="p-5">
-            <PayloadView value={r.payload} />
+            <PayloadView value={r.payload} ctx={{ action: r.action, related: r.related }} />
           </div>
           <details className="border-t border-line px-5 py-3 text-sm">
             <summary className="flex min-h-10 cursor-pointer items-center gap-2 font-medium text-muted">
               <FileJson className="size-4" aria-hidden />
               {t('raw')}
             </summary>
+            <p className="mt-2 text-xs text-muted">
+              {t('request')}:{' '}
+              <span dir="ltr" className="font-mono break-all">
+                {r.method} {r.path}
+              </span>
+            </p>
             <pre dir="ltr" className="mt-2 max-h-80 overflow-auto rounded-lg bg-canvas p-3 text-xs">
               {JSON.stringify(r.payload, null, 2)}
             </pre>
@@ -246,6 +309,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
           <Card>
             <CardHeader icon={<Info />} title={t('infoTitle')} />
             <dl className="grid gap-3 p-5 text-sm">
+              {(r.targetType || !(r.related?.fault || r.related?.maintenance || r.related?.workOrder)) && (
               <div>
                 <dt className="text-muted">{t('suggestedTarget')}</dt>
                 <dd className="mt-0.5">
@@ -263,12 +327,48 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-muted">{t('request')}</dt>
-                <dd dir="ltr" className="mt-0.5 text-start font-mono text-xs break-all rtl:text-end">
-                  {r.method} {r.path}
-                </dd>
-              </div>
+              )}
+              {r.related?.elevator && (
+                <div>
+                  <dt className="text-muted">{t('related.elevator')}</dt>
+                  <dd className="mt-0.5">
+                    <Link href={`/elevators/${r.related.elevator.id}`} className="font-medium text-brand hover:underline">
+                      <span className="font-mono">{r.related.elevator.code}</span> · {r.related.elevator.name}
+                    </Link>
+                    <span className="block text-[13px] text-muted">{r.related.elevator.building}</span>
+                  </dd>
+                </div>
+              )}
+              {r.related?.fault && (
+                <div>
+                  <dt className="text-muted">{t('related.fault')}</dt>
+                  <dd className="mt-0.5">
+                    <Link href={`/faults/${r.related.fault.id}`} className="font-mono font-medium text-brand hover:underline">
+                      {r.related.fault.number}
+                    </Link>
+                  </dd>
+                </div>
+              )}
+              {r.related?.maintenance && (
+                <div>
+                  <dt className="text-muted">{t('related.maintenance')}</dt>
+                  <dd className="mt-0.5">
+                    <Link href={`/maintenance/${r.related.maintenance.id}`} className="font-medium text-brand hover:underline">
+                      {r.related.maintenance.number ?? t('related.maintenancePeriod', { period: r.related.maintenance.period })}
+                    </Link>
+                  </dd>
+                </div>
+              )}
+              {r.related?.workOrder && (
+                <div>
+                  <dt className="text-muted">{t('related.workOrder')}</dt>
+                  <dd className="mt-0.5">
+                    <Link href={`/work-orders/${r.related.workOrder.id}`} className="font-mono font-medium text-brand hover:underline">
+                      {r.related.workOrder.number}
+                    </Link>
+                  </dd>
+                </div>
+              )}
             </dl>
           </Card>
           <Card>

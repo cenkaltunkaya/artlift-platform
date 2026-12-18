@@ -25,6 +25,8 @@ export type QuoteEn81Item = {
   color: En81Color;
   note: string;
   linePosition: number | null;
+  /** Bağlı kalemin kimliği (sunucu linePosition'dan türetir). */
+  lineId?: string | null;
 };
 export type QuoteCustomerTask = { id: string; position: number; templateId: string | null; title: string };
 
@@ -37,14 +39,19 @@ export type En81State = {
   description: string;
   color: En81Color;
   note: string;
-  linePosition: number | null;
+  /** Bağlı fiyat kaleminin formdaki anahtarı (sıra değil): kalem silinip sıralar kaydığında bağlantı kaymaz. */
+  lineKey: string | null;
 };
 export type TaskState = { key: string; templateId: string | null; title: string };
 
 let seq = 0;
 const k = () => `w${++seq}`;
 
-export const en81FromDetail = (items: QuoteEn81Item[] | undefined): En81State[] =>
+/** Formdaki kalem: anahtar ve (kayıtlı kalemse) kimlik. */
+export type LineRef = { key: string; id?: string };
+
+/** `lines`: formdaki kalemler, sunucudaki sırayla (bağlantı önce kimlikle, yoksa sırayla eşlenir). */
+export const en81FromDetail = (items: QuoteEn81Item[] | undefined, lines: LineRef[] = []): En81State[] =>
   (items ?? []).map((i) => ({
     key: k(),
     itemId: i.itemId,
@@ -54,20 +61,29 @@ export const en81FromDetail = (items: QuoteEn81Item[] | undefined): En81State[] 
     description: i.description,
     color: i.color,
     note: i.note,
-    linePosition: i.linePosition,
+    lineKey: (i.lineId ? lines.find((l) => l.id === i.lineId)?.key : i.linePosition ? lines[i.linePosition - 1]?.key : undefined) ?? null,
   }));
 export const tasksFromDetail = (items: QuoteCustomerTask[] | undefined): TaskState[] =>
   (items ?? []).map((x) => ({ key: k(), templateId: x.templateId, title: x.title }));
 
-/** API gövdesi: şablon maddesi kimlikle, serbest madde başlıkla gider. Silinen kaleme bağlantı düşer. */
-export function workItemsBody(en81: En81State[], tasks: TaskState[], lineCount: number) {
+/**
+ * API gövdesi: şablon maddesi kimlikle, serbest madde başlıkla gider. Kayıtlı kaleme bağlantı kalem kimliğiyle
+ * (`lineId`), yeni kaleme sırasıyla (`linePosition`) gider; formda olmayan kaleme bağlantı düşer.
+ */
+export function workItemsBody(en81: En81State[], tasks: TaskState[], lines: LineRef[]) {
+  const link = (key: string | null) => {
+    const idx = key ? lines.findIndex((l) => l.key === key) : -1;
+    if (idx < 0) return { linePosition: null };
+    const id = lines[idx]!.id;
+    return id ? { lineId: id } : { linePosition: idx + 1 };
+  };
   return {
     en81Items: en81.map((i) => {
       const common = {
         elevatorId: i.elevatorId,
         color: i.color,
         note: i.note.trim(),
-        linePosition: i.linePosition && i.linePosition <= lineCount ? i.linePosition : null,
+        ...link(i.lineKey),
       };
       return i.itemId
         ? { itemId: i.itemId, ...common }
@@ -239,7 +255,7 @@ export function WorkItemsEditor({
   showEn81,
 }: {
   elevators: { id: string; code: string; name: string }[];
-  lines: string[];
+  lines: { key: string; name: string }[];
   en81: En81State[];
   setEn81: (fn: (x: En81State[]) => En81State[]) => void;
   tasks: TaskState[];
@@ -344,16 +360,14 @@ export function WorkItemsEditor({
                         />
                         <Select
                           aria-label={t('linkLine')}
-                          value={i.linePosition ?? ''}
-                          onChange={(e) =>
-                            set(i.key, { linePosition: e.target.value ? Number(e.target.value) : null })
-                          }
+                          value={i.lineKey && lines.some((l) => l.key === i.lineKey) ? i.lineKey : ''}
+                          onChange={(e) => set(i.key, { lineKey: e.target.value || null })}
                           className="w-auto! max-w-56 text-sm"
                         >
                           <option value="">{t('noLine')}</option>
-                          {lines.map((name, j) => (
-                            <option key={j} value={j + 1}>
-                              {j + 1}. {name || t('unnamedLine')}
+                          {lines.map((l, j) => (
+                            <option key={l.key} value={l.key}>
+                              {j + 1}. {l.name || t('unnamedLine')}
                             </option>
                           ))}
                         </Select>
@@ -389,7 +403,7 @@ export function WorkItemsEditor({
                       description: '',
                       color: 'YELLOW',
                       note: '',
-                      linePosition: null,
+                      lineKey: null,
                     },
                   ])
                 }
@@ -418,7 +432,7 @@ export function WorkItemsEditor({
                       description: it.description,
                       color: it.color,
                       note: '',
-                      linePosition: null,
+                      lineKey: null,
                     };
                   }),
                 ])

@@ -30,7 +30,8 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
   /** Yalnızca bina yöneticisine gelir (alan yoksa görevli/sakin). */
   inspectionAppointment?: { plannedOn: string; timeWindow: string } | null;
   maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
-  faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string; createdAt: string; resolvedAt: string | null; runState: RunState | null; awaitingParts?: boolean }[];
+  /** Sakin, başkasının bildirdiği arızada açıklamayı görmez (null); `mine` kendi bildirdiği arıza. */
+  faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string | null; createdAt: string; resolvedAt: string | null; runState: RunState | null; awaitingParts?: boolean; mine?: boolean }[];
 };
 
 export type CustomerUser = {

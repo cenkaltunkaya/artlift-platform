@@ -9,6 +9,7 @@ import {
 import { useFormatter } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from './api';
+import { fileNameFromDisposition } from './content-disposition';
 import type { StaffRef } from './types';
 
 /**
@@ -468,10 +469,7 @@ export function useReportParams(basePath: string, defaultPeriod: ReportPeriod = 
   return { get, set, period, from, to, customReady, periodQuery };
 }
 
-const fileNameOf = (res: Response, fallback: string) => {
-  const m = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '');
-  return m ? decodeURIComponent(m[1]!) : fallback;
-};
+const fileNameOf = (res: Response, fallback: string) => fileNameFromDisposition(res.headers.get('content-disposition'), fallback);
 
 function saveBlob(blob: Blob, name: string) {
   const a = document.createElement('a');

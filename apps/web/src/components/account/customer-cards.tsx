@@ -111,11 +111,13 @@ export function WorkOrderBillingCard({ workOrderId, billingStatus, canPartial }:
     }
   };
   const status = billingStatus ?? 'NONE';
+  // Tek iş emrinin borç özeti (kullanıcı denemesi, ofis-burak): eskiden liste uçundan süzülüyordu; borcu henüz
+  // yazılmamış (NONE) iş emri listede olmadığından tekliften açılan iş emri "teklifi yok" görünüyordu.
   const q = useQuery({
-    queryKey: ['account', 'work-orders', status],
-    queryFn: () => api<WorkOrderBilling[]>(`/account/work-orders?status=${status}`),
+    queryKey: ['account', 'work-orders', 'one', workOrderId],
+    queryFn: () => api<WorkOrderBilling>(`/account/work-orders/${workOrderId}`),
   });
-  const w = q.data?.find((x) => x.id === workOrderId);
+  const w = q.data;
   return (
     <Card>
       <CardHeader icon={<Wallet />} title={t('woCard')} description={t(`billing.${status as 'NONE'}`)} />

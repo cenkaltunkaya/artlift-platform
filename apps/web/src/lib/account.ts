@@ -2,6 +2,7 @@
 import type { AccountEntryKind, ChequeStatus, InvoiceStatus, OpeningRowStatus, PaymentMethod } from '@artlift/shared';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
+import { fileNameFromDisposition } from './content-disposition';
 import type { Page } from './types';
 
 /**
@@ -218,6 +219,8 @@ export type WorkOrderBilling = {
   billingStatus: 'NONE' | 'PARTIAL' | 'PENDING' | 'DONE';
   customer: { id: string; name: string } | null;
   hasQuote: boolean;
+  /** Tek iş emri ucunda (GET /account/work-orders/:id) gelir. */
+  quote?: { id: string; number: string; revision: number } | null;
   total: { net: Money; total: Money };
   charged: { net: Money; total: Money };
   remaining: { net: Money; total: Money };
@@ -300,9 +303,14 @@ export function lastMonthRange(today: string): { from: string; to: string } {
 }
 
 /** PDF'i indirir veya (telefonda destekleniyorsa) paylaş menüsüyle gönderir. */
-export async function sharePdf(url: string, fileName: string): Promise<'shared' | 'downloaded'> {
+export async function sharePdf(url: string, fallbackName: string): Promise<'shared' | 'downloaded'> {
   const res = await fetch(url, { credentials: 'include', headers: { 'x-requested-with': 'artlift' } });
-  if (!res.ok) throw new ApiError(res.status, { code: 'INTERNAL', messageKey: 'errors.internal' });
+  if (!res.ok) {
+    const body = res.headers.get('content-type')?.includes('json') ? await res.json().catch(() => null) : null;
+    throw new ApiError(res.status, body?.code ? body : { code: 'INTERNAL', messageKey: 'errors.internal' });
+  }
+  // Dosya adı sunucudan (Content-Disposition; Türkçe karakterli ad `filename*` ile gelir), yoksa verilen ad.
+  const fileName = fileNameFromDisposition(res.headers.get('content-disposition'), fallbackName);
   const blob = await res.blob();
   const file = new File([blob], fileName, { type: 'application/pdf' });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
@@ -317,7 +325,10 @@ export async function sharePdf(url: string, fileName: string): Promise<'shared' 
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = fileName;
+  // Belgeye eklenmeyen bağlantıda tarayıcı dosya adını yok sayabiliyor ("download" iniyordu).
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   return 'downloaded';
 }

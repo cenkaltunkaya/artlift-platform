@@ -9,6 +9,7 @@ import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
+import { useApprovalInbox, useCanSeeApprovals } from '@/lib/approval-inbox';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -40,6 +41,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = { '/faults/new': 'fault.
 
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
 function useNavCounts(enabled: boolean): Record<NonNullable<NavItem['count']>, number> {
+  const inbox = useApprovalInbox();
   const q = useQuery({
     queryKey: unprocessedCountKey,
     queryFn: () => api<UnprocessedPage>('/field/unprocessed?status=OPEN&limit=1'),
@@ -47,7 +49,7 @@ function useNavCounts(enabled: boolean): Record<NonNullable<NavItem['count']>, n
     staleTime: 30_000,
     refetchInterval: 120_000,
   });
-  return { fieldUnprocessed: q.data?.openCount ?? 0 };
+  return { fieldUnprocessed: q.data?.openCount ?? 0, approvals: inbox.total };
 }
 
 function CountBadge({ n, label }: { n: number; label: string }) {
@@ -172,7 +174,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[] };
+type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[]; badge?: number };
 
 /**
  * Telefonda alt sekme çubuğu, giren kişinin işine göre değişir (Cenk 17.12):
@@ -181,7 +183,7 @@ type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[] }
  * - bina yöneticisi / sakin: binaları, teklifleri, onayları, hesabı.
  * Son sekme her zaman Menü'dür; geri kalan her şey oradadır.
  */
-export function useMobileTabs(): Tab[] | null {
+export function useMobileTabs(approvalCount = 0): Tab[] | null {
   const t = useTranslations('nav');
   const can = useCan();
   const isCustomer = useIsCustomer();
@@ -196,14 +198,14 @@ export function useMobileTabs(): Tab[] | null {
     return tabs.filter((x): x is Tab => !!x).slice(0, 4);
   }
   const office = can('fault.read') || can('quote.read');
+  const approvals = useCanSeeApprovals();
   if (office) {
-    const approvals = can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage');
     const tabs: (Tab | false)[] = [
       { href: '/', label: t('tab.home'), icon: LayoutDashboard },
       can('fault.read') && { href: '/faults', label: t('tab.faults'), icon: Siren, also: ['/field/faults'] },
       can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
       approvals
-        ? { href: '/staff/approvals', label: t('tab.approvals'), icon: Inbox }
+        ? { href: '/staff/approvals', label: t('tab.approvals'), icon: Inbox, badge: approvalCount }
         : can('customer.read') && { href: '/customers', label: t('customers'), icon: Building },
     ];
     return tabs.filter((x): x is Tab => !!x);
@@ -254,6 +256,12 @@ function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => v
               )}
             >
               <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+              {!!x.badge && (
+                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                  {x.badge > 99 ? '99+' : x.badge}
+                  <span className="sr-only"> {t('badge')}</span>
+                </span>
+              )}
             </span>
             <span className="max-w-full truncate">{x.label}</span>
           </Link>
@@ -320,7 +328,8 @@ function Shell({ children }: { children: ReactNode }) {
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
-  const mobileTabs = useMobileTabs()?.slice(0, quick ? 4 : 5) ?? null;
+  const approvalCount = useApprovalInbox().total;
+  const mobileTabs = useMobileTabs(approvalCount)?.slice(0, quick ? 4 : 5) ?? null;
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();

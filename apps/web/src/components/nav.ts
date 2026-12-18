@@ -12,7 +12,7 @@ export type NavItem = {
   /** İzne ek görünürlük kuralı (yalnızca menü içindir; sunucu her isteği ayrıca denetler). */
   when?: (can: (p: Permission) => boolean) => boolean;
   /** Menüde sayı rozeti (ör. açık işlenemeyen saha kaydı sayısı). */
-  count?: 'fieldUnprocessed';
+  count?: 'fieldUnprocessed' | 'approvals';
 };
 export type NavGroup = { key: string; items: NavItem[] };
 
@@ -20,6 +20,9 @@ export type NavGroup = { key: string; items: NavItem[] };
  * Yan menü. Yeni modüller (bakım, arıza...) kendi aşamalarında buraya eklenir.
  * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
  */
+/** Onaylar kutusuna iş düşüren izinler (lib/approval-inbox.ts ile aynı liste). */
+export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
+
 export const NAV: NavGroup[] = [
   {
     key: 'portal',
@@ -33,7 +36,14 @@ export const NAV: NavGroup[] = [
       { href: '/portal/reports/monthly', key: 'portalMonthly', icon: CalendarCheck, permission: 'portal.report_monthly', audience: 'customer' },
     ],
   },
-  { key: 'general', items: [{ href: '/', key: 'dashboard', icon: LayoutDashboard }] },
+  {
+    key: 'general',
+    items: [
+      { href: '/', key: 'dashboard', icon: LayoutDashboard },
+      // 32. tur: tek Onaylar kutusu (izin/avans/harcama + parça fiyatı, portal kaydı, denetim, saha kaydı, hesap silme).
+      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals' },
+    ],
+  },
   {
     // Aşama 13: raporlar menüsü ve yönetim paneli (rapor sayfaları kendi izinlerini ayrıca denetler)
     key: 'reports',
@@ -119,7 +129,6 @@ export const NAV: NavGroup[] = [
   {
     key: 'hr',
     items: [
-      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage') },
       { href: '/staff', key: 'staffCards', icon: IdCard, permission: 'staff.read' },
       { href: '/staff/leave', key: 'leaveList', icon: CalendarDays, permission: 'leave.read' },
       { href: '/staff/timesheets', key: 'timesheets', icon: Clock, permission: 'attendance.read' },

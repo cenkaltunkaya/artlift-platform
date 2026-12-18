@@ -1,0 +1,8 @@
+# Aşama 15: güvenlik güncellemesi yeniden başlatma istediyse (yalnız o zaman) sunucuyu yeniden başlatır.
+[Unit]
+Description=Artlift haftalık bakım penceresinde gerekiyorsa yeniden başlatma
+ConditionPathExists=/var/run/reboot-required
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/yeniden-baslat.sh

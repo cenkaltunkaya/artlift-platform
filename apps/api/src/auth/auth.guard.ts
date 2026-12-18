@@ -1,5 +1,6 @@
-import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
-import { isWipeReason } from '@artlift/shared';
+import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { isWipeReason, PLATFORM_PERMISSIONS } from '@artlift/shared';
+import { ENV, type Env } from '../config/env.js';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
@@ -23,6 +24,7 @@ export class AuthGuard implements CanActivate {
     private readonly tokens: TokenService,
     private readonly prisma: PrismaService,
     private readonly perms: PermissionService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -55,6 +57,10 @@ export class AuthGuard implements CanActivate {
       if (!user) return null;
       if (user.status !== 'ACTIVE' || user.archivedAt) return 'wipe' as const;
       const access = await this.perms.effective(tx, payload.sub);
+      // Aşama 15: platform izinleri (yedeğe dönüş tüm sunucuyu etkiler) yalnız ana firmada geçerlidir.
+      if (tenant.slug !== (this.env.BACKUP_TENANT_SLUG ?? this.env.DEFAULT_TENANT_SLUG)) {
+        for (const p of PLATFORM_PERMISSIONS) access.permissions.delete(p);
+      }
       let twoFactorSetupRequired = false;
       if (!user.totpEnabled) {
         const t = await tx.tenant.findUnique({ where: { id: tenant.id }, select: { settings: true } });

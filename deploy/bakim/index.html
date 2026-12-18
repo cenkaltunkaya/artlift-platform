@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Bakım sayfası (Aşama 15): yedekten geri dönüş sırasında Caddy her isteğe bunu verir (503).
+     Metinler packages/i18n/messages/*.json "maintenancePage" anahtarından kurulumda (deploy/sunucu/kur.sh) gömülür. -->
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Artlift</title>
+    <style>
+      :root { color-scheme: light dark; --brand: #3e6cbd; --ink: #231f20; --muted: #6b6667; --bg: #f5f6f8; --card: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --ink: #f1f1f1; --muted: #a9a5a6; --bg: #121417; --card: #1c1f24; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 1.5rem; }
+      main { width: 100%; max-width: 28rem; background: var(--card); border-radius: 1.25rem; padding: 2rem 1.5rem;
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.08); text-align: center; }
+      .ikon { width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--brand) 14%, transparent);
+        display: grid; place-items: center; color: var(--brand); }
+      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+      p { margin: 0.25rem 0; color: var(--muted); }
+      .cubuk { height: 0.625rem; background: color-mix(in srgb, var(--brand) 15%, transparent); border-radius: 999px; overflow: hidden; margin: 1.5rem 0 0.75rem; }
+      .cubuk > span { display: block; height: 100%; width: 5%; background: var(--brand); border-radius: inherit; transition: width 0.6s ease; }
+      .adim { font-weight: 600; color: var(--ink); }
+      @media (prefers-reduced-motion: reduce) { .cubuk > span { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <main role="status" aria-live="polite">
+      <div class="ikon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 12.7 2.7"/><path d="M21 5v7"/><path d="M3 12a9 3 0 0 0 9 3"/><path d="m16 16 2 2 4-4"/></svg>
+      </div>
+      <h1 id="baslik"></h1>
+      <p id="aciklama"></p>
+      <div class="cubuk" aria-hidden="true"><span id="cubuk"></span></div>
+      <p class="adim" id="adim"></p>
+      <p id="not"></p>
+    </main>
+    <script>
+      const METINLER = /*METINLER*/ {};
+      const dil = (navigator.language || 'tr').slice(0, 2) === 'en' && METINLER.en ? 'en' : 'tr';
+      const m = METINLER[dil] || {};
+      document.documentElement.lang = dil;
+      const yaz = (id, metin) => { document.getElementById(id).textContent = metin || ''; };
+      yaz('baslik', m.title); yaz('aciklama', m.text); yaz('not', m.note);
+      document.title = m.title || 'Artlift';
+      async function bak() {
+        try {
+          const r = await fetch('/bakim/durum.json?t=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) {
+            const d = await r.json();
+            document.getElementById('cubuk').style.width = Math.max(5, Math.min(100, d.yuzde || 0)) + '%';
+            yaz('adim', (m.steps && m.steps[d.adim]) || '');
+          }
+          // Bakım bittiyse (sağlık ucu 200) kullanıcının açtığı sayfa yeniden yüklenir.
+          const h = await fetch('/api/v1/health?t=' + Date.now(), { cache: 'no-store' });
+          if (h.ok && (h.headers.get('content-type') || '').includes('json')) { location.reload(); return; }
+        } catch (e) { /* sunucu yeniden başlıyor olabilir; tekrar denenir */ }
+        setTimeout(bak, 3000);
+      }
+      bak();
+    </script>
+  </body>
+</html>

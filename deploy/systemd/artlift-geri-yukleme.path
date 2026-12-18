@@ -1,0 +1,11 @@
+# Aşama 15: panelden "yedeğe dön" isteği. API /opt/artlift/yedek-istek/ altına imzalı istek bırakır; bu birim
+# görünce istek-isle.sh'yi çalıştırır (imza, süre, tekrar ve yedek denetimi orada).
+[Unit]
+Description=Artlift geri dönüş isteği bekleyicisi
+
+[Path]
+PathExistsGlob=/opt/artlift/yedek-istek/*.json
+Unit=artlift-geri-yukleme.service
+
+[Install]
+WantedBy=paths.target

@@ -1,0 +1,8 @@
+# Aşama 15: saatlik yedek yaşı ve disk kontrolü (deploy/yedek/izle.sh)
+[Unit]
+Description=Artlift yedek ve disk kontrolü
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/yedek/izle.sh
+TimeoutStartSec=1h

@@ -1,10 +1,21 @@
 # Canlı/test sunucusu. Sunucuda /opt/artlift altında çalışır; değerler /opt/artlift/.env dosyasından gelir
 # (gizli değerler sunucuda üretilir veya GitHub gizli ayarlarından yazılır, repoya girmez).
 name: artlift
+
+# Aşama 15: kayıt dosyası sınırı (kapsayıcı başına 10 MB × 5) ve yetki yükseltme kapalı.
+x-guvenlik: &guvenlik
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
+
 services:
   postgres:
+    <<: *guvenlik
     image: postgres:17-alpine
-    restart: unless-stopped
     environment:
       POSTGRES_USER: artlift
       POSTGRES_DB: artlift
@@ -21,11 +32,11 @@ services:
       retries: 30
 
   api:
+    <<: *guvenlik
     image: artlift-app:current
-    restart: unless-stopped
     working_dir: /app/apps/api
     command: ['node', 'dist/main.js']
-    environment: &api-env
+    environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://artlift:${POSTGRES_PASSWORD}@postgres:5432/artlift
       APP_DATABASE_URL: postgresql://artlift_app:${APP_DB_PASSWORD}@postgres:5432/artlift
@@ -49,22 +60,44 @@ services:
       EMAIL_WEBHOOK_SECRET: ${EMAIL_WEBHOOK_SECRET:-}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      # Aşama 14: telefon uygulaması bildirimi ve sürüm denetimi (boşsa API varsayılanları)
+      MOBILE_PUSH_PROVIDER: ${MOBILE_PUSH_PROVIDER:-none}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      MOBILE_MIN_VERSION: ${MOBILE_MIN_VERSION:-1.0.0}
+      MOBILE_LATEST_VERSION: ${MOBILE_LATEST_VERSION:-1.0.0}
+      MOBILE_IOS_STORE_URL: ${MOBILE_IOS_STORE_URL:-}
+      MOBILE_ANDROID_STORE_URL: ${MOBILE_ANDROID_STORE_URL:-}
+      # Aşama 10: online ödeme (anahtar yoksa fake: para çekilmez)
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-fake}
+      IYZICO_SANDBOX_API_KEY: ${IYZICO_SANDBOX_API_KEY:-}
+      IYZICO_SANDBOX_SECRET_KEY: ${IYZICO_SANDBOX_SECRET_KEY:-}
+      IYZICO_LIVE_API_KEY: ${IYZICO_LIVE_API_KEY:-}
+      IYZICO_LIVE_SECRET_KEY: ${IYZICO_LIVE_SECRET_KEY:-}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-}
+      PUBLIC_API_ORIGIN: ${PUBLIC_API_ORIGIN:-}
+      # Aşama 15: yedek listesi (salt okunur) ve geri dönüş isteği (imzalı; sunucudaki görev işler)
+      BACKUP_STATE_DIR: /data/backup-state
+      BACKUP_REQUEST_DIR: /data/backup-requests
+      BACKUP_REQUEST_SECRET: ${BACKUP_REQUEST_SECRET:-}
+      BACKUP_TENANT_SLUG: artlift
     volumes:
       - storage:/data/storage
+      - ./yedek-durum:/data/backup-state:ro
+      - ./yedek-istek:/data/backup-requests
     depends_on:
       postgres:
         condition: service_healthy
 
   web:
+    <<: *guvenlik
     image: artlift-app:current
-    restart: unless-stopped
     working_dir: /app/apps/web
     command: ['node_modules/.bin/next', 'start', '--port', '3000']
     depends_on: [api]
 
   caddy:
+    <<: *guvenlik
     image: caddy:2-alpine
-    restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN}
     ports:
@@ -73,6 +106,7 @@ services:
       - '443:443/udp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./bakim:/srv/bakim:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [web, api]

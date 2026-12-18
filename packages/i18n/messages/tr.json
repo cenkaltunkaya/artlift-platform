@@ -127,7 +127,8 @@
     "partRequests": "Acil parça talepleri",
     "reports": "Raporlar",
     "reportsDashboard": "Yönetim paneli",
-    "portalMonthly": "Aylık bakım özeti"
+    "portalMonthly": "Aylık bakım özeti",
+    "backups": "Yedekler"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -672,6 +673,10 @@
     "field": {
       "_title": "Saha",
       "unprocessed": "İşlenemeyen saha kayıtlarını görme, bağlama ve kapatma"
+    },
+    "system": {
+      "_title": "Sistem",
+      "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme"
     }
   },
   "settings": {
@@ -918,6 +923,13 @@
     },
     "user": {
       "deletion_requested": "{name} hesabının silinmesini istedi"
+    },
+    "system": {
+      "backup_restored": "Sistem seçilen yedeğe geri döndürüldü",
+      "backup_restore_failed": "Yedeğe dönüş başarısız oldu; sistem eski hâlinde",
+      "backup_restore_rejected": "Bir yedeğe dönüş isteği reddedildi",
+      "backup_failed": "{hours} saattir başarılı gece yedeği yok",
+      "disk_full": "Sunucu diski %{percent} dolu"
     }
   },
   "audit": {
@@ -1031,6 +1043,13 @@
         "unsubscribe": "E-posta aboneliğinden çıkıldı",
         "suppressed": "E-posta adresi engellendi",
         "suppression_lift": "E-posta engeli kaldırıldı"
+      },
+      "system": {
+        "backup_restore_requested": "Yedeğe dönüş istendi",
+        "backup_restored": "Sistem yedeğe geri döndürüldü",
+        "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
+        "backup_restore_rejected": "Yedeğe dönüş isteği reddedildi",
+        "backup_alert": "Yedek veya disk uyarısı gönderildi"
       }
     }
   },
@@ -1337,7 +1356,12 @@
     "unprocessed_already_resolved": "Bu kayıt zaten işlendi veya kapatıldı.",
     "link_target_not_found": "Bağlanacak kayıt bulunamadı.",
     "deletion_request_closed": "Bu silme talebi zaten sonuçlandırıldı.",
-    "fault_trapped": "Mahsur kalma arızasının önceliği değiştirilemez; zaten en öncelikli."
+    "fault_trapped": "Mahsur kalma arızasının önceliği değiştirilemez; zaten en öncelikli.",
+    "backup_not_configured": "Yedek sistemi bu sunucuda henüz kurulu değil.",
+    "backup_not_found": "Bu yedek bulunamadı. Liste yenilendi, tekrar seçin.",
+    "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
+    "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
+    "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin."
   },
   "customers": {
     "title": "Cariler",
@@ -5214,7 +5238,11 @@
       "FAULT_ON_CALL": "Nöbet arızası: {building} {elevator}. Arıza {number}. {link}",
       "FAULT_NO_ON_CALL": "Mesai dışı arıza, nöbetçi atanmamış: {building} {elevator}. Arıza {number}. {link}",
       "PASSWORD_RESET": "Artlift şifre sıfırlama kodunuz: {code}. 5 dakika geçerlidir. Kimseyle paylaşmayın.",
-      "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor."
+      "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor.",
+      "BACKUP_RESTORED": "Artlift: sistem {date} tarihli yedeğe geri döndürüldü. Ayrıntı: {link}",
+      "BACKUP_RESTORE_FAILED": "Artlift UYARI: {date} tarihli yedeğe dönüş başarısız oldu, sistem eski hâlinde. Ayrıntı: {link}",
+      "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
+      "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -5325,7 +5353,11 @@
       "QUOTE_OFFICE_APPROVED": "Teklif onayı (ofis kaydı)",
       "QUOTE_OFFICE_REJECTED": "Teklif reddi (ofis kaydı)",
       "MONTHLY_SUMMARY": "Aylık bakım özeti e-postası",
-      "REPORT_DIGEST": "Haftalık yönetim özeti"
+      "REPORT_DIGEST": "Haftalık yönetim özeti",
+      "BACKUP_RESTORED": "Yedeğe dönüş tamam",
+      "BACKUP_RESTORE_FAILED": "Yedeğe dönüş başarısız",
+      "BACKUP_FAILED": "Yedek alınamadı uyarısı",
+      "DISK_FULL": "Disk doluyor uyarısı"
     },
     "channel": {
       "PUSH": "Anlık bildirim",
@@ -5359,7 +5391,8 @@
       "EXPIRED": "Süresi doldu, gönderilmedi",
       "DUPLICATE": "Aynı mesaj zaten gönderildi",
       "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi",
-      "KIND_DISABLED": "Firma bu mesajı kapattı"
+      "KIND_DISABLED": "Firma bu mesajı kapattı",
+      "RESTORED_FROM_BACKUP": "Sistem yedeğe döndürüldü; tekrar gönderilmedi"
     },
     "hold": {
       "QUIET_HOURS": "Sessiz saat nedeniyle bekletildi"
@@ -8301,5 +8334,111 @@
       "PARTS": "Yalnız parça satışı"
     },
     "quoteTitle": "{type} teklifi"
+  },
+  "maintenancePage": {
+    "title": "Sistem yedekten geri yükleniyor",
+    "text": "Artlift kısa bir süre kullanılamıyor. İşlem genellikle 5–15 dakika sürer.",
+    "note": "Bu sayfa kendiliğinden yenilenir; işlem bitince kaldığınız yerden devam edebilirsiniz. Yeniden giriş yapmanız gerekebilir.",
+    "steps": {
+      "BEKLIYOR": "Sıraya alındı",
+      "BAKIM": "Bakım sayfası açılıyor",
+      "DURDURMA": "Program durduruluyor",
+      "ACIL_YEDEK": "Şu anki hâlin acil yedeği alınıyor",
+      "ANAHTAR": "Yedek kontrol ediliyor",
+      "VERITABANI": "Kayıtlar yedekten geri yükleniyor",
+      "DOSYALAR": "Fotoğraf ve belgeler geri yükleniyor",
+      "GUNCELLEME": "Veritabanı güncelleniyor",
+      "BASLATMA": "Program yeniden başlatılıyor",
+      "SAGLIK": "Son kontroller yapılıyor",
+      "GERI_ALMA": "Bir sorun çıktı, eski hâline döndürülüyor",
+      "TEMIZLIK": "Son temizlik",
+      "BITTI": "Bitti"
+    }
+  },
+  "backups": {
+    "title": "Yedekler",
+    "description": "Her gece 02:30'da sistemin tam yedeği alınır ve açılıp denenir. Gerekirse sistemi tek tuşla bir yedeğin anına döndürebilirsiniz.",
+    "loadError": "Yedek bilgisi alınamadı. Sayfayı yenileyin.",
+    "notInstalled": {
+      "title": "Yedek sistemi bu sunucuda henüz kurulu değil",
+      "text": "İlk yayından sonra her gece otomatik yedek alınmaya başlar ve burada listelenir."
+    },
+    "status": {
+      "title": "Yedek durumu",
+      "lastSuccess": "Son başarılı gece yedeği",
+      "never": "Henüz yok",
+      "health": "Durum",
+      "ok": "Sağlıklı",
+      "stale": "Uyarı",
+      "disk": "Disk doluluğu",
+      "schedule": "Gece yedekleri 14 gün saklanır; ayrıca her güncellemeden ve her geri dönüşten önce yedek alınır.",
+      "staleText": "26 saattir başarılı gece yedeği yok veya son yedek alınamadı. Teknik destekle görüşün."
+    },
+    "oneClick": {
+      "title": "Dün geceki yedeğe dön",
+      "text": "Bugün yapılan bir hata (yanlış toplu işlem, silinen kayıtlar) sistemi bozduysa, sistemi son gece yedeğinin anına döndürür.",
+      "target": "Dönülecek an:",
+      "none": "Henüz doğrulanmış gece yedeği yok.",
+      "button": "Dün geceki yedeğe dön",
+      "disabled": "Geri dönüş bu sunucuda henüz açılmadı (sunucu ayarı bekleniyor)."
+    },
+    "list": {
+      "title": "Tüm yedekler",
+      "text": "Yalnız açılıp denenmiş (doğrulanmış) yedeğe dönülebilir.",
+      "empty": "Henüz yedek yok.",
+      "verified": "Doğrulandı",
+      "unverified": "Doğrulanmadı",
+      "restore": "Bu yedeğe dön"
+    },
+    "kind": {
+      "gece": "Gece yedeği",
+      "yayin": "Güncelleme öncesi",
+      "acil": "Dönüş öncesi acil yedek",
+      "elle": "Elle alınan"
+    },
+    "progress": {
+      "status": {
+        "BEKLIYOR": "Geri dönüş sıraya alındı",
+        "CALISIYOR": "Sistem yedekten geri yükleniyor",
+        "BASARILI": "Sistem yedeğe geri döndürüldü",
+        "BASARISIZ": "Geri dönüş tamamlanamadı"
+      },
+      "runningNote": "Bu sırada sistem kullanılamaz; sayfa kendiliğinden bakım ekranına geçer ve iş bitince geri gelir.",
+      "error": {
+        "ACIL_YEDEK_ALINAMADI": "Dönüşten önce acil yedek alınamadı; hiçbir şey değiştirilmedi.",
+        "ANAHTAR_FARKLI": "Bu yedek başka şifreleme anahtarıyla alınmış; dönülmedi, hiçbir şey değiştirilmedi.",
+        "VERITABANI_YUKLENEMEDI": "Yedekteki kayıtlar yüklenemedi; hiçbir şey değiştirilmedi.",
+        "VERITABANI_TAKAS": "Kayıtlar yerine konamadı; sistem eski hâline döndürüldü.",
+        "DOSYALAR_YUKLENEMEDI": "Fotoğraf ve belgeler geri konamadı; sistem eski hâline döndürüldü.",
+        "MIGRATION": "Yedek bu program sürümüne uyarlanamadı; sistem eski hâline döndürüldü.",
+        "SERVIS_DURDURULAMADI": "Program durdurulamadı; hiçbir şey değiştirilmedi.",
+        "SERVIS_BASLATILAMADI": "Program yeniden başlatılamadı; sistem eski hâline döndürüldü.",
+        "SAGLIK_KONTROLU": "Dönüşten sonra program sağlıklı açılmadı; sistem eski hâline döndürüldü.",
+        "IMZA_GECERSIZ": "İstek doğrulanamadı ve reddedildi.",
+        "SURESI_DOLMUS": "İstek zamanında işlenemedi; tekrar deneyin.",
+        "TEKRAR": "Aynı istek ikinci kez gönderildi ve reddedildi.",
+        "YEDEK_YOK": "Seçilen yedek sunucuda bulunamadı.",
+        "YEDEK_DOGRULANMAMIS": "Seçilen yedek doğrulanmamış.",
+        "BICIM": "İstek okunamadı ve reddedildi.",
+        "ANAHTAR_YOK": "Sunucuda geri dönüş ayarı eksik.",
+        "ZAMAN_ASIMI": "İşlem yarıda kesildi (sunucu yeniden başlamış olabilir). Teknik destekle görüşün.",
+        "other": "Dönüş tamamlanamadı. Teknik destekle görüşün."
+      }
+    },
+    "confirm": {
+      "title": "Sistemi {date} anına döndür",
+      "description": "Bu işlem tüm firmanın verisini etkiler. Lütfen dikkatle okuyun.",
+      "points": {
+        "lost": "{date} anından sonra girilen her şey (bakım, arıza, tahsilat, teklif, fotoğraf ve belgeler) silinir.",
+        "duration": "İşlem 5–15 dakika sürer; bu sürede kimse sisteme giremez.",
+        "relogin": "İşlem bitince herkesin yeniden giriş yapması gerekebilir.",
+        "emergency": "Dönüşten hemen önce bugünün acil yedeği alınır; yanlışlıkla döndüyseniz bu listeden o acil yedeğe geri dönebilirsiniz."
+      },
+      "password": "Şifreniz",
+      "totp": "İki adımlı doğrulama kodu",
+      "understood": "Okudum, anladım; bu yedeğe dönmek istiyorum.",
+      "submit": "Evet, bu yedeğe dön",
+      "started": "Geri dönüş başladı. İlerlemeyi bu sayfada görebilirsiniz."
+    }
   }
 }

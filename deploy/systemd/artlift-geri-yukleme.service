@@ -1,0 +1,8 @@
+[Unit]
+Description=Artlift geri dönüş isteğini işle
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/yedek/istek-isle.sh
+TimeoutStartSec=3h

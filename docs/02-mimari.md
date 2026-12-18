@@ -320,11 +320,11 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 - **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
 - **CI:** her push'ta lint, typecheck, test, build.
 - **Test sunucusu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Aşama 15'te canlıya dönüşür.
-  - Dosyalar `deploy/`: tek Docker imajı (API ve web), `docker-compose.yml` (PostgreSQL, API, web, Caddy), `Caddyfile` (otomatik HTTPS; `/api/*` ve `/f/*` doğrudan API'ye, gerisi web'e), `server-setup.sh` (Docker, güvenlik duvarı, fail2ban, takas alanı; tekrar çalıştırmak güvenli), `deploy.sh`, `backup.sh`, `server.conf` (gizli olmayan sunucu bilgileri).
+  - Dosyalar `deploy/`: tek Docker imajı (API ve web), `docker-compose.yml` (PostgreSQL, API, web, Caddy), `Caddyfile` (otomatik HTTPS; `/api/*` ve `/f/*` doğrudan API'ye, gerisi web'e), `server-setup.sh` (Docker, güvenlik duvarı, fail2ban, takas alanı; tekrar çalıştırmak güvenli), `deploy.sh`, `server.conf`; yedek ve sunucu betikleri Aşama 15'te `deploy/yedek/`, `deploy/sunucu/`, `deploy/systemd/`, `deploy/bakim/` altına taşındı (bkz. Aşama 15 bölümü) (gizli olmayan sunucu bilgileri).
   - Yayın: `.github/workflows/yayinla.yml`, main'e her birleştirmede ve elle. GitHub çalıştırıcısı sunucuya root şifresiyle bağlanır (gizli ayar `SERVER_ROOT_PASSWORD`), sürümü `git archive` ile gönderir; derleme sunucuda yapılır, ardından migration + seed + yeniden başlatma + sağlık kontrolü.
   - Gizli değerler: veritabanı şifreleri, JWT ve şifreleme anahtarı sunucuda bir kez üretilir (`/opt/artlift/.env.secrets`) ve sunucudan çıkmaz. Verimor şifresi, ilk yetkili telefonu ve şifresi, harita anahtarı GitHub gizli ayarlarından her yayında `/opt/artlift/.env.runtime` dosyasına yazılır. `VERIMOR_PASSWORD` boşsa SMS gönderilmez (console).
-  - Yedek: her gece 03:30 veritabanı dökümü + yüklenen dosyalar `/opt/artlift/backups`, 14 gün. Sunucu dışı kopya henüz yok.
-  - Bilinen eksik: sunucuya şifreyle bağlanılıyor (fail2ban ve standart dışı port ile). Aşama 15'te anahtarlı girişe geçilip şifreli giriş kapatılacak.
+  - Yedek: Aşama 15'ten itibaren her gece 02:30 tam ve şifreli yedek (veritabanı + dosyalar + anahtarlar), doğrulamalı, 14 gün; her yayından ve her geri dönüşten önce ayrıca yedek. Ayrıntı: "Aşama 15 — Canlıya geçiş".
+  - Aşama 15: anahtarlı yayın kullanıcısına geçiş ve şifreli girişin kapatılması (kilitlenmesiz, adım adım); bkz. "Aşama 15 — Canlıya geçiş" 15.5–15.6.
 - **Üretim:** aynı sunucu. Aşama 15'te: sunucu dışı yedek kopyası, aylık geri yükleme denemesi, uptime izleme, anahtarlı SSH, test verisinin temizlenmesi.
 
 ## 13. Aşama 0 Teslimatları ve Kabul Kriterleri
@@ -897,3 +897,84 @@ Hepsi `tenant_id` + RLS politikası + `created_at`/`updated_at`; kayıt silinmez
 - **Mağaza gizlilik beyanları** (Apple "uygulama gizliliği", Google "veri güvenliği"): ad, telefon, e-posta, konum (yalnız iş anında), fotoğraf, imza, cihaz bildirim kimliği. Konum/kamera/bildirim izin metinleri tr/en çeviri dosyasından ve neden istendiğini açıkça yazar.
 - **Ödeme:** fiziksel hizmet olduğu için uygulama içi satın alma gerekmez; iyzico sayfası uygulama içi tarayıcıda açılır, kart bilgisi uygulamaya girmez.
 - Google kişisel geliştirici hesabında yayından önce kapalı test şartı (bugün 12 test kullanıcısı / 14 gün) vardır, kuruluş hesabında yoktur; hesap açılırken güncel kural teyit edilir.
+
+## Aşama 15 — Canlıya geçiş (18.12.2026)
+
+Kararlar ve kabul kriterleri: `docs/01-gereksinimler.md` "Aşama 15 kararları". Bu bölüm §12'deki yedek ve yayın düzenini değiştirir (çelişkide bu bölüm geçerlidir).
+
+### 15.1 Sunucudaki dizinler
+
+| Yol (sunucu) | Sahibi / izin | İçerik |
+|---|---|---|
+| `/opt/artlift/backups/` | root, 700 | Yedek arşivleri `artlift-YYYYMMDD-HHMMSS-<tür>.tar.gpg`, yanında `.sha256` ve `.json` (üst bilgi) |
+| `/opt/artlift/.yedek-parolasi` | root, 600 | Yedek parolası (GitHub gizli ayarı `BACKUP_PASSPHRASE` varsa ondan; yoksa sunucuda üretilir). Eski parola değişirse `.yedek-parolasi.eski-*` olarak kalır |
+| `/opt/artlift/yedek-durum/` | root yazar; API'ye salt okunur bağlanır (`/data/backup-state`) | `yedekler.json` (liste), `son-yedek.json` (son deneme/başarı), `geri-yukleme.json` (ilerleme), `sonuclar/<istek>.json` (geri dönüş sonuçları) |
+| `/opt/artlift/yedek-istek/` | uid 1000 (API kapsayıcısındaki `node`), 700; API'ye yazılabilir bağlanır (`/data/backup-requests`) | API'nin bıraktığı imzalı geri dönüş isteği (`<uuid>.json`) |
+| `/opt/artlift/bakim/` | root; Caddy'ye salt okunur (`/srv/bakim`) | `index.html` (bakım sayfası), `durum.json` (ilerleme, kişisel veri yok), `AKTIF` (varsa bakım modu) |
+| `/opt/artlift/bin/yedek/` | root, 700 | Yedek betikleri (repo: `deploy/yedek/`); her yayında güncellenir |
+
+### 15.2 Gece yedeği (`deploy/yedek/yedek-al.sh`)
+- systemd zamanlayıcı `artlift-yedek.timer`: `OnCalendar=*-*-* 02:30:00 Europe/Istanbul`, `Persistent=true` (sunucu kapalıysa açılışta). Kilit: `flock /run/artlift-yedek.lock` (yedek, geri dönüş ve yayın aynı anda çalışmaz).
+- İçerik: `pg_dump -Fc` (PostgreSQL kapsayıcısının içinde, sunucu sürümüyle aynı istemci), `storage` biriminin `tar` arşivi (birim yolu `docker volume inspect`), `caddy_data`, `.env.secrets`, `.env.runtime`, `docker-compose.yml`, `Caddyfile`, `surum.txt` ve `manifest.json` (tablo bazında satır sayıları, sürüm, parola parmak izi). Hepsi tek `tar` → `gpg --symmetric --cipher-algo AES256` (sıkıştırma yok; döküm zaten sıkıştırılmış, fotoğraflar sıkışmaz). Önce `.tmp` adıyla yazılır, sonra yeniden adlandırılır (yarım dosya listede görünmez).
+- Doğrulama: `sha256sum -c` → geçici dizine şifre çözme → `tar -t` → `pg_restore --list` (aynı kapsayıcıda) → dosya arşivi `tar -t` → manifest okunur. Hepsi geçerse üst bilgiye `"dogrulandi": true`. Geçici dizin işi biter bitmez silinir.
+- Disk koruması: yedekten önce gereken yer (veritabanı boyutu + dosyalar ×1,2) boş yerle karşılaştırılır; yetmezse önce Docker artıkları, sonra en eski yedekler (son 7 gece yedeği korunur) silinir; yine yetmezse yedek alınmaz, hata bildirilir. Saklama: gece 14 gün; `yayin`/`acil`/`elle` türlerinin son 3'ü.
+- İkinci kopya (isteğe bağlı): `BACKUP_COPY_TARGET` (`kullanici@sunucu:dizin/`) doluysa arşiv `rsync` ile (anahtar `/opt/artlift/.yedek-kopya-anahtari`, port `BACKUP_COPY_SSH_PORT`) gönderilir; hata yedeği geçersiz kılmaz, uyarıdır.
+- Nabız: `BACKUP_PING_URL` doluysa başta `/start`, başarıda kök adres, hatada `/fail` (Healthchecks.io biçimi). Sonuç `yedek-durum/son-yedek.json`'a yazılır (API bunu okur, 26 saat kuralını uygular).
+- `--dry-run`: hiçbir şey yazmadan yapılacakları listeler. Yerel deneme: `deploy/yedek/test-yerel.sh` (yerel PostgreSQL'de yedek → başka veritabanına geri yükleme → tüm tabloların satır sayısı karşılaştırması → şifre çözmeden açılamadığının kontrolü).
+
+### 15.3 Tek tuşla geri dönüş
+
+**Akış:**
+1. Panel `GET /system/backups` → liste ve son durum (`yedek-durum` dosyalarından; API arşivlere erişemez).
+2. `POST /system/backups/restore/prepare {backupId}` → yalnız doğrulanmış yedek için **tek kullanımlık belirteç** (32 bayt, 10 dk, kullanıcıya ve yedeğe bağlı, bellekte tutulur; API yeniden başlarsa geçersiz).
+3. `POST /system/backups/restore {backupId, token, password, totp?}` → şifre (+ TOTP) doğrulanır, belirteç tüketilir, bekleyen/çalışan dönüş yoksa `/data/backup-requests/<uuid>.json` yazılır (`tmp` + yeniden adlandırma). İstek HMAC-SHA256 ile imzalıdır (`BACKUP_REQUEST_SECRET`, sunucuda üretilir, `.env.secrets`'ta); alanlar: `v, id, backup, tenant, userId, createdAt, expiresAt (15 dk), sig`. `audit_log`: `system.backup_restore_requested`. Yanıt 202.
+4. Sunucudaki `artlift-geri-yukleme.path` birimi (`PathExistsGlob=/opt/artlift/yedek-istek/*.json`) `istek-isle.sh`'yi çalıştırır: JSON biçimi, imza (iki değerin SHA-256 özetleri karşılaştırılır; zamanlama sızıntısı olmaz), süre, tekrar (`islenen-istekler.txt`), yedeğin varlığı ve `dogrulandi` olması denetlenir; geçersiz istek `yedek-durum/istekler/reddedilen-<id>.json` olarak arşivlenir, sonucu yazılır. Geçerliyse `geri-yukle.sh`.
+5. `geri-yukle.sh`: kilit → `bakim/AKTIF` (Caddy her isteğe bakım sayfası, `503`) → `api`, `web` durur → **acil yedek** (`--tur acil`, doğrulamalı; başarısızsa dönüş iptal, servisler açılır) → arşiv sha256 + şifre çözme → anahtar uyumu (`ENCRYPTION_KEY` yedektekiyle aynı değilse dur: şifreli alanlar açılamaz) → veritabanı `artlift_geri` adıyla yüklenir (`pg_restore --exit-on-error`), sonra adlar takas edilir (`artlift` → `artlift_eski_<zaman>`, `artlift_geri` → `artlift`; bağlantı izni yeniden verilir) → kuyrukta bekleyen ve vakti geçmiş mesajlar `CANCELLED / RESTORED_FROM_BACKUP` (yedekten sonra zaten gönderilmiş olabilirler) → dosyalar: yeni içerik birimde `.geri-yeni`ye açılır, mevcut `.geri-eski`ye taşınır, yeni yerine konur → `prisma migrate deploy` (eski yedek yeni şemaya getirilir) → servisler açılır → sağlık kontrolü (API + web, 90 sn).
+6. Başarısızlıkta: ad takası ve dosya taşıması tersine çevrilir (dönüş öncesi hâl), servisler açılır; bu da sağlıklı değilse acil yedekten aynı betikle yükleme denenir. Başarıda eski veritabanı ve `.geri-eski` silinir (acil yedek zaten var).
+7. Her adım `yedek-durum/geri-yukleme.json` ve `bakim/durum.json`'a yazılır (adım, yüzde). Sonuç `yedek-durum/sonuclar/<istek>.json`.
+8. API'deki `BackupMonitorService` (dakikada bir) sonuç dosyalarını okur: `audit_log` `system.backup_restored` / `system.backup_restore_failed` (varlık kimliği = istek kimliği; aynı sonuç iki kez yazılmaz — geri yüklenen veritabanında istek kaydı olmadığı için sonuç her zaman ayrıca yazılır), firma sahiplerine ve isteyene zil bildirimi + sahiplere acil SMS (`BACKUP_RESTORED` / `BACKUP_RESTORE_FAILED`).
+
+**Bakım sayfası:** Caddy `@bakim file /srv/bakim/AKTIF` eşleşmesinde `/bakim/durum.json` dışındaki her istek `index.html` (503, önbelleğe alınmaz). Sayfa 3 sn'de bir `durum.json`'u gösterir, `/api/v1/health` 200 dönünce sayfayı yeniler; kullanıcı kaldığı ekrana döner (oturum geri dönülen ana ait olduğu için gerekirse yeniden giriş ister).
+
+**Yetki ve firma kuralı:** izin anahtarı `system.backup` ("Yedekleri yönetme ve geri dönme"). Yedek tüm sunucuyu (tüm firmaları) kapsadığı için izin yalnız **ana firmada** (`BACKUP_TENANT_SLUG`, varsayılan `DEFAULT_TENANT_SLUG`) etkilidir: `AuthGuard` başka firmada bu izni etkin izinlerden çıkarır (o firmanın sahibi de 403 alır). Hazır rollerden yalnız `owner`'da vardır (tüm izinler); başka role ancak elle verilir. Web `useCan` platform izinlerinde sahibi otomatik saymaz, yalnız sunucunun döndürdüğü izin listesine bakar. Uçlar ayrıca sıkı hız sınırlıdır (5/dk).
+
+**Bilinen sınır (dürüstlük):** API ele geçirilirse imza anahtarı da ele geçer; saldırgan yalnız **var olan, doğrulanmış** bir yedeğe dönüş isteyebilir (rastgele komut veya dosya yolu değil) ve her dönüşten önce acil yedek alınır; zarar kesinti ve geri alınabilir veri dönüşüyle sınırlıdır.
+
+### 15.4 Uyarılar
+- `BackupMonitorService` (10 dk'da bir, yalnız ana firma): `son-yedek.json` yoksa (yedek sistemi kurulmamış) sessiz; son başarı 26 saatten eskiyse veya son deneme hatalıysa sahiplere `system.backup_failed` zil + `BACKUP_FAILED` SMS — aynı gün için bir kez (`audit_log` `system.backup_alert`, varlık = gün). Disk %80 (`son-yedek.json` → `disk`) aynı yoldan `system.disk_full`.
+- Sunucu tarafı: `artlift-yedek-izle.timer` saatlik: son başarı > 26 saat → `BACKUP_PING_URL/fail`; disk > %80 → temizlik + işaret.
+- UptimeRobot dış izleme sahibin hesabındadır (kod değişikliği gerekmez).
+
+### 15.5 Yayın
+- `yayinla.yml` tetikleyicileri: `push: main`, `schedule: '30 19 * * *'` (22:30 İstanbul), `workflow_dispatch`. Repo değişkeni `DEPLOY_MODE` (`immediate` varsayılan | `nightly`): `immediate`'te push hemen yayınlar, zamanlayıcı bir şey yapmaz; `nightly`'de push yayınlamaz, 22:30'da son başarılı yayından beri yeni commit varsa yayınlar. Elle tetikleme her zaman yayınlar (acil düzeltme). İş `environment: canli`; sahip GitHub'da bu ortama kendini onaylayıcı ekleyince her yayın onay bekler. Sahip onaylayıcıyı ekleyince `DEPLOY_MODE=nightly` yapılır (o zamana kadar akış bugünkü gibidir).
+- SSH: `DEPLOY_SSH_KEY` gizli ayarı varsa `artlift` kullanıcısıyla anahtarla bağlanılır; sürüm `~/gelen/` altına yüklenir ve `sudo /usr/local/sbin/artlift-yayinla <sha> <ssh-portu> [--sifreli-girisi-kapat]` çalışır (sudoers yalnız bu komuta izin verir; betik SHA'yı doğrular, sürümü root'a ait dizine açar, `server-setup.sh` ve `deploy.sh`'yi çalıştırır). Anahtar yoksa veya anahtarla giriş henüz kurulmadıysa eski yol (root + `SERVER_ROOT_PASSWORD`) kullanılır ve uyarı yazılır; bu yoldaki `server-setup.sh` kullanıcıyı, anahtarı ve sarmalayıcıyı kurar. `--sifreli-girisi-kapat` yalnız `vars.SSH_SIFRE_KAPAT == 'true'` **ve** o çalıştırma anahtarla bağlanmışsa geçilir (kilitlenme önlemi); `sshd -t` başarısızsa ayar geri alınır.
+- `deploy.sh`: imaj derlenir → **yayın öncesi yedek** (`--tur yayin`; veritabanı yoksa — ilk kurulum — atlanır; yedek başarısızsa yayın durur) → migration → başlatma → sağlık kontrolü. Migration veya sağlık kontrolü başarısızsa: önceki imaj `current` yapılır ve yayın öncesi yedekten veritabanı + dosyalar geri yüklenir (`geri-yukle.sh --sebep yayin`), sonuç kayda yazılır, iş akışı hata verir.
+- Docker imajı: `.dockerignore` `apps/mobile`'ın yalnız `package.json`'unu bırakır; `pnpm install --frozen-lockfile --filter '!mobile'` ve `pnpm -r --filter '!mobile' build` (paket sayısı ~1040 → ~570).
+
+### 15.6 Sunucu sertleştirme (`server-setup.sh`, her yayında, tekrar çalıştırmak güvenli)
+- `artlift` kullanıcısı (parolasız, kabuk `/bin/bash`), `~/.ssh/authorized_keys` ← `DEPLOY_SSH_KEY`'in açık anahtarı (iş akışı türetir), `/etc/sudoers.d/artlift` (yalnız `artlift-yayinla`, `visudo -c` ile denetlenir).
+- `/etc/ssh/sshd_config.d/00-artlift.conf` (bulut imajındaki `50-cloud-init.conf`'tan önce okunur): `PubkeyAuthentication yes`, `MaxAuthTries 3`; kapatma bayrağıyla ayrıca `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, `AllowUsers artlift`.
+- ufw (SSH portu, 80, 443/tcp+udp), fail2ban `sshd` + `recidive` (1 hafta).
+- `unattended-upgrades` yalnız güvenlik deposu, kendiliğinden yeniden başlatma kapalı; `artlift-yeniden-baslat.timer` pazar 04:00 İstanbul, yalnız `/var/run/reboot-required` varsa.
+- journald 500 MB; Docker kayıtları `docker-compose.yml`'de (`json-file`, 10 MB × 5); `security_opt: no-new-privileges`.
+- `artlift-imaj-guncelle.timer` pazar 03:30: `docker compose pull postgres caddy` + yeniden başlatma + sağlık kontrolü + kullanılmayan imaj temizliği.
+- Paketler: `jq`, `gnupg`, `rsync` eklenir.
+
+### 15.7 Ortam değişkenleri (Aşama 15)
+| Değişken | Nerede | Gizli mi | Not |
+|---|---|---|---|
+| `BACKUP_REQUEST_SECRET` | sunucuda üretilir (`.env.secrets`) | evet | İstek imzası |
+| `BACKUP_STATE_DIR`, `BACKUP_REQUEST_DIR` | compose (`/data/backup-state`, `/data/backup-requests`) | hayır | Geliştirmede `./backup-state`, `./backup-requests` |
+| `BACKUP_TENANT_SLUG` | compose | hayır | Boşsa `DEFAULT_TENANT_SLUG` |
+| `BACKUP_PASSPHRASE` | GitHub gizli ayarı → sunucu `.yedek-parolasi` | evet | Bitwarden + kâğıt |
+| `BACKUP_PING_URL` | GitHub değişkeni | hayır (gizli tutulması önerilir) | Boşsa atlanır |
+| `BACKUP_COPY_TARGET`, `BACKUP_COPY_SSH_PORT`, `BACKUP_COPY_SSH_KEY` | GitHub değişkeni / gizli ayarı | anahtar gizli | Boşsa ikinci kopya yok |
+| `DEPLOY_SSH_KEY` | GitHub gizli ayarı | evet | ed25519 özel anahtar |
+| `DEPLOY_MODE`, `SSH_SIFRE_KAPAT` | GitHub değişkeni | hayır | `immediate`/`nightly`; `true` |
+| `MOBILE_PUSH_PROVIDER`, `MOBILE_MIN_VERSION`, `MOBILE_LATEST_VERSION`, `MOBILE_IOS_STORE_URL`, `MOBILE_ANDROID_STORE_URL`, `PAYMENT_PROVIDER`, `IYZICO_BASE_URL`, `PUBLIC_API_ORIGIN` | GitHub değişkeni → `.env.runtime` | hayır | Boşsa varsayılan |
+| `EXPO_ACCESS_TOKEN`, `IYZICO_SANDBOX_API_KEY`, `IYZICO_SANDBOX_SECRET_KEY`, `IYZICO_LIVE_API_KEY`, `IYZICO_LIVE_SECRET_KEY` | GitHub gizli ayarı → `.env.runtime` | evet | |
+
+### 15.8 Testler
+- API (Vitest): yedek listesi ve dönüş uçlarına teknisyen, ofis ve başka firmanın sahibi 403; sahip listeyi görür; doğrulanmamış yedeğe belirteç verilmez; yanlış şifre/TOTP reddedilir; belirteç ikinci kez kullanılamaz ve başka kullanıcının belirteci geçmez; istek dosyası imzası doğru; sonuç dosyası bir kez `audit_log` + bildirim + SMS üretir; 26 saat uyarısı günde bir kez.
+- Web (Playwright): sahip menüde "Yedekler"i görür, liste ve onay penceresi (şifresiz düğme pasif); ofis personeli menüde görmez, adresle açınca yetki uyarısı.
+- Betikler: `shellcheck`; `--dry-run`; `deploy/yedek/test-yerel.sh` (yerel PostgreSQL ile yedek → başka veritabanı → satır sayıları aynı; yanlış parolayla açılmaz; istek imzası doğru/yanlış).

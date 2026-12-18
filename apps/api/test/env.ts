@@ -23,3 +23,8 @@ process.env.MOBILE_MIN_VERSION = '1.2.0';
 process.env.MOBILE_LATEST_VERSION = '1.3.0';
 process.env.MOBILE_IOS_STORE_URL = 'https://apps.apple.com/app/id000';
 process.env.MOBILE_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=tr.com.artlift.app';
+// Aşama 15: yedek durum/istek dizinleri testte ayrı (testler kendisi doldurur).
+process.env.BACKUP_STATE_DIR = './.test-backup-state';
+process.env.BACKUP_REQUEST_DIR = './.test-backup-requests';
+process.env.BACKUP_REQUEST_SECRET = 'test-backup-request-secret-0123456789abcdef';
+delete process.env.BACKUP_TENANT_SLUG;

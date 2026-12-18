@@ -14,6 +14,11 @@ test-results
 # Yerel dosya deposu
 apps/api/storage/
 apps/api/.test-storage/
+# Aşama 15: yedek durum/istek dizinleri (geliştirme ve testte)
+apps/api/backup-state/
+apps/api/backup-requests/
+apps/api/.test-backup-state/
+apps/api/.test-backup-requests/
 
 # Next.js üretilen dosyalar
 next-env.d.ts

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Aşama 15: anahtarlı yayın sarmalayıcısı. /usr/local/sbin/artlift-yayinla olarak kurulur (server-setup.sh);
+# `artlift` yayın kullanıcısı sudo ile YALNIZ bunu çalıştırabilir (/etc/sudoers.d/artlift).
+#
+#   sudo artlift-yayinla <40 haneli sha> <ssh portu> [--sifreli-girisi-kapat]
+#
+# Yayın kullanıcısı ~/gelen/ altına sürüm arşivini (<sha>.tar.gz) ve ayar dosyalarını yükler; bu betik onları
+# root'a ait yerlere taşır, sunucu hazırlığını ve yayını çalıştırır. Not: yüklenen sürüm root olarak çalıştığı için
+# yayın kullanıcısı pratikte root'a yakın yetkilidir (docs/02-mimari.md 15.5); kazanç şifresiz/anahtarlı giriştir.
+set -euo pipefail
+SHA="${1:-}"
+PORT="${2:-}"
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Geçersiz sürüm"; exit 2; }
+[[ "$PORT" =~ ^[0-9]{2,5}$ ]] || { echo "Geçersiz port"; exit 2; }
+shift 2
+EK=()
+for a in "$@"; do
+  case "$a" in
+    --sifreli-girisi-kapat) EK+=("$a") ;;
+    *) echo "Bilinmeyen seçenek: $a"; exit 2 ;;
+  esac
+done
+GELEN=/home/artlift/gelen
+[ -f "$GELEN/$SHA.tar.gz" ] && [ ! -L "$GELEN/$SHA.tar.gz" ] || { echo "Sürüm arşivi yok: $GELEN/$SHA.tar.gz"; exit 2; }
+
+umask 077
+REL="/opt/artlift/releases/$SHA"
+mkdir -p /opt/artlift/releases
+rm -rf "$REL"
+mkdir -p "$REL"
+tar -xzf "$GELEN/$SHA.tar.gz" -C "$REL" --no-same-owner --no-same-permissions
+chmod -R go-w "$REL"
+rm -f "$GELEN/$SHA.tar.gz"
+
+# Ayar dosyaları (varsa): kullanıcı dizininden root'a ait yerlerine.
+tasi() { # $1 kaynak adı, $2 hedef
+  local k="$GELEN/$1"
+  if [ -f "$k" ] && [ ! -L "$k" ]; then
+    [ -s "$k" ] && install -m 600 -o root -g root "$k" "$2"
+    rm -f "$k"
+  fi
+}
+tasi runtime.env /opt/artlift/.env.runtime
+tasi yedek-parolasi /opt/artlift/.yedek-parolasi.gelen
+tasi yedek-kopya-anahtari /opt/artlift/.yedek-kopya-anahtari
+
+bash "$REL/deploy/server-setup.sh" "$PORT" "${EK[@]}"
+bash "$REL/deploy/deploy.sh" "$SHA"

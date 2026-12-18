@@ -37,6 +37,8 @@ jobs:
       SEED_OWNER_PHONE: '+905000000000'
       SEED_OWNER_PASSWORD: Degistir123
       NEXT_TELEMETRY_DISABLED: '1'
+      # Aşama 15: e2e'de "Yedekler" onay penceresi (gerçek geri yükleme yapılmaz; istek dosyası test sonunda silinir)
+      BACKUP_REQUEST_SECRET: ci-only-backup-secret-ci-only-backup-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -57,6 +59,16 @@ jobs:
 
       - name: Tip kontrolü
         run: pnpm -r typecheck
+
+      - name: Kabuk betikleri (shellcheck)
+        run: shellcheck -x deploy/*.sh deploy/yedek/*.sh deploy/sunucu/*.sh deploy/sunucu/artlift-yayinla
+
+      - name: Yedek betikleri (yerel PostgreSQL ile yedek → geri yükleme → satır sayıları)
+        run: |
+          # Sunucu 17; pg_dump istemcisi aynı ana sürüm olmalı.
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -q postgresql-client-17 >/dev/null
+          PATH="/usr/lib/postgresql/17/bin:$PATH" PGHOST=localhost PGUSER=artlift PGPASSWORD=artlift deploy/yedek/test-yerel.sh
 
       - name: Birim testleri (ortak paket)
         run: pnpm --filter @artlift/shared test

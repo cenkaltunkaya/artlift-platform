@@ -1,0 +1,9 @@
+# Aşama 15: PostgreSQL (17) ve Caddy imajlarının güvenlik güncellemesi; kullanılmayan imajların temizliği.
+[Unit]
+Description=Artlift yardımcı imaj güncellemesi
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/imaj-guncelle.sh
+TimeoutStartSec=30min

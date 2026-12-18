@@ -1,46 +1,117 @@
 name: Sunucuya yayınla
 
-# main'e her birleştirmede ve elle ("Run workflow") çalışır.
+# Aşama 15 (docs/02-mimari.md 15.5):
+# - Ne zaman: repo değişkeni DEPLOY_MODE ile seçilir.
+#     immediate (varsayılan): main'e her birleştirmede hemen (Aşama 15 öncesiyle aynı).
+#     nightly: her gün 22:30 Türkiye saatinde (19:30 UTC), son yayından beri yeni değişiklik varsa; main'e birleştirme
+#              hemen yayınlamaz. Sahip GitHub'da `canli` ortamına onaylayıcı ekleyince nightly'ye geçilir.
+#   Elle ("Run workflow") her zaman yayınlar = acil düzeltme; `canli` ortamında onaylayıcı varsa onay bekler.
+#   Gece yayını `canli-gece` ortamında çalışır (onay beklemez; toplu yayın kararı).
+# - Nasıl: DEPLOY_SSH_KEY gizli ayarı varsa `artlift` kullanıcısıyla anahtarla; yoksa (veya anahtar henüz sunucuda
+#   değilse) eski yöntemle root + SERVER_ROOT_PASSWORD (uyarı yazılır, yayın durmaz). Eski yöntemle yapılan yayın
+#   anahtarı sunucuya kurar; sonraki yayın anahtarla olur. SSH_SIFRE_KAPAT=true ve anahtarla bağlanıldıysa sunucuda
+#   şifreli/root SSH girişi kapatılır.
 # Gizli değerler GitHub > Settings > Secrets and variables > Actions altında tutulur, repoya girmez.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '30 19 * * *'
   workflow_dispatch:
+    inputs:
+      neden:
+        description: 'Acil yayın nedeni (kayda yazılır, isteğe bağlı)'
+        required: false
 
 concurrency:
   group: yayinla
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  deployments: read
+
 jobs:
-  deploy:
+  karar:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
+    outputs:
+      yayinla: ${{ steps.k.outputs.yayinla }}
+    steps:
+      - name: Bu çalıştırma yayın yapacak mı?
+        id: k
+        env:
+          MODE: ${{ vars.DEPLOY_MODE }}
+          EVENT: ${{ github.event_name }}
+          NEDEN: ${{ inputs.neden }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode="${MODE:-immediate}"
+          case "$mode" in immediate|nightly) ;; *) echo "::warning::DEPLOY_MODE='$mode' tanınmadı; immediate kabul edildi"; mode=immediate ;; esac
+          y=false
+          case "$EVENT:$mode" in
+            workflow_dispatch:*)
+              y=true
+              echo "::notice title=Elle yayın::${NEDEN:-neden yazılmadı}" ;;
+            push:immediate) y=true ;;
+            push:nightly)
+              echo "::notice title=Gece yayını::DEPLOY_MODE=nightly: bu değişiklik bu gece 22:30'da yayına alınacak (acil ise Actions > Sunucuya yayınla > Run workflow)." ;;
+            schedule:nightly)
+              # Bu sürüm zaten yayında mı? (GitHub ortam kayıtlarından; sorulamazsa yeniden yayınlanır, zararsız)
+              y=true
+              ids=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$GITHUB_SHA&per_page=30" \
+                --jq '.[] | select(.environment == "canli" or .environment == "canli-gece") | .id' 2>/dev/null || true)
+              for id in $ids; do
+                st=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // ""' 2>/dev/null || true)
+                if [ "$st" = success ]; then y=false; echo "::notice::Bu sürüm ($GITHUB_SHA) zaten yayında; gece yayını atlandı."; break; fi
+              done ;;
+            schedule:immediate) ;;
+          esac
+          echo "yayinla=$y" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: karar
+    if: needs.karar.outputs.yayinla == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: ${{ github.event_name == 'schedule' && 'canli-gece' || 'canli' }}
     env:
       SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      SSH_SIFRE_KAPAT: ${{ vars.SSH_SIFRE_KAPAT }}
       VERIMOR_PASSWORD: ${{ secrets.VERIMOR_PASSWORD }}
       OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
       OWNER_FIRST_PASSWORD: ${{ secrets.OWNER_FIRST_PASSWORD }}
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       EMAIL_WEBHOOK_SECRET: ${{ secrets.EMAIL_WEBHOOK_SECRET }}
+      # Aşama 14: telefon uygulaması (gizli olan yalnız EXPO_ACCESS_TOKEN)
+      EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+      MOBILE_PUSH_PROVIDER: ${{ vars.MOBILE_PUSH_PROVIDER }}
+      MOBILE_MIN_VERSION: ${{ vars.MOBILE_MIN_VERSION }}
+      MOBILE_LATEST_VERSION: ${{ vars.MOBILE_LATEST_VERSION }}
+      MOBILE_IOS_STORE_URL: ${{ vars.MOBILE_IOS_STORE_URL }}
+      MOBILE_ANDROID_STORE_URL: ${{ vars.MOBILE_ANDROID_STORE_URL }}
+      # Aşama 10: online ödeme
+      PAYMENT_PROVIDER: ${{ vars.PAYMENT_PROVIDER }}
+      IYZICO_BASE_URL: ${{ vars.IYZICO_BASE_URL }}
+      IYZICO_SANDBOX_API_KEY: ${{ secrets.IYZICO_SANDBOX_API_KEY }}
+      IYZICO_SANDBOX_SECRET_KEY: ${{ secrets.IYZICO_SANDBOX_SECRET_KEY }}
+      IYZICO_LIVE_API_KEY: ${{ secrets.IYZICO_LIVE_API_KEY }}
+      IYZICO_LIVE_SECRET_KEY: ${{ secrets.IYZICO_LIVE_SECRET_KEY }}
+      PUBLIC_API_ORIGIN: ${{ vars.PUBLIC_API_ORIGIN }}
+      # Aşama 15: yedek
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_PING_URL: ${{ secrets.BACKUP_PING_URL || vars.BACKUP_PING_URL }}
+      BACKUP_COPY_TARGET: ${{ vars.BACKUP_COPY_TARGET }}
+      BACKUP_COPY_SSH_PORT: ${{ vars.BACKUP_COPY_SSH_PORT }}
+      BACKUP_COPY_SSH_KEY: ${{ secrets.BACKUP_COPY_SSH_KEY }}
     steps:
-      - name: Gizli ayarlar tanımlı mı?
+      - uses: actions/checkout@v4
+
+      - name: SSH hazırlığı ve bağlantı yöntemi
         id: gate
         run: |
-          if [ -z "$SSHPASS" ]; then
-            echo "::warning::SERVER_ROOT_PASSWORD tanımlı değil; yayın atlandı."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@v4
-        if: steps.gate.outputs.run == 'true'
-
-      - name: SSH hazırlığı
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          sudo apt-get install -y -q sshpass >/dev/null
           set -a; . deploy/server.conf; set +a
           grep -E '^(SERVER_HOST|SERVER_PORT|DOMAIN|VERIMOR_USERNAME|VERIMOR_SOURCE_ADDR)=' deploy/server.conf >> "$GITHUB_ENV"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -52,22 +123,42 @@ jobs:
           fi
           test -s ~/.ssh/known_hosts || { echo "::error::Sunucuya ulaşılamadı ($SERVER_HOST:$SERVER_PORT)"; exit 1; }
 
-      - name: Sunucu hazırlığı
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          set -o pipefail
-          sshpass -e ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=yes root@"$SERVER_HOST" "bash -s -- $SERVER_PORT" \
-            < deploy/server-setup.sh 2>&1 | tee setup.log
+          yontem=""
+          pub=""
+          if [ -n "$DEPLOY_SSH_KEY" ]; then
+            printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/yayin && chmod 600 ~/.ssh/yayin
+            if pub=$(ssh-keygen -y -f ~/.ssh/yayin 2>/dev/null); then
+              if ssh -i ~/.ssh/yayin -p "$SERVER_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+                artlift@"$SERVER_HOST" true 2>/dev/null; then
+                yontem=anahtar
+              else
+                echo "::notice::Yayın anahtarı sunucuda henüz kurulu değil; bu yayın eski yöntemle anahtarı kuracak."
+              fi
+            else
+              echo "::error::DEPLOY_SSH_KEY okunamadı (ed25519 özel anahtar, başı/sonu dahil tamamı yapıştırılmalı)."
+              pub=""
+            fi
+          fi
+          if [ -z "$yontem" ] && [ -n "$SSHPASS" ]; then
+            yontem=sifre
+            sudo apt-get install -y -q sshpass >/dev/null
+            echo "::warning title=Güvenlik::Yayın hâlâ root şifresiyle yapılıyor. DEPLOY_SSH_KEY eklenip bir yayın anahtarla başarılı olunca SSH_SIFRE_KAPAT=true yapın ve SERVER_ROOT_PASSWORD'ü silin (docs/03-yapilacaklar.md)."
+            [ "$SSH_SIFRE_KAPAT" = true ] && echo "::warning::SSH_SIFRE_KAPAT=true ama anahtarla bağlanılamadı; kilitlenmemek için şifreli giriş KAPATILMADI."
+          fi
+          if [ -z "$yontem" ]; then
+            echo "::warning::Ne çalışan DEPLOY_SSH_KEY ne SERVER_ROOT_PASSWORD var; yayın atlandı."
+          fi
+          echo "yontem=$yontem" >> "$GITHUB_OUTPUT"
+          echo "pub=$pub" >> "$GITHUB_OUTPUT"
 
-      - name: Sürümü ve ayarları gönder
-        if: steps.gate.outputs.run == 'true'
+      - name: Çalışma ayarları
+        if: steps.gate.outputs.yontem != ''
         run: |
-          SSH="sshpass -e ssh -p $SERVER_PORT -o StrictHostKeyChecking=yes root@$SERVER_HOST"
-          git archive --format=tar.gz HEAD | $SSH "rm -rf /opt/artlift/releases/$GITHUB_SHA && mkdir -p /opt/artlift/releases/$GITHUB_SHA && tar -xz -C /opt/artlift/releases/$GITHUB_SHA"
           if [ -n "$VERIMOR_PASSWORD" ]; then SMS=verimor; else SMS=console; fi
           if [ -n "$BREVO_API_KEY" ]; then EMAIL=brevo; else EMAIL=none; fi
-          # Değerler tek tırnakla yazılır; tek tırnak içeren şifre kabul edilmez.
+          # Değerler tek tırnakla yazılır; tek tırnak içeren değer kabul edilmez. Boş değerler yazılmaz (API varsayılanı).
           q() { case "$2" in *\'*) echo "::error::$1 tek tırnak (') içeremez"; exit 1;; esac; printf "%s='%s'\n" "$1" "$2"; }
+          qb() { [ -z "$2" ] || q "$1" "$2"; }
           {
             q DOMAIN "$DOMAIN"
             q SMS_PROVIDER "$SMS"
@@ -80,16 +171,58 @@ jobs:
             q EMAIL_PROVIDER "$EMAIL"
             q BREVO_API_KEY "$BREVO_API_KEY"
             q EMAIL_WEBHOOK_SECRET "$EMAIL_WEBHOOK_SECRET"
+            qb MOBILE_PUSH_PROVIDER "$MOBILE_PUSH_PROVIDER"
+            qb EXPO_ACCESS_TOKEN "$EXPO_ACCESS_TOKEN"
+            qb MOBILE_MIN_VERSION "$MOBILE_MIN_VERSION"
+            qb MOBILE_LATEST_VERSION "$MOBILE_LATEST_VERSION"
+            qb MOBILE_IOS_STORE_URL "$MOBILE_IOS_STORE_URL"
+            qb MOBILE_ANDROID_STORE_URL "$MOBILE_ANDROID_STORE_URL"
+            qb PAYMENT_PROVIDER "$PAYMENT_PROVIDER"
+            qb IYZICO_BASE_URL "$IYZICO_BASE_URL"
+            qb IYZICO_SANDBOX_API_KEY "$IYZICO_SANDBOX_API_KEY"
+            qb IYZICO_SANDBOX_SECRET_KEY "$IYZICO_SANDBOX_SECRET_KEY"
+            qb IYZICO_LIVE_API_KEY "$IYZICO_LIVE_API_KEY"
+            qb IYZICO_LIVE_SECRET_KEY "$IYZICO_LIVE_SECRET_KEY"
+            qb PUBLIC_API_ORIGIN "$PUBLIC_API_ORIGIN"
+            qb BACKUP_PING_URL "$BACKUP_PING_URL"
+            qb BACKUP_COPY_TARGET "$BACKUP_COPY_TARGET"
+            qb BACKUP_COPY_SSH_PORT "$BACKUP_COPY_SSH_PORT"
           } > runtime.env
-          $SSH "umask 077 && cat > /opt/artlift/.env.runtime" < runtime.env
-          rm -f runtime.env
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning title=Yedek parolası::BACKUP_PASSPHRASE tanımlı değil; yedek parolası sunucuda üretilecek ve sahipte kopyası olmayacak. Bitwarden'da üretip bu gizli ayara ekleyin."
+          fi
 
-      - name: Yayına al
-        if: steps.gate.outputs.run == 'true'
+      - name: Yayına al (anahtarla)
+        if: steps.gate.outputs.yontem == 'anahtar'
         run: |
           set -o pipefail
-          sshpass -e ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 root@"$SERVER_HOST" \
-            "bash /opt/artlift/releases/$GITHUB_SHA/deploy/deploy.sh $GITHUB_SHA" 2>&1 | tee deploy.log
+          SSH="ssh -i $HOME/.ssh/yayin -p $SERVER_PORT -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=30 artlift@$SERVER_HOST"
+          git archive --format=tar.gz HEAD | $SSH "umask 077 && cat > gelen/$GITHUB_SHA.tar.gz"
+          $SSH "umask 077 && cat > gelen/runtime.env" < runtime.env
+          rm -f runtime.env
+          if [ -n "$BACKUP_PASSPHRASE" ]; then printf '%s' "$BACKUP_PASSPHRASE" | $SSH "umask 077 && cat > gelen/yedek-parolasi"; fi
+          if [ -n "$BACKUP_COPY_SSH_KEY" ]; then printf '%s\n' "$BACKUP_COPY_SSH_KEY" | $SSH "umask 077 && cat > gelen/yedek-kopya-anahtari"; fi
+          kapat=""
+          [ "$SSH_SIFRE_KAPAT" = true ] && kapat=--sifreli-girisi-kapat
+          $SSH "sudo /usr/local/sbin/artlift-yayinla $GITHUB_SHA $SERVER_PORT $kapat" 2>&1 | tee deploy.log
+
+      - name: Yayına al (eski yöntem, root şifresiyle)
+        if: steps.gate.outputs.yontem == 'sifre'
+        env:
+          PUB: ${{ steps.gate.outputs.pub }}
+        run: |
+          set -o pipefail
+          SSH="sshpass -e ssh -p $SERVER_PORT -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 root@$SERVER_HOST"
+          REL="/opt/artlift/releases/$GITHUB_SHA"
+          git archive --format=tar.gz HEAD | $SSH "rm -rf $REL && mkdir -p $REL && tar -xz -C $REL"
+          $SSH "umask 077 && cat > /opt/artlift/.env.runtime" < runtime.env
+          rm -f runtime.env
+          if [ -n "$BACKUP_PASSPHRASE" ]; then printf '%s' "$BACKUP_PASSPHRASE" | $SSH "umask 077 && cat > /opt/artlift/.yedek-parolasi.gelen"; fi
+          if [ -n "$BACKUP_COPY_SSH_KEY" ]; then printf '%s\n' "$BACKUP_COPY_SSH_KEY" | $SSH "umask 077 && cat > /opt/artlift/.yedek-kopya-anahtari"; fi
+          anahtar=""
+          [ -n "$PUB" ] && anahtar="--yayin-anahtari '$PUB'"
+          $SSH "bash $REL/deploy/server-setup.sh $SERVER_PORT $anahtar" 2>&1 | tee setup.log
+          $SSH "bash $REL/deploy/deploy.sh $GITHUB_SHA" 2>&1 | tee deploy.log
 
       - name: Hata özeti
         if: failure()

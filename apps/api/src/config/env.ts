@@ -68,6 +68,15 @@ const schema = z.object({
   MOBILE_LATEST_VERSION: z.string().regex(/^\d{1,4}(\.\d{1,4}){0,2}$/).default('1.0.0'),
   MOBILE_IOS_STORE_URL: z.string().default(''),
   MOBILE_ANDROID_STORE_URL: z.string().default(''),
+  /**
+   * Aşama 15 — yedekler ve tek tuşla geri dönüş. Sunucudaki betikler durum dosyalarını BACKUP_STATE_DIR'e yazar (API salt
+   * okur); API geri dönüş isteğini BACKUP_REQUEST_DIR'e imzalı bırakır. İmza anahtarı yoksa geri dönüş kapalıdır.
+   * Yedek tüm sunucuyu kapsar: "Yedekler" yalnız BACKUP_TENANT_SLUG firmasında (boşsa DEFAULT_TENANT_SLUG) açılır.
+   */
+  BACKUP_STATE_DIR: z.string().default('./backup-state'),
+  BACKUP_REQUEST_DIR: z.string().default('./backup-requests'),
+  BACKUP_REQUEST_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(32).optional()),
+  BACKUP_TENANT_SLUG: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 })
   .refine((e) => e.SMS_PROVIDER !== 'verimor' || (e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD && e.VERIMOR_SOURCE_ADDR), {
     message: 'Verimor için VERIMOR_USERNAME, VERIMOR_PASSWORD ve VERIMOR_SOURCE_ADDR gerekli',

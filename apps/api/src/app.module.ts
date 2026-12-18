@@ -114,6 +114,9 @@ import { FieldSyncService } from './field/sync.service.js';
 import { FieldUnprocessedService } from './field/unprocessed.service.js';
 import { AccountDeletionRequestsController, MeAccountDeletionController } from './me/account-deletion.controller.js';
 import { AccountDeletionService } from './me/account-deletion.service.js';
+import { BackupController } from './system/backup.controller.js';
+import { BackupService } from './system/backup.service.js';
+import { BackupMonitorService } from './system/backup-monitor.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -184,6 +187,8 @@ import { AccountDeletionService } from './me/account-deletion.service.js';
     FieldController,
     MeAccountDeletionController,
     AccountDeletionRequestsController,
+    // Aşama 15: yedekler ve tek tuşla geri dönüş
+    BackupController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -269,6 +274,9 @@ import { AccountDeletionService } from './me/account-deletion.service.js';
     FieldSyncService,
     FieldUnprocessedService,
     AccountDeletionService,
+    // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
+    BackupService,
+    BackupMonitorService,
   ],
 })
 export class AppModule implements NestModule {

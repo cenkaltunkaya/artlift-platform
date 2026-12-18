@@ -14,3 +14,6 @@ apps/api/src/generated
 .github
 docs
 deploy
+# Aşama 15: telefon uygulaması imaja girmez; kilit dosyası tutarlılığı için yalnız package.json kalır.
+apps/mobile/*
+!apps/mobile/package.json

@@ -1,0 +1,8 @@
+[Unit]
+Description=Artlift yeniden başlatma penceresi (pazar 04:00, Türkiye saati)
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 Europe/Istanbul
+
+[Install]
+WantedBy=timers.target

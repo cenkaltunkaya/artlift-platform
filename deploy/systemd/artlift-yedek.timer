@@ -1,0 +1,10 @@
+[Unit]
+Description=Artlift gece yedeği her gece 02:30 (Türkiye saati)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Europe/Istanbul
+# Sunucu o saatte kapalıysa açılınca alınır.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

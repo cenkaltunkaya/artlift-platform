@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Permission } from '@artlift/shared';
+import { isPlatformPermission, type Permission } from '@artlift/shared';
 import { createContext, useContext, type ReactNode } from 'react';
 import { api } from './api';
 import type { Me } from './types';
@@ -26,7 +26,8 @@ export function useMe(): Me {
 /** Arayüzde göster/gizle içindir; asıl kontrol her zaman sunucudadır. */
 export function useCan() {
   const me = useMe();
-  return (p: Permission) => me.isOwner || me.permissions.includes(p);
+  // Aşama 15: platform izinleri (yedekler) sahibe kendiliğinden verilmiş sayılmaz; yalnız sunucunun döndürdüğü liste.
+  return (p: Permission) => me.permissions.includes(p) || (me.isOwner && !isPlatformPermission(p));
 }
 
 export function useRefreshMe() {

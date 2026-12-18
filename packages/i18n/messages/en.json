@@ -127,7 +127,8 @@
     "partRequests": "Urgent part requests",
     "reports": "Reports",
     "reportsDashboard": "Management dashboard",
-    "portalMonthly": "Monthly summary"
+    "portalMonthly": "Monthly summary",
+    "backups": "Backups"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -672,6 +673,10 @@
     "field": {
       "_title": "Field",
       "unprocessed": "View, link and close unprocessed field records"
+    },
+    "system": {
+      "_title": "System",
+      "backup": "View backups and restore the system to a backup"
     }
   },
   "settings": {
@@ -918,6 +923,13 @@
     },
     "user": {
       "deletion_requested": "{name} asked for their account to be deleted"
+    },
+    "system": {
+      "backup_restored": "The system was restored to the selected backup",
+      "backup_restore_failed": "Restoring the backup failed; the system is unchanged",
+      "backup_restore_rejected": "A restore request was rejected",
+      "backup_failed": "No successful nightly backup for {hours} hours",
+      "disk_full": "Server disk is {percent}% full"
     }
   },
   "audit": {
@@ -1031,6 +1043,13 @@
         "unsubscribe": "Unsubscribed from emails",
         "suppressed": "Email address blocked",
         "suppression_lift": "Email block removed"
+      },
+      "system": {
+        "backup_restore_requested": "Restore requested",
+        "backup_restored": "System restored to a backup",
+        "backup_restore_failed": "Restore failed",
+        "backup_restore_rejected": "Restore request rejected",
+        "backup_alert": "Backup or disk alert sent"
       }
     }
   },
@@ -1337,7 +1356,12 @@
     "unprocessed_already_resolved": "This record has already been processed or closed.",
     "link_target_not_found": "The record to link was not found.",
     "deletion_request_closed": "This deletion request has already been resolved.",
-    "fault_trapped": "A trapped-passenger fault is already top priority; it cannot be changed."
+    "fault_trapped": "A trapped-passenger fault is already top priority; it cannot be changed.",
+    "backup_not_configured": "The backup system is not set up on this server yet.",
+    "backup_not_found": "This backup was not found. The list has been refreshed; please choose again.",
+    "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
+    "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
+    "restore_token_invalid": "The confirmation has expired. Close the window and try again."
   },
   "customers": {
     "title": "Customers",
@@ -5214,7 +5238,11 @@
       "FAULT_ON_CALL": "On-call fault: {building} {elevator}. Fault {number}. {link}",
       "FAULT_NO_ON_CALL": "After-hours fault, no one on call: {building} {elevator}. Fault {number}. {link}",
       "PASSWORD_RESET": "Your Artlift password reset code: {code}. Valid for 5 minutes. Do not share it.",
-      "SMS_TEST": "Artlift test SMS: your SMS settings are working."
+      "SMS_TEST": "Artlift test SMS: your SMS settings are working.",
+      "BACKUP_RESTORED": "Artlift: the system was restored to the backup from {date}. Details: {link}",
+      "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
+      "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
+      "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -5325,7 +5353,11 @@
       "QUOTE_OFFICE_APPROVED": "Quote approval (recorded by office)",
       "QUOTE_OFFICE_REJECTED": "Quote rejection (recorded by office)",
       "MONTHLY_SUMMARY": "Monthly maintenance summary email",
-      "REPORT_DIGEST": "Weekly management digest"
+      "REPORT_DIGEST": "Weekly management digest",
+      "BACKUP_RESTORED": "Restore completed",
+      "BACKUP_RESTORE_FAILED": "Restore failed",
+      "BACKUP_FAILED": "Backup failure alert",
+      "DISK_FULL": "Disk almost full alert"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -5359,7 +5391,8 @@
       "EXPIRED": "Expired, not sent",
       "DUPLICATE": "The same message was already sent",
       "APP_PUSH_ACTIVE": "App notifications are on, SMS not sent",
-      "KIND_DISABLED": "The company turned this message off"
+      "KIND_DISABLED": "The company turned this message off",
+      "RESTORED_FROM_BACKUP": "System was restored from a backup; not sent again"
     },
     "hold": {
       "QUIET_HOURS": "Held due to quiet hours"
@@ -8301,5 +8334,111 @@
       "PARTS": "Parts sale only"
     },
     "quoteTitle": "{type} quote"
+  },
+  "maintenancePage": {
+    "title": "The system is being restored from a backup",
+    "text": "Artlift is unavailable for a short while. This usually takes 5–15 minutes.",
+    "note": "This page refreshes by itself; when it is done you can continue where you left off. You may need to sign in again.",
+    "steps": {
+      "BEKLIYOR": "Queued",
+      "BAKIM": "Opening the maintenance page",
+      "DURDURMA": "Stopping the application",
+      "ACIL_YEDEK": "Taking an emergency backup of the current state",
+      "ANAHTAR": "Checking the backup",
+      "VERITABANI": "Restoring records from the backup",
+      "DOSYALAR": "Restoring photos and documents",
+      "GUNCELLEME": "Updating the database",
+      "BASLATMA": "Restarting the application",
+      "SAGLIK": "Running final checks",
+      "GERI_ALMA": "Something went wrong, reverting to the previous state",
+      "TEMIZLIK": "Cleaning up",
+      "BITTI": "Done"
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "A full backup of the system is taken every night at 02:30 and test-opened. If needed, you can restore the system to a backup with one click.",
+    "loadError": "Backup information could not be loaded. Refresh the page.",
+    "notInstalled": {
+      "title": "The backup system is not set up on this server yet",
+      "text": "After the first deployment, nightly backups start automatically and are listed here."
+    },
+    "status": {
+      "title": "Backup status",
+      "lastSuccess": "Last successful nightly backup",
+      "never": "None yet",
+      "health": "Status",
+      "ok": "Healthy",
+      "stale": "Warning",
+      "disk": "Disk usage",
+      "schedule": "Nightly backups are kept for 14 days; a backup is also taken before every update and every restore.",
+      "staleText": "No successful nightly backup for 26 hours, or the last backup failed. Please contact technical support."
+    },
+    "oneClick": {
+      "title": "Restore last night's backup",
+      "text": "If a mistake made today (a wrong bulk action, deleted records) broke the system, this returns the system to the moment of the last nightly backup.",
+      "target": "Restore point:",
+      "none": "There is no verified nightly backup yet.",
+      "button": "Restore last night's backup",
+      "disabled": "Restore is not enabled on this server yet (server setting pending)."
+    },
+    "list": {
+      "title": "All backups",
+      "text": "Only backups that were opened and tested (verified) can be restored.",
+      "empty": "No backups yet.",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "restore": "Restore this backup"
+    },
+    "kind": {
+      "gece": "Nightly backup",
+      "yayin": "Before update",
+      "acil": "Emergency backup before restore",
+      "elle": "Manual"
+    },
+    "progress": {
+      "status": {
+        "BEKLIYOR": "Restore queued",
+        "CALISIYOR": "The system is being restored from the backup",
+        "BASARILI": "The system was restored to the backup",
+        "BASARISIZ": "The restore could not be completed"
+      },
+      "runningNote": "The system is unavailable meanwhile; the page switches to the maintenance screen and comes back when finished.",
+      "error": {
+        "ACIL_YEDEK_ALINAMADI": "The emergency backup could not be taken before restoring; nothing was changed.",
+        "ANAHTAR_FARKLI": "This backup was taken with a different encryption key; nothing was changed.",
+        "VERITABANI_YUKLENEMEDI": "The records in the backup could not be loaded; nothing was changed.",
+        "VERITABANI_TAKAS": "The records could not be put in place; the system was reverted.",
+        "DOSYALAR_YUKLENEMEDI": "Photos and documents could not be restored; the system was reverted.",
+        "MIGRATION": "The backup could not be upgraded to this version; the system was reverted.",
+        "SERVIS_DURDURULAMADI": "The application could not be stopped; nothing was changed.",
+        "SERVIS_BASLATILAMADI": "The application could not be restarted; the system was reverted.",
+        "SAGLIK_KONTROLU": "The application did not start healthily after restoring; the system was reverted.",
+        "IMZA_GECERSIZ": "The request could not be verified and was rejected.",
+        "SURESI_DOLMUS": "The request was not processed in time; please try again.",
+        "TEKRAR": "The same request was sent twice and was rejected.",
+        "YEDEK_YOK": "The selected backup was not found on the server.",
+        "YEDEK_DOGRULANMAMIS": "The selected backup is not verified.",
+        "BICIM": "The request could not be read and was rejected.",
+        "ANAHTAR_YOK": "The restore setting is missing on the server.",
+        "ZAMAN_ASIMI": "The process was interrupted (the server may have restarted). Please contact technical support.",
+        "other": "The restore could not be completed. Please contact technical support."
+      }
+    },
+    "confirm": {
+      "title": "Restore the system to {date}",
+      "description": "This affects the whole company's data. Please read carefully.",
+      "points": {
+        "lost": "Everything entered after {date} (maintenance, faults, payments, quotes, photos and documents) will be deleted.",
+        "duration": "It takes 5–15 minutes; nobody can use the system meanwhile.",
+        "relogin": "Everyone may need to sign in again afterwards.",
+        "emergency": "An emergency backup of the current state is taken right before; if you restored by mistake, you can return to that emergency backup from this list."
+      },
+      "password": "Your password",
+      "totp": "Two-step verification code",
+      "understood": "I have read and understood this; I want to restore this backup.",
+      "submit": "Yes, restore this backup",
+      "started": "The restore has started. You can follow the progress on this page."
+    }
   }
 }

@@ -35,6 +35,8 @@ export const MESSAGE_SKIP_REASONS = [
   'APP_PUSH_ACTIVE',
   /** Kullanıcı denemesi düzeltmeleri (18.12.2026): firma bu mesaj türünü "Mesaj metinleri"nden kapattı. */
   'KIND_DISABLED',
+  /** Aşama 15: sistem yedeğe döndürüldü; yedekte "bekliyor" görünen ama vakti geçmiş mesaj zaten gönderilmiş olabilir, tekrar gönderilmez. */
+  'RESTORED_FROM_BACKUP',
 ] as const;
 export type MessageSkipReason = (typeof MESSAGE_SKIP_REASONS)[number];
 
@@ -158,6 +160,14 @@ export const MESSAGE_KINDS = {
    * personel; kişi "Profilim > Bildirimler"den kapatabilir (REPORT_DIGEST kategorisi).
    */
   REPORT_DIGEST: S(['EMAIL'], ['company', 'period', 'revenue', 'payments', 'openBalance', 'maintenanceRate', 'faults', 'faultTimes', 'pendingQuotes', 'expiredLabels', 'staffCash', 'link'], false),
+  /**
+   * Aşama 15: firma sahiplerine sistem uyarıları (SMS). Yedekten dönüş sonucu hemen (acil: sahip başlattı); yedek
+   * alınamadı ve disk doluyor uyarıları gece uyandırmaz (acil değil; personel SMS'inde sessiz saat yok, gün içinde bir kez).
+   */
+  BACKUP_RESTORED: S(['SMS'], ['date', 'link']),
+  BACKUP_RESTORE_FAILED: S(['SMS'], ['date', 'link']),
+  BACKUP_FAILED: S(['SMS'], ['hours', 'link'], false),
+  DISK_FULL: S(['SMS'], ['percent', 'link'], false),
 } as const satisfies Record<string, KindDef>;
 
 export type MessageKind = keyof typeof MESSAGE_KINDS;

@@ -1,0 +1,11 @@
+# Aşama 15: aylık geri yükleme denemesi — son gece yedeği geçici bir veritabanına gerçekten yüklenir, satır sayıları
+# karşılaştırılır, geçici veritabanı silinir. Canlı veriye dokunmaz.
+[Unit]
+Description=Artlift aylık geri yükleme denemesi
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/yedek/yedek-dogrula.sh son --tam --hedef-db artlift_deneme
+Nice=10
+TimeoutStartSec=2h

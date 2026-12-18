@@ -1,0 +1,9 @@
+[Unit]
+Description=Artlift yardımcı imaj güncellemesi (pazar 03:30, Türkiye saati)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 Europe/Istanbul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

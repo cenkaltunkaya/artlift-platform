@@ -78,6 +78,11 @@ export const PERMISSION_CATALOG = {
   report: ['read', 'dashboard', 'export', 'export_contact', 'profit', 'audit_exports'],
   /** Aşama 14: unprocessed — sahadan gelen ama sunucunun kabul etmediği kayıtları ("İşlenemeyen saha kayıtları") görme ve çözme. */
   field: ['unprocessed'],
+  /**
+   * Aşama 15: backup — "Yedekler" sayfası, yedek listesi ve yedeğe geri dönüş. Yedek tüm sunucuyu kapsadığı için yalnız
+   * ana firmada etkilidir (sunucu başka firmada bu izni etkin izinlerden çıkarır). Hazır rollerden yalnız yetkilide var.
+   */
+  system: ['backup'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;
@@ -89,6 +94,13 @@ export type Permission = {
 export const ALL_PERMISSIONS: Permission[] = (Object.keys(PERMISSION_CATALOG) as PermissionModule[]).flatMap(
   (m) => PERMISSION_CATALOG[m].map((a) => `${m}.${a}` as Permission),
 );
+
+/**
+ * Aşama 15: platform (sunucu) izinleri. Firma sahibine kendiliğinden verilmiş sayılmaz; sunucu yalnız ana firmada
+ * etkin izinlere ekler. Arayüz bu izinlerde yalnız sunucunun döndürdüğü izin listesine bakar.
+ */
+export const PLATFORM_PERMISSIONS: Permission[] = ['system.backup'];
+export const isPlatformPermission = (p: string) => (PLATFORM_PERMISSIONS as string[]).includes(p);
 
 export function isPermission(value: string): value is Permission {
   return (ALL_PERMISSIONS as string[]).includes(value);

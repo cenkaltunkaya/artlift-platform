@@ -1,0 +1,13 @@
+# Aşama 15: gece tam yedeği (deploy/yedek/yedek-al.sh). Elle: systemctl start artlift-yedek
+[Unit]
+Description=Artlift gece yedeği (tam, şifreli, doğrulamalı)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/yedek/yedek-al.sh --tur gece
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=3h

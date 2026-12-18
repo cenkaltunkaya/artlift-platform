@@ -1260,6 +1260,89 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - **EN81-20 maddeleri** teklif kalemine kimlikle bağlıdır; kalem silinince bağlı maddeler düşer.
 - **Ofisin açtığı arızada müşteriye SMS (proje sahibi kararı, 18.12.2026 10:01):** ofisin telefonla alıp panelden açtığı arızada bina yöneticisine kısa "arızanız alındı" SMS'i gider; SMS sayısı artar. Yönetici telefonu yoksa, arıza portaldan bildirildiyse veya mahsur kalma arızasıysa gitmez; firma mesajı Mesaj metinleri ekranından kapatabilir. Ayrıntı: Aşama 11 B.2 istisnası.
 
+### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
+
+> Proje sahibinin kararı (18.12.2026 14:07, kendi sözleriyle): "Yedeği Turhost'ta tutalım. Diğerlerini onaylıyorum. Yedek çok ama çok önemli; mümkünse her gün 01:00–05:00 arası 1 tam yedek alsın. Ben sistemi **tek tuşlama** ile 1 gün öncesine döndürebileyim, öyle bir yedekleme sistemi oluşturun."
+> Kaynak taslak: güvenlik-devops incelemesi (18.12.2026, yalnız repo incelendi; sunucuya erişim yok). Teknik ayrıntılar: `docs/02-mimari.md` "Aşama 15 — Canlıya geçiş".
+
+#### Onaylanan kararlar
+
+1. **Yedek Turhost'ta kalır** (Backblaze/yurt dışı yok): her gece sunucuda tam ve şifreli yedek alınır; Turhost'un sunucu yedek hizmeti bu dosyaları da kopyalar (sahip açtırır ve ücretini sorar). İkinci bir kopya hedefi (ör. Türkiye'de başka bir sunucu/depolama) ayar olarak hazırdır, boş bırakılırsa atlanır. Yurt dışına kişisel veri çıkmadığı için ek KVKK dayanağı gerekmez.
+2. **Her gece 02:30 (Türkiye saati) tek bir tam yedek:** veritabanı, yüklenen dosyalar (fotoğraf, imza, PDF, belge), sunucu anahtarları (`.env.secrets`) ve çalışma ayarları tek arşivde, parolayla şifreli. Arşiv alındıktan hemen sonra açılıp okunabildiği denenir; denenmemiş yedek "doğrulandı" sayılmaz. Sunucuda en az 14 gün saklanır.
+3. **Tek tuşla geri dönüş:** panelde **Yönetim > Yedekler** sayfası. "Dün geceki yedeğe dön" büyük düğmesi ve listeden herhangi bir doğrulanmış yedeğe dönüş. Onay: açık, sade uyarı + şifre (iki adımlı doğrulama açıksa kod). Dönüşten önce o anın **acil yedeği** otomatik alınır; geri dönüş başarısız olursa sistem kendiliğinden dönüş öncesi hâline geri gelir.
+4. **Uyarı:** site çökerse veya yedek alınamazsa sahibe telefondaki UptimeRobot uygulamasından anlık bildirim + e-posta (dış servis, sunucu çökse de çalışır). Ayrıca yedek başarısız olursa veya 26 saattir başarılı yedek yoksa sistem içinden sahibe zil bildirimi + SMS gider.
+5. **Geçiş günü:** Ocak 2027 ortasında bir salı. Geçiş günü Liftdesk'ten son aktarım alınır; Liftdesk **1 ay salt okunur** açık kalır (abonelik hemen iptal edilmez).
+6. **Test verisi:** sunucuya gerçek iş kaydı girilmediyse geçiş günü veritabanı **tamamen sıfırlanır** (belge numaraları 0001'den başlar). Gerçek kayıt varsa test kayıtlarının listesi (TEST/E2E/Deneme önekli kayıtlar, sahte telefonlu hesaplar ve bunlara bağlı işler) sahibe telefondan onaylatılır, yalnız onlar silinir.
+7. **Yayın zamanı:** güncellemeler her gün **22:30**'da toplu yayına alınır (1–2 dakikalık kesinti). Acil düzeltme sahibin GitHub uygulamasından "onayla" demesiyle hemen yayına alınır. Sunucunun güvenlik güncellemesi kendiliğinden kurulur; gerekiyorsa sunucu **pazar 04:00**'te yeniden başlar.
+8. **Anahtarlar ve parolalar:** yedek parolası ve sunucu anahtarları sahibin telefonundaki **Bitwarden** şifre yöneticisinde + şirket **kasasında kâğıt çıktısı**. Bunlar kaybolursa yedekler açılamaz.
+9. **Teknik destek:** canlıya geçmeden önce serbest çalışan bir sistem yöneticisiyle aylık sabit ücretli acil durum anlaşması; el kitabı ve gerekli erişimler ona da verilir.
+
+#### B. Yapılacak işler
+
+##### B.1 Sunucu sertleştirme
+- **Şifresiz, anahtarlı yayın:** sunucuda `artlift` adlı yayın kullanıcısı; GitHub ayrı bir SSH anahtarıyla bağlanır (gizli ayar `DEPLOY_SSH_KEY`). Geçiş kilitlenmesiz yapılır: anahtar eklenene kadar yayın eski yöntemle (root şifresi) sürer ve her yayında uyarı yazar; anahtarla yayın bir kez başarılı olunca, sahip `SSH_SIFRE_KAPAT=true` değişkenini açar, bir sonraki yayında sunucuda şifreyle ve root olarak SSH girişi kapanır; ardından `SERVER_ROOT_PASSWORD` gizli ayarı GitHub'dan silinir. Acil erişim Turhost panelindeki web konsolundandır.
+- Dürüstlük notu: yayın kullanıcısı sunucuda yayın betiğini root yetkisiyle çalıştırabilir; bu pratikte root'a yakın yetkidir. Kazanç; şifre tahmininin bitmesi, root girişinin kapanması ve anahtarın yalnız GitHub'da olmasıdır. Ek koruma GitHub'daki `canli` ortamında **yayın onayı**dır (sahip telefondan onaylar).
+- Güvenlik duvarı yalnız SSH, 80, 443; fail2ban (SSH) + tekrar eden saldırgana 1 hafta engel.
+- İşletim sistemi güvenlik güncellemeleri kendiliğinden; yeniden başlatma yalnız pazar 04:00'te ve yalnız gerekiyorsa.
+- Docker kayıt dosyalarına boyut sınırı (kapsayıcı başına 10 MB × 5), sistem kayıtları en çok 500 MB; kapsayıcılarda yetki yükseltme kapalı.
+- PostgreSQL ve Caddy imajları her pazar 03:30'da kendiliğinden güncellenir (PostgreSQL ana sürümü 17 sabit); kullanılmayan imajlar temizlenir.
+- Web sayfalarında güvenlik başlıkları: `X-Content-Type-Options`, `Referrer-Policy`, çerçeveleme yasağı (`X-Frame-Options`), `Permissions-Policy` (kamera ve konum yalnız kendi sitemiz).
+- Eksik canlı ortam değişkenleri bağlanır: telefon uygulaması bildirimi (`MOBILE_PUSH_PROVIDER`, `EXPO_ACCESS_TOKEN`), uygulama sürüm denetimi ve mağaza adresleri (`MOBILE_*`), online ödeme (`PAYMENT_PROVIDER`, iyzico anahtarları), `PUBLIC_API_ORIGIN`.
+- Docker imajına telefon uygulamasının paketleri girmez (40 GB disk dar).
+
+##### B.2 Yedek ve tek tuşla geri dönüş
+1. **Ne yedeklenir:** veritabanının tam dökümü, yüklenen dosyaların tamamı, `.env.secrets` (veritabanı şifreleri, oturum ve şifreleme anahtarları, web bildirim anahtarları), `.env.runtime`, `docker-compose.yml`, `Caddyfile`, HTTPS sertifika klasörü ve yayındaki sürüm bilgisi. Hepsi tek dosyada, AES-256 ile parolalı şifreli. Dosyanın parmak izi (sha256) ayrıca saklanır.
+2. **Ne zaman:** her gece 02:30; ayrıca **her yayından önce** (yedek alınamazsa yayın yapılmaz) ve **her geri dönüşten önce** (acil yedek). Sunucu 02:30'da kapalıysa açılınca alınır.
+3. **Doğrulama:** her yedekten hemen sonra parmak izi kontrol edilir, arşiv parolayla açılır, veritabanı dökümünün okunabildiği (`pg_restore --list`) ve dosya arşivinin bozuk olmadığı denenir. Sonuç listede "Doğrulandı" olarak görünür; yalnız doğrulanmış yedeğe geri dönülebilir.
+4. **Saklama:** gece yedekleri 14 gün; yayın ve acil yedeklerinin son 3'ü (en çok 14 gün). Disk %80'i geçerse önce kullanılmayan Docker imajları ve derleme artıkları, sonra 7 günden eski yedekler silinir (son 7 gece yedeği hiçbir koşulda silinmez) ve sahibe uyarı gider. Dosyalar büyüdükçe 14 günlük tam yedek 40 GB diske sığmayabilir; o durumda uyarı gelir ve disk büyütme konuşulur.
+5. **Turhost'un sunucu yedeği** sunucunun tamamını (bu yedek dosyaları dahil) kopyalar; sunucu tamamen kaybolursa son Turhost kopyasından sunucu geri gelir, içindeki son gece yedeğiyle veri tutarlı hâle getirilir. İkinci kopya hedefi tanımlanırsa her gece yedeği oraya da gönderilir.
+6. **"Yedekler" sayfası** (yalnız firma sahibi ve kendisine özel olarak "Yedekleri yönetme ve geri dönme" yetkisi verilen kişi; ana firmada): yedek listesi (tarih, tür, boyut, doğrulandı mı), son başarılı yedeğin zamanı, "Dün geceki yedeğe dön" büyük düğmesi, listedeki her doğrulanmış yedeğe "Bu yedeğe dön". Teknisyen, ofis personeli ve müşteriler sayfayı ve uçlarını göremez; başka firmanın sahibi de göremez (yedek tüm sunucuyu kapsar).
+7. **Onay penceresi** sade Türkçe ile söyler: "Sistem seçtiğiniz yedeğin alındığı ana döner. O andan sonra girilen tüm kayıtlar (bakım, arıza, tahsilat, fotoğraf…) silinir. İşlem 5–15 dakika sürer, bu sürede kimse sisteme giremez. Herkesin yeniden giriş yapması gerekir. Dönüşten önce bugünün acil yedeği alınır; yanlışlıkla döndüyseniz o acil yedeğe geri dönebilirsiniz." Şifre (ve açıksa iki adımlı kod) girilmeden düğme çalışmaz; istek tek kullanımlık bir belirteçle korunur (sayfa dışından sahte istek gönderilemez).
+8. **Geri dönüş adımları** (sunucuda, uygulamanın dışında çalışan ayrı bir görev): bakım sayfası açılır ("Sistem yedekten geri yükleniyor", ilerleme gösterilir) → uygulama durdurulur → o anın acil yedeği alınır → veritabanı ve dosyalar seçilen yedekten geri konur → uygulama açılır → sağlık kontrolü. Sağlık kontrolü geçmezse dönüş öncesi hâl geri konur. Sonuç (başarılı/başarısız, kim, hangi yedek, acil yedeğin adı) işlem geçmişine yazılır, sahibe zil bildirimi + SMS gider.
+9. **Sınırlar (bilerek):** geri dönüş program sürümünü değiştirmez (yalnız veri); hatalı bir güncelleme için "önceki sürüme dön" ayrı iş akışıdır. Dönüşten sonra yedek anından sonra gönderilmiş ama yedekte "bekliyor" görünen mesajlar tekrar gönderilmez (iptal edilir). Telefonlarda gönderilmeyi bekleyen saha kayıtları kaybolmaz, yeniden gönderilir.
+
+##### B.3 İzleme ve uyarılar
+- UptimeRobot (ücretsiz): `/api/v1/health` (veritabanı dahil) ve giriş sayfası 5 dakikada bir; çökünce ve düzelince sahibe uygulama bildirimi + e-posta.
+- Yedek nabzı: her yedek dış bir "nabız" adresine (Healthchecks.io benzeri, ücretsiz; adres ortam değişkeni, boşsa atlanır) "tamam" veya "hata" bildirir; 26 saat sinyal gelmezse dış servis uyarır.
+- Sistem içi: yedek hatası, 26 saat başarısız yedek ve disk %80 uyarısı sahibe zil + SMS (aynı olay için günde en çok bir kez).
+- Sunucuda saatlik kontrol: son başarılı yedeğin yaşı, disk doluluğu.
+
+##### B.4 Kayıt (log) saklama ve KVKK
+- Kapsayıcı ve sistem kayıtları boyutla sınırlı (yaklaşık 30 gün), sunucu dışına gönderilmez, yedeğe girmez. Caddy erişim kaydı kapalı kalır; kim neye erişti bilgisi `audit_log`'dadır.
+- Yedekler en çok 14 gün (ve Turhost'un kendi saklama süresi kadar) durur. Bir kişinin anonimleştirme talebi canlı veritabanında uygulanır; eski yedekler süreleri dolunca kendiliğinden silinir. Aydınlatma metnine "yedekler en çok … gün saklanır" maddesi avukat onayıyla eklenir (Turhost saklama süresi öğrenilince).
+- Geri dönüş, yedekten sonra anonimleştirilmiş bir kişiyi geri getirebilir: geri dönüşten sonra son 14 günün anonimleştirme kayıtları işlem geçmişinden kontrol edilip yeniden uygulanır (el kitabı adımı).
+
+##### B.5 Test verisinin temizliği — "kayıt silinmez" kuralının tek istisnası
+- Proje kuralı "kayıt silinmez" **gerçek iş kayıtları** içindir. Test ve deneme kayıtları iş kaydı değildir; arşivlenirse raporları, belge numaralarını ve aramayı kirletmeye devam eder. Bu yüzden **canlıya geçişte bir kez**, sahibin onayladığı liste üzerinden **gerçekten silinir**.
+- Yöntem: önce yalnız okuyan bir tarama listesi çıkarılır (hiçbir şey silinmez) → sahip telefondan onaylar (şüpheli kayıt silinmez, sorulur) → tam yedek → tek işlemde bağımlılık sırasıyla silme → tutar özetleri (cari bakiyeleri, stok) önce/sonra karşılaştırılır → tek bir `audit_log` kaydı ("veri temizliği: N kayıt, liste dosyası").
+- Gerçek belge varsa belge numarası sayaçları geri alınmaz (numara boşlukları kabul edilir). Gerçek kayıt yoksa veritabanı sıfırlanır (Karar 6).
+- Apple/Google incelemesi ve sonraki denemeler **ayrı test firmasında** yapılır; canlı firmada test kaydı açılmaz.
+
+##### B.6 Canlıya geçiş günü kontrol listesi
+**Bir hafta önce:** B.1–B.3 tamam; "Yedekler" sayfasından bir geri dönüş denemesi yapıldı (test sırasında); test verisi listesi onaylandı; personel hesapları ve teknisyen telefonlarında uygulama hazır; KVKK metinleri avukattan döndü; Verimor bakiyesi ve Google Haritalar bütçe uyarısı hazır.
+**Geçiş günü (salı):** 1) yayınlar dondurulur (yalnız acil düzeltme); 2) elle tam yedek ("Yedekler" sayfasında görünür); 3) sıfırlama veya onaylı test verisi temizliği; 4) son Liftdesk aktarımı, sayılar ve 5 örnek asansör karşılaştırılır; 5) duman testi: sahibin telefonuna test arızası SMS'i, bir bakım formu, bir PDF, uygulama bildirimi, mahsur kalma akışı; 6) Liftdesk'te yeni kayıt durdurulur (1 ay salt okunur); 7) ekibe "bugünden itibaren Artlift" mesajı.
+**İlk 2 hafta:** her sabah "Yedekler" sayfasında son gece yedeğinin "Doğrulandı" olduğuna bakılır; hata ve geri bildirim listesi tutulur.
+
+##### B.7 Geri dönüş planı
+| Durum | Ne yapılır | Süre |
+|---|---|---|
+| Kullanıcı hatası veya bozuk veri (ör. yanlış toplu işlem) | **Yedekler > Dün geceki yedeğe dön** (sahip, tek tuş) | 5–15 dk |
+| Yeni sürüm hatalı | Yayın betiği sağlık kontrolü geçmezse önceki sürüme ve yayın öncesi yedeğe kendiliğinden döner; geçtiyse "önceki sürüme dön" | ~5 dk |
+| Sunucu tamamen kayboldu | Turhost sunucu yedeğinden geri yükleme (veya yeni sunucu + yedek dosyası + Bitwarden'daki parola) | ≤ 4 saat |
+| Geçiş günü iş yapılamıyor | Liftdesk'e dönülür (1 ay açık); o gün Artlift'e girilenler listelenip aktarılır | aynı gün |
+
+#### C. Kabul kriterleri
+1. Her gece 01:00–05:00 arasında (02:30) tam yedek alınıyor; "Yedekler" sayfasında tarih, tür, boyut ve "Doğrulandı" görünüyor. Yerel denemede: yedek alındı → başka bir veritabanına geri yüklendi → tüm tabloların satır sayıları aynı.
+2. Yedek dosyası parolasız açılamıyor; parola sahibin Bitwarden'ında ve kasada kâğıt çıktısı var (sahip telefonda gösterebiliyor).
+3. Sahip "Dün geceki yedeğe dön"e basıp şifresini girince: bakım sayfası ilerlemeyi gösteriyor, acil yedek alınıyor, sistem yedeğin anına dönüyor, işlem geçmişinde ve SMS'te sonuç görünüyor. Bozuk/eksik yedek seçilemiyor; geri dönüş başarısız olursa sistem eski hâline dönüyor.
+4. Ofis personeli, teknisyen, müşteri ve başka firmanın sahibi "Yedekler" sayfasını menüde görmüyor; uçlar 403 dönüyor; aynı onay belirteci ikinci kez kullanılamıyor (otomatik testlerle).
+5. Yedek bir gece alınamazsa (deneme: yedek görevi durdurulur) sahibe 26 saat içinde zil + SMS ve dış nabız servisinden uyarı geliyor; disk %80 eşiği deneme dosyasıyla tetiklenince uyarı geliyor.
+6. Her yayından önce yedek alınıyor; yedek alınamazsa yayın yapılmıyor; migration veya sağlık kontrolü başarısızsa önceki sürüme ve yayın öncesi yedeğe dönülüyor.
+7. Sunucuya şifreyle ve root olarak SSH girişi reddediliyor (dışarıdan denemeyle); yayın anahtarla çalışıyor; `SERVER_ROOT_PASSWORD` GitHub'da yok.
+8. `DEPLOY_MODE=nightly` iken yayın yalnız 22:30'da (yeni değişiklik varsa) veya `canli` ortam onayıyla elle çalışıyor.
+9. Web sayfalarında güvenlik başlıkları var; Docker kayıtları sınırlı; güvenlik güncellemeleri açık; telefon bildirimi ve sürüm denetimi canlıda çalışıyor.
+10. Test verisi temizliğinden sonra önek/sahte telefon taraması sıfır sonuç veriyor; gerçek kayıt sayıları ve tutar özetleri onaylı listeyle birebir; temizlik `audit_log`'da.
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).
@@ -1306,7 +1389,7 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - [x] Sunucu: Turhost bulut sunucu, IP 92.119.79.183, SSH portu 23422 (10.12.2026). Adres: `panel.artlift.com.tr` (Turhost DNS'te A kaydı). `srv.artlift.com.tr` sunucunun teknik adıdır.
 - [ ] Test sunucusu için GitHub gizli ayarları: `SERVER_ROOT_PASSWORD`, `VERIMOR_PASSWORD`, `OWNER_PHONE`, `OWNER_FIRST_PASSWORD`, `GOOGLE_MAPS_API_KEY`
 - [ ] Google Cloud'da harita anahtarının alan adı kısıtlamasına `panel.artlift.com.tr` eklenmeli
-- [ ] Yedeklerin sunucu dışına kopyası (Aşama 15'ten önce)
+- [x] Yedeklerin yeri: Turhost (sunucudaki şifreli gece yedekleri + Turhost'un sunucu yedek hizmeti), 18.12.2026 sahip kararı. Ayrıntı: Aşama 15 kararları.
 - [x] Liftdesk müşteri ve asansör dışa aktarımları (08.12.2026 alındı; repoya konmaz)
 - [ ] Excel stok dosyaları ve Liftdesk stok ekran görüntüleri (Aşama 6 varsayımla başladı; gelince uyarlanır)
 - [x] Liftdesk ekran görüntüleri: cari, bina, asansör kartları

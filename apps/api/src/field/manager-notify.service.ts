@@ -52,6 +52,7 @@ export class ManagerNotifyService {
         channels: ['SMS'],
         target: { type: 'USER', userId },
         params,
+        date: opts.date,
         urgent: opts.urgent ?? true,
         ref: opts.ref,
         dedupe: opts.dedupe,

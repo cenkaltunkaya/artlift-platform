@@ -1,17 +1,23 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, ChevronRight, FileText, HardHat, Home, Siren, UserCheck, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { CallCompany } from '@/components/portal/call-company';
+import { FaultStageText } from '@/components/portal/fault-progress';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { BalanceText } from '@/components/account/parts';
 import type { PortalAccountHome } from '@/lib/account';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { AwaitingPartsBadge, FaultStatusBadge } from '@/components/faults/badges';
+import { AwaitingPartsBadge } from '@/components/faults/badges';
 import { ElevatorTile } from '@/components/registry/elevator-tile';
 import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LinkButton } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 import type { PortalHome } from '@/lib/portal';
 import type { PortalWorkOrder } from '@/lib/work-orders';
@@ -34,10 +40,67 @@ export default function PortalHomePage() {
   const ta = useTranslations('account.portal');
   const tr = useTranslations('faults.runState');
   const q = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), refetchInterval: 60_000 });
+  const [pick, setPick] = useState(false);
+  const all = q.data?.buildings.flatMap((b) => b.elevators.map((e) => ({ ...e, building: b.name }))) ?? [];
+  const openFaults = all.flatMap((e) => e.openFaults);
+  const trapped = openFaults.filter((f) => f.trapped).length;
+  const notWorking = all.filter((e) => e.runState !== 'WORKING').length;
+  // Bantta müşteriye 3 basit sayı ve iki büyük düğme: Arıza bildir, Firmayı ara (Ramazan/Zeynep/Nurten, 18.12).
+  const stats = q.data && all.length
+    ? [
+        ...(trapped ? [{ key: 'trapped', label: t('band.trapped'), value: trapped, tone: 'danger' as const, alert: true }] : []),
+        { key: 'elevators', label: t('band.elevators'), value: all.length },
+        { key: 'notWorking', label: t('band.notWorking'), value: notWorking, tone: notWorking ? ('danger' as const) : ('success' as const) },
+        { key: 'open', label: t('band.openFaults'), value: openFaults.length, tone: openFaults.length ? ('warning' as const) : ('neutral' as const) },
+      ]
+    : undefined;
+  const reportAction =
+    can('portal.report') && all.length > 0 ? (
+      all.length === 1 ? (
+        <LinkButton href={`/portal/elevators/${all[0]!.id}?report=1`} className="h-11">
+          <Siren className="size-4" aria-hidden />
+          {t('reportFault')}
+        </LinkButton>
+      ) : (
+        <Button className="h-11" onClick={() => setPick(true)}>
+          <Siren className="size-4" aria-hidden />
+          {t('reportFault')}
+        </Button>
+      )
+    ) : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader icon={<Home />} title={t('title', { name: me.user.firstName })} description={t('description')} />
+      <PageHeader
+        icon={<Home />}
+        title={t('title', { name: me.user.firstName })}
+        description={t('description')}
+        stats={stats}
+        actions={
+          reportAction || me.tenant.phone ? (
+            <>
+              {reportAction}
+              <CallCompany />
+            </>
+          ) : undefined
+        }
+      />
+      <Dialog open={pick} onOpenChange={setPick} icon={<Siren />} title={t('pickTitle')} description={t('pickText')}>
+        <ul className="-mx-2 flex flex-col">
+          {all.map((e) => (
+            <li key={e.id}>
+              <Link href={`/portal/elevators/${e.id}?report=1`} className="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 hover:bg-canvas">
+                <ElevatorTile type={e.type} runState={e.runState} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{e.name}</span>
+                  <span className="block truncate text-[13px] text-muted">{e.building}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
       {account.data?.customers.map((c) => (
         <Card key={c.id} className="flex items-center gap-4 p-4">
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
@@ -126,14 +189,14 @@ export default function PortalHomePage() {
                       </div>
                     )}
                     {e.openFaults.map((f) => (
-                      <div key={f.id} className="flex items-center justify-between gap-3">
-                        <dt className="inline-flex items-center gap-1 text-muted">
-                          {f.trapped && <Siren className="size-3.5 text-danger" aria-hidden />}
-                          {t('card.openFault')}
+                      // Arıza numarası yerine ne olduğu ve hangi adımda olduğu (A3).
+                      <div key={f.id} className={cn('-mx-1 rounded-lg px-1 py-1', f.trapped && 'bg-danger-soft')}>
+                        <dt className="flex items-start gap-1.5 text-ink">
+                          {f.trapped ? <Siren className="mt-0.5 size-3.5 shrink-0 text-danger" aria-label={t('band.trapped')} /> : <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />}
+                          <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
                         </dt>
-                        <dd className="flex items-center gap-2">
-                          <span className="font-mono text-xs">{f.number}</span>
-                          <FaultStatusBadge status={f.status} />
+                        <dd className="mt-0.5 flex flex-wrap items-center gap-2 ps-5">
+                          <FaultStageText fault={f} />
                           {f.awaitingParts && <AwaitingPartsBadge label={t('awaitingParts')} />}
                         </dd>
                       </div>
@@ -141,7 +204,7 @@ export default function PortalHomePage() {
                   </dl>
                   {can('portal.report') && (
                     <div className="relative z-10 mt-auto border-t border-line p-3">
-                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} size="sm" variant="secondary" className="w-full">
+                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} className="h-11 w-full">
                         <Siren className="size-4" aria-hidden />
                         {t('reportFault')}
                       </LinkButton>

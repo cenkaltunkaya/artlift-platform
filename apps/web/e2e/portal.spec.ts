@@ -54,10 +54,30 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   await expect(r).toHaveURL(/\/portal$/, { timeout: 15_000 });
   await expect(r.getByRole('heading', { name: 'Merhaba Ayşe' })).toBeVisible();
   await expect(r.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
-  await r.getByRole('link', { name: 'Arıza bildir' }).click();
-  await r.getByLabel('Ne oldu?').fill('Kapı kapanmıyor');
+  // Bantta asansör sayısı ve büyük "Arıza bildir" (tek asansörde doğrudan forma gider).
+  await expect(r.getByText('asansör', { exact: true })).toBeVisible();
+  await r.getByRole('link', { name: 'Arıza bildir' }).first().click();
+  // Hazır seçenek kutuya yazılır.
+  await r.getByRole('button', { name: 'Kapı kapanmıyor' }).click();
+  await expect(r.getByLabel('Ne oldu?')).toHaveValue('Kapı kapanmıyor');
   await r.getByRole('button', { name: 'Bildirimi gönder' }).click();
   await expect(r.getByText(/Bildiriminiz alındı \(AR-\d{4}-\d{4}\)/)).toBeVisible();
+  // Mahsur kalmada yazı yazmadan tek dokunuşla gönderilir.
+  await r.goto(r.url().split('?')[0]!);
+  await r.getByRole('button', { name: 'Arıza bildir' }).click();
+  await r.getByRole('switch', { name: /mahsur/ }).click();
+  await expect(r.getByRole('button', { name: 'Acil bildirimi gönder' })).toBeEnabled();
+  await r.getByRole('button', { name: 'Acil bildirimi gönder' }).click();
+  await expect(r.getByText(/Bildiriminiz alındı/)).toBeVisible();
+  // Ana sayfada arıza numarası yerine ne olduğu ve hangi adımda olduğu yazar; mahsur bantta kırmızı sayı olur.
+  await r.goto('/portal');
+  await expect(r.getByText('Kapı kapanmıyor')).toBeVisible();
+  await expect(r.getByText('Bildirildi, teknisyen bekleniyor').first()).toBeVisible();
+  await expect(r.getByText('mahsur kalma', { exact: true })).toBeVisible();
+  // Asansör sayfasında arızaya dokununca zaman çizelgesi açılır.
+  await r.getByRole('link', { name: /ayrıntıları|Yolcu/ }).first().click();
+  await r.getByRole('button', { name: /Kapı kapanmıyor/ }).click();
+  await expect(r.getByText('Teknisyen görevlendirildi')).toBeVisible();
   await ctx.close();
 
   // Ofiste arıza listesinde
@@ -66,10 +86,11 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   // Liste önce süzülmeden gelir (önceki koşuların arızalarıyla); arama uygulanınca tek sonuç kalmalı.
   // toHaveCount yeniden dener; doğrudan getByText çoklu eşleşmede beklemeden düşüyordu.
   await expect(page.getByText('Kapı kapanmıyor')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) })).toContainText('Kapı kapanmıyor');
+  const portalFault = page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) }).filter({ hasText: 'Kapı kapanmıyor' });
+  await expect(portalFault).toHaveCount(1);
 
   // Detayda arızanın portaldan geldiği okunur bir metinle yazar (çeviri anahtarı görünmez).
-  await page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) }).click();
+  await portalFault.click();
   await expect(page.getByText('müşteri portalından bildirildi')).toBeVisible();
   await expect(page.getByText('faults.source.PORTAL')).toHaveCount(0);
 });

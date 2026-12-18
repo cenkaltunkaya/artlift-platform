@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Hand, Navigation, Play, QrCode, TriangleAlert, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
@@ -56,7 +57,8 @@ export default function FieldFaultsPage() {
   const t = useTranslations('fieldFaults');
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const [tab, setTab] = useState<Tab>('mine');
+  const initialTab = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(initialTab === 'pool' || initialTab === 'done' ? initialTab : 'mine');
   const [busy, setBusy] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['faults', 'mine'], queryFn: () => api<Mine>('/faults/mine'), refetchInterval: 30_000 });
   const data = q.data;

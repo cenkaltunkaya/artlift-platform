@@ -14,7 +14,7 @@ export type PortalElevator = {
   /** Aşama 9: Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok (tüm müşteri rolleri) */
   labelStatus?: 'VALID' | 'DUE_SOON' | 'EXPIRED' | 'NONE';
   lastMaintenanceAt: string | null;
-  openFaults: { id: string; number: string; status: FaultStatus; trapped: boolean; createdAt: string; awaitingParts?: boolean }[];
+  openFaults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string | null; createdAt: string; departedAt: string | null; arrivedAt: string | null; awaitingParts?: boolean; mine?: boolean }[];
   /** Ek istekler 1: yalnız bina yöneticisi ve görevliye gelir (sakinde alan yoktur) */
   awaitingParts?: boolean;
 };
@@ -31,7 +31,23 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
   inspectionAppointment?: { plannedOn: string; timeWindow: string } | null;
   maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
   /** Sakin, başkasının bildirdiği arızada açıklamayı görmez (null); `mine` kendi bildirdiği arıza. */
-  faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string | null; createdAt: string; resolvedAt: string | null; runState: RunState | null; awaitingParts?: boolean; mine?: boolean }[];
+  faults: {
+    id: string;
+    number: string;
+    status: FaultStatus;
+    trapped: boolean;
+    description: string | null;
+    createdAt: string;
+    assignedAt: string | null;
+    departedAt: string | null;
+    arrivedAt: string | null;
+    resolvedAt: string | null;
+    runState: RunState | null;
+    /** "Hakan D." (yalnız ad ve soyadın baş harfi); atanmadıysa null. */
+    technician: string | null;
+    awaitingParts?: boolean;
+    mine?: boolean;
+  }[];
 };
 
 export type CustomerUser = {

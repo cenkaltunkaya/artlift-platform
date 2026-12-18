@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, CloudUpload, LogIn, LogOut, MapPinOff, Timer
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -189,6 +190,7 @@ export function AttendanceCard() {
   const errorText = useErrorText();
   const f = useFormatter();
   const queue = useAttendanceQueue();
+  const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState(false);
   const today = useQuery({
     queryKey: ['attendance', 'today'],
@@ -218,7 +220,7 @@ export function AttendanceCard() {
   const time = (iso: string) =>
     f.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
-  const tap = async () => {
+  const record = async () => {
     setBusy(true);
     const kind = checkedIn ? 'CHECK_OUT' : 'CHECK_IN';
     const at = new Date().toISOString();
@@ -235,9 +237,16 @@ export function AttendanceCard() {
       setBusy(false);
     }
   };
+  // Günü bitirmek eldivenle yanlışlıkla basılabiliyordu (kullanıcı denemesi): kısa onay sorulur.
+  const tap = () =>
+    checkedIn
+      ? confirm({ title: t('endConfirm'), description: t('endConfirmText'), confirmLabel: t('end'), run: record })
+      : void record();
+  const dayDone = !checkedIn && !!firstIn && !!lastOut;
 
   return (
     <Card className={cn('flex flex-col gap-3 p-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6', checkedIn && 'border-success/40')}>
+      {dialog}
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -248,10 +257,13 @@ export function AttendanceCard() {
           <Timer className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{checkedIn ? t('working') : t('notStarted')}</p>
-          <p className="text-[13px] text-muted">
-            {firstIn ? t('startedAt', { time: time(firstIn.at) }) : t('hint')}
-            {lastOut && !checkedIn ? ` · ${t('endedAt', { time: time(lastOut.at) })}` : ''}
+          <p className="font-semibold">{checkedIn ? t('working') : dayDone ? t('dayDone') : t('notStarted')}</p>
+          <p className="text-[13px] text-muted tabular-nums">
+            {dayDone
+              ? t('range', { start: time(firstIn.at), end: time(lastOut.at) })
+              : firstIn
+                ? t('startedAt', { time: time(firstIn.at) })
+                : t('hint')}
           </p>
           {events.some((e) => e.locationMissing) && (
             <p className="mt-1 flex items-center gap-1 text-xs text-warning">

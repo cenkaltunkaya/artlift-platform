@@ -423,7 +423,7 @@ export class PortalService {
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
-              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, createdAt: true, awaitingParts: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true, openedById: true } },
             },
           },
         },
@@ -449,7 +449,13 @@ export class PortalService {
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
             labelStatus: status(e.labelColor, labelValidUntil),
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
-            openFaults: faults.map(({ awaitingParts, ...f }) => (seesParts.has(b.id) ? { ...f, awaitingParts } : f)),
+            // Sakin, başkasının bildirdiği arızanın açıklamasını (ofisin iç notu dahil) görmez; ayrıntı sayfasıyla aynı kural.
+            openFaults: faults.map(({ awaitingParts, openedById, description, ...f }) => {
+              const sees = seesParts.has(b.id);
+              const mine = openedById === auth.userId;
+              const row = { ...f, description: sees || mine ? description : null, mine };
+              return sees ? { ...row, awaitingParts } : row;
+            }),
             ...(seesParts.has(b.id) ? { awaitingParts: faults.some((f) => f.awaitingParts) } : {}),
           })),
         })),
@@ -484,7 +490,22 @@ export class PortalService {
             where: { status: { not: 'CANCELLED' } },
             orderBy: { createdAt: 'desc' },
             take: 30,
-            select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, resolvedAt: true, runState: true, awaitingParts: true, openedById: true },
+            select: {
+              id: true,
+              number: true,
+              status: true,
+              trapped: true,
+              description: true,
+              createdAt: true,
+              assignedAt: true,
+              departedAt: true,
+              arrivedAt: true,
+              resolvedAt: true,
+              runState: true,
+              awaitingParts: true,
+              openedById: true,
+              assignee: { select: { firstName: true, lastName: true } },
+            },
           },
         },
       });
@@ -495,9 +516,10 @@ export class PortalService {
       const seesParts = manager || sc.staffBuildingIds.includes(scoped.buildingId);
       // Kullanıcı denemesi (kapici-sakin S2): sakin, başkalarının (ofisin elle yazdığı iç not dahil) arıza açıklamasını
       // görüyordu. Sakin yalnız kendi bildirdiği arızanın açıklamasını görür; diğerlerinde açıklama boş döner.
-      const faults = e.faults.map(({ awaitingParts, openedById, description, ...f }) => {
+      // Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
+      const faults = e.faults.map(({ awaitingParts, openedById, description, assignee, ...f }) => {
         const mine = openedById === auth.userId;
-        const row = { ...f, description: seesParts || mine ? description : null, mine };
+        const row = { ...f, description: seesParts || mine ? description : null, mine, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
         return seesParts ? { ...row, awaitingParts } : row;
       });
       const appointment = manager

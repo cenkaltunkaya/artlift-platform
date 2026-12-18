@@ -1,16 +1,18 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Siren } from 'lucide-react';
+import { ChevronDown, FileText, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
 import { toast } from 'sonner';
-import { AwaitingPartsBadge, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import { AwaitingPartsBadge, RunStateBadge } from '@/components/faults/badges';
+import { CallCompany } from '@/components/portal/call-company';
+import { FaultStageText, FaultTimeline } from '@/components/portal/fault-progress';
 import { BackLink } from '@/components/registry/back-link';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { PortalInspectionCard } from '@/components/inspections/portal';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -22,6 +24,8 @@ import { elevatorLabel } from '@/lib/maintenance';
 import type { PortalElevatorDetail } from '@/lib/portal';
 import { useCan } from '@/lib/session';
 
+const QUICK_PROBLEMS = ['door', 'level', 'noise', 'stopped', 'light', 'button'] as const;
+
 function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }) {
   const t = useTranslations('portal.report');
   const qc = useQueryClient();
@@ -32,10 +36,17 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
 
-  if (sent) return <Alert tone="success">{t('sent', { number: sent })}</Alert>;
+  if (sent)
+    return (
+      <Card className="flex flex-col gap-3 p-5">
+        <Alert tone="success">{t('sentNext', { number: sent })}</Alert>
+        <CallCompany label={t('sentCall')} />
+      </Card>
+    );
   if (!show)
     return (
       <Button className="h-12" onClick={() => setShow(true)}>
+        <Siren className="size-4" aria-hidden />
         {t('button')}
       </Button>
     );
@@ -51,29 +62,100 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
       setBusy(false);
     }
   };
+  // Hazır seçenek: dokununca kutuya yazılır, yeniden dokununca çıkar (F3). Mahsurda yazı zorunlu değil (F2).
+  const toggleQuick = (text: string) =>
+    setDescription((d) => {
+      const parts = d.split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+      return (parts.includes(text) ? parts.filter((x) => x !== text) : [...parts, text]).join(', ');
+    });
+  const ok = trapped || description.trim().length >= 3;
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<Siren />} title={t('title')} description={t('description')} />
       <div className="flex flex-col gap-4 p-5">
         <button
           type="button"
           role="switch"
           aria-checked={trapped}
           onClick={() => setTrapped(!trapped)}
-          className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-start font-semibold', trapped ? 'border-danger bg-danger text-white' : 'border-line')}
+          className={cn('flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-start font-semibold', trapped ? 'border-danger bg-danger text-white' : 'border-line')}
         >
           <Siren className="size-5 shrink-0" aria-hidden />
-          {t('trapped')}
+          <span className="min-w-0 flex-1">
+            {t('trapped')}
+            <span className={cn('block text-[13px] font-normal', trapped ? 'text-white/85' : 'text-muted')}>{t('trappedHint')}</span>
+          </span>
         </button>
-        {trapped && <Alert>{t('trappedCall')}</Alert>}
-        <Field label={t('what')}>{(id) => <Textarea id={id} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('placeholder')} />}</Field>
-        <div className="flex justify-end">
-          <Button loading={busy} disabled={description.trim().length < 3} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
-            {t('submit')}
-          </Button>
+        {trapped && <CallCompany urgent />}
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium" id="quick-problems">
+            {t('quickTitle')}
+          </span>
+          <div role="group" aria-labelledby="quick-problems" className="flex flex-wrap gap-2">
+            {QUICK_PROBLEMS.map((k) => {
+              const text = t(`quick.${k}`);
+              const on = description.split(/,\s*/).includes(text);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleQuick(text)}
+                  className={cn('min-h-11 rounded-full border px-4 text-sm font-medium transition-colors', on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-ink hover:border-brand/40')}
+                >
+                  {text}
+                </button>
+              );
+            })}
+          </div>
         </div>
+        <Field label={trapped ? t('whatOptional') : t('what')}>
+          {(id) => <Textarea id={id} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('placeholder')} />}
+        </Field>
+        <Button className="h-12 text-base" loading={busy} disabled={!ok} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
+          {trapped ? t('submitTrapped') : t('submit')}
+        </Button>
       </div>
     </Card>
+  );
+}
+
+/** Arıza satırı: ne olduğu ve hangi adımda; dokununca zaman çizelgesi ve servis formu açılır (F6, F7). */
+function PortalFaultRow({ f, awaitingLabel, seesAll }: { f: PortalElevatorDetail['faults'][number]; awaitingLabel: string; seesAll: boolean }) {
+  const t = useTranslations('portal');
+  const tf = useTranslations('faults');
+  const d = useDate();
+  const [open, setOpen] = useState(false);
+  return (
+    <li className={cn(f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft/50')}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start gap-3 px-5 py-3 text-start hover:bg-canvas/60">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start gap-1.5 text-sm font-medium">
+            {f.trapped && <Siren className="mt-0.5 size-4 shrink-0 text-danger" aria-label={tf('flag.trapped')} />}
+            <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+            <FaultStageText fault={f} />
+            {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={awaitingLabel} />}
+            <span className="text-muted">{d.dateTime(f.createdAt)}</span>
+            <span className="font-mono text-[11px] text-muted">{f.number}</span>
+          </span>
+        </span>
+        <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted transition-transform', open && 'rotate-180 text-brand')} aria-hidden />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-4 px-5 pt-1 pb-4">
+          <FaultTimeline fault={f} />
+          {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
+          {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
+            <a href={`/api/v1/portal/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-11 self-start' })}>
+              <FileText className="size-4" aria-hidden />
+              {t('serviceForm')}
+            </a>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -105,7 +187,6 @@ function ElevatorPage({ id }: { id: string }) {
         </p>
       </div>
       {can('portal.report') && <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />}
-      <PortalInspectionCard elevator={e} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={t('faults')} />
@@ -114,24 +195,7 @@ function ElevatorPage({ id }: { id: string }) {
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {e.faults.map((f) => (
-                <li key={f.id} className="flex items-center gap-3 px-5 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-mono">{f.number}</span>
-                      <FaultStatusBadge status={f.status} />
-                      {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={t('awaitingParts')} />}
-                      {f.trapped && <Siren className="size-4 text-danger" aria-label={tf('flag.trapped')} />}
-                    </span>
-                    {f.description && <span className="block truncate text-sm">{f.description}</span>}
-                    <span className="block text-[13px] text-muted">{d.dateTime(f.createdAt)}</span>
-                  </span>
-                  {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
-                  {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
-                    <a href={`/api/v1/portal/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" aria-label={t('pdf', { number: f.number })} className="text-brand">
-                      <FileText className="size-5" aria-hidden />
-                    </a>
-                  )}
-                </li>
+                <PortalFaultRow key={f.id} f={f} awaitingLabel={t('awaitingParts')} seesAll={seesAll} />
               ))}
             </ul>
           )}
@@ -161,6 +225,8 @@ function ElevatorPage({ id }: { id: string }) {
           )}
         </Card>
       </div>
+      {/* Arıza ve bakım müşteri için daha önemli; periyodik kontrol altta (kullanıcı denemesi 18.12). */}
+      <PortalInspectionCard elevator={e} />
     </div>
   );
 }

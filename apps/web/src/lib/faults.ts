@@ -42,6 +42,9 @@ export type FaultRow = {
     name: string;
     type: string;
     runState: RunState;
+    /** 33. tur: atama önerisi için (arıza ayrıntısında gelir) */
+    faultTechnicianId?: string | null;
+    maintenanceTechnicianId?: string | null;
     building: {
       id: string;
       name: string;

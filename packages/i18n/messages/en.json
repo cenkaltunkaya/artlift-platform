@@ -2387,7 +2387,14 @@
       "sectionFault": "Fault",
       "sectionFaultHint": "What happened? Is anyone trapped inside?",
       "sectionReporter": "Reporter and assignment",
-      "sectionReporterHint": "Who reported it, and who should handle it?"
+      "sectionReporterHint": "Who reported it, and who should handle it?",
+      "openWarning": {
+        "title": "{count, plural, one {This elevator has an open fault} other {This elevator has # open faults}}",
+        "text": "Don't open a new record for the same problem; open the existing fault to follow it. If it is a different problem, continue.",
+        "pool": "in pool"
+      },
+      "assigneeField": "Field staff",
+      "assigneeOther": "Other staff"
     },
     "partsQuote": "Prepare parts quote",
     "strip": {
@@ -2404,6 +2411,21 @@
     "band": {
       "trapped": "Trapped",
       "awaitingParts": "Awaiting parts approval"
+    },
+    "assignPicker": {
+      "description": "Suggestions and field staff first; people on leave last.",
+      "search": "Search by name",
+      "suggested": "Suggested",
+      "field": "Field staff ({count})",
+      "others": "Other staff ({count})",
+      "showOthers": "Show office and other staff ({count})",
+      "none": "No staff match this search.",
+      "onLeave": "on leave today",
+      "reason": {
+        "fault": "Elevator's fault technician",
+        "maintenance": "Maintenance technician",
+        "onCall": "On call this week"
+      }
     }
   },
   "fieldFaults": {

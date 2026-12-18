@@ -317,6 +317,12 @@
       "directions": "Directions",
       "scan": "Scan QR, start maintenance",
       "callShort": "Call {name}"
+    },
+    "waitingParts": {
+      "title": "Elevators waiting for parts",
+      "description": "Elevators whose fault was closed as \"waiting for parts\".",
+      "seeAll": "All ({count})",
+      "badge": "Waiting for parts"
     }
   },
   "users": {
@@ -1518,7 +1524,10 @@
     "filter": {
       "region": "Region",
       "label": "Label",
-      "technician": "Technician"
+      "technician": "Technician",
+      "runState": "Status",
+      "WAITING_PARTS": "Waiting for parts",
+      "NOT_WORKING": "Out of service"
     },
     "selected": "{count} elevators selected",
     "selectAll": "Select all shown",
@@ -2336,7 +2345,7 @@
     "reassign": "Reassign",
     "cancel": "Cancel fault",
     "pdf": "Fault report (PDF)",
-    "trappedAlert": "A person is trapped. Authorities have been texted {count} times; repeated every 5 minutes until claimed.",
+    "trappedAlert": "Someone is trapped. SMS was sent once; app alerts repeat every 5 minutes until someone takes it.",
     "info": "Fault details",
     "reporter": "Reported by",
     "openedBy": "Opened by: {name}",
@@ -2462,7 +2471,8 @@
     "band": {
       "trapped": "Trapped",
       "awaitingParts": "Awaiting parts approval",
-      "urgent": "Urgent"
+      "urgent": "Urgent",
+      "elevatorsWaitingParts": "Elevators waiting for parts"
     },
     "assignPicker": {
       "description": "Suggestions and field staff first; people on leave last.",
@@ -2484,7 +2494,41 @@
       "makeNormal": "Set to normal",
       "madeUrgent": "Fault marked urgent.",
       "madeNormal": "Fault set to normal priority."
-    }
+    },
+    "officeResolve": {
+      "button": "Resolve fault",
+      "title": "Resolve fault",
+      "description": "Choose the elevator's final state; the fault is closed accordingly.",
+      "back": "Cancel",
+      "submit": "Resolve fault",
+      "state": "Elevator now",
+      "option": {
+        "WORKING": "Elevator working",
+        "NOT_WORKING": "Out of service",
+        "WAITING_PARTS": "Waiting for parts"
+      },
+      "hint": {
+        "WORKING": "The fault closes and moves to the customer's past faults.",
+        "NOT_WORKING": "The elevator keeps showing as faulty.",
+        "WAITING_PARTS": "The elevator appears under \"Elevators waiting for parts\"."
+      },
+      "cause": "Fault cause",
+      "choose": "Choose",
+      "technician": "Technician who fixed it",
+      "noTechnician": "Not specified",
+      "fieldStaff": "Field staff",
+      "otherStaff": "Other staff",
+      "note": "What was done?",
+      "notePlaceholder": "E.g. door contact adjusted; part ordered",
+      "warning": "Closed without the field form (QR, checklist, signature). Used parts are not deducted from stock and no form is sent to the customer. Who closed it is recorded.",
+      "done": {
+        "WORKING": "Fault resolved; elevator working.",
+        "NOT_WORKING": "Fault closed; elevator out of service.",
+        "WAITING_PARTS": "Fault closed; elevator waiting for parts."
+      },
+      "closedBy": "Closed from the office by {name}"
+    },
+    "customerHistory": "Past faults"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -2536,8 +2580,8 @@
     "description": "Authorities texted for trapped persons and the fault checklist.",
     "alertUsers": "Authorities texted for trapped persons",
     "alertUsersHint": "After hours, these people are texted in addition to the on-call person (no SMS during working hours). If none are selected, company owners are texted. Also texted after hours when no one is on call.",
-    "escalation": "Repeat SMS after (minutes)",
-    "escalationHint": "If a trapped-person fault is not claimed in this time, SMS is repeated (up to 6 times).",
+    "escalation": "Repeat alert after (minutes)",
+    "escalationHint": "If a trapped-person fault is not claimed in this time, the app alert is repeated (up to 6 times). SMS is sent only once.",
     "checklist": "Fault checklist",
     "checklistHint": "One item per line. Applies to new arrivals.",
     "saved": "Fault settings saved.",

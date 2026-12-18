@@ -4,8 +4,8 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowUpDown, ChevronRight, Plus, QrCode, UserCog } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useDeferredValue, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
 import { AssignTechnicianDialog } from '@/components/registry/assign-technician-dialog';
 import { RunStateBadge } from '@/components/faults/badges';
 import { ElevatorTile } from '@/components/registry/elevator-tile';
@@ -21,7 +21,7 @@ import { setLabelIds } from '@/lib/labels';
 import { useCan } from '@/lib/session';
 import type { Elevator, Page, StaffRef } from '@/lib/types';
 
-export default function ElevatorsPage() {
+function ElevatorsList() {
   const t = useTranslations('elevators');
   const tc = useTranslations('common');
   const can = useCan();
@@ -31,6 +31,9 @@ export default function ElevatorsPage() {
   const [region, setRegion] = useState('');
   const [label, setLabel] = useState('');
   const [tech, setTech] = useState('');
+  // 18.12 (Cenk): "Parça bekleyen asansörler" / servis dışı süzgeci; ana sayfa kartından adresle gelir.
+  const params = useSearchParams();
+  const [runState, setRunState] = useState(() => (['WAITING_PARTS', 'NOT_WORKING'].includes(params.get('runState') ?? '') ? (params.get('runState') as string) : ''));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const query = useDeferredValue(q.trim());
   const canPrint = can('elevator.print_label');
@@ -43,13 +46,14 @@ export default function ElevatorsPage() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
 
   const list = useInfiniteQuery({
-    queryKey: ['elevators', archived, query, region, label, tech],
+    queryKey: ['elevators', archived, query, region, label, tech, runState],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ archived, limit: '100' });
       if (query) p.set('q', query);
       if (region) p.set('region', region);
       if (label) p.set('labelColor', label);
       if (tech) p.set('technicianId', tech);
+      if (runState) p.set('runState', runState);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Elevator>>(`/elevators?${p}`);
     },
@@ -106,6 +110,21 @@ export default function ElevatorsPage() {
                 {t(`label.${c}`)}
               </option>
             ))}
+          </Select>
+          <Select
+            aria-label={t('filter.runState')}
+            value={runState}
+            onChange={(e) => {
+              setRunState(e.target.value);
+              window.history.replaceState(window.history.state, '', e.target.value ? `?runState=${e.target.value}` : window.location.pathname);
+            }}
+            className="h-9 w-auto! min-w-36 text-sm"
+          >
+            <option value="">
+              {t('filter.runState')}: {tc('all')}
+            </option>
+            <option value="WAITING_PARTS">{t('filter.WAITING_PARTS')}</option>
+            <option value="NOT_WORKING">{t('filter.NOT_WORKING')}</option>
           </Select>
           <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-60 min-w-36 text-sm">
             <option value="">
@@ -254,5 +273,13 @@ export default function ElevatorsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function ElevatorsPage() {
+  return (
+    <Suspense>
+      <ElevatorsList />
+    </Suspense>
   );
 }

@@ -20,6 +20,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FaultStatusBadge } from '@/components/faults/badges';
 import { TopFaultsCard } from './top-faults';
+import { WaitingPartsCard } from './waiting-parts';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -307,6 +308,7 @@ export function DashboardOverview() {
               )}
             </Card>
           )}
+          {seeFaults && <WaitingPartsCard />}
           {seeFaults && <TopFaultsCard />}
           {showUpcoming && (
             <Card className="min-w-0">

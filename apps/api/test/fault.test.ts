@@ -100,7 +100,7 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await t1.client.get('/faults/mine')).body.mine).toHaveLength(1);
   });
 
-  it('mahsur kalma (mesai dışı): nöbetçi/yetkililere SMS, üstlenilmezse tekrar, üstlenilince yöneticiye "ekip yolda"', async () => {
+  it('mahsur kalma (mesai dışı): nöbetçi/yetkililere BİR KEZ SMS, tekrarlar uygulama bildirimi, üstlenilince yöneticiye "ekip yolda"', async () => {
     const { t1, elevator } = await setup(ALWAYS_CLOSED);
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
     const cfg = (await owner.get('/settings/faults')).body;
@@ -113,8 +113,11 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
 
     const svc = app.get(FaultService);
     expect(await svc.escalate(new Date(Date.now() + 2 * 60_000))).toBe(0);
+    const before = (await office.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped').length;
     expect(await svc.escalate(new Date(Date.now() + 6 * 60_000))).toBe(1);
-    expect((await outbox()).filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(2);
+    // 18.12.2026 (Cenk): SMS tekrarlanmaz; yetkiliye yeniden uygulama bildirimi gider.
+    expect((await outbox()).filter((m) => m.phone === '+905334444444' && /MAHSUR/.test(m.text))).toHaveLength(1);
+    expect((await office.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped').length).toBe(before + 1);
 
     await t1.client.post(`/faults/${f.body.id}/claim`);
     expect((await outbox()).some((m) => m.phone === '+905329998877' && /yola çıktı/.test(m.text))).toBe(true);
@@ -170,6 +173,33 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     expect((await other.get(`/faults/${f.body.id}`)).status).toBe(404);
     expect((await other.post('/faults', { elevatorId: elevator.id, description: 'Başka firmadan' })).body.code).toBe('ELEVATOR_NOT_FOUND');
+  });
+
+  it('ofisten arızayı gider (18.12): çalışıyor / servis dışı / parça bekleniyor; teknisyen yapamaz; cari geçmişi ve parça bekleyen asansörler', async () => {
+    const { t1, elevator, building } = await setup();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const e2 = (await owner.post('/elevators', { buildingId: building.id, name: 'B Blok Yük' })).body;
+    const a = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Kapı kapanmıyor' });
+    const b = await office.client.post('/faults', { elevatorId: e2.id, description: 'Motor sesi' });
+
+    expect((await t1.client.post(`/faults/${a.body.id}/office-resolve`, { runState: 'WORKING', cause: 'ORDINARY', note: 'Telefonda çözüldü' })).status).toBe(403);
+    expect((await office.client.post(`/faults/${a.body.id}/office-resolve`, { runState: 'WORKING', cause: 'ORDINARY', note: '' })).status).toBe(422);
+    const r = await office.client.post(`/faults/${a.body.id}/office-resolve`, { runState: 'WORKING', cause: 'ORDINARY', note: 'Ayar yapıldı', technicianId: t1.id });
+    expect(r.status).toBe(201);
+    const done = (await office.client.get(`/faults/${a.body.id}`)).body;
+    expect(done).toMatchObject({ status: 'RESOLVED', runState: 'WORKING', note: 'Ayar yapıldı', officeClosedBy: { id: office.id } });
+    expect(done.assignee.id).toBe(t1.id);
+    expect((await owner.get(`/elevators/${elevator.id}`)).body.runState).toBe('WORKING');
+    expect((await office.client.post(`/faults/${a.body.id}/office-resolve`, { runState: 'WORKING', cause: 'ORDINARY', note: 'tekrar' })).body.code).toBe('FAULT_CLOSED');
+
+    await office.client.post(`/faults/${b.body.id}/office-resolve`, { runState: 'WAITING_PARTS', cause: 'ORDINARY', note: 'Kontaktör siparişte' });
+    const waiting = (await owner.get('/elevators?runState=WAITING_PARTS')).body.items.map((x: { id: string }) => x.id);
+    expect(waiting).toEqual([e2.id]);
+
+    const hist = (await owner.get(`/faults?tab=resolved&customerId=${building.customerId}`)).body.items.map((x: { id: string }) => x.id);
+    expect(hist.sort()).toEqual([a.body.id, b.body.id].sort());
+    const otherCustomer = (await owner.post('/customers', { name: 'Başka Cari' })).body;
+    expect((await owner.get(`/faults?tab=resolved&customerId=${otherCustomer.id}`)).body.items).toHaveLength(0);
   });
 
   it('öncelik (tasarım 34. tur): mahsur > acil > normal sırası; ofis değiştirir, teknisyen değiştiremez; mahsurda acil olmaz', async () => {

@@ -5,6 +5,7 @@ import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, File
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
+import { OfficeResolveButton } from '@/components/faults/office-resolve';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
@@ -157,6 +158,9 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+              <OfficeResolveButton key={f.version} faultId={f.id} assigneeId={f.assignee?.id ?? null} staff={staff.data ?? []} />
+            )}
             {open && can('fault.assign') && staff.data && (
               <AssignPicker
                 staff={staff.data}
@@ -321,6 +325,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {f.runState && <RunStateBadge state={f.runState} />}
                 {f.cause && <span className="rounded-md bg-canvas px-2 py-0.5">{t(`cause.${f.cause}`)}</span>}
               </p>
+              {f.officeClosedBy && <p className="text-muted">{t('officeResolve.closedBy', { name: fullName(f.officeClosedBy) })}</p>}
               <div>
                 <p className="font-medium">{t('faultyItems')}</p>
                 {items.length ? (

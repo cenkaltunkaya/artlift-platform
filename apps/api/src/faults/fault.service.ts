@@ -5,6 +5,7 @@ import {
   completeFaultSchema,
   createFaultSchema,
   faultListSchema,
+  type OfficeResolveFaultInput,
   isWorkingTime,
   localParts,
   OPEN_FAULT_STATUSES,
@@ -49,6 +50,7 @@ const dayStart = (d: string) => new Date(`${d}T00:00:00+03:00`);
 export const MAX_TRAPPED_ALERTS = 6;
 
 const userRef = { select: { id: true, firstName: true, lastName: true, phone: true } } as const;
+const closerRef = { select: { id: true, firstName: true, lastName: true } } as const;
 const elevatorRef = {
   select: {
     id: true,
@@ -171,7 +173,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         ...(q.elevatorId ? { elevatorId: q.elevatorId } : {}),
         ...(q.trapped ? { trapped: true } : {}),
         ...(q.urgent ? { urgent: true, trapped: false } : {}),
-        ...(q.region ? { elevator: { building: { region: q.region } } } : {}),
+        ...(q.region || q.customerId ? { elevator: { building: { ...(q.region ? { region: q.region } : {}), ...(q.customerId ? { customerId: q.customerId } : {}) } } } : {}),
         ...(q.awaitingParts ? { awaitingParts: true } : {}),
         ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: dayStart(q.from) } : {}), ...(q.to ? { lt: new Date(dayStart(q.to).getTime() + 86_400_000) } : {}) } } : {}),
         ...(q.cause ? { cause: q.cause === 'NONE' ? null : q.cause } : {}),
@@ -190,14 +192,16 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const page = toPage(rows, q.limit);
       const recent = await this.recentCounts(tx, page.items.map((r) => r.elevator.id));
       const grouped = await tx.fault.groupBy({ by: ['status'], where: { status: { in: [...OPEN_FAULT_STATUSES] } }, _count: { _all: true } });
-      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0, URGENT: 0, AWAITING_PARTS: 0 } as Record<string, number>;
+      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0, URGENT: 0, AWAITING_PARTS: 0, ELEVATORS_WAITING_PARTS: 0 } as Record<string, number>;
       for (const g of grouped) counts[g.status] = g._count._all;
       // Üst banttaki özet sayılar (tasarım 27. tur): açık arızalardan mahsur kalma ve parça onayı bekleyenler.
       const open = { status: { in: [...OPEN_FAULT_STATUSES] } };
-      [counts.TRAPPED, counts.URGENT, counts.AWAITING_PARTS] = await Promise.all([
+      [counts.TRAPPED, counts.URGENT, counts.AWAITING_PARTS, counts.ELEVATORS_WAITING_PARTS] = await Promise.all([
         tx.fault.count({ where: { ...open, trapped: true } }),
         tx.fault.count({ where: { ...open, urgent: true, trapped: false } }),
         tx.fault.count({ where: { ...open, awaitingParts: true } }),
+        // 18.12 (Cenk): "Yedek parça bekleniyor" ile giderilen asansörler arıza sayfasında da görünsün.
+        tx.elevator.count({ where: { runState: 'WAITING_PARTS', archivedAt: null } }),
       ]);
       return { ...page, items: page.items.map((r) => ({ ...view(r), recentCount: Math.max(0, (recent.get(r.elevator.id) ?? 1) - 1) })), counts };
     });
@@ -231,7 +235,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
   async get(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
+      const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, officeClosedBy: closerRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
       this.assertCanView(auth, f);
       return { ...this.detail(f), ...(await this.partsInfo(tx, id)) };
@@ -277,7 +281,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private detail(f: Prisma.FaultGetPayload<{ include: { assignee: typeof userRef; openedBy: typeof userRef; elevator: typeof elevatorRef } }>) {
+  private detail(f: Prisma.FaultGetPayload<{ include: { assignee: typeof userRef; openedBy: typeof userRef; elevator: typeof elevatorRef } }> & { officeClosedBy?: { id: string; firstName: string; lastName: string } | null }) {
     const b = f.elevator.building;
     return {
       ...f,
@@ -529,6 +533,50 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { urgent, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.priority', entityType: 'fault', entityId: id, before: { urgent: f.urgent }, after: { number: f.number, urgent }, ip });
       return { ok: true, urgent };
+    });
+  }
+
+  /**
+   * 18.12.2026 (Cenk): ofisten "Arızayı gider". Saha formu (QR, kontrol listesi, imza) olmadan kapatır; kimin
+   * kapattığı kayda ve denetime yazılır. Asansörün durumu seçilen son duruma çekilir: çalışıyor → arıza geçmişe düşer;
+   * servis dışı → asansör arızalı görünür; parça bekleniyor → "Parça bekleyen asansörler"de görünür. Stok düşülmez,
+   * müşteriye form gönderilmez, parça teklifi cariye işlenmez (bunlar saha formunun işidir).
+   */
+  async officeResolve(auth: AuthContext, id: string, input: OfficeResolveFaultInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, elevatorId: true, assigneeId: true } });
+      if (!f) throw Errors.notFound();
+      if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
+      if (input.technicianId) await this.assertStaff(tx, input.technicianId);
+      const now = new Date();
+      const assigneeId = input.technicianId ?? f.assigneeId;
+      await tx.fault.update({
+        where: { id },
+        data: {
+          status: 'RESOLVED',
+          resolvedAt: now,
+          receivedAt: now,
+          runState: input.runState,
+          cause: input.cause,
+          note: input.note,
+          assigneeId,
+          ...(assigneeId && assigneeId !== f.assigneeId ? { assignedAt: now, assignMethod: 'ASSIGN' } : {}),
+          officeClosedById: auth.userId,
+          version: { increment: 1 },
+        },
+      });
+      await tx.elevator.update({ where: { id: f.elevatorId }, data: { runState: input.runState } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'fault.office_resolve',
+        entityType: 'fault',
+        entityId: id,
+        before: { status: f.status, assigneeId: f.assigneeId },
+        after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId },
+        ip,
+      });
+      return { ok: true, number: f.number };
     });
   }
 
@@ -791,8 +839,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   // ---------- Mahsur kalma tekrar uyarısı ----------
 
   /**
-   * Üstlenilmemiş mahsur kalmalı arızalar için uyarıyı tekrarlar (ayardaki dakikada bir, en fazla 6 kez).
-   * Mesai dışında nöbetçiye ve yetkililere SMS; mesai içinde teknisyenlere yeniden acil uygulama bildirimi.
+   * Üstlenilmemiş mahsur kalmalı arızalar için uyarıyı tekrarlar (ayardaki dakikada bir, en fazla 6 kez). Tekrarlar
+   * yalnız uygulama bildirimidir (18.12.2026 Cenk: SMS bir kez yeter): mesai içinde teknisyenlere, mesai dışında
+   * nöbetçiye ve yetkililere.
    * Zamanlayıcı her dakika çağırır; tüm firmalar taranır. Dönen değer: gönderilen uyarı sayısı.
    */
   async escalate(now = new Date()) {
@@ -808,32 +857,18 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         }),
       );
       if (!due.length) continue;
-      if (isWorkingTime(now, await this.settings.workHours(t.id))) {
-        for (const f of due) {
-          await this.prisma.tx(t.id, async (tx) => {
-            await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
-            const ids = (await this.claimers(tx, t.id, now)).map((u) => u.id);
-            await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
-          });
-          sent++;
-        }
-        continue;
-      }
-      const onCall = await this.onCallUser(t.id, now);
-      const recipients = [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(t.id))];
-      const origin = await this.notify.origin(t.id);
+      // 18.12.2026 (Cenk): SMS bir kez yeter. Tekrarlar yalnız uygulama bildirimi: mesai içinde teknisyenlere,
+      // mesai dışında nöbetçiye ve seçili yetkililere.
+      const inHours = isWorkingTime(now, await this.settings.workHours(t.id));
+      const onCall = inHours ? null : await this.onCallUser(t.id, now);
+      const offHours = inHours ? [] : [...new Set([...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(t.id))])];
       for (const f of due) {
-        sent += await this.prisma.tx(t.id, async (tx) => {
-          const u = await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now }, select: { alertCount: true } });
-          return this.notify.toStaff(
-            tx,
-            t.id,
-            recipients,
-            'FAULT_TRAPPED',
-            { building: f.elevator.building.name, address: f.elevator.building.address ?? '', elevator: f.elevator.name, number: f.number, link: `${origin}/field/faults/${f.id}` },
-            { ref: { type: 'fault', id: f.id }, dedupe: `FAULT_TRAPPED:${f.id}:${u.alertCount}` },
-          );
+        await this.prisma.tx(t.id, async (tx) => {
+          await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
+          const ids = inHours ? (await this.claimers(tx, t.id, now)).map((u) => u.id) : offHours;
+          await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
         });
+        sent++;
       }
     }
     return sent;

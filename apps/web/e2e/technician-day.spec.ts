@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, withOpenHours } from './helpers';
 
 /**
  * 31. tur (kullanıcı denemesi, teknisyen günü): ana sayfada "Bugünkü işlerim", havuzda mahsur uyarısı,
@@ -36,6 +36,8 @@ test('teknisyen günü: bugünkü işlerim, açılır kontrol listesi, sıradaki
   test.setTimeout(180_000);
   const tag = String(Date.now()).slice(-6);
   await loginOwner(page);
+  // Gece/mesai dışında arıza nöbetçiye gider; bu akış havuzu bekler.
+  await withOpenHours(page, async () => {
   const tech = await techPage(page, browser, `Tek${tag}`);
   const t = tech.page;
 
@@ -91,4 +93,5 @@ test('teknisyen günü: bugünkü işlerim, açılır kontrol listesi, sıradaki
   await expect(next.getByText(`E2E Gün Blok ${tag} – Sağ`)).toBeVisible();
   await expect(next.getByRole('link', { name: 'QR ile başla' })).toHaveAttribute('href', '/field/scan');
   await tech.ctx.close();
+  });
 });

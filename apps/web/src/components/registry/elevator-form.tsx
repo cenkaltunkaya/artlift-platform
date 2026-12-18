@@ -39,6 +39,7 @@ export const emptyElevator = (buildingId: string): ElevatorFormValues => ({
   warrantyStatus: 'UNKNOWN',
   warrantyUntil: '',
   maintenanceTechnicianId: null,
+  maintenanceDay: null,
   faultTechnicianId: null,
   notes: '',
 });
@@ -62,6 +63,7 @@ export function elevatorToForm(e: Elevator): ElevatorFormValues {
     warrantyStatus: e.warrantyStatus,
     warrantyUntil: e.warrantyUntil ?? '',
     maintenanceTechnicianId: e.maintenanceTechnicianId,
+    maintenanceDay: e.maintenanceDay ?? null,
     faultTechnicianId: e.faultTechnicianId,
     notes: e.notes ?? '',
   };
@@ -311,6 +313,18 @@ export function ElevatorForm({
         <div className="grid gap-4 sm:grid-cols-2">
           {staffSelect('maintenanceTechnicianId', t('elevators.form.maintenanceTechnician'), t('elevators.form.maintenanceTechnicianHint'))}
           {staffSelect('faultTechnicianId', t('elevators.form.faultTechnician'), t('elevators.form.faultTechnicianHint'))}
+          <Field label={t('elevators.form.maintenanceDay')} hint={t('elevators.form.maintenanceDayHint')} error={e.maintenanceDay?.message}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} {...form.register('maintenanceDay', { setValueAs: (v: string | number | null) => (v === '' || v === null ? null : Number(v)) })}>
+                <option value="">{t('elevators.form.maintenanceDayNone')}</option>
+                {Array.from({ length: 28 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {t('elevators.form.maintenanceDayOption', { day: i + 1 })}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         </div>
         </FormSection>
       </fieldset>

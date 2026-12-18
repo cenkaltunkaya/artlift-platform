@@ -1,7 +1,7 @@
 'use client';
 import type { MaintenanceStatus } from '@artlift/shared';
-import { MapPinOff, PenOff, QrCode, TriangleAlert } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { CalendarDays, MapPinOff, PenOff, QrCode, TriangleAlert } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import type { MaintenanceRow } from '@/lib/maintenance';
 
@@ -31,5 +31,24 @@ export function MaintenanceFlags({ m }: { m: Pick<MaintenanceRow, 'status' | 'si
         </Badge>
       ))}
     </span>
+  );
+}
+
+/**
+ * Teknisyen listelerinde planlanan gün: "Bugün", "12 Ara Cum" veya kırmızı "Gecikti · 10 Ara". Gün yoksa ve bakım
+ * bitmişse hiçbir şey göstermez.
+ */
+export function PlannedChip({ m }: { m: Pick<MaintenanceRow, 'status' | 'plannedDate' | 'overdue'> }) {
+  const t = useTranslations('maintenance.plan');
+  const f = useFormatter();
+  if (!m.plannedDate || m.status === 'COMPLETED') return null;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+  const label =
+    m.plannedDate === today ? t('when.TODAY') : f.dateTime(new Date(`${m.plannedDate}T00:00:00Z`), { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' });
+  return (
+    <Badge tone={m.overdue ? 'danger' : m.plannedDate === today ? 'brand' : 'neutral'}>
+      <CalendarDays className="size-3.5" aria-hidden />
+      {m.overdue ? `${t('overdue')} · ${label}` : label}
+    </Badge>
   );
 }

@@ -1367,7 +1367,8 @@
     "backup_not_found": "This backup was not found. The list has been refreshed; please choose again.",
     "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
     "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
-    "restore_token_invalid": "The confirmation has expired. Close the window and try again."
+    "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
+    "maintenance_date_outside_period": "The day must be within the maintenance month."
   },
   "customers": {
     "title": "Customers",
@@ -1595,7 +1596,11 @@
       "driveTypeHint": "The final inspection form depends on it.",
       "driveTypeUnknown": "Not specified",
       "labelBaselineHint": "The initial label is saved as a \"Baseline record\" in the inspection history; after that the label only changes through inspection records.",
-      "labelFromInspections": "Label colour and dates come from the latest approved inspection record; add one from the \"Periodic inspection\" card below."
+      "labelFromInspections": "Label colour and dates come from the latest approved inspection record; add one from the \"Periodic inspection\" card below.",
+      "maintenanceDay": "Maintenance day",
+      "maintenanceDayHint": "Each month's visit is planned on this day. The office can change it in the maintenance list.",
+      "maintenanceDayNone": "No fixed day (office plans)",
+      "maintenanceDayOption": "Day {day} of the month"
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -2014,7 +2019,7 @@
   },
   "maintenance": {
     "title": "Maintenance list",
-    "description": "Each month's maintenance opens automatically and goes to the elevator's maintenance technician.",
+    "description": "Each month's maintenance is opened automatically. Plan who does it and on which day here.",
     "status": {
       "PLANNED": "Pending",
       "IN_PROGRESS": "In progress",
@@ -2047,7 +2052,8 @@
       "elevator": "Elevator",
       "technician": "Technician",
       "status": "Status",
-      "date": "Date"
+      "date": "Date",
+      "planned": "Planned day"
     },
     "unassigned": "No technician assigned",
     "notFound": "Maintenance not found.",
@@ -2095,6 +2101,52 @@
     },
     "band": {
       "done": "done"
+    },
+    "workload": {
+      "title": "Technician workload",
+      "hint": "How many visits each technician has this month. Tap a person to filter the list.",
+      "summary": "{people} technicians · {late, plural, =0 {nothing overdue} other {# overdue}}",
+      "nobody": "No technician",
+      "done": "{done}/{total} done",
+      "overdue": "{count} overdue",
+      "today": "{count} today",
+      "unplanned": "{count} no day",
+      "onTrack": "Planned, on track",
+      "allDone": "All done"
+    },
+    "plan": {
+      "none": "No day set",
+      "overdue": "Overdue",
+      "whenGroup": "Planning filter",
+      "when": {
+        "OVERDUE": "Overdue",
+        "TODAY": "Today",
+        "WEEK": "This week",
+        "UNPLANNED": "No day set"
+      },
+      "select": "Select {name}",
+      "selectAll": "Select all pending",
+      "selected": "{count} selected",
+      "giveDate": "Set day",
+      "giveTech": "Assign technician",
+      "clearSelection": "Clear selection",
+      "dateTitle": "{count, plural, one {Set the day} other {Set the day for #}}",
+      "dateHint": "The technician sees this day in their list. If it passes undone, it shows as overdue.",
+      "date": "Maintenance day",
+      "dateRange": "A day within {month} only.",
+      "saveDate": "Save day",
+      "clear": "Remove day",
+      "techTitle": "{count, plural, one {Assign to technician} other {Assign # to a technician}}",
+      "techHint": "For {month} only.",
+      "technician": "Technician",
+      "techNote": "The elevator's permanent technician does not change; edit the elevator for that. The new technician is notified.",
+      "onLeave": "on leave",
+      "doneDate": "Day set for {count}.",
+      "doneClear": "Day removed for {count}.",
+      "doneTech": "{count} assigned.",
+      "skipped": "{count} already started or done, left unchanged.",
+      "edit": "Plan",
+      "saveTech": "Assign"
     }
   },
   "field": {

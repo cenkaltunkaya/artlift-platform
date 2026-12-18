@@ -136,13 +136,18 @@ function FaultsList() {
             active: awaitingParts,
             onClick: () => pick(() => setAwaitingParts(!awaitingParts)),
           },
-          {
-            key: 'elevatorsWaitingParts',
-            label: t('band.elevatorsWaitingParts'),
-            value: n(counts?.ELEVATORS_WAITING_PARTS),
-            tone: 'warning',
-            href: '/elevators?runState=WAITING_PARTS',
-          },
+          // Parça bekleyen asansör yoksa kutucuk gizli (ana sayfadaki kart gibi; Cenk 18.12).
+          ...(counts?.ELEVATORS_WAITING_PARTS
+            ? [
+                {
+                  key: 'elevatorsWaitingParts',
+                  label: t('band.elevatorsWaitingParts'),
+                  value: n(counts.ELEVATORS_WAITING_PARTS),
+                  tone: 'warning' as const,
+                  href: '/elevators?runState=WAITING_PARTS',
+                },
+              ]
+            : []),
         ]}
         actions={
           <>

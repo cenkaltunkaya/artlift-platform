@@ -1,13 +1,14 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, FileText, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Building2, CalendarDays, FileText, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { ChecklistView } from '@/components/maintenance/checklist';
+import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
@@ -37,6 +38,8 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
+  const f = useFormatter();
+  const [plan, setPlan] = useState<PlanMode | null>(null);
   const q = useQuery({ queryKey: ['maintenance', id], queryFn: () => api<MaintenanceDetail>(`/maintenance/${id}`) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/maintenance" className="text-brand hover:underline">{t('title')}</Link>} />;
@@ -72,6 +75,25 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {m.status === 'PLANNED' && can('maintenance.manage') && (
+              <>
+                <Button variant="secondary" onClick={() => setPlan('date')}>
+                  <CalendarDays className="size-4" aria-hidden />
+                  {t('plan.edit')}
+                </Button>
+                <Button variant="secondary" onClick={() => setPlan('tech')}>
+                  {t('plan.giveTech')}
+                </Button>
+                <PlanDialog
+                  open={plan !== null}
+                  onOpenChange={(v) => !v && setPlan(null)}
+                  mode={plan ?? 'date'}
+                  ids={[m.id]}
+                  period={m.period}
+                  initialDate={m.plannedDate}
+                />
+              </>
+            )}
             {m.status === 'IN_PROGRESS' && can('maintenance.manage') && (
               <Button
                 variant="secondary"
@@ -118,14 +140,23 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
           },
           {
             label: t('field.technician'),
-            value: m.performedBy ? (
-              fullName(m.performedBy)
-            ) : m.elevator.maintenanceTechnician ? (
-              fullName(m.elevator.maintenanceTechnician)
-            ) : (
-              <span className="text-muted">{t('unassigned')}</span>
-            ),
+            value: m.responsible ? fullName(m.responsible) : <span className="text-warning">{t('unassigned')}</span>,
           },
+          ...(m.status !== 'COMPLETED'
+            ? [
+                {
+                  label: t('col.planned'),
+                  value: m.plannedDate ? (
+                    <span className={m.overdue ? 'font-medium text-danger' : undefined}>
+                      {f.dateTime(new Date(`${m.plannedDate}T00:00:00Z`), { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })}
+                      {m.overdue && ` · ${t('plan.overdue')}`}
+                    </span>
+                  ) : (
+                    <span className="text-warning">{t('plan.none')}</span>
+                  ),
+                },
+              ]
+            : []),
           { label: t('field.startedAt'), value: m.startedAt ? d.dateTime(m.startedAt) : <span className="text-muted">—</span> },
           { label: t('field.completedAt'), value: m.completedAt ? d.dateTime(m.completedAt) : <span className="text-muted">—</span> },
         ]}

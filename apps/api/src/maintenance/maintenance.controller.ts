@@ -3,7 +3,7 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { sendPdf } from '../common/send-file.js';
 import { z } from 'zod';
-import { completeMaintenanceSchema, maintenanceListSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
+import { completeMaintenanceSchema, maintenanceListSchema, maintenancePlanSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -31,6 +31,20 @@ export class MaintenanceController {
   @RequirePermission('maintenance.read')
   list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(listQuery)) q: z.output<typeof listQuery>) {
     return this.maintenance.list(auth, q);
+  }
+
+  /** Bakım planlama: ayın teknisyen yükü (ofis). */
+  @Get('workload')
+  @RequirePermission('maintenance.read')
+  workload(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(maintenanceListSchema.pick({ period: true, region: true }))) q: { period?: string; region?: string }) {
+    return this.maintenance.workload(auth, q);
+  }
+
+  /** Bakım planlama: seçili bekleyen bakımlara gün ve/veya teknisyen verme. */
+  @Post('plan')
+  @RequirePermission('maintenance.manage')
+  plan(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenancePlanSchema)) body: z.output<typeof maintenancePlanSchema>, @Req() req: AppRequest) {
+    return this.maintenance.plan(auth, body, requestMeta(req).ip);
   }
 
   /** Teknisyenin bu ayki listesi. */

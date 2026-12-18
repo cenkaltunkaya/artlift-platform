@@ -105,6 +105,7 @@ model User {
   faultElevators        Elevator[]               @relation("FaultTechnician")
   onCallWeeks           OnCallWeek[]
   performedMaintenances Maintenance[]            @relation("MaintenancePerformer")
+  assignedMaintenances  Maintenance[]            @relation("MaintenanceAssignee")
   openedFaults          Fault[]                  @relation("FaultOpener")
   assignedFaults        Fault[]                  @relation("FaultAssignee")
   officeClosedFaults    Fault[]                  @relation("FaultOfficeCloser")
@@ -416,6 +417,8 @@ model Elevator {
   warrantyStatus          String             @default("UNKNOWN") @map("warranty_status")
   warrantyUntil           DateTime?          @map("warranty_until") @db.Date
   maintenanceTechnicianId String?            @map("maintenance_technician_id") @db.Uuid
+  /// Bakım planlama: her ay bakımın varsayılan günü (1-28). Ay listesi açılırken bakımın planlanan gününe yazılır.
+  maintenanceDay          Int?               @map("maintenance_day")
   faultTechnicianId       String?            @map("fault_technician_id") @db.Uuid
   notes                   String?
   search                  String             @default("")
@@ -496,7 +499,10 @@ model Maintenance {
   assignedTechnicianId   String?           @map("assigned_technician_id") @db.Uuid
   /// İzin devriyle o ay için başka teknisyene verildiği an (asansör kartındaki kalıcı teknisyen değişmez)
   reassignedAt           DateTime?         @map("reassigned_at") @db.Timestamptz(3)
+  /// Bakım planlama: ofisin verdiği gün (o ay içinde). Geçince ve bakım bitmediyse "Gecikti" sayılır.
+  plannedDate            DateTime?         @map("planned_date") @db.Date
   performedBy            User?             @relation("MaintenancePerformer", fields: [performedById], references: [id], onDelete: Restrict)
+  assignedTechnician     User?             @relation("MaintenanceAssignee", fields: [assignedTechnicianId], references: [id], onDelete: Restrict)
   startedAt              DateTime?         @map("started_at") @db.Timestamptz(3)
   completedAt            DateTime?         @map("completed_at") @db.Timestamptz(3)
   receivedAt             DateTime?         @map("received_at") @db.Timestamptz(3)
@@ -534,6 +540,7 @@ model Maintenance {
 
   @@unique([tenantId, elevatorId, period])
   @@index([tenantId, period, status])
+  @@index([tenantId, plannedDate])
   @@index([tenantId, performedById])
   @@index([tenantId, completedAt])
   @@map("maintenance")

@@ -218,6 +218,14 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bakım tamamlanınca o asansörün bakım ücreti cariye **otomatik borç** yazılır.
 - Başlangıç/bitiş saati kaydedilir; çekim yokken form telefonda taslak olarak saklanır, çekim gelince gönderilir.
 - Form PDF'i: portal + e-posta + WhatsApp + uygulama bildirimi (WhatsApp ayardan açılıp kapatılır).
+- **Bakım planlama (18.12.2026, kullanıcı denemesi; Cenk onayına sunuldu):**
+  - Asansör kartında isteğe bağlı **bakım günü** (her ayın 1-28'i). Ay listesi açılırken o ayın bakımı bu güne planlanır; günü olmayan "Gün verilmemiş" kalır.
+  - Bakım listesinde **Plan günü** sütunu; günü geçmiş ve bitmemiş bakım kırmızı **"Gecikti"**. Süzgeçler: Gecikti / Bugün / Bu hafta (bugünden 7 gün) / Gün verilmemiş, sayılarıyla.
+  - **Teknisyen yükü** kartı: ayın her teknisyeni için biten/toplam, geciken, bugün, günsüz; "Teknisyeni yok" satırı ayrı. Satıra basınca liste o kişiye süzülür. Telefonda kapalı gelir.
+  - Ofis (bakım yönetme yetkisi) bekleyen bakımları seçip toplu **"Gün ver"** (yalnız o ayın günleri) veya **"Teknisyene ver"** yapar. Teknisyen değişikliği yalnız o ay içindir, asansör kartı değişmez; yeni teknisyene bildirim gider. Başlamış/bitmiş bakım değişmez. Her işlem denetim kaydına yazılır. Bakım ayrıntısında da "Planla" düğmesi vardır.
+  - Listedeki "Teknisyen" ve teknisyen süzgeci o ayın sorumlusunu gösterir: yapan > devralan > asansör kartındaki teknisyen.
+  - Teknisyenin "Bakımlarım" listesi ve ana sayfası planlanan güne göre sıralanır, günü ("Bugün", "Gecikti · 15 Ara") gösterir.
+  - Liste süzgeçleri adreste tutulur. "Konum zorunlu / QR zorunlu" anahtarları liste üstünde kalır (08.12 kararı).
 
 ### 5.2 Arıza
 - Açabilenler: ofis (tüm asansörler) ve müşteri tarafı kullanıcılar (yalnızca kendi asansörleri).

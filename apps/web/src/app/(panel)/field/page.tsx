@@ -7,7 +7,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
-import { MaintenanceStatusBadge } from '@/components/maintenance/status';
+import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
@@ -199,6 +199,7 @@ export default function FieldPage() {
                     <span className="block truncate text-[13px] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</span>
                     <span className="mt-1 flex items-center gap-2">
                       <MaintenanceStatusBadge status={m.status} />
+                      <PlannedChip m={m} />
                       {m.completedAt && <span className="text-xs text-muted">{d.dateTime(m.completedAt)}</span>}
                     </span>
                   </Link>

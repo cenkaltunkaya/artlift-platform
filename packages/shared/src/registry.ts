@@ -219,6 +219,8 @@ const elevatorFields = {
   warrantyStatus: z.enum(WARRANTY_STATUSES),
   warrantyUntil: optionalDate,
   maintenanceTechnicianId: z.uuid().nullish(),
+  /** Bakım planlama: her ayın kaçında bakım yapılır (1-28; 29-31 her ayda olmadığı için yok). */
+  maintenanceDay: optionalInt(1, 28),
   faultTechnicianId: z.uuid().nullish(),
   notes: text(2000),
 };

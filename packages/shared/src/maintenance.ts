@@ -114,12 +114,23 @@ export type CompleteMaintenanceInput = z.output<typeof completeMaintenanceSchema
 
 export const MAINTENANCE_FLAGS = ['UNSIGNED', 'QR_SKIPPED', 'FAR', 'FAULTS'] as const;
 
+/**
+ * Bakım planlama süzgeci (İstanbul gününe göre). OVERDUE: planlanan günü geçmiş ve bitmemiş; TODAY: bugüne planlı;
+ * WEEK: bugünden itibaren 7 gün; UNPLANNED: günü verilmemiş, bitmemiş.
+ */
+export const MAINTENANCE_WHEN = ['OVERDUE', 'TODAY', 'WEEK', 'UNPLANNED'] as const;
+export type MaintenanceWhen = (typeof MAINTENANCE_WHEN)[number];
+
+const ymd = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'errors.invalid_date');
+
 export const maintenanceListSchema = z.object({
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_period').optional(),
   status: z.enum(MAINTENANCE_STATUSES).optional(),
-  technicianId: z.uuid().optional(),
+  /** "none": o ay sorumlusu olmayan (teknisyen atanmamış) bakımlar. */
+  technicianId: z.union([z.uuid(), z.literal('none')]).optional(),
   region: z.string().trim().max(80).optional(),
   flag: z.enum(MAINTENANCE_FLAGS).optional(),
+  when: z.enum(MAINTENANCE_WHEN).optional(),
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -137,6 +148,19 @@ export const maintenanceReassignSchema = z
     elevatorIds: z.array(z.uuid()).max(1000).optional(),
   })
   .refine((v) => v.fromUserId !== v.toUserId, { message: 'errors.same_user', path: ['toUserId'] });
+
+/**
+ * Bakım planlama (ofis): seçili bekleyen bakımlara gün ve/veya teknisyen verir. plannedDate null = günü kaldır.
+ * Gün, bakımın kendi ayı içinde olmalı (sunucu denetler). Teknisyen yalnız o ay için değişir; asansör kartı değişmez.
+ */
+export const maintenancePlanSchema = z
+  .object({
+    ids: z.array(z.uuid()).min(1).max(500),
+    plannedDate: ymd.nullable().optional(),
+    technicianId: z.uuid().optional(),
+  })
+  .refine((v) => v.plannedDate !== undefined || v.technicianId !== undefined, { message: 'errors.required', path: ['plannedDate'] });
+export type MaintenancePlanInput = z.input<typeof maintenancePlanSchema>;
 
 /** İki konum arası mesafe (metre, haversine). */
 export function distanceM(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {

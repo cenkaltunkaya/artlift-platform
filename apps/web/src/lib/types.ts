@@ -181,6 +181,7 @@ export type Elevator = {
   lastRevisionAt: string | null;
   lastRevisionWorkOrderId: string | null;
   maintenanceTechnicianId: string | null;
+  maintenanceDay?: number | null;
   faultTechnicianId: string | null;
   notes: string | null;
   archivedAt: string | null;

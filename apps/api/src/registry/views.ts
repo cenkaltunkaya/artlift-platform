@@ -72,6 +72,7 @@ export const elevatorSelect = {
   warrantyStatus: true,
   warrantyUntil: true,
   maintenanceTechnicianId: true,
+  maintenanceDay: true,
   runState: true,
   driveType: true,
   lifecycle: true,

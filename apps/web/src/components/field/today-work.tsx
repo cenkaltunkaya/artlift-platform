@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
-import { MaintenanceStatusBadge } from '@/components/maintenance/status';
+import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -209,9 +209,10 @@ export function TodayWork() {
                       <Link href={m.status === 'PLANNED' ? `/elevators/${m.elevator.id}` : `/field/${m.id}`} className="min-w-0 flex-1">
                         <span className="line-clamp-2 font-medium">{elevatorLabel(m.elevator)}</span>
                         <span className="block truncate text-[13px] text-muted">{place(b)}</span>
-                        {m.status !== 'PLANNED' && (
-                          <span className="mt-1 flex">
-                            <MaintenanceStatusBadge status={m.status} />
+                        {(m.status !== 'PLANNED' || m.plannedDate) && (
+                          <span className="mt-1 flex flex-wrap gap-1.5">
+                            {m.status !== 'PLANNED' && <MaintenanceStatusBadge status={m.status} />}
+                            <PlannedChip m={m} />
                           </span>
                         )}
                       </Link>

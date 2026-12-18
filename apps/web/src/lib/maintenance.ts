@@ -16,6 +16,12 @@ export type MaintenanceRow = {
   signed: boolean;
   signatureMissingReason: string;
   performedBy: { id: string; firstName: string; lastName: string } | null;
+  /** Bakım planlama: ofisin verdiği gün (YYYY-AA-GG); yoksa null. */
+  plannedDate: string | null;
+  /** Planlanan günü geçti ve bitmedi. */
+  overdue: boolean;
+  /** O ayki sorumlu: yapan > devralan > asansör kartındaki teknisyen. */
+  responsible: { id: string; firstName: string; lastName: string } | null;
   elevator: {
     id: string;
     code: string;

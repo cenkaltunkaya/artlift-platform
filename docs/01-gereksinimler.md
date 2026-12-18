@@ -224,6 +224,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Atama: **havuz sistemi** (ilk üstlenen alır) + ofisten elle atama.
 - Mesai dışı: **nöbet takvimi**; arızalar nöbetçi teknisyene düşer.
 - Alanlar: bildiren, öncelik, açıklama, foto, "içeride mahsur kalan var" işareti.
+- **Öncelik (tasarım 34. tur, 18.12.2026 onaylandı):** tek seçim Normal / Acil / İçeride mahsur var. "Acil" yalnızca sırayı değiştirir (ek SMS/bildirim yok); açık arızalar mahsur > acil > açılış sırasıyla listelenir, teknisyen listesinde de. Ofis (atama yetkisi) açık arızada Normal ↔ Acil değiştirebilir, değişiklik denetim kaydına yazılır; mahsur arızanın önceliği değiştirilemez. Arıza listesinde "Acil" sayısı ve süzgeci vardır.
 - **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli bildirim + nöbetçi ve yetkililere SMS (5 dk içinde üstlenilmezse tekrar) + bina yöneticisine "ekip yolda" bilgisi.
 - Asansör durumu (çalışıyor/çalışmıyor/parça bekliyor) açık arıza kayıtlarından otomatik hesaplanır.
 - Süreler ölçülür: bildirim → üstlenme → varış → çözüm; tekrar eden arıza tespiti.

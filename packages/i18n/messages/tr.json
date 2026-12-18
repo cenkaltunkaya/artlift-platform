@@ -1333,7 +1333,8 @@
     "app_update_required": "Uygulamanın yeni sürümü gerekli. Lütfen mağazadan güncelleyin.",
     "unprocessed_already_resolved": "Bu kayıt zaten işlendi veya kapatıldı.",
     "link_target_not_found": "Bağlanacak kayıt bulunamadı.",
-    "deletion_request_closed": "Bu silme talebi zaten sonuçlandırıldı."
+    "deletion_request_closed": "Bu silme talebi zaten sonuçlandırıldı.",
+    "fault_trapped": "Mahsur kalma arızasının önceliği değiştirilemez; zaten en öncelikli."
   },
   "customers": {
     "title": "Cariler",
@@ -2256,7 +2257,8 @@
       "trapped": "Mahsur var",
       "outOfHours": "Mesai dışı",
       "recurring": "Son 30 günde {count} arıza daha",
-      "awaitingParts": "Parça onayı bekliyor"
+      "awaitingParts": "Parça onayı bekliyor",
+      "urgent": "Acil"
     },
     "title": "Arıza listesi",
     "description": "Açılan arızalar mesai içinde havuza, mesai dışında nöbetçiye düşer.",
@@ -2283,7 +2285,8 @@
       "to": "Bitiş",
       "oneElevator": "Seçili asansör",
       "counted": "sayıma girenler",
-      "clearElevator": "Asansör süzgecini kaldır"
+      "clearElevator": "Asansör süzgecini kaldır",
+      "urgent": "Acil olanlar"
     },
     "emptyOpen": "Açık arıza yok.",
     "empty": "Arıza bulunamadı.",
@@ -2385,7 +2388,7 @@
       "sectionElevator": "Asansör",
       "sectionElevatorHint": "Arızanın olduğu asansörü seçin.",
       "sectionFault": "Arıza",
-      "sectionFaultHint": "Ne oldu? İçeride mahsur kalan var mı?",
+      "sectionFaultHint": "Ne oldu, ne kadar acil?",
       "sectionReporter": "Bildiren ve atama",
       "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?",
       "openWarning": {
@@ -2394,7 +2397,16 @@
         "pool": "havuzda"
       },
       "assigneeField": "Sahadaki personel",
-      "assigneeOther": "Diğer personel"
+      "assigneeOther": "Diğer personel",
+      "priority": {
+        "label": "Öncelik",
+        "NORMAL": "Normal",
+        "NORMALHint": "Sıradaki teknisyen alır.",
+        "URGENT": "Acil",
+        "URGENTHint": "Mahsur yok ama beklememeli; listede öne çıkar.",
+        "TRAPPED": "İçeride mahsur var",
+        "TRAPPEDHint": "Tüm teknisyenlere acil bildirim; mesai dışıysa SMS de gider."
+      }
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {
@@ -2410,7 +2422,8 @@
     "filteredCount": "{count}{more} arıza listeleniyor",
     "band": {
       "trapped": "Mahsur kalma",
-      "awaitingParts": "Parça onayı bekleyen"
+      "awaitingParts": "Parça onayı bekleyen",
+      "urgent": "Acil"
     },
     "assignPicker": {
       "description": "Önerilenler ve sahadaki personel üstte; izindekiler en sonda.",
@@ -2426,6 +2439,12 @@
         "maintenance": "Bakım teknisyeni",
         "onCall": "Bu haftanın nöbetçisi"
       }
+    },
+    "priority": {
+      "makeUrgent": "Acil yap",
+      "makeNormal": "Normale al",
+      "madeUrgent": "Arıza acil olarak işaretlendi.",
+      "madeNormal": "Arıza normal önceliğe alındı."
     }
   },
   "fieldFaults": {

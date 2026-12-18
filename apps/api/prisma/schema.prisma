@@ -562,6 +562,8 @@ model Fault {
   elevator        Elevator    @relation(fields: [elevatorId], references: [id], onDelete: Restrict)
   status          FaultStatus @default(OPEN)
   trapped         Boolean     @default(false)
+  /// Tasarım 34. tur: ofisin işaretlediği "Acil" öncelik (mahsur değil ama beklememeli). Sıra: mahsur > acil > normal.
+  urgent          Boolean     @default(false)
   description     String      @default("")
   reporterName    String      @default("") @map("reporter_name")
   reporterPhone   String?     @map("reporter_phone")

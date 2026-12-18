@@ -70,6 +70,8 @@ export const createFaultSchema = z.object({
   reporterName: z.string().trim().max(120, 'errors.too_long').default(''),
   reporterPhone: optionalPhoneSchema,
   trapped: z.boolean().default(false),
+  /** Tasarım 34. tur: "Acil" öncelik (mahsur değilse); listede mahsurdan sonra, normalden önce gelir. */
+  urgent: z.boolean().default(false),
   /** Bildirime göre asansör çalışmıyor. */
   notWorking: z.boolean().default(true),
   /** Doğrudan atama (fault.assign); boşsa havuz veya mesai dışında nöbetçi. */
@@ -77,6 +79,7 @@ export const createFaultSchema = z.object({
 });
 
 export const assignFaultSchema = z.object({ userId: z.uuid() });
+export const faultPrioritySchema = z.object({ urgent: z.boolean() });
 export const cancelFaultSchema = z.object({ reason: z.string().trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
 
 /** Sahada başlatma (varış): QR/kod + konum; faultId yoksa o asansördeki arıza alınır ya da yeni açılır. */
@@ -119,6 +122,8 @@ export const faultListSchema = z.object({
   elevatorId: z.uuid().optional(),
   region: z.string().trim().max(80).optional(),
   trapped: z.enum(['true']).optional(),
+  /** Tasarım 34. tur: yalnız "Acil" işaretliler (mahsur hariç) */
+  urgent: z.enum(['true']).optional(),
   /** Ek istekler 1: "Parça onayı bekliyor" rozetliler */
   awaitingParts: z.enum(['true']).optional(),
   /** Ek istekler 1: açılış tarihi aralığı (Türkiye günü, iki uç dahil) */

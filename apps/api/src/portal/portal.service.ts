@@ -566,6 +566,7 @@ export class PortalService {
         elevatorId: input.elevatorId,
         description: input.description,
         trapped: input.trapped,
+        urgent: false,
         reporterName: `${me.firstName} ${me.lastName}`,
         reporterPhone: me.phone,
         notWorking: true,

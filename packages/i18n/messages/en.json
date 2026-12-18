@@ -1333,7 +1333,8 @@
     "app_update_required": "A new version of the app is required. Please update from the store.",
     "unprocessed_already_resolved": "This record has already been processed or closed.",
     "link_target_not_found": "The record to link was not found.",
-    "deletion_request_closed": "This deletion request has already been resolved."
+    "deletion_request_closed": "This deletion request has already been resolved.",
+    "fault_trapped": "A trapped-passenger fault is already top priority; it cannot be changed."
   },
   "customers": {
     "title": "Customers",
@@ -2256,7 +2257,8 @@
       "trapped": "Person trapped",
       "outOfHours": "After hours",
       "recurring": "{count} more in last 30 days",
-      "awaitingParts": "Awaiting part approval"
+      "awaitingParts": "Awaiting part approval",
+      "urgent": "Urgent"
     },
     "title": "Fault list",
     "description": "New faults go to the pool during working hours and to the on-call person after hours.",
@@ -2283,7 +2285,8 @@
       "to": "To",
       "oneElevator": "Selected elevator",
       "counted": "counted only",
-      "clearElevator": "Remove elevator filter"
+      "clearElevator": "Remove elevator filter",
+      "urgent": "Urgent only"
     },
     "emptyOpen": "No open faults.",
     "empty": "No faults found.",
@@ -2385,7 +2388,7 @@
       "sectionElevator": "Elevator",
       "sectionElevatorHint": "Choose the elevator with the fault.",
       "sectionFault": "Fault",
-      "sectionFaultHint": "What happened? Is anyone trapped inside?",
+      "sectionFaultHint": "What happened and how urgent is it?",
       "sectionReporter": "Reporter and assignment",
       "sectionReporterHint": "Who reported it, and who should handle it?",
       "openWarning": {
@@ -2394,7 +2397,16 @@
         "pool": "in pool"
       },
       "assigneeField": "Field staff",
-      "assigneeOther": "Other staff"
+      "assigneeOther": "Other staff",
+      "priority": {
+        "label": "Priority",
+        "NORMAL": "Normal",
+        "NORMALHint": "The next technician takes it.",
+        "URGENT": "Urgent",
+        "URGENTHint": "No one trapped, but it should not wait; moves up the list.",
+        "TRAPPED": "Someone is trapped",
+        "TRAPPEDHint": "Urgent alert to all technicians; SMS too outside working hours."
+      }
     },
     "partsQuote": "Prepare parts quote",
     "strip": {
@@ -2410,7 +2422,8 @@
     "filteredCount": "{count}{more} faults listed",
     "band": {
       "trapped": "Trapped",
-      "awaitingParts": "Awaiting parts approval"
+      "awaitingParts": "Awaiting parts approval",
+      "urgent": "Urgent"
     },
     "assignPicker": {
       "description": "Suggestions and field staff first; people on leave last.",
@@ -2426,6 +2439,12 @@
         "maintenance": "Maintenance technician",
         "onCall": "On call this week"
       }
+    },
+    "priority": {
+      "makeUrgent": "Mark urgent",
+      "makeNormal": "Set to normal",
+      "madeUrgent": "Fault marked urgent.",
+      "madeNormal": "Fault set to normal priority."
     }
   },
   "fieldFaults": {

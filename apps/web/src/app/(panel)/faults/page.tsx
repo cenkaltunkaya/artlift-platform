@@ -19,7 +19,7 @@ import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import type { Page, StaffRef } from '@/lib/types';
 
-type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; AWAITING_PARTS?: number } };
+type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; URGENT?: number; AWAITING_PARTS?: number } };
 const BAND_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS'] as const;
 type BandStatus = (typeof BAND_STATUSES)[number];
 type Tab = (typeof FAULT_TABS)[number];
@@ -43,13 +43,14 @@ function FaultsList() {
   const [tech, setTech] = useState(params.get('assigneeId') ?? '');
   const [region, setRegion] = useState(params.get('region') ?? '');
   const [trapped, setTrapped] = useState(params.get('trapped') === 'true');
+  const [urgent, setUrgent] = useState(params.get('urgent') === 'true');
   const [status, setStatus] = useState<BandStatus | ''>(() => ((BAND_STATUSES as readonly string[]).includes(params.get('status') ?? '') ? (params.get('status') as BandStatus) : ''));
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['faults', 'list', tab, status, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts],
+    queryKey: ['faults', 'list', tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts],
     queryFn: ({ pageParam }) => {
       const p = filters();
       p.set('limit', '100');
@@ -67,6 +68,7 @@ function FaultsList() {
     if (tech) p.set('assigneeId', tech);
     if (region) p.set('region', region);
     if (trapped) p.set('trapped', 'true');
+    if (urgent) p.set('urgent', 'true');
     if (elevatorId) p.set('elevatorId', elevatorId);
     if (counted) p.set('counted', 'true');
     if (from && dateOk(from)) p.set('from', from);
@@ -86,7 +88,7 @@ function FaultsList() {
     const cur = new URLSearchParams(window.location.search);
     if (cur.get('tab') === 'open') cur.delete('tab');
     if (norm(p) !== norm(cur)) window.history.replaceState(window.history.state, '', p.size ? `?${p}` : window.location.pathname);
-  }, [tab, status, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts]);
+  }, [tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts]);
   /** Banttaki sayılar açık arızalar içindir: seçilince "Açık" sekmesine geçilir; seçili olana yeniden basmak süzgeci kaldırır. */
   const pick = (fn: () => void) => {
     setTab('open');
@@ -109,6 +111,14 @@ function FaultsList() {
             alert: !!counts?.TRAPPED,
             active: trapped,
             onClick: () => pick(() => setTrapped(!trapped)),
+          },
+          {
+            key: 'urgent',
+            label: t('band.urgent'),
+            value: n(counts?.URGENT),
+            tone: 'warning',
+            active: urgent,
+            onClick: () => pick(() => setUrgent(!urgent)),
           },
           ...BAND_STATUSES.map((st) => ({
             key: st,
@@ -181,6 +191,10 @@ function FaultsList() {
             {t('filter.trapped')}
           </label>
           <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+            <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
+            {t('filter.urgent')}
+          </label>
+          <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
             <input type="checkbox" checked={awaitingParts} onChange={(e) => setAwaitingParts(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
             {t('filter.awaitingParts')}
           </label>
@@ -238,7 +252,7 @@ function FaultsList() {
           <ul className="divide-y divide-line">
             {rows.map((f) => (
               <li key={f.id}>
-                <Link href={`/faults/${f.id}`} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft')}>
+                <Link href={`/faults/${f.id}`} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft', f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && 'border-s-4 border-s-warning')}>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{elevatorLabel(f.elevator)}</span>

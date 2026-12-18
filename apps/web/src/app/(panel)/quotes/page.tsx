@@ -1,7 +1,7 @@
 'use client';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRight, CircleCheckBig, FilePen, FileText, Plus, Search, Send, TrendingUp } from 'lucide-react';
+import { ChevronRight, FileText, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
@@ -70,10 +70,10 @@ function QuotesList() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const s = stats.data;
   const tiles = [
-    { key: 'awaiting', icon: <Send />, tone: 'warning' as const, value: s?.byStatus.SENT ?? 0, view: 'awaiting' as View },
-    { key: 'draft', icon: <FilePen />, tone: 'neutral' as const, value: s?.byStatus.DRAFT ?? 0, view: 'all' as View, status: 'DRAFT' as QuoteStatus },
-    { key: 'approved', icon: <CircleCheckBig />, tone: 'success' as const, value: s?.approved ?? 0, view: 'all' as View, status: 'APPROVED' as QuoteStatus },
-    { key: 'acceptance', icon: <TrendingUp />, tone: 'brand' as const, value: s?.acceptanceRate === null || s?.acceptanceRate === undefined ? '—' : f.percent(s.acceptanceRate) },
+    { key: 'awaiting', tone: 'warning' as const, value: s?.byStatus.SENT ?? 0, view: 'awaiting' as View },
+    { key: 'draft', tone: 'neutral' as const, value: s?.byStatus.DRAFT ?? 0, view: 'all' as View, status: 'DRAFT' as QuoteStatus },
+    { key: 'approved', tone: 'success' as const, value: s?.approved ?? 0, view: 'all' as View, status: 'APPROVED' as QuoteStatus },
+    { key: 'acceptance', tone: 'brand' as const, value: s?.acceptanceRate === null || s?.acceptanceRate === undefined ? '—' : f.percent(s.acceptanceRate) },
   ];
   const setView = (v: View) => router.replace(v === 'all' ? '/quotes' : `/quotes?view=${v}`, { scroll: false });
 
@@ -90,6 +90,20 @@ function QuotesList() {
         icon={<FileText />}
         title={t('title')}
         description={t('description')}
+        stats={tiles.map((x) => ({
+          key: x.key,
+          label: t(`stat.${x.key}`),
+          value: stats.isLoading ? '–' : x.value,
+          tone: x.tone,
+          active: x.view ? view === x.view && status === (x.status ?? '') : undefined,
+          onClick: x.view
+            ? () => {
+                const on = view === x.view && status === (x.status ?? '');
+                setView(on ? 'all' : x.view!);
+                setStatus(on ? '' : (x.status ?? ''));
+              }
+            : undefined,
+        }))}
         actions={
           <>
             <ExportButton reportKey="quotes" query={exportQuery} />
@@ -102,25 +116,6 @@ function QuotesList() {
           </>
         }
       />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((x) => (
-          <StatTile
-            key={x.key}
-            icon={x.icon}
-            tone={x.tone}
-            label={t(`stat.${x.key}`)}
-            value={stats.isLoading ? '…' : x.value}
-            onClick={
-              x.view
-                ? () => {
-                    setView(x.view!);
-                    setStatus(x.status ?? '');
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </div>
       <Card>
         <div className="flex flex-col gap-3 border-b border-line p-3">
           <div role="tablist" aria-label={t('views')} className="-mx-1 flex gap-1 overflow-x-auto px-1">

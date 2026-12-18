@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, periodOf, type MaintenanceStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Search, Wrench, ClipboardCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, ClipboardCheck, Wrench } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -12,7 +12,7 @@ import { useCan } from '@/lib/session';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
@@ -83,6 +83,18 @@ function MaintenanceList() {
         icon={<ClipboardCheck />}
         title={t('title')}
         description={t('description')}
+        stats={[
+          { key: 'pct', label: t('band.done'), value: counts ? `%${pct}` : '–', tone: 'success', progress: pct },
+          ...MAINTENANCE_STATUSES.map((s) => ({
+            key: s,
+            label: t(`statusPlural.${s}`),
+            value: counts ? counts[s] : '–',
+            tone: ({ PLANNED: 'warning', IN_PROGRESS: 'brand', COMPLETED: 'success' } as const)[s],
+            active: status === s,
+            onClick: () => setStatus(status === s ? '' : s),
+          })),
+          { key: 'all', label: t('all'), value: counts ? total : '–', tone: 'neutral', active: status === '', onClick: () => setStatus('') },
+        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportButton reportKey="maintenance" query={exportQuery} />
@@ -113,36 +125,6 @@ function MaintenanceList() {
           </div>
         }
       />
-
-      <div className="grid gap-3 sm:grid-cols-4">
-        {(['', ...MAINTENANCE_STATUSES] as const).map((s) => {
-          const n = s === '' ? total : (counts?.[s] ?? 0);
-          const look = {
-            '': [<ClipboardList key="i" />, 'brand'],
-            PLANNED: [<CalendarDays key="i" />, 'neutral'],
-            IN_PROGRESS: [<Wrench key="i" />, 'warning'],
-            COMPLETED: [<CircleCheckBig key="i" />, 'success'],
-          } as const;
-          return (
-            <StatTile
-              key={s || 'all'}
-              icon={look[s][0]}
-              tone={look[s][1]}
-              alert={s === 'COMPLETED'}
-              pressed={status === s}
-              onClick={() => setStatus(s)}
-              label={s === '' ? t('all') : t(`statusPlural.${s}`)}
-              value={counts ? n : '–'}
-            >
-              {s === 'COMPLETED' && counts && total > 0 && (
-                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
-                  <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${pct}%` }} />
-                </span>
-              )}
-            </StatTile>
-          );
-        })}
-      </div>
 
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">

@@ -104,9 +104,17 @@ chmod 644 /opt/artlift/surum
 # Eski sürümleri temizle (son 3 kalır); imajlardan yalnız current, onceki ve bu sürüm kalır.
 find releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | tail -n +4 | cut -d' ' -f2- | xargs -r rm -rf
 docker images --format '{{.Repository}}:{{.Tag}}' artlift-app | grep -v -e ':current$' -e ':onceki$' -e ":$SHA\$" | xargs -r docker rmi -f >/dev/null 2>&1 || true
+docker container prune -f >/dev/null 2>&1 || true
 docker image prune -f >/dev/null 2>&1 || true
-docker builder prune -f --filter until=168h >/dev/null 2>&1 || true
+# Derleme önbelleği yalnız hız içindir; 40 GB diskte birikmesin diye her yayında tamamen temizlenir.
+docker builder prune -af >/dev/null 2>&1 || true
 "$YEDEK/izle.sh" >/dev/null 2>&1 || true
+
+# Disk raporu (yayın kaydında görünür; 18.12 %84 uyarısının kaynağını bulmak için).
+echo "== Disk"
+df -h / /opt/artlift 2>/dev/null | awk '!seen[$0]++' || true
+docker system df 2>/dev/null || true
+timeout 90 du -xh --max-depth=2 / 2>/dev/null | sort -h | tail -15 || true
 
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo "== Yayında: https://$DOMAIN ($SHA)"

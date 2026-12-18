@@ -56,14 +56,18 @@ test('sahip Yedekler sayfasını görür; onay penceresi şifre ve "anladım" ol
   await nav.getByRole('link', { name: 'Yedekler' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Yedekler' })).toBeVisible();
   await expect(page.getByText('Sağlıklı')).toBeVisible();
-  const list = page.getByRole('list', { name: 'Tüm yedekler' });
+  const list = page.getByRole('list', { name: 'Yedekler' });
   await expect(list.getByRole('listitem')).toHaveCount(5);
   await expect(list.getByText('Doğrulandı')).toHaveCount(4);
   await expect(list.getByText('Doğrulanmadı')).toHaveCount(1);
-  await expect(list.getByRole('listitem').filter({ hasText: 'Doğrulanmadı' }).getByRole('button', { name: 'Bu yedeğe dön' })).toBeDisabled();
+  await expect(list.getByRole('listitem').filter({ hasText: 'Doğrulanmadı' }).getByRole('button', { name: 'Geri yükle' })).toBeDisabled();
+  // Ayrı "Dün geceki yedeğe dön" düğmesi yok (sahip kararı 18.12): her doğrulanmış yedeğin yanında "Geri yükle".
+  await expect(page.getByRole('button', { name: 'Dün geceki yedeğe dön' })).toHaveCount(0);
+  await expect(list.getByRole('button', { name: 'Geri yükle', disabled: false })).toHaveCount(4);
   await shot(page, 'yedekler-sayfasi.png');
 
-  await page.getByRole('button', { name: 'Dün geceki yedeğe dön' }).click();
+  // İkinci gecenin yedeğini seçer (yalnız son yedek değil, herhangi bir gün geri yüklenebilir).
+  await list.getByRole('listitem').filter({ hasText: 'Gece yedeği' }).nth(1).getByRole('button', { name: 'Geri yükle' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/anına döndür/)).toBeVisible();
   await expect(dialog.getByText(/sonra girilen her şey/)).toBeVisible();
@@ -83,7 +87,7 @@ test('sahip Yedekler sayfasını görür; onay penceresi şifre ve "anladım" ol
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Geri dönüş sıraya alındı')).toBeVisible();
   expect(readdirSafe(REQ)).toHaveLength(1);
-  await expect(page.getByRole('button', { name: 'Dün geceki yedeğe dön' })).toBeDisabled();
+  await expect(list.getByRole('button', { name: 'Geri yükle', disabled: false })).toHaveCount(0);
   await shot(page, 'yedekler-geri-donus-sirada.png');
   rmSync(REQ, { recursive: true, force: true });
 });

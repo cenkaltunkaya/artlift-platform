@@ -107,8 +107,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         {NAV.map((g) => {
           const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
           if (!items.length) return null;
-          // Tek satırlık grup (ana sayfa) ve müşteri menüsü katlanmaz.
-          const collapsible = items.length > 1 && g.key !== 'portal';
+          // Genel grup (Ana sayfa, Onaylar, Benim işlerim) ve müşteri menüsü katlanmaz, hep açık durur.
+          const collapsible = items.length > 1 && g.key !== 'portal' && g.key !== 'general';
           const expanded = !collapsible || isOpen(open, g.key);
           const listId = `nav-group-${g.key}`;
           const list = (

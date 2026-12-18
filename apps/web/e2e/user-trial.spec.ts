@@ -221,14 +221,18 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     await r.goto(`/portal/elevators/${e.id}`);
     await expect(r.getByText(`Sakin bildirimi ${tag}`)).toBeVisible();
     await expect(r.getByText(`Ofis iç notu ${tag}`)).toHaveCount(0);
-    await expect(r.getByRole('link', { name: `${ownFault.number} formunu aç` })).toBeVisible();
-    await expect(r.getByRole('link', { name: `${officeFault.number} formunu aç` })).toHaveCount(0);
+    // Satırlar açılır-kapanır (tasarım 30. tur): ikisini de açınca yalnız kendi arızasının servis formu görünür.
+    await r.getByRole('button', { name: new RegExp(ownFault.number) }).click();
+    await r.getByRole('button', { name: new RegExp(officeFault.number) }).click();
+    await expect(r.getByRole('link', { name: 'Servis formu' })).toHaveCount(1);
     expect((await r.request.get(`/api/v1/portal/faults/${officeFault.id}/pdf`, { headers: H })).status()).toBe(404);
 
     // Yönetici hepsini görür.
     await m.goto(`/portal/elevators/${e.id}`);
     await expect(m.getByText(`Ofis iç notu ${tag}`)).toBeVisible();
-    await expect(m.getByRole('link', { name: `${officeFault.number} formunu aç` })).toBeVisible();
+    await m.getByRole('button', { name: new RegExp(ownFault.number) }).click();
+    await m.getByRole('button', { name: new RegExp(officeFault.number) }).click();
+    await expect(m.getByRole('link', { name: 'Servis formu' })).toHaveCount(2);
   } finally {
     await manager.ctx.close();
     await resident.ctx.close();

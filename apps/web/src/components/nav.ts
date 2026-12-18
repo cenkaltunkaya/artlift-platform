@@ -42,6 +42,8 @@ export const NAV: NavGroup[] = [
       { href: '/', key: 'dashboard', icon: LayoutDashboard },
       // 32. tur: tek Onaylar kutusu (izin/avans/harcama + parça fiyatı, portal kaydı, denetim, saha kaydı, hesap silme).
       { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals' },
+      // 18.12 Cenk: "Benim işlerim" en üstte, Ana sayfa ve Onaylar'ın altında (Aşama 12: kişinin kendi izin, mesai, harcama, avans, zimmet ve performans ekranları).
+      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') },
     ],
   },
   {
@@ -117,13 +119,6 @@ export const NAV: NavGroup[] = [
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
       { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },
-    ],
-  },
-  {
-    key: 'me',
-    items: [
-      // Aşama 12: kişinin kendi izin, mesai, harcama, avans, zimmet ve performans ekranları (telefon).
-      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') },
     ],
   },
   {

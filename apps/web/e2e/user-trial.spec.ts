@@ -345,6 +345,10 @@ test('teklif formu: birim işçilik maliyeti adetle çarpılır (kâr önizlemes
   });
   const detail = await (await page.request.get(`/api/v1/quotes/${q.id}`, { headers: H })).json();
   await page.goto(`/quotes/${q.id}`);
+  // Teklif formu (tasarım 28-29. tur): maliyetler düğmeyle açılır, kalem ayrıntısı açılır-kapanır.
+  await page.getByRole('switch', { name: 'Maliyetleri göster' }).click();
+  const details = page.getByRole('button', { name: /Kalem 1 ayrıntıları/ });
+  if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click();
   await expect(page.getByLabel('Birim işçilik maliyeti').first()).toBeVisible();
   // 24 × 900 = 21.600 satış, 24 × 450 = 10.800 maliyet → kâr 10.800
   await expect(page.getByText(/Kâr: ₺10\.800,00/).first()).toBeVisible();

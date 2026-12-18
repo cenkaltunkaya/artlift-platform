@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emailHtml, emailText, unsubscribeToken, verifyUnsubscribeToken } from './email-html.js';
 import { BrevoEmailProvider, FakeEmailProvider } from './providers.js';
 import { defaultTemplate, formatIcu } from './texts.js';
+import { disabledKindsOf } from './outbox.js';
+import { fillTemplate, smsLength } from '@artlift/shared';
 
 describe('E-posta HTML', () => {
   it('kullanıcı metni kaçışlanır, bağlantılar tıklanır; düz metin sürümü de var', () => {
@@ -67,5 +69,23 @@ describe('E-posta sağlayıcıları', () => {
     await expect(p.send(m as never)).rejects.toMatchObject({ permanent: true });
     expect((await p.send(m as never)).id).toBe('fake-email-1');
     expect(p.outbox).toHaveLength(1);
+  });
+});
+
+describe('Ofisin açtığı arızada "arızanız alındı" SMS\'i (18.12.2026)', () => {
+  it('varsayılan metin tr/en var ve örnek bilgilerle tek SMS tutar', () => {
+    for (const l of ['tr', 'en']) {
+      const t = defaultTemplate('FAULT_OFFICE_RECEIVED', 'SMS', l)!;
+      expect(t.body).toContain('{number}');
+      const text = fillTemplate(t.body, { company: 'Artlift Asansör', building: 'Yıldız Apartmanı', elevator: 'A Blok', number: 'AR-2026-0123' });
+      expect(smsLength(text).segments).toBe(1);
+    }
+  });
+
+  it('firma ayarından kapalı türler: yalnız kapatılabilir türler okunur', () => {
+    expect(disabledKindsOf({ messageKinds: { disabled: ['FAULT_OFFICE_RECEIVED', 'QUOTE_SENT', 'YOK', 3] } })).toEqual(['FAULT_OFFICE_RECEIVED']);
+    expect(disabledKindsOf({})).toEqual([]);
+    expect(disabledKindsOf(null)).toEqual([]);
+    expect(disabledKindsOf({ messageKinds: { disabled: 'FAULT_OFFICE_RECEIVED' } })).toEqual([]);
   });
 });

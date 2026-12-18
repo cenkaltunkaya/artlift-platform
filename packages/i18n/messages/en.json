@@ -5059,6 +5059,7 @@
       "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
       "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
       "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
+      "FAULT_OFFICE_RECEIVED": "{company}: your fault report for {building} {elevator} has been received ({number}). Our team will attend to it as soon as possible.",
       "PORTAL_APPROVED": "{company}: your customer portal registration was approved. Sign in with your phone number and password: {link}",
       "PORTAL_REJECTED": "{company}: your customer portal registration was not approved. Please call us for details.",
       "QUOTE_SENT": "{company}: our quote {number} for {building} is ready. Review and approve: {link}",
@@ -5162,6 +5163,7 @@
       "FAULT_FORM": "Fault report e-mail",
       "FAULT_ON_THE_WAY": "Team on the way",
       "FAULT_RECEIVED": "Fault received",
+      "FAULT_OFFICE_RECEIVED": "Fault received SMS (fault opened by the office)",
       "PORTAL_APPROVED": "Portal registration approved",
       "PORTAL_REJECTED": "Portal registration not approved",
       "QUOTE_SENT": "Quote sent",
@@ -5217,7 +5219,8 @@
       "SUBSCRIPTION_REVOKED": "Push subscription is no longer valid",
       "EXPIRED": "Expired, not sent",
       "DUPLICATE": "The same message was already sent",
-      "APP_PUSH_ACTIVE": "App notifications are on, SMS not sent"
+      "APP_PUSH_ACTIVE": "App notifications are on, SMS not sent",
+      "KIND_DISABLED": "The company turned this message off"
     },
     "hold": {
       "QUIET_HOURS": "Held due to quiet hours"
@@ -5402,7 +5405,12 @@
       "resetDone": "Reset to default text",
       "noAccessTitle": "You don't have access to this page",
       "noAccessText": "Only an administrator can change message texts.",
-      "testShort": "Test"
+      "testShort": "Test",
+      "enabled": "Send this message",
+      "enabledHint": "If you turn it off, this message is never sent; it appears as \"Skipped\" in the message history.",
+      "disabledBadge": "Off",
+      "enabledOn": "Message turned on",
+      "enabledOff": "Message turned off"
     },
     "emailStatus": {
       "title": "Emails cannot be sent",

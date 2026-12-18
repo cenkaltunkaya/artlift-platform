@@ -402,6 +402,20 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           ref: { type: 'fault', id: f.id },
           dedupe: `FAULT_RECEIVED:${f.id}`,
         });
+      // Kullanıcı denemesi düzeltmeleri (18.12.2026, proje sahibi kararı): ofisin panelden açtığı arızada bina
+      // yöneticisine kısa "arızanız alındı" SMS'i. Yalnız bina kartındaki yönetici telefonuna (cariye düşmez). Mahsur
+      // arızada gönderilmez: yönetici üstlenmede "ekip yolda" (acil) SMS'ini alır, çift SMS olmasın. Carinin SMS
+      // ayarı, firmanın bu mesajı kapatması, sessiz saat ve "uygulamada bildirimi açık olana SMS gönderme" geçerlidir.
+      if (source === 'OFFICE' && !input.trapped)
+        await this.messages.enqueue(tx, auth.tenantId, {
+          kind: 'FAULT_OFFICE_RECEIVED',
+          channels: ['SMS'],
+          target: { type: 'BUILDING_MANAGER', buildingId: e.buildingId, managerOnly: true },
+          params: { building: e.building.name, elevator: e.name, number },
+          ref: { type: 'fault', id: f.id },
+          dedupe: `FAULT_OFFICE_RECEIVED:${f.id}`,
+          createdById: auth.userId,
+        });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

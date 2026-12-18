@@ -5,6 +5,7 @@ import {
   fillTemplate,
   inQuietHours,
   isCustomerNotification,
+  isOptionalKind,
   isUrgentNotification,
   kindDef,
   localParts,
@@ -42,8 +43,11 @@ export type Attachment =
 export type Target =
   /** Sistemdeki kişi (personel veya portal kullanıcısı): telefon, e-posta ve dili kayıttan. */
   | { type: 'USER'; userId: string; customerId?: string | null; buildingId?: string | null }
-  /** Bina yöneticisi: SMS yönetici telefonu (yoksa cari), e-posta yönetici e-postası (yoksa cari). */
-  | { type: 'BUILDING_MANAGER'; buildingId: string }
+  /**
+   * Bina yöneticisi: SMS yönetici telefonu (yoksa cari), e-posta yönetici e-postası (yoksa cari). `managerOnly`:
+   * yalnız bina kartındaki yönetici bilgisi (yoksa "numara yok" diye atlanır; cariye düşmez).
+   */
+  | { type: 'BUILDING_MANAGER'; buildingId: string; managerOnly?: boolean }
   | { type: 'CUSTOMER'; customerId: string; buildingId?: string | null }
   | { type: 'PHONE'; phone: string; customerId?: string | null; buildingId?: string | null }
   | { type: 'EMAIL'; email: string; customerId?: string | null; buildingId?: string | null };
@@ -87,6 +91,15 @@ export interface TenantInfo {
   phone: string;
   domains: string[];
   messaging: MessagingSettings;
+  /** Firmanın kapattığı mesaj türleri (`tenant.settings.messageKinds.disabled`; yalnız kapatılabilir türler). */
+  disabledKinds: MessageKind[];
+}
+
+/** `tenant.settings.messageKinds.disabled` okuması (bilinmeyen/kapatılamaz türler yok sayılır). */
+export function disabledKindsOf(settings: unknown): MessageKind[] {
+  const s = (settings ?? {}) as { messageKinds?: { disabled?: unknown } };
+  const list = Array.isArray(s.messageKinds?.disabled) ? s.messageKinds.disabled : [];
+  return list.filter((k): k is MessageKind => typeof k === 'string' && isOptionalKind(k));
 }
 
 export async function tenantInfo(tx: Tx, tenantId: string): Promise<TenantInfo> {
@@ -101,6 +114,7 @@ export async function tenantInfo(tx: Tx, tenantId: string): Promise<TenantInfo> 
     phone: typeof s.phone === 'string' ? s.phone : '',
     domains: t.domains,
     messaging: parsed.success ? parsed.data : DEFAULT_MESSAGING_SETTINGS,
+    disabledKinds: disabledKindsOf(t.settings),
   };
 }
 
@@ -167,8 +181,8 @@ async function resolve(tx: Tx, tenant: TenantInfo, channel: OutboxChannel, input
     if (b) {
       buildingId = b.id;
       customer = b.customer;
-      phone = b.managerPhone ?? b.customer.phone;
-      email = b.managerEmail ?? b.customer.email;
+      phone = t.managerOnly ? b.managerPhone : (b.managerPhone ?? b.customer.phone);
+      email = t.managerOnly ? b.managerEmail : (b.managerEmail ?? b.customer.email);
     }
   } else if (t.type === 'CUSTOMER') {
     customer = await tx.customer.findUnique({ where: { id: t.customerId }, select: customerSelect });
@@ -221,8 +235,11 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
   const urgent = input.urgent ?? def.urgent ?? false;
   const results: EnqueueResult[] = [];
   let smsUsed: number | null = null;
+  // Firma bu türü kapattıysa (ör. ofisin açtığı arızada "arızanız alındı" SMS'i) mesaj "Atlandı" olarak kayda geçer,
+  // uygulama bildirimi de yazılmaz. "Kendime deneme gönder" kapalı türde de çalışır.
+  const disabled = !input.template && tenant.disabledKinds.includes(input.kind);
   // Aşama 14: bu müşteri mesajının uygulama bildirimi karşılığı (zil + APP) — alıcılar bir kez hesaplanır.
-  const app = def.audience === 'CUSTOMER' && !input.manual && !input.template ? await customerAppRecipients(tx, input) : null;
+  const app = def.audience === 'CUSTOMER' && !input.manual && !input.template && !disabled ? await customerAppRecipients(tx, input) : null;
 
   for (const channel of input.channels) {
     const r = await resolve(tx, tenant, channel, input);
@@ -242,8 +259,8 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
     const body = tpl ? fillTemplate(tpl.body, params) : '';
     const subject = channel === 'EMAIL' && tpl?.subject ? fillTemplate(tpl.subject, params) : null;
 
-    let status: 'QUEUED' | 'SKIPPED' = r.skip ? 'SKIPPED' : 'QUEUED';
-    let skipReason = r.skip;
+    let status: 'QUEUED' | 'SKIPPED' = r.skip || disabled ? 'SKIPPED' : 'QUEUED';
+    let skipReason: MessageSkipReason | null = disabled ? 'KIND_DISABLED' : r.skip;
     let notBefore = now;
     let holdReason: string | null = null;
     const segments = channel === 'SMS' ? smsLength(body).segments : 0;

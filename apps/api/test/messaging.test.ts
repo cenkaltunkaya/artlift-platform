@@ -158,8 +158,9 @@ describe('Aşama 11: giden kutusu ve SMS', () => {
     expect(sms(app).outbox.filter((m) => m.phone === MANAGER)).toHaveLength(1);
 
     // Kalıcı hata: arıza formu SMS'i ilk denemede "Hata".
-    sms(app).failNext.push('permanent');
     const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kapı' });
+    await flush(app); // ofisin açtığı arızada yöneticiye "arızanız alındı" SMS'i (18.12.2026) önce gider
+    sms(app).failNext.push('permanent');
     await tech.client.post('/faults/arrive', { code: elevator.code, method: 'QR', location: HERE, faultId: f.body.id });
     await tech.client.agent
       .post(`/api/v1/faults/${f.body.id}/complete`)
@@ -604,5 +605,125 @@ describe('Aşama 11: mesaj metinleri, ayarlar ve yetkiler', () => {
     const mail = emails(app).outbox[0]!;
     expect(mail.attachments[0]!.content.subarray(0, 4).toString()).toBe('%PDF');
     expect(mail.text).toContain('/portal/quotes/');
+  });
+});
+
+describe('Kullanıcı denemesi düzeltmeleri (18.12.2026): ofisin açtığı arızada yöneticiye "arızanız alındı" SMS\'i', () => {
+  const received = () => sms(app).outbox.filter((m) => /arıza kaydınız alındı/.test(m.text));
+
+  it('ofis panelden arıza açınca yöneticiye tek SMS gider (metin: firma, bina, asansör, arıza no); tekrar yazılmaz', async () => {
+    const { office, elevator, building } = await setup();
+    const f = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Kapı kapanmıyor', reporterName: 'Ceren' });
+    expect(f.status).toBe(201);
+    await flush(app);
+    expect(received()).toHaveLength(1);
+    expect(received()[0]).toMatchObject({ phone: MANAGER });
+    expect(received()[0]!.text).toBe(`Artlift Asansör: B Blok B Blok Asansör için arıza kaydınız alındı (${f.body.number}). Ekibimiz en kısa sürede ilgilenecek.`);
+    const rows = await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: 'SMS', status: 'SENT', to: MANAGER });
+    // Aynı olay ikinci kez yazılmaz (tekrar önleme).
+    await app.get(PrismaService).tx(tenantId, (tx) =>
+      enqueue(tx, tenantId, { kind: 'FAULT_OFFICE_RECEIVED', channels: ['SMS'], target: { type: 'BUILDING_MANAGER', buildingId: building.id, managerOnly: true }, ref: { type: 'fault', id: f.body.id }, dedupe: `FAULT_OFFICE_RECEIVED:${f.body.id}` }),
+    );
+    await flush(app);
+    expect(received()).toHaveLength(1);
+  });
+
+  it('portaldan bildirilen arızada bu SMS gitmez (bildirene e-posta gider)', async () => {
+    const { elevator } = await setup();
+    const r = await approvedResident(elevator, '0532 700 00 01', 'ayse@example.com');
+    const f = await r.client.post('/portal/faults', { elevatorId: elevator.id, description: 'Ses var' });
+    expect(f.status).toBe(201);
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect(await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`)).toHaveLength(0);
+    expect(await messages(`?refId=${f.body.id}&kind=FAULT_RECEIVED`)).toHaveLength(1);
+  });
+
+  it('mahsur arızada "arızanız alındı" yazılmaz; yönetici üstlenmede yalnız "ekip yolda" alır (çift SMS yok)', async () => {
+    const { tech, elevator } = await setup();
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
+    expect(f.status).toBe(201);
+    await tech.client.post(`/faults/${f.body.id}/claim`);
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect(await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`)).toHaveLength(0);
+    expect(sms(app).outbox.filter((m) => m.phone === MANAGER)).toHaveLength(1);
+    expect(sms(app).outbox.find((m) => m.phone === MANAGER)!.text).toMatch(/yola çıktı/);
+  });
+
+  it('bina kartında yönetici telefonu yoksa gönderilmez; carinin telefonuna da düşmez ("numara yok" diye kayda geçer)', async () => {
+    await owner.put('/settings/work-hours', ALWAYS_OPEN);
+    const c = (await owner.post('/customers', { name: 'Telsiz Sitesi', phone: '0532 111 22 33' })).body;
+    const b = (await owner.post('/buildings', { customerId: c.id, name: 'C Blok', latitude: HERE.latitude, longitude: HERE.longitude })).body;
+    const e = (await owner.post('/elevators', { buildingId: b.id, name: 'C Blok Asansör' })).body;
+    const f = await owner.post('/faults', { elevatorId: e.id, description: 'Çalışmıyor' });
+    expect(f.status).toBe(201);
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect(sms(app).outbox.filter((m) => m.phone === '+905321112233')).toHaveLength(0);
+    expect((await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`))[0]).toMatchObject({ status: 'SKIPPED', skipReason: 'NO_PHONE' });
+  });
+
+  it('carinin SMS ayarı kapalıysa gitmez', async () => {
+    const { customer, elevator } = await setup();
+    const cur = (await owner.get(`/customers/${customer.id}`)).body;
+    expect((await owner.patch(`/customers/${customer.id}`, { version: cur.version, smsEnabled: false })).status).toBe(200);
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Çalışmıyor' });
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect((await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`))[0]).toMatchObject({ status: 'SKIPPED', skipReason: 'CUSTOMER_SMS_OFF' });
+  });
+
+  it('mesaj metinleri listesinde görünür; yetkili kapatınca gitmez ("firma kapattı" diye kayda geçer), açınca yine gider; ofis kapatamaz', async () => {
+    const { office, elevator } = await setup();
+    const list = (await owner.get('/message-templates')).body as { kind: string; channel: string; locale: string; optional: boolean; enabled: boolean; isDefault: boolean }[];
+    const item = list.find((t) => t.kind === 'FAULT_OFFICE_RECEIVED' && t.channel === 'SMS' && t.locale === 'tr')!;
+    expect(item).toMatchObject({ optional: true, enabled: true, isDefault: true });
+    expect(list.find((t) => t.kind === 'QUOTE_SENT')!.optional).toBe(false);
+
+    // Yetki: ofis (message.settings yok) kapatamaz; kapatılamaz türde 404; geçersiz gövde 422.
+    expect((await office.client.put('/message-templates/FAULT_OFFICE_RECEIVED/enabled', { enabled: false })).status).toBe(403);
+    expect((await owner.put('/message-templates/QUOTE_SENT/enabled', { enabled: false })).status).toBe(404);
+    expect((await owner.put('/message-templates/FAULT_OFFICE_RECEIVED/enabled', { enabled: 'hayır' })).status).toBe(422);
+
+    const off = await owner.put('/message-templates/FAULT_OFFICE_RECEIVED/enabled', { enabled: false });
+    expect(off.status).toBe(200);
+    expect(off.body).toEqual({ kind: 'FAULT_OFFICE_RECEIVED', enabled: false });
+    expect((await owner.get('/message-templates')).body.find((t: { kind: string }) => t.kind === 'FAULT_OFFICE_RECEIVED').enabled).toBe(false);
+    expect(JSON.stringify((await owner.get('/audit-logs?entityType=tenant')).body)).toContain('message.kind_toggle');
+    // Mesaj ayarlarını kaydetmek kapalı türü açmaz (ayrı anahtar).
+    const cur = (await owner.get('/settings/messaging')).body;
+    expect((await owner.put('/settings/messaging', { ...cur, smsMonthlyLimit: 500 })).status).toBe(200);
+
+    const f1 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Çalışmıyor' });
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect((await messages(`?refId=${f1.body.id}&kind=FAULT_OFFICE_RECEIVED`))[0]).toMatchObject({ status: 'SKIPPED', skipReason: 'KIND_DISABLED' });
+    // "Kendime deneme gönder" kapalı türde de çalışır.
+    expect((await owner.post('/message-templates/FAULT_OFFICE_RECEIVED/SMS/tr/test', {})).body).toMatchObject({ status: 'QUEUED' });
+
+    expect((await owner.put('/message-templates/FAULT_OFFICE_RECEIVED/enabled', { enabled: true })).body.enabled).toBe(true);
+    const f2 = await owner.post('/faults', { elevatorId: elevator.id, description: 'Yine çalışmıyor' });
+    await flush(app);
+    expect(received().filter((m) => m.phone === MANAGER)).toHaveLength(1);
+    expect(received().find((m) => m.phone === MANAGER)!.text).toContain(f2.body.number);
+
+    // Başka firmanın ayarı etkilenmez.
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get('/message-templates')).body.find((t: { kind: string }) => t.kind === 'FAULT_OFFICE_RECEIVED').enabled).toBe(true);
+  });
+
+  it('sessiz saatte acil değildir: sabaha bekletilir', async () => {
+    const { elevator } = await setup();
+    const cur = (await owner.get('/settings/messaging')).body;
+    const local = localParts(new Date());
+    const hh = (m: number) => `${String(Math.floor(((m + 1440) % 1440) / 60)).padStart(2, '0')}:${String(((m + 1440) % 1440) % 60).padStart(2, '0')}`;
+    await owner.put('/settings/messaging', { ...cur, quietHours: { enabled: true, start: hh(local.minutes - 30), end: hh(local.minutes + 60) } });
+    const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Çalışmıyor' });
+    await flush(app);
+    expect(received()).toHaveLength(0);
+    expect((await messages(`?refId=${f.body.id}&kind=FAULT_OFFICE_RECEIVED`))[0]).toMatchObject({ status: 'QUEUED', holdReason: 'QUIET_HOURS' });
   });
 });

@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import {
   emailStatementSchema,
+  messageKindEnabledSchema,
   messageListSchema,
   messageTemplatePreviewSchema,
   messageTemplateSchema,
@@ -83,6 +84,13 @@ export class MessagesController {
   @HttpCode(200)
   preview(@Body(new ZodPipe(messageTemplatePreviewSchema)) body: z.output<typeof messageTemplatePreviewSchema>) {
     return this.messages.preview(body.kind, body.channel, body);
+  }
+
+  /** Kapatılabilir mesajı aç/kapat (yalnız yetkili). Kapatılamaz türde 404. */
+  @Put('message-templates/:kind/enabled')
+  @RequirePermission('message.settings')
+  setKindEnabled(@CurrentAuth() auth: AuthContext, @Param('kind') kind: string, @Body(new ZodPipe(messageKindEnabledSchema)) body: z.output<typeof messageKindEnabledSchema>, @Req() req: AppRequest) {
+    return this.messages.setKindEnabled(auth, kind, body.enabled, requestMeta(req).ip);
   }
 
   @Put('message-templates/:kind/:channel/:locale')

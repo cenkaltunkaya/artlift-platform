@@ -5059,6 +5059,7 @@
       "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
       "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
       "FAULT_ON_THE_WAY": "{company}: {building} asansörü için ekibimiz yola çıktı. Arıza no: {number}",
+      "FAULT_OFFICE_RECEIVED": "{company}: {building} {elevator} için arıza kaydınız alındı ({number}). Ekibimiz en kısa sürede ilgilenecek.",
       "PORTAL_APPROVED": "{company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: {link}",
       "PORTAL_REJECTED": "{company}: müşteri portalı kaydınız onaylanmadı. Bilgi için firmamızı arayabilirsiniz.",
       "QUOTE_SENT": "{company}: {building} için {number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: {link}",
@@ -5162,6 +5163,7 @@
       "FAULT_FORM": "Arıza formu e-postası",
       "FAULT_ON_THE_WAY": "Ekip yolda",
       "FAULT_RECEIVED": "Arıza alındı",
+      "FAULT_OFFICE_RECEIVED": "Arıza alındı SMS'i (ofisin açtığı arıza)",
       "PORTAL_APPROVED": "Portal kaydı onaylandı",
       "PORTAL_REJECTED": "Portal kaydı onaylanmadı",
       "QUOTE_SENT": "Teklif gönderildi",
@@ -5217,7 +5219,8 @@
       "SUBSCRIPTION_REVOKED": "Anlık bildirim aboneliği geçersiz",
       "EXPIRED": "Süresi doldu, gönderilmedi",
       "DUPLICATE": "Aynı mesaj zaten gönderildi",
-      "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi"
+      "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi",
+      "KIND_DISABLED": "Firma bu mesajı kapattı"
     },
     "hold": {
       "QUIET_HOURS": "Sessiz saat nedeniyle bekletildi"
@@ -5402,7 +5405,12 @@
       "resetDone": "Varsayılan metne dönüldü",
       "noAccessTitle": "Bu sayfayı görme yetkiniz yok",
       "noAccessText": "Mesaj metinlerini yalnızca yetkili değiştirebilir.",
-      "testShort": "Deneme"
+      "testShort": "Deneme",
+      "enabled": "Bu mesaj gönderilsin",
+      "enabledHint": "Kapatırsanız bu mesaj hiç gönderilmez; mesaj geçmişinde \"Atlandı\" olarak görünür.",
+      "disabledBadge": "Kapalı",
+      "enabledOn": "Mesaj açıldı",
+      "enabledOff": "Mesaj kapatıldı"
     },
     "emailStatus": {
       "title": "E-posta gönderilemiyor",

@@ -33,6 +33,8 @@ export const MESSAGE_SKIP_REASONS = [
   'DUPLICATE',
   /** Aşama 14 (Karar 6): müşterinin uygulama bildirimi açık, "uygulamada bildirimi açık olana SMS gönderme" ayarı açık. */
   'APP_PUSH_ACTIVE',
+  /** Kullanıcı denemesi düzeltmeleri (18.12.2026): firma bu mesaj türünü "Mesaj metinleri"nden kapattı. */
+  'KIND_DISABLED',
 ] as const;
 export type MessageSkipReason = (typeof MESSAGE_SKIP_REASONS)[number];
 
@@ -104,6 +106,8 @@ interface KindDef {
   editable: boolean;
   /** Her zaman acil (sessiz saat ve aylık sınır uygulanmaz). */
   urgent?: boolean;
+  /** Firma "Mesaj metinleri"nden bu mesajı tamamen kapatabilir (varsayılan açık). */
+  optional?: boolean;
 }
 
 const C = (channels: KindDef['channels'], vars: string[], required: string[] = []): KindDef => ({ audience: 'CUSTOMER', channels, vars: ['company', ...vars], required, editable: true });
@@ -117,6 +121,11 @@ export const MESSAGE_KINDS = {
   FAULT_FORM: C(['EMAIL'], ['building', 'elevator', 'number', 'date', 'link'], ['link']),
   FAULT_ON_THE_WAY: { ...C(['SMS'], ['building', 'number']), urgent: true },
   FAULT_RECEIVED: C(['EMAIL'], ['building', 'elevator', 'number']),
+  /**
+   * Kullanıcı denemesi düzeltmeleri (18.12.2026, proje sahibi kararı): ofisin panelden açtığı (mahsur olmayan) arızada
+   * bina yöneticisine kısa "arızanız alındı" SMS'i. Yalnız yönetici telefonuna (cari telefonuna düşmez); firma kapatabilir.
+   */
+  FAULT_OFFICE_RECEIVED: { ...C(['SMS'], ['building', 'elevator', 'number']), optional: true },
   PORTAL_APPROVED: C(['SMS'], ['link'], ['link']),
   PORTAL_REJECTED: C(['SMS'], []),
   QUOTE_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'link'], ['link']),
@@ -155,6 +164,9 @@ export type MessageKind = keyof typeof MESSAGE_KINDS;
 export const MESSAGE_KIND_KEYS = Object.keys(MESSAGE_KINDS) as MessageKind[];
 export const EDITABLE_MESSAGE_KINDS = MESSAGE_KIND_KEYS.filter((k) => MESSAGE_KINDS[k].editable);
 export const kindDef = (k: MessageKind): KindDef => MESSAGE_KINDS[k];
+/** Firmanın kapatabildiği mesaj türleri. */
+export const OPTIONAL_MESSAGE_KINDS = MESSAGE_KIND_KEYS.filter((k) => kindDef(k).optional === true);
+export const isOptionalKind = (k: string): k is MessageKind => (OPTIONAL_MESSAGE_KINDS as string[]).includes(k);
 
 /** Metindeki {değişken} adları (sırasıyla, tekrarsız). */
 export function templateVars(text: string): string[] {
@@ -395,6 +407,9 @@ export const messageTemplateSchema = z.object({
   subject: z.string().trim().max(200, 'errors.too_long').nullish(),
   body: z.string().trim().min(1, 'errors.required').max(4000, 'errors.too_long'),
 });
+/** Kapatılabilir mesaj türünü aç/kapat (`PUT /message-templates/:kind/enabled`). */
+export const messageKindEnabledSchema = z.object({ enabled: z.boolean() });
+
 export const messageTemplatePreviewSchema = messageTemplateSchema.extend({
   kind: z.enum(MESSAGE_KIND_KEYS as [MessageKind, ...MessageKind[]]),
   channel: z.enum(['SMS', 'EMAIL']),

@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { SwitchRow } from '@/components/ui/switch';
 import { Alert, Badge, Card, CardHeader, EmptyState, FormActions, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post, put } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -250,6 +251,8 @@ export default function MessageTemplatesPage() {
   const [kind, setKind] = useState<MessageKind>(EDITABLE_MESSAGE_KINDS[0]!);
   const [channel, setChannel] = useState<Channel>('SMS');
   const [locale, setLocale] = useState<string>(LOCALES[0]);
+  const [toggling, setToggling] = useState(false);
+  const errorText = useErrorText();
 
   if (!allowed)
     return (
@@ -261,6 +264,20 @@ export default function MessageTemplatesPage() {
   const ch = channels.includes(channel) ? channel : (channels[0] ?? 'SMS');
   const item = items.find((x) => x.kind === kind && x.channel === ch && x.locale === locale);
   const changed = (k: MessageKind) => items.some((x) => x.kind === k && !x.isDefault);
+  const off = (k: MessageKind) => items.some((x) => x.kind === k && x.optional && !x.enabled);
+  // Kapatılabilir mesaj (ör. ofisin açtığı arızada "arızanız alındı" SMS'i): tür bazında aç/kapat.
+  const setEnabled = async (enabled: boolean) => {
+    setToggling(true);
+    try {
+      await put<{ kind: MessageKind; enabled: boolean }>(`/message-templates/${kind}/enabled`, { enabled });
+      qc.setQueryData<TemplateItem[]>(['message-templates'], (old) => old?.map((o) => (o.kind === kind ? { ...o, enabled } : o)));
+      toast.success(enabled ? t('enabledOn') : t('enabledOff'));
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setToggling(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5 pb-4">
@@ -276,6 +293,7 @@ export default function MessageTemplatesPage() {
                 <option key={k} value={k}>
                   {ts(`kind.${k}`)}
                   {changed(k) ? ` · ${t('changed')}` : ''}
+                  {off(k) ? ` · ${t('disabledBadge')}` : ''}
                 </option>
               ))}
             </Select>
@@ -290,6 +308,9 @@ export default function MessageTemplatesPage() {
           <Segmented label={t('locale')} value={locale} options={LOCALES.map((l) => ({ value: l, label: tl(l) }))} onChange={setLocale} />
         </div>
       </Card>
+      {item?.optional && (
+        <SwitchRow label={t('enabled')} description={t('enabledHint')} checked={item.enabled} busy={toggling} onChange={(v) => void setEnabled(v)} />
+      )}
       {list.isLoading ? (
         <Skeleton className="h-96" />
       ) : item ? (

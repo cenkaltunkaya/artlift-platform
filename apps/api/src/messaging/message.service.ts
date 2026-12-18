@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { z } from 'zod';
 import {
   EDITABLE_MESSAGE_KINDS,
+  isOptionalKind,
   kindDef,
   LOCALES,
   localParts,
@@ -230,6 +231,7 @@ export class MessageService {
   templates(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const custom = await tx.messageTemplate.findMany({ where: { archivedAt: null } });
+      const disabled = new Set((await tenantInfo(tx, auth.tenantId)).disabledKinds);
       const key = (k: string, c: string, l: string) => `${k}|${c}|${l}`;
       const map = new Map(custom.map((t) => [key(t.kind, t.channel, t.locale), t]));
       const items = [];
@@ -254,6 +256,9 @@ export class MessageService {
               variables: def.vars,
               requiredVariables: def.required,
               sms: channel === 'SMS' ? this.smsInfo(body) : null,
+              /** Firma bu mesajı kapatabilir mi ve şu an açık mı. */
+              optional: def.optional === true,
+              enabled: !disabled.has(kind),
             });
           }
         }
@@ -304,6 +309,23 @@ export class MessageService {
       });
     });
     return (await this.templates(auth)).find((x) => x.kind === kind && x.channel === channel && x.locale === locale)!;
+  }
+
+  /**
+   * Kapatılabilir mesajı aç/kapat (ör. ofisin açtığı arızada "arızanız alındı" SMS'i). Kapalıyken mesaj gönderilmez,
+   * mesaj geçmişine "Atlandı: firma bu mesajı kapattı" yazılır. Değişiklik işlem geçmişine yazılır.
+   */
+  async setKindEnabled(auth: AuthContext, kind: string, enabled: boolean, ip: string) {
+    if (!isOptionalKind(kind)) throw Errors.notFound();
+    const before = await this.prisma.tx(auth.tenantId, async (tx) => (await tenantInfo(tx, auth.tenantId)).disabledKinds);
+    const next = enabled ? before.filter((k) => k !== kind) : [...new Set([...before, kind])];
+    await this.prisma.client.$executeRaw`
+      UPDATE tenant SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{messageKinds}', ${JSON.stringify({ disabled: next })}::jsonb, true), updated_at = now()
+      WHERE id = ${auth.tenantId}::uuid`;
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'message.kind_toggle', entityType: 'tenant', entityId: auth.tenantId, before: { kind, enabled: !before.includes(kind) }, after: { kind, enabled }, ip }),
+    );
+    return { kind, enabled };
   }
 
   /** "Varsayılana dön": firmanın metni arşivlenir (silinmez). */

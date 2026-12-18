@@ -76,7 +76,8 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await owner.get(`/elevators/${elevator.id}`)).body.runState).toBe('WAITING_PARTS');
 
     // İmza alınamadı: yöneticiye forma bağlantıyla SMS; bağlantı oturumsuz PDF açar.
-    const msg = (await outbox()).find((m) => m.phone === '+905329998877');
+    // (Yöneticiye önce ofisin açtığı arıza için "arızanız alındı" SMS'i gitmişti; 18.12.2026.)
+    const msg = (await outbox()).find((m) => m.phone === '+905329998877' && !/arıza kaydınız alındı/.test(m.text));
     expect(msg?.text).toMatch(/İmza alınamadı/);
     const token = /\/f\/([\w-]+)/.exec(msg!.text)![1]!;
     const pub = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}`).set('x-tenant', 'artlift');

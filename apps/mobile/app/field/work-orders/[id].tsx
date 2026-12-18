@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { SiteStart } from '../../../src/components/site-start';
+import { RejectionBanner } from '../../../src/components/submit-feedback';
 import { arriveWorkOrder, markStep, workOrderNote } from '../../../src/field/actions';
 import { addressOf, useOutbox, usePackage } from '../../../src/field/data';
 import type { SyncWorkOrderStep } from '../../../src/field/types';
@@ -46,12 +47,14 @@ export default function WorkOrderScreen() {
         <P bold>{w.title}</P>
         <P small muted>{b?.name} · {addressOf(b)}</P>
       </Card>
+      <RejectionBanner refId={id} />
       {!arrived ? (
         <SiteStart
           title={t('arrive')}
           method={method === 'QR' ? 'QR' : 'MANUAL'}
           qrRequired={false}
           locationRequired={false}
+          canSkipQr
           onStart={async (a) => {
             await arriveWorkOrder(services.outbox, { workOrderId: id, label: `${w.number} · ${t('arrive')}`, method: a.method === 'QR' ? 'QR' : 'LOCATION', code: a.method === 'QR' ? (code ?? elevatorCode) : '', location: a.location, at: a.at });
             void flushNow();

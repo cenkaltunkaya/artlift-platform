@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { sendFile } from '../common/send-file.js';
+import { sendFile, sendPdf } from '../common/send-file.js';
 import { z } from 'zod';
 import {
   advanceApproveSchema,
@@ -585,10 +585,7 @@ export class AssetAssignmentController {
   async pdf(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     assertCompanyUser(auth);
     const { buffer, filename } = await this.assets.pdf(auth, id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.send(buffer);
+    sendPdf(res, buffer, filename);
   }
 }
 

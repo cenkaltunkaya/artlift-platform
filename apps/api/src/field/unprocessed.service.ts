@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  distanceM,
   FIELD_UNPROCESSED_MAX_FILES,
   fieldUnprocessedCloseSchema,
   fieldUnprocessedLinkSchema,
@@ -15,6 +16,7 @@ import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common
 import { toPage } from '../common/pagination.js';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { notifyUsers } from '../messaging/outbox.js';
 import { usersWithPermission } from '../contracts/common.js';
@@ -121,7 +123,52 @@ export class FieldUnprocessedService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /**
+   * Kaydın okunur özeti (kullanıcı denemesi, ofis-elif): ofis ham alanlar (faultId, code) yerine asansörü ve kayıt
+   * numarasını görür; hata metninin değişkenleri (ör. LOCATION_TOO_FAR için {distance}/{radius}) sunucuda doldurulur.
+   * Uzaklık gönderilen konum ile binanın kayıtlı konumundan hesaplanır (telefonun yazdığı sayıya güvenilmez); sınır
+   * bugünkü ayardır. Hesaplanamazsa değişken dönmez.
+   */
+  private async describe(tx: Tx, tenantId: string, r: { errorCode: string; payload: unknown; targetType: string | null; targetId: string | null }) {
+    const p = r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload) ? (r.payload as Record<string, unknown>) : {};
+    const str = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : null);
+    const uuid = (v: string | null) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
+    const elevatorSelect = { id: true, code: true, name: true, building: { select: { name: true, latitude: true, longitude: true } } } as const;
+    const faultId = r.targetType === 'FAULT' ? r.targetId : uuid(str('faultId'));
+    const maintenanceId = r.targetType === 'MAINTENANCE' ? r.targetId : null;
+    const workOrderId = r.targetType === 'WORK_ORDER' ? r.targetId : null;
+    const fault = faultId ? await tx.fault.findUnique({ where: { id: faultId }, select: { id: true, number: true, elevator: { select: elevatorSelect } } }) : null;
+    const maintenance = maintenanceId
+      ? await tx.maintenance.findUnique({ where: { id: maintenanceId }, select: { id: true, number: true, period: true, elevator: { select: elevatorSelect } } })
+      : null;
+    const workOrder = workOrderId ? await tx.workOrder.findUnique({ where: { id: workOrderId }, select: { id: true, number: true } }) : null;
+    const code = str('code');
+    const byCode = !fault && !maintenance && code ? await tx.elevator.findFirst({ where: { code: { equals: code.toUpperCase(), mode: 'insensitive' } }, select: elevatorSelect }) : null;
+    const elevator = fault?.elevator ?? maintenance?.elevator ?? byCode ?? null;
+    let errorParams: Record<string, number> | null = null;
+    if (r.errorCode === 'LOCATION_TOO_FAR' && elevator?.building.latitude != null && elevator.building.longitude != null) {
+      const loc = p.location && typeof p.location === 'object' ? (p.location as Record<string, unknown>) : null;
+      if (loc && typeof loc.latitude === 'number' && typeof loc.longitude === 'number') {
+        const cfg = await this.settings.maintenanceSettings(tenantId);
+        errorParams = {
+          distance: Math.round(distanceM({ latitude: Number(elevator.building.latitude), longitude: Number(elevator.building.longitude) }, { latitude: loc.latitude, longitude: loc.longitude })),
+          radius: cfg.radiusM,
+        };
+      }
+    }
+    return {
+      errorParams,
+      related: {
+        elevator: elevator ? { id: elevator.id, code: elevator.code, name: elevator.name, building: elevator.building.name } : null,
+        fault: fault ? { id: fault.id, number: fault.number } : null,
+        maintenance: maintenance ? { id: maintenance.id, number: maintenance.number, period: maintenance.period.toISOString().slice(0, 7) } : null,
+        workOrder,
+      },
+    };
+  }
 
   private assertSubmitter(auth: AuthContext) {
     if (!FIELD_SUBMIT_PERMISSIONS.some((p) => auth.permissions.has(p))) throw Errors.forbidden();
@@ -207,9 +254,14 @@ export class FieldUnprocessedService {
       });
       // Ofise bildirim (OFFICE_ALERTS). Metinde kişi adı yok.
       const office = (await usersWithPermission(tx, 'field.unprocessed')).filter((id) => id !== auth.userId);
+      // Hangi asansör olduğu da taşınır (kullanıcı denemesi: alt alta aynı metin, hangi iş belli değil). Kişi adı yok.
+      const { related } = await this.describe(tx, auth.tenantId, { errorCode: row.errorCode, payload, targetType: row.targetType, targetId: row.targetId });
       await notifyUsers(tx, auth.tenantId, office, 'field.unprocessed_created', {
         unprocessedId: row.id,
         action: row.action,
+        errorCode: row.errorCode,
+        ...(related.elevator ? { elevator: related.elevator.code, building: related.elevator.building } : {}),
+        ...(related.fault ? { number: related.fault.number } : related.maintenance?.number ? { number: related.maintenance.number } : {}),
         url: `/field-unprocessed/${row.id}`,
       });
       return { ...listView(row), duplicate: false };
@@ -282,7 +334,7 @@ export class FieldUnprocessedService {
           })
         : null;
       const { fileIds: _f, tenantId: _t, deviceId: _d, resolvedById: _r, ...rest } = r;
-      return { ...rest, user, resolvedBy, files };
+      return { ...rest, user, resolvedBy, files, ...(await this.describe(tx, auth.tenantId, r)) };
     });
   }
 

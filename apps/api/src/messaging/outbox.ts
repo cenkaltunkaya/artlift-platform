@@ -341,16 +341,37 @@ interface AppRecipients {
   data: Record<string, unknown>;
 }
 
-/** Müşteri uygulama bildirimi yolu (ADR-0006): portaldaki ekranı açar. */
-function customerUrl(ref: EnqueueInput['ref'], type: string): string {
-  if (!ref) return '/portal';
-  if (ref.type === 'quote') return `/portal/quotes/${ref.id}`;
-  if (ref.type === 'fault') return `/portal/faults/${ref.id}`;
-  if (ref.type === 'work_order') return `/portal/work-orders/${ref.id}`;
-  if (ref.type === 'maintenance') return `/portal/maintenance/${ref.id}`;
+/**
+ * Müşteri bildirimi yolu (ADR-0006): portalda **var olan** ekranı açar (web `apps/web/src/app/(panel)/portal` ve
+ * telefon uygulamasının portal rotaları). Kullanıcı denemesi (yonetici-nurten, kapici-sakin): müşteri bildirimleri
+ * personel sayfalarına (/field/faults, /quotes) gidip "yetkiniz yok" diyordu; portalda ayrı arıza/bakım sayfası
+ * olmadığından arıza ve bakım asansörün portal sayfasını açar.
+ */
+export async function customerUrlFor(tx: Tx, ref: EnqueueInput['ref'], type: string): Promise<string> {
   if (type === 'portal.payment_receipt') return '/portal/account';
-  if (type.startsWith('portal.label') || type.startsWith('portal.inspection')) return '/portal/inspections';
-  return '/portal';
+  if (!ref) return '/portal';
+  switch (ref.type) {
+    case 'quote':
+      return `/portal/quotes/${ref.id}`;
+    case 'work_order':
+      return `/portal/work-orders/${ref.id}`;
+    case 'elevator':
+      return `/portal/elevators/${ref.id}`;
+    case 'fault': {
+      const f = await tx.fault.findUnique({ where: { id: ref.id }, select: { elevatorId: true } });
+      return f ? `/portal/elevators/${f.elevatorId}` : '/portal';
+    }
+    case 'maintenance': {
+      const m = await tx.maintenance.findUnique({ where: { id: ref.id }, select: { elevatorId: true } });
+      return m ? `/portal/elevators/${m.elevatorId}` : '/portal';
+    }
+    case 'inspection_appointment': {
+      const a = await tx.inspectionAppointment.findUnique({ where: { id: ref.id }, select: { elevatorId: true } });
+      return a ? `/portal/elevators/${a.elevatorId}` : '/portal';
+    }
+    default:
+      return '/portal';
+  }
 }
 
 /**
@@ -364,7 +385,7 @@ async function customerAppRecipients(tx: Tx, input: EnqueueInput): Promise<AppRe
     // Portaldan arıza bildiren kişiye "arızanız alındı" (yalnız kişinin kendisi).
     if (input.kind === 'FAULT_RECEIVED' && t.type === 'USER') {
       const ids = await customerSideUserIds(tx, [t.userId]);
-      return ids.length ? { type: 'portal.fault_received', userIds: ids, phones: new Map(), data: appData(input, 'portal.fault_received') } : null;
+      return ids.length ? { type: 'portal.fault_received', userIds: ids, phones: new Map(), data: await appData(tx, input, 'portal.fault_received') } : null;
     }
     return null;
   }
@@ -384,13 +405,17 @@ async function customerAppRecipients(tx: Tx, input: EnqueueInput): Promise<AppRe
     if (f?.source === 'PORTAL') for (const id of await customerSideUserIds(tx, [f.openedById])) ids.add(id);
   }
   const phones = new Map(list.map((u) => [u.id, u.phone]));
-  return { type, userIds: [...ids], phones, data: appData(input, type) };
+  return { type, userIds: [...ids], phones, data: await appData(tx, input, type) };
 }
 
-function appData(input: EnqueueInput, type: string): Record<string, unknown> {
+async function appData(tx: Tx, input: EnqueueInput, type: string): Promise<Record<string, unknown>> {
   const p = input.params ?? {};
   const pick = (k: string) => (typeof p[k] === 'string' || typeof p[k] === 'number' ? String(p[k]) : undefined);
-  const data: Record<string, unknown> = { url: customerUrl(input.ref, type) };
+  const url = await customerUrlFor(tx, input.ref, type);
+  const data: Record<string, unknown> = { url };
+  // Asansör sayfasına giden bildirimde asansör kimliği de taşınır (telefon uygulaması portal rotası için).
+  const el = /^\/portal\/elevators\/([0-9a-f-]{36})$/.exec(url);
+  if (el) data.elevatorId = el[1];
   for (const k of ['building', 'elevator', 'number']) if (pick(k) !== undefined) data[k] = pick(k);
   if (input.date) data.date = input.date.toISOString();
   if (input.ref) data[`${input.ref.type === 'work_order' ? 'workOrder' : input.ref.type}Id`] = input.ref.id;

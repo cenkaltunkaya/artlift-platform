@@ -82,7 +82,7 @@ export default function PartRequestScreen() {
         <>
           {!r.claimedBy && <Button variant="secondary" title={t('claim')} disabled={!online} disabledReason={tc('needsConnection')} loading={claim.isPending} onPress={() => claim.mutate()} />}
           <P small muted>{t('sendQuoteHint')}</P>
-          <Button title={t('sendQuote')} disabled={!online || unregistered} disabledReason={!online ? tc('needsConnection') : unregistered ? t('sendQuoteHint') : null} loading={send.isPending} onPress={() => send.mutate()} />
+          <Button title={t('sendQuote')} disabled={!online || unregistered} disabledReason={!online ? tc('needsConnection') : null} loading={send.isPending} onPress={() => send.mutate()} />
         </>
       )}
       {r.status === 'QUOTED' && r.quote && (

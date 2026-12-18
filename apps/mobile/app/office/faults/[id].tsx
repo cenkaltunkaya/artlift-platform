@@ -9,7 +9,7 @@ import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import type { OfficeFault, StaffRef } from '../../../src/office/types';
 import { T } from '../../../src/ui/theme';
-import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen } from '../../../src/ui/kit';
+import { Badge, Banner, Button, Card, Empty, Field, H2, P, Row, Screen } from '../../../src/ui/kit';
 
 /** Ofis arıza ayrıntısı: ata (fault.assign), yöneticiyi/bildireni ara; diğer işler web'de. */
 export default function OfficeFaultDetail() {
@@ -21,6 +21,7 @@ export default function OfficeFaultDetail() {
   const { locale } = useLocale();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [who, setWho] = useState('');
   const canAssign = session.status === 'signedIn' && session.me.permissions.includes('fault.assign');
   const q = useQuery({ queryKey: ['office-fault', id], queryFn: () => services.api.get<OfficeFault>(`/faults/${id}`) });
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => services.api.get<StaffRef[]>('/elevators/staff-options'), enabled: canAssign, staleTime: 60_000 });
@@ -36,6 +37,11 @@ export default function OfficeFaultDetail() {
   const f = q.data;
   if (!f) return <Screen>{q.isError ? <Banner tone="danger" text={errorText(q.error)} /> : <Empty text={t('common.loading')} />}</Screen>;
   const b = f.elevator.building;
+  const digits = (p: string | null | undefined) => (p ?? '').replace(/\D/g, '').slice(-10);
+  // Bildiren ile bina yöneticisi aynı kişiyse tek "Ara" düğmesi.
+  const sameCaller = !!f.reporterPhone && digits(f.reporterPhone) === digits(b.managerPhone);
+  const q2 = who.trim().toLocaleLowerCase(locale);
+  const people = (staff.data ?? []).filter((s) => !q2 || `${s.firstName} ${s.lastName}`.toLocaleLowerCase(locale).includes(q2));
   return (
     <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()}>
       <Stack.Screen options={{ title: f.number }} />
@@ -52,15 +58,16 @@ export default function OfficeFaultDetail() {
         <P small>{f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : t('office.unassigned')}</P>
         <Row wrap>
           {f.reporterPhone ? <Button small variant="secondary" title={`${t('common.call')} ${f.reporterName}`} onPress={() => void Linking.openURL(`tel:${f.reporterPhone}`)} /> : null}
-          {b.managerPhone ? <Button small variant="secondary" title={`${t('common.call')} ${b.managerName ?? ''}`} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} /> : null}
+          {b.managerPhone && !sameCaller ? <Button small variant="secondary" title={`${t('common.call')} ${b.managerName ?? ''}`} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} /> : null}
         </Row>
       </Card>
       {msg && <Banner tone={msg.tone} text={msg.text} />}
       {canAssign && (f.status === 'OPEN' || f.status === 'ASSIGNED') && (
         <>
           <H2>{t('office.assignTo')}</H2>
+          <Field label={t('office.assignSearch')} value={who} onChangeText={setWho} autoCorrect={false} testID="assign-search" />
           <View style={{ gap: T.space.sm }}>
-            {(staff.data ?? []).map((s) => (
+            {people.map((s) => (
               <Button
                 key={s.id}
                 small

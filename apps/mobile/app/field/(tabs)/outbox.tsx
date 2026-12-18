@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
 import { useOutbox } from '../../../src/field/data';
-import { useLocale } from '../../../src/i18n';
+import { useLocale, useRejectionText } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import type { OutboxStatus } from '../../../src/offline/types';
 import { T } from '../../../src/ui/theme';
@@ -18,6 +18,7 @@ export default function OutboxScreen() {
   const t = useTranslations('mobile.field.outbox');
   const tc = useTranslations('mobile.common');
   const { locale } = useLocale();
+  const reasonText = useRejectionText();
   const ob = useOutbox();
   const [busy, setBusy] = useState(false);
   const items = [...(ob.data ?? [])].reverse();
@@ -52,8 +53,15 @@ export default function OutboxScreen() {
               {o.attempts > 0 ? ` · ${t('attempts', { count: o.attempts })}` : ''}
               {o.files.length ? ` · 📷 ${o.files.length}` : ''}
             </P>
-            {o.lastErrorCode && o.status !== 'SENT' ? <P small muted>{t('lastError', { code: o.lastErrorCode })}</P> : null}
-            {o.status === 'UNPROCESSED' && <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>}
+            {o.status === 'UNPROCESSED' ? (
+              <>
+                {/* Sunucunun ret sebebi anlaşılır metinle (ör. "QR gerekli", "binaya 7300 m uzaktasınız"). */}
+                <P small bold tone="danger">{t('reason', { reason: reasonText(o) })}</P>
+                <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>
+              </>
+            ) : o.lastErrorCode && o.status !== 'SENT' ? (
+              <P small muted>{t('lastError', { code: o.lastErrorCode })}</P>
+            ) : null}
             {(o.status === 'SENT' || (o.status === 'UNPROCESSED' && o.reported)) && (
               <Button small variant="ghost" title={t('dismiss')} onPress={() => void services.outbox.dismiss(o.clientId)} />
             )}

@@ -1245,6 +1245,9 @@
     "same_account": "Kaynak ve hedef hesap aynı olamaz.",
     "use_payment_reversal": "Tahsilat satırı tahsilat ekranından geri alınır.",
     "work_order_no_quote": "İş emrinin teklifi yok.",
+    "maintenance_already_charged": "{period} dönemi için bu carinin bakım borcu zaten yazılmış ({entries}). Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Yine de yazmak istiyorsanız onaylayın.",
+    "maintenance_period_already_charged": "{period} dönemi için elle bakım borcu zaten yazılmış ({entries}). Düzeltmek için önce o satırı ters kaydedin.",
+    "fault_assigned_on_elevator": "Bu asansörde size atanmış açık arıza var ({number}). Arızaya varış için arıza ekranından devam edin; yine de bakım başlatmak istiyorsanız onaylayın.",
     "cash_account_insufficient": "Kasada yeterli tutar yok.",
     "message_recently_sent": "Bu mesaj az önce gönderildi. Yine de göndermek için onaylayın.",
     "message_not_resendable": "Bu mesaj yeniden gönderilemez.",
@@ -3008,7 +3011,7 @@
       "internalLine": "İç bilgi – müşteriye görünmez",
       "unitCost": "Birim maliyet",
       "fromCard": "karttan",
-      "laborCost": "İşçilik maliyeti",
+      "laborCost": "Birim işçilik maliyeti",
       "lineProfit": "Kâr",
       "more": "İndirim ve açıklama",
       "lineNet": "Tutar",
@@ -7801,7 +7804,23 @@
       "maintenanceProgress": "{done}/{total} tamamlandı",
       "myFaults": "Üstümdeki arızalar",
       "pool": "Havuzdaki arızalar",
+      "poolCount": "Havuzdaki arızalar ({count})",
+      "poolTrapped": "Havuzda mahsur kalma arızası var – hemen bakın!",
       "poolHint": "Havuz çekim ister; üstlenmek için çekimli olun.",
+      "submit": {
+        "sent": "{label}: gönderildi, ofise ulaştı.",
+        "queued": "{label}: telefonda saklandı. Çekim gelince sırayla gönderilecek.",
+        "rejectedTitle": "Kayıt işlenemedi",
+        "rejected": "{label}: sunucu bu kaydı kabul etmedi.\n\nSebep: {reason}",
+        "rejectedShort": "{label} işlenemedi. Sebep: {reason}",
+        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Gönderimler ekranında.",
+        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında."
+      },
+      "start": {
+        "qrOnly": "Firmanızda QR zorunlu: asansördeki QR etiketini okutun. Etiket okunmuyorsa ofisi arayın; ofis \"QR zorunlu\" ayarını geçici kapatabilir.",
+        "scanQr": "QR okut",
+        "reasonHint": "QR okunmuyorsa gerekçe yazıp kodla başlatabilirsiniz (en az 3 harf)."
+      },
       "workOrders": "İş emirlerim",
       "appointments": "Denetim randevularım",
       "pendingCount": "{count} kayıt gönderilmeyi bekliyor",
@@ -7818,7 +7837,7 @@
       "elevator": {
         "manager": "Yönetici",
         "address": "Adres",
-        "label": "Etiket",
+        "label": "Denetim etiketi",
         "drive": "Tahrik",
         "startMaintenance": "Bakımı başlat",
         "continueMaintenance": "Bakıma devam et",
@@ -7869,7 +7888,7 @@
         "live": "Konum alındı",
         "previous": "Önceki konum kullanıldı ({count} dk önce)",
         "none": "Konum alınamadı",
-        "required": "Firmanızda konum zorunlu. Konum alınamazsa ofis işlemi reddedebilir."
+        "required": "Firmanızda konum zorunlu: telefonun konumu açık olmalı ve binada olmalısınız. Konum alınamazsa veya binadan uzaksanız işlem kabul edilmez."
       },
       "fault": {
         "title": "Arıza",
@@ -7890,6 +7909,9 @@
         "partRequestHint": "Ofis fiyatlayıp müşteriye gönderir. Fiyat burada görünmez.",
         "partRequestSend": "Onaya gönder",
         "partRequestNote": "Talep notu",
+        "sentRequests": "Gönderilen parça talepleri",
+        "onTheWay": "Yolda",
+        "closing": "Kapatıldı",
         "partRequestSent": "Parça talebi kaydedildi.",
         "partsRequired": "En az bir parça ekleyin.",
         "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin."
@@ -7931,6 +7953,7 @@
         "dismiss": "Listeden kaldır",
         "attempts": "{count} deneme",
         "lastError": "Son hata: {code}",
+        "reason": "Sebep: {reason}",
         "unprocessedHint": "Sunucu bu kaydı kabul etmedi. Kayıt fotoğraflarıyla ofise iletildi; ofis doğru kayda bağlayacak.",
         "notReported": "Ofise iletilmeyi bekliyor (çekim gerekli).",
         "status": {
@@ -7964,6 +7987,7 @@
       "faultsEmpty": "Açık arıza yok.",
       "assign": "Ata",
       "assignTo": "Kime atansın?",
+      "assignSearch": "İsimle ara",
       "assigned": "Arıza atandı.",
       "unassigned": "Atanmadı (havuzda)",
       "parts": "Acil parça talepleri",

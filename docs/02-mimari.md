@@ -748,6 +748,9 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
   | Ağ hatası, zaman aşımı, 408, 429, 5xx | Kuyruk durur, artan aralıkla (30 sn → 15 dk) tekrar denenir |
   | 401 | Token yenilenir, tekrar denenir; `SESSION_WIPE` gelirse yerel veri silinir |
   | 400, 403, 404, 409, 410, 422 | **İşlenemedi:** kayıt ham hâliyle `POST /field/unprocessed`'e gönderilir (M.4), telefonda "işlenemedi" olarak kalır, kuyruk sıradakine geçer |
+- **İşlenemedi sebebi teknisyene gösterilir** (kullanıcı denemesi 18.12.2026): satırda sunucunun hata metni anahtarı (`errors.*`) ve parametreleri (ör. uzaklık/sınır) da saklanır. Form çıkışında (bakım/arıza kapatma, parça talebi) uygulama gönderimi en çok 8 sn bekler ve sonucu söyler: gönderildi / telefonda bekliyor / işlenemedi + sebep + "ofise iletildi". İlgili bakım/arıza/iş emri ekranında ve Gönderimler'de kırmızı bantla kalır (aynı işlem yeniden gönderilince veya kayıt listeden kaldırılınca kalkar).
+- **Döngü koruması:** "Şimdi gönder" dahil hiçbir tetik aynı kaydı 10 sn içinde ikinci kez göndermez; ofise iletme denemesi için de aynı alt sınır. Böylece bir ekran döngüsü sunucuya art arda istek atamaz.
+- **Bugün listesi yerel güncellenir:** kuyrukta bekleyen ya da paketten sonra gönderilmiş işlem (başlatma, tamamlama, varış, kapatma) listeye hemen yansır; bir kayıt gönderilince paket hemen yeniden istenir (ETag'li).
 - Uygulama her bağlantıda cihaz kaydını günceller (M.5): bekleyen kayıt sayısı ve en eski bekleyen kaydın zamanı. Ofis personel listesi bunu gösterir (kabul 9).
 - **12 saat hatırlatması** telefonda yerel bildirimdir (çekim olmasa da çalışır): en eski bekleyen kayıttan 12 saat sonra bir kez "3 kayıt hâlâ gönderilmedi, çekimli bir yerde uygulamayı açın".
 - **Çekim isteyen işlemler** (havuzdan üstlenme, yeni arıza açma, ofis ve müşteri ekranları, ödeme) kuyruğa girmez; çekim yokken düğme sönük ve sebebi yazılı.

@@ -5,6 +5,7 @@ import { limit } from '../common/throttle.js';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { reportSettingsSchema, type ReportSettings, staffSettingsSchema, type StaffSettings, inspectionSettingsSchema, type InspectionSettings, workOrderSettingsSchema, type WorkOrderSettings, contractSettingsSchema, type ContractSettings, quoteSettingsSchema, type QuoteSettings, faultSettingsSchema, type FaultSettings, stockSettingsSchema, type StockSettings, maintenanceSettingsSchema, tenantSettingsSchema, workHoursSchema, type MaintenanceSettings, type WorkHours } from '@artlift/shared';
+import { assertCompanyUser } from '../staff/common.js';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
@@ -19,6 +20,10 @@ import {
 } from '../common/request.js';
 import { LOGO_MAX_BYTES, SettingsService } from './settings.service.js';
 
+/**
+ * Firma ayarları. Okuma uçları personelin işi için açıktır (teknisyen kontrol listesi, mesai saatleri...); müşteri tarafı
+ * kişi (bina yöneticisi, görevli, sakin) bunları okuyamaz — kullanıcı denemesinde sakin bu uçlardan iç ayarları görebiliyordu.
+ */
 @Controller()
 export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
@@ -42,6 +47,7 @@ export class SettingsController {
   /** Personel ayarları (Aşama 12): personel ekranları ve saha (harcama türleri, izin sayımı) okur. */
   @Get('settings/staff')
   staffSettings(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.staffSettings(auth.tenantId);
   }
 
@@ -54,6 +60,7 @@ export class SettingsController {
   /** Mesai saatleri gizli değildir: oturum açmış her personel okuyabilir (nöbet ekranı, ayarlar). */
   @Get('settings/work-hours')
   workHours(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.workHours(auth.tenantId);
   }
 
@@ -66,6 +73,7 @@ export class SettingsController {
   /** Bakım ayarları: sahadaki teknisyen kontrol listesini okur. */
   @Get('settings/maintenance')
   maintenance(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.maintenanceSettings(auth.tenantId);
   }
 
@@ -77,6 +85,7 @@ export class SettingsController {
 
   @Get('settings/faults')
   faults(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.faultSettings(auth.tenantId);
   }
 
@@ -102,6 +111,7 @@ export class SettingsController {
   /** Stok ayarı (eksi stok): stok ekranları ve saha okur. */
   @Get('settings/stock')
   stock(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.stockSettings(auth.tenantId);
   }
 
@@ -114,6 +124,7 @@ export class SettingsController {
   /** Teklif ayarları (Aşama 7): teklif ekranı varsayılanları okur. */
   @Get('settings/quotes')
   quotes(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.quoteSettings(auth.tenantId);
   }
 
@@ -125,6 +136,7 @@ export class SettingsController {
 
   @Get('settings/contracts')
   contracts(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.contractSettings(auth.tenantId);
   }
 
@@ -150,6 +162,7 @@ export class SettingsController {
   /** İş emri ayarları (Aşama 8): teklif ve iş emri ekranları okur (fiyat içermez). */
   @Get('settings/work-orders')
   workOrders(@CurrentAuth() auth: AuthContext) {
+    assertCompanyUser(auth);
     return this.settings.workOrderSettings(auth.tenantId);
   }
 

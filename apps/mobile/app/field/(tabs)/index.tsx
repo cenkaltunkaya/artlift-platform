@@ -1,4 +1,5 @@
 import { distanceM } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -6,6 +7,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
 import { addressOf, elevatorTitle, pendingFor, useOutbox, usePackage } from '../../../src/field/data';
+import { withLocalProgress } from '../../../src/field/local-state';
 import { useLocale } from '../../../src/i18n';
 import { day, hhmm } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
@@ -13,9 +15,10 @@ import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen, Segmented } fro
 
 /** Teknisyen "Bugün": telefondaki paketten (çekimsiz de açılır). */
 export default function Today() {
-  const { syncNow, syncing, services } = useApp();
+  const { syncNow, syncing, services, online } = useApp();
   const t = useTranslations('mobile');
   const tm = useTranslations('maintenance.status');
+  const tf = useTranslations('faults.status');
   const { locale } = useLocale();
   const p = usePackage();
   const ob = useOutbox();
@@ -25,10 +28,23 @@ export default function Today() {
   const pkg = view?.pkg ?? null;
   const pending = (ob.data ?? []).filter((o) => o.status === 'PENDING' || o.status === 'SENDING').length;
   const unprocessed = (ob.data ?? []).filter((o) => o.status === 'UNPROCESSED').length;
+  // Telefondaki paket + teknisyenin kendi gönderdiği/kuyruktaki işlemler: iş bitince liste hemen güncellenir.
+  const local = useMemo(() => (pkg ? withLocalProgress(pkg, ob.data) : null), [pkg, ob.data]);
+  // Havuzdaki mahsur arıza uyarısı (çekim varsa; havuz ekranıyla aynı uç ve önbellek).
+  const pool = useQuery({
+    queryKey: ['faults-mine'],
+    queryFn: () => services.api.get<{ pool: { id: string; trapped: boolean }[] }>('/faults/mine'),
+    enabled: online && !!pkg,
+  });
+  const poolTrapped = (pool.data?.pool ?? []).some((f) => f.trapped);
+  const refresh = () => {
+    void syncNow();
+    if (online) void pool.refetch();
+  };
 
   const maint = useMemo(() => {
-    if (!pkg || !view) return [];
-    const rows = pkg.maintenances.map((m) => {
+    if (!local || !view) return [];
+    const rows = local.maintenances.map((m) => {
       const e = view.elevator(m.elevatorId);
       const b = e ? view.building(e.buildingId) : undefined;
       const dist = here && b?.latitude != null && b.longitude != null ? distanceM(here, { latitude: b.latitude, longitude: b.longitude }) : null;
@@ -40,26 +56,27 @@ export default function Today() {
         ? a.dist - b.dist
         : rank[a.m.status] - rank[b.m.status] || (a.b?.region ?? '').localeCompare(b.b?.region ?? '') || (a.e?.code ?? '').localeCompare(b.e?.code ?? ''),
     );
-  }, [pkg, view, sort, here]);
+  }, [local, view, sort, here]);
 
-  const done = pkg?.maintenances.filter((m) => m.status === 'COMPLETED').length ?? 0;
+  const done = local?.maintenances.filter((m) => m.status === 'COMPLETED').length ?? 0;
 
   return (
-    <Screen refreshing={syncing} onRefresh={() => void syncNow()} testID="field-today">
+    <Screen refreshing={syncing} onRefresh={refresh} testID="field-today">
       <StatusBanners />
       <Row style={{ justifyContent: 'space-between' }}>
         <P small muted>{view?.lastSync ? t('common.lastSync', { time: hhmm(view.lastSync, locale) }) : t('common.neverSynced')}</P>
-        <Button small variant="ghost" title={t('common.refresh')} onPress={() => void syncNow()} loading={syncing} />
+        <Button small variant="ghost" title={t('common.refresh')} onPress={refresh} loading={syncing} />
       </Row>
       {pending > 0 && <Banner tone="brand" text={t('field.pendingCount', { count: pending })} onPress={() => router.push('/field/outbox')} />}
       {unprocessed > 0 && <Banner tone="danger" text={t('field.unprocessedCount', { count: unprocessed })} onPress={() => router.push('/field/outbox')} />}
+      {poolTrapped && <Banner tone="danger" text={t('field.poolTrapped')} onPress={() => router.push('/field/faults')} testID="pool-trapped" />}
       {!pkg && !p.isLoading && <Card tone="warning"><P>{t('field.noPackage')}</P></Card>}
 
-      {pkg && (
+      {pkg && local && (
         <>
           <H2>{t('field.myFaults')}</H2>
-          {pkg.faults.length === 0 && <Empty text={t('field.empty')} />}
-          {pkg.faults.map((f) => {
+          {local.faults.length === 0 && <Empty text={t('field.empty')} />}
+          {local.faults.map((f) => {
             const e = view!.elevator(f.elevatorId);
             const b = e ? view!.building(e.buildingId) : undefined;
             return (
@@ -67,7 +84,12 @@ export default function Today() {
                 <Row wrap>
                   <P bold>{f.number}</P>
                   {f.trapped && <Badge tone="danger" label={t('field.trapped')} />}
-                  {f.awaitingParts && <Badge tone="warning" label={t('field.awaitingParts')} />}
+                  {f.closing ? (
+                    <Badge tone="success" label={t('field.fault.closing')} />
+                  ) : (
+                    <Badge tone="brand" label={f.status === 'IN_PROGRESS' ? tf('IN_PROGRESS') : f.departedAt && f.status === 'ASSIGNED' ? t('field.fault.onTheWay') : tf(f.status)} />
+                  )}
+                  {f.awaitingParts && !f.closing && <Badge tone="warning" label={t('field.awaitingParts')} />}
                   {pendingFor(ob.data, f.id).length > 0 && <Badge tone="brand" label={t('common.pendingBadge')} />}
                 </Row>
                 <P small>{elevatorTitle(e, b)}</P>
@@ -75,7 +97,11 @@ export default function Today() {
               </Card>
             );
           })}
-          <Button variant="secondary" title={`${t('field.pool')} ↗`} onPress={() => router.push('/field/faults')} />
+          <Button
+            variant={poolTrapped ? 'danger' : 'secondary'}
+            title={pool.data ? t('field.poolCount', { count: pool.data.pool.length }) : t('field.pool')}
+            onPress={() => router.push('/field/faults')}
+          />
 
           {pkg.workOrders.length > 0 && <H2>{t('field.workOrders')}</H2>}
           {pkg.workOrders.map((w) => (

@@ -53,7 +53,12 @@ const upload = (mb: number) => FileInterceptor('file', { limits: { fileSize: mb 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const collectQuery = z.object({ customerId: z.uuid().optional(), maintenanceId: z.uuid().optional(), faultId: z.uuid().optional() });
 const searchQuery = z.object({ q: z.string().trim().max(100).optional() });
-const workOrderQuery = z.object({ status: z.enum(['PARTIAL', 'PENDING', 'DONE', 'OPEN']).optional() });
+/**
+ * İş emri borç durumu süzgeci. NONE (henüz borç yazılmamış) da kabul edilir: iş emri detayındaki kart iş emrinin kendi
+ * durumuyla sorar; eskiden NONE 422 döndüğü için tekliften açılan iş emri "teklifi yok" görünüyordu (ofis-burak).
+ * OPEN = PARTIAL + PENDING (varsayılan liste).
+ */
+const workOrderQuery = z.object({ status: z.enum(['NONE', 'PARTIAL', 'PENDING', 'DONE', 'OPEN']).optional() });
 const movementQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional(), limit: z.coerce.number().int().min(1).max(200).default(50), cursor: z.uuid().optional() });
 const invoiceFileBody = z.object({ refColumn: z.string().trim().max(120).optional(), invoiceColumn: z.string().trim().max(120).optional() });
 
@@ -156,6 +161,13 @@ export class AccountController {
   @RequirePermission('account.read')
   workOrders(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(workOrderQuery)) q: z.output<typeof workOrderQuery>) {
     return this.account.workOrderBilling(auth, q.status);
+  }
+
+  /** Tek iş emrinin borç özeti (iş emri detayındaki kart için; listeye ve 500 satır sınırına bağlı kalmaz). */
+  @Get('work-orders/:id')
+  @RequirePermission('account.read')
+  workOrder(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.account.workOrderBillingOne(auth, id);
   }
 
   @Post('work-orders/:id/partial')

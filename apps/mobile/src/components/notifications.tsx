@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
-import { appRouteForUrl } from '../push/channels';
+import { notificationTarget } from '../push/channels';
 import { dateTime } from '../lib/time';
 import { useLocale } from '../i18n';
 import { T } from '../ui/theme';
@@ -12,19 +12,6 @@ import { StatusBanners } from './banners';
 import { openWeb } from './web-link';
 
 type Notification = { id: string; type: string; title: string; body: string; data: Record<string, string | number | boolean>; readAt: string | null; createdAt: string; urgent?: boolean };
-
-/** Web zilindeki bağlantı kuralının sade hâli: kayıt sayfası, uygulamada varsa uygulamada açılır. */
-function webHref(n: Notification, can: (p: string) => boolean): string | null {
-  const d = n.data ?? {};
-  if (typeof d.partRequestId === 'string' && can('quote.create') && n.type !== 'fault.parts_approved' && n.type !== 'fault.parts_rejected')
-    return `/part-requests/${d.partRequestId}`;
-  if (typeof d.workOrderId === 'string') return can('workorder.read') ? `/work-orders/${d.workOrderId}` : `/field/work-orders/${d.workOrderId}`;
-  if (typeof d.faultId === 'string') return can('fault.read') ? `/faults/${d.faultId}` : `/field/faults/${d.faultId}`;
-  if (typeof d.quoteId === 'string') return `/quotes/${d.quoteId}`;
-  if (typeof d.elevatorId === 'string' && n.type.startsWith('portal.')) return `/portal/elevators/${d.elevatorId}`;
-  if (typeof d.url === 'string') return d.url;
-  return null;
-}
 
 export function NotificationsScreen() {
   const { services, session } = useApp();
@@ -42,11 +29,10 @@ export function NotificationsScreen() {
   };
   const open = (n: Notification) => {
     void services.api.post(`/notifications/${n.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['notifications'] }));
-    const href = webHref(n, (p) => perms.has(p));
-    if (!href) return;
-    const inApp = appRouteForUrl(href, side);
-    if (inApp) router.push(inApp as never);
-    else void openWeb(href);
+    const to = notificationTarget(n, side, (p) => perms.has(p));
+    if (!to) return;
+    if ('app' in to) router.push(to.app as never);
+    else void openWeb(to.web);
   };
   return (
     <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()}>

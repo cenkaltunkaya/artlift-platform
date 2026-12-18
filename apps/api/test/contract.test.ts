@@ -270,7 +270,7 @@ describe('Günlük tarama ve yenileme', () => {
 });
 
 describe('Yenileme teklifinde iç maliyet', () => {
-  it('sözleşmeyi doğuran teklifin kalem maliyeti yenileme teklifine taşınır (işçilik aylığa bölünür)', async () => {
+  it('sözleşmeyi doğuran teklifin kalem maliyeti yenileme teklifine taşınır (maliyetler birim/ay başına, olduğu gibi)', async () => {
     const { c, elevators } = await setup(2);
     const [e1, e2] = elevators;
     const q = (
@@ -279,7 +279,7 @@ describe('Yenileme teklifinde iç maliyet', () => {
         customerId: c.id,
         lines: [
           { elevatorId: e1.id, quantity: '1', unitPrice: '1000', unitCost: '600' },
-          { elevatorId: e2.id, quantity: '12', unitPrice: '1500', laborCost: '1200' },
+          { elevatorId: e2.id, quantity: '12', unitPrice: '1500', laborCost: '100' },
         ],
       })
     ).body;

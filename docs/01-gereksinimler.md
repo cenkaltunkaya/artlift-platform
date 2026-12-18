@@ -1246,6 +1246,16 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - Ofis ve müşteri ekranlarının çevrimdışı çalışması.
 - Müşterilere toplu tanıtım bildirimi/kampanya (ticari ileti, İYS).
 
+### Kullanıcı denemesi düzeltmeleri (18.12.2026)
+
+8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:
+- **İşçilik maliyeti birim başınadır:** teklif satırında iç maliyet = adet × birim maliyet + adet × birim işçilik maliyeti. Mevcut teklifler bu kurala göre yeniden hesaplandı. Maliyet/kâr müşteriye ve PDF'e hiç girmez (değişmedi).
+- **Aynı ayın bakım borcu:** bakım tamamlanınca o ayın bakım borcu otomatik yazılır. Ofis aynı ay için elle bakım borcu girerse uyarı çıkar, onaylanırsa yazılır; aynı dönem için ikinci elle bakım borcu onayla da yazılmaz.
+- **Sakin gizliliği:** sakin, binadaki başkalarının arıza açıklamasını ve arıza PDF'ini görmez; yönetici ve bina görevlisi hepsini görür. Müşteri tarafı kullanıcılar personel ve ayar uçlarına erişemez.
+- **Müşteri bildirimleri** her zaman portal sayfasına açılır (personel sayfasına değil).
+- **QR ile varış:** teknisyenin o asansörde atanmış açık arızası varsa QR okutunca önce arızaya varış önerilir; bakım başlatmak ayrıca onay ister.
+- **EN81-20 maddeleri** teklif kalemine kimlikle bağlıdır; kalem silinince bağlı maddeler düşer.
+
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).

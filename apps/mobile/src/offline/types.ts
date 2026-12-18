@@ -36,6 +36,13 @@ export type OutboxItem = {
   nextAttemptAt: string | null;
   lastErrorStatus: number | null;
   lastErrorCode: string | null;
+  /** Sunucunun hata metni anahtarı (`errors.*`) ve parametreleri (ör. uzaklık): teknisyene anlaşılır sebep gösterilir. */
+  lastErrorMessageKey?: string | null;
+  lastErrorMeta?: Record<string, unknown> | null;
+  /** Son gönderim denemesinin anı: zorla gönderimde bile art arda istek atılmasını engeller. */
+  lastAttemptAt?: string | null;
+  /** Ofise iletme (`/field/unprocessed`) son deneme anı (aynı amaçla). */
+  reportAttemptAt?: string | null;
   /** Son deneme sunucuya ulaşmış olabilir mi (ağ kesildi/zaman aşımı/5xx)? Tekrarda "zaten yapıldı" yanıtı başarı sayılır. */
   ambiguous: boolean;
   /** İşlenemeyen kayıt ofise (`POST /field/unprocessed`) iletildi mi. */

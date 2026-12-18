@@ -1245,6 +1245,9 @@
     "same_account": "Source and target accounts cannot be the same.",
     "use_payment_reversal": "Payment lines are reversed from the payment screen.",
     "work_order_no_quote": "The work order has no quote.",
+    "maintenance_already_charged": "The maintenance charge for {period} has already been posted for this customer ({entries}). Maintenance charges are posted automatically when the maintenance is completed. Confirm if you still want to post it.",
+    "maintenance_period_already_charged": "A manual maintenance charge for {period} has already been posted ({entries}). To correct it, reverse that line first.",
+    "fault_assigned_on_elevator": "You have an open fault assigned to you on this lift ({number}). Continue from the fault screen to record your arrival; confirm if you still want to start maintenance.",
     "cash_account_insufficient": "There is not enough money in this cash account.",
     "message_recently_sent": "This message was just sent. Confirm to send it again anyway.",
     "message_not_resendable": "This message cannot be resent.",
@@ -3008,7 +3011,7 @@
       "internalLine": "Internal – not visible to the customer",
       "unitCost": "Unit cost",
       "fromCard": "from card",
-      "laborCost": "Labour cost",
+      "laborCost": "Labour cost per unit",
       "lineProfit": "Profit",
       "more": "Discount and description",
       "lineNet": "Amount",
@@ -7801,7 +7804,23 @@
       "maintenanceProgress": "{done}/{total} done",
       "myFaults": "My faults",
       "pool": "Faults in the pool",
+      "poolCount": "Faults in the pool ({count})",
+      "poolTrapped": "There is a trapped-passenger fault in the pool – check now!",
       "poolHint": "The pool needs a connection; claiming requires signal.",
+      "submit": {
+        "sent": "{label}: sent and received by the office.",
+        "queued": "{label}: saved on the phone. It will be sent in order when there is signal.",
+        "rejectedTitle": "Record could not be processed",
+        "rejected": "{label}: the server did not accept this record.\n\nReason: {reason}",
+        "rejectedShort": "{label} could not be processed. Reason: {reason}",
+        "forwarded": "The record was sent to the office; they will check it and call you if needed. Details are on the Uploads screen.",
+        "notForwarded": "The record will be sent to the office when there is signal. Details are on the Uploads screen."
+      },
+      "start": {
+        "qrOnly": "QR is required in your company: scan the QR label on the lift. If the label cannot be read, call the office; they can temporarily turn off \"QR required\".",
+        "scanQr": "Scan QR",
+        "reasonHint": "If the QR cannot be read, write a reason and start with the code (at least 3 letters)."
+      },
       "workOrders": "My work orders",
       "appointments": "My inspection appointments",
       "pendingCount": "{count} records waiting to be sent",
@@ -7818,7 +7837,7 @@
       "elevator": {
         "manager": "Manager",
         "address": "Address",
-        "label": "Label",
+        "label": "Inspection label",
         "drive": "Drive",
         "startMaintenance": "Start maintenance",
         "continueMaintenance": "Continue maintenance",
@@ -7869,7 +7888,7 @@
         "live": "Location captured",
         "previous": "Previous location used ({count} min ago)",
         "none": "Location not available",
-        "required": "Location is required in your company. Without it the office may reject the record."
+        "required": "Location is required in your company: location must be on and you must be at the building. Without a location, or when you are far from the building, the action is not accepted."
       },
       "fault": {
         "title": "Fault",
@@ -7890,6 +7909,9 @@
         "partRequestHint": "The office prices it and sends it to the customer. Prices are not shown here.",
         "partRequestSend": "Send for approval",
         "partRequestNote": "Request note",
+        "sentRequests": "Parts requests sent",
+        "onTheWay": "On the way",
+        "closing": "Closed",
         "partRequestSent": "Parts request saved.",
         "partsRequired": "Add at least one part.",
         "notInPackage": "This fault is not on the phone. Refresh where you have signal."
@@ -7931,6 +7953,7 @@
         "dismiss": "Remove from list",
         "attempts": "{count} attempts",
         "lastError": "Last error: {code}",
+        "reason": "Reason: {reason}",
         "unprocessedHint": "The server did not accept this record. It was sent to the office with its photos; the office will link it to the right record.",
         "notReported": "Waiting to be sent to the office (needs signal).",
         "status": {
@@ -7964,6 +7987,7 @@
       "faultsEmpty": "No open faults.",
       "assign": "Assign",
       "assignTo": "Assign to whom?",
+      "assignSearch": "Search by name",
       "assigned": "Fault assigned.",
       "unassigned": "Not assigned (pool)",
       "parts": "Urgent parts requests",

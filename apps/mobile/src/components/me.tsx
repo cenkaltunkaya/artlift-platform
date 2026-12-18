@@ -101,9 +101,12 @@ export function MeScreen({ webLinks = [] }: { webLinks?: { label: string; path: 
       )}
 
       <View style={{ gap: T.space.sm, marginTop: T.space.lg }}>
-        <Button variant="secondary" title={t('field.me.deleteAccount')} onPress={() => router.push('/account/delete')} testID="delete-account" />
         <Button variant="danger" title={t('field.me.logout')} onPress={() => void logout()} testID="logout" />
         <P small muted>{t('field.me.version', { version: APP_VERSION })}</P>
+        {/* Hesap silme "Çıkış yap"ın yanında değil, en altta ve küçük (yanlışlıkla basılmasın). */}
+        <View style={{ marginTop: T.space.lg }}>
+          <Button small variant="ghost" title={t('field.me.deleteAccount')} onPress={() => router.push('/account/delete')} testID="delete-account" />
+        </View>
       </View>
     </Screen>
   );

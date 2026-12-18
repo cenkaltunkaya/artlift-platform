@@ -54,12 +54,47 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
     [new RegExp(`^/faults/${id}$`), (m) => (side === 'field' ? `/field/faults/${m[1]}` : side === 'office' ? `/office/faults/${m[1]}` : null)],
     [new RegExp(`^/part-requests/${id}$`), (m) => (side === 'office' ? `/office/part-requests/${m[1]}` : null)],
     [new RegExp(`^/portal/elevators/${id}$`), (m) => `/portal/elevators/${m[1]}`],
+    // Müşteri arıza/bakım bildirimi: uygulamada ayrı ekranı yok → Asansörlerim (arıza durumu orada görünür).
+    [new RegExp(`^/portal/(faults|maintenance)/${id}$`), () => '/portal'],
     [/^\/portal$/, () => '/portal'],
     [/^\/q\/([^/]+)$/, (m) => `/q/${m[1]}`],
   ];
   for (const [re, to] of rules) {
     const m = path.match(re);
-    if (m) return to(m);
+    if (m) {
+      const route = to(m);
+      // Başka tarafın ekranı açılmaz (müşteri teknisyen ekranına gitmesin): müşteri kendi ana sayfasına döner.
+      if (route && side && !route.startsWith(`/${side}`) && !route.startsWith('/q/')) return side === 'portal' ? '/portal' : null;
+      return route;
+    }
   }
   return null;
+}
+
+export type NotificationLike = { type: string; data?: Record<string, string | number | boolean> | null };
+export type NotificationTarget = { app: string } | { web: string } | null;
+
+/**
+ * Zildeki bildirime dokununca açılacak yer (web zilindeki kuralın sade hâli). Müşteri bildirimleri sunucunun verdiği
+ * portal adresini (`data.url`) kullanır; firma ekranlarına (teklif, saha arızası) asla gitmez — kullanıcı denemesi
+ * 18.12.2026: müşteri "Bu sayfayı görme yetkiniz yok" sayfasına düşüyordu.
+ */
+export function notificationTarget(n: NotificationLike, side: 'field' | 'office' | 'portal' | null, can: (p: string) => boolean): NotificationTarget {
+  const d = n.data ?? {};
+  const url = typeof d.url === 'string' ? d.url : null;
+  if (side === 'portal') {
+    const href = url && url.startsWith('/portal') ? url : n.type === 'portal.pending' ? '/portal/approvals' : '/portal';
+    // Uygulamada karşılığı olmayan portal sayfası (teklif/parça onayı, iş emri, cari) web'in portal sayfasında açılır.
+    const inApp = appRouteForUrl(href, side);
+    return inApp ? { app: inApp } : { web: href };
+  }
+  let href: string | null = null;
+  if (typeof d.partRequestId === 'string' && can('quote.create') && n.type !== 'fault.parts_approved' && n.type !== 'fault.parts_rejected') href = `/part-requests/${d.partRequestId}`;
+  else if (typeof d.workOrderId === 'string') href = can('workorder.read') ? `/work-orders/${d.workOrderId}` : `/field/work-orders/${d.workOrderId}`;
+  else if (typeof d.faultId === 'string') href = can('fault.read') ? `/faults/${d.faultId}` : `/field/faults/${d.faultId}`;
+  else if (typeof d.quoteId === 'string') href = `/quotes/${d.quoteId}`;
+  else if (url) href = url;
+  if (!href) return null;
+  const inApp = appRouteForUrl(href, side);
+  return inApp ? { app: inApp } : { web: href };
 }

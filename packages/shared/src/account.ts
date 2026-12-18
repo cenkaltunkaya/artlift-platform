@@ -223,6 +223,22 @@ export const manualEntrySchema = z.object({
   reason,
   /** BAYT'ta faturalanacak mı (iade/iskonto için düzeltme faturası); varsayılan evet. */
   invoice: z.boolean().default(true),
+  /**
+   * Tekrar gönderim anahtarı (çift tıklama, yanıtı kaybolan istek): aynı anahtarla ikinci satır yazılmaz, ilk satır döner.
+   * Veritabanında kaynak kayıt başına tek etkin satır kuralıyla (account_entry_ref_active) korunur.
+   */
+  clientId: z.uuid().optional(),
+  /**
+   * Elle yazılan borç bir dönemin bakım ücretiyse dönem ("2026-12"). Bu cari (asansör verildiyse o asansör) için o dönemin
+   * bakım borcu zaten yazılmışsa 409 MAINTENANCE_ALREADY_CHARGED döner; aynı dönem için ikinci elle bakım borcu
+   * veritabanında da yazılamaz. Açıklamada "bakım" geçen elle borç da (dönem verilmediyse işlem ayı) aynı uyarıyı verir.
+   */
+  maintenancePeriod: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_date')
+    .optional(),
+  /** Uyarı görüldü, yine de yazılsın (mükerrer bakım borcu uyarısını geçer; aynı dönemin ikinci elle bakım borcunu geçmez). */
+  confirmDuplicate: z.boolean().default(false),
 });
 export type ManualEntryInput = z.input<typeof manualEntrySchema>;
 

@@ -170,6 +170,31 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await other.get(`/faults/${f.body.id}`)).status).toBe(404);
     expect((await other.post('/faults', { elevatorId: elevator.id, description: 'Başka firmadan' })).body.code).toBe('ELEVATOR_NOT_FOUND');
   });
+
+  it('öncelik (tasarım 34. tur): mahsur > acil > normal sırası; ofis değiştirir, teknisyen değiştiremez; mahsurda acil olmaz', async () => {
+    const { t1, elevator } = await setup();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const normal = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Normal arıza' });
+    const urgent = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Acil arıza', urgent: true });
+    const trapped = await office.client.post('/faults', { elevatorId: elevator.id, description: 'Mahsur', trapped: true, urgent: true });
+    expect(urgent.status).toBe(201);
+    const order = (await office.client.get('/faults?tab=open')).body;
+    expect(order.items.map((f: { description: string }) => f.description)).toEqual(['Mahsur', 'Acil arıza', 'Normal arıza']);
+    expect(order.items[0]).toMatchObject({ trapped: true, urgent: false });
+    expect(order.counts).toMatchObject({ TRAPPED: 1, URGENT: 1 });
+    expect((await office.client.get('/faults?tab=open&urgent=true')).body.items.map((f: { id: string }) => f.id)).toEqual([urgent.body.id]);
+    // Teknisyenin listesinde de acil önce gelir
+    expect((await t1.client.get('/faults/mine')).body.pool.map((f: { description: string }) => f.description)).toEqual(['Mahsur', 'Acil arıza', 'Normal arıza']);
+
+    expect((await t1.client.post(`/faults/${normal.body.id}/priority`, { urgent: true })).status).toBe(403);
+    expect((await office.client.post(`/faults/${normal.body.id}/priority`, { urgent: true })).status).toBe(201);
+    expect((await office.client.get(`/faults/${normal.body.id}`)).body.urgent).toBe(true);
+    expect((await office.client.post(`/faults/${trapped.body.id}/priority`, { urgent: true })).body.code).toBe('FAULT_TRAPPED');
+    expect((await office.client.post(`/faults/${urgent.body.id}/priority`, { urgent: false })).status).toBe(201);
+    expect((await office.client.get(`/faults/${urgent.body.id}`)).body.urgent).toBe(false);
+    await office.client.post(`/faults/${normal.body.id}/cancel`, { reason: 'Mükerrer kayıt' });
+    expect((await office.client.post(`/faults/${normal.body.id}/priority`, { urgent: false })).body.code).toBe('FAULT_CLOSED');
+  });
 });
 
 describe('Bakımda imzasız kayıt', () => {

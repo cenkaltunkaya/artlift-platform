@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert } from 'lucide-react';
+import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
@@ -55,6 +55,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [quoting, setQuoting] = useState(false);
+  const [prioBusy, setPrioBusy] = useState(false);
   const router = useRouter();
   const q = useQuery({
     queryKey: ['faults', id],
@@ -92,6 +93,19 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       void qc.invalidateQueries({ queryKey: ['faults'] });
     } catch (e) {
       toast.error(errorText(e));
+    }
+  };
+  // 34. tur: öncelik Normal ↔ Acil (mahsur ayrı; buradan değişmez).
+  const togglePriority = async (urgent: boolean) => {
+    setPrioBusy(true);
+    try {
+      await post(`/faults/${id}/priority`, { urgent });
+      toast.success(t(urgent ? 'priority.madeUrgent' : 'priority.madeNormal'));
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setPrioBusy(false);
     }
   };
   const cancel = async () => {
@@ -152,6 +166,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 maintenanceTechnicianId={f.elevator.maintenanceTechnicianId}
                 onPick={assign}
               />
+            )}
+            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !f.trapped && can('fault.assign') && (
+              <Button variant="secondary" loading={prioBusy} onClick={() => togglePriority(!f.urgent)}>
+                <Zap className={f.urgent ? 'size-4' : 'size-4 text-warning'} aria-hidden />
+                {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
+              </Button>
             )}
             {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
               <Button variant="secondary" loading={quoting} onClick={partsQuote}>

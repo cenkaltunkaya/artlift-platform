@@ -1,6 +1,6 @@
 'use client';
 import type { FaultStatus, RunState } from '@artlift/shared';
-import { Moon, PackageSearch, Repeat, Siren } from 'lucide-react';
+import { Moon, PackageSearch, Repeat, Siren, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 
@@ -37,7 +37,7 @@ export function AwaitingPartsBadge({ label }: { label?: string }) {
 }
 
 /** Mahsur kalma, mesai dışı, tekrarlayan arıza ve parça onayı işaretleri. */
-export function FaultFlags({ f }: { f: { trapped: boolean; outOfHours: boolean; recentCount?: number; awaitingParts?: boolean; status?: FaultStatus } }) {
+export function FaultFlags({ f }: { f: { trapped: boolean; urgent?: boolean; outOfHours: boolean; recentCount?: number; awaitingParts?: boolean; status?: FaultStatus } }) {
   const t = useTranslations('faults.flag');
   return (
     <span className="flex flex-wrap gap-1">
@@ -45,6 +45,12 @@ export function FaultFlags({ f }: { f: { trapped: boolean; outOfHours: boolean; 
         <Badge tone="danger" className="gap-1 font-semibold">
           <Siren className="size-3.5" aria-hidden />
           {t('trapped')}
+        </Badge>
+      )}
+      {f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && (
+        <Badge tone="warning" className="gap-1 font-semibold">
+          <Zap className="size-3.5" aria-hidden />
+          {t('urgent')}
         </Badge>
       )}
       {f.outOfHours && (

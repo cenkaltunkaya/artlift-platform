@@ -83,6 +83,7 @@ const listSelect = {
   number: true,
   status: true,
   trapped: true,
+  urgent: true,
   description: true,
   reporterName: true,
   reporterPhone: true,
@@ -168,6 +169,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         ...(q.assigneeId ? { assigneeId: q.assigneeId } : {}),
         ...(q.elevatorId ? { elevatorId: q.elevatorId } : {}),
         ...(q.trapped ? { trapped: true } : {}),
+        ...(q.urgent ? { urgent: true, trapped: false } : {}),
         ...(q.region ? { elevator: { building: { region: q.region } } } : {}),
         ...(q.awaitingParts ? { awaitingParts: true } : {}),
         ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: dayStart(q.from) } : {}), ...(q.to ? { lt: new Date(dayStart(q.to).getTime() + 86_400_000) } : {}) } } : {}),
@@ -180,18 +182,22 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const rows = await tx.fault.findMany({
         where,
         select: listSelect,
-        orderBy: q.tab === 'open' ? [{ trapped: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: q.tab === 'open' ? [{ trapped: 'desc' }, { urgent: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });
       const page = toPage(rows, q.limit);
       const recent = await this.recentCounts(tx, page.items.map((r) => r.elevator.id));
       const grouped = await tx.fault.groupBy({ by: ['status'], where: { status: { in: [...OPEN_FAULT_STATUSES] } }, _count: { _all: true } });
-      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0, AWAITING_PARTS: 0 } as Record<string, number>;
+      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0, URGENT: 0, AWAITING_PARTS: 0 } as Record<string, number>;
       for (const g of grouped) counts[g.status] = g._count._all;
       // Üst banttaki özet sayılar (tasarım 27. tur): açık arızalardan mahsur kalma ve parça onayı bekleyenler.
       const open = { status: { in: [...OPEN_FAULT_STATUSES] } };
-      [counts.TRAPPED, counts.AWAITING_PARTS] = await Promise.all([tx.fault.count({ where: { ...open, trapped: true } }), tx.fault.count({ where: { ...open, awaitingParts: true } })]);
+      [counts.TRAPPED, counts.URGENT, counts.AWAITING_PARTS] = await Promise.all([
+        tx.fault.count({ where: { ...open, trapped: true } }),
+        tx.fault.count({ where: { ...open, urgent: true, trapped: false } }),
+        tx.fault.count({ where: { ...open, awaitingParts: true } }),
+      ]);
       return { ...page, items: page.items.map((r) => ({ ...view(r), recentCount: Math.max(0, (recent.get(r.elevator.id) ?? 1) - 1) })), counts };
     });
   }
@@ -208,8 +214,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async mine(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const [pool, mine, active] = [
-        await tx.fault.findMany({ where: { status: 'OPEN' }, select: listSelect, orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }], take: 100 }),
-        await tx.fault.findMany({ where: { assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }, select: listSelect, orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }], take: 100 }),
+        await tx.fault.findMany({ where: { status: 'OPEN' }, select: listSelect, orderBy: [{ trapped: 'desc' }, { urgent: 'desc' }, { createdAt: 'asc' }], take: 100 }),
+        await tx.fault.findMany({ where: { assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }, select: listSelect, orderBy: [{ trapped: 'desc' }, { urgent: 'desc' }, { createdAt: 'asc' }], take: 100 }),
         await tx.fault.findFirst({ where: { assigneeId: auth.userId, status: 'IN_PROGRESS' }, select: listSelect }),
       ];
       const done = await tx.fault.findMany({
@@ -350,6 +356,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           elevatorId: e.id,
           status: assigneeId ? 'ASSIGNED' : 'OPEN',
           trapped: input.trapped,
+          // Mahsur zaten en üst öncelik; ikisi birlikte işaretlenmez.
+          urgent: !input.trapped && !!input.urgent,
           description: input.description,
           reporterName: input.reporterName,
           reporterPhone: input.reporterPhone ?? null,
@@ -404,7 +412,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         action: 'fault.create',
         entityType: 'fault',
         entityId: f.id,
-        after: { number, elevator: e.code, trapped: input.trapped, outOfHours, assigneeId, assignMethod: f.assignMethod },
+        after: { number, elevator: e.code, trapped: input.trapped, urgent: !input.trapped && !!input.urgent, outOfHours, assigneeId, assignMethod: f.assignMethod },
         ip,
       });
       return { id: f.id, number, status: f.status, assigneeId, elevator: e };
@@ -476,6 +484,23 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { departedAt } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.depart', entityType: 'fault', entityId: id, after: { number: f.number, departedAt }, ip });
       return { ok: true, departedAt: departedAt.toISOString() };
+    });
+  }
+
+  /**
+   * Tasarım 34. tur: öncelik (Normal / Acil). Mahsur kalma ayrı bir durumdur ve buradan değişmez; mahsur arızada
+   * "Acil" anlamsız olduğundan 409 döner. Kapanmış arızada değiştirilemez.
+   */
+  async setPriority(auth: AuthContext, id: string, urgent: boolean, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { number: true, status: true, trapped: true, urgent: true } });
+      if (!f) throw Errors.notFound();
+      if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
+      if (f.trapped) throw Errors.conflict('FAULT_TRAPPED');
+      if (f.urgent === urgent) return { ok: true, urgent };
+      await tx.fault.update({ where: { id }, data: { urgent, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.priority', entityType: 'fault', entityId: id, before: { urgent: f.urgent }, after: { number: f.number, urgent }, ip });
+      return { ok: true, urgent };
     });
   }
 

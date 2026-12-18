@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, Check, ChevronRight, FileText, Search, Siren, TriangleAlert, UserRound } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronRight, Clock, FileText, Search, Siren, TriangleAlert, UserRound, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,7 +36,9 @@ function NewFault() {
   const [description, setDescription] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterPhone, setReporterPhone] = useState('');
-  const [trapped, setTrapped] = useState(false);
+  // 34. tur: öncelik tek seçim (Normal / Acil / Mahsur); mahsur eski "trapped" işaretidir.
+  const [priority, setPriority] = useState<Priority>('NORMAL');
+  const trapped = priority === 'TRAPPED';
   const [notWorking, setNotWorking] = useState(true);
   const [assigneeId, setAssigneeId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,6 +79,7 @@ function NewFault() {
         reporterName,
         reporterPhone,
         trapped,
+        urgent: priority === 'URGENT',
         notWorking,
         assigneeId: assigneeId || null,
       });
@@ -194,19 +197,7 @@ function NewFault() {
 
         <FormSection icon={<FileText />} title={t('sectionFault')} description={t('sectionFaultHint')}>
         <div className="flex flex-col gap-4">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={trapped}
-          onClick={() => setTrapped(!trapped)}
-          className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-start font-semibold', trapped ? 'border-danger bg-danger text-white' : 'border-line text-ink')}
-        >
-          <Siren className="size-5 shrink-0" aria-hidden />
-          <span>
-            {t('trapped')}
-            <span className={cn('block text-[13px] font-normal', trapped ? 'text-white/90' : 'text-muted')}>{t('trappedHint')}</span>
-          </span>
-        </button>
+        <PriorityPicker value={priority} onChange={setPriority} />
 
         <Field label={t('descriptionLabel')} error={fields.description}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
@@ -273,5 +264,44 @@ export default function NewFaultPage() {
     <Suspense>
       <NewFault />
     </Suspense>
+  );
+}
+
+type Priority = 'NORMAL' | 'URGENT' | 'TRAPPED';
+const PRIORITIES: { value: Priority; icon: typeof Siren; on: string; idle: string }[] = [
+  { value: 'NORMAL', icon: Clock, on: 'border-brand bg-brand-soft text-ink ring-2 ring-brand/30', idle: 'text-muted' },
+  { value: 'URGENT', icon: Zap, on: 'border-warning bg-warning-soft text-ink ring-2 ring-warning/40', idle: 'text-warning' },
+  { value: 'TRAPPED', icon: Siren, on: 'border-danger bg-danger text-white ring-2 ring-danger/30', idle: 'text-danger' },
+];
+
+/** 34. tur (kullanıcı denemesi): ofis "acil ama mahsur değil" diyemiyordu. Üç seçenekli öncelik. */
+function PriorityPicker({ value, onChange }: { value: Priority; onChange: (v: Priority) => void }) {
+  const t = useTranslations('faults.form.priority');
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-medium text-ink">{t('label')}</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {PRIORITIES.map((p) => {
+          const active = value === p.value;
+          const Icon = p.icon;
+          return (
+            <label
+              key={p.value}
+              className={cn(
+                'flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand',
+                active ? p.on : 'hover:bg-canvas',
+              )}
+            >
+              <input type="radio" name="priority" value={p.value} checked={active} onChange={() => onChange(p.value)} className="sr-only" />
+              <Icon className={cn('mt-0.5 size-5 shrink-0', active ? '' : p.idle)} aria-hidden />
+              <span className="font-semibold">
+                {t(p.value)}
+                <span className={cn('block text-[13px] font-normal', active && p.value === 'TRAPPED' ? 'text-white/90' : 'text-muted')}>{t(`${p.value}Hint`)}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

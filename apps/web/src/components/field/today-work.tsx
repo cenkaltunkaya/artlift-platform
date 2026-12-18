@@ -67,7 +67,8 @@ export function TodayWork() {
   if (!seeFaults && !seeMaintenance) return null;
 
   const loading = (seeFaults && faults.isLoading) || (seeMaintenance && maint.isLoading);
-  const myFaults = [...(faults.data?.mine ?? [])].sort((a, b) => Number(b.trapped) - Number(a.trapped));
+  const rank = (f: FaultRow) => (f.trapped ? 2 : f.urgent ? 1 : 0);
+  const myFaults = [...(faults.data?.mine ?? [])].sort((a, b) => rank(b) - rank(a));
   const trappedPool = (faults.data?.pool ?? []).filter((f) => f.trapped).length;
   const todo = (maint.data?.items ?? []).filter((m) => m.status !== 'COMPLETED');
   const done = (maint.data?.items ?? []).length - todo.length;

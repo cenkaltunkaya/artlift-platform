@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   arriveFaultSchema,
   assignFaultSchema,
+  faultPrioritySchema,
   cancelFaultSchema,
   completeFaultSchema,
   createFaultSchema,
@@ -116,6 +117,13 @@ export class FaultController {
   @RequirePermission('fault.assign')
   assign(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(assignFaultSchema)) body: { userId: string }, @Req() req: AppRequest) {
     return this.faults.assign(auth, id, body.userId, requestMeta(req).ip);
+  }
+
+  /** Tasarım 34. tur: öncelik Normal / Acil (atama yetkisiyle). */
+  @Post(':id/priority')
+  @RequirePermission('fault.assign')
+  priority(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultPrioritySchema)) body: { urgent: boolean }, @Req() req: AppRequest) {
+    return this.faults.setPriority(auth, id, body.urgent, requestMeta(req).ip);
   }
 
   /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */

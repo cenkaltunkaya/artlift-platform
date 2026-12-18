@@ -10,6 +10,8 @@ export type FaultRow = {
   number: string;
   status: FaultStatus;
   trapped: boolean;
+  /** 34. tur: "Acil" öncelik (mahsur değilse) */
+  urgent?: boolean;
   description: string;
   reporterName: string;
   reporterPhone: string | null;

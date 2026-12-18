@@ -2038,6 +2038,9 @@
     "managerNotInformed": "Yönetici bilgilendirme kaydı yok (eski kayıt).",
     "strip": {
       "status": "Durum"
+    },
+    "band": {
+      "done": "tamamlandı"
     }
   },
   "field": {
@@ -2383,7 +2386,11 @@
       "elevator": "Asansör şu an"
     },
     "statsLink": "En çok arıza",
-    "filteredCount": "{count}{more} arıza listeleniyor"
+    "filteredCount": "{count}{more} arıza listeleniyor",
+    "band": {
+      "trapped": "Mahsur kalma",
+      "awaitingParts": "Parça onayı bekleyen"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",

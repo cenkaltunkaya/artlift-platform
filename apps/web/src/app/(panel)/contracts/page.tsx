@@ -9,7 +9,7 @@ import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
-import { Alert, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -103,6 +103,17 @@ export default function ContractsPage() {
         icon={<FileSignature />}
         title={t('title')}
         description={t('description')}
+        stats={CONTRACT_STATUSES.map((s) => ({
+          key: s,
+          label: ts(s),
+          value: counts ? counts[s] : '–',
+          tone: STAT_ICON[s].tone,
+          active: status === s && !expiring,
+          onClick: () => {
+            setExpiring(false);
+            setStatus(status === s ? '' : s);
+          },
+        }))}
         actions={
           <>
             <ExportButton reportKey="contracts" query={exportQuery} />
@@ -125,22 +136,6 @@ export default function ContractsPage() {
           </>
         }
       />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {CONTRACT_STATUSES.map((s) => (
-          <StatTile
-            key={s}
-            icon={STAT_ICON[s].icon}
-            tone={STAT_ICON[s].tone}
-            label={ts(s)}
-            value={counts ? counts[s] : '…'}
-            pressed={status === s && !expiring}
-            onClick={() => {
-              setExpiring(false);
-              setStatus(status === s ? '' : s);
-            }}
-          />
-        ))}
-      </div>
       <Card>
         <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <button

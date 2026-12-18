@@ -126,6 +126,8 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     const { t1, t2, elevator } = await setup(ALWAYS_OPEN);
     const f = await owner.post('/faults', { elevatorId: elevator.id, description: 'Kabinde kişi var', trapped: true });
     expect(f.body.status).toBe('OPEN');
+    // Üst bant sayısı (tasarım 27. tur): açık mahsur arızalar ayrıca sayılır.
+    expect((await owner.get('/faults')).body.counts).toMatchObject({ OPEN: 1, TRAPPED: 1, AWAITING_PARTS: 0 });
     expect((await outbox()).filter((m) => /MAHSUR/.test(m.text))).toHaveLength(0);
     const before = (await t2.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.trapped').length;
     expect(before).toBe(1);

@@ -410,6 +410,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
+        {!isCustomerUser && <PartRequestAlert />}
         {blocked ? (
           <EmptyState
             icon={<Lock />}
@@ -426,7 +427,6 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {!isCustomerUser && <PartRequestAlert />}
       {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} />}
     </div>
   );

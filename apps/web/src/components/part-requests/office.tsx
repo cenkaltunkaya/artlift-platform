@@ -95,7 +95,7 @@ const readDismissed = (): string[] => {
 /**
  * Program açıkken (hangi sayfada olunursa olunsun) yeni acil parça talebinde köşede belirgin uyarı kutusu. Zildeki
  * bildirim akışından tetiklenir (aynı sorgu); son bir saatteki okunmamış "acil parça talebi" bildirimi varken görünür.
- * Başlığın altında durur (alttaki kaydet çubuklarını örtmez). Kapatılan uyarı bu oturumda tekrar çıkmaz; "Talebi aç"
+ * Sayfa içeriğinin en üstünde tek satır durur (bandı ve kaydet çubuklarını örtmez). Kapatılan uyarı bu oturumda tekrar çıkmaz; "Talebi aç"
  * bildirimi okundu yapar.
  */
 export function PartRequestAlert() {
@@ -145,46 +145,32 @@ export function PartRequestAlert() {
     Object.entries(latest.data ?? {}).map(([k, v]) => [k, typeof v === 'number' ? v : String(v)]),
   );
   const text = tAll.has(latest.title) ? tAll(latest.title, params) : latest.title;
+  // Sayfanın en üstünde tek satır: hiçbir düğmenin üstünü örtmez (kullanıcı denemesi 18.12: köşedeki kutu bandı kapatıyordu).
+  const openIt = () => {
+    void post(`/notifications/${latest.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['notifications'] }));
+    dismiss([latest.id]);
+    router.push(`/part-requests/${id}`);
+  };
   return (
-    <div
-      role="alert"
-      className="fixed inset-x-3 top-[4.5rem] z-40 rounded-xl border-2 border-danger bg-surface p-4 shadow-2xl shadow-danger/20 sm:inset-x-auto sm:end-6 sm:w-96 print:hidden"
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger text-white"
-        >
-          <PackageSearch className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-danger">
-            {fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}
-          </p>
-          <p className="mt-0.5 text-sm">{text}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => dismiss(fresh.map((n) => n.id))}
-          aria-label={t('dismiss')}
-          className="-me-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
-        >
-          <X className="size-4.5" aria-hidden />
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          void post(`/notifications/${latest.id}/read`).then(() =>
-            qc.invalidateQueries({ queryKey: ['notifications'] }),
-          );
-          dismiss([latest.id]);
-          router.push(`/part-requests/${id}`);
-        }}
-        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-danger text-sm font-medium text-white hover:opacity-90"
-      >
+    <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
+      <span aria-hidden className="flex size-9 shrink-0 animate-pulse items-center justify-center rounded-lg bg-danger text-white">
+        <PackageSearch className="size-[18px]" />
+      </span>
+      <button type="button" onClick={openIt} className="min-w-0 flex-1 text-start">
+        <span className="block text-sm font-semibold text-danger">{fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}</span>
+        <span className="block truncate text-[13px] text-ink/80">{text}</span>
+      </button>
+      <button type="button" onClick={openIt} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90">
         {t('open')}
         <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={() => dismiss(fresh.map((n) => n.id))}
+        aria-label={t('dismiss')}
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+      >
+        <X className="size-4" aria-hidden />
       </button>
     </div>
   );

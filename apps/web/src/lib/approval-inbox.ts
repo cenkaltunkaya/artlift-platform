@@ -1,0 +1,94 @@
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import type { DeletionRequestRow } from '@/lib/account-deletion';
+import type { UnprocessedPage } from '@/lib/field-unprocessed';
+import type { InspectionPage } from '@/lib/inspections';
+import type { PartRequestPage } from '@/lib/part-requests';
+import type { CustomerUser } from '@/lib/portal';
+import { APPROVAL_PERMS } from '@/components/nav';
+import { useCan } from '@/lib/session';
+import type { Approvals } from '@/lib/staff';
+
+const STALE = 30_000;
+const EVERY = 60_000;
+
+/**
+ * 32. tur (kullanıcı denemesi): "Onaylar" yalnız izin/avans/harcama gösteriyordu; parça fiyatı, portal kaydı,
+ * denetim kaydı, işlenemeyen saha kaydı ve hesap silme talepleri ayrı sayfalardaydı ve "onay bekleyen yok" yanıltıyordu.
+ * Her kaynak yalnız kişinin yetkisi varsa sorgulanır; sunucu da aynı yetkiyi denetler.
+ */
+export function useApprovalInbox() {
+  const can = useCan();
+  const seeStaff = can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage');
+  const seeParts = can('quote.create');
+  const seePortal = can('portal.manage');
+  const seeInspections = can('inspection.manage');
+  const seeUnprocessed = can('field.unprocessed');
+  const seeDeletion = can('user.archive');
+
+  const staff = useQuery({ queryKey: ['approvals'], queryFn: () => api<Approvals>('/staff/approvals'), enabled: seeStaff, staleTime: STALE, refetchInterval: EVERY });
+  const parts = useQuery({
+    queryKey: ['approval-inbox', 'parts'],
+    queryFn: () => api<PartRequestPage>('/fault-part-requests?view=all&status=AWAITING_PRICE&limit=5'),
+    enabled: seeParts,
+    staleTime: STALE,
+    refetchInterval: EVERY,
+  });
+  const portal = useQuery({ queryKey: ['approval-inbox', 'portal'], queryFn: () => api<CustomerUser[]>('/customer-users?status=PENDING'), enabled: seePortal, staleTime: STALE, refetchInterval: EVERY });
+  const inspections = useQuery({
+    queryKey: ['approval-inbox', 'inspections'],
+    queryFn: () => api<InspectionPage>('/inspections?status=PENDING_APPROVAL&limit=5'),
+    enabled: seeInspections,
+    staleTime: STALE,
+    refetchInterval: EVERY,
+  });
+  const unprocessed = useQuery({
+    queryKey: ['approval-inbox', 'unprocessed'],
+    queryFn: () => api<UnprocessedPage>('/field/unprocessed?status=OPEN&limit=5'),
+    enabled: seeUnprocessed,
+    staleTime: STALE,
+    refetchInterval: EVERY,
+  });
+  const deletion = useQuery({
+    queryKey: ['approval-inbox', 'deletion'],
+    queryFn: () => api<DeletionRequestRow[]>('/account-deletion-requests?status=OPEN'),
+    enabled: seeDeletion,
+    staleTime: STALE,
+    refetchInterval: EVERY,
+  });
+
+  const s = staff.data;
+  const counts = {
+    staff: s ? s.leaves.length + s.advances.length + s.expenses.length + s.estimatedCheckOuts.length : 0,
+    parts: parts.data?.counts.AWAITING_PRICE ?? 0,
+    portal: portal.data?.length ?? 0,
+    inspections: inspections.data?.counts.pendingApproval ?? 0,
+    unprocessed: unprocessed.data?.openCount ?? 0,
+    deletion: deletion.data?.length ?? 0,
+  };
+  const visible = { staff: seeStaff, parts: seeParts, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion };
+  const loading =
+    (seeStaff && staff.isLoading) ||
+    (seeParts && parts.isLoading) ||
+    (seePortal && portal.isLoading) ||
+    (seeInspections && inspections.isLoading) ||
+    (seeUnprocessed && unprocessed.isLoading) ||
+    (seeDeletion && deletion.isLoading);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  return {
+    any: Object.values(visible).some(Boolean),
+    visible,
+    counts,
+    total,
+    loading,
+    data: { staff: s, parts: parts.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data },
+    refetchStaff: staff.refetch,
+  };
+}
+
+/** Onaylar sekmesi kimde görünür: herhangi bir onay kaynağını görebilen kişi (sorgu atmaz). */
+export function useCanSeeApprovals() {
+  const can = useCan();
+  return APPROVAL_PERMS.some((p) => can(p));
+}

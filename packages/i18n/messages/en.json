@@ -99,7 +99,8 @@
       "payments": "Collect",
       "me": "Me",
       "approvals": "Approvals",
-      "profile": "Profile"
+      "profile": "Profile",
+      "badge": "waiting"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",
@@ -115,7 +116,7 @@
     "messages": "Message log",
     "notificationPrefs": "My notifications",
     "me": "My work",
-    "staffApprovals": "Pending approvals",
+    "staffApprovals": "Approvals",
     "staffCards": "Staff cards",
     "leaveList": "Leave calendar",
     "timesheets": "Timesheets",
@@ -6627,13 +6628,18 @@
     },
     "approvals": {
       "title": "Pending approvals",
-      "description": "Leave, advance and expense requests in one list",
+      "description": "Everything waiting for your approval or action in one list",
       "empty": "Nothing awaiting approval.",
       "days": "{days} days",
       "kind": {
         "leave": "Leave",
         "advance": "Advance",
-        "expense": "Expense"
+        "expense": "Expense",
+        "parts": "Parts",
+        "portal": "Portal",
+        "inspection": "Inspection",
+        "unprocessed": "Field",
+        "deletion": "Account"
       },
       "awaitingPayment": "Awaiting payment",
       "awaitingDecision": "Awaiting decision",
@@ -6642,7 +6648,22 @@
       "approveEstimate": "Approve",
       "estimateApproved": "Estimated check-out approved",
       "correct": "Correct",
-      "correctionNote": "Staff timesheet correction requests arrive as notifications; fix them in the Timesheet section of the person's card."
+      "correctionNote": "Staff timesheet correction requests arrive as notifications; fix them in the Timesheet section of the person's card.",
+      "group": {
+        "staff": "Staff requests",
+        "parts": "Parts awaiting price",
+        "portal": "Portal sign-ups",
+        "inspections": "Inspection records",
+        "unprocessed": "Unprocessed field records",
+        "deletion": "Account deletion requests"
+      },
+      "summary": "Waiting by type",
+      "seeAllCount": "All ({count})",
+      "open": "Open page",
+      "partsText": "{fault} · {name} · {lines} lines · waiting {wait}",
+      "waitMin": "{n} min",
+      "waitHour": "{n} h",
+      "waitDay": "{n} days"
     },
     "settings": {
       "title": "Staff settings",

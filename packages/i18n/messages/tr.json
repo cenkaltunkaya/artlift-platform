@@ -99,7 +99,8 @@
       "payments": "Tahsilat",
       "me": "Ben",
       "approvals": "Onaylar",
-      "profile": "Profilim"
+      "profile": "Profilim",
+      "badge": "bekleyen"
     },
     "fieldInspections": "Denetimlerim",
     "inspections": "Denetim / Etiket takibi",
@@ -115,7 +116,7 @@
     "messages": "Mesaj geçmişi",
     "notificationPrefs": "Bildirim tercihlerim",
     "me": "Benim işlerim",
-    "staffApprovals": "Onay bekleyenler",
+    "staffApprovals": "Onaylar",
     "staffCards": "Personel kartları",
     "leaveList": "İzin takvimi",
     "timesheets": "Puantaj",
@@ -6627,13 +6628,18 @@
     },
     "approvals": {
       "title": "Onay bekleyenler",
-      "description": "İzin, avans ve harcama talepleri tek listede",
+      "description": "Onayınızı veya işleminizi bekleyen her şey tek listede",
       "empty": "Onay bekleyen bir şey yok.",
       "days": "{days} gün",
       "kind": {
         "leave": "İzin",
         "advance": "Avans",
-        "expense": "Harcama"
+        "expense": "Harcama",
+        "parts": "Parça",
+        "portal": "Portal",
+        "inspection": "Denetim",
+        "unprocessed": "Saha",
+        "deletion": "Hesap"
       },
       "awaitingPayment": "Ödeme bekliyor",
       "awaitingDecision": "Karar bekliyor",
@@ -6642,7 +6648,22 @@
       "approveEstimate": "Onayla",
       "estimateApproved": "Tahmini çıkış onaylandı",
       "correct": "Düzelt",
-      "correctionNote": "Personelin puantaj düzeltme istekleri bildirim olarak gelir; kişinin kartındaki Puantaj bölümünden düzeltilir."
+      "correctionNote": "Personelin puantaj düzeltme istekleri bildirim olarak gelir; kişinin kartındaki Puantaj bölümünden düzeltilir.",
+      "group": {
+        "staff": "Personel talepleri",
+        "parts": "Parça fiyatı bekleyen",
+        "portal": "Portal kaydı",
+        "inspections": "Denetim kaydı",
+        "unprocessed": "İşlenemeyen saha kaydı",
+        "deletion": "Hesap silme talebi"
+      },
+      "summary": "Türlere göre bekleyenler",
+      "seeAllCount": "Tümü ({count})",
+      "open": "Sayfayı aç",
+      "partsText": "{fault} · {name} · {lines} kalem · {wait} bekliyor",
+      "waitMin": "{n} dk",
+      "waitHour": "{n} saat",
+      "waitDay": "{n} gün"
     },
     "settings": {
       "title": "Personel ayarları",

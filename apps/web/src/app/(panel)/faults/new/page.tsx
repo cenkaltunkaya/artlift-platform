@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
-import { RunStateBadge } from '@/components/faults/badges';
+import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import type { StaffOption } from '@/components/faults/assign-picker';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -14,10 +15,11 @@ import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { fullName } from '@/lib/format';
+import { fullName, useDate } from '@/lib/format';
+import type { FaultRow } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
-import type { Customer, Elevator, Page, StaffRef } from '@/lib/types';
+import type { Customer, Elevator, Page } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
@@ -27,6 +29,7 @@ function NewFault() {
   const qc = useQueryClient();
   const params = useSearchParams();
   const errorText = useErrorText();
+  const d = useDate();
   const [elevatorId, setElevatorId] = useState(params.get('elevator') ?? '');
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
@@ -53,7 +56,16 @@ function NewFault() {
     enabled: noElevator && can('customer.read'),
   });
   const missing = [!elevatorId && t('missing.elevator'), description.trim().length < 3 && t('missing.description')].filter(Boolean).join(' ');
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffOption[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
+  // 33. tur (kullanıcı denemesi): aynı asansöre 4. kez arıza açılıyordu; açık arıza varsa önce o gösterilir.
+  const open = useQuery({
+    queryKey: ['faults', 'open-on-elevator', elevatorId],
+    queryFn: () => api<{ items: FaultRow[] }>(`/faults?tab=open&elevatorId=${elevatorId}&limit=5`),
+    enabled: !!elevatorId && can('fault.read'),
+  });
+  const openFaults = open.data?.items ?? [];
+  const fieldStaff = (staff.data ?? []).filter((s) => s.field);
+  const otherStaff = (staff.data ?? []).filter((s) => !s.field);
 
   const save = async () => {
     setBusy(true);
@@ -152,6 +164,32 @@ function NewFault() {
             )
           }
         </Field>
+        {openFaults.length > 0 && (
+          <div role="alert" data-testid="open-fault-warning" className="mt-4 rounded-xl border border-warning/40 bg-warning-soft p-4">
+            <p className="flex items-start gap-2 font-semibold text-ink">
+              <TriangleAlert className="mt-0.5 size-4.5 shrink-0 text-warning" aria-hidden />
+              {t('openWarning.title', { count: openFaults.length })}
+            </p>
+            <p className="mt-1 text-[13px] text-muted">{t('openWarning.text')}</p>
+            <ul className="mt-3 flex flex-col gap-1.5">
+              {openFaults.map((f) => (
+                <li key={f.id}>
+                  <Link href={`/faults/${f.id}`} className="flex items-center gap-3 rounded-lg bg-surface px-3 py-2 ring-1 ring-line transition-colors hover:ring-brand">
+                    {f.trapped && <Siren className="size-4 shrink-0 text-danger" aria-hidden />}
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm font-medium">{f.description || f.number}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {[f.number, f.assignee ? fullName(f.assignee) : t('openWarning.pool'), d.relative(f.createdAt)].join(' · ')}
+                      </span>
+                    </span>
+                    <FaultStatusBadge status={f.status} />
+                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         </FormSection>
 
         <FormSection icon={<FileText />} title={t('sectionFault')} description={t('sectionFaultHint')}>
@@ -191,11 +229,24 @@ function NewFault() {
             {(id, d) => (
               <Select id={id} aria-describedby={d} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
                 <option value="">{t('pool')}</option>
-                {staff.data?.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {fullName(s)}
-                  </option>
-                ))}
+                {fieldStaff.length > 0 && (
+                  <optgroup label={t('assigneeField')}>
+                    {fieldStaff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {fullName(s)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {otherStaff.length > 0 && (
+                  <optgroup label={t('assigneeOther')}>
+                    {otherStaff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {fullName(s)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </Select>
             )}
           </Field>

@@ -2387,7 +2387,14 @@
       "sectionFault": "Arıza",
       "sectionFaultHint": "Ne oldu? İçeride mahsur kalan var mı?",
       "sectionReporter": "Bildiren ve atama",
-      "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?"
+      "sectionReporterHint": "Arızayı kim bildirdi, kime atanacak?",
+      "openWarning": {
+        "title": "{count, plural, one {Bu asansörde açık bir arıza var} other {Bu asansörde # açık arıza var}}",
+        "text": "Aynı sorun için yeni kayıt açmayın; var olan arızayı açıp ilerleyişine bakabilirsiniz. Farklı bir sorunsa devam edin.",
+        "pool": "havuzda"
+      },
+      "assigneeField": "Sahadaki personel",
+      "assigneeOther": "Diğer personel"
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {
@@ -2404,6 +2411,21 @@
     "band": {
       "trapped": "Mahsur kalma",
       "awaitingParts": "Parça onayı bekleyen"
+    },
+    "assignPicker": {
+      "description": "Önerilenler ve sahadaki personel üstte; izindekiler en sonda.",
+      "search": "İsimle ara",
+      "suggested": "Önerilen",
+      "field": "Sahadaki personel ({count})",
+      "others": "Diğer personel ({count})",
+      "showOthers": "Ofis ve diğer personeli göster ({count})",
+      "none": "Bu aramayla personel yok.",
+      "onLeave": "bugün izinde",
+      "reason": {
+        "fault": "Asansörün arıza teknisyeni",
+        "maintenance": "Bakım teknisyeni",
+        "onCall": "Bu haftanın nöbetçisi"
+      }
     }
   },
   "fieldFaults": {

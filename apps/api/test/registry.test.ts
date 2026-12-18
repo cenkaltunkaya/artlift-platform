@@ -116,6 +116,8 @@ describe('Cari > Bina > Asansör', () => {
     expect((await owner.get(`/elevators?technicianId=${tech.id}`)).body.items).toHaveLength(1);
     const staff = await owner.get('/elevators/staff-options');
     expect(staff.body.map((u: { id: string }) => u.id)).toContain(tech.id);
+    // 33. tur: sahadaki personel (arıza üstlenebilen) işaretlenir; arıza atama listesi önce bunları gösterir.
+    expect(staff.body.find((u: { id: string }) => u.id === tech.id)).toMatchObject({ field: true });
 
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     const otherMe = await other.get('/me');

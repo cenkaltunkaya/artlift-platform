@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Select, Textarea } from '@/components/ui/field';
+import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
 import { api, post } from '@/lib/api';
@@ -62,7 +63,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   });
   const staff = useQuery({
     queryKey: ['staff-options'],
-    queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
+    queryFn: () => api<StaffOption[]>('/elevators/staff-options'),
     enabled: can('fault.assign'),
     staleTime: 60_000,
   });
@@ -142,18 +143,15 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {open && can('fault.assign') && (
-              <Select aria-label={t('assignTo')} value="" onChange={(e) => e.target.value && void assign(e.target.value)} className="h-9 w-auto! min-w-48 text-sm">
-                <option value="">{f.assignee ? t('reassign') : t('assignTo')}</option>
-                {staff.data
-                  ?.filter((s) => s.id !== f.assignee?.id)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {fullName(s)}
-                      {onLeave.has(s.id) ? ` (${tw('onLeaveTag')})` : ''}
-                    </option>
-                  ))}
-              </Select>
+            {open && can('fault.assign') && staff.data && (
+              <AssignPicker
+                staff={staff.data}
+                onLeave={onLeave}
+                current={f.assignee}
+                faultTechnicianId={f.elevator.faultTechnicianId}
+                maintenanceTechnicianId={f.elevator.maintenanceTechnicianId}
+                onPick={assign}
+              />
             )}
             {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
               <Button variant="secondary" loading={quoting} onClick={partsQuote}>

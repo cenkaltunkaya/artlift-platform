@@ -131,14 +131,21 @@ export class ElevatorsService {
   }
 
   /** Formdaki bakım/arıza teknisyeni seçimi için aktif personel listesi (yalnızca ad). */
+  /** Personel seçenekleri. `field`: rolünde arıza üstlenme izni olan (sahadaki) personel; atama listesi önce bunları gösterir. */
   staffOptions(auth: AuthContext) {
-    return this.prisma.tx(auth.tenantId, (tx) =>
-      tx.user.findMany({
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.user.findMany({
         where: staffWhere,
-        select: { id: true, firstName: true, lastName: true },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          roleAssignments: { where: { role: { archivedAt: null, permissions: { some: { permission: 'fault.claim' } } } }, select: { roleId: true }, take: 1 },
+        },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
-      }),
-    );
+      });
+      return rows.map(({ roleAssignments, ...u }) => ({ ...u, field: roleAssignments.length > 0 }));
+    });
   }
 
   /** Seçilen (arşivde olmayan) asansörlere bakım ve/veya arıza teknisyeni atar; userId null atamayı kaldırır. */

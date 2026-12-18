@@ -57,6 +57,9 @@ const elevatorRef = {
     identityNo: true,
     runState: true,
     archivedAt: true,
+    // 33. tur: atama listesinde "Önerilen" (asansörün arıza/bakım teknisyeni)
+    faultTechnicianId: true,
+    maintenanceTechnicianId: true,
     building: {
       select: {
         id: true,

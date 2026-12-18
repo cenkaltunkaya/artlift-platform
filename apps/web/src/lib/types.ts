@@ -18,7 +18,7 @@ export type Me = {
   permissions: Permission[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
-  tenant: { name: string; primaryColor: string; logoUrl: string | null };
+  tenant: { name: string; primaryColor: string; logoUrl: string | null; /** Firma telefonu/e-postası (Ayarlar); müşteri tarafındaki "Firmayı ara" için. */ phone?: string | null; email?: string | null };
 };
 
 export type UserStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE';

@@ -112,8 +112,12 @@ test('teknisyen günü başlatıp bitirir, puantajda görünür', async ({ page,
   await t.goto('/');
   await t.getByRole('button', { name: 'Günü başlat' }).click();
   await expect(t.getByText('Çalışıyorsunuz')).toBeVisible();
+  // Günü bitirmek onay ister (eldivenle yanlış basma); bitince "Gün bitti SS:DD – SS:DD" yazar.
   await t.getByRole('button', { name: 'Günü bitir' }).click();
+  await t.getByRole('dialog').getByRole('button', { name: 'Günü bitir' }).click();
   await expect(t.getByRole('button', { name: 'Günü başlat' })).toBeVisible();
+  await expect(t.locator('#main').getByText('Gün bitti')).toBeVisible();
+  await expect(t.getByText(/\d{2}:\d{2} – \d{2}:\d{2}/).first()).toBeVisible();
 
   // Kendi puantajında ve ofisin gördüğü kartta giriş-çıkış satırı
   await t.goto('/me/timesheet');

@@ -2,7 +2,7 @@
 import type { Checklist, CheckResult } from '@artlift/shared';
 import { Check, ChevronDown, Minus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 const style: Record<CheckResult, string> = {
@@ -19,28 +19,66 @@ function ResultButton({ value, active, onClick, label }: { value: CheckResult; a
       onClick={onClick}
       aria-pressed={active}
       aria-label={label}
-      className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors', active ? style[value] : 'border-line bg-surface text-muted hover:bg-canvas')}
+      className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg border transition-[background-color,transform] active:scale-95', active ? style[value] : 'border-line bg-surface text-muted hover:bg-canvas')}
     >
       {icon[value]}
     </button>
   );
 }
 
-/** Sahada doldurulan kontrol listesi: madde başına uygun / uygun değil / yok; grup düğmeleri hepsini işaretler. */
-export function ChecklistEditor({ checklist, answers, onChange }: { checklist: Checklist; answers: Record<string, CheckResult>; onChange: (a: Record<string, CheckResult>) => void }) {
+/**
+ * Sahada doldurulan kontrol listesi: madde başına uygun / uygun değil / yok; grup düğmeleri hepsini işaretler.
+ * 31. tur (kullanıcı denemesi, 56 madde ≈ 8 ekran kaydırma): tamamlanan grup kendiliğinden kapanır ve özetini gösterir
+ * ("7/7 · 1 uygun değil"); taslaktan dönünce bitmiş gruplar kapalı gelir. `reveal` verilen maddeyi açıp ona kaydırır.
+ */
+export function ChecklistEditor({
+  checklist,
+  answers,
+  onChange,
+  reveal,
+}: {
+  checklist: Checklist;
+  answers: Record<string, CheckResult>;
+  onChange: (a: Record<string, CheckResult>) => void;
+  reveal?: { id: string; n: number } | null;
+}) {
   const t = useTranslations('field.checklist');
-  const [closed, setClosed] = useState<Set<string>>(new Set());
-  const setMany = (ids: string[], v: CheckResult) => onChange({ ...answers, ...Object.fromEntries(ids.map((id) => [id, v])) });
+  const complete = (g: Checklist[number], a: Record<string, CheckResult>) => g.items.every((i) => a[i.id]);
+  // Yalnız sıradaki (ilk eksik) grup açık gelir; diğerleri başlık + özet olarak durur ve dokununca açılır.
+  const [closed, setClosed] = useState<Set<string>>(() => {
+    const current = checklist.find((g) => !complete(g, answers));
+    return new Set(checklist.filter((g) => g.id !== current?.id).map((g) => g.id));
+  });
+  const setMany = (g: Checklist[number], ids: string[], v: CheckResult) => {
+    const next = { ...answers, ...Object.fromEntries(ids.map((id) => [id, v])) };
+    // Grup bu dokunuşla tamamlandıysa kapanır ve sıradaki eksik grup açılır; usta kaydırmadan ilerler.
+    if (!complete(g, answers) && complete(g, next)) {
+      const after = checklist.slice(checklist.indexOf(g) + 1).find((x) => !complete(x, next)) ?? checklist.find((x) => !complete(x, next));
+      setClosed((s) => new Set([...s, g.id].filter((x) => x !== after?.id)));
+    }
+    onChange(next);
+  };
+
+  useEffect(() => {
+    if (!reveal) return;
+    const g = checklist.find((x) => x.items.some((i) => i.id === reveal.id));
+    if (!g) return;
+    setClosed((s) => new Set([...s].filter((x) => x !== g.id)));
+    requestAnimationFrame(() => document.getElementById(`chk-${reveal.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  }, [reveal, checklist]);
 
   return (
     <div className="flex flex-col gap-3">
       {checklist.map((g) => {
         const ids = g.items.map((i) => i.id);
         const done = ids.filter((id) => answers[id]).length;
+        const faults = ids.filter((id) => answers[id] === 'FAULT').length;
+        const allNa = done === ids.length && ids.every((id) => answers[id] === 'NA');
+        const full = done === ids.length;
         const open = !closed.has(g.id);
         return (
-          <section key={g.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-            <div className="flex items-center gap-2 px-4 py-3">
+          <section key={g.id} className={cn('overflow-hidden rounded-xl border bg-surface', full ? (faults ? 'border-danger/30' : 'border-success/30') : 'border-line')}>
+            <div className="flex items-center gap-2 px-3 py-3 sm:px-4">
               <button
                 type="button"
                 aria-expanded={open}
@@ -48,25 +86,40 @@ export function ChecklistEditor({ checklist, answers, onChange }: { checklist: C
                 className="flex min-w-0 flex-1 items-center gap-2 text-start"
               >
                 <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !open && '-rotate-90 rtl:rotate-90')} aria-hidden />
-                <span className="min-w-0">
-                  <span className="block font-semibold">{g.title}</span>
-                  <span className={cn('block text-[13px]', done === ids.length ? 'text-success' : 'text-muted')}>{t('progress', { done, total: ids.length })}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    {full && !faults && <Check className="size-4 shrink-0 text-success" aria-hidden />}
+                    <span className="min-w-0">{g.title}</span>
+                  </span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px]">
+                    <span className={cn('tabular-nums', full ? 'font-medium text-success' : 'text-muted')}>{allNa ? t('allNa') : t('progress', { done, total: ids.length })}</span>
+                    {faults > 0 && <span className="font-medium text-danger">· {t('faultCount', { count: faults })}</span>}
+                  </span>
+                  {!full && (
+                    <span aria-hidden className="mt-1.5 block h-1 max-w-40 overflow-hidden rounded-full bg-canvas">
+                      <span className="block h-full rounded-full bg-success transition-[inline-size]" style={{ inlineSize: `${(done / Math.max(ids.length, 1)) * 100}%` }} />
+                    </span>
+                  )}
                 </span>
               </button>
               <div className="flex gap-1.5" role="group" aria-label={t('groupAll', { group: g.title })}>
                 {(['FAULT', 'OK', 'NA'] as const).map((v) => (
-                  <ResultButton key={v} value={v} active={ids.every((id) => answers[id] === v)} onClick={() => setMany(ids, v)} label={t(`all.${v}`, { group: g.title })} />
+                  <ResultButton key={v} value={v} active={ids.every((id) => answers[id] === v)} onClick={() => setMany(g, ids, v)} label={t(`all.${v}`, { group: g.title })} />
                 ))}
               </div>
             </div>
             {open && (
               <ul className="divide-y divide-line border-t border-line">
                 {g.items.map((it) => (
-                  <li key={it.id} className={cn('flex items-center gap-3 px-4 py-2', answers[it.id] === 'FAULT' && 'bg-danger/5')}>
+                  <li
+                    key={it.id}
+                    id={`chk-${it.id}`}
+                    className={cn('flex scroll-mt-24 items-center gap-3 px-3 py-2 sm:px-4', answers[it.id] === 'FAULT' && 'bg-danger/5', !answers[it.id] && reveal?.id === it.id && 'bg-warning-soft')}
+                  >
                     <span className="min-w-0 flex-1 text-sm">{it.title}</span>
                     <div className="flex gap-1.5" role="group" aria-label={it.title}>
                       {(['FAULT', 'OK', 'NA'] as const).map((v) => (
-                        <ResultButton key={v} value={v} active={answers[it.id] === v} onClick={() => setMany([it.id], v)} label={`${it.title}: ${t(`result.${v}`)}`} />
+                        <ResultButton key={v} value={v} active={answers[it.id] === v} onClick={() => setMany(g, [it.id], v)} label={`${it.title}: ${t(`result.${v}`)}`} />
                       ))}
                     </div>
                   </li>

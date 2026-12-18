@@ -36,11 +36,14 @@ export const createInviteSchema = z
   // Cari düzeyinde davet yalnızca yönetici içindir (sakin/görevli tek binaya bağlanır).
   .refine((v) => v.scopeType === 'BUILDING' || v.roleKey === 'building_manager', { message: 'errors.invite_customer_manager_only', path: ['roleKey'] });
 
-export const portalFaultSchema = z.object({
-  elevatorId: z.uuid(),
-  description: z.string().trim().min(3, 'errors.required').max(1000, 'errors.too_long'),
-  trapped: z.boolean().default(false),
-});
+/** Mahsur kalmada açıklama zorunlu değildir: panikteki kişi tek dokunuşla gönderebilsin (kullanıcı denemesi 18.12). */
+export const portalFaultSchema = z
+  .object({
+    elevatorId: z.uuid(),
+    description: z.string().trim().max(1000, 'errors.too_long').default(''),
+    trapped: z.boolean().default(false),
+  })
+  .refine((v) => v.trapped || v.description.length >= 3, { message: 'errors.required', path: ['description'] });
 
 export const rejectSchema = z.object({ reason: z.string().trim().max(300, 'errors.too_long').default('') });
 

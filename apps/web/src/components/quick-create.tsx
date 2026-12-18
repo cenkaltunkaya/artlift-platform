@@ -1,0 +1,243 @@
+'use client';
+import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
+import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, ReceiptText, Siren, Wrench, type LucideIcon } from 'lucide-react';
+import { Dialog as D, Popover as P } from 'radix-ui';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+import { useCan, useIsCustomer } from '@/lib/session';
+
+export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger' };
+export type QuickCreate = { main: QuickAction[]; quotes: QuickAction[]; personal: QuickAction[] };
+
+const QUOTE_ICONS: Record<QuoteType, LucideIcon> = {
+  MAINTENANCE: ClipboardCheck,
+  REVISION: Cog,
+  REPAIR: Wrench,
+  INSTALLATION: Hammer,
+  PARTS: Package,
+};
+
+/** Açık olan kayıttan bağlam: asansör sayfasındaysa arıza o asansöre, cari sayfasındaysa teklif/tahsilat o cariye açılır. */
+function useContext() {
+  const pathname = usePathname();
+  const id = (prefix: string) => {
+    const m = new RegExp(`^/${prefix}/([0-9a-f-]{36})(?:/|$)`).exec(pathname);
+    return m?.[1];
+  };
+  return { elevator: id('elevators'), customer: id('customers') };
+}
+
+/**
+ * Hızlı oluştur menüsünün içeriği (Cenk 18.12, kullanıcı denemesi): giren kişinin yetkisine göre değişir.
+ * Ofis/yetkili: arıza, cari, tahsilat, stok, teklif türleri. Teknisyen: arıza, tahsilat, izin, harcama.
+ * Müşteri tarafına gösterilmez (portalda tek büyük "Arıza bildir" düğmesi var).
+ */
+export function useQuickCreate(): QuickCreate | null {
+  const t = useTranslations('quickCreate');
+  const tq = useTranslations('quotes.type');
+  const can = useCan();
+  const isCustomer = useIsCustomer();
+  const ctx = useContext();
+  if (isCustomer) return null;
+  const q = (k: string, v?: string) => (v ? `?${k}=${v}` : '');
+  const main: (QuickAction | false)[] = [
+    can('fault.open') && { key: 'fault', href: `/faults/new${q('elevator', ctx.elevator)}`, icon: Siren, label: t('fault'), tone: 'danger' },
+    can('customer.create') && { key: 'customer', href: '/customers/new', icon: Building, label: t('customer') },
+    can('payment.collect') &&
+      (can('payment.read')
+        ? { key: 'payment', href: `/account/payments/new${q('customer', ctx.customer)}`, icon: HandCoins, label: t('payment') }
+        : { key: 'payment', href: `/field/payments/new${q('customerId', ctx.customer)}`, icon: HandCoins, label: t('payment') }),
+    can('stock.move') && { key: 'stock', href: '/stock/movements/new', icon: ArrowLeftRight, label: t('stock') },
+  ];
+  const quotes: QuickAction[] = can('quote.create')
+    ? QUOTE_TYPES.map((type) => ({
+        key: `quote-${type}`,
+        href: `/quotes/new?type=${type}${ctx.customer ? `&customer=${ctx.customer}` : ''}`,
+        icon: QUOTE_ICONS[type],
+        label: tq(type),
+        hint: t(`quoteHint.${type}`),
+      }))
+    : [];
+  const personal: (QuickAction | false)[] = [
+    can('leave.request') && { key: 'leave', href: '/me/leave/new', icon: CalendarDays, label: t('leave') },
+    can('expense.submit') && { key: 'expense', href: '/me/expenses/new', icon: ReceiptText, label: t('expense') },
+  ];
+  const result = {
+    main: main.filter((x): x is QuickAction => !!x),
+    quotes,
+    personal: personal.filter((x): x is QuickAction => !!x),
+  };
+  return result.main.length + result.quotes.length + result.personal.length ? result : null;
+}
+
+function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?: boolean }) {
+  return (
+    <Link
+      href={a.href}
+      onClick={onPick}
+      className={cn(
+        'group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-surface px-3 text-start transition-colors hover:border-brand/40 hover:bg-brand-soft/60 focus-visible:border-brand focus-visible:outline-none active:scale-[0.98]',
+        large ? 'h-16' : 'h-14',
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-[18px]',
+          a.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand',
+        )}
+      >
+        <a.icon />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-ink">{a.label}</span>
+        {a.hint && <span className="block truncate text-[12px] leading-4 text-muted">{a.hint}</span>}
+      </span>
+    </Link>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="pt-4 first:pt-0">
+      <h3 className="pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Menünün gövdesi; masaüstünde açılır kutuda, telefonda alttan açılan sayfada aynıdır. */
+export function QuickCreatePanel({ data, onPick }: { data: QuickCreate; onPick: () => void }) {
+  const t = useTranslations('quickCreate');
+  return (
+    <div>
+      {data.main.length > 0 && (
+        <Section title={t('sectionMain')}>
+          <div className="grid grid-cols-2 gap-2">
+            {data.main.map((a) => (
+              <Tile key={a.key} a={a} onPick={onPick} />
+            ))}
+          </div>
+        </Section>
+      )}
+      {data.quotes.length > 0 && (
+        <Section title={t('sectionQuote')}>
+          <div className="grid grid-cols-2 gap-2">
+            {data.quotes.map((a) => (
+              <Tile key={a.key} a={a} onPick={onPick} large />
+            ))}
+          </div>
+        </Section>
+      )}
+      {data.personal.length > 0 && (
+        <Section title={t('sectionPersonal')}>
+          <div className="grid grid-cols-2 gap-2">
+            {data.personal.map((a) => (
+              <Tile key={a.key} a={a} onPick={onPick} />
+            ))}
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+const DESKTOP = '(min-width: 1024px)';
+
+/**
+ * Üst çubuktaki "+ Oluştur" düğmesi. Geniş ekranda düğmenin altında açılır kutu,
+ * telefonda alttan açılan sayfa. Alt+N her sayfada açar (Elif, ofis: "telefon çalarken tek tık").
+ * `sheetOpen`/`setSheetOpen` alt sekme çubuğundaki "+" ile ortaktır.
+ */
+export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { data: QuickCreate; sheetOpen: boolean; setSheetOpen: (o: boolean) => void; compact: boolean }) {
+  const t = useTranslations('quickCreate');
+  const [pop, setPop] = useState(false);
+  const pathname = usePathname();
+  useEffect(() => {
+    setPop(false);
+    setSheetOpen(false);
+  }, [pathname, setSheetOpen]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') {
+        e.preventDefault();
+        if (window.matchMedia(DESKTOP).matches) setPop((o) => !o);
+        else setSheetOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setSheetOpen]);
+  const openFromButton = () => {
+    if (window.matchMedia(DESKTOP).matches) setPop((o) => !o);
+    else setSheetOpen(true);
+  };
+  return (
+    <>
+      <P.Root open={pop} onOpenChange={setPop}>
+        <P.Anchor asChild>
+          <button
+            type="button"
+            onClick={openFromButton}
+            aria-haspopup="dialog"
+            aria-expanded={pop || sheetOpen}
+            aria-label={t('open')}
+            title={t('open')}
+            className={cn(
+              'h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand text-sm font-medium text-white shadow-sm shadow-brand/30 transition-colors hover:bg-brand-strong active:scale-95',
+              compact ? 'hidden lg:inline-flex lg:px-3.5' : 'inline-flex w-9 sm:w-auto sm:px-3.5',
+            )}
+          >
+            <Plus className="size-4.5" strokeWidth={2.25} aria-hidden />
+            <span className={cn(compact ? '' : 'hidden sm:inline')}>{t('button')}</span>
+          </button>
+        </P.Anchor>
+        <P.Portal>
+          <P.Content
+            align="start"
+            sideOffset={8}
+            aria-label={t('title')}
+            className="z-50 w-[30rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-xl data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[15px] font-semibold text-ink">{t('title')}</p>
+              <kbd className="rounded border border-line bg-canvas px-1.5 font-sans text-[11px] text-muted">Alt N</kbd>
+            </div>
+            <QuickCreatePanel data={data} onPick={() => setPop(false)} />
+          </P.Content>
+        </P.Portal>
+      </P.Root>
+      <D.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+        <D.Portal>
+          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm lg:hidden" />
+          <D.Content className="dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 lg:hidden">
+            <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />
+            <div className="flex shrink-0 items-center justify-between px-5 pt-3 pb-3">
+              <D.Title className="text-[17px] font-semibold tracking-tight text-ink">{t('title')}</D.Title>
+              <D.Description className="sr-only">{t('description')}</D.Description>
+              <D.Close className="rounded-lg px-2 py-1 text-sm font-medium text-muted hover:bg-canvas">{t('close')}</D.Close>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              <QuickCreatePanel data={data} onPick={() => setSheetOpen(false)} />
+            </div>
+          </D.Content>
+        </D.Portal>
+      </D.Root>
+    </>
+  );
+}
+
+/** Alt sekme çubuğunun ortasındaki yuvarlak "+" düğmesi. */
+export function QuickCreateTab({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations('quickCreate');
+  return (
+    <button type="button" onClick={onOpen} aria-label={t('open')} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/80">
+      <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-white shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
+        <Plus className="size-6" strokeWidth={2.5} aria-hidden />
+      </span>
+    </button>
+  );
+}

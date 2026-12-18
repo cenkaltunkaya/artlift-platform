@@ -5767,7 +5767,8 @@
       "customers": "Customers",
       "elevators": "Elevators",
       "faults": "Faults",
-      "quotes": "Quotes"
+      "quotes": "Quotes",
+      "actions": "Quick create"
     },
     "keys": {
       "move": "move",
@@ -8046,5 +8047,29 @@
       "doneAnonymized": "Your account was deleted.",
       "doneRequest": "Your request was sent to your company."
     }
+  },
+  "quickCreate": {
+    "button": "Create",
+    "open": "Quick create (Alt+N)",
+    "title": "Quick create",
+    "description": "Open a new record.",
+    "close": "Close",
+    "sectionMain": "New record",
+    "sectionQuote": "Prepare a quote",
+    "sectionPersonal": "For me",
+    "fault": "Report fault",
+    "customer": "Add account",
+    "payment": "Take payment",
+    "stock": "Stock movement",
+    "leave": "Request leave",
+    "expense": "Enter expense",
+    "quoteHint": {
+      "MAINTENANCE": "Monthly maintenance fee",
+      "REVISION": "EN 81, upgrade",
+      "REPAIR": "Repair and labour",
+      "INSTALLATION": "Lift or platform",
+      "PARTS": "Parts sale only"
+    },
+    "quoteTitle": "{type} quote"
   }
 }

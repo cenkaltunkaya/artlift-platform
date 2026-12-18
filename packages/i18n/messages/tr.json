@@ -5767,7 +5767,8 @@
       "customers": "Cariler",
       "elevators": "Asansörler",
       "faults": "Arızalar",
-      "quotes": "Teklifler"
+      "quotes": "Teklifler",
+      "actions": "Hızlı oluştur"
     },
     "keys": {
       "move": "gezin",
@@ -8046,5 +8047,29 @@
       "doneAnonymized": "Hesabınız silindi.",
       "doneRequest": "Talebiniz firmanıza iletildi."
     }
+  },
+  "quickCreate": {
+    "button": "Oluştur",
+    "open": "Hızlı oluştur (Alt+N)",
+    "title": "Hızlı oluştur",
+    "description": "Yeni bir kayıt açın.",
+    "close": "Kapat",
+    "sectionMain": "Kayıt aç",
+    "sectionQuote": "Teklif hazırla",
+    "sectionPersonal": "Kendim için",
+    "fault": "Arıza aç",
+    "customer": "Cari ekle",
+    "payment": "Tahsilat al",
+    "stock": "Stok hareketi",
+    "leave": "İzin iste",
+    "expense": "Harcama gir",
+    "quoteHint": {
+      "MAINTENANCE": "Aylık bakım ücreti",
+      "REVISION": "EN 81, yenileme",
+      "REPAIR": "Onarım ve işçilik",
+      "INSTALLATION": "Asansör, platform",
+      "PARTS": "Yalnız parça satışı"
+    },
+    "quoteTitle": "{type} teklifi"
   }
 }

@@ -1,10 +1,11 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
 import { Bell, Building, ChevronDown, ChevronLeft, FileText, HandCoins, Inbox, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
@@ -16,6 +17,7 @@ import { LocaleSwitcher } from './locale-switcher';
 import { NAV, type NavItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
+import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
@@ -33,6 +35,8 @@ function activeHref(pathname: string, hrefs: string[]) {
 }
 
 const NAV_OPEN_KEY = 'artlift.nav.open';
+
+const SUBPAGE_PERMISSIONS: Record<string, Permission> = { '/faults/new': 'fault.open' };
 
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
 function useNavCounts(enabled: boolean): Record<NonNullable<NavItem['count']>, number> {
@@ -217,7 +221,7 @@ export function useMobileTabs(): Tab[] | null {
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }
 
-function MobileTabBar({ tabs, onMenu }: { tabs: Tab[]; onMenu: () => void }) {
+function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = activeHref(pathname, tabs.map((x) => x.href));
@@ -228,11 +232,13 @@ function MobileTabBar({ tabs, onMenu }: { tabs: Tab[]; onMenu: () => void }) {
       aria-label={t('label')}
       className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
     >
-      {tabs.map((x) => {
+      {tabs.map((x, i) => {
         const active = x.href === current;
         return (
+          <Fragment key={x.href}>
+          {/* Hızlı oluştur ortada (Cenk 18.12): sekmelerin yarısından sonra. */}
+          {onCreate && i === Math.ceil(tabs.length / 2) && <QuickCreateTab onOpen={onCreate} />}
           <Link
-            key={x.href}
             href={x.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
@@ -251,6 +257,7 @@ function MobileTabBar({ tabs, onMenu }: { tabs: Tab[]; onMenu: () => void }) {
             </span>
             <span className="max-w-full truncate">{x.label}</span>
           </Link>
+          </Fragment>
         );
       })}
       <button type="button" onClick={onMenu} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
@@ -304,9 +311,14 @@ function Shell({ children }: { children: ReactNode }) {
   // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
   const navItems = NAV.flatMap((g) => g.items);
   const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
-  const blocked = !!currentItem?.permission && !can(currentItem.permission);
+  // Bazı alt sayfaların izni listeninkinden farklıdır (teknisyen arıza listesini görmez ama arıza açabilir).
+  const pagePermission = SUBPAGE_PERMISSIONS[pathname] ?? currentItem?.permission;
+  const blocked = !!pagePermission && !can(pagePermission);
   const isCustomerUser = useIsCustomer();
-  const mobileTabs = useMobileTabs();
+  const quick = useQuickCreate();
+  const [quickSheet, setQuickSheet] = useState(false);
+  // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
+  const mobileTabs = useMobileTabs()?.slice(0, quick ? 4 : 5) ?? null;
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
@@ -359,6 +371,7 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
         )}
         {!isCustomerUser && <GlobalSearch />}
+        {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={showTabs} />}
         <div className="flex-1" />
         <LocaleSwitcher persist />
         <NotificationBell />
@@ -419,7 +432,7 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet(true) : undefined} />}
     </div>
   );
 }

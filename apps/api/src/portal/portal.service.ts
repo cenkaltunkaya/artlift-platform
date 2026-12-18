@@ -423,7 +423,7 @@ export class PortalService {
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
-              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, createdAt: true, awaitingParts: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true } },
             },
           },
         },
@@ -484,7 +484,21 @@ export class PortalService {
             where: { status: { not: 'CANCELLED' } },
             orderBy: { createdAt: 'desc' },
             take: 30,
-            select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, resolvedAt: true, runState: true, awaitingParts: true },
+            select: {
+              id: true,
+              number: true,
+              status: true,
+              trapped: true,
+              description: true,
+              createdAt: true,
+              assignedAt: true,
+              departedAt: true,
+              arrivedAt: true,
+              resolvedAt: true,
+              runState: true,
+              awaitingParts: true,
+              assignee: { select: { firstName: true, lastName: true } },
+            },
           },
         },
       });
@@ -493,7 +507,11 @@ export class PortalService {
       const manager = sc.managerBuildingIds.includes(scoped.buildingId);
       // Ek istekler 1: "Parça onayı bekleniyor" yönetici ve görevliye; sakin yalnızca "Arızalı" görür (fiyat hiçbirinde yok).
       const seesParts = manager || sc.staffBuildingIds.includes(scoped.buildingId);
-      const faults = e.faults.map(({ awaitingParts, ...f }) => (seesParts ? { ...f, awaitingParts } : f));
+      // Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür (kargo takibi gibi). Teknisyenin yalnız adı ve soyadının baş harfi gider.
+      const faults = e.faults.map(({ awaitingParts, assignee, ...f }) => {
+        const base = { ...f, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
+        return seesParts ? { ...base, awaitingParts } : base;
+      });
       const appointment = manager
         ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] } }, select: { plannedOn: true, timeWindow: true } })
         : null;

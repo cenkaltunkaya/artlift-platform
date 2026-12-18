@@ -2501,7 +2501,21 @@
       "what": "Ne oldu?",
       "placeholder": "Ör. 3. katta kapı kapanmıyor",
       "submit": "Bildirimi gönder",
-      "sent": "Bildiriminiz alındı ({number}). Ekibimiz en kısa sürede ilgilenecek."
+      "sent": "Bildiriminiz alındı ({number}). Ekibimiz en kısa sürede ilgilenecek.",
+      "sentNext": "Bildiriminiz alındı ({number}). Teknisyen görevlendirilince ve yola çıkınca durumu bu sayfada görürsünüz.",
+      "sentCall": "Acilse firmayı arayın",
+      "trappedHint": "Seçerseniz bildirim acil olarak gider; yazı yazmanız gerekmez.",
+      "quickTitle": "Sık görülen arızalar (dokunun)",
+      "quick": {
+        "door": "Kapı kapanmıyor",
+        "level": "Katta tam durmuyor",
+        "noise": "Ses / titreşim var",
+        "stopped": "Hiç çalışmıyor",
+        "light": "Işık yanmıyor",
+        "button": "Düğme çalışmıyor"
+      },
+      "whatOptional": "Eklemek istedikleriniz (isteğe bağlı)",
+      "submitTrapped": "Acil bildirimi gönder"
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
@@ -2512,7 +2526,35 @@
       "label": "Muayene etiketi",
       "openFault": "Açık arıza"
     },
-    "awaitingParts": "Parça onayı bekleniyor"
+    "awaitingParts": "Parça onayı bekleniyor",
+    "band": {
+      "elevators": "asansör",
+      "notWorking": "çalışmıyor",
+      "openFaults": "açık arıza",
+      "trapped": "mahsur kalma"
+    },
+    "pickTitle": "Hangi asansör?",
+    "pickText": "Arızayı bildireceğiniz asansörü seçin.",
+    "trappedNoText": "Mahsur kalma bildirimi",
+    "serviceForm": "Servis formu",
+    "stage": {
+      "REPORTED": "Bildirildi, teknisyen bekleniyor",
+      "ASSIGNED": "Teknisyen görevlendirildi",
+      "ON_THE_WAY": "Teknisyen yolda",
+      "ON_SITE": "Teknisyen binada",
+      "RESOLVED": "Giderildi"
+    },
+    "timeline": {
+      "REPORTED": "Bildirildi",
+      "ASSIGNED": "Teknisyen görevlendirildi",
+      "ON_THE_WAY": "Yola çıktı",
+      "ON_SITE": "Binaya geldi",
+      "RESOLVED": "Giderildi"
+    },
+    "call": {
+      "button": "Firmayı ara",
+      "urgent": "Firmayı şimdi ara"
+    }
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",

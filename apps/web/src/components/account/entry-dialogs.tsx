@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso } from '@/lib/quotes';
+import { Alert } from '@/components/ui/misc';
 import { MoneyInput } from './parts';
 
 /** Yön seçimi (borç/alacak) — iki büyük düğme. */
@@ -31,6 +32,9 @@ function SideToggle({ value, onChange, labels, name }: { value: 'DEBIT' | 'CREDI
   );
 }
 
+/** Tekrar gönderim anahtarı (çift tıklama, yanıtı kaybolan istek): aynı form için aynı kalır, başarıdan sonra yenilenir. */
+const newClientId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '');
+
 /** Elle borç / alacak (denetim ücreti, nakliye, iskonto, iade). Gerekçe zorunlu; tutar KDV hariç. */
 export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { customerId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const t = useTranslations('account.manual');
@@ -44,15 +48,22 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
   const [entryDate, setEntryDate] = useState(todayIso());
   const [reason, setReason] = useState('');
   const [invoice, setInvoice] = useState(true);
+  // Kullanıcı denemesi (ofis-burak): aylık bakım ücreti elle yazılınca, bakım tamamlanınca kendiliğinden yazılan borçla
+  // mükerrer oluyordu. Dönem verilirse sunucu o ayın bakım borcunu arar; varsa uyarır (onayla yazılır).
+  const [isMaintenance, setIsMaintenance] = useState(false);
+  const [period, setPeriod] = useState(todayIso().slice(0, 7));
+  const [duplicate, setDuplicate] = useState<string | null>(null);
+  const [clientId, setClientId] = useState(newClientId);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const save = async () => {
+  const save = async (confirmDuplicate = false) => {
     setBusy(true);
     setErrors({});
     setFormError('');
     try {
+      const maintenancePeriod = direction === 'DEBIT' && isMaintenance && /^\d{4}-\d{2}$/.test(period) ? period : undefined;
       await post('/account/entries', {
         customerId,
         direction,
@@ -63,19 +74,33 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
         entryDate,
         reason,
         invoice,
+        ...(clientId ? { clientId } : {}),
+        ...(maintenancePeriod ? { maintenancePeriod } : {}),
+        ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
       });
       onOpenChange(false);
       setAmount('');
       setDescription('');
       setReason('');
+      setIsMaintenance(false);
+      setDuplicate(null);
+      setClientId(newClientId());
       onDone();
     } catch (e) {
-      if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
+      if (e instanceof ApiError && e.code === 'MAINTENANCE_ALREADY_CHARGED') setDuplicate(errorText(e));
+      else if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
       else setFormError(errorText(e));
     } finally {
       setBusy(false);
     }
   };
+  // Uyarıdan sonra form değişirse uyarı düşer; yeniden kaydetmede sunucu tekrar denetler.
+  const edit =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      setDuplicate(null);
+    };
 
   return (
     <Dialog
@@ -89,14 +114,20 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
             {tc('cancel')}
           </Button>
-          <Button loading={busy} onClick={save}>
-            {t('save')}
-          </Button>
+          {duplicate ? (
+            <Button loading={busy} variant="danger" onClick={() => void save(true)}>
+              {t('confirmDuplicate')}
+            </Button>
+          ) : (
+            <Button loading={busy} onClick={() => void save()}>
+              {t('save')}
+            </Button>
+          )}
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <SideToggle value={direction} onChange={setDirection} labels={[t('debit'), t('credit')]} name={t('direction')} />
+        <SideToggle value={direction} onChange={edit(setDirection)} labels={[t('debit'), t('credit')]} name={t('direction')} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('amount')} error={errors.amount} className="sm:col-span-1">
             {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
@@ -126,6 +157,22 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!errors.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <Checkbox label={t('invoice')} checked={invoice} onChange={(e) => setInvoice(e.target.checked)} />
+        {direction === 'DEBIT' && (
+          <div className="flex flex-col gap-3">
+            <Checkbox label={t('isMaintenance')} checked={isMaintenance} onChange={(e) => edit(setIsMaintenance)(e.target.checked)} />
+            {isMaintenance && (
+              <Field label={t('maintenancePeriod')} hint={t('maintenanceHint')} error={errors.maintenancePeriod}>
+                {(id, d) => <Input id={id} aria-describedby={d} type="month" value={period} onChange={(e) => edit(setPeriod)(e.target.value)} />}
+              </Field>
+            )}
+          </div>
+        )}
+        {duplicate && (
+          <Alert tone="warning">
+            <span className="block font-medium">{t('duplicateTitle')}</span>
+            <span className="block">{duplicate}</span>
+          </Alert>
+        )}
         {formError && (
           <p role="alert" className="text-[13px] text-danger">
             {formError}

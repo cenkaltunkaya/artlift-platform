@@ -69,6 +69,9 @@ export type TemplateItem = {
   variables: string[];
   requiredVariables: string[];
   sms: SmsInfo | null;
+  /** Firma bu mesajı kapatabilir mi; şu an açık mı. */
+  optional: boolean;
+  enabled: boolean;
 };
 
 export type TemplatePreview = { issues: TemplateIssue[]; subject: string | null; body: string; sms: SmsInfo | null };

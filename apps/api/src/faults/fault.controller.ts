@@ -16,6 +16,7 @@ import {
   PART_REQUEST_PHOTO_MAX,
 } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
+import { sendPdf } from '../common/send-file.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext, AllowOutdatedApp } from '../common/request.js';
@@ -204,12 +205,8 @@ export class FaultController {
   }
 }
 
-export function sendPdf(res: Response, buffer: Buffer, filename: string) {
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(buffer);
-}
+/** PDF gönderimi ortak yardımcıdadır (ASCII dışı dosya adı 500 vermesin); eski içe aktarmalar için yeniden dışa açılır. */
+export { sendPdf } from '../common/send-file.js';
 
 /**
  * Yöneticiye SMS ile giden form bağlantısı (/f/<anahtar>). Oturum gerekmez; anahtar tahmin edilemez

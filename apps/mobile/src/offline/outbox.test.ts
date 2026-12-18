@@ -2,7 +2,7 @@ import type { OutboxResponse } from '@artlift/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryDb } from './memory-db';
 import { MemoryFileStore } from './memory-files';
-import { Outbox, type OutboxTransport } from './outbox';
+import { MIN_ATTEMPT_GAP_MS, Outbox, type OutboxTransport } from './outbox';
 import { ApiOutboxTransport } from './transport';
 import type { NewOutboxItem, OutboxItem } from './types';
 import { json, makeApi } from '../test/fakes';
@@ -111,6 +111,9 @@ describe('gönderim kuyruğu', () => {
     expect(a.files).toHaveLength(1);
     expect(await s.outbox.dismiss(a.clientId)).toBe(false); // ofise gitmeden silinemez
     await s.outbox.flush();
+    expect(s.reported).toHaveLength(1); // hemen ardından tekrar iletilmez (döngü koruması)
+    s.tick(MIN_ATTEMPT_GAP_MS);
+    await s.outbox.flush();
     expect(s.reported).toHaveLength(2);
   });
 
@@ -204,10 +207,10 @@ describe('API köprüsü', () => {
     api.setAccessToken('A');
     const t = new ApiOutboxTransport(api, async () => undefined, async () => null);
     const o = { ...item(1), multipart: false, seq: 1, createdAt: '2026-12-17T08:00:00Z' } as OutboxItem;
-    expect(await t.send(o)).toEqual({ status: 409, code: 'MAINTENANCE_NOT_IN_PROGRESS' });
+    expect(await t.send(o)).toEqual({ status: 409, code: 'MAINTENANCE_NOT_IN_PROGRESS', messageKey: 'errors.maintenance_not_in_progress', meta: null });
     const { api: off } = makeApi(() => 'NETWORK');
     off.setAccessToken('A');
-    expect(await new ApiOutboxTransport(off, async () => undefined, async () => null).send(o)).toEqual({ status: null, code: 'NETWORK' });
+    expect(await new ApiOutboxTransport(off, async () => undefined, async () => null).send(o)).toMatchObject({ status: null, code: 'NETWORK' });
   });
 
   it('işlenemeyen kayıt şemaya uygun gövdeyle /field/unprocessed ucuna gider', async () => {
@@ -231,5 +234,42 @@ describe('API köprüsü', () => {
     const t = new ApiOutboxTransport(api, async (form, field, f) => form.append(field, new Blob(['x']), f.name), async () => null);
     const o = { ...item(1), seq: 1, createdAt: '2026-12-17T08:00:00.000Z', lastErrorStatus: 422, lastErrorCode: 'VALIDATION' } as OutboxItem;
     expect(await t.reportUnprocessed(o)).toBe('OK_NO_FILES');
+  });
+});
+
+describe('döngü koruması ve ret sebebi', () => {
+  it('zorla gönderim art arda çağrılsa da aynı kayıt kısa sürede ikinci kez gönderilmez', async () => {
+    const s = setup({ '/maintenance/m1/complete': { status: 503, code: 'X' } });
+    await s.add(1);
+    for (let i = 0; i < 50; i++) await s.outbox.flush({ force: true });
+    expect(s.sent).toHaveLength(1);
+    s.tick(MIN_ATTEMPT_GAP_MS - 1);
+    await s.outbox.flush({ force: true });
+    expect(s.sent).toHaveLength(1);
+    s.tick(1);
+    await s.outbox.flush({ force: true });
+    expect(s.sent).toHaveLength(2);
+  });
+
+  it('sunucu reddedince kayıt bir kez gönderilir, sebep (metin anahtarı + uzaklık) saklanır ve tekrar gönderilmez', async () => {
+    const s = setup({
+      '/maintenance/start': { status: 400, code: 'LOCATION_TOO_FAR', messageKey: 'errors.location_too_far', meta: { distance: 7300, radius: 150 } } as never,
+    });
+    await s.add(1, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
+    for (let i = 0; i < 20; i++) {
+      await s.outbox.flush({ force: true });
+      s.tick(MIN_ATTEMPT_GAP_MS);
+    }
+    expect(s.sent).toHaveLength(1);
+    expect(s.reported).toHaveLength(1);
+    const it = (await s.outbox.list())[0]!;
+    expect(it).toMatchObject({
+      status: 'UNPROCESSED',
+      reported: true,
+      lastErrorCode: 'LOCATION_TOO_FAR',
+      lastErrorMessageKey: 'errors.location_too_far',
+      lastErrorMeta: { distance: 7300, radius: 150 },
+    });
+    expect(await s.outbox.get(it.clientId)).toMatchObject({ status: 'UNPROCESSED' });
   });
 });

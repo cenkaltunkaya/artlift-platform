@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { sendPdf } from '../common/send-file.js';
 import { z } from 'zod';
 import { completeMaintenanceSchema, maintenanceListSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
@@ -37,6 +38,15 @@ export class MaintenanceController {
   @RequirePermission('maintenance.perform')
   mine(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(z.object({ region: z.string().max(80).optional(), q: z.string().max(100).optional() }))) q: { region?: string; q?: string }) {
     return this.maintenance.mine(auth, q);
+  }
+
+  /**
+   * QR okutulunca yapılacak iş önerisi (bakım mı, kişiye atanmış arızaya varış mı). İzin serviste: maintenance.perform
+   * veya fault.claim. Telefon/web QR ekranı bakımı başlatmadan önce bunu sormalı.
+   */
+  @Get('scan/:code')
+  scan(@CurrentAuth() auth: AuthContext, @Param('code', new ZodPipe(z.string().trim().min(1).max(40))) code: string) {
+    return this.maintenance.scanContext(auth, code);
   }
 
   @Post('start')
@@ -98,9 +108,6 @@ export class MaintenanceController {
   @Get(':id/pdf')
   async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const { buffer, filename } = await this.pdf.render(auth, id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.send(buffer);
+    sendPdf(res, buffer, filename);
   }
 }

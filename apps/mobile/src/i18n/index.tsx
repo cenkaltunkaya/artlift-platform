@@ -4,6 +4,7 @@ import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { kv, KV } from '../lib/kv';
+import { rejectionMessage } from '../field/feedback';
 import { TIME_ZONE } from '../lib/time';
 
 /**
@@ -61,6 +62,18 @@ export function useErrorText() {
           ? ((e as { body?: { messageKey?: string } }).body?.messageKey ?? 'errors.internal')
           : 'errors.internal';
       return t.has(key as never) ? t(key as never) : t('errors.internal');
+    },
+    [t],
+  );
+}
+
+/** İşlenemeyen saha kaydının sebebi, kullanıcının dilinde (ör. "Binaya yaklaşık 7300 m uzaktasınız (sınır 150 m)…"). */
+export function useRejectionText() {
+  const t = useTranslations();
+  return useCallback(
+    (item: Parameters<typeof rejectionMessage>[0]): string => {
+      const { key, params } = rejectionMessage(item);
+      return t.has(key as never) ? t(key as never, params as never) : t('errors.bad_request');
     },
     [t],
   );

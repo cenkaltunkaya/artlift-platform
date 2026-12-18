@@ -79,11 +79,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     } catch {
       /* bozuk kayıt: varsayılana dön */
     }
-    setOpen(activeGroup ? { ...saved, [activeGroup]: true } : saved);
+    // 18.12 Cenk: bir grup açılınca diğerleri kapanır (akordeon). Aynı anda en çok bir grup açık kalır:
+    // bulunulan sayfanın grubu, yoksa hatırlanan açık grup.
+    const keep = activeGroup ?? NAV.find((g) => saved[g.key])?.key;
+    setOpen(Object.fromEntries(NAV.map((g) => [g.key, g.key === keep])));
   }, [activeGroup]);
   const toggle = (key: string) =>
     setOpen((o) => {
-      const next = { ...o, [key]: !isOpen(o, key) };
+      const next = isOpen(o, key) ? { ...o, [key]: false } : Object.fromEntries(NAV.map((g) => [g.key, g.key === key]));
       try {
         localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
       } catch {
@@ -104,8 +107,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         {NAV.map((g) => {
           const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
           if (!items.length) return null;
-          // Tek satırlık grup (ana sayfa) ve müşteri menüsü katlanmaz.
-          const collapsible = items.length > 1 && g.key !== 'portal';
+          // Genel grup (Ana sayfa, Onaylar, Benim işlerim) ve müşteri menüsü katlanmaz, hep açık durur.
+          const collapsible = items.length > 1 && g.key !== 'portal' && g.key !== 'general';
           const expanded = !collapsible || isOpen(open, g.key);
           const listId = `nav-group-${g.key}`;
           const list = (
@@ -298,6 +301,12 @@ function pageWidth(pathname: string) {
   return '80rem';
 }
 
+/** Yalnız personelin açtığı kişisel/saha sayfaları (müşteri tarafına kapalı). */
+const STAFF_ONLY_PREFIXES = ['/me', '/field', '/field-unprocessed', '/leave', '/advances', '/expenses', '/asset-assignments'];
+function isStaffOnlyPath(pathname: string) {
+  return STAFF_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 export function PanelShell({ children }: { children: ReactNode }) {
   return (
     <BackNavProvider>
@@ -323,8 +332,10 @@ function Shell({ children }: { children: ReactNode }) {
   const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
   // Bazı alt sayfaların izni listeninkinden farklıdır (teknisyen arıza listesini görmez ama arıza açabilir).
   const pagePermission = SUBPAGE_PERMISSIONS[pathname] ?? currentItem?.permission;
-  const blocked = !!pagePermission && !can(pagePermission);
   const isCustomerUser = useIsCustomer();
+  // Müşteri tarafı kişi (yönetici, görevli, sakin) personelin kişisel/saha sayfalarını adresle de açamaz (kullanıcı
+  // denemesi: kapıcı /me'de "izin, avans, zimmet" görüyordu). Sunucu bu uçları zaten reddeder.
+  const blocked = (!!pagePermission && !can(pagePermission)) || (isCustomerUser && isStaffOnlyPath(pathname));
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.

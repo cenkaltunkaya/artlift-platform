@@ -35,6 +35,7 @@ import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
+import { usersWithPermission } from '../contracts/common.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -340,7 +341,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const onCall = outOfHours && !input.assigneeId ? await this.onCallUser(auth.tenantId, now) : null;
     // Personele SMS yalnızca mesai dışında (proje sahibinin kararı, 09.12.2026); mesai içinde uygulama + anlık bildirim.
     const smsKind = input.trapped ? (outOfHours ? 'FAULT_TRAPPED' : null) : onCall ? 'FAULT_ON_CALL' : outOfHours && !input.assigneeId ? 'FAULT_NO_ON_CALL' : null;
-    const smsTo = !smsKind ? [] : smsKind === 'FAULT_ON_CALL' ? [onCall!.id] : [...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(auth.tenantId))];
+    const alertIds = input.trapped ? await this.alertUserIds(auth.tenantId) : [];
+    const smsTo = !smsKind ? [] : smsKind === 'FAULT_ON_CALL' ? [onCall!.id] : [...(onCall ? [onCall.id] : []), ...(alertIds.length ? alertIds : await this.alertUserIds(auth.tenantId))];
 
     const created = await this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.elevator.findUnique({ where: { id: input.elevatorId }, select: { id: true, code: true, name: true, archivedAt: true, buildingId: true, building: { select: { name: true, address: true, customerId: true } } } });
@@ -379,6 +381,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         notified = (await this.claimers(tx, auth.tenantId, now)).map((u) => u.id).filter((id) => id !== assigneeId);
         await this.notifyUsers(tx, auth.tenantId, notified, input.trapped ? 'fault.trapped' : 'fault.new', data);
       }
+      // Kullanıcı denemesi (ofis-elif, yetkili-selim): mahsur kalma yalnız teknisyenlerin zilindeydi; SMS alan seçili
+      // yetkililer ve arıza dağıtan ofis (fault.assign) zilde görmüyordu. Gereksinim B.0/B.2: mahsurda personele zil +
+      // anlık bildirim (acil). Açan kişiye kendi kaydı için bildirim gitmez.
+      if (input.trapped) {
+        const skip = new Set([...(assigneeId ? [assigneeId] : []), ...notified, auth.userId]);
+        const watchers = [...new Set([...alertIds, ...(await usersWithPermission(tx, 'fault.assign'))])].filter((id) => !skip.has(id));
+        await this.notifyUsers(tx, auth.tenantId, watchers, 'fault.trapped', data);
+      }
       // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye (Google servisi olmayan telefon, web aboneliği yok) mahsur
       // kalmada ve kendisine atanan arızada mesai içinde de SMS.
       if (!outOfHours) {
@@ -405,6 +415,20 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           params: { building: e.building.name, elevator: e.name, number },
           ref: { type: 'fault', id: f.id },
           dedupe: `FAULT_RECEIVED:${f.id}`,
+        });
+      // Kullanıcı denemesi düzeltmeleri (18.12.2026, proje sahibi kararı): ofisin panelden açtığı arızada bina
+      // yöneticisine kısa "arızanız alındı" SMS'i. Yalnız bina kartındaki yönetici telefonuna (cariye düşmez). Mahsur
+      // arızada gönderilmez: yönetici üstlenmede "ekip yolda" (acil) SMS'ini alır, çift SMS olmasın. Carinin SMS
+      // ayarı, firmanın bu mesajı kapatması, sessiz saat ve "uygulamada bildirimi açık olana SMS gönderme" geçerlidir.
+      if (source === 'OFFICE' && !input.trapped)
+        await this.messages.enqueue(tx, auth.tenantId, {
+          kind: 'FAULT_OFFICE_RECEIVED',
+          channels: ['SMS'],
+          target: { type: 'BUILDING_MANAGER', buildingId: e.buildingId, managerOnly: true },
+          params: { building: e.building.name, elevator: e.name, number },
+          ref: { type: 'fault', id: f.id },
+          dedupe: `FAULT_OFFICE_RECEIVED:${f.id}`,
+          createdById: auth.userId,
         });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
@@ -476,12 +500,16 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   async depart(auth: AuthContext, id: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, departedAt: true } });
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, departedAt: true, trapped: true } });
       if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
       if (f.departedAt) return { ok: true, departedAt: f.departedAt.toISOString() };
       if (f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNED');
       const departedAt = new Date();
       await tx.fault.update({ where: { id }, data: { departedAt } });
+      // Kullanıcı denemesi (ofis-elif): nöbetçiye kendiliğinden atanan veya ofisin atadığı mahsur arızada "üstlenme"
+      // (claim) olmadığından "ekip yolda" hiç gitmiyordu. Mahsurda teknisyen yola çıkınca da gider (tekrar önleme
+      // anahtarı aynı: üstlenmede gittiyse ikinci kez gitmez). Gereksinim B.2: yalnız mahsurda, acil.
+      if (f.trapped) await this.notify.onTheWay(tx, auth.tenantId, id);
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.depart', entityType: 'fault', entityId: id, after: { number: f.number, departedAt }, ip });
       return { ok: true, departedAt: departedAt.toISOString() };
     });

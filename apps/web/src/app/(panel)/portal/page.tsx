@@ -193,7 +193,7 @@ export default function PortalHomePage() {
                       <div key={f.id} className={cn('-mx-1 rounded-lg px-1 py-1', f.trapped && 'bg-danger-soft')}>
                         <dt className="flex items-start gap-1.5 text-ink">
                           {f.trapped ? <Siren className="mt-0.5 size-3.5 shrink-0 text-danger" aria-label={t('band.trapped')} /> : <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" />}
-                          <span className="line-clamp-2 break-words">{f.description || t('trappedNoText')}</span>
+                          <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
                         </dt>
                         <dd className="mt-0.5 flex flex-wrap items-center gap-2 ps-5">
                           <FaultStageText fault={f} />

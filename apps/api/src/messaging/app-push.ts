@@ -111,6 +111,8 @@ export const CUSTOMER_APP_EVENTS: Partial<
 > = {
   FAULT_ON_THE_WAY: { type: 'portal.fault_on_the_way', permission: 'portal.approve', reporter: true },
   FAULT_FORM: { type: 'portal.fault_closed', permission: 'portal.approve', reporter: true },
+  // Ofisin açtığı arızada yöneticiye "arızanız alındı" (SMS'in uygulama karşılığı; Karar 6 anahtarı bununla çalışır).
+  FAULT_OFFICE_RECEIVED: { type: 'portal.fault_received', permission: 'portal.approve' },
   MAINTENANCE_FORM: { type: 'portal.maintenance_done', permission: 'portal.approve' },
   // İmzasız formun SMS'i ile e-postası aynı olayın iki kanalı: uygulama bildirimi tek yazılır (kayıt başına tekrar önleme).
   MAINTENANCE_UNSIGNED: { type: 'portal.maintenance_done', permission: 'portal.approve' },

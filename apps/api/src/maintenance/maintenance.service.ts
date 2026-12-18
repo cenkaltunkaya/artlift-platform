@@ -347,6 +347,16 @@ export class MaintenanceService {
       }
       const other = await tx.maintenance.findFirst({ where: { performedById: auth.userId, status: 'IN_PROGRESS' }, select: { id: true } });
       if (other) throw Errors.conflict('ANOTHER_MAINTENANCE_IN_PROGRESS');
+      // Kullanıcı denemesi (teknisyen-hakan): arızaya giden teknisyen telefonun kamerasıyla QR okutunca arızaya varış
+      // yerine bakım başlıyordu. Kişiye atanmış açık arıza varsa bakım ancak açık onayla başlar.
+      if (!input.confirmOpenFault) {
+        const fault = await tx.fault.findFirst({
+          where: { elevatorId: elevator.id, assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
+          orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, number: true, trapped: true },
+        });
+        if (fault) throw new AppError(HttpStatus.CONFLICT, 'FAULT_ASSIGNED_ON_ELEVATOR', { meta: { faultId: fault.id, number: fault.number, trapped: fault.trapped } });
+      }
 
       const { locationStatus, distanceM: dist } = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'maintenance', id: m.id } }, cfg, m.elevator.building, loc);
       const updated = await tx.maintenance.update({
@@ -382,6 +392,55 @@ export class MaintenanceService {
         ip,
       });
       return { id: m.id, resumed: false, locationStatus, distanceM: dist };
+    });
+  }
+
+  /**
+   * QR okutulunca ne yapılacağı (kullanıcı denemesi, teknisyen-hakan): asansör, kişiye atanmış/havuzdaki açık arızalar ve
+   * bu ayın bakımı; öneri sırası: kişiye atanmış arıza (mahsur önce) → havuzdaki mahsur arıza → sürmekte olan bakım →
+   * bakım. Fiyat ve iç not yok. Kişinin kapsamı dışındaki bakım da görünür (yerine bakım yapılabilir) ama öneri değildir.
+   */
+  async scanContext(auth: AuthContext, code: string) {
+    if (!auth.permissions.has('maintenance.perform') && !auth.permissions.has('fault.claim')) throw Errors.forbidden();
+    const period = periodOf(new Date());
+    if (auth.permissions.has('maintenance.perform')) await this.ensurePeriod(auth.tenantId, period);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const e = await tx.elevator.findFirst({
+        where: { code: { equals: code.trim().toUpperCase(), mode: 'insensitive' } },
+        select: { id: true, code: true, name: true, archivedAt: true, lifecycle: true, building: { select: { id: true, name: true } } },
+      });
+      if (!e || e.archivedAt) throw Errors.notFound();
+      const faults = auth.permissions.has('fault.claim')
+        ? await tx.fault.findMany({
+            where: { elevatorId: e.id, OR: [{ status: 'OPEN' }, { assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }] },
+            orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+            select: { id: true, number: true, status: true, trapped: true, assigneeId: true, departedAt: true, arrivedAt: true },
+            take: 10,
+          })
+        : [];
+      const m = auth.permissions.has('maintenance.perform')
+        ? await tx.maintenance.findUnique({
+            where: { tenantId_elevatorId_period: { tenantId: auth.tenantId, elevatorId: e.id, period: periodDate(period) } },
+            select: { id: true, status: true, performedById: true },
+          })
+        : null;
+      const mineM = m ? await tx.maintenance.count({ where: { id: m.id, OR: mineOr(auth.userId) } }) : 0;
+      const assigned = faults.filter((f) => f.assigneeId === auth.userId);
+      const suggestion = assigned.length
+        ? { action: 'FAULT_ARRIVE' as const, faultId: assigned[0]!.id }
+        : faults.some((f) => f.trapped && f.status === 'OPEN')
+          ? { action: 'FAULT_ARRIVE' as const, faultId: faults.find((f) => f.trapped && f.status === 'OPEN')!.id }
+          : m && m.status === 'IN_PROGRESS' && m.performedById === auth.userId
+            ? { action: 'MAINTENANCE_RESUME' as const, maintenanceId: m.id }
+            : m && m.status !== 'COMPLETED' && e.lifecycle === 'ACTIVE'
+              ? { action: 'MAINTENANCE_START' as const, maintenanceId: m.id }
+              : { action: 'NONE' as const };
+      return {
+        elevator: { id: e.id, code: e.code, name: e.name, building: e.building },
+        faults: faults.map(({ assigneeId, ...f }) => ({ ...f, assignedToMe: assigneeId === auth.userId })),
+        maintenance: m ? { id: m.id, status: m.status, mine: mineM > 0, inProgressByMe: m.status === 'IN_PROGRESS' && m.performedById === auth.userId } : null,
+        suggestion,
+      };
     });
   }
 

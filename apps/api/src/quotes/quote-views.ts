@@ -111,7 +111,9 @@ export function totalsOf(q: Pick<QuoteRow, 'lines' | 'discountType' | 'discountV
 }
 
 /** EN 81-20 maddeleri ve müşteriye ait işler (Aşama 8): iç bilgi içermez, portal ve PDF'te de aynı. */
-export function workItemsView(q: Pick<QuoteRow, 'en81Items' | 'customerTasks'>) {
+export function workItemsView(q: Pick<QuoteRow, 'en81Items' | 'customerTasks'> & { lines?: Pick<LineRow, 'id' | 'position'>[] }) {
+  // Bağlı kalemin kimliği de döner: istemci kalem silip sıraladığında bağlantıyı sıra numarası yerine kimlikle gönderebilir.
+  const lineIdAt = new Map((q.lines ?? []).map((l) => [l.position, l.id]));
   return {
     en81Items: q.en81Items.map((i) => ({
       id: i.id,
@@ -124,6 +126,7 @@ export function workItemsView(q: Pick<QuoteRow, 'en81Items' | 'customerTasks'>) 
       color: i.color,
       note: i.note,
       linePosition: i.linePosition,
+      lineId: i.linePosition ? (lineIdAt.get(i.linePosition) ?? null) : null,
     })),
     customerTasks: q.customerTasks.map((t) => ({ id: t.id, position: t.position, templateId: t.templateId, title: t.title })),
   };

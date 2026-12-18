@@ -23,6 +23,7 @@ export default function FieldTabs() {
           tabBarIcon: tabIcon('cloud-upload-outline'),
         }}
       />
+      <Tabs.Screen name="notifications" options={{ title: t('notifications'), tabBarIcon: tabIcon('notifications-outline') }} />
       <Tabs.Screen name="me" options={{ title: t('me'), tabBarIcon: tabIcon('person-outline') }} />
     </Tabs>
   );

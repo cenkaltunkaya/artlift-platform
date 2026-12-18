@@ -548,7 +548,8 @@ describe('Acil parça talebi: ofis talep ekranı ve gönderim', () => {
     expect((await owner.get(`/faults/${f.id}`)).body.awaitingParts).toBe(true);
     // Teklif SMS'i bina yöneticisine (portal bağlantılı); tutar SMS'e girmez.
     await flush(app);
-    const msg = sms(app).outbox.find((m) => m.phone === '+905329998812');
+    // (Yöneticiye önce ofisin açtığı arıza için "arızanız alındı" SMS'i gitmişti; 18.12.2026.)
+    const msg = sms(app).outbox.find((m) => m.phone === '+905329998812' && !/arıza kaydınız alındı/.test(m.text));
     expect(msg?.text).toMatch(/\/portal\/quotes\//);
     // Tek teklif zinciri: ikinci kez teklif açılmaz; arızadan ayrı parça teklifi engellenir (çifte borç önlemi).
     expect((await owner.post(`/fault-part-requests/${r.id}/send`, {})).body.code).toBe(

@@ -52,7 +52,12 @@ export interface QuoteLineCalcInput {
   discountType?: DiscountType | null;
   discountValue?: string | number | null;
   vatRate: string | number;
-  /** İç maliyet: birim maliyet (malzemede alış fiyatı) ve kalem işçilik maliyeti. */
+  /**
+   * İç maliyet, ikisi de **birim başına**: birim maliyet (malzemede alış fiyatı) ve birim işçilik maliyeti
+   * (ör. saatlik işçilik maliyeti). Kalem maliyeti = miktar × (birim maliyet + birim işçilik maliyeti).
+   * Kullanıcı denemesi (yetkili-derya F2): işçilik maliyeti eskiden kalem toplamı sayılıyordu; 24 saat × 900 ₺
+   * satışta 450 ₺ saatlik maliyet 450 ₺ toplam sayılıp kâr şişiyordu.
+   */
   unitCost?: string | number | null;
   laborCost?: string | number | null;
 }
@@ -151,7 +156,8 @@ export function calculateQuoteTotals(input: QuoteCalcInput): QuoteTotals {
     let cost: Fixed | null = null;
     if (unitCost || labor) {
       anyCost = true;
-      cost = fxAdd(unitCost ? fxRound(fxMul(fx(r.l.quantity), unitCost)) : FX_ZERO, labor ?? FX_ZERO);
+      const qty = fx(r.l.quantity);
+      cost = fxAdd(unitCost ? fxRound(fxMul(qty, unitCost)) : FX_ZERO, labor ? fxRound(fxMul(qty, labor)) : FX_ZERO);
     }
     return { gross: r.gross, lineDiscount: r.lineDiscount, amount: r.subtotal, generalDiscount: shares[i]!, net, rate, vat, cost };
   });
@@ -289,7 +295,7 @@ export type QuoteLineInput = z.input<typeof quoteLineSchema>;
 /**
  * Revizyon/montaj teklifinde EN 81-20 maddesi. `itemId` firma listesindeki madde (grup/başlık/açıklama/varsayılan
  * renk oradan gelir); serbest madde için başlık yazılır. Renk teklifte değiştirilebilir; `linePosition` maddeye
- * bağlanan fiyat kaleminin sırası (1'den başlar).
+ * bağlanan fiyat kaleminin sırası (1'den başlar), `lineId` aynı bağlantının kalem kimliğiyle verilişi.
  */
 export const quoteEn81ItemSchema = z
   .object({
@@ -301,6 +307,11 @@ export const quoteEn81ItemSchema = z
     color: z.enum(EN81_COLORS).optional(),
     note: z.string().trim().max(500, 'errors.too_long').default(''),
     linePosition: z.coerce.number().int().min(1).max(200).nullish(),
+    /**
+     * Bağlı kalemin kimliği (var olan kalem). Verilirse `linePosition`'dan önceliklidir ve kalemin yeni sırasına
+     * çevrilir. Aynı istekte silinen kaleme bağlı madde teklif kapsamından düşer (iş emrine adım olarak geçmez).
+     */
+    lineId: z.uuid().nullish(),
   })
   .superRefine((i, ctx) => {
     if (!i.itemId && !i.title) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['title'] });

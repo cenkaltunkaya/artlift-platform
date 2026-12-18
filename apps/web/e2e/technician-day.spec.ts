@@ -65,6 +65,8 @@ test('teknisyen günü: bugünkü işlerim, açılır kontrol listesi, sıradaki
 
   // Bakım: yalnız ilk grup açık gelir; "kalan maddeler uygun" hepsini doldurur, gruplar kapanır.
   await t.goto(`/field/scan?code=${e1.code}`);
+  // Bu asansörde üstlendiği arıza var: önce arızaya varış önerilir, bakım ancak onayla başlar (kullanıcı denemesi).
+  await t.getByRole('button', { name: 'Yine de bakımı başlat' }).first().click();
   await t.waitForURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   const groups = t.locator('section[aria-labelledby="checklist-title"] button[aria-expanded]');
   await expect(groups.first()).toHaveAttribute('aria-expanded', 'true');

@@ -17,9 +17,12 @@ import type { FileStore, LocalDb, NewOutboxItem, OutboxItem } from './types';
  * Sıra korunur; paralel gönderim yok.
  */
 
+/** Gönderim yanıtı: sınıflandırma için durum + kod; ekranda sebep göstermek için hata metni anahtarı ve parametreleri. */
+export type TransportResponse = OutboxResponse & { messageKey?: string | null; meta?: Record<string, unknown> | null };
+
 export interface OutboxTransport {
   /** Kaydı asıl ucuna gönderir. Ağ hatasında `status` boş döner (fırlatmaz). */
-  send(item: OutboxItem): Promise<OutboxResponse>;
+  send(item: OutboxItem): Promise<TransportResponse>;
   /**
    * İşlenemeyen kaydı ofise iletir (`POST /field/unprocessed`, dosyalarıyla).
    * OK: kaydedildi · OK_NO_FILES: dosyalar çok büyüktü, kayıt dosyasız iletildi (dosyalar telefonda kalır) ·
@@ -35,6 +38,12 @@ export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOu
  * kayıt gönderilmiş sayılır (ofise boşuna "işlenemedi" düşmesin). Yalnız `ambiguous` kayıtta uygulanır.
  */
 export const ALREADY_APPLIED_CODES = new Set(['MAINTENANCE_ALREADY_DONE', 'FAULT_CLOSED']);
+
+/**
+ * Aynı kayıt için iki deneme arasındaki en kısa süre. "Şimdi gönder", ekran yenileme veya bir döngü kuyruğu üst üste
+ * tetiklese bile (zorla gönderim dahil) aynı kayıt bu süre dolmadan yeniden gönderilmez; sunucuya art arda istek gitmez.
+ */
+export const MIN_ATTEMPT_GAP_MS = 10_000;
 
 /** Gönderilmiş kayıtlar ekranda bu kadar süre "gönderildi" olarak görünür, sonra silinir. */
 export const SENT_RETENTION_MS = 24 * 3_600_000;
@@ -83,6 +92,10 @@ export class Outbox {
     return this.d.db.outboxList();
   }
 
+  get(clientId: string) {
+    return this.d.db.outboxGet(clientId);
+  }
+
   /** Bekleyen (gönderilmemiş) kayıt sayısı ve en eskisi: cihaz nabzı ve 12 saat hatırlatması için. */
   async pendingSummary(): Promise<{ count: number; oldestAt: string | null }> {
     const rows = await this.d.db.outboxList(['PENDING', 'SENDING']);
@@ -115,7 +128,12 @@ export class Outbox {
         result.stopped = 'RETRY';
         break; // sıra korunur: öndeki kayıt beklerken arkadakiler gönderilmez
       }
-      await this.d.db.outboxUpdate(item.clientId, { status: 'SENDING' });
+      // Zorla gönderimde de kesin alt sınır: aynı kayıt birkaç saniye içinde ikinci kez gönderilmez (döngü koruması).
+      if (item.lastAttemptAt && now.getTime() - new Date(item.lastAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) {
+        result.stopped = 'RETRY';
+        break;
+      }
+      await this.d.db.outboxUpdate(item.clientId, { status: 'SENDING', lastAttemptAt: this.now().toISOString() });
       const res = await this.d.transport.send(item);
       let outcome = classifyOutboxResponse(res);
       if (outcome === 'UNPROCESSED' && item.ambiguous && res.code && ALREADY_APPLIED_CODES.has(res.code)) outcome = 'SENT';
@@ -128,6 +146,8 @@ export class Outbox {
           sentAt: this.now().toISOString(),
           lastErrorStatus: null,
           lastErrorCode: null,
+          lastErrorMessageKey: null,
+          lastErrorMeta: null,
           files: [],
         });
         await this.d.files.remove(item.clientId);
@@ -147,6 +167,8 @@ export class Outbox {
           attempts,
           lastErrorStatus: res.status ?? null,
           lastErrorCode: res.code ?? null,
+          lastErrorMessageKey: res.messageKey ?? null,
+          lastErrorMeta: res.meta ?? null,
         });
         result.unprocessed++;
         triedReport.add(item.clientId);
@@ -181,6 +203,9 @@ export class Outbox {
   private async report(clientId: string) {
     const item = await this.d.db.outboxGet(clientId);
     if (!item || item.reported) return;
+    const at = this.now();
+    if (item.reportAttemptAt && at.getTime() - new Date(item.reportAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) return;
+    await this.d.db.outboxUpdate(clientId, { reportAttemptAt: at.toISOString() });
     const r = await this.d.transport.reportUnprocessed(item);
     if (r === 'OK') {
       // Dosyalar artık sunucuda: telefondan silinir, kayıt "işlenemedi" olarak listede kalır.

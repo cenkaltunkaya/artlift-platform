@@ -88,6 +88,11 @@ export const startMaintenanceSchema = z.object({
   location: coordinate.nullable(),
   /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
   at: z.iso.datetime({ offset: true }).optional(),
+  /**
+   * Bu asansörde kişiye atanmış açık arıza varken bakım başlatma onayı. Verilmezse sunucu 409
+   * FAULT_ASSIGNED_ON_ELEVATOR döner (kullanıcı denemesi: arızaya giden teknisyen QR okutunca yanlışlıkla bakım başlıyordu).
+   */
+  confirmOpenFault: z.boolean().default(false),
 });
 
 /** Tamamlama verisi (fotoğraf ve imza dosya olarak ayrıca gelir). */

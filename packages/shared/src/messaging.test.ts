@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MESSAGING_SETTINGS,
   EDITABLE_MESSAGE_KINDS,
+  isOptionalKind,
+  messageKindEnabledSchema,
+  OPTIONAL_MESSAGE_KINDS,
   fillTemplate,
   inQuietHours,
   isUrgentNotification,
@@ -50,6 +53,17 @@ describe('Mesaj metni (şablon)', () => {
     expect(validateTemplate('PASSWORD_RESET', 'SMS', { body: 'x' })).toEqual([{ code: 'NOT_EDITABLE' }]);
     expect(EDITABLE_MESSAGE_KINDS).toContain('MAINTENANCE_UNSIGNED');
     expect(EDITABLE_MESSAGE_KINDS).not.toContain('FAULT_TRAPPED');
+  });
+  it('kapatılabilir tür yalnız ofisin açtığı arızanın "arızanız alındı" SMS\'i; metni 1 SMS, iç bilgi değişkeni yok', () => {
+    expect(OPTIONAL_MESSAGE_KINDS).toEqual(['FAULT_OFFICE_RECEIVED']);
+    expect(isOptionalKind('FAULT_OFFICE_RECEIVED')).toBe(true);
+    expect(isOptionalKind('QUOTE_SENT')).toBe(false);
+    expect(isOptionalKind('YOK')).toBe(false);
+    expect(EDITABLE_MESSAGE_KINDS).toContain('FAULT_OFFICE_RECEIVED');
+    expect(validateTemplate('FAULT_OFFICE_RECEIVED', 'SMS', { body: '{company}: {building} {elevator} ({number})' })).toEqual([]);
+    expect(validateTemplate('FAULT_OFFICE_RECEIVED', 'SMS', { body: '{link}' })).toEqual([{ code: 'UNKNOWN_VARIABLE', field: 'body', variable: 'link' }]);
+    expect(validateTemplate('FAULT_OFFICE_RECEIVED', 'EMAIL', { body: '{company}' })).toEqual([{ code: 'CHANNEL_NOT_SUPPORTED' }]);
+    expect(messageKindEnabledSchema.safeParse({ enabled: 'evet' }).success).toBe(false);
   });
 });
 

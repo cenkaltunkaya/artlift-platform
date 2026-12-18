@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { v7 as uuidv7 } from 'uuid';
+import { v5 as uuidv5, v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
   agingBucket,
@@ -126,6 +126,9 @@ export interface Statement {
  * Cari, borç ve ters kayıtlar, Açılış Fişi, ekstre, bakiye listesi, ücreti eksik bakımlar, iş emri ve tamirat borçları,
  * ödeme hatırlatması ve günlük taramalar (Aşama 10).
  */
+/** Dönemli elle bakım borcunun belirlenimci kaynak anahtarı için ad alanı (uuid v5; değiştirilmez). */
+const MANUAL_MAINTENANCE_NS = '6f1c2a5e-8b7d-4c1e-9a3f-2d4b6e8f0a1c';
+
 @Injectable()
 export class AccountService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Cari');
@@ -347,9 +350,19 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       if (input.buildingId && !(await tx.building.count({ where: { id: input.buildingId, customerId: c.id } }))) throw Errors.badRequest('BUILDING_NOT_OF_CUSTOMER');
       if (input.elevatorId && !(await tx.elevator.count({ where: { id: input.elevatorId, building: { customerId: c.id } } }))) throw Errors.badRequest('ELEVATOR_NOT_OF_CUSTOMER');
       await lockCustomer(tx, c.id);
-      const t = calculateCharge({ amount: input.amount, vatRate: input.vatRate, addVat: true, withholdingTenths: input.withholdingTenths });
       const entryDate = input.entryDate ?? todayIso();
+      // Tekrar gönderim: aynı anahtarla yazılmış etkin satır varsa ikinci satır yazılmaz (müşteri kilidi altında).
+      if (input.clientId && !input.maintenancePeriod) {
+        const prev = await tx.accountEntry.findFirst({ where: { refType: REF.manual, refId: input.clientId, reversedById: null } });
+        if (prev) {
+          if (prev.customerId !== c.id) throw Errors.conflict('CLIENT_ID_REUSED');
+          return entryView(prev);
+        }
+      }
+      const ref = await this.manualMaintenanceGuard(tx, c.id, input, entryDate);
+      const t = calculateCharge({ amount: input.amount, vatRate: input.vatRate, addVat: true, withholdingTenths: input.withholdingTenths });
       const e = await postEntry(tx, {
+        ...ref,
         tenantId: auth.tenantId,
         userId: auth.userId,
         customerId: c.id,
@@ -373,6 +386,46 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.manual_entry', entityType: 'account_entry', entityId: e.id, after: { ...entryView(e) }, ip });
       return entryView(e);
     });
+  }
+
+  /**
+   * Kullanıcı denemesi (ofis-burak): bakım borcu bakım tamamlanınca kendiliğinden yazılır; ofis bunu bilmeden aynı ayın
+   * bakım ücretini "Elle borç" ile yazınca mükerrer oluyordu. Elle borç bir dönemin bakım ücretiyse (dönem verildiyse
+   * veya açıklamada "bakım" geçiyorsa işlem ayı) o dönemin etkin bakım borcu aranır; varsa 409 (numaralarıyla) döner,
+   * kullanıcı görüp onaylarsa (confirmDuplicate) yazılır. Dönemli elle bakım borcu cari (+asansör) ve dönem başına
+   * tektir: kaynak anahtarı belirlenimci (uuid v5) olduğundan "kaynak başına tek etkin satır" indeksi ikincisini
+   * veritabanında da reddeder; ters kaydedilince yenisi yazılabilir.
+   */
+  private async manualMaintenanceGuard(tx: Tx, customerId: string, input: ManualInput, entryDate: string): Promise<{ refType?: string; refId?: string }> {
+    const noRef = input.clientId ? { refType: REF.manual, refId: input.clientId } : {};
+    if (input.direction !== 'DEBIT') return noRef;
+    const looksLikeMaintenance = /bak[ıi]m|maintenance/i.test(input.description);
+    if (!input.maintenancePeriod && !looksLikeMaintenance) return noRef;
+    const period = input.maintenancePeriod ?? entryDate.slice(0, 7);
+    const periodStart = new Date(`${period}-01T00:00:00Z`);
+    const maintenances = await tx.maintenance.findMany({
+      where: { period: periodStart, ...(input.elevatorId ? { elevatorId: input.elevatorId } : { elevator: { building: { customerId } } }) },
+      select: { id: true },
+    });
+    const refKey = input.maintenancePeriod ? uuidv5(`${customerId}:${input.elevatorId ?? '*'}:${period}`, MANUAL_MAINTENANCE_NS) : null;
+    const existing = await tx.accountEntry.findMany({
+      where: {
+        customerId,
+        reversedById: null,
+        direction: 'DEBIT',
+        OR: [
+          ...(maintenances.length ? [{ refType: REF.maintenance, refId: { in: maintenances.map((m) => m.id) } }] : []),
+          ...(refKey ? [{ refType: REF.manualMaintenance, refId: refKey }] : []),
+        ],
+      },
+      select: { number: true, refType: true },
+      orderBy: { number: 'asc' },
+    });
+    if (refKey && existing.some((x) => x.refType === REF.manualMaintenance))
+      throw new AppError(HttpStatus.CONFLICT, 'MAINTENANCE_PERIOD_ALREADY_CHARGED', { meta: { period, entries: existing.map((x) => x.number).join(', ') } });
+    if (existing.length && !input.confirmDuplicate)
+      throw new AppError(HttpStatus.CONFLICT, 'MAINTENANCE_ALREADY_CHARGED', { meta: { period, entries: existing.map((x) => x.number).join(', '), count: existing.length } });
+    return refKey ? { refType: REF.manualMaintenance, refId: refKey } : noRef;
   }
 
   /** Ters kayıt (gerekçeli). Tahsilatın satırı buradan değil, tahsilat ters kaydıyla geri alınır. */
@@ -653,7 +706,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       where: { id: workOrderId },
       select: {
         id: true, number: true, title: true, status: true, billingStatus: true, customerId: true, buildingId: true, elevatorIds: true, deliveredAt: true,
-        quote: { select: { id: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true } },
+        quote: { select: { id: true, number: true, revision: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true } },
         extraQuotes: { where: { status: { in: ['APPROVED', 'CONVERTED'] } }, select: { netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true } },
       },
     });
@@ -681,24 +734,32 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   workOrderBilling(auth: AuthContext, status?: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.workOrder.findMany({
-        where: { status: { not: 'CANCELLED' }, ...(status ? { billingStatus: status } : { billingStatus: { in: ['PARTIAL', 'PENDING'] } }) },
+        where: { status: { not: 'CANCELLED' }, ...(status && status !== 'OPEN' ? { billingStatus: status } : { billingStatus: { in: ['PARTIAL', 'PENDING'] } }) },
         select: { id: true },
         orderBy: { createdAt: 'desc' },
         take: 500,
       });
       const out = [];
-      for (const r of rows) {
-        const { w, base, charged, hasQuote } = await this.workOrderTotals(tx, r.id);
-        const customer = await tx.customer.findUnique({ where: { id: w.customerId }, select: { id: true, name: true } });
-        out.push({
-          id: w.id, number: w.number, title: w.title, status: w.status, billingStatus: w.billingStatus, customer, hasQuote,
-          total: { net: money(base.net), total: money(base.total) },
-          charged: { net: money(charged.net), total: money(charged.total) },
-          remaining: { net: money(base.net.minus(charged.net)), total: money(base.total.minus(charged.total)) },
-        });
-      }
+      for (const r of rows) out.push(await this.workOrderBillingRow(tx, r.id));
       return out;
     });
+  }
+
+  /** Tek iş emrinin borç özeti (iptal edilmiş iş emri de görünür; kısmi borç yine yazılamaz). */
+  workOrderBillingOne(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, (tx) => this.workOrderBillingRow(tx, id));
+  }
+
+  private async workOrderBillingRow(tx: Tx, id: string) {
+    const { w, base, charged, hasQuote } = await this.workOrderTotals(tx, id);
+    const customer = await tx.customer.findUnique({ where: { id: w.customerId }, select: { id: true, name: true } });
+    return {
+      id: w.id, number: w.number, title: w.title, status: w.status, billingStatus: w.billingStatus, customer, hasQuote,
+      quote: w.quote ? { id: w.quote.id, number: w.quote.number, revision: w.quote.revision } : null,
+      total: { net: money(base.net), total: money(base.total) },
+      charged: { net: money(charged.net), total: money(charged.total) },
+      remaining: { net: money(base.net.minus(charged.net)), total: money(base.total.minus(charged.total)) },
+    };
   }
 
   /** Kısmi borç (avans, ara ödeme): toplamı teklif + onaylı ek teklif matrahını geçemez. Teslimden önce yazılır. */

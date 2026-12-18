@@ -1265,6 +1265,9 @@
     "same_account": "Kaynak ve hedef hesap aynı olamaz.",
     "use_payment_reversal": "Tahsilat satırı tahsilat ekranından geri alınır.",
     "work_order_no_quote": "İş emrinin teklifi yok.",
+    "maintenance_already_charged": "{period} dönemi için bu carinin bakım borcu zaten yazılmış ({entries}). Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Yine de yazmak istiyorsanız onaylayın.",
+    "maintenance_period_already_charged": "{period} dönemi için elle bakım borcu zaten yazılmış ({entries}). Düzeltmek için önce o satırı ters kaydedin.",
+    "fault_assigned_on_elevator": "Bu asansörde size atanmış açık arıza var ({number}). Arızaya varış için arıza ekranından devam edin; yine de bakım başlatmak istiyorsanız onaylayın.",
     "cash_account_insufficient": "Kasada yeterli tutar yok.",
     "message_recently_sent": "Bu mesaj az önce gönderildi. Yine de göndermek için onaylayın.",
     "message_not_resendable": "Bu mesaj yeniden gönderilemez.",
@@ -2115,7 +2118,19 @@
       "descriptionFaultArrive": "Asansördeki QR etiketini okutun; arıza sahada başlar.",
       "descriptionFaultNew": "Asansördeki QR etiketini okutun. O asansörde açık arıza varsa alınır, yoksa yeni arıza açılır.",
       "faultCreated": "Bu asansörde açık arıza yoktu; yeni arıza kaydı açıldı.",
-      "startingFault": "Arıza başlatılıyor…"
+      "startingFault": "Arıza başlatılıyor…",
+      "checking": "Asansör kontrol ediliyor…",
+      "choiceAssigned": "Bu asansörde size atanmış açık arıza var: {number}",
+      "choiceTrapped": "Bu asansörde mahsur kalma arızası var: {number}",
+      "choiceText": "Arızaya geldiyseniz varışı kaydedin. Bakım için geldiyseniz bakımı ayrıca başlatın.",
+      "arriveFault": "Arızaya varış ({number})",
+      "startMaintenanceAnyway": "Yine de bakımı başlat",
+      "noneTitle": "Bu asansörde şu an başlatılacak bakım yok",
+      "noneText": "Bu ayın bakımı tamamlanmış ya da asansör bakımda değil. Arıza için geldiyseniz arıza kaydını aşağıdan açın.",
+      "openFault": "Arıza kaydı aç / arızaya var",
+      "confirmTitle": "Açık arıza var",
+      "trapped": "Mahsur",
+      "scanAgain": "Yeniden okut"
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -2606,6 +2621,7 @@
     "pickTitle": "Hangi asansör?",
     "pickText": "Arızayı bildireceğiniz asansörü seçin.",
     "trappedNoText": "Mahsur kalma bildirimi",
+    "faultNoText": "Arıza kaydı",
     "serviceForm": "Servis formu",
     "stage": {
       "REPORTED": "Bildirildi, teknisyen bekleniyor",
@@ -3119,6 +3135,10 @@
       "lineNamePlaceholder": "Kalem adı (ör. İşçilik)",
       "fromMaterial": "Malzeme kartından",
       "removeLine": "{name} kalemini çıkar",
+      "removeLineTitle": "Kalem silinsin mi?",
+      "removeLineLinked": "{count, plural, one {Bu kaleme bağlı # EN 81-20 maddesi de teklif kapsamından çıkar.} other {Bu kaleme bağlı # EN 81-20 maddesi de teklif kapsamından çıkar.}}",
+      "removeLineAsk": "Bu kalem çıkınca kapsam dışı kalan EN 81-20 maddesi var mı? (ör. müşteri kabul etmedi) Kapsam dışı olanları işaretleyin; işaretlenmeyenler teklifte ve iş emrinde kalır.",
+      "removeLineConfirm": "Kalemi sil",
       "quantity": "Miktar",
       "unit": "Birim",
       "monthlyPrice": "Aylık ücret",
@@ -3127,8 +3147,9 @@
       "internalLine": "İç bilgi – müşteriye görünmez",
       "unitCost": "Birim maliyet",
       "fromCard": "karttan",
-      "laborCost": "İşçilik maliyeti (toplam)",
+      "laborCost": "Birim işçilik maliyeti",
       "lineProfit": "Kâr",
+      "more": "İndirim ve açıklama",
       "lineNet": "Tutar",
       "discountType": "İndirim türü",
       "discountPercent": "Yüzde (%)",
@@ -3161,6 +3182,8 @@
       "smsConfirmSend": "Gönder",
       "sectionMain": "Teklif bilgileri",
       "sectionMainHint": "Kime ve ne için teklif verdiğinizi seçin.",
+      "sectionTerms": "İndirim, vergi ve şartlar",
+      "sectionTermsHint": "Genel indirim, tevkifat, geçerlilik süresi ve müşterinin göreceği notlar.",
       "summaryDiscount": "İndirim {value}",
       "summaryNoDiscount": "İndirim yok",
       "summaryNoWithholding": "Tevkifat yok",
@@ -4681,7 +4704,12 @@
       "reason": "Gerekçe",
       "invoice": "BAYT'ta faturalansın",
       "save": "Kaydet",
-      "done": "Satır yazıldı"
+      "done": "Satır yazıldı",
+      "isMaintenance": "Bu bir aylık bakım ücreti",
+      "maintenancePeriod": "Bakım dönemi (ay)",
+      "maintenanceHint": "Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Aynı ay iki kez yazılmasın diye dönem kontrol edilir.",
+      "duplicateTitle": "Bu ayın bakım borcu zaten yazılmış",
+      "confirmDuplicate": "Yine de yaz"
     },
     "openingSingle": {
       "open": "Açılış Fişi gir",
@@ -5170,6 +5198,7 @@
       "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
       "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
       "FAULT_ON_THE_WAY": "{company}: {building} asansörü için ekibimiz yola çıktı. Arıza no: {number}",
+      "FAULT_OFFICE_RECEIVED": "{company}: {building} {elevator} için arıza kaydınız alındı ({number}). Ekibimiz en kısa sürede ilgilenecek.",
       "PORTAL_APPROVED": "{company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: {link}",
       "PORTAL_REJECTED": "{company}: müşteri portalı kaydınız onaylanmadı. Bilgi için firmamızı arayabilirsiniz.",
       "QUOTE_SENT": "{company}: {building} için {number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: {link}",
@@ -5273,6 +5302,7 @@
       "FAULT_FORM": "Arıza formu e-postası",
       "FAULT_ON_THE_WAY": "Ekip yolda",
       "FAULT_RECEIVED": "Arıza alındı",
+      "FAULT_OFFICE_RECEIVED": "Arıza alındı SMS'i (ofisin açtığı arıza)",
       "PORTAL_APPROVED": "Portal kaydı onaylandı",
       "PORTAL_REJECTED": "Portal kaydı onaylanmadı",
       "QUOTE_SENT": "Teklif gönderildi",
@@ -5328,7 +5358,8 @@
       "SUBSCRIPTION_REVOKED": "Anlık bildirim aboneliği geçersiz",
       "EXPIRED": "Süresi doldu, gönderilmedi",
       "DUPLICATE": "Aynı mesaj zaten gönderildi",
-      "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi"
+      "APP_PUSH_ACTIVE": "Uygulama bildirimi açık, SMS gönderilmedi",
+      "KIND_DISABLED": "Firma bu mesajı kapattı"
     },
     "hold": {
       "QUIET_HOURS": "Sessiz saat nedeniyle bekletildi"
@@ -5513,7 +5544,12 @@
       "resetDone": "Varsayılan metne dönüldü",
       "noAccessTitle": "Bu sayfayı görme yetkiniz yok",
       "noAccessText": "Mesaj metinlerini yalnızca yetkili değiştirebilir.",
-      "testShort": "Deneme"
+      "testShort": "Deneme",
+      "enabled": "Bu mesaj gönderilsin",
+      "enabledHint": "Kapatırsanız bu mesaj hiç gönderilmez; mesaj geçmişinde \"Atlandı\" olarak görünür.",
+      "disabledBadge": "Kapalı",
+      "enabledOn": "Mesaj açıldı",
+      "enabledOff": "Mesaj kapatıldı"
     },
     "emailStatus": {
       "title": "E-posta gönderilemiyor",
@@ -5711,8 +5747,29 @@
         "kind": "Tür",
         "amount": "Tutar",
         "method": "Ödeme şekli",
-        "clientId": "Kayıt kimliği"
+        "clientId": "Kayıt kimliği",
+        "siteMethod": "Yöntem",
+        "code": "Asansör kodu",
+        "qrSkipReason": "QR okutulamama gerekçesi",
+        "trapped": "Mahsur kalma",
+        "confirmOpenFault": "Açık arızaya rağmen bakım onayı"
+      },
+      "value": {
+        "QR": "QR okutuldu",
+        "MANUAL": "Kod elle yazıldı",
+        "CASH": "Nakit",
+        "CHEQUE": "Çek"
       }
+    },
+    "reasonShort": {
+      "LOCATION_TOO_FAR": "Binadan uzakta (konum sınırın dışında)."
+    },
+    "related": {
+      "elevator": "Asansör",
+      "fault": "Arıza",
+      "maintenance": "Bakım",
+      "maintenancePeriod": "{period} bakımı",
+      "workOrder": "İş emri"
     }
   },
   "accountDeletion": {
@@ -7961,7 +8018,23 @@
       "maintenanceProgress": "{done}/{total} tamamlandı",
       "myFaults": "Üstümdeki arızalar",
       "pool": "Havuzdaki arızalar",
+      "poolCount": "Havuzdaki arızalar ({count})",
+      "poolTrapped": "Havuzda mahsur kalma arızası var – hemen bakın!",
       "poolHint": "Havuz çekim ister; üstlenmek için çekimli olun.",
+      "submit": {
+        "sent": "{label}: gönderildi, ofise ulaştı.",
+        "queued": "{label}: telefonda saklandı. Çekim gelince sırayla gönderilecek.",
+        "rejectedTitle": "Kayıt işlenemedi",
+        "rejected": "{label}: sunucu bu kaydı kabul etmedi.\n\nSebep: {reason}",
+        "rejectedShort": "{label} işlenemedi. Sebep: {reason}",
+        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Gönderimler ekranında.",
+        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında."
+      },
+      "start": {
+        "qrOnly": "Firmanızda QR zorunlu: asansördeki QR etiketini okutun. Etiket okunmuyorsa ofisi arayın; ofis \"QR zorunlu\" ayarını geçici kapatabilir.",
+        "scanQr": "QR okut",
+        "reasonHint": "QR okunmuyorsa gerekçe yazıp kodla başlatabilirsiniz (en az 3 harf)."
+      },
       "workOrders": "İş emirlerim",
       "appointments": "Denetim randevularım",
       "pendingCount": "{count} kayıt gönderilmeyi bekliyor",
@@ -7978,7 +8051,7 @@
       "elevator": {
         "manager": "Yönetici",
         "address": "Adres",
-        "label": "Etiket",
+        "label": "Denetim etiketi",
         "drive": "Tahrik",
         "startMaintenance": "Bakımı başlat",
         "continueMaintenance": "Bakıma devam et",
@@ -8029,7 +8102,7 @@
         "live": "Konum alındı",
         "previous": "Önceki konum kullanıldı ({count} dk önce)",
         "none": "Konum alınamadı",
-        "required": "Firmanızda konum zorunlu. Konum alınamazsa ofis işlemi reddedebilir."
+        "required": "Firmanızda konum zorunlu: telefonun konumu açık olmalı ve binada olmalısınız. Konum alınamazsa veya binadan uzaksanız işlem kabul edilmez."
       },
       "fault": {
         "title": "Arıza",
@@ -8050,6 +8123,9 @@
         "partRequestHint": "Ofis fiyatlayıp müşteriye gönderir. Fiyat burada görünmez.",
         "partRequestSend": "Onaya gönder",
         "partRequestNote": "Talep notu",
+        "sentRequests": "Gönderilen parça talepleri",
+        "onTheWay": "Yolda",
+        "closing": "Kapatıldı",
         "partRequestSent": "Parça talebi kaydedildi.",
         "partsRequired": "En az bir parça ekleyin.",
         "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin."
@@ -8091,6 +8167,7 @@
         "dismiss": "Listeden kaldır",
         "attempts": "{count} deneme",
         "lastError": "Son hata: {code}",
+        "reason": "Sebep: {reason}",
         "unprocessedHint": "Sunucu bu kaydı kabul etmedi. Kayıt fotoğraflarıyla ofise iletildi; ofis doğru kayda bağlayacak.",
         "notReported": "Ofise iletilmeyi bekliyor (çekim gerekli).",
         "status": {
@@ -8124,6 +8201,7 @@
       "faultsEmpty": "Açık arıza yok.",
       "assign": "Ata",
       "assignTo": "Kime atansın?",
+      "assignSearch": "İsimle ara",
       "assigned": "Arıza atandı.",
       "unassigned": "Atanmadı (havuzda)",
       "parts": "Acil parça talepleri",

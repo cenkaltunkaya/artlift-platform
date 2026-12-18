@@ -449,7 +449,7 @@ E-posta, WhatsApp ve anlık bildirim (push) **hiçbir olayda yok**. Zil, program
 | Olay | Personel | Müşteri |
 |---|---|---|
 | Mahsur kalma | Zil + **push (acil)**; mesai dışında SMS (bugünkü gibi); mesai içinde 10 dk üstlenilmezse yetkililere SMS (soru 8) | Üstlenilince "ekip yolda" SMS'i bina yöneticisine **ve portaldan bildiren kişiye** (acil) |
-| Yeni arıza / atama / nöbet arızası | Zil + push; nöbette SMS (bugünkü gibi) | Portaldan bildirene "arızanız alındı, no: …" e-postası (e-postası varsa) |
+| Yeni arıza / atama / nöbet arızası | Zil + push; nöbette SMS (bugünkü gibi) | Portaldan bildirene "arızanız alındı, no: …" e-postası (e-postası varsa). **Ofisin panelden açtığı arızada** bina yöneticisine kısa "arızanız alındı" SMS'i (18.12.2026; aşağıdaki istisna) |
 | Bakım/arıza imzasız kapandı | — | SMS (bugünkü gibi) + e-posta (PDF ekli) |
 | Bakım/arıza imzalı kapandı | — | E-posta (PDF ekli) (soru 7) |
 | Teklif gönderildi | — | SMS (bugünkü gibi) + e-posta (PDF ekli) |
@@ -465,6 +465,8 @@ E-posta, WhatsApp ve anlık bildirim (push) **hiçbir olayda yok**. Zil, program
 | Ofise giden diğer uyarılar | Zil + push (kişi kapatabilir) | — |
 
 Kural: müşteri tarafında **SMS bugün gittiği yerden fazlasına gitmez** (maliyet artmasın); yeni eklenen her şey e-postadır.
+
+**İstisna (proje sahibi kararı, 18.12.2026):** ofisin telefonla aldığı ve panelden açtığı her arızada bina yöneticisine kısa bir "arızanız alındı" SMS'i gider (ör. "Artlift: Yıldız Apt. A Blok için arıza kaydınız alındı (AR-…). Ekibimiz en kısa sürede ilgilenecek."). SMS sayısı bu nedenle artar. Koşullar: yalnızca bina kartındaki **yönetici telefonuna** gider (yönetici telefonu yoksa gönderilmez, carinin telefonuna düşmez); portaldan bildirilen arızada gitmez (orada bildirene e-posta gider); mahsur kalma arızasında gitmez (yönetici zaten "ekip yolda" SMS'ini alır, çift SMS olmaz); carinin "SMS gönderilsin" ayarı, sessiz saat ve "uygulamada bildirimi açık olana SMS gönderme" ayarı geçerlidir. Firma bu mesajı Ayarlar > Mesaj metinleri'nden kapatabilir (kapalıyken mesaj geçmişinde "Atlandı: firma bu mesajı kapattı" görünür).
 
 #### B.3 Alıcı ve tercih kuralları
 
@@ -1246,6 +1248,17 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - NFC etiket okuma.
 - Ofis ve müşteri ekranlarının çevrimdışı çalışması.
 - Müşterilere toplu tanıtım bildirimi/kampanya (ticari ileti, İYS).
+
+### Kullanıcı denemesi düzeltmeleri (18.12.2026)
+
+8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:
+- **İşçilik maliyeti birim başınadır:** teklif satırında iç maliyet = adet × birim maliyet + adet × birim işçilik maliyeti. Mevcut teklifler bu kurala göre yeniden hesaplandı. Maliyet/kâr müşteriye ve PDF'e hiç girmez (değişmedi).
+- **Aynı ayın bakım borcu:** bakım tamamlanınca o ayın bakım borcu otomatik yazılır. Ofis aynı ay için elle bakım borcu girerse uyarı çıkar, onaylanırsa yazılır; aynı dönem için ikinci elle bakım borcu onayla da yazılmaz.
+- **Sakin gizliliği:** sakin, binadaki başkalarının arıza açıklamasını ve arıza PDF'ini görmez; yönetici ve bina görevlisi hepsini görür. Müşteri tarafı kullanıcılar personel ve ayar uçlarına erişemez.
+- **Müşteri bildirimleri** her zaman portal sayfasına açılır (personel sayfasına değil).
+- **QR ile varış:** teknisyenin o asansörde atanmış açık arızası varsa QR okutunca önce arızaya varış önerilir; bakım başlatmak ayrıca onay ister.
+- **EN81-20 maddeleri** teklif kalemine kimlikle bağlıdır; kalem silinince bağlı maddeler düşer.
+- **Ofisin açtığı arızada müşteriye SMS (proje sahibi kararı, 18.12.2026 10:01):** ofisin telefonla alıp panelden açtığı arızada bina yöneticisine kısa "arızanız alındı" SMS'i gider; SMS sayısı artar. Yönetici telefonu yoksa, arıza portaldan bildirildiyse veya mahsur kalma arızasıysa gitmez; firma mesajı Mesaj metinleri ekranından kapatabilir. Ayrıntı: Aşama 11 B.2 istisnası.
 
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.

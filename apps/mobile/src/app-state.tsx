@@ -36,6 +36,7 @@ type AppCtx = {
   syncing: boolean;
   push: PushInfo | null;
   refreshPush: (ask: boolean) => Promise<void>;
+  /** Kuyruğu hemen göndermeyi dener; bir kayıt gönderildiyse saha paketi de yenilenir (Bugün listesi güncellenir). */
   flushNow: () => Promise<void>;
   syncNow: () => Promise<void>;
 };
@@ -119,11 +120,22 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     [beat],
   );
 
+  // Gönderilen iş (bakım tamamlama, arıza kapatma…) sunucuda durumu değiştirir: paket hemen yeniden istenir (ETag'li).
+  const refreshAfterSend = useCallback(
+    async (sent: number) => {
+      if (!svc || side !== 'field' || sent <= 0) return;
+      await svc.sync.refresh().catch(() => undefined);
+      setPackageTick((n) => n + 1);
+    },
+    [svc, side],
+  );
+
   const flushNow = useCallback(async () => {
     if (!svc || !signedIn) return;
-    await svc.outbox.flush({ force: true }).catch(() => undefined);
+    const r = await svc.outbox.flush({ force: true }).catch(() => null);
+    await refreshAfterSend(r?.sent ?? 0);
     await beat();
-  }, [svc, signedIn, beat]);
+  }, [svc, signedIn, beat, refreshAfterSend]);
 
   const syncNow = useCallback(async () => {
     if (!svc || side !== 'field') return;

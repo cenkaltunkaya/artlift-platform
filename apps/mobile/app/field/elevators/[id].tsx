@@ -23,7 +23,7 @@ export default function ElevatorScreen() {
   const b = v.building(e.buildingId);
   const pkg = v.pkg!;
   const m = pkg.maintenances.find((x) => x.elevatorId === e.id && x.status !== 'COMPLETED');
-  const faults = pkg.faults.filter((f) => f.elevatorId === e.id);
+  const faults = pkg.faults.filter((f) => f.elevatorId === e.id && f.status !== 'RESOLVED' && f.status !== 'CANCELLED');
   const wos = pkg.workOrders.filter((w) => w.elevatorIds.includes(e.id) || w.createdElevatorId === e.id);
   const via = { method: method === 'QR' ? 'QR' : 'MANUAL', code: code ?? e.code };
   const maps = b?.latitude != null && b.longitude != null ? (Platform.OS === 'ios' ? `maps:0,0?q=${b.latitude},${b.longitude}` : `geo:${b.latitude},${b.longitude}?q=${b.latitude},${b.longitude}`) : null;
@@ -43,16 +43,18 @@ export default function ElevatorScreen() {
           {maps ? <Button small variant="secondary" title={t('common.directions')} onPress={() => void Linking.openURL(maps)} /> : null}
         </Row>
       </Card>
+      {/* Bu asansörde bana atanmış açık arıza varsa önce o gelir: QR'la gelen teknisyen yanlışlıkla bakım başlatmasın. */}
+      {faults.map((f) => (
+        <Button key={f.id} testID={`elevator-fault-${f.number}`} variant={f.trapped ? 'danger' : 'primary'} title={`${t('field.elevator.arriveFault')} · ${f.number}`} onPress={() => router.push({ pathname: '/field/faults/[id]', params: { id: f.id, ...via } })} />
+      ))}
       {m && (
         <Button
           testID="elevator-maintenance"
+          variant={faults.length ? 'secondary' : 'primary'}
           title={m.status === 'IN_PROGRESS' ? t('field.elevator.continueMaintenance') : t('field.elevator.startMaintenance')}
           onPress={() => router.push({ pathname: '/field/[id]', params: { id: m.id, ...via } })}
         />
       )}
-      {faults.map((f) => (
-        <Button key={f.id} variant={f.trapped ? 'danger' : 'primary'} title={`${t('field.elevator.arriveFault')} · ${f.number}`} onPress={() => router.push({ pathname: '/field/faults/[id]', params: { id: f.id, ...via } })} />
-      ))}
       {wos.map((w) => (
         <Button key={w.id} variant="secondary" title={`${t('field.elevator.arriveWorkOrder')} · ${w.number}`} onPress={() => router.push({ pathname: '/field/work-orders/[id]', params: { id: w.id, ...via } })} />
       ))}

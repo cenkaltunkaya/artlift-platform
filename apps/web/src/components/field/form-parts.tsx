@@ -204,7 +204,14 @@ export function PartsCard({
         )}
 
         {showManual ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line p-3">
+          <div
+            className="flex flex-col gap-2 rounded-lg border border-dashed border-line p-3"
+            // Kullanıcı denemesi (teknisyen-hakan): elle yazılan parça "+"ya basılmadan form kapatılınca sessizce
+            // kayboluyordu. Kutudan çıkılınca (başka alana/düğmeye dokununca) yazılan parça kendiliğinden eklenir.
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) addManual();
+            }}
+          >
             <p className="text-[13px] text-muted">{t('manualHint')}</p>
             <div className="flex gap-2">
               <Input
@@ -212,6 +219,12 @@ export function PartsCard({
                 placeholder={t('partName')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addManual();
+                  }
+                }}
                 className="h-12 flex-1"
               />
               <Input
@@ -224,11 +237,11 @@ export function PartsCard({
               <Button
                 variant="secondary"
                 className="h-12"
-                aria-label={t('addPart')}
                 disabled={!name.trim() || !(toNumber(qty) > 0)}
                 onClick={addManual}
               >
                 <Plus className="size-4" aria-hidden />
+                {t('addPart')}
               </Button>
             </div>
           </div>

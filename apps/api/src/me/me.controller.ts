@@ -52,6 +52,9 @@ export class MeController {
       tenant: {
         name: s.companyName,
         primaryColor: s.primaryColor,
+        // Müşteri tarafındaki "Firmayı ara" düğmesi için ofis iletişim bilgisi (herkese açık firma bilgisi).
+        phone: s.phone || null,
+        email: s.email || null,
         logoUrl: s.logoFileId ? `/api/v1/public/logo?v=${s.logoFileId}` : null,
       },
     };

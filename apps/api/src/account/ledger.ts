@@ -40,6 +40,10 @@ export const REF = {
   opening: 'CUSTOMER_OPENING',
   payment: 'PAYMENT',
   reversal: 'REVERSAL',
+  /** Elle borç/alacağın tekrar gönderim anahtarı (clientId) */
+  manual: 'MANUAL',
+  /** Dönemli elle bakım borcu: cari + asansör + dönemden türetilen anahtar (aynı dönem için tek etkin satır) */
+  manualMaintenance: 'MANUAL_MAINTENANCE',
 } as const;
 
 /** Sunucu metni (cari hareketi açıklaması vb.): firmanın dilinde, çeviri dosyasından ({ad} yer tutucuları). */

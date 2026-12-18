@@ -1,6 +1,6 @@
 import { ANDROID_CHANNELS, androidChannelFor, notificationCategory } from '@artlift/shared';
 import { describe, expect, it } from 'vitest';
-import { appRouteForUrl, CHANNEL_SPECS } from './channels';
+import { appRouteForUrl, CHANNEL_SPECS, notificationTarget } from './channels';
 
 describe('Android kanalları', () => {
   it('her kanal kurulur ve kategori eşlemesi sunucuyla aynı', () => {
@@ -25,5 +25,33 @@ describe('bildirim adresi → uygulama ekranı', () => {
   it('karşılığı olmayan adres web\'de açılır (null)', () => {
     expect(appRouteForUrl('/reports/finance', 'office')).toBeNull();
     expect(appRouteForUrl(`/part-requests/${id}`, 'field')).toBeNull();
+  });
+});
+
+describe('zil bildirimi → açılacak yer', () => {
+  const id = '0193e3b2-1111-7aaa-8bbb-123456789abc';
+  const none = () => false;
+  it('müşteri arıza bildirimi teknisyen ekranına değil portal ana sayfasına gider', () => {
+    const n = { type: 'portal.fault_closed', data: { url: `/portal/faults/${id}`, faultId: id, number: 'AR-2026-0049' } };
+    expect(notificationTarget(n, 'portal', none)).toEqual({ app: '/portal' });
+    expect(notificationTarget({ type: 'portal.fault_received', data: { faultId: id } }, 'portal', none)).toEqual({ app: '/portal' });
+  });
+  it('müşteri parça/teklif onayı firma teklif sayfasına değil portal teklif sayfasına (web) gider', () => {
+    const n = { type: 'portal.parts_approval_needed', data: { url: `/portal/quotes/${id}`, quoteId: id } };
+    expect(notificationTarget(n, 'portal', none)).toEqual({ web: `/portal/quotes/${id}` });
+  });
+  it('müşteri kayıt onayı portal onay sayfasına, asansör bildirimi uygulamadaki asansör ekranına gider', () => {
+    expect(notificationTarget({ type: 'portal.pending', data: {} }, 'portal', none)).toEqual({ web: '/portal/approvals' });
+    expect(notificationTarget({ type: 'portal.label_due', data: { url: `/portal/elevators/${id}` } }, 'portal', none)).toEqual({ app: `/portal/elevators/${id}` });
+  });
+  it('müşteri tarafında başka tarafın adresi açılmaz', () => {
+    expect(appRouteForUrl(`/field/faults/${id}`, 'portal')).toBe('/portal');
+    expect(appRouteForUrl(`/portal/faults/${id}`, 'portal')).toBe('/portal');
+    expect(appRouteForUrl(`/field/faults/${id}`, 'office')).toBeNull();
+  });
+  it('teknisyen ve ofis kuralları değişmez', () => {
+    expect(notificationTarget({ type: 'fault.assigned', data: { faultId: id } }, 'field', (p) => p === 'fault.read')).toEqual({ app: `/field/faults/${id}` });
+    expect(notificationTarget({ type: 'fault.part_request', data: { partRequestId: id, faultId: id } }, 'office', (p) => p === 'quote.create')).toEqual({ app: `/office/part-requests/${id}` });
+    expect(notificationTarget({ type: 'quote.approved', data: { quoteId: id } }, 'office', () => true)).toEqual({ web: `/quotes/${id}` });
   });
 });

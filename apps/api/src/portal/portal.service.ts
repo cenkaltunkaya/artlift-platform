@@ -423,7 +423,7 @@ export class PortalService {
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
-              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true, openedById: true } },
             },
           },
         },
@@ -449,7 +449,13 @@ export class PortalService {
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
             labelStatus: status(e.labelColor, labelValidUntil),
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
-            openFaults: faults.map(({ awaitingParts, ...f }) => (seesParts.has(b.id) ? { ...f, awaitingParts } : f)),
+            // Sakin, başkasının bildirdiği arızanın açıklamasını (ofisin iç notu dahil) görmez; ayrıntı sayfasıyla aynı kural.
+            openFaults: faults.map(({ awaitingParts, openedById, description, ...f }) => {
+              const sees = seesParts.has(b.id);
+              const mine = openedById === auth.userId;
+              const row = { ...f, description: sees || mine ? description : null, mine };
+              return sees ? { ...row, awaitingParts } : row;
+            }),
             ...(seesParts.has(b.id) ? { awaitingParts: faults.some((f) => f.awaitingParts) } : {}),
           })),
         })),
@@ -497,6 +503,7 @@ export class PortalService {
               resolvedAt: true,
               runState: true,
               awaitingParts: true,
+              openedById: true,
               assignee: { select: { firstName: true, lastName: true } },
             },
           },
@@ -507,10 +514,13 @@ export class PortalService {
       const manager = sc.managerBuildingIds.includes(scoped.buildingId);
       // Ek istekler 1: "Parça onayı bekleniyor" yönetici ve görevliye; sakin yalnızca "Arızalı" görür (fiyat hiçbirinde yok).
       const seesParts = manager || sc.staffBuildingIds.includes(scoped.buildingId);
-      // Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür (kargo takibi gibi). Teknisyenin yalnız adı ve soyadının baş harfi gider.
-      const faults = e.faults.map(({ awaitingParts, assignee, ...f }) => {
-        const base = { ...f, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
-        return seesParts ? { ...base, awaitingParts } : base;
+      // Kullanıcı denemesi (kapici-sakin S2): sakin, başkalarının (ofisin elle yazdığı iç not dahil) arıza açıklamasını
+      // görüyordu. Sakin yalnız kendi bildirdiği arızanın açıklamasını görür; diğerlerinde açıklama boş döner.
+      // Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
+      const faults = e.faults.map(({ awaitingParts, openedById, description, assignee, ...f }) => {
+        const mine = openedById === auth.userId;
+        const row = { ...f, description: seesParts || mine ? description : null, mine, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
+        return seesParts ? { ...row, awaitingParts } : row;
       });
       const appointment = manager
         ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] } }, select: { plannedOn: true, timeWindow: true } })
@@ -547,9 +557,14 @@ export class PortalService {
       const rec =
         kind === 'maintenance'
           ? await tx.maintenance.findUnique({ where: { id }, select: { elevatorId: true, status: true } })
-          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true } });
+          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true, openedById: true } });
       if (!rec) throw Errors.notFound();
-      await this.assertElevatorInScope(tx, auth, rec.elevatorId);
+      const e = await this.assertElevatorInScope(tx, auth, rec.elevatorId);
+      // Arıza formu açıklamayı içerir: sakin yalnız kendi bildirdiği arızanın formunu açar (yönetici ve görevli hepsini).
+      if (kind === 'fault' && 'openedById' in rec && rec.openedById !== auth.userId) {
+        const sc = await this.scope(tx, auth.userId);
+        if (!sc.managerBuildingIds.includes(e.buildingId) && !sc.staffBuildingIds.includes(e.buildingId)) throw Errors.notFound();
+      }
       return rec;
     });
   }

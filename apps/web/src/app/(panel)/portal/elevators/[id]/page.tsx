@@ -121,7 +121,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
 }
 
 /** Arıza satırı: ne olduğu ve hangi adımda; dokununca zaman çizelgesi ve servis formu açılır (F6, F7). */
-function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'][number]; awaitingLabel: string }) {
+function PortalFaultRow({ f, awaitingLabel, seesAll }: { f: PortalElevatorDetail['faults'][number]; awaitingLabel: string; seesAll: boolean }) {
   const t = useTranslations('portal');
   const tf = useTranslations('faults');
   const d = useDate();
@@ -132,7 +132,7 @@ function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'
         <span className="min-w-0 flex-1">
           <span className="flex items-start gap-1.5 text-sm font-medium">
             {f.trapped && <Siren className="mt-0.5 size-4 shrink-0 text-danger" aria-label={tf('flag.trapped')} />}
-            <span className="line-clamp-2 break-words">{f.description || t('trappedNoText')}</span>
+            <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
             <FaultStageText fault={f} />
@@ -146,7 +146,8 @@ function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'
       {open && (
         <div className="flex flex-col gap-4 px-5 pt-1 pb-4">
           <FaultTimeline fault={f} />
-          {f.status === 'RESOLVED' && (
+          {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
+          {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
             <a href={`/api/v1/portal/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-11 self-start' })}>
               <FileText className="size-4" aria-hidden />
               {t('serviceForm')}
@@ -168,6 +169,8 @@ function ElevatorPage({ id }: { id: string }) {
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/portal" className="text-brand hover:underline">{t('back')}</Link>} />;
   const e = q.data;
+  // Yönetici ve görevliye `awaitingParts` alanı gelir, sakine gelmez: sakin başkasının arıza formunu göremez.
+  const seesAll = e.awaitingParts !== undefined;
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -192,7 +195,7 @@ function ElevatorPage({ id }: { id: string }) {
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {e.faults.map((f) => (
-                <PortalFaultRow key={f.id} f={f} awaitingLabel={t('awaitingParts')} />
+                <PortalFaultRow key={f.id} f={f} awaitingLabel={t('awaitingParts')} seesAll={seesAll} />
               ))}
             </ul>
           )}

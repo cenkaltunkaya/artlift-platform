@@ -39,6 +39,19 @@ type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
 type LineInput = CreateInput['lines'][number];
 type En81Input = CreateInput['en81Items'][number];
+
+/** Var olan kalem kimliği → yeni sıra; aynı istekte silinmişse 'REMOVED'; bilinmiyorsa null. */
+type LineRef = (lineId: string) => number | 'REMOVED' | null;
+const NO_LINE_REF: LineRef = () => null;
+function lineRefOf(before: { id: string; position: number }[], input: { id?: string }[] | undefined): LineRef {
+  const current = new Map(before.map((l) => [l.id, l.position]));
+  if (!input) return (id) => current.get(id) ?? null;
+  const next = new Map<string, number>();
+  input.forEach((l, i) => {
+    if (l.id && current.has(l.id)) next.set(l.id, i + 1);
+  });
+  return (id) => next.get(id) ?? (current.has(id) ? 'REMOVED' : null);
+}
 type TaskInput = CreateInput['customerTasks'][number];
 /** EN 81-20 maddeleri ve müşteriye ait işler yalnızca bu tiplerde (Aşama 8). */
 const WORK_ITEM_TYPES: QuoteType[] = ['REVISION', 'INSTALLATION'];
@@ -343,13 +356,23 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     lineCount: number,
     en81: En81Input[] | undefined,
     tasks: TaskInput[] | undefined,
+    lineRef: LineRef = NO_LINE_REF,
   ) {
     if ((en81?.length || tasks?.length) && !WORK_ITEM_TYPES.includes(type)) throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
     if (en81 === undefined && tasks === undefined) return;
     const cfg = await this.settings.workOrderSettings(auth.tenantId);
     if (en81 !== undefined) {
       const catalog = new Map(cfg.en81Items.map((i) => [i.id, i]));
-      const rows = en81.map((i, idx) => {
+      // Kullanıcı denemesi (yetkili-derya F16): kimlikle bağlı madde, aynı istekte silinen kaleme bağlıysa teklif
+      // kapsamından düşer; iş emrine "yapılacak adım" olarak geçmez.
+      const kept = en81.flatMap((i) => {
+        if (!i.lineId) return [{ ...i, linePosition: i.linePosition ?? null }];
+        const r = lineRef(i.lineId);
+        if (r === 'REMOVED') return [];
+        if (r === null) throw Errors.badRequest('QUOTE_LINE_NOT_FOUND', { lineId: i.lineId });
+        return [{ ...i, linePosition: r }];
+      });
+      const rows = kept.map((i, idx) => {
         const base = i.itemId ? catalog.get(i.itemId) : undefined;
         if (i.itemId && !base) throw Errors.badRequest('EN81_ITEM_NOT_FOUND', { itemId: i.itemId });
         if (i.elevatorId && !elevatorIds.includes(i.elevatorId)) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
@@ -486,7 +509,11 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     const lineCount = input.lines ? input.lines.length : before.lines.length;
     if (!WORK_ITEM_TYPES.includes(type) && input.en81Items === undefined && input.customerTasks === undefined && (before.en81Items.length || before.customerTasks.length))
       throw Errors.badRequest('QUOTE_TYPE_NO_WORK_ITEMS');
-    await this.writeWorkItems(tx, auth, id, type, elevatorIds, lineCount, input.en81Items, input.customerTasks);
+    const lineRef = lineRefOf(before.lines, input.lines);
+    let droppedEn81 = 0;
+    if (input.lines && input.en81Items === undefined && before.en81Items.some((i) => i.linePosition)) droppedEn81 = await this.remapEn81(tx, before, lineRef, lineCount, Boolean(input.lines.some((l) => l.id)));
+    else if (input.en81Items) droppedEn81 = input.en81Items.filter((i) => i.lineId && lineRef(i.lineId) === 'REMOVED').length;
+    await this.writeWorkItems(tx, auth, id, type, elevatorIds, lineCount, input.en81Items, input.customerTasks, lineRef);
     const after = await this.refreshTotals(tx, id);
     await this.audit.log(tx, {
       tenantId: auth.tenantId,
@@ -495,9 +522,34 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       entityType: 'quote',
       entityId: id,
       before: { customerId: before.customerId, type: before.type, lines: before.lines.length, netTotal: before.netTotal.toFixed(2) },
-      after: { customerId, type, lines: input.lines?.length ?? before.lines.length, netTotal: after.netTotal.toFixed(2) },
+      after: { customerId, type, lines: input.lines?.length ?? before.lines.length, netTotal: after.netTotal.toFixed(2), ...(droppedEn81 ? { droppedEn81 } : {}) },
       ip,
     });
+  }
+
+  /**
+   * Kalemler değişip maddeler gönderilmediğinde kayıtlı maddelerin kalem bağlantısı yeni sıraya taşınır; silinen kaleme
+   * bağlı madde kapsamdan düşer (kalemler kimliksiz gönderildiyse eşleme yapılamaz: geçersiz kalan bağlantı boşalır).
+   */
+  private async remapEn81(tx: Tx, before: QuoteRow, lineRef: LineRef, lineCount: number, tracked: boolean) {
+    const idAt = new Map(before.lines.map((l) => [l.position, l.id]));
+    let dropped = 0;
+    let position = 0;
+    for (const i of before.en81Items) {
+      let next: number | null = i.linePosition;
+      if (i.linePosition) {
+        const r = tracked ? lineRef(idAt.get(i.linePosition) ?? '') : i.linePosition <= lineCount ? i.linePosition : null;
+        if (r === 'REMOVED') {
+          await tx.quoteEn81Item.delete({ where: { id: i.id } });
+          dropped++;
+          continue;
+        }
+        next = r;
+      }
+      position++;
+      if (next !== i.linePosition || position !== i.position) await tx.quoteEn81Item.update({ where: { id: i.id }, data: { linePosition: next, position } });
+    }
+    return dropped;
   }
 
   // ---------- Gönderim ve karar ----------
@@ -840,7 +892,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Yenileme teklifinin asansör kalemlerine, sözleşmeyi doğuran (veya en son uygulanan yenileme) teklifindeki
-   * iç maliyet taşınır; kâr önizlemesi boş kalmasın. Eski kalemde miktar 1'den farklıysa işçilik aylığa bölünür.
+   * iç maliyet taşınır; kâr önizlemesi boş kalmasın. Birim maliyet ve işçilik maliyeti birim (ay) başınadır, olduğu gibi taşınır.
    */
   private async carryOverCosts(tx: Tx, quoteId: string, contractId: string, originQuoteId: string | null) {
     const lines = await tx.quoteLine.findMany({ where: { quoteId, elevatorId: { not: null } }, select: { id: true, elevatorId: true } });
@@ -851,16 +903,14 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         OR: [{ unitCost: { not: null } }, { laborCost: { not: null } }],
         quote: { id: { not: quoteId }, status: { in: ['APPROVED', 'CONVERTED'] }, OR: [...(originQuoteId ? [{ id: originQuoteId }] : []), { contractId }] },
       },
-      select: { elevatorId: true, quantity: true, unitCost: true, laborCost: true },
+      select: { elevatorId: true, unitCost: true, laborCost: true },
       orderBy: [{ quote: { createdAt: 'desc' } }, { position: 'asc' }],
     });
     let changed = false;
     for (const l of lines) {
       const src = sources.find((x) => x.elevatorId === l.elevatorId);
       if (!src) continue;
-      const qty = src.quantity.isZero() ? new Prisma.Decimal(1) : src.quantity;
-      const laborCost = src.laborCost ? src.laborCost.dividedBy(qty).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP) : null;
-      await tx.quoteLine.update({ where: { id: l.id }, data: { unitCost: src.unitCost, laborCost } });
+      await tx.quoteLine.update({ where: { id: l.id }, data: { unitCost: src.unitCost, laborCost: src.laborCost } });
       changed = true;
     }
     if (changed) await this.refreshTotals(tx, quoteId);

@@ -1,13 +1,14 @@
 import { unansweredItems } from '@artlift/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../src/app-state';
 import { ChecklistEditor } from '../../src/components/checklist';
 import { PartsEditor } from '../../src/components/parts-editor';
 import { PhotoStrip } from '../../src/components/photo-strip';
 import { SiteStart } from '../../src/components/site-start';
+import { RejectionBanner, useSubmit } from '../../src/components/submit-feedback';
 import { completeMaintenance, startMaintenance } from '../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../src/field/data';
 import { clearDraft, loadDraft, saveDraft, type Draft } from '../../src/field/drafts';
@@ -20,7 +21,11 @@ const PHOTO_MAX = 3;
 /** Bakım formu: başlat (QR/kod + konum) → kontrol listesi, parça, not, foto, yönetici bilgisi → tamamla. Çekimsiz çalışır. */
 export default function MaintenanceScreen() {
   const { id, method, code } = useLocalSearchParams<{ id: string; method?: string; code?: string }>();
-  const { services, flushNow } = useApp();
+  const { services, session } = useApp();
+  const submit = useSubmit();
+  const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  // Başlatma gönderilirken form açılmaz: sonuç (kabul/ret) gelene kadar başlatma bloğu ve yazılan gerekçe yerinde kalır.
+  const [starting, setStarting] = useState(false);
   const t = useTranslations('mobile');
   const tm = useTranslations('maintenance.status');
   const p = usePackage();
@@ -50,7 +55,7 @@ export default function MaintenanceScreen() {
   const mine = (ob.data ?? []).filter((o) => o.refId === id);
   const startQueued = mine.some((o) => o.action === 'MAINTENANCE_START' && o.status !== 'UNPROCESSED');
   const completeQueued = mine.find((o) => o.action === 'MAINTENANCE_COMPLETE' && o.status !== 'UNPROCESSED');
-  const started = m.status === 'IN_PROGRESS' || startQueued;
+  const started = m.status === 'IN_PROGRESS' || (startQueued && !starting);
   const label = `${e?.code ?? ''} ${t('field.maintenance.title').toLocaleLowerCase('tr')}`;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const checklist = v.pkg!.templates.maintenanceChecklist;
@@ -62,10 +67,10 @@ export default function MaintenanceScreen() {
     if (!draft.managerInformed) return setError(t('field.maintenance.managerRequired'));
     setBusy(true);
     try {
-      await completeMaintenance(services.outbox, id, label, draft);
+      const item = await completeMaintenance(services.outbox, id, label, draft);
       await clearDraft(services.db, 'maintenance', id);
-      void flushNow();
-      Alert.alert(t('field.maintenance.title'), t('field.maintenance.done'));
+      // Sonuç beklenir: gönderildi / telefonda bekliyor / işlenemedi (sebep + ofise iletildi) açıkça söylenir.
+      await submit(item, { title: t('field.maintenance.title') });
       router.back();
     } finally {
       setBusy(false);
@@ -83,6 +88,8 @@ export default function MaintenanceScreen() {
         </Row>
       </Card>
 
+      <RejectionBanner refId={id} />
+
       {m.status === 'COMPLETED' || completeQueued ? (
         <Banner tone="success" text={completeQueued ? t('common.queued') : tm('COMPLETED')} />
       ) : !started ? (
@@ -92,9 +99,16 @@ export default function MaintenanceScreen() {
           method={method === 'QR' ? 'QR' : 'MANUAL'}
           qrRequired={rules.qrRequired}
           locationRequired={rules.locationRequired}
+          canSkipQr={canSkipQr}
           onStart={async (a) => {
-            await startMaintenance(services.outbox, { maintenanceId: id, code: code ?? e?.code ?? '', label, ...a });
-            void flushNow();
+            setStarting(true);
+            try {
+              const item = await startMaintenance(services.outbox, { maintenanceId: id, code: code ?? e?.code ?? '', label, ...a });
+              // Ret olursa üstteki kırmızı bant sebebi gösterir; telefonda beklerse form açılır (çekimsiz çalışma).
+              await submit(item, { title: t('field.maintenance.title'), alert: false });
+            } finally {
+              setStarting(false);
+            }
           }}
         />
       ) : (

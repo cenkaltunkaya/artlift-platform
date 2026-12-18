@@ -882,6 +882,29 @@ describe('Aşama 14: uygulama bildirimi', () => {
         )
       ).length,
     ).toBe(1);
+
+    // Kullanıcı denemesi düzeltmeleri (18.12.2026): ofisin açtığı arızada "arızanız alındı" SMS'i acil değildir;
+    // yöneticinin uygulama bildirimi açıkken SMS atlanır, uygulama bildirimi gider.
+    const f2 = await owner.post('/faults', { elevatorId: e1.id, description: 'Kapı kapanmıyor' });
+    expect(f2.status).toBe(201);
+    await flush(app);
+    expect(sms(app).outbox.some((x) => x.phone === MANAGER && /arıza kaydınız alındı/.test(x.text))).toBe(false);
+    expect(
+      (
+        await sql<{ skip_reason: string | null }>(
+          `SELECT skip_reason FROM message WHERE channel = 'SMS' AND recipient = $1 AND kind = 'FAULT_OFFICE_RECEIVED'`,
+          [MANAGER],
+        )
+      ).map((x) => x.skip_reason),
+    ).toEqual(['APP_PUSH_ACTIVE']);
+    expect(
+      (
+        await sql(
+          `SELECT 1 FROM message WHERE channel = 'APP' AND recipient_user_id = $1 AND data->>'notificationType' = 'portal.fault_received'`,
+          [id],
+        )
+      ).length,
+    ).toBe(1);
   });
 
   it('uygulama kaldırılmışsa (DeviceNotRegistered) token boşaltılır; makbuz 15 dk sonra teslim durumunu yazar', async () => {

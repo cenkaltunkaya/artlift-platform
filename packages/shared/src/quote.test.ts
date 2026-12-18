@@ -111,6 +111,22 @@ describe('teklif toplamları', () => {
     expect(t.profitRate).toBe('40.00');
   });
 
+  it('işçilik maliyeti birim başınadır: 24 saat × 450 ₺ maliyet = 10.800 ₺ (kullanıcı denemesi, yetkili-derya F2)', () => {
+    const t = calculateQuoteTotals({
+      lines: [
+        { quantity: '24', unitPrice: '900', vatRate: 20, laborCost: '450' },
+        { quantity: '3', unitPrice: '1000', vatRate: 20, unitCost: '400', laborCost: '100' },
+      ],
+      withholdingTenths: 0,
+      addVat: true,
+    });
+    expect(t.lines.map((l) => l.cost)).toEqual(['10800.00', '1500.00']);
+    expect(t.lines.map((l) => l.profit)).toEqual(['10800.00', '1500.00']);
+    expect(t.cost).toBe('12300.00');
+    expect(t.profit).toBe('12300.00');
+    expect(t.profitRate).toBe('50.00');
+  });
+
   it('yardımcılar', () => {
     expect(increaseByPercent('1000.00', '12.5')).toBe('1125.00');
     expect(increaseByPercent('333.33', 10)).toBe('366.66');

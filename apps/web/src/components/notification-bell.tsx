@@ -35,7 +35,14 @@ export function NotificationBell() {
     Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]));
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
   const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);
-  const href = (n: Notification) => partRequestHref(n) ?? inspectionHref(n) ?? staffHref(n) ?? otherHref(n);
+  // Bildirimin kendi adresi (data.url) her zaman önce gelir: müşteri bildirimlerinde sunucu yalnız portal adresi
+  // döndürür (kayıt kimlikleri yanıtta yoktur). Kullanıcı denemesi: müşteri zile dokununca personel sayfası açılıp
+  // "yetkiniz yok" diyordu. Yalnız site içi adres kabul edilir ("//başka-site" gibi dış adresler değil).
+  const urlHref = (n: Notification): string | null => {
+    const u = n.data?.url;
+    return typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/\\') ? u : null;
+  };
+  const href = (n: Notification) => urlHref(n) ?? partRequestHref(n) ?? inspectionHref(n) ?? staffHref(n) ?? otherHref(n);
   // Ek istekler 1: acil parça talebi bildirimleri ofiste talep ekranına, teknisyende arızanın saha ekranına gider.
   const partRequestHref = (n: Notification): string | null => {
     const d = n.data ?? {};

@@ -1,6 +1,6 @@
-import { FIELD_UNPROCESSED_MAX_FILES, type OutboxResponse } from '@artlift/shared';
+import { FIELD_UNPROCESSED_MAX_FILES } from '@artlift/shared';
 import { ApiError, type ApiClient } from '../api/client';
-import type { OutboxTransport } from './outbox';
+import type { OutboxTransport, TransportResponse } from './outbox';
 import type { OutboxFile, OutboxItem } from './types';
 
 /** Dosyayı çok parçalı gövdeye ekler (React Native: {uri,name,type}; web: Blob). Platforma göre dışarıdan verilir. */
@@ -11,8 +11,10 @@ export const nativeAppendFile: AppendFile = async (form, field, f) => {
   form.append(field, { uri: f.uri, name: f.name, type: f.type } as unknown as Blob);
 };
 
-const outcome = (e: unknown): OutboxResponse =>
-  e instanceof ApiError ? { status: e.status || null, code: e.code } : { status: null, code: null };
+const outcome = (e: unknown): TransportResponse =>
+  e instanceof ApiError
+    ? { status: e.status || null, code: e.code, messageKey: e.body.messageKey ?? null, meta: e.body.meta ?? null }
+    : { status: null, code: null };
 
 /** Kuyruğun API köprüsü: aynı web uçları, aynı gövdeler (iş kuralı tekrar yazılmaz). */
 export class ApiOutboxTransport implements OutboxTransport {
@@ -22,7 +24,7 @@ export class ApiOutboxTransport implements OutboxTransport {
     private readonly installationId: () => Promise<string | null>,
   ) {}
 
-  async send(item: OutboxItem): Promise<OutboxResponse> {
+  async send(item: OutboxItem): Promise<TransportResponse> {
     try {
       if (item.multipart) {
         const form = new FormData();

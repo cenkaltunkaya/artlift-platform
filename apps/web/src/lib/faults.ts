@@ -64,6 +64,9 @@ export type FaultRow = {
 };
 
 export type FaultDetail = FaultRow & {
+  version: number;
+  /** 18.12: ofisten "Arızayı gider" ile kapatan */
+  officeClosedBy?: { id: string; firstName: string; lastName: string } | null;
   checklist: Checklist | null;
   faultyItems: string[];
   parts: FieldPartView[];

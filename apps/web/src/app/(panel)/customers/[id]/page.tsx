@@ -19,6 +19,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { FaultHistoryCard } from '@/components/faults/history-card';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -216,6 +217,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           <EmptyState title={t('buildingsEmpty')} />
         )}
       </Card>
+
+      {!prospect && can('fault.read') && <FaultHistoryCard customerId={id} />}
 
       <Card>
         <div>

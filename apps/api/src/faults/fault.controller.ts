@@ -6,6 +6,8 @@ import {
   arriveFaultSchema,
   assignFaultSchema,
   faultPrioritySchema,
+  officeResolveFaultSchema,
+  type OfficeResolveFaultInput,
   cancelFaultSchema,
   completeFaultSchema,
   createFaultSchema,
@@ -125,6 +127,13 @@ export class FaultController {
   @RequirePermission('fault.assign')
   priority(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultPrioritySchema)) body: { urgent: boolean }, @Req() req: AppRequest) {
     return this.faults.setPriority(auth, id, body.urgent, requestMeta(req).ip);
+  }
+
+  /** 18.12 (Cenk): ofisten "Arızayı gider" — asansör çalışıyor / servis dışı / parça bekleniyor. */
+  @Post(':id/office-resolve')
+  @RequirePermission('fault.manage')
+  officeResolve(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(officeResolveFaultSchema)) body: OfficeResolveFaultInput, @Req() req: AppRequest) {
+    return this.faults.officeResolve(auth, id, body, requestMeta(req).ip);
   }
 
   /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */

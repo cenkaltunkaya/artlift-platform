@@ -246,6 +246,8 @@ export const registryListSchema = z.object({
   region: z.string().trim().max(80).optional(),
   labelColor: z.enum(LABEL_COLORS).optional(),
   technicianId: z.uuid().optional(),
+  /** 18.12 (Cenk): "Parça bekleyen asansörler" / servis dışı süzgeci */
+  runState: z.enum(['WORKING', 'WAITING_PARTS', 'NOT_WORKING']).optional(),
   /** Cari durumu: varsayılan yalnızca müşteriler (aday cariler "PROSPECT" veya "all" ile). */
   customerStatus: z.enum(['ACTIVE', 'PROSPECT', 'all']).optional(),
 });

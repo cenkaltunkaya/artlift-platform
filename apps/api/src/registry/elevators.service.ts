@@ -40,6 +40,7 @@ export class ElevatorsService {
         ...archivedWhere(q.archived),
         ...(q.buildingId ? { buildingId: q.buildingId } : {}),
         ...(q.labelColor ? { labelColor: q.labelColor } : {}),
+        ...(q.runState ? { runState: q.runState } : {}),
         ...(q.technicianId ? { OR: [{ maintenanceTechnicianId: q.technicianId }, { faultTechnicianId: q.technicianId }] } : {}),
       };
       const buildingWhere: Prisma.BuildingWhereInput = {

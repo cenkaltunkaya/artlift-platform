@@ -19,7 +19,7 @@ import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import type { Page, StaffRef } from '@/lib/types';
 
-type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; URGENT?: number; AWAITING_PARTS?: number } };
+type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; URGENT?: number; AWAITING_PARTS?: number; ELEVATORS_WAITING_PARTS?: number } };
 const BAND_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS'] as const;
 type BandStatus = (typeof BAND_STATUSES)[number];
 type Tab = (typeof FAULT_TABS)[number];
@@ -135,6 +135,13 @@ function FaultsList() {
             tone: 'neutral',
             active: awaitingParts,
             onClick: () => pick(() => setAwaitingParts(!awaitingParts)),
+          },
+          {
+            key: 'elevatorsWaitingParts',
+            label: t('band.elevatorsWaitingParts'),
+            value: n(counts?.ELEVATORS_WAITING_PARTS),
+            tone: 'warning',
+            href: '/elevators?runState=WAITING_PARTS',
           },
         ]}
         actions={

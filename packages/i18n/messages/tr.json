@@ -317,6 +317,12 @@
       "directions": "Yol tarifi",
       "scan": "QR okut, bakıma başla",
       "callShort": "{name} ara"
+    },
+    "waitingParts": {
+      "title": "Parça bekleyen asansörler",
+      "description": "Arızası \"yedek parça bekleniyor\" ile kapanan asansörler.",
+      "seeAll": "Tümü ({count})",
+      "badge": "Parça bekliyor"
     }
   },
   "users": {
@@ -1518,7 +1524,10 @@
     "filter": {
       "region": "Bölge",
       "label": "Etiket",
-      "technician": "Teknisyen"
+      "technician": "Teknisyen",
+      "runState": "Durum",
+      "WAITING_PARTS": "Parça bekleyenler",
+      "NOT_WORKING": "Servis dışı"
     },
     "selected": "{count} asansör seçili",
     "selectAll": "Görünenlerin hepsini seç",
@@ -2336,7 +2345,7 @@
     "reassign": "Başkasına devret",
     "cancel": "Arızayı iptal et",
     "pdf": "Arıza formu (PDF)",
-    "trappedAlert": "İçeride mahsur kalan var. Yetkililere {count} kez SMS gönderildi; üstlenilene kadar 5 dakikada bir tekrarlanır.",
+    "trappedAlert": "İçeride mahsur kalan var. SMS bir kez gönderildi; üstlenilene kadar 5 dakikada bir uygulama bildirimi tekrarlanır.",
     "info": "Arıza bilgileri",
     "reporter": "Bildiren",
     "openedBy": "Açan: {name}",
@@ -2462,7 +2471,8 @@
     "band": {
       "trapped": "Mahsur kalma",
       "awaitingParts": "Parça onayı bekleyen",
-      "urgent": "Acil"
+      "urgent": "Acil",
+      "elevatorsWaitingParts": "Parça bekleyen asansör"
     },
     "assignPicker": {
       "description": "Önerilenler ve sahadaki personel üstte; izindekiler en sonda.",
@@ -2484,7 +2494,41 @@
       "makeNormal": "Normale al",
       "madeUrgent": "Arıza acil olarak işaretlendi.",
       "madeNormal": "Arıza normal önceliğe alındı."
-    }
+    },
+    "officeResolve": {
+      "button": "Arızayı gider",
+      "title": "Arızayı gider",
+      "description": "Asansörün son durumunu seçin; arıza kaydı buna göre kapanır.",
+      "back": "Vazgeç",
+      "submit": "Arızayı gider",
+      "state": "Asansör şimdi",
+      "option": {
+        "WORKING": "Asansör çalışıyor",
+        "NOT_WORKING": "Servis dışı",
+        "WAITING_PARTS": "Yedek parça bekleniyor"
+      },
+      "hint": {
+        "WORKING": "Arıza kapanır, carinin geçmiş arızalarına düşer.",
+        "NOT_WORKING": "Asansör arızalı görünmeye devam eder.",
+        "WAITING_PARTS": "Asansör \"Parça bekleyen asansörler\" listesine girer."
+      },
+      "cause": "Arıza sebebi",
+      "choose": "Seçin",
+      "technician": "Gideren teknisyen",
+      "noTechnician": "Belirtilmedi",
+      "fieldStaff": "Sahadaki personel",
+      "otherStaff": "Diğer personel",
+      "note": "Ne yapıldı?",
+      "notePlaceholder": "Örn. kapı kontağı ayarlandı; parça siparişi verildi",
+      "warning": "Saha formu (QR, kontrol listesi, imza) olmadan kapatılır. Kullanılan parça stoktan düşmez, müşteriye form gitmez. Kimin kapattığı kayda geçer.",
+      "done": {
+        "WORKING": "Arıza giderildi, asansör çalışıyor.",
+        "NOT_WORKING": "Arıza kapatıldı, asansör servis dışı.",
+        "WAITING_PARTS": "Arıza kapatıldı, asansör parça bekliyor."
+      },
+      "closedBy": "Ofisten kapatan: {name}"
+    },
+    "customerHistory": "Geçmiş arızalar"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -2536,8 +2580,8 @@
     "description": "Mahsur kalmada SMS alacak yetkililer ve arıza kontrol listesi.",
     "alertUsers": "Mahsur kalmada SMS alacak yetkililer",
     "alertUsersHint": "Mesai dışında nöbetçiye ek olarak bu kişilere SMS gider (mesai içinde SMS gönderilmez). Kimse seçilmezse firma yetkililerine gider. Mesai dışında nöbetçi yoksa da bu kişilere SMS gider.",
-    "escalation": "Tekrar SMS süresi (dakika)",
-    "escalationHint": "Mahsur kalma arızası bu süre içinde üstlenilmezse SMS tekrarlanır (en fazla 6 kez).",
+    "escalation": "Tekrar bildirim süresi (dakika)",
+    "escalationHint": "Mahsur kalma arızası bu süre içinde üstlenilmezse uygulama bildirimi tekrarlanır (en fazla 6 kez). SMS yalnızca bir kez gider.",
     "checklist": "Arıza kontrol listesi",
     "checklistHint": "Her satır bir madde. Değişiklik yeni varışlara uygulanır.",
     "saved": "Arıza ayarları kaydedildi.",

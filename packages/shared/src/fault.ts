@@ -80,6 +80,19 @@ export const createFaultSchema = z.object({
 
 export const assignFaultSchema = z.object({ userId: z.uuid() });
 export const faultPrioritySchema = z.object({ urgent: z.boolean() });
+
+/**
+ * 18.12.2026 (Cenk): ofisten "Arızayı gider". Asansörün son durumu seçilir: çalışıyor (arıza geçmişe düşer),
+ * servis dışı (asansör arızalı görünmeye devam eder) ya da parça bekleniyor ("Parça bekleyen asansörler"de görünür).
+ */
+export const officeResolveFaultSchema = z.object({
+  runState: z.enum(RUN_STATES, 'errors.required'),
+  cause: z.enum(FAULT_CAUSES, 'errors.required'),
+  note: z.string().trim().min(3, 'errors.required').max(2000, 'errors.too_long'),
+  /** Arızayı gideren teknisyen (atanmış değilse); boşsa atanan kişi kalır. */
+  technicianId: z.uuid().nullish(),
+});
+export type OfficeResolveFaultInput = z.output<typeof officeResolveFaultSchema>;
 export const cancelFaultSchema = z.object({ reason: z.string().trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
 
 /** Sahada başlatma (varış): QR/kod + konum; faultId yoksa o asansördeki arıza alınır ya da yeni açılır. */
@@ -123,6 +136,8 @@ export const faultListSchema = z.object({
   region: z.string().trim().max(80).optional(),
   trapped: z.enum(['true']).optional(),
   /** Tasarım 34. tur: yalnız "Acil" işaretliler (mahsur hariç) */
+  /** 18.12: cari kartındaki geçmiş arızalar */
+  customerId: z.uuid().optional(),
   urgent: z.enum(['true']).optional(),
   /** Ek istekler 1: "Parça onayı bekliyor" rozetliler */
   awaitingParts: z.enum(['true']).optional(),

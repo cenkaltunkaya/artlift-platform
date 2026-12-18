@@ -1,15 +1,15 @@
 'use client';
 import { FAULT_CAUSES, FAULT_TABS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BarChart3, ChevronRight, CircleAlert, Plus, Search, TriangleAlert, UserCheck, Wrench, X } from 'lucide-react';
+import { BarChart3, ChevronRight, Plus, Search, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { ExportButton } from '@/components/reports/parts';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -19,7 +19,9 @@ import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import type { Page, StaffRef } from '@/lib/types';
 
-type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number } };
+type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; AWAITING_PARTS?: number } };
+const BAND_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS'] as const;
+type BandStatus = (typeof BAND_STATUSES)[number];
 type Tab = (typeof FAULT_TABS)[number];
 
 function FaultsList() {
@@ -37,15 +39,17 @@ function FaultsList() {
   const [cause, setCause] = useState(params.get('cause') ?? '');
   const [awaitingParts, setAwaitingParts] = useState(params.get('awaitingParts') === 'true');
   const dateOk = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
-  const [tech, setTech] = useState('');
-  const [region, setRegion] = useState('');
-  const [trapped, setTrapped] = useState(false);
-  const [q, setQ] = useState('');
+  // Süzgeçler adreste de tutulur: kayda girip geri dönünce kaybolmaz (kullanıcı denemesi 18.12).
+  const [tech, setTech] = useState(params.get('assigneeId') ?? '');
+  const [region, setRegion] = useState(params.get('region') ?? '');
+  const [trapped, setTrapped] = useState(params.get('trapped') === 'true');
+  const [status, setStatus] = useState<BandStatus | ''>(() => ((BAND_STATUSES as readonly string[]).includes(params.get('status') ?? '') ? (params.get('status') as BandStatus) : ''));
+  const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['faults', 'list', tab, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts],
+    queryKey: ['faults', 'list', tab, status, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts],
     queryFn: ({ pageParam }) => {
       const p = filters();
       p.set('limit', '100');
@@ -59,6 +63,7 @@ function FaultsList() {
   /** Ekrandaki süzgeçler (liste ve Excel aynı süzgeci kullanır). */
   function filters() {
     const p = new URLSearchParams({ tab });
+    if (status && tab === 'open') p.set('status', status);
     if (tech) p.set('assigneeId', tech);
     if (region) p.set('region', region);
     if (trapped) p.set('trapped', 'true');
@@ -73,6 +78,21 @@ function FaultsList() {
   }
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
+  useEffect(() => {
+    const p = filters();
+    if (p.get('tab') === 'open') p.delete('tab');
+    // Sıra farkı önemsiz: aynı süzgeçse adres olduğu gibi kalır (paylaşılan bağlantı bozulmaz).
+    const norm = (x: URLSearchParams) => [...x.entries()].map(([k, v]) => `${k}=${v}`).sort().join('&');
+    const cur = new URLSearchParams(window.location.search);
+    if (cur.get('tab') === 'open') cur.delete('tab');
+    if (norm(p) !== norm(cur)) window.history.replaceState(window.history.state, '', p.size ? `?${p}` : window.location.pathname);
+  }, [tab, status, tech, region, trapped, query, elevatorId, counted, from, to, cause, awaitingParts]);
+  /** Banttaki sayılar açık arızalar içindir: seçilince "Açık" sekmesine geçilir; seçili olana yeniden basmak süzgeci kaldırır. */
+  const pick = (fn: () => void) => {
+    setTab('open');
+    fn();
+  };
+  const n = (v: number | undefined) => (counts ? (v ?? 0) : '–');
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,6 +100,33 @@ function FaultsList() {
         icon={<TriangleAlert />}
         title={t('title')}
         description={t('description')}
+        stats={[
+          {
+            key: 'trapped',
+            label: t('band.trapped'),
+            value: n(counts?.TRAPPED),
+            tone: 'danger',
+            alert: !!counts?.TRAPPED,
+            active: trapped,
+            onClick: () => pick(() => setTrapped(!trapped)),
+          },
+          ...BAND_STATUSES.map((st) => ({
+            key: st,
+            label: t(`countLabel.${st}`),
+            value: n(counts?.[st]),
+            tone: ({ OPEN: 'warning', ASSIGNED: 'brand', IN_PROGRESS: 'success' } as const)[st],
+            active: tab === 'open' && status === st,
+            onClick: () => pick(() => setStatus(status === st ? '' : st)),
+          })),
+          {
+            key: 'parts',
+            label: t('band.awaitingParts'),
+            value: n(counts?.AWAITING_PARTS),
+            tone: 'neutral',
+            active: awaitingParts,
+            onClick: () => pick(() => setAwaitingParts(!awaitingParts)),
+          },
+        ]}
         actions={
           <>
             <ExportButton reportKey="faults" query={filters} />
@@ -96,17 +143,6 @@ function FaultsList() {
           </>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(
-          [
-            ['OPEN', <CircleAlert key="i" />, 'danger'],
-            ['ASSIGNED', <UserCheck key="i" />, 'brand'],
-            ['IN_PROGRESS', <Wrench key="i" />, 'warning'],
-          ] as const
-        ).map(([s, icon, tone]) => (
-          <StatTile key={s} icon={icon} tone={tone} alert={s === 'OPEN' && !!counts?.OPEN} label={t(`countLabel.${s}`)} value={counts ? counts[s] : '–'} />
-        ))}
-      </div>
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">

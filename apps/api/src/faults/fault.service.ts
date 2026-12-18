@@ -184,8 +184,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const page = toPage(rows, q.limit);
       const recent = await this.recentCounts(tx, page.items.map((r) => r.elevator.id));
       const grouped = await tx.fault.groupBy({ by: ['status'], where: { status: { in: [...OPEN_FAULT_STATUSES] } }, _count: { _all: true } });
-      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0 } as Record<string, number>;
+      const counts = { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0, AWAITING_PARTS: 0 } as Record<string, number>;
       for (const g of grouped) counts[g.status] = g._count._all;
+      // Üst banttaki özet sayılar (tasarım 27. tur): açık arızalardan mahsur kalma ve parça onayı bekleyenler.
+      const open = { status: { in: [...OPEN_FAULT_STATUSES] } };
+      [counts.TRAPPED, counts.AWAITING_PARTS] = await Promise.all([tx.fault.count({ where: { ...open, trapped: true } }), tx.fault.count({ where: { ...open, awaitingParts: true } })]);
       return { ...page, items: page.items.map((r) => ({ ...view(r), recentCount: Math.max(0, (recent.get(r.elevator.id) ?? 1) - 1) })), counts };
     });
   }

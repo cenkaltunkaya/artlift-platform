@@ -2035,6 +2035,9 @@
     "managerNotInformed": "No record of informing the manager (older record).",
     "strip": {
       "status": "Status"
+    },
+    "band": {
+      "done": "done"
     }
   },
   "field": {
@@ -2368,7 +2371,11 @@
       "elevator": "Elevator now"
     },
     "statsLink": "Most faults",
-    "filteredCount": "{count}{more} faults listed"
+    "filteredCount": "{count}{more} faults listed",
+    "band": {
+      "trapped": "Trapped",
+      "awaitingParts": "Awaiting parts approval"
+    }
   },
   "fieldFaults": {
     "title": "My faults",

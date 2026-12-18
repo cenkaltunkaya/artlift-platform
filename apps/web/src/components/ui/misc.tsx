@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { ChevronDown, House } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { ChevronDown } from 'lucide-react';
 import { useAccordionItem } from './accordion';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
@@ -77,34 +76,108 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
  * Sayfa başlığı: ana sayfadaki karşılama alanıyla aynı koyu bant (Cenk 17.12: "her sayfada üstte aynı yerde dursun").
  * Solda sayfanın adı, sağda her zaman "Ana sayfa" ve o sayfaya özel hızlı işlemler. Uyarılar bu bandın altında kalır.
  */
-export function PageHeader({ title, description, actions, icon }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
-  const t = useTranslations('nav');
+/** Üst banttaki özet sayı: dokununca listeyi o süzgeçle açar (Cenk 18.12: "Ana sayfa" yerine sayfaya özel sekmeler ve sayılar). */
+export type BandStat = {
+  key: string;
+  label: ReactNode;
+  value: ReactNode;
+  /** Renkli nokta; `danger` ve `alert` birlikteyse çip kırmızı yanar. */
+  tone?: 'danger' | 'warning' | 'success' | 'brand' | 'neutral';
+  alert?: boolean;
+  active?: boolean;
+  onClick?: () => void;
+  href?: string;
+  /** 0-100: sayının yanında ince ilerleme çubuğu (ör. bakım tamamlanma yüzdesi). */
+  progress?: number;
+};
+
+const bandDot: Record<NonNullable<BandStat['tone']>, string> = {
+  danger: 'bg-danger',
+  warning: 'bg-warning',
+  success: 'bg-success',
+  brand: 'bg-brand',
+  neutral: 'bg-white/40',
+};
+
+function BandStatChip({ s }: { s: BandStat }) {
+  const hot = s.tone === 'danger' && s.alert;
+  const cls = cn(
+    'inline-flex h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-start ring-1 ring-inset transition-colors',
+    s.active ? 'bg-white text-ink ring-white' : hot ? 'bg-danger/25 text-white ring-danger/60 hover:bg-danger/35' : 'bg-white/[0.06] text-white ring-white/10',
+    !s.active && (s.onClick || s.href) && !hot && 'hover:bg-white/12',
+  );
+  const body = (
+    <>
+      <span className="text-lg font-semibold tabular-nums leading-none">{s.value}</span>
+      <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-muted' : 'text-white/70')}>
+        {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', bandDot[s.tone], hot && 'animate-pulse')} />}
+        {s.label}
+      </span>
+      {s.progress !== undefined && (
+        <span aria-hidden className={cn('block h-1.5 w-12 overflow-hidden rounded-full', s.active ? 'bg-canvas' : 'bg-white/15')}>
+          <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${Math.max(0, Math.min(100, s.progress))}%` }} />
+        </span>
+      )}
+    </>
+  );
+  if (s.href)
+    return (
+      <Link href={s.href} className={cls} aria-current={s.active ? 'true' : undefined}>
+        {body}
+      </Link>
+    );
+  if (s.onClick)
+    return (
+      <button type="button" onClick={s.onClick} aria-pressed={!!s.active} className={cls}>
+        {body}
+      </button>
+    );
+  return <span className={cls}>{body}</span>;
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+  icon,
+  stats,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  icon?: ReactNode;
+  /** Sayfaya özel özet sayılar; telefonda yana kayan tek satır olur. */
+  stats?: BandStat[];
+}) {
+  const hasStats = !!stats?.length;
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white ring-white/10 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
+    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-4 text-white ring-white/10 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
+      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           {icon && (
-            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-black/30 sm:size-12 [&>svg]:size-[22px] sm:[&>svg]:size-6">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-black/30 sm:size-12 [&>svg]:size-5 sm:[&>svg]:size-6">
               {icon}
             </span>
           )}
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight sm:text-[26px] sm:leading-tight">{title}</h1>
-            {description && <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-white/60">{description}</p>}
+            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', hasStats && 'max-sm:hidden')}>{description}</p>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 [&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white">
-          <Link
-            href="/"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/10 px-3.5 text-sm font-medium text-white ring-1 ring-white/15 ring-inset transition-colors hover:bg-white/15"
-          >
-            <House className="size-4" aria-hidden />
-            {t('dashboard')}
-          </Link>
-          {actions}
-        </div>
+        {actions && (
+          <div className="flex items-center gap-2 max-sm:-mx-5 max-sm:w-[calc(100%+2.5rem)] max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] sm:flex-wrap [&>*]:shrink-0 max-sm:[&>.btn-primary]:-order-1 [&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white">
+            {actions}
+          </div>
+        )}
       </div>
+      {hasStats && (
+        <div className="relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+          {stats!.map((s) => (
+            <BandStatChip key={s.key} s={s} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

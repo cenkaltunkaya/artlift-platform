@@ -237,3 +237,38 @@ test('ayarlar bölümleri kapalı gelir, biri açılınca diğeri kapanır, #ba�
   await page.reload();
   await expect(page.locator('#messaging').getByRole('button', { expanded: true })).toHaveCount(1);
 });
+
+/** Tasarım 27. tur: üst bantta "Ana sayfa" yok; sayfaya özel sayılar süzgeç olur ve süzgeç adreste kalır. */
+test('arıza bandındaki sayılar listeyi süzer, süzgeç geri dönünce korunur', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/faults');
+  const band = page.locator('section', { has: page.getByRole('heading', { level: 1, name: 'Arıza listesi' }) });
+  await expect(band.getByRole('link', { name: 'Ana sayfa' })).toHaveCount(0);
+  const trapped = band.getByRole('button', { name: /Mahsur kalma/ });
+  await expect(trapped).toHaveAttribute('aria-pressed', 'false');
+  await trapped.click();
+  await expect(trapped).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/[?&]trapped=true/);
+  await expect(page.getByRole('checkbox', { name: 'Mahsur kalma' })).toBeChecked();
+  const pool = band.getByRole('button', { name: /Havuzda bekleyen/ });
+  await pool.click();
+  await expect(page).toHaveURL(/[?&]status=OPEN/);
+  // Bir sayfaya gidip geri dönünce süzgeçler yerinde.
+  await page.goto('/maintenance');
+  await page.goBack();
+  await expect(band.getByRole('button', { name: /Mahsur kalma/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(band.getByRole('button', { name: /Havuzda bekleyen/ })).toHaveAttribute('aria-pressed', 'true');
+  await band.getByRole('button', { name: /Havuzda bekleyen/ }).click();
+  await expect(page).not.toHaveURL(/status=/);
+});
+
+test('bakım bandı tamamlanma yüzdesini gösterir, durum sayısı listeyi süzer', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/maintenance');
+  const band = page.locator('section', { has: page.getByRole('heading', { level: 1, name: 'Bakım listesi' }) });
+  await expect(band.getByText('tamamlandı')).toBeVisible();
+  const done = band.getByRole('button', { name: /Tamamlanan/ });
+  await done.click();
+  await expect(done).toHaveAttribute('aria-pressed', 'true');
+  await expect(band.getByRole('button', { name: /Toplam/ })).toHaveAttribute('aria-pressed', 'false');
+});

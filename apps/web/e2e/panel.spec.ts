@@ -43,7 +43,8 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech.getByRole('link', { name: 'Personel' })).toHaveCount(0);
   await expect(tech.getByRole('link', { name: 'Roller ve yetkiler' })).toHaveCount(0);
   // Ana sayfa özet panelinde yetkisi olmayan birimin (teklif, sözleşme) sayısı görünmez.
-  await expect(tech.getByText('Dikkat isteyenler')).toBeVisible();
+  // Teknisyende "Dikkat isteyenler" yerine "Bugünkü işlerim" gelir (31. tur).
+  await expect(tech.getByRole('heading', { name: 'Bugünkü işlerim' })).toBeVisible();
   await expect(tech.getByText('Cevap bekleyen teklif')).toHaveCount(0);
   await expect(tech.getByText('Aktif sözleşme')).toHaveCount(0);
   // Genel aramada teknisyen teklif sayfasını ve teklif kayıtlarını bulamaz; teklif listesi hiç sorgulanmaz.

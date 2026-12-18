@@ -38,7 +38,9 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   const complete = page.getByRole('button', { name: 'Bakımı tamamla' });
   await expect(complete).toBeDisabled();
   for (const btn of await page.getByRole('button', { name: /: tümü uygun$/ }).all()) await btn.click();
-  // Bir maddeyi "uygun değil" işaretle.
+  // Tamamlanan grup kendiliğinden kapanır (31. tur); "uygun değil" için grup yeniden açılır.
+  await expect(page.getByRole('button', { name: 'Kuyu dibi nem: Uygun değil' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Kuyu dibi/, expanded: false }).click();
   await page.getByRole('button', { name: 'Kuyu dibi nem: Uygun değil' }).click();
   await page.getByLabel('Not', { exact: true }).fill('Kuyu dibinde nem var.');
 

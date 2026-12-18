@@ -155,6 +155,9 @@ export function DashboardOverview() {
     .slice(0, 6);
 
   const showUpcoming = seeQuotes || seeContracts;
+  // Saha personelinde "Bugünkü işlerim" kartı arızaları gösterir; burada yalnız etiket uyarıları kalırsa ve boşsa
+  // "dikkat isteyen iş yok" yazısı yanlış güven veriyordu (kullanıcı denemesi, havuzda mahsur varken).
+  const fieldOnly = !seeFaults && (can('fault.claim') || can('maintenance.perform'));
   const tiles = [seeFaults, seeMaintenance, seeQuotes, seeContracts].filter(Boolean).length;
   if (!tiles && !showUpcoming && !seeInspections && !seeStock && !seeWorkOrders) return null;
 
@@ -186,6 +189,7 @@ export function DashboardOverview() {
         </div>
       )}
 
+      {!(fieldOnly && attention.length === 0) && (
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader icon={<CircleAlert />} title={t('attention.title')} description={t('attention.description')} />
@@ -262,6 +266,7 @@ export function DashboardOverview() {
           </Card>
         )}
       </div>
+      )}
 
       {(seeFaults || showUpcoming) && (
         <div className={cn('grid gap-5 lg:grid-cols-2', seeFaults && showUpcoming && 'xl:grid-cols-3')}>

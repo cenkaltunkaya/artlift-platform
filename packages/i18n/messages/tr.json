@@ -296,6 +296,25 @@
     "reports": {
       "title": "Raporlar",
       "text": "Bakım, arıza, teklif, cari ve stok raporları; Excel'e aktarma."
+    },
+    "today": {
+      "title": "Bugünkü işlerim",
+      "summaryFaults": "{count, plural, =0 {Üzerinizde arıza yok} other {Üzerinizde # arıza}}",
+      "summaryMaintenance": "Bu ay {count} bakım kaldı ({done}/{total} bitti)",
+      "trappedPool": "Havuzda {count, plural, one {mahsur kalma arızası} other {# mahsur kalma arızası}} var, hemen bakın",
+      "activeFault": "Süren arıza",
+      "activeMaintenance": "Süren bakım",
+      "continue": "Devam et",
+      "empty": "Üzerinizde bekleyen iş yok. Havuzdaki arızalara Arızalarım ekranından bakabilirsiniz.",
+      "faults": "Üzerimdeki arızalar",
+      "maintenance": "Sıradaki bakımlar",
+      "all": "Tümü",
+      "allCount": "Tümü ({count})",
+      "arrive": "Sahaya vardım (QR)",
+      "call": "Ara: {name}",
+      "directions": "Yol tarifi",
+      "scan": "QR okut, bakıma başla",
+      "callShort": "{name} ara"
     }
   },
   "users": {
@@ -2149,7 +2168,9 @@
       "notInVehicle": "araçta yok",
       "manualHint": "Listede olmayan parça stoktan düşmez; ofise \"kayıtsız parça\" olarak görünür.",
       "notInList": "Listede yok, elle yaz",
-      "partsDone": "Listeyi kapat"
+      "partsDone": "Listeyi kapat",
+      "restOk": "Kalan {count} madde uygun",
+      "gotoMissing": "Eksik maddeye git"
     },
     "signature": {
       "hint": "Buraya parmakla imza atın",
@@ -2168,11 +2189,18 @@
         "OK": "Uygun",
         "NA": "Yok"
       },
-      "unanswered": "İşaretlenmedi"
+      "unanswered": "İşaretlenmedi",
+      "allNa": "Bu asansörde yok",
+      "faultCount": "{count} uygun değil"
     },
     "scanButton": "QR ile bakım başlat",
     "start": "Başlat",
-    "collectPayment": "Tahsilat al"
+    "collectPayment": "Tahsilat al",
+    "next": {
+      "title": "Sıradaki bakım ({count} kaldı)",
+      "none": "Bu ayın bakımları bitti. Elinize sağlık.",
+      "scan": "QR ile başla"
+    }
   },
   "maintenanceSettings": {
     "title": "Bakım ayarları",
@@ -5969,7 +5997,11 @@
       "sentLater": "Bekleyen {count} kayıt gönderildi",
       "waiting": "Gönderilmeyi bekleyen kayıt: {count}",
       "noLocation": "Konum alınamadı; kayıt konumsuz gönderildi",
-      "locationMissing": "Konum yok"
+      "locationMissing": "Konum yok",
+      "endConfirm": "Günü bitirmek istiyor musunuz?",
+      "endConfirmText": "Bitiş saatiniz ve konumunuz kaydedilir. Yanlışlıkla bastıysanız Vazgeç'e dokunun.",
+      "dayDone": "Gün bitti",
+      "range": "{start} – {end}"
     },
     "leave": {
       "mineTitle": "İzinlerim",

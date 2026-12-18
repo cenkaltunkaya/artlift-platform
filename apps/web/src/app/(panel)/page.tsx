@@ -9,6 +9,7 @@ import { DashboardOverview } from '@/components/dashboard/overview';
 import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
+import { TodayWork } from '@/components/field/today-work';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -42,6 +43,8 @@ export default function DashboardPage() {
   }, [isCustomer, router]);
   const hour = Number(new Intl.DateTimeFormat('en', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date()));
   const today = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Europe/Istanbul' }).format(new Date());
+  // Saha personeli: arıza üstlenen veya bakım yapan, ama tüm arızaları yöneten ofis değil.
+  const fieldUser = !isCustomer && (can('fault.claim') || can('maintenance.perform')) && !can('fault.read');
   const greet = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 
   return (
@@ -99,8 +102,10 @@ export default function DashboardPage() {
           <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
         </Link>
       )}
+      {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
+      {fieldUser && <TodayWork />}
       {!isCustomer && <DashboardOverview />}
-      {!isCustomer && (can('inspection.read') || can('inspection.manage')) && (
+      {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
@@ -120,6 +125,12 @@ export default function DashboardPage() {
         {can('audit.read') && <Shortcut href="/audit" icon={<History />} title={t('audit.title')} text={t('audit.text')} />}
         <Shortcut href="/profile" icon={<UserRound />} title={t('profile.title')} text={t('profile.text')} />
       </Card>
+      {/* Teknisyende etiket durumu sahada az işe yarar (kullanıcı denemesi): en alta indi. */}
+      {fieldUser && (can('inspection.read') || can('inspection.manage')) && (
+        <div className="mt-6">
+          <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
+        </div>
+      )}
     </div>
   );
 }

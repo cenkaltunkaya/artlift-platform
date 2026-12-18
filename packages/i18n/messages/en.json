@@ -296,6 +296,25 @@
     "reports": {
       "title": "Reports",
       "text": "Maintenance, fault, quote, account and stock reports; export to Excel."
+    },
+    "today": {
+      "title": "My work today",
+      "summaryFaults": "{count, plural, =0 {No faults on you} one {# fault on you} other {# faults on you}}",
+      "summaryMaintenance": "{count} maintenance left this month ({done}/{total} done)",
+      "trappedPool": "{count, plural, one {A trapped-passenger fault is} other {# trapped-passenger faults are}} in the pool, check now",
+      "activeFault": "Fault in progress",
+      "activeMaintenance": "Maintenance in progress",
+      "continue": "Continue",
+      "empty": "Nothing waiting for you. See the pool on the My faults screen.",
+      "faults": "Faults on me",
+      "maintenance": "Next maintenance",
+      "all": "All",
+      "allCount": "All ({count})",
+      "arrive": "Arrived on site (QR)",
+      "call": "Call: {name}",
+      "directions": "Directions",
+      "scan": "Scan QR, start maintenance",
+      "callShort": "Call {name}"
     }
   },
   "users": {
@@ -2149,7 +2168,9 @@
       "notInVehicle": "not in vehicle",
       "manualHint": "Parts not in the list are not deducted; the office sees them as \"unregistered part\".",
       "notInList": "Not in the list, type it",
-      "partsDone": "Close list"
+      "partsDone": "Close list",
+      "restOk": "Remaining {count} OK",
+      "gotoMissing": "Go to missing item"
     },
     "signature": {
       "hint": "Sign here with your finger",
@@ -2168,11 +2189,18 @@
         "OK": "OK",
         "NA": "N/A"
       },
-      "unanswered": "Not marked"
+      "unanswered": "Not marked",
+      "allNa": "Not on this elevator",
+      "faultCount": "{count} not OK"
     },
     "scanButton": "Start maintenance with QR",
     "start": "Start",
-    "collectPayment": "Collect payment"
+    "collectPayment": "Collect payment",
+    "next": {
+      "title": "Next maintenance ({count} left)",
+      "none": "This month's maintenance is done. Well done.",
+      "scan": "Start with QR"
+    }
   },
   "maintenanceSettings": {
     "title": "Maintenance settings",
@@ -5969,7 +5997,11 @@
       "sentLater": "{count} pending records sent",
       "waiting": "Records waiting to be sent: {count}",
       "noLocation": "Location unavailable; record sent without location",
-      "locationMissing": "No location"
+      "locationMissing": "No location",
+      "endConfirm": "End your day?",
+      "endConfirmText": "Your end time and location will be recorded. If you tapped by mistake, choose Cancel.",
+      "dayDone": "Day ended",
+      "range": "{start} – {end}"
     },
     "leave": {
       "mineTitle": "My leave",

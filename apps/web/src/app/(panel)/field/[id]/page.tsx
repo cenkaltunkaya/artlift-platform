@@ -1,7 +1,7 @@
 'use client';
 import { unansweredItems, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Clock, FileText, HandCoins, Navigation } from 'lucide-react';
+import { CheckCheck, CheckCircle2, Clock, FileText, HandCoins, ListChecks, Navigation, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,7 @@ import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
-import { completeOrQueue, loadDraft, saveDraft, type Draft, type MaintenanceDetail, elevatorLabel } from '@/lib/maintenance';
+import { completeOrQueue, loadDraft, saveDraft, type Draft, type MaintenanceDetail, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
 import { useCan, useMe } from '@/lib/session';
 
 function Form({ m }: { m: MaintenanceDetail }) {
@@ -30,6 +30,7 @@ function Form({ m }: { m: MaintenanceDetail }) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft(m.id));
   const [storageFull, setStorageFull] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const checklist = (m.checklist ?? []) as Checklist;
   const missing = unansweredItems(checklist, draft.answers);
   const total = checklist.reduce((a, g) => a + g.items.length, 0);
@@ -65,9 +66,29 @@ function Form({ m }: { m: MaintenanceDetail }) {
           <h2 id="checklist-title" className="text-base font-semibold">
             {t('checklist')}
           </h2>
-          <span className={missing.length ? 'text-sm text-muted' : 'text-sm font-medium text-success'}>{t('progress', { done: total - missing.length, total })}</span>
+          <span className={missing.length ? 'text-sm text-muted tabular-nums' : 'text-sm font-medium text-success tabular-nums'}>{t('progress', { done: total - missing.length, total })}</span>
         </div>
-        <ChecklistEditor checklist={checklist} answers={draft.answers} onChange={(answers) => update({ answers })} />
+        <div aria-hidden className="mb-3 h-1.5 overflow-hidden rounded-full bg-canvas">
+          <span className="block h-full rounded-full bg-success transition-[inline-size]" style={{ inlineSize: `${total ? ((total - missing.length) / total) * 100 : 0}%` }} />
+        </div>
+        {missing.length > 0 && (
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            {/* Kullanıcı denemesi: önce kalanların hepsi uygun, sonra yalnız istisnalar işaretlenir. Yalnız boş maddeleri doldurur. */}
+            <Button
+              variant="secondary"
+              className="h-11"
+              onClick={() => update({ answers: { ...draft.answers, ...Object.fromEntries(missing.map((id) => [id, 'OK' as const])) } })}
+            >
+              <CheckCheck className="size-4 text-success" aria-hidden />
+              {t('restOk', { count: missing.length })}
+            </Button>
+            <Button variant="ghost" className="h-11 border border-line" onClick={() => setReveal({ id: missing[0]!, n: Date.now() })}>
+              <ListChecks className="size-4" aria-hidden />
+              {t('gotoMissing')}
+            </Button>
+          </div>
+        )}
+        <ChecklistEditor checklist={checklist} answers={draft.answers} onChange={(answers) => update({ answers })} reveal={reveal} />
       </section>
       <PartsCard draft={draft} update={update} />
       <PhotosCard draft={draft} update={update} storageFull={storageFull} />
@@ -80,6 +101,44 @@ function Form({ m }: { m: MaintenanceDetail }) {
         onComplete={() => confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: finish })}
       />
     </div>
+  );
+}
+
+/** Bakım bitince "Sıradaki" kartı (kullanıcı denemesi: her bakımdan sonra listeye dönüp kaydırıyordu). */
+function NextMaintenance({ currentId }: { currentId: string }) {
+  const t = useTranslations('field');
+  const q = useQuery({ queryKey: ['maintenance', 'mine', '', ''], queryFn: () => api<{ items: MaintenanceRow[] }>('/maintenance/mine?') });
+  const todo = (q.data?.items ?? []).filter((x) => x.status === 'PLANNED' && x.id !== currentId);
+  const next = todo[0];
+  if (!q.data) return null;
+  if (!next)
+    return (
+      <Card className="flex items-center gap-3 p-4">
+        <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />
+        <p className="text-sm text-muted">{t('next.none')}</p>
+      </Card>
+    );
+  const b = next.elevator.building;
+  return (
+    <Card className="flex flex-col gap-3 border-brand/30 p-4" data-testid="next-maintenance">
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium text-brand">{t('next.title', { count: todo.length })}</p>
+        <p className="truncate font-semibold">{elevatorLabel(next.elevator)}</p>
+        <p className="truncate text-[13px] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</p>
+      </div>
+      <div className={b.latitude !== null && b.longitude !== null ? 'grid grid-cols-2 gap-2' : 'grid'}>
+        {b.latitude !== null && b.longitude !== null && (
+          <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-12' })}>
+            <Navigation className="size-4" aria-hidden />
+            {t('directions')}
+          </a>
+        )}
+        <LinkButton href="/field/scan" className="h-12">
+          <QrCode className="size-4" aria-hidden />
+          {t('next.scan')}
+        </LinkButton>
+      </div>
+    </Card>
   );
 }
 
@@ -171,7 +230,9 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
             {t('pdf')}
           </a>
         </Card>
-      ) : (
+      ) : null}
+      {m.status === 'COMPLETED' && m.performedBy?.id === me.user.id && <NextMaintenance currentId={m.id} />}
+      {mineActive || m.status === 'COMPLETED' ? null : (
         <Alert tone="warning">{t('notYours')}</Alert>
       )}
     </div>

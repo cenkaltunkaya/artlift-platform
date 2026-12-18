@@ -380,7 +380,10 @@ describe('(10) Müşteri rolü personel uçlarını ve iç notu görmez', () => 
       expect([403, 404]).toContain((await who.get(`/faults/${f.body.id}`)).status);
       expect((await who.get(`/maintenance/scan/${s.e.code}`)).status).toBe(403);
       // Kendi profili ve bildirim ayarları açık kalır.
-      expect((await who.get('/me')).status).toBe(200);
+      const me = await who.get('/me');
+      expect(me.status).toBe(200);
+      // "Firmayı ara" için ofis telefonu müşteri tarafına da gelir.
+      expect(me.body.tenant).toHaveProperty('phone');
       expect((await who.get('/me/notification-preferences')).status).toBe(200);
     }
     // Personel ayarları okumaya devam eder.

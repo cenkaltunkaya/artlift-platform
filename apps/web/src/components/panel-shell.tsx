@@ -283,6 +283,8 @@ function pageWidth(pathname: string) {
     pathname.startsWith('/me/')
   )
     return '48rem';
+  // Teklif formunda toplamlar sağda sabit durur; geniş alan gerekir.
+  if (pathname === '/quotes/new') return '80rem';
   if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/'))
     return '60rem';
   return '80rem';

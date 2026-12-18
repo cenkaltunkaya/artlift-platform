@@ -11,6 +11,11 @@ export function useDate() {
       v ? f.dateTime(new Date(v), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : '—',
     date: (v: string | Date | null | undefined) =>
       v ? f.dateTime(new Date(v), { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }) : '—',
+    /** "18 Aralık 2026 Cuma" */
+    longDate: (v: string | Date | null | undefined) =>
+      v ? f.dateTime(new Date(v), { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'Europe/Istanbul' }) : '—',
+    time: (v: string | Date | null | undefined) =>
+      v ? f.dateTime(new Date(v), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '—',
     relative: (v: string | Date) => f.relativeTime(new Date(v), now),
   };
 }

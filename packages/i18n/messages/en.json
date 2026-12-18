@@ -8357,7 +8357,7 @@
   },
   "backups": {
     "title": "Backups",
-    "description": "A full backup of the system is taken every night at 02:30 and test-opened. If needed, you can restore the system to a backup with one click.",
+    "description": "A full backup is taken and verified every night at 02:30. The last 14 days are listed below by date; you can restore any of them.",
     "loadError": "Backup information could not be loaded. Refresh the page.",
     "notInstalled": {
       "title": "The backup system is not set up on this server yet",
@@ -8374,21 +8374,14 @@
       "schedule": "Nightly backups are kept for 14 days; a backup is also taken before every update and every restore.",
       "staleText": "No successful nightly backup for 26 hours, or the last backup failed. Please contact technical support."
     },
-    "oneClick": {
-      "title": "Restore last night's backup",
-      "text": "If a mistake made today (a wrong bulk action, deleted records) broke the system, this returns the system to the moment of the last nightly backup.",
-      "target": "Restore point:",
-      "none": "There is no verified nightly backup yet.",
-      "button": "Restore last night's backup",
-      "disabled": "Restore is not enabled on this server yet (server setting pending)."
-    },
     "list": {
-      "title": "All backups",
-      "text": "Only backups that were opened and tested (verified) can be restored.",
+      "title": "Backups",
+      "text": "Each row is a full backup of one day. Restore returns the system to that backup's moment; only verified backups can be restored.",
       "empty": "No backups yet.",
       "verified": "Verified",
       "unverified": "Not verified",
-      "restore": "Restore this backup"
+      "restore": "Restore",
+      "disabled": "Restore is not enabled on this server yet (server setting pending)."
     },
     "kind": {
       "gece": "Nightly backup",

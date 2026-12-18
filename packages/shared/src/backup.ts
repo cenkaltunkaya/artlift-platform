@@ -81,7 +81,7 @@ export interface BackupOverview {
   stale: boolean;
   diskPercent: number | null;
   backups: BackupItem[];
-  /** "Dün geceki yedeğe dön" düğmesinin hedefi: en yeni doğrulanmış gece yedeği */
+  /** En yeni doğrulanmış gece yedeği (bilgi amaçlı; ekran her satırda "Geri yükle" gösterir) */
   latestNightlyId: string | null;
   restore: BackupRestoreState | null;
 }

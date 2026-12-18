@@ -16,7 +16,7 @@ import { useDate } from '@/lib/format';
 import { useMe } from '@/lib/session';
 
 /**
- * Aşama 15 (gereksinimler "Aşama 15 kararları" B.2, mimari 15.3): yedek listesi ve tek tuşla geri dönüş. Yalnız firma
+ * Aşama 15 (gereksinimler "Aşama 15 kararları" B.2, mimari 15.3): yedekler tarih tarih listelenir, her doğrulanmış yedeğin yanında "Geri yükle" (sahip kararı 18.12). Yalnız firma
  * sahibi ve `system.backup` izni verilen kişi görür (sunucu ayrıca denetler). Geri dönüşü sunucudaki ayrı görev yapar;
  * bu ekran isteği bırakır ve ilerlemeyi gösterir. Bakım sayfası açılınca tarayıcı o sayfaya geçer.
  */
@@ -57,7 +57,6 @@ export default function BackupsPage() {
     } else fails.current = 0;
   }, [running, q.isError, q.errorUpdatedAt]);
 
-  const latest = o?.backups.find((b) => b.id === o.latestNightlyId) ?? null;
   const canRestore = !!o?.restoreEnabled && !running;
 
   return (
@@ -76,89 +75,76 @@ export default function BackupsPage() {
         <>
           {o.restore && <RestoreProgress r={o.restore} />}
 
-          <div className="grid gap-4 md:grid-cols-[1fr_1.1fr]">
-            <Card>
-              <CardHeader icon={<History />} title={t('status.title')} />
-              <div className="flex flex-col gap-3 p-5 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-muted">{t('status.lastSuccess')}</span>
-                  <span className="text-end font-medium">
-                    {o.lastSuccessAt ? (
-                      <>
-                        {d.dateTime(o.lastSuccessAt)} <span className="text-muted">({d.relative(o.lastSuccessAt)})</span>
-                      </>
-                    ) : (
-                      t('status.never')
-                    )}
+          <Card>
+            <CardHeader icon={<History />} title={t('status.title')} />
+            <div className="grid gap-3 p-5 text-sm sm:grid-cols-3">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted">{t('status.lastSuccess')}</span>
+                <span className="font-medium">
+                  {o.lastSuccessAt ? (
+                    <>
+                      {d.dateTime(o.lastSuccessAt)} <span className="text-muted">({d.relative(o.lastSuccessAt)})</span>
+                    </>
+                  ) : (
+                    t('status.never')
+                  )}
+                </span>
+              </div>
+              <div className="flex flex-col items-start gap-1">
+                <span className="text-muted">{t('status.health')}</span>
+                {o.stale ? <Badge tone="danger">{t('status.stale')}</Badge> : <Badge tone="success">{t('status.ok')}</Badge>}
+              </div>
+              {o.diskPercent !== null && (
+                <div className="flex flex-col items-start gap-1">
+                  <span className="flex items-center gap-1.5 text-muted">
+                    <HardDrive className="size-4" aria-hidden />
+                    {t('status.disk')}
                   </span>
+                  <Badge tone={o.diskPercent >= 80 ? 'danger' : o.diskPercent >= 65 ? 'warning' : 'neutral'}>%{o.diskPercent}</Badge>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-muted">{t('status.health')}</span>
-                  {o.stale ? <Badge tone="danger">{t('status.stale')}</Badge> : <Badge tone="success">{t('status.ok')}</Badge>}
+              )}
+              <p className="text-[13px] text-muted sm:col-span-3">{t('status.schedule')}</p>
+              {o.stale && (
+                <div className="sm:col-span-3">
+                  <Alert>{t('status.staleText')}</Alert>
                 </div>
-                {o.diskPercent !== null && (
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5 text-muted">
-                      <HardDrive className="size-4" aria-hidden />
-                      {t('status.disk')}
-                    </span>
-                    <Badge tone={o.diskPercent >= 80 ? 'danger' : o.diskPercent >= 65 ? 'warning' : 'neutral'}>%{o.diskPercent}</Badge>
-                  </div>
-                )}
-                <p className="text-[13px] text-muted">{t('status.schedule')}</p>
-                {o.stale && <Alert>{t('status.staleText')}</Alert>}
-              </div>
-            </Card>
-
-            <Card className="border-danger/30">
-              <CardHeader icon={<RotateCcw />} title={t('oneClick.title')} description={t('oneClick.text')} />
-              <div className="flex flex-col gap-3 p-5">
-                {latest ? (
-                  <p className="text-sm">
-                    {t('oneClick.target')} <strong>{d.dateTime(latest.createdAt)}</strong>
-                  </p>
-                ) : (
-                  <Alert tone="warning">{t('oneClick.none')}</Alert>
-                )}
-                <Button
-                  variant="danger"
-                  className="h-14 w-full text-base"
-                  disabled={!latest || !canRestore}
-                  onClick={() => latest && setTarget(latest)}
-                >
-                  <RotateCcw className="size-5" aria-hidden />
-                  {t('oneClick.button')}
-                </Button>
-                {!o.restoreEnabled && <p className="text-[13px] text-muted">{t('oneClick.disabled')}</p>}
-              </div>
-            </Card>
-          </div>
+              )}
+            </div>
+          </Card>
 
           <Card>
-            <CardHeader icon={<DatabaseBackup />} title={t('list.title')} description={t('list.text')} />
+            <CardHeader icon={<RotateCcw />} title={t('list.title')} description={t('list.text')} />
+            {!o.restoreEnabled && (
+              <div className="px-5 pt-4">
+                <Alert tone="warning">{t('list.disabled')}</Alert>
+              </div>
+            )}
             {!o.backups.length ? (
               <EmptyState icon={<DatabaseBackup className="size-8" />} title={t('list.empty')} />
             ) : (
               <ul className="divide-y divide-line" aria-label={t('list.title')}>
                 {o.backups.map((b) => (
-                  <li key={b.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <li key={b.id} className="flex items-center gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{d.dateTime(b.createdAt)}</p>
-                      <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                      <p className="text-[15px] font-semibold">{d.longDate(b.createdAt)}</p>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                        <span className="ltr-nums">{d.time(b.createdAt)}</span>
+                        <span aria-hidden>·</span>
                         <span>{t(`kind.${b.kind}`)}</span>
                         <span aria-hidden>·</span>
                         <span className="ltr-nums">{size(b.size)}</span>
+                        {b.verified ? (
+                          <Badge tone="success">
+                            <CircleCheck className="size-3.5" aria-hidden />
+                            {t('list.verified')}
+                          </Badge>
+                        ) : (
+                          <Badge tone="warning">{t('list.unverified')}</Badge>
+                        )}
                       </p>
                     </div>
-                    {b.verified ? (
-                      <Badge tone="success">
-                        <CircleCheck className="size-3.5" aria-hidden />
-                        {t('list.verified')}
-                      </Badge>
-                    ) : (
-                      <Badge tone="warning">{t('list.unverified')}</Badge>
-                    )}
-                    <Button variant="secondary" size="sm" disabled={!b.verified || !canRestore} onClick={() => setTarget(b)}>
+                    <Button variant="danger" className="shrink-0" disabled={!b.verified || !canRestore} onClick={() => setTarget(b)}>
+                      <RotateCcw className="size-4" aria-hidden />
                       {t('list.restore')}
                     </Button>
                   </li>

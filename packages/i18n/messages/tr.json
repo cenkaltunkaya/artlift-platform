@@ -8357,7 +8357,7 @@
   },
   "backups": {
     "title": "Yedekler",
-    "description": "Her gece 02:30'da sistemin tam yedeği alınır ve açılıp denenir. Gerekirse sistemi tek tuşla bir yedeğin anına döndürebilirsiniz.",
+    "description": "Her gece 02:30'da sistemin tam yedeği alınır ve açılıp denenir. Son 14 günün yedekleri aşağıda tarih tarih listelenir; istediğiniz günün yedeğini geri yükleyebilirsiniz.",
     "loadError": "Yedek bilgisi alınamadı. Sayfayı yenileyin.",
     "notInstalled": {
       "title": "Yedek sistemi bu sunucuda henüz kurulu değil",
@@ -8374,21 +8374,14 @@
       "schedule": "Gece yedekleri 14 gün saklanır; ayrıca her güncellemeden ve her geri dönüşten önce yedek alınır.",
       "staleText": "26 saattir başarılı gece yedeği yok veya son yedek alınamadı. Teknik destekle görüşün."
     },
-    "oneClick": {
-      "title": "Dün geceki yedeğe dön",
-      "text": "Bugün yapılan bir hata (yanlış toplu işlem, silinen kayıtlar) sistemi bozduysa, sistemi son gece yedeğinin anına döndürür.",
-      "target": "Dönülecek an:",
-      "none": "Henüz doğrulanmış gece yedeği yok.",
-      "button": "Dün geceki yedeğe dön",
-      "disabled": "Geri dönüş bu sunucuda henüz açılmadı (sunucu ayarı bekleniyor)."
-    },
     "list": {
-      "title": "Tüm yedekler",
-      "text": "Yalnız açılıp denenmiş (doğrulanmış) yedeğe dönülebilir.",
+      "title": "Yedekler",
+      "text": "Her satır bir günün tam yedeğidir. \"Geri yükle\"ye bastığınız yedeğin anına dönülür; yalnız açılıp denenmiş (doğrulanmış) yedek geri yüklenebilir.",
       "empty": "Henüz yedek yok.",
       "verified": "Doğrulandı",
       "unverified": "Doğrulanmadı",
-      "restore": "Bu yedeğe dön"
+      "restore": "Geri yükle",
+      "disabled": "Geri yükleme bu sunucuda henüz açılmadı (sunucu ayarı bekleniyor)."
     },
     "kind": {
       "gece": "Gece yedeği",

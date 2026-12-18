@@ -134,21 +134,26 @@ test('sayfa içeriği geniş ekranda ortalanır, normal ekranda alanı doldurur'
   expect((await content.boundingBox())!.width).toBeGreaterThan(1280 - 256 - 64 - 2);
 });
 
-/** Menü grupları açılır kapanır: bulunulan sayfanın grubu açık gelir, açılan grup sayfa yenilense de açık kalır. */
-test('menü grupları açılıp kapanır ve tercih hatırlanır', async ({ page }) => {
+/** Menü grupları akordeon gibi açılır kapanır (18.12 Cenk): biri açılınca diğeri kapanır; bulunulan sayfanın grubu açık gelir. */
+test('menüde bir grup açılınca diğeri kapanır', async ({ page }) => {
   await loginOwner(page);
   await page.goto('/customers');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
-  await expect(nav.getByRole('button', { name: 'Kayıtlar' })).toHaveAttribute('aria-expanded', 'true');
+  const records = nav.getByRole('button', { name: 'Kayıtlar' });
   const sales = nav.getByRole('button', { name: 'Satış' });
+  await expect(records).toHaveAttribute('aria-expanded', 'true');
   await expect(sales).toHaveAttribute('aria-expanded', 'false');
   await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
   await sales.click();
   await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeVisible();
-  await page.reload();
-  await expect(nav.getByRole('button', { name: 'Satış' })).toHaveAttribute('aria-expanded', 'true');
-  await nav.getByRole('button', { name: 'Satış' }).click();
+  await expect(records).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(1);
+  await sales.click();
   await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
+  // Sayfa yenilenince yalnız bulunulan sayfanın grubu açık gelir.
+  await page.reload();
+  await expect(records).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(1);
 });
 
 /** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */

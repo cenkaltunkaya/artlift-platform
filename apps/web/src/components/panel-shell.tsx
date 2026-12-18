@@ -77,11 +77,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     } catch {
       /* bozuk kayıt: varsayılana dön */
     }
-    setOpen(activeGroup ? { ...saved, [activeGroup]: true } : saved);
+    // 18.12 Cenk: bir grup açılınca diğerleri kapanır (akordeon). Aynı anda en çok bir grup açık kalır:
+    // bulunulan sayfanın grubu, yoksa hatırlanan açık grup.
+    const keep = activeGroup ?? NAV.find((g) => saved[g.key])?.key;
+    setOpen(Object.fromEntries(NAV.map((g) => [g.key, g.key === keep])));
   }, [activeGroup]);
   const toggle = (key: string) =>
     setOpen((o) => {
-      const next = { ...o, [key]: !isOpen(o, key) };
+      const next = isOpen(o, key) ? { ...o, [key]: false } : Object.fromEntries(NAV.map((g) => [g.key, g.key === key]));
       try {
         localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
       } catch {

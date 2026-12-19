@@ -256,7 +256,8 @@ const s = StyleSheet.create({
   h2: { fontSize: T.font.lg, fontWeight: '700' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: T.space.sm, marginTop: T.space.sm },
   button: { minHeight: T.touch, borderRadius: T.radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: T.space.lg },
-  buttonSmall: { minHeight: 40, paddingHorizontal: T.space.md },
+  // Küçük düğme de en az 44 px (eldiven; saha taraması 19.12).
+  buttonSmall: { minHeight: 44, paddingHorizontal: T.space.md },
   buttonText: { fontSize: T.font.md, fontWeight: '700' },
   input: { minHeight: T.touch, borderWidth: 1, borderRadius: T.radius.md, paddingHorizontal: T.space.md, fontSize: T.font.md },
   badge: { borderRadius: T.radius.pill, paddingHorizontal: T.space.sm, paddingVertical: 2, alignSelf: 'flex-start' },

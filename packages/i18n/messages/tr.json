@@ -8912,7 +8912,7 @@
     "tabs": {
       "today": "Bugün",
       "scan": "QR",
-      "outbox": "Gönderimler",
+      "outbox": "Bekleyen",
       "me": "Ben",
       "notifications": "Bildirimler",
       "faults": "Arızalar",
@@ -8976,7 +8976,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Aç",
         "permission": "QR okutmak için kamera izni gerekli.",
-        "grant": "İzin ver"
+        "grant": "İzin ver",
+        "torchOn": "Fener açık",
+        "torchOff": "Fener kapalı",
+        "callOffice": "QR okunmuyor mu? Ofisi ara",
+        "noOfficePhone": "QR okunmuyorsa ofisi arayın. Kodla başlatma yetkiniz yok."
       },
       "maintenance": {
         "title": "Bakım",
@@ -9101,6 +9105,49 @@
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
         "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+      },
+      "mobileToday": {
+        "attendanceTitle": "Mesai",
+        "attendanceLabel": "Mesai · {kind}",
+        "attendanceQueued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek.",
+        "attendanceRejected": "Mesai kaydı işlenemedi: {reason}",
+        "callFault": "Ara",
+        "openFault": "Arıza aç",
+        "collect": "Tahsilat al",
+        "scanFirst": "Bu bakım QR ile başlar. Asansörün etiketini okutun.",
+        "expectCode": "{code} etiketini okutun",
+        "noPhone": "Telefon yok",
+        "fault": {
+          "title": "Arıza aç",
+          "hint": "Bakımda ya da sahada fark ettiğiniz arızayı kayda geçirin.",
+          "elevator": "Hangi asansör?",
+          "mine": "Asansörlerim",
+          "search": "Kod, bina veya asansör adı",
+          "noMatch": "Bu aramaya uyan asansör telefonda yok.",
+          "change": "Değiştir",
+          "what": "Ne oldu?",
+          "whatPlaceholder": "Ör. kat kapısı kilit kontağı arızalı",
+          "working": "Asansör şu an çalışıyor mu?",
+          "yes": "Evet, çalışıyor",
+          "no": "Hayır, çalışmıyor",
+          "selfAssign": "Ben bakıyorum",
+          "selfAssignHint": "İşaretliyse arıza size atanır; kaldırırsanız havuza düşer.",
+          "openWarning": "{count, plural, one {Bu asansörde size atanmış açık bir arıza var: {number}} other {Bu asansörde size atanmış # açık arıza var}}. Aynı sorunsa yeni kayıt açmayın."
+        },
+        "payment": {
+          "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",
+          "savedShort": "Tahsilat kaydedildi.",
+          "label": "Tahsilat · {name}",
+          "dueOnHint": "YYYY-AA-GG, ör. 2027-01-31",
+          "another": "Yeni tahsilat"
+        },
+        "me": {
+          "work": "Benim işlerim",
+          "leave": "İzin iste",
+          "expense": "Harcama gir",
+          "stock": "Araç stoğum",
+          "otherWeb": "Avans, zimmet, belgeler, puantaj (web)"
+        }
       }
     },
     "office": {

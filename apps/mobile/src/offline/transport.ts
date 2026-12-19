@@ -2,6 +2,7 @@ import { FIELD_UNPROCESSED_MAX_FILES } from '@artlift/shared';
 import { ApiError, type ApiClient } from '../api/client';
 import type { OutboxTransport, TransportResponse } from './outbox';
 import type { OutboxFile, OutboxItem } from './types';
+import { withSentAt } from '../field/attendance';
 
 /** Dosyayı çok parçalı gövdeye ekler (React Native: {uri,name,type}; web: Blob). Platforma göre dışarıdan verilir. */
 export type AppendFile = (form: FormData, field: string, file: OutboxFile) => Promise<void>;
@@ -32,7 +33,8 @@ export class ApiOutboxTransport implements OutboxTransport {
         for (const f of item.files) await this.appendFile(form, f.field, f);
         await this.api.request(item.path, { method: item.method, form, timeoutMs: 120_000 });
       } else {
-        await this.api.request(item.path, { method: item.method, body: item.body ?? {} });
+        // Mesai kaydına gönderim anındaki telefon saati eklenir (web ile aynı; bekleme süresi "saat farkı" sayılmaz).
+        await this.api.request(item.path, { method: item.method, body: withSentAt(item.path, item.body ?? {}, new Date()) });
       }
       return { status: 200, code: null };
     } catch (e) {

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { Button } from '@/components/ui/button';
+import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -55,11 +56,13 @@ function PartRequestsList() {
           ? null
           : counts[k];
 
+  const setTab = (k: Tab) => router.replace(k === 'open' ? '/part-requests' : `/part-requests?tab=${k}`, { scroll: false });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<PackageSearch />} title={t('title')} description={t('description')} />
       <Card>
-        <div className="overflow-x-auto border-b border-line p-3">
+        <div className="overflow-x-auto border-b border-line p-3 max-lg:hidden">
           <div className="flex w-max gap-1 rounded-lg bg-canvas p-1" role="tablist" aria-label={t('tabs')}>
             {TABS.map((k) => {
               const n = count(k);
@@ -68,11 +71,7 @@ function PartRequestsList() {
                   key={k}
                   role="tab"
                   aria-selected={tab === k}
-                  onClick={() =>
-                    router.replace(k === 'open' ? '/part-requests' : `/part-requests?tab=${k}`, {
-                      scroll: false,
-                    })
-                  }
+                  onClick={() => setTab(k)}
                   className={cn(
                     'flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap',
                     tab === k ? 'bg-surface shadow-sm' : 'text-muted',
@@ -93,6 +92,15 @@ function PartRequestsList() {
               );
             })}
           </div>
+        </div>
+        <div className="border-b border-line p-3 lg:hidden">
+          <MobileTabSelect
+            label={t('tabs')}
+            value={tab}
+            onChange={setTab}
+            className="w-full max-w-none"
+            tabs={TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: count(k), tone: k === 'AWAITING_PRICE' ? ('danger' as const) : undefined }))}
+          />
         </div>
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

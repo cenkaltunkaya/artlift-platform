@@ -41,6 +41,10 @@ function ElevatorsList() {
   const canSelect = canPrint || canAssign;
   const [assignOpen, setAssignOpen] = useState(false);
   const qc = useQueryClient();
+  const clearRunState = () => {
+    setRunState('');
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  };
 
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
@@ -90,7 +94,25 @@ function ElevatorsList() {
         }
       />
       <Card>
-        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+        <ListToolbar
+          archived={archived}
+          onArchived={setArchived}
+          q={q}
+          onQ={setQ}
+          placeholder={t('search')}
+          chips={[
+            ...(region ? [{ key: 'region', label: `${t('filter.region')}: ${region}`, onRemove: () => setRegion('') }] : []),
+            ...(label ? [{ key: 'label', label: `${t('filter.label')}: ${t(`label.${label as (typeof LABEL_COLORS)[number]}`)}`, onRemove: () => setLabel('') }] : []),
+            ...(runState ? [{ key: 'run', label: t(`filter.${runState as 'WAITING_PARTS' | 'NOT_WORKING'}`), onRemove: () => clearRunState() }] : []),
+            ...(tech ? [{ key: 'tech', label: `${t('filter.technician')}: ${(() => { const x = staff.data?.find((s) => s.id === tech); return x ? fullName(x) : '…'; })()}`, onRemove: () => setTech('') }] : []),
+          ]}
+          onClear={() => {
+            setRegion('');
+            setLabel('');
+            setTech('');
+            clearRunState();
+          }}
+        >
           <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-60 min-w-36 text-sm">
             <option value="">
               {t('filter.region')}: {tc('all')}

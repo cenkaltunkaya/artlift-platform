@@ -2,13 +2,17 @@
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { Input } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { cn } from '@/lib/cn';
 
 export const ARCHIVE_FILTERS = ['false', 'true', 'all'] as const;
 export type ArchiveFilter = (typeof ARCHIVE_FILTERS)[number];
 
-/** Liste üstü: aktif/arşiv sekmeleri, ek süzgeçler ve arama kutusu. */
+/**
+ * Liste üstü: aktif/arşiv sekmeleri, ek süzgeçler ve arama kutusu. Telefonda tek satır (arama + Süzgeç);
+ * arşiv seçimi ve `children` süzgeçleri alttan açılan sayfaya taşınır. `chips`/`onClear` açık süzgeçleri anlatır.
+ */
 export function ListToolbar({
   archived,
   onArchived,
@@ -16,6 +20,8 @@ export function ListToolbar({
   onQ,
   placeholder,
   children,
+  chips = [],
+  onClear,
 }: {
   archived: ArchiveFilter;
   onArchived: (v: ArchiveFilter) => void;
@@ -23,9 +29,11 @@ export function ListToolbar({
   onQ: (v: string) => void;
   placeholder: string;
   children?: ReactNode;
+  chips?: FilterChip[];
+  onClear?: () => void;
 }) {
   const t = useTranslations('common');
-  return (
+  const desktop = (
     <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex gap-1 rounded-lg bg-canvas p-1">
@@ -48,5 +56,34 @@ export function ListToolbar({
         <Input value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="ps-9" type="search" />
       </div>
     </div>
+  );
+  const all: FilterChip[] = [
+    ...(archived !== 'false' ? [{ key: 'archived', label: `${t('mobileFilters.archive')}: ${t(`filterArchive.${archived}`)}`, onRemove: () => onArchived('false') }] : []),
+    ...chips,
+  ];
+  return (
+    <FilterBar
+      desktop={desktop}
+      search={{ value: q, onChange: onQ, placeholder }}
+      chips={all}
+      onClear={() => {
+        onArchived('false');
+        onClear?.();
+      }}
+    >
+      <Field label={t('mobileFilters.archive')}>
+        {(id) => (
+          <Select id={id} value={archived} onChange={(e) => onArchived(e.target.value as ArchiveFilter)} className="h-11">
+            {ARCHIVE_FILTERS.map((s) => (
+              <option key={s} value={s}>
+                {t(`filterArchive.${s}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {/* Sayfanın süzgeçleri telefonda tam genişlik ve büyük dokunma alanıyla. */}
+      {children && <div className="flex flex-col gap-3 [&_select]:h-11! [&_select]:w-full! [&_select]:max-w-none! [&_select]:text-[15px]! [&>button]:h-11! [&>button]:justify-center">{children}</div>}
+    </FilterBar>
   );
 }

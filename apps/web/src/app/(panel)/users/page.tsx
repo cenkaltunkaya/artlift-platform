@@ -10,6 +10,7 @@ import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { UserStatusBadge } from '@/components/users/status-badge';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { formatPhone, fullName, initials, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import type { PushSummaryRow } from '@/lib/messages';
@@ -95,8 +96,9 @@ export default function UsersPage() {
       />
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div role="tablist" aria-label={t('filterStatus')} className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
+        <div className="flex items-center gap-2 border-b border-line p-3 lg:justify-between lg:gap-3">
+          <MobileTabSelect label={t('filterStatus')} value={status} onChange={setStatus} tabs={STATUSES.map((s) => ({ key: s, label: t(`filter.${s}`) }))} />
+          <div role="tablist" aria-label={t('filterStatus')} className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1 max-lg:hidden">
             {STATUSES.map((s) => (
               <button
                 key={s}
@@ -112,7 +114,7 @@ export default function UsersPage() {
               </button>
             ))}
           </div>
-          <div className="relative sm:w-72">
+          <div className="relative min-w-0 flex-1 lg:w-72 lg:flex-none">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
           </div>

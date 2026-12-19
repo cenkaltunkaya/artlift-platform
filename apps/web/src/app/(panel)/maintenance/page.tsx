@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Search, SlidersHorizontal, UserRoundCog, Wrench, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -13,7 +13,8 @@ import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenan
 import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
 import { WorkloadCard } from '@/components/maintenance/workload';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -74,8 +75,6 @@ function MaintenanceList() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<PlanMode | null>(null);
   const planner = can('maintenance.manage');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = [tech, region, flag].filter(Boolean).length;
 
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
@@ -118,6 +117,12 @@ function MaintenanceList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, status, when, tech, region, flag, query]);
 
+  const techName = tech === 'none' ? t('unassigned') : (staff.data?.find((s) => s.id === tech) ?? null);
+  const chips: FilterChip[] = [
+    ...(tech ? [{ key: 'tech', label: typeof techName === 'string' ? techName : `${t('filter.technician')}: ${techName ? fullName(techName) : '…'}`, onRemove: () => setTech('') }] : []),
+    ...(region ? [{ key: 'region', label: `${t('filter.region')}: ${region}`, onRemove: () => setRegion('') }] : []),
+    ...(flag ? [{ key: 'flag', label: `${t('filter.flag')}: ${t(`flag.${flag}`)}`, onRemove: () => setFlag('') }] : []),
+  ];
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const first = list.data?.pages[0];
   const counts = first?.counts;
@@ -185,60 +190,95 @@ function MaintenanceList() {
       <WorkloadCard period={period} region={region} active={tech} onPick={setTech} />
 
       <Card>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <div className="relative min-w-0 flex-1 md:min-w-56">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
-          </div>
-          {/* Telefonda süzgeçler bir düğmenin arkasında: liste ekranın üstüne yakın başlasın. */}
-          <Button
-            size="sm"
-            variant="secondary"
-            className="h-9 md:hidden"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {t('filter.toggle')}
-            {activeFilters > 0 && <span className="rounded-full bg-brand px-1.5 text-xs leading-5 text-white tabular-nums">{activeFilters}</span>}
-          </Button>
-          <div className={cn('flex flex-wrap gap-2 max-md:grid max-md:basis-full max-md:grid-cols-1', !filtersOpen && 'max-md:hidden')}>
-          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 text-sm md:w-auto! md:max-w-56">
-            <option value="">
-              {t('filter.technician')}: {tc('all')}
-            </option>
-            <option value="none">{t('unassigned')}</option>
-            {staff.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {fullName(s)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 text-sm md:w-auto! md:max-w-56">
-            <option value="">
-              {t('filter.region')}: {tc('all')}
-            </option>
-            {regions.data?.map((r) => (
-              <option key={r.region} value={r.region}>
-                {r.region}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filter.flag')} value={flag} onChange={(e) => setFlag(e.target.value as typeof flag)} className="h-9 text-sm md:w-auto! md:max-w-56">
-            <option value="">
-              {t('filter.flag')}: {tc('all')}
-            </option>
-            {MAINTENANCE_FLAGS.map((k) => (
-              <option key={k} value={k}>
-                {t(`flag.${k}`)}
-              </option>
-            ))}
-          </Select>
-          </div>
-        </div>
+        <FilterBar
+          desktop={
+            <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+              <div className="relative min-w-56 flex-1">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
+              </div>
+              <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+                <option value="">
+                  {t('filter.technician')}: {tc('all')}
+                </option>
+                <option value="none">{t('unassigned')}</option>
+                {staff.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+                <option value="">
+                  {t('filter.region')}: {tc('all')}
+                </option>
+                {regions.data?.map((r) => (
+                  <option key={r.region} value={r.region}>
+                    {r.region}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filter.flag')} value={flag} onChange={(e) => setFlag(e.target.value as typeof flag)} className="h-9 w-auto! max-w-56 text-sm">
+                <option value="">
+                  {t('filter.flag')}: {tc('all')}
+                </option>
+                {MAINTENANCE_FLAGS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`flag.${k}`)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          }
+          search={{ value: q, onChange: setQ, placeholder: t('search') }}
+          chips={chips}
+          onClear={() => {
+            setTech('');
+            setRegion('');
+            setFlag('');
+          }}
+        >
+          <Field label={t('filter.technician')}>
+            {(id) => (
+              <Select id={id} value={tech} onChange={(e) => setTech(e.target.value)} className="h-11">
+                <option value="">{tc('all')}</option>
+                <option value="none">{t('unassigned')}</option>
+                {staff.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('filter.region')}>
+            {(id) => (
+              <Select id={id} value={region} onChange={(e) => setRegion(e.target.value)} className="h-11">
+                <option value="">{tc('all')}</option>
+                {regions.data?.map((r) => (
+                  <option key={r.region} value={r.region}>
+                    {r.region}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('filter.flag')}>
+            {(id) => (
+              <Select id={id} value={flag} onChange={(e) => setFlag(e.target.value as typeof flag)} className="h-11">
+                <option value="">{tc('all')}</option>
+                {MAINTENANCE_FLAGS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`flag.${k}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </FilterBar>
 
         {/* Planlama süzgeçleri: kaç bakım gecikti, bugüne/bu haftaya planlı, günü verilmemiş. */}
-        <div className="flex gap-2 overflow-x-auto border-b border-line px-3 py-2.5 [scrollbar-width:none]" role="group" aria-label={t('plan.whenGroup')}>
+        <div className="flex gap-1.5 overflow-x-auto border-b border-line px-3 py-2 [scrollbar-width:none] lg:gap-2 lg:py-2.5" role="group" aria-label={t('plan.whenGroup')}>
           {MAINTENANCE_WHEN.map((w) => {
             const n = whenCounts?.[w] ?? 0;
             const on = when === w;
@@ -249,7 +289,7 @@ function MaintenanceList() {
                 aria-pressed={on}
                 onClick={() => setWhen(on ? '' : w)}
                 className={cn(
-                  'inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition-colors',
+                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors lg:gap-2 lg:px-3 lg:text-sm',
                   on ? 'border-brand bg-brand text-white' : 'border-line bg-surface hover:border-brand/40',
                   !on && n === 0 && 'text-muted',
                 )}

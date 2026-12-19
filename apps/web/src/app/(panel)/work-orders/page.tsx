@@ -14,7 +14,8 @@ import {
 } from '@/components/work-orders/open-dialogs';
 import { StepProgress, WorkOrderStatusBadge, WorkOrderTypeBadge } from '@/components/work-orders/badges';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -221,6 +222,12 @@ function WorkOrdersList() {
   const setTab = (k: Tab) =>
     router.replace(k === 'open' ? '/work-orders' : `/work-orders?tab=${k}`, { scroll: false });
   const visibleTabs = TABS.filter((k) => k !== 'quotes' || can('quote.read'));
+  const respName = staff.data?.find((s) => s.id === responsible);
+  const chips: FilterChip[] = [
+    ...(type ? [{ key: 'type', label: `${t('type')}: ${tw(`type.${type}`)}`, onRemove: () => setType('') }] : []),
+    ...(responsible ? [{ key: 'resp', label: `${t('responsible')}: ${respName ? fullName(respName) : '…'}`, onRemove: () => setResponsible('') }] : []),
+    ...(tab === 'ON_HOLD' && hold ? [{ key: 'hold', label: `${t('holdReason')}: ${tw(`hold.${hold}`)}`, onRemove: () => setHold('') }] : []),
+  ];
 
   return (
     <div>
@@ -241,94 +248,158 @@ function WorkOrdersList() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
-          <div role="tablist" aria-label={t('tabs')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-            {visibleTabs.map((k) => {
-              const n = countOf(k);
-              return (
-                <button
-                  key={k}
-                  role="tab"
-                  aria-selected={tab === k}
-                  onClick={() => setTab(k)}
-                  className={cn(
-                    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap',
-                    tab === k
-                      ? 'bg-brand-soft text-brand-strong'
-                      : 'text-muted hover:bg-canvas hover:text-ink',
-                    k === 'overdue' && n ? 'text-danger' : '',
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-3 border-b border-line p-3">
+              <div role="tablist" aria-label={t('tabs')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+                {visibleTabs.map((k) => {
+                  const n = countOf(k);
+                  return (
+                    <button
+                      key={k}
+                      role="tab"
+                      aria-selected={tab === k}
+                      onClick={() => setTab(k)}
+                      className={cn(
+                        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap',
+                        tab === k
+                          ? 'bg-brand-soft text-brand-strong'
+                          : 'text-muted hover:bg-canvas hover:text-ink',
+                        k === 'overdue' && n ? 'text-danger' : '',
+                      )}
+                    >
+                      {t(`tab.${k}`)}
+                      {n !== null && n > 0 && (
+                        <span className="rounded-full bg-canvas px-1.5 text-xs tabular-nums">{n}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {tab !== 'quotes' && (
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <Select
+                    aria-label={t('type')}
+                    value={type}
+                    onChange={(e) => setType(e.target.value as WorkOrderType | '')}
+                    className="sm:w-auto sm:min-w-36"
+                  >
+                    <option value="">{t('allTypes')}</option>
+                    {WORK_ORDER_TYPES.map((k) => (
+                      <option key={k} value={k}>
+                        {tw(`type.${k}`)}
+                      </option>
+                    ))}
+                  </Select>
+                  {(staff.data?.length ?? 0) > 0 && (
+                    <Select
+                      aria-label={t('responsible')}
+                      value={responsible}
+                      onChange={(e) => setResponsible(e.target.value)}
+                      className="sm:w-auto sm:max-w-60 sm:min-w-40"
+                    >
+                      <option value="">{t('allResponsible')}</option>
+                      {staff.data!.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {fullName(s)}
+                        </option>
+                      ))}
+                    </Select>
                   )}
-                >
-                  {t(`tab.${k}`)}
-                  {n !== null && n > 0 && (
-                    <span className="rounded-full bg-canvas px-1.5 text-xs tabular-nums">{n}</span>
+                  {tab === 'ON_HOLD' && (
+                    <Select
+                      aria-label={t('holdReason')}
+                      value={hold}
+                      onChange={(e) => setHold(e.target.value as HoldReason | '')}
+                      className="sm:w-auto sm:min-w-40"
+                    >
+                      <option value="">{t('allHoldReasons')}</option>
+                      {HOLD_REASONS.map((k) => (
+                        <option key={k} value={k}>
+                          {tw(`hold.${k}`)}
+                        </option>
+                      ))}
+                    </Select>
                   )}
-                </button>
-              );
-            })}
-          </div>
+                  <div className="relative sm:ms-auto sm:w-80">
+                    <Search
+                      className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                      aria-hidden
+                    />
+                    <Input
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      placeholder={t('search')}
+                      aria-label={t('search')}
+                      className="ps-9"
+                      type="search"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          }
+          leading={
+            <MobileTabSelect
+              label={t('tabs')}
+              value={tab}
+              onChange={setTab}
+              tabs={visibleTabs.map((k) => ({ key: k, label: t(`tab.${k}`), count: countOf(k), tone: k === 'overdue' ? ('danger' as const) : undefined }))}
+            />
+          }
+          search={tab !== 'quotes' ? { value: q, onChange: setQ, placeholder: t('search') } : undefined}
+          chips={tab !== 'quotes' ? chips : []}
+          onClear={() => {
+            setType('');
+            setResponsible('');
+            setHold('');
+          }}
+        >
           {tab !== 'quotes' && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <Select
-                aria-label={t('type')}
-                value={type}
-                onChange={(e) => setType(e.target.value as WorkOrderType | '')}
-                className="sm:w-auto sm:min-w-36"
-              >
-                <option value="">{t('allTypes')}</option>
-                {WORK_ORDER_TYPES.map((k) => (
-                  <option key={k} value={k}>
-                    {tw(`type.${k}`)}
-                  </option>
-                ))}
-              </Select>
+            <>
+              <Field label={t('type')}>
+                {(id) => (
+                  <Select id={id} value={type} onChange={(e) => setType(e.target.value as WorkOrderType | '')} className="h-11">
+                    <option value="">{t('allTypes')}</option>
+                    {WORK_ORDER_TYPES.map((k) => (
+                      <option key={k} value={k}>
+                        {tw(`type.${k}`)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
               {(staff.data?.length ?? 0) > 0 && (
-                <Select
-                  aria-label={t('responsible')}
-                  value={responsible}
-                  onChange={(e) => setResponsible(e.target.value)}
-                  className="sm:w-auto sm:max-w-60 sm:min-w-40"
-                >
-                  <option value="">{t('allResponsible')}</option>
-                  {staff.data!.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {fullName(s)}
-                    </option>
-                  ))}
-                </Select>
+                <Field label={t('responsible')}>
+                  {(id) => (
+                    <Select id={id} value={responsible} onChange={(e) => setResponsible(e.target.value)} className="h-11">
+                      <option value="">{t('allResponsible')}</option>
+                      {staff.data!.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {fullName(s)}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
               )}
               {tab === 'ON_HOLD' && (
-                <Select
-                  aria-label={t('holdReason')}
-                  value={hold}
-                  onChange={(e) => setHold(e.target.value as HoldReason | '')}
-                  className="sm:w-auto sm:min-w-40"
-                >
-                  <option value="">{t('allHoldReasons')}</option>
-                  {HOLD_REASONS.map((k) => (
-                    <option key={k} value={k}>
-                      {tw(`hold.${k}`)}
-                    </option>
-                  ))}
-                </Select>
+                <Field label={t('holdReason')}>
+                  {(id) => (
+                    <Select id={id} value={hold} onChange={(e) => setHold(e.target.value as HoldReason | '')} className="h-11">
+                      <option value="">{t('allHoldReasons')}</option>
+                      {HOLD_REASONS.map((k) => (
+                        <option key={k} value={k}>
+                          {tw(`hold.${k}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
               )}
-              <div className="relative sm:ms-auto sm:w-80">
-                <Search
-                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                  aria-hidden
-                />
-                <Input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={t('search')}
-                  aria-label={t('search')}
-                  className="ps-9"
-                  type="search"
-                />
-              </div>
-            </div>
+            </>
           )}
-        </div>
+        </FilterBar>
         {tab === 'quotes' ? (
           <PendingQuotes />
         ) : list.isLoading ? (

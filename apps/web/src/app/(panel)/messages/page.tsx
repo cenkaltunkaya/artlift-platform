@@ -8,7 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ChannelIcon, MessageStatusBadge } from '@/components/messages/badges';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
@@ -127,54 +128,115 @@ function MessagesList() {
       />
       <UsageTiles />
       <Card>
-        <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="relative col-span-2 sm:col-span-3 lg:col-span-2">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('filter.recipient')} placeholder={t('filter.recipient')} className="ps-9" />
-          </div>
-          <Select aria-label={t('filter.channel')} value={channel} onChange={(e) => setChannel(e.target.value as MessageChannel)}>
-            <option value="">{t('filter.allChannels')}</option>
-            {MESSAGE_CHANNELS.map((c) => (
-              <option key={c} value={c}>
-                {t(`channel.${c}`)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filter.status')} value={status} onChange={(e) => setStatus(e.target.value as MessageStatus)}>
-            <option value="">{t('filter.allStatuses')}</option>
-            {MESSAGE_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`status.${s}`)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filter.kind')} value={kind} onChange={(e) => setKind(e.target.value as MessageKind)} className="col-span-2 sm:col-span-1">
-            <option value="">{t('filter.allKinds')}</option>
-            {MESSAGE_KIND_KEYS.map((k) => (
-              <option key={k} value={k}>
-                {t(`kind.${k}`)}
-              </option>
-            ))}
-          </Select>
-          <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-3 lg:col-span-6 lg:flex lg:items-center">
-            <Input type="date" aria-label={t('filter.from')} title={t('filter.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="lg:w-44" />
-            <Input type="date" aria-label={t('filter.to')} title={t('filter.to')} value={to} onChange={(e) => setTo(e.target.value)} className="lg:w-44" />
-            {customer && (
-              <span className="col-span-2 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-soft ps-3 pe-1 text-sm text-brand-strong lg:col-span-1">
-                <span className="truncate">{t('filter.customer', { name: customer.name || '…' })}</span>
-                <button type="button" onClick={() => setCustomer(null)} className="flex size-8 items-center justify-center rounded-md hover:bg-brand/10" aria-label={t('filter.clearCustomer')}>
-                  <X className="size-4" aria-hidden />
-                </button>
-              </span>
+        <FilterBar
+          desktop={
+            <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="relative col-span-2 sm:col-span-3 lg:col-span-2">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('filter.recipient')} placeholder={t('filter.recipient')} className="ps-9" />
+              </div>
+              <Select aria-label={t('filter.channel')} value={channel} onChange={(e) => setChannel(e.target.value as MessageChannel)}>
+                <option value="">{t('filter.allChannels')}</option>
+                {MESSAGE_CHANNELS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`channel.${c}`)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filter.status')} value={status} onChange={(e) => setStatus(e.target.value as MessageStatus)}>
+                <option value="">{t('filter.allStatuses')}</option>
+                {MESSAGE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`status.${s}`)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filter.kind')} value={kind} onChange={(e) => setKind(e.target.value as MessageKind)} className="col-span-2 sm:col-span-1">
+                <option value="">{t('filter.allKinds')}</option>
+                {MESSAGE_KIND_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`kind.${k}`)}
+                  </option>
+                ))}
+              </Select>
+              <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-3 lg:col-span-6 lg:flex lg:items-center">
+                <Input type="date" aria-label={t('filter.from')} title={t('filter.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="lg:w-44" />
+                <Input type="date" aria-label={t('filter.to')} title={t('filter.to')} value={to} onChange={(e) => setTo(e.target.value)} className="lg:w-44" />
+                {customer && (
+                  <span className="col-span-2 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-soft ps-3 pe-1 text-sm text-brand-strong lg:col-span-1">
+                    <span className="truncate">{t('filter.customer', { name: customer.name || '…' })}</span>
+                    <button type="button" onClick={() => setCustomer(null)} className="flex size-8 items-center justify-center rounded-md hover:bg-brand/10" aria-label={t('filter.clearCustomer')}>
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </span>
+                )}
+                {filtered && (
+                  <Button variant="ghost" onClick={clear} className="col-span-2 lg:col-span-1 lg:ms-auto">
+                    {t('filter.clear')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          }
+          search={{ value: q, onChange: setQ, placeholder: t('filter.recipient') }}
+          chips={[
+            ...(channel ? [{ key: 'channel', label: `${t('filter.channel')}: ${t(`channel.${channel}`)}`, onRemove: () => setChannel('') }] : []),
+            ...(status ? [{ key: 'status', label: `${t('filter.status')}: ${t(`status.${status}`)}`, onRemove: () => setStatus('') }] : []),
+            ...(kind ? [{ key: 'kind', label: `${t('filter.kind')}: ${t(`kind.${kind}`)}`, onRemove: () => setKind('') }] : []),
+            ...(from ? [{ key: 'from', label: `${t('filter.from')}: ${from}`, onRemove: () => setFrom('') }] : []),
+            ...(to ? [{ key: 'to', label: `${t('filter.to')}: ${to}`, onRemove: () => setTo('') }] : []),
+            ...(customer ? [{ key: 'customer', label: t('filter.customer', { name: customer.name || '…' }), onRemove: () => setCustomer(null) }] : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setChannel('');
+            setStatus('');
+            setKind('');
+            setFrom('');
+            setTo('');
+            setCustomer(null);
+          }}
+        >
+          <Field label={t('filter.channel')}>
+            {(id) => (
+              <Select id={id} value={channel} onChange={(e) => setChannel(e.target.value as MessageChannel)} className="h-11">
+                <option value="">{t('filter.allChannels')}</option>
+                {MESSAGE_CHANNELS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`channel.${c}`)}
+                  </option>
+                ))}
+              </Select>
             )}
-            {filtered && (
-              <Button variant="ghost" onClick={clear} className="col-span-2 lg:col-span-1 lg:ms-auto">
-                {t('filter.clear')}
-              </Button>
+          </Field>
+          <Field label={t('filter.status')}>
+            {(id) => (
+              <Select id={id} value={status} onChange={(e) => setStatus(e.target.value as MessageStatus)} className="h-11">
+                <option value="">{t('filter.allStatuses')}</option>
+                {MESSAGE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`status.${s}`)}
+                  </option>
+                ))}
+              </Select>
             )}
+          </Field>
+          <Field label={t('filter.kind')}>
+            {(id) => (
+              <Select id={id} value={kind} onChange={(e) => setKind(e.target.value as MessageKind)} className="h-11">
+                <option value="">{t('filter.allKinds')}</option>
+                {MESSAGE_KIND_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`kind.${k}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('filter.from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11" />}</Field>
+            <Field label={t('filter.to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>
           </div>
-        </div>
-
+        </FilterBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (

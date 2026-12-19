@@ -7,7 +7,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { MovementList } from '@/components/stock/movement-list';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useCan } from '@/lib/session';
@@ -76,39 +77,86 @@ function Movements() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Select aria-label={t('filterType')} value={type} onChange={(e) => setType(e.target.value)} className="sm:w-40">
-            <option value="">{t('allTypes')}</option>
-            {STOCK_MOVEMENT_TYPES.map((m) => (
-              <option key={m} value={m}>
-                {ts(`movementType.${m}`)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filterDepot')} value={depotId} onChange={(e) => setDepotId(e.target.value)} className="sm:w-56">
-            <option value="">{t('allDepots')}</option>
-            {(depots.data ?? []).map((d) => (
-              <option key={d.id} value={d.id}>
-                {depotOption(d)}
-              </option>
-            ))}
-          </Select>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Input type="date" aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
-            <Input type="date" aria-label={t('to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Select aria-label={t('filterType')} value={type} onChange={(e) => setType(e.target.value)} className="sm:w-40">
+                <option value="">{t('allTypes')}</option>
+                {STOCK_MOVEMENT_TYPES.map((m) => (
+                  <option key={m} value={m}>
+                    {ts(`movementType.${m}`)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filterDepot')} value={depotId} onChange={(e) => setDepotId(e.target.value)} className="sm:w-56">
+                <option value="">{t('allDepots')}</option>
+                {(depots.data ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {depotOption(d)}
+                  </option>
+                ))}
+              </Select>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <Input type="date" aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
+                <Input type="date" aria-label={t('to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+              </div>
+              {materialId && (
+                <button
+                  type="button"
+                  onClick={() => setMaterialId('')}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 text-sm font-medium text-brand-strong"
+                  aria-label={t('clearMaterial', { name: material.data?.name ?? '' })}
+                >
+                  {material.data?.name ?? '…'}
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+          }
+          chips={[
+            ...(type ? [{ key: 'type', label: `${t('filterType')}: ${ts(`movementType.${type as (typeof STOCK_MOVEMENT_TYPES)[number]}`)}`, onRemove: () => setType('') }] : []),
+            ...(depotId ? [{ key: 'depot', label: `${t('filterDepot')}: ${(() => { const d = depots.data?.find((x) => x.id === depotId); return d ? depotOption(d) : '…'; })()}`, onRemove: () => setDepotId('') }] : []),
+            ...(from ? [{ key: 'from', label: `${t('from')}: ${from}`, onRemove: () => setFrom('') }] : []),
+            ...(to ? [{ key: 'to', label: `${t('to')}: ${to}`, onRemove: () => setTo('') }] : []),
+            ...(materialId ? [{ key: 'material', label: material.data?.name ?? '…', onRemove: () => setMaterialId('') }] : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setType('');
+            setDepotId('');
+            setFrom('');
+            setTo('');
+            setMaterialId('');
+          }}
+        >
+          <Field label={t('filterType')}>
+            {(id) => (
+              <Select id={id} value={type} onChange={(e) => setType(e.target.value)} className="h-11">
+                <option value="">{t('allTypes')}</option>
+                {STOCK_MOVEMENT_TYPES.map((m) => (
+                  <option key={m} value={m}>
+                    {ts(`movementType.${m}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('filterDepot')}>
+            {(id) => (
+              <Select id={id} value={depotId} onChange={(e) => setDepotId(e.target.value)} className="h-11">
+                <option value="">{t('allDepots')}</option>
+                {(depots.data ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {depotOption(d)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11" />}</Field>
+            <Field label={t('to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>
           </div>
-          {materialId && (
-            <button
-              type="button"
-              onClick={() => setMaterialId('')}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 text-sm font-medium text-brand-strong"
-              aria-label={t('clearMaterial', { name: material.data?.name ?? '' })}
-            >
-              {material.data?.name ?? '…'}
-              <X className="size-4" aria-hidden />
-            </button>
-          )}
-        </div>
+        </FilterBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (

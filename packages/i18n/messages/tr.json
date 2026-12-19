@@ -28,6 +28,18 @@
       "true": "Arşiv",
       "all": "Tümü"
     },
+    "mobileFilters": {
+      "button": "Süzgeç",
+      "buttonActive": "Süzgeç, {count} süzgeç açık",
+      "title": "Süzgeçler",
+      "clear": "Temizle",
+      "done": "Sonuçları göster",
+      "remove": "Süzgeci kaldır: {label}",
+      "chooseTab": "Görünüm seç: {label}",
+      "view": "Görünüm",
+      "archive": "Kayıtlar",
+      "current": "seçili"
+    },
     "duplicateWarning": "Benzer kayıt var, mükerrer olmasın:",
     "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın.",
     "extraInfo": "Ek bilgiler",

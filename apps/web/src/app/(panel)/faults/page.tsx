@@ -8,7 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { ExportButton } from '@/components/reports/parts';
 import { api } from '@/lib/api';
@@ -89,6 +90,30 @@ function FaultsList() {
     if (cur.get('tab') === 'open') cur.delete('tab');
     if (norm(p) !== norm(cur)) window.history.replaceState(window.history.state, '', p.size ? `?${p}` : window.location.pathname);
   }, [tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts]);
+  const tm = useTranslations('common.mobileFilters');
+  const techRef = staff.data?.find((s) => s.id === tech);
+  const chips: FilterChip[] = [
+    ...(tech ? [{ key: 'tech', label: `${t('filter.technician')}: ${techRef ? fullName(techRef) : '…'}`, onRemove: () => setTech('') }] : []),
+    ...(region ? [{ key: 'region', label: `${t('filter.region')}: ${region}`, onRemove: () => setRegion('') }] : []),
+    ...(cause ? [{ key: 'cause', label: `${t('filter.cause')}: ${cause === 'NONE' ? t('filter.causeNone') : t(`cause.${cause as (typeof FAULT_CAUSES)[number]}`)}`, onRemove: () => setCause('') }] : []),
+    ...(trapped ? [{ key: 'trapped', label: t('filter.trapped'), onRemove: () => setTrapped(false) }] : []),
+    ...(urgent ? [{ key: 'urgent', label: t('filter.urgent'), onRemove: () => setUrgent(false) }] : []),
+    ...(awaitingParts ? [{ key: 'parts', label: t('filter.awaitingParts'), onRemove: () => setAwaitingParts(false) }] : []),
+    ...(from ? [{ key: 'from', label: `${t('filter.from')}: ${from}`, onRemove: () => setFrom('') }] : []),
+    ...(to ? [{ key: 'to', label: `${t('filter.to')}: ${to}`, onRemove: () => setTo('') }] : []),
+    ...(elevatorId || counted
+      ? [
+          {
+            key: 'elevator',
+            label: [elevatorId ? (rows[0] && rows[0].elevator.id === elevatorId ? elevatorLabel(rows[0].elevator) : t('filter.oneElevator')) : '', counted ? t('filter.counted') : ''].filter(Boolean).join(' · '),
+            onRemove: () => {
+              setElevatorId('');
+              setCounted(false);
+            },
+          },
+        ]
+      : []),
+  ];
   /** Banttaki sayılar açık arızalar içindir: seçilince "Açık" sekmesine geçilir; seçili olana yeniden basmak süzgeci kaldırır. */
   const pick = (fn: () => void) => {
     setTab('open');
@@ -166,87 +191,166 @@ function FaultsList() {
         }
       />
       <Card>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">
-            {FAULT_TABS.map((k) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-8 rounded-md px-3 text-sm font-medium', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
-                {t(`tab.${k}`)}
-              </button>
+        <FilterBar
+          desktop={
+            <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+              <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">
+                {FAULT_TABS.map((k) => (
+                  <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-8 rounded-md px-3 text-sm font-medium', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
+                    {t(`tab.${k}`)}
+                  </button>
+                ))}
+              </div>
+              <div className="relative min-w-52 flex-1">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
+              </div>
+              <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
+                <option value="">
+                  {t('filter.technician')}: {tc('all')}
+                </option>
+                {staff.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
+                <option value="">
+                  {t('filter.region')}: {tc('all')}
+                </option>
+                {regions.data?.map((r) => (
+                  <option key={r.region} value={r.region}>
+                    {r.region}
+                  </option>
+                ))}
+              </Select>
+              <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+                <input type="checkbox" checked={trapped} onChange={(e) => setTrapped(e.target.checked)} className="size-4 accent-[var(--color-danger)]" />
+                {t('filter.trapped')}
+              </label>
+              <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+                <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
+                {t('filter.urgent')}
+              </label>
+              <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+                <input type="checkbox" checked={awaitingParts} onChange={(e) => setAwaitingParts(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
+                {t('filter.awaitingParts')}
+              </label>
+              <Select aria-label={t('filter.cause')} value={cause} onChange={(e) => setCause(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
+                <option value="">
+                  {t('filter.cause')}: {tc('all')}
+                </option>
+                {FAULT_CAUSES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`cause.${c}`)}
+                  </option>
+                ))}
+                <option value="NONE">{t('filter.causeNone')}</option>
+              </Select>
+              <label className="flex h-9 items-center gap-2 text-sm text-muted">
+                {t('filter.from')}
+                <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-9 w-auto! text-sm" />
+              </label>
+              <label className="flex h-9 items-center gap-2 text-sm text-muted">
+                {t('filter.to')}
+                <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-9 w-auto! text-sm" />
+              </label>
+              {(elevatorId || counted) && (
+                <span className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand-soft ps-3 pe-1 text-sm text-brand-strong">
+                  {elevatorId ? (rows[0] && rows[0].elevator.id === elevatorId ? elevatorLabel(rows[0].elevator) : t('filter.oneElevator')) : ''}
+                  {counted ? ` · ${t('filter.counted')}` : ''}
+                  <button
+                    type="button"
+                    aria-label={t('filter.clearElevator')}
+                    onClick={() => {
+                      setElevatorId('');
+                      setCounted(false);
+                    }}
+                    className="flex size-7 items-center justify-center rounded-md hover:bg-surface"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </span>
+              )}
+            </div>
+          }
+          leading={<MobileTabSelect label={tm('view')} value={tab} onChange={setTab} tabs={FAULT_TABS.map((k) => ({ key: k, label: t(`tab.${k}`) }))} />}
+          search={{ value: q, onChange: setQ, placeholder: t('search') }}
+          chips={chips}
+          onClear={() => {
+            setTech('');
+            setRegion('');
+            setTrapped(false);
+            setUrgent(false);
+            setAwaitingParts(false);
+            setCause('');
+            setFrom('');
+            setTo('');
+            setElevatorId('');
+            setCounted(false);
+          }}
+        >
+          <Field label={t('filter.technician')}>
+            {(id) => (
+              <Select id={id} value={tech} onChange={(e) => setTech(e.target.value)} className="h-11">
+                <option value="">{tc('all')}</option>
+                {staff.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('filter.region')}>
+            {(id) => (
+              <Select id={id} value={region} onChange={(e) => setRegion(e.target.value)} className="h-11">
+                <option value="">{tc('all')}</option>
+                {regions.data?.map((r) => (
+                  <option key={r.region} value={r.region}>
+                    {r.region}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('filter.cause')}>
+            {(id) => (
+              <Select id={id} value={cause} onChange={(e) => setCause(e.target.value)} className="h-11">
+                <option value="">{tc('all')}</option>
+                {FAULT_CAUSES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`cause.${c}`)}
+                  </option>
+                ))}
+                <option value="NONE">{t('filter.causeNone')}</option>
+              </Select>
+            )}
+          </Field>
+          <div className="flex flex-col divide-y divide-line rounded-lg border border-line">
+            {(
+              [
+                ['trapped', trapped, setTrapped, 'accent-[var(--color-danger)]'],
+                ['urgent', urgent, setUrgent, 'accent-[var(--color-warning)]'],
+                ['awaitingParts', awaitingParts, setAwaitingParts, 'accent-[var(--color-warning)]'],
+              ] as const
+            ).map(([k, on, set, accent]) => (
+              <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-[15px]">
+                <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className={cn('size-5', accent)} />
+                {t(`filter.${k}`)}
+              </label>
             ))}
           </div>
-          <div className="relative min-w-52 flex-1">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('filter.from')}>
+              {(id) => <Input id={id} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-11" />}
+            </Field>
+            <Field label={t('filter.to')}>
+              {(id) => <Input id={id} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-11" />}
+            </Field>
           </div>
-          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
-            <option value="">
-              {t('filter.technician')}: {tc('all')}
-            </option>
-            {staff.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {fullName(s)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
-            <option value="">
-              {t('filter.region')}: {tc('all')}
-            </option>
-            {regions.data?.map((r) => (
-              <option key={r.region} value={r.region}>
-                {r.region}
-              </option>
-            ))}
-          </Select>
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
-            <input type="checkbox" checked={trapped} onChange={(e) => setTrapped(e.target.checked)} className="size-4 accent-[var(--color-danger)]" />
-            {t('filter.trapped')}
-          </label>
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
-            <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
-            {t('filter.urgent')}
-          </label>
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
-            <input type="checkbox" checked={awaitingParts} onChange={(e) => setAwaitingParts(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
-            {t('filter.awaitingParts')}
-          </label>
-          <Select aria-label={t('filter.cause')} value={cause} onChange={(e) => setCause(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
-            <option value="">
-              {t('filter.cause')}: {tc('all')}
-            </option>
-            {FAULT_CAUSES.map((c) => (
-              <option key={c} value={c}>
-                {t(`cause.${c}`)}
-              </option>
-            ))}
-            <option value="NONE">{t('filter.causeNone')}</option>
-          </Select>
-          <label className="flex h-9 items-center gap-2 text-sm text-muted">
-            {t('filter.from')}
-            <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-9 w-auto! text-sm" />
-          </label>
-          <label className="flex h-9 items-center gap-2 text-sm text-muted">
-            {t('filter.to')}
-            <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-9 w-auto! text-sm" />
-          </label>
-          {(elevatorId || counted) && (
-            <span className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand-soft ps-3 pe-1 text-sm text-brand-strong">
-              {elevatorId ? (rows[0] && rows[0].elevator.id === elevatorId ? elevatorLabel(rows[0].elevator) : t('filter.oneElevator')) : ''}
-              {counted ? ` · ${t('filter.counted')}` : ''}
-              <button
-                type="button"
-                aria-label={t('filter.clearElevator')}
-                onClick={() => {
-                  setElevatorId('');
-                  setCounted(false);
-                }}
-                className="flex size-7 items-center justify-center rounded-md hover:bg-surface"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            </span>
-          )}
-        </div>
+        </FilterBar>
         {list.data && (elevatorId || from || to || cause || awaitingParts) && (
           <p className="border-b border-line px-4 py-2 text-[13px] text-muted" data-testid="fault-count">
             {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}

@@ -11,7 +11,8 @@ import { AppointmentList, elevatorText, RecordsList, SearchBox } from '@/compone
 import { ColorName, FixStateBadge, LabelStatusBadge } from '@/components/inspections/badges';
 import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Select } from '@/components/ui/field';
+import { Field, Select } from '@/components/ui/field';
+import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -149,33 +150,100 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
           />
         ))}
       </div>
-      <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Select aria-label={t('filter.color')} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="sm:w-auto sm:min-w-36">
-          <option value="">{t('filter.allColors')}</option>
-          {LABEL_COLORS.map((c) => (
-            <option key={c} value={c}>
-              {t(`labelColor.${c}`)}
-            </option>
-          ))}
-        </Select>
-        <Select aria-label={t('filter.show')} value={show} onChange={(e) => setShow(e.target.value as Show)} className="sm:w-auto sm:min-w-44">
-          {SHOW.map((s) => (
-            <option key={s} value={s}>
-              {t(`filter.show_${s || 'all'}`)}
-            </option>
-          ))}
-        </Select>
+      <FilterBar
+        desktop={
+          <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Select aria-label={t('filter.color')} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="sm:w-auto sm:min-w-36">
+              <option value="">{t('filter.allColors')}</option>
+              {LABEL_COLORS.map((c) => (
+                <option key={c} value={c}>
+                  {t(`labelColor.${c}`)}
+                </option>
+              ))}
+            </Select>
+            <Select aria-label={t('filter.show')} value={show} onChange={(e) => setShow(e.target.value as Show)} className="sm:w-auto sm:min-w-44">
+              {SHOW.map((s) => (
+                <option key={s} value={s}>
+                  {t(`filter.show_${s || 'all'}`)}
+                </option>
+              ))}
+            </Select>
+            {(staff.data?.length ?? 0) > 0 && (
+              <Select aria-label={t('filter.technician')} value={technician} onChange={(e) => setTechnician(e.target.value)} className="sm:w-auto sm:max-w-60 sm:min-w-40">
+                <option value="">{t('filter.allTechnicians')}</option>
+                {staff.data!.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <SearchBox value={q} onChange={setQ} label={t('filter.search')} />
+            <ExportButton
+              reportKey="labels"
+              query={() => {
+                const p = new URLSearchParams();
+                if (status) p.set('status', status);
+                if (color) p.set('color', color);
+                if (technician) p.set('technicianId', technician);
+                if (show) p.set(show, 'true');
+                if (query) p.set('q', query);
+                return p;
+              }}
+            />
+          </div>
+        }
+        search={{ value: q, onChange: setQ, placeholder: t('filter.search') }}
+        chips={[
+          ...(color ? [{ key: 'color', label: `${t('filter.color')}: ${t(`labelColor.${color}`)}`, onRemove: () => setColor('') }] : []),
+          ...(show ? [{ key: 'show', label: t(`filter.show_${show}`), onRemove: () => setShow('') }] : []),
+          ...(technician
+            ? [{ key: 'tech', label: `${t('filter.technician')}: ${(() => { const x = staff.data?.find((s) => s.id === technician); return x ? fullName(x) : '…'; })()}`, onRemove: () => setTechnician('') }]
+            : []),
+        ] satisfies FilterChip[]}
+        onClear={() => {
+          setColor('');
+          setShow('');
+          setTechnician('');
+        }}
+      >
+        <Field label={t('filter.color')}>
+          {(id) => (
+            <Select id={id} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="h-11">
+              <option value="">{t('filter.allColors')}</option>
+              {LABEL_COLORS.map((c) => (
+                <option key={c} value={c}>
+                  {t(`labelColor.${c}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('filter.show')}>
+          {(id) => (
+            <Select id={id} value={show} onChange={(e) => setShow(e.target.value as Show)} className="h-11">
+              {SHOW.map((s) => (
+                <option key={s} value={s}>
+                  {t(`filter.show_${s || 'all'}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         {(staff.data?.length ?? 0) > 0 && (
-          <Select aria-label={t('filter.technician')} value={technician} onChange={(e) => setTechnician(e.target.value)} className="sm:w-auto sm:max-w-60 sm:min-w-40">
-            <option value="">{t('filter.allTechnicians')}</option>
-            {staff.data!.map((s) => (
-              <option key={s.id} value={s.id}>
-                {fullName(s)}
-              </option>
-            ))}
-          </Select>
+          <Field label={t('filter.technician')}>
+            {(id) => (
+              <Select id={id} value={technician} onChange={(e) => setTechnician(e.target.value)} className="h-11">
+                <option value="">{t('filter.allTechnicians')}</option>
+                {staff.data!.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         )}
-        <SearchBox value={q} onChange={setQ} label={t('filter.search')} />
         <ExportButton
           reportKey="labels"
           query={() => {
@@ -188,7 +256,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
             return p;
           }}
         />
-      </div>
+      </FilterBar>
       {list.isLoading ? (
         <div className="flex flex-col gap-3 p-4">
           <Skeleton className="h-20" />
@@ -284,7 +352,7 @@ function InspectionsPage() {
         </button>
       )}
       <Card>
-        <div className="border-b border-line p-3">
+        <div className="border-b border-line p-3 max-lg:hidden">
           <div role="tablist" aria-label={t('tabs')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
             {TABS.map((k) => (
               <button
@@ -302,6 +370,15 @@ function InspectionsPage() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="border-b border-line p-3 lg:hidden">
+          <MobileTabSelect
+            label={t('tabs')}
+            value={tab}
+            onChange={(k) => go({ tab: k })}
+            className="w-full max-w-none"
+            tabs={TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: k === 'pending' && pendingCount > 0 ? pendingCount : null }))}
+          />
         </div>
         {tab === 'labels' && <LabelsTab status={labelStatus} setStatus={(s) => go({ labelStatus: s })} />}
         {tab === 'records' && <RecordsList />}

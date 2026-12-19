@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { errorReason, UNPROCESSED_TONE, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
 
@@ -45,7 +46,16 @@ function UnprocessedList() {
     <div className="flex flex-col gap-6">
       <PageHeader icon={<CloudOff />} title={t('title')} description={t('description')} />
       <Card>
-        <div className="overflow-x-auto border-b border-line p-3">
+        <div className="border-b border-line p-3 lg:hidden">
+          <MobileTabSelect
+            label={t('tabs')}
+            value={tab}
+            onChange={(k) => router.replace(k === 'OPEN' ? '/field-unprocessed' : `/field-unprocessed?status=${k}`, { scroll: false })}
+            className="w-full max-w-none"
+            tabs={TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: k === 'OPEN' ? openCount : null, tone: 'danger' as const }))}
+          />
+        </div>
+        <div className="overflow-x-auto border-b border-line p-3 max-lg:hidden">
           <div className="flex w-max gap-1 rounded-lg bg-canvas p-1" role="tablist" aria-label={t('tabs')}>
             {TABS.map((k) => (
               <button

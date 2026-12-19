@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
@@ -57,24 +58,78 @@ export function RecordsList({ pendingOnly, elevatorId, limit = 50, compact }: { 
   return (
     <>
       {!compact && (
-        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Select aria-label={t('filter.color')} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="sm:w-auto sm:min-w-36">
-            <option value="">{t('filter.allColors')}</option>
-            {LABEL_COLORS.map((c) => (
-              <option key={c} value={c}>
-                {t(`labelColor.${c}`)}
-              </option>
-            ))}
-          </Select>
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Select aria-label={t('filter.color')} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="sm:w-auto sm:min-w-36">
+                <option value="">{t('filter.allColors')}</option>
+                {LABEL_COLORS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`labelColor.${c}`)}
+                  </option>
+                ))}
+              </Select>
+              {!pendingOnly && (
+                <Select aria-label={t('filter.show')} value={extra} onChange={(e) => setExtra(e.target.value as typeof extra)} className="sm:w-auto sm:min-w-44">
+                  <option value="">{t('filter.allRecords')}</option>
+                  <option value="openDefects">{t('filter.openDefects')}</option>
+                  <option value="soon">{t('filter.fixSoon')}</option>
+                  <option value="overdue">{t('filter.fixOverdue')}</option>
+                </Select>
+              )}
+              <SearchBox value={q} onChange={setQ} label={t('filter.searchRecords')} />
+              {!elevatorId && (
+                <ExportButton
+                  reportKey="inspections"
+                  query={() => {
+                    const p = new URLSearchParams();
+                    if (pendingOnly) p.set('status', 'PENDING_APPROVAL');
+                    if (color) p.set('color', color);
+                    if (extra === 'openDefects') p.set('openDefects', 'true');
+                    if (extra === 'soon' || extra === 'overdue') p.set('fixDeadline', extra);
+                    if (query) p.set('q', query);
+                    return p;
+                  }}
+                />
+              )}
+            </div>
+          }
+          search={{ value: q, onChange: setQ, placeholder: t('filter.searchRecords') }}
+          chips={[
+            ...(color ? [{ key: 'color', label: `${t('filter.color')}: ${t(`labelColor.${color}`)}`, onRemove: () => setColor('') }] : []),
+            ...(extra
+              ? [{ key: 'extra', label: t(`filter.${({ openDefects: 'openDefects', soon: 'fixSoon', overdue: 'fixOverdue' } as const)[extra]}`), onRemove: () => setExtra('') }]
+              : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setColor('');
+            setExtra('');
+          }}
+        >
+          <Field label={t('filter.color')}>
+            {(id) => (
+              <Select id={id} value={color} onChange={(e) => setColor(e.target.value as LabelColor | '')} className="h-11">
+                <option value="">{t('filter.allColors')}</option>
+                {LABEL_COLORS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`labelColor.${c}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {!pendingOnly && (
-            <Select aria-label={t('filter.show')} value={extra} onChange={(e) => setExtra(e.target.value as typeof extra)} className="sm:w-auto sm:min-w-44">
-              <option value="">{t('filter.allRecords')}</option>
-              <option value="openDefects">{t('filter.openDefects')}</option>
-              <option value="soon">{t('filter.fixSoon')}</option>
-              <option value="overdue">{t('filter.fixOverdue')}</option>
-            </Select>
+            <Field label={t('filter.show')}>
+              {(id) => (
+                <Select id={id} value={extra} onChange={(e) => setExtra(e.target.value as typeof extra)} className="h-11">
+                  <option value="">{t('filter.allRecords')}</option>
+                  <option value="openDefects">{t('filter.openDefects')}</option>
+                  <option value="soon">{t('filter.fixSoon')}</option>
+                  <option value="overdue">{t('filter.fixOverdue')}</option>
+                </Select>
+              )}
+            </Field>
           )}
-          <SearchBox value={q} onChange={setQ} label={t('filter.searchRecords')} />
           {!elevatorId && (
             <ExportButton
               reportKey="inspections"
@@ -89,7 +144,7 @@ export function RecordsList({ pendingOnly, elevatorId, limit = 50, compact }: { 
               }}
             />
           )}
-        </div>
+        </FilterBar>
       )}
       {list.isLoading ? (
         <Skeleton className="m-4 h-20" />

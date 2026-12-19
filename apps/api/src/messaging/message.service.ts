@@ -423,7 +423,9 @@ export class MessageService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const side = await this.side(tx, auth.userId);
       const saved = await tx.notificationPreference.findMany({ where: { userId: auth.userId } });
-      const items = NOTIFICATION_CATEGORY_KEYS.filter((c) => NOTIFICATION_CATEGORIES[c].side === side).map((category) => {
+      // Mesai hatırlatmaları yalnız "Günü başlat / bitir" kullanan personelde listelenir.
+      const shown = (c: NotificationCategory) => NOTIFICATION_CATEGORIES[c].side === side && (c !== 'ATTENDANCE_REMINDERS' || auth.permissions.has('attendance.record'));
+      const items = NOTIFICATION_CATEGORY_KEYS.filter(shown).map((category) => {
         const def = NOTIFICATION_CATEGORIES[category];
         const p = saved.find((s) => s.category === category && s.channel === def.channel);
         return { category, channel: def.channel, enabled: def.locked ? true : (p?.enabled ?? true), locked: def.locked };

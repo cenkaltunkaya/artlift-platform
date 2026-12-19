@@ -1,12 +1,12 @@
 'use client';
-import type { InspectionSettings } from '@artlift/shared';
+import { BURSA_DISTRICTS, type InspectionSettings } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, ShieldCheck, X } from 'lucide-react';
+import { MapPin, Plus, ShieldCheck, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Textarea } from '@/components/ui/field';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -27,6 +27,11 @@ function Editor({ initial }: { initial: InspectionSettings }) {
   const [fix, setFix] = useState(String(initial.fixDeadlineDays));
   const [warn, setWarn] = useState(String(initial.followUpWarnDays));
   const [bodies, setBodies] = useState(initial.bodies.join('\n'));
+  const [districtBodies, setDistrictBodies] = useState<Record<string, string>>(initial.districtBodies);
+  const rowId = useId();
+  const bodyList = [...new Set(bodies.split('\n').map((l) => l.trim()).filter(Boolean))];
+  /** Listeden çıkarılan kuruluşa bağlı ilçe boş görünür ve boş kaydedilir. */
+  const mapped = (district: string) => (bodyList.includes(districtBodies[district] ?? '') ? districtBodies[district]! : '');
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const touch = <T,>(fn: (v: T) => void) => (v: T) => {
@@ -48,10 +53,8 @@ function Editor({ initial }: { initial: InspectionSettings }) {
         customerSmsDays: Number(sms || 0),
         fixDeadlineDays: Number(fix),
         followUpWarnDays: Number(warn),
-        bodies: bodies
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean),
+        bodies: bodyList,
+        districtBodies: Object.fromEntries(BURSA_DISTRICTS.map((d) => [d, mapped(d)]).filter(([, b]) => b)),
       });
       qc.setQueryData(['inspection-settings'], saved);
       setDirty(false);
@@ -103,6 +106,36 @@ function Editor({ initial }: { initial: InspectionSettings }) {
         <Field label={t('bodies')} hint={t('bodiesHint')}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={4} value={bodies} onChange={(e) => touch(setBodies)(e.target.value)} />}
         </Field>
+        <section aria-labelledby={`${rowId}-h`}>
+          <h3 id={`${rowId}-h`} className="flex items-center gap-2 text-sm font-medium">
+            <MapPin className="size-4 text-brand" aria-hidden />
+            {t('districts')}
+          </h3>
+          <p className="mb-3 text-[13px] text-muted">{bodyList.length ? t('districtsHint') : t('districtsEmpty')}</p>
+          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2" data-testid="district-bodies">
+            {BURSA_DISTRICTS.map((district, i) => (
+              <li key={district} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <label htmlFor={`${rowId}-${i}`} className="text-sm sm:w-36 sm:shrink-0">
+                  {district}
+                </label>
+                <Select
+                  id={`${rowId}-${i}`}
+                  value={mapped(district)}
+                  disabled={!bodyList.length}
+                  onChange={(e) => touch(setDistrictBodies)({ ...districtBodies, [district]: e.target.value })}
+                  className="h-11 w-full min-w-0 sm:h-10 sm:flex-1"
+                >
+                  <option value="">{t('noBody')}</option>
+                  {bodyList.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </Select>
+              </li>
+            ))}
+          </ul>
+        </section>
       </fieldset>
       {editable && (
         <div className="flex justify-end border-t border-line px-5 py-3">

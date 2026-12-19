@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFixDeadline, defaultLabelValidUntil, inspectionSettingsSchema, labelStatus } from './inspection.js';
+import { bodyForDistrict, BURSA_DISTRICTS, defaultFixDeadline, defaultLabelValidUntil, inspectionSettingsSchema, labelStatus } from './inspection.js';
 
 describe('etiket durumu', () => {
   it('Geçerli / Yaklaşıyor / Süresi geçti / Yok (bitiş günü dahil geçerli)', () => {
@@ -17,5 +17,24 @@ describe('etiket durumu', () => {
     expect(defaultFixDeadline('2026-12-16', 60)).toBe('2027-02-14');
     expect(inspectionSettingsSchema.parse({ reminderDays: [7, 60, 30, 30] }).reminderDays).toEqual([60, 30, 7]);
     expect(inspectionSettingsSchema.safeParse({ fixDeadlineDays: 0 }).success).toBe(false);
+  });
+});
+
+describe('muayene kuruluşu ilçe eşlemesi', () => {
+  it('ilçe listesi 17 ve Türkçe alfabe sırasında', () => {
+    expect(BURSA_DISTRICTS).toHaveLength(17);
+    expect([...BURSA_DISTRICTS].sort((a, b) => a.localeCompare(b, 'tr'))).toEqual([...BURSA_DISTRICTS]);
+  });
+  it('listede olmayan kuruluşa bağlı eşleme ve boş değerler atılır', () => {
+    const s = inspectionSettingsSchema.parse({ bodies: ['A Belge'], districtBodies: { Nilüfer: 'A Belge', Kestel: 'B Belge', Gemlik: '' } });
+    expect(s.districtBodies).toEqual({ Nilüfer: 'A Belge' });
+  });
+  it('ilçe eşleşmesi büyük/küçük harf duyarsız', () => {
+    const s = inspectionSettingsSchema.parse({ bodies: ['A Belge'], districtBodies: { İnegöl: 'A Belge', Nilüfer: 'A Belge' } });
+    expect(bodyForDistrict(s, 'İNEGÖL')).toBe('A Belge');
+    expect(bodyForDistrict(s, ' nilüfer ')).toBe('A Belge');
+    expect(bodyForDistrict(s, 'Kestel')).toBe('');
+    expect(bodyForDistrict(s, null)).toBe('');
+    expect(bodyForDistrict({ bodies: [], districtBodies: { Nilüfer: 'A Belge' } }, 'Nilüfer')).toBe('');
   });
 });

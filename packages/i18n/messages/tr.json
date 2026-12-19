@@ -867,6 +867,8 @@
       "leave_starts_tomorrow": "Yarın izne çıkan personel var; bekleyen bakımlarını devredin",
       "leave_oncall_unresolved": "İzindeki personelin nöbeti devredilmedi ({weekStart})",
       "attendance_correction_requested": "Yeni mesai düzeltme isteği ({workDate})",
+      "attendance_start_reminder": "Günaydın, mesaini başlatmayı unutma.",
+      "attendance_end_reminder": "İyi akşamlar, mesaini bitirmeyi unutma.",
       "advance_requested": "Yeni avans talebi ({number})",
       "expense_over_cash": "Harcama personel kasasını aştı ({number})",
       "asset_returned_damaged": "Zimmet hasarlı veya eksik iade edildi ({number})",
@@ -888,6 +890,8 @@
     "attendance": {
       "correction_requested": "Mesai düzeltme isteği: {name}, {workDate} — {note}",
       "forgot_checkout": "Günü bitirmeyi unuttunuz ({date})",
+      "start_reminder": "Günaydın {name}, mesaini başlatmayı unutma.",
+      "end_reminder": "İyi akşamlar {name}, mesaini bitirmeyi unutma.",
       "estimated_pending": "{count, plural, one {# çıkış saati} other {# çıkış saati}} tahmin edildi; onayınızı bekliyor",
       "month_unlocked": "{month} puantajı henüz kilitlenmedi"
     },
@@ -1429,6 +1433,7 @@
     },
     "buildings": "Binalar",
     "buildingsEmpty": "Bu cariye bağlı bina yok",
+    "buildingsSummary": "{count, plural, =0 {Bina yok} other {# bina}}",
     "addBuilding": "Bina ekle",
     "info": "Cari bilgileri",
     "archiveTitle": "Cari arşivlensin mi?",
@@ -2451,6 +2456,8 @@
     "cancelReason": "İptal gerekçesi",
     "history": "Arıza geçmişi",
     "historyEmpty": "Bu asansörde arıza kaydı yok.",
+    "historyCount": "{count, plural, =0 {Kayıt yok} other {# kayıt}}",
+    "historyCountMore": "{count}+ kayıt",
     "form": {
       "back": "Arıza listesi",
       "title": "Yeni arıza",
@@ -4395,7 +4402,7 @@
       "timeWindow": "Saat aralığı",
       "timeWindowHint": "İsteğe bağlı, ör. 10:00–12:00",
       "body": "Muayene kuruluşu",
-      "bodyHint": "Listeden seçin veya yazın.",
+      "bodyHint": "Listeden seçin. Binanın ilçesine bağlı kuruluş kendiliğinden gelir.",
       "technician": "Eşlik edecek teknisyen",
       "technicianHint": "Teknisyene bildirim gider; randevu onun ekranında görünür.",
       "noTechnician": "Teknisyen yok",
@@ -4434,7 +4441,7 @@
       "fixDeadline": "Kusur giderme son tarihi",
       "fixDeadlineHint": "Varsayılan: denetim + {days} gün",
       "body": "Muayene kuruluşu",
-      "bodyHint": "Listeden seçin veya yazın.",
+      "bodyHint": "Listeden seçin. Binanın ilçesine bağlı kuruluş kendiliğinden gelir.",
       "inspector": "Denetçi adı",
       "reportNo": "Rapor numarası",
       "accompanied": "Denetime eşlik eden",
@@ -4668,7 +4675,11 @@
       "followUpWarnDays": "Son tarih uyarısı (gün kala)",
       "followUpWarnDaysHint": "Kusur giderme son tarihinden önce ofise.",
       "bodies": "Muayene kuruluşları",
-      "bodiesHint": "Her satıra bir kuruluş; formlarda listeden seçilir.",
+      "bodiesHint": "Her satıra bir kuruluş; formlarda açılır listeden seçilir.",
+      "districts": "İlçelere göre muayene kuruluşu",
+      "districtsHint": "Her ilçeye bakan kuruluşu seçin. Denetim formunda binanın ilçesine göre kuruluş kendiliğinden seçilir.",
+      "districtsEmpty": "Önce yukarıya muayene kuruluşlarını yazın.",
+      "noBody": "Seçilmedi",
       "save": "Kaydet",
       "saved": "Denetim ayarları kaydedildi."
     },
@@ -5738,6 +5749,10 @@
     "CUSTOMER_URGENT": {
       "title": "Ekip yolda",
       "description": "Arızanız için ekip yola çıktığında. Kapatılamaz."
+    },
+    "ATTENDANCE_REMINDERS": {
+      "title": "Mesai hatırlatmaları",
+      "description": "Sabah \"mesaini başlatmayı unutma\", akşam \"mesaini bitirmeyi unutma\" hatırlatmaları."
     }
   },
   "unsubscribe": {
@@ -6864,6 +6879,11 @@
       "calloutTravel": "Nöbet yol süresi (dk)",
       "clockSkew": "Saat farkı toleransı (dk)",
       "reminderAfter": "Günü bitir hatırlatması (saat)",
+      "startReminder": "Sabah \"mesaini başlat\" hatırlatması gönder",
+      "startReminderMinutes": "Mesai başlangıcından kaç dk sonra",
+      "endReminder": "Akşam \"mesaini bitir\" hatırlatması gönder",
+      "endReminderMinutes": "Mesai bitişinden kaç dk sonra",
+      "remindersHint": "Hatırlatmalar yalnız iş günlerinde gider (hafta sonu ve tatil günlerinde gitmez). Sabah hatırlatması o gün \"Günü başlat\" dememiş ve izinli olmayan personele, akşam hatırlatması günü başlatıp bitirmemiş personele gider.",
       "lockReminderDay": "Ay kilidi hatırlatma günü",
       "categories": "Harcama kategorileri",
       "categoriesHint": "Her satıra bir kategori.",

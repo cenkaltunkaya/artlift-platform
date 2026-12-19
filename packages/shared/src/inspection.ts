@@ -74,11 +74,56 @@ export const inspectionSettingsSchema = z.object({
   fixDeadlineDays: z.coerce.number().int().min(1).max(365).default(60),
   /** Kusur giderme son tarihine kaç gün kala ofise uyarı. */
   followUpWarnDays: z.coerce.number().int().min(1).max(180).default(15),
-  /** Muayene kuruluşu adları (formda seçilir; listede olmayan da yazılabilir). */
+  /** Muayene kuruluşu adları (formda açılır listeden seçilir). */
   bodies: z.array(z.string().trim().min(1, 'errors.required').max(200, 'errors.too_long')).max(30).default([]),
-});
+  /**
+   * İlçe → sorumlu muayene kuruluşu (19.12.2026 sahip kararı). Formda binanın ilçesine göre kuruluş kendiliğinden
+   * seçilir. Boş değerli satırlar atılır.
+   */
+  districtBodies: z
+    .record(z.string().trim().min(1).max(60), z.string().trim().max(200, 'errors.too_long'))
+    .refine((r) => Object.keys(r).length <= 40, 'errors.too_long')
+    .default({})
+    .transform((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== ''))),
+})
+  // Listeden çıkarılan kuruluşa bağlı ilçe eşlemeleri temizlenir.
+  .transform((s) => ({ ...s, districtBodies: Object.fromEntries(Object.entries(s.districtBodies).filter(([, v]) => s.bodies.includes(v))) }));
 export type InspectionSettings = z.output<typeof inspectionSettingsSchema>;
 export const DEFAULT_INSPECTION_SETTINGS: InspectionSettings = inspectionSettingsSchema.parse({});
+
+/** Bursa'nın 17 ilçesi (Türkçe alfabe sırası); ayarlarda ilçe → muayene kuruluşu eşlemesi için. */
+export const BURSA_DISTRICTS = [
+  'Büyükorhan',
+  'Gemlik',
+  'Gürsu',
+  'Harmancık',
+  'İnegöl',
+  'İznik',
+  'Karacabey',
+  'Keles',
+  'Kestel',
+  'Mudanya',
+  'Mustafakemalpaşa',
+  'Nilüfer',
+  'Orhaneli',
+  'Orhangazi',
+  'Osmangazi',
+  'Yenişehir',
+  'Yıldırım',
+] as const;
+
+const districtKey = (v: string) => v.trim().toLocaleLowerCase('tr-TR');
+
+/**
+ * Binanın ilçesine göre sorumlu muayene kuruluşu (büyük/küçük harf ve Türkçe harf duyarsız).
+ * Kuruluş artık listede değilse boş döner.
+ */
+export function bodyForDistrict(settings: Pick<InspectionSettings, 'bodies' | 'districtBodies'> | null | undefined, district: string | null | undefined): string {
+  if (!settings || !district?.trim()) return '';
+  const key = districtKey(district);
+  const hit = Object.entries(settings.districtBodies ?? {}).find(([d]) => districtKey(d) === key)?.[1];
+  return hit && settings.bodies.includes(hit) ? hit : '';
+}
 
 // ---------------------------------------------------------------- Şemalar
 

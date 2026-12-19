@@ -5,11 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { BellRing, Building2, Check, Phone, Receipt, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue } from 'react';
+import { useDeferredValue, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { useRevealInvalid } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -105,6 +106,9 @@ export function CustomerForm({
     staleTime: 30_000,
   });
 
+  // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
+  const formRef = useRef<HTMLFormElement>(null);
+  const reveal = useRevealInvalid(formRef);
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);
@@ -112,7 +116,7 @@ export function CustomerForm({
     } catch (err) {
       apply(err);
     }
-  });
+  }, reveal);
 
   const text = (k: keyof CustomerFormValues, label: string, opts: { hint?: string; type?: string; ltr?: boolean; className?: string } = {}) => (
     <Field label={label} error={e[k]?.message as string | undefined} hint={opts.hint} className={opts.className}>
@@ -132,9 +136,9 @@ export function CustomerForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset disabled={disabled}>
-        <FormSection icon={<Building2 />} title={t('customers.form.sectionIdentity')} description={t('customers.form.sectionIdentityHint')}>
+        <FormSection icon={<Building2 />} id="cu-identity" title={t('customers.form.sectionIdentity')} description={t('customers.form.sectionIdentityHint')}>
           <div className="flex flex-col gap-4">
             <div role="radiogroup" aria-label={t('customers.form.type')} className="grid grid-cols-2 gap-2 sm:max-w-sm">
               {CUSTOMER_TYPES.map((ct) => (
@@ -162,7 +166,7 @@ export function CustomerForm({
           </div>
         </FormSection>
 
-        <FormSection icon={<Phone />} title={t('customers.form.sectionContact')} description={t('customers.form.sectionContactHint')}>
+        <FormSection icon={<Phone />} id="cu-contact" title={t('customers.form.sectionContact')} description={t('customers.form.sectionContactHint')}>
           <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-3">
               {text('contactName', t('customers.form.contactName'))}
@@ -179,7 +183,7 @@ export function CustomerForm({
           </div>
         </FormSection>
 
-        <FormSection icon={<Receipt />} title={t('customers.form.tax')} description={t('customers.form.sectionTaxHint')}>
+        <FormSection icon={<Receipt />} id="cu-tax" title={t('customers.form.tax')} description={t('customers.form.sectionTaxHint')}>
           <div className="grid gap-4 sm:grid-cols-2">
             {text('taxNumber', individual ? t('customers.form.taxNumberIndividual') : t('customers.form.taxNumber'), { ltr: true })}
             {text('taxOffice', t('customers.form.taxOffice'))}
@@ -200,7 +204,7 @@ export function CustomerForm({
           </div>
         </FormSection>
 
-        <FormSection icon={<BellRing />} title={t('customers.form.preferences')} description={t('customers.form.sectionPrefsHint')}>
+        <FormSection icon={<BellRing />} id="cu-prefs" title={t('customers.form.preferences')} description={t('customers.form.sectionPrefsHint')}>
           <div className="flex flex-col gap-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <Checkbox label={t('customers.form.smsEnabled')} {...form.register('smsEnabled')} />

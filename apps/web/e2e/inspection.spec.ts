@@ -74,6 +74,17 @@ async function portalPage(owner: Page, browser: Browser, buildingId: string, rol
   return { page: p, ctx };
 }
 
+const E2E_BODY = 'E2E Muayene A.Ş.';
+
+/** Muayene kuruluşu artık açılır listeden seçilir: e2e kuruluşu listede yoksa eklenir (diğer ayarlar korunur). */
+async function ensureBody(page: Page) {
+  const cur = await (await page.request.get('/api/v1/settings/inspections', { headers: H })).json();
+  if (cur.bodies.includes(E2E_BODY)) return cur;
+  const r = await page.request.put('/api/v1/settings/inspections', { headers: H, data: { ...cur, bodies: [...cur.bodies, E2E_BODY] } });
+  expect(r.status(), await r.text()).toBe(200);
+  return r.json();
+}
+
 async function setup(page: Page, tag: string, extra: object = {}) {
   const c = await mk(page, '/api/v1/customers', { name: `E2E Denetim Sitesi ${tag}`, phone: randomPhone(), smsEnabled: true });
   const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Denetim Blok ${tag}`, managerName: 'Deniz', managerPhone: randomPhone() });
@@ -89,6 +100,7 @@ test('ofis sarı etiketli denetim girer, 2 kusur ekler; asansör kartı sarı g�
   const en81 = settings.en81Items[0] as { id: string; title: string };
   const task = settings.customerTaskTemplates[0] as { id: string; title: string };
   const { e } = await setup(page, tag);
+  await ensureBody(page);
   const today = isoDay();
 
   await page.goto(`/inspections/new?elevator=${e.id}`);
@@ -97,7 +109,7 @@ test('ofis sarı etiketli denetim girer, 2 kusur ekler; asansör kartı sarı g�
   // Geçerlilik ve kusur giderme son tarihi kendiliğinden dolar.
   await expect(page.getByLabel('Etiket geçerlilik bitişi')).toHaveValue(plusYear(today));
   await expect(page.getByLabel('Kusur giderme son tarihi')).not.toHaveValue('');
-  await page.getByLabel('Muayene kuruluşu').fill('E2E Muayene A.Ş.');
+  await page.getByLabel('Muayene kuruluşu').selectOption(E2E_BODY);
   await page.getByLabel('Rapor numarası').fill(`R-${tag}`);
   await page.getByLabel('İç not').fill(`GİZLİ İÇ NOT ${tag}`);
   await page.locator('input[type=file]').setInputFiles(await photo(page));
@@ -267,4 +279,70 @@ test('portal: bina yöneticisi denetimi ve kusurları görür (iç not yok); sak
   await expect(r.getByText('Denetim randevusu')).toHaveCount(0);
   expect((await r.request.get(`/api/v1/portal/inspections?elevatorId=${e.id}`, { headers: H })).status()).toBe(403);
   await resident.ctx.close();
+});
+
+test('ayarlarda ilçeye muayene kuruluşu atanır; o ilçedeki binanın asansörüne denetim girerken kuruluş kendiliğinden seçili gelir', async ({ page }) => {
+  test.setTimeout(120_000);
+  const tag = `d${randomUUID().slice(0, 8)}`;
+  await loginOwner(page);
+  const before = await ensureBody(page);
+  const district = 'Keles';
+  const shots = process.env.SHOTS_DIR;
+  try {
+    // Ayarlar > Yıllık denetim: 17 ilçe alfabetik; Keles'e e2e kuruluşu seçilir ve kaydedilir.
+    await page.goto('/settings#inspections');
+    const card = page.locator('#inspections');
+    await expect(card.getByRole('heading', { name: 'İlçelere göre muayene kuruluşu' })).toBeVisible();
+    const rows = card.getByTestId('district-bodies').getByRole('listitem');
+    await expect(rows).toHaveCount(17);
+    await expect(rows.first()).toContainText('Büyükorhan');
+    await expect(rows.last()).toContainText('Yıldırım');
+    const keles = card.getByLabel(district, { exact: true });
+    await keles.selectOption(E2E_BODY);
+    await card.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(page.getByText('Denetim ayarları kaydedildi.')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#inspections').getByLabel(district, { exact: true })).toHaveValue(E2E_BODY);
+    if (shots) {
+      const section = page.locator('#inspections').getByRole('region', { name: 'İlçelere göre muayene kuruluşu' });
+      await section.screenshot({ path: `${shots}/ayarlar-masaustu.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await section.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/ayarlar-telefon.png` });
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+
+    // Binası Keles'te olan asansöre ofis denetim kaydı: kuruluş kendiliğinden seçili, değiştirilebilir.
+    const c = await mk(page, '/api/v1/customers', { name: `E2E İlçe Sitesi ${tag}`, phone: randomPhone() });
+    const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E İlçe Blok ${tag}`, district: 'KELES' });
+    const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: `Yolcu ${tag}` });
+    await page.goto(`/inspections/new?elevator=${e.id}`);
+    await expect(page.getByText(`Yolcu ${tag}`).first()).toBeVisible();
+    const body = page.getByLabel('Muayene kuruluşu');
+    await expect(body).toHaveValue(E2E_BODY);
+    if (shots) {
+      await body.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.screenshot({ path: `${shots}/form-masaustu.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await body.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.screenshot({ path: `${shots}/form-telefon.png` });
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+    await body.selectOption('');
+    await expect(body).toHaveValue('');
+
+    // İlçesi eşlenmemiş binada alan boş kalır.
+    const b2 = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E İlçe Blok2 ${tag}` });
+    const e2 = await mk(page, '/api/v1/elevators', { buildingId: b2.id, name: `Yük ${tag}` });
+    await page.goto(`/inspections/new?elevator=${e2.id}`);
+    await expect(page.getByText(`Yük ${tag}`).first()).toBeVisible();
+    await expect(page.getByLabel('Muayene kuruluşu')).toHaveValue('');
+  } finally {
+    // Geliştirme verisi bozulmasın: Keles eşlemesi eski haline döner.
+    const cur = await (await page.request.get('/api/v1/settings/inspections', { headers: H })).json();
+    const districtBodies = { ...cur.districtBodies };
+    if (before.districtBodies[district]) districtBodies[district] = before.districtBodies[district];
+    else delete districtBodies[district];
+    await page.request.put('/api/v1/settings/inspections', { headers: H, data: { ...cur, districtBodies } });
+  }
 });

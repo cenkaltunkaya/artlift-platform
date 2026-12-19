@@ -5,11 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { useRevealInvalid } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -176,6 +177,9 @@ export function ElevatorForm({
     enabled: !disabled && identityNo.length >= 3,
   });
 
+  // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
+  const formRef = useRef<HTMLFormElement>(null);
+  const reveal = useRevealInvalid(formRef);
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);
@@ -183,7 +187,7 @@ export function ElevatorForm({
     } catch (err) {
       apply(err);
     }
-  });
+  }, reveal);
 
   type TextKey = 'name' | 'identityNo' | 'brand' | 'installYear' | 'capacityKg' | 'stopCount' | 'installerCompany' | 'labelDate' | 'labelValidUntil' | 'warrantyUntil';
   const text = (k: TextKey, label: string, opts: { hint?: string; type?: string; numeric?: boolean; className?: string } = {}) => (
@@ -209,9 +213,9 @@ export function ElevatorForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset disabled={disabled}>
-        <FormSection icon={<ArrowUpDown />} title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
+        <FormSection icon={<ArrowUpDown />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
         <div className="flex flex-col gap-4">
         {pickBuilding && (
           <BuildingPicker
@@ -244,7 +248,7 @@ export function ElevatorForm({
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <FormSection icon={<Cog />} title={t('elevators.form.technical')} description={t('elevators.form.technicalHint')}>
+        <FormSection icon={<Cog />} id="el-technical" title={t('elevators.form.technical')} description={t('elevators.form.technicalHint')}>
         <div className="grid gap-4 sm:grid-cols-3">
           {text('brand', t('elevators.form.brand'))}
           {text('installYear', t('elevators.form.installYear'), { numeric: true })}
@@ -268,7 +272,7 @@ export function ElevatorForm({
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <FormSection icon={<BadgeCheck />} title={t('elevators.form.inspection')} description={t('elevators.form.inspectionHint')}>
+        <FormSection icon={<BadgeCheck />} id="el-inspection" title={t('elevators.form.inspection')} description={t('elevators.form.inspectionHint')}>
         <div className="grid gap-4 sm:grid-cols-3">
           {isNew ? (
             <>
@@ -309,7 +313,7 @@ export function ElevatorForm({
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <FormSection icon={<UsersRound />} title={t('elevators.form.assignment')} description={t('elevators.form.assignmentHint')}>
+        <FormSection icon={<UsersRound />} id="el-assignment" title={t('elevators.form.assignment')} description={t('elevators.form.assignmentHint')}>
         <div className="grid gap-4 sm:grid-cols-2">
           {staffSelect('maintenanceTechnicianId', t('elevators.form.maintenanceTechnician'), t('elevators.form.maintenanceTechnicianHint'))}
           {staffSelect('faultTechnicianId', t('elevators.form.faultTechnician'), t('elevators.form.faultTechnicianHint'))}
@@ -330,7 +334,7 @@ export function ElevatorForm({
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <FormSection icon={<StickyNote />} title={t('common.extraInfo')}>
+        <FormSection icon={<StickyNote />} id="el-notes" title={t('common.extraInfo')}>
           <Field label={t('common.notes')} error={e.notes?.message}>
             {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
           </Field>

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { BodyInput } from '@/components/inspections/appointment-dialogs';
+import { BodySelect, useDistrictBody } from '@/components/inspections/appointment-dialogs';
 import { ColorPicker } from '@/components/inspections/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -42,6 +42,8 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
   const [stored, setStored] = useState(true);
 
   useEffect(() => setD({ ...fresh(), ...(loadRecordDraft(elevatorId) ?? {}) }), [elevatorId]);
+  // Binanın ilçesine bağlı muayene kuruluşu boş taslağa kendiliğinden gelir (ofis yine değiştirebilir).
+  useDistrictBody(elevator.data?.building.district, d ? d.bodyName : null, (v) => setD((cur) => (cur ? { ...cur, bodyName: v } : cur)));
   useEffect(() => {
     if (d && !done) setStored(saveRecordDraft(elevatorId, d));
   }, [d, elevatorId, done]);
@@ -161,7 +163,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
 
       {more ? (
         <Card className="flex flex-col gap-3 p-4">
-          <Field label={t('body')}>{(id) => <BodyInput id={id} value={d.bodyName} onChange={(v) => update({ bodyName: v })} />}</Field>
+          <Field label={t('body')}>{(id) => <BodySelect id={id} className="h-12" value={d.bodyName} onChange={(v) => update({ bodyName: v })} />}</Field>
           <Field label={t('reportNo')}>{(id) => <Input id={id} className="h-12" value={d.reportNo} maxLength={80} onChange={(e) => update({ reportNo: e.target.value })} />}</Field>
           <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={d.note} maxLength={2000} onChange={(e) => update({ note: e.target.value })} />}</Field>
         </Card>

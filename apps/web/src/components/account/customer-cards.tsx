@@ -31,6 +31,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
       <CardHeader
         icon={<Wallet />}
         title={t('summary.title')}
+        summary={s ? <BalanceText value={s.balance} /> : undefined}
         actions={
           <>
             <LinkButton href={`/account/customers/${customerId}`} size="sm" variant="secondary">

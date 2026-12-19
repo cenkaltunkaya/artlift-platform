@@ -16,6 +16,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
@@ -99,6 +100,8 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {e.lifecycle === 'INSTALLING' && <Alert tone="brand">{t('installingInfo')}</Alert>}
 
+      {/* Telefonda form bölümleri ve alttaki kartlar tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen="el-identity">
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <Card>
           <div>
@@ -153,11 +156,32 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         </Card>
         </div>
       </div>
-      {(can('inspection.read') || can('inspection.manage')) && <ElevatorInspectionCard elevator={e} />}
-      {can('workorder.read') && <ElevatorWorkOrdersCard elevator={e} />}
-      {can('fault.read') && <FaultHistoryCard elevatorId={e.id} />}
-      {can('maintenance.read') && <MaintenanceHistoryCard elevatorId={e.id} />}
-      {can('quote.read') && <QuotesCard elevatorId={e.id} newHref={`/quotes/new?customer=${b.customer.id}&building=${b.id}&elevator=${e.id}&type=REPAIR`} />}
+      {(can('inspection.read') || can('inspection.manage')) && (
+        <AccordionItem id="inspections">
+          <ElevatorInspectionCard elevator={e} />
+        </AccordionItem>
+      )}
+      {can('workorder.read') && (
+        <AccordionItem id="work-orders">
+          <ElevatorWorkOrdersCard elevator={e} />
+        </AccordionItem>
+      )}
+      {can('fault.read') && (
+        <AccordionItem id="faults">
+          <FaultHistoryCard elevatorId={e.id} />
+        </AccordionItem>
+      )}
+      {can('maintenance.read') && (
+        <AccordionItem id="maintenance">
+          <MaintenanceHistoryCard elevatorId={e.id} />
+        </AccordionItem>
+      )}
+      {can('quote.read') && (
+        <AccordionItem id="quotes">
+          <QuotesCard elevatorId={e.id} newHref={`/quotes/new?customer=${b.customer.id}&building=${b.id}&elevator=${e.id}&type=REPAIR`} />
+        </AccordionItem>
+      )}
+      </AccordionGroup>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { useInspectionSettings } from '@/lib/inspections';
 import { compressImage } from '@/lib/maintenance';
 import { todayIso } from '@/lib/quotes';
 import type { StaffRef } from '@/lib/types';
-import { BodyInput } from './appointment-dialogs';
+import { BodySelect } from './appointment-dialogs';
 import { ColorPicker } from './badges';
 
 export type InspectionValues = {
@@ -49,7 +49,18 @@ export const needsFix = (c: LabelColor | null) => !!c && FOLLOW_UP_COLORS.includ
  * Denetim kaydı alanları (ofis: yeni kayıt, onay bekleyeni tamamlama, düzeltme). Geçerlilik bitişi denetim tarihi
  * + 1 yıl, sarı/kırmızıda kusur giderme son tarihi denetim + ayardaki gün olarak kendiliğinden dolar; değiştirilebilir.
  */
-export function InspectionFields({ value, onChange, errors = {} }: { value: InspectionValues; onChange: (v: InspectionValues) => void; errors?: Record<string, string> }) {
+export function InspectionFields({
+  value,
+  onChange,
+  errors = {},
+  district,
+}: {
+  value: InspectionValues;
+  onChange: (v: InspectionValues) => void;
+  errors?: Record<string, string>;
+  /** Binanın ilçesi: verilirse kuruluş alanı boşken ilçeye bağlı kuruluş kendiliğinden seçilir. */
+  district?: string | null;
+}) {
   const t = useTranslations('inspections.form');
   const ti = useTranslations('inspections');
   const settings = useInspectionSettings();
@@ -109,7 +120,7 @@ export function InspectionFields({ value, onChange, errors = {} }: { value: Insp
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t('body')} hint={t('bodyHint')} error={errors.bodyName}>
-          {(id, d) => <BodyInput id={id} describedBy={d} value={value.bodyName} onChange={(v) => set({ bodyName: v })} />}
+          {(id, d) => <BodySelect id={id} describedBy={d} value={value.bodyName} district={district} onChange={(v) => set({ bodyName: v })} />}
         </Field>
         <Field label={t('inspector')} error={errors.inspectorName}>
           {(id, d) => <Input id={id} aria-describedby={d} value={value.inspectorName} maxLength={120} onChange={(e) => set({ inspectorName: e.target.value })} />}

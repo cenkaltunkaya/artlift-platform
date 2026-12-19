@@ -97,7 +97,7 @@ function OverviewItem({ r }: { r: OverviewRow }) {
               {t('overview.appointmentLink')}
             </LinkButton>
           ) : (
-            <NewAppointmentButton elevator={{ id: e.id, label }} className="h-11 flex-1 sm:h-9 sm:flex-none" />
+            <NewAppointmentButton elevator={{ id: e.id, label, district: r.building.district }} className="h-11 flex-1 sm:h-9 sm:flex-none" />
           )}
         </div>
       )}

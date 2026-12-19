@@ -21,7 +21,11 @@ export function FaultHistoryCard({ elevatorId, customerId }: { elevatorId?: stri
   const q = useQuery({ queryKey: ['faults', 'history', customerId ?? elevatorId], queryFn: () => api<Page<FaultRow>>(url) });
   return (
     <Card>
-      <CardHeader icon={<History />} title={customerId ? t('customerHistory') : t('history')} />
+      <CardHeader
+        icon={<History />}
+        title={customerId ? t('customerHistory') : t('history')}
+        summary={q.data ? t(q.data.nextCursor ? 'historyCountMore' : 'historyCount', { count: q.data.items.length }) : undefined}
+      />
       {q.data && q.data.items.length === 0 ? (
         <p className="px-5 pb-5 text-sm text-muted">{t('historyEmpty')}</p>
       ) : (

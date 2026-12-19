@@ -187,7 +187,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             aria-label={t('open')}
             title={t('open')}
             className={cn(
-              'h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand text-sm font-medium text-white shadow-sm shadow-brand/30 transition-colors hover:bg-brand-strong active:scale-95',
+              'h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand text-sm font-medium text-on-brand shadow-sm shadow-brand/30 transition-colors hover:bg-brand-strong active:scale-95',
               compact ? 'hidden lg:inline-flex lg:px-3.5' : 'inline-flex w-9 sm:w-auto sm:px-3.5',
             )}
           >
@@ -235,7 +235,7 @@ export function QuickCreateTab({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations('quickCreate');
   return (
     <button type="button" onClick={onOpen} aria-label={t('open')} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/80">
-      <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-white shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
+      <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-on-brand shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
         <Plus className="size-6" strokeWidth={2.5} aria-hidden />
       </span>
     </button>

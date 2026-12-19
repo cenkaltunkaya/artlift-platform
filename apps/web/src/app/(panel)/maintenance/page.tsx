@@ -290,7 +290,7 @@ function MaintenanceList() {
                 onClick={() => setWhen(on ? '' : w)}
                 className={cn(
                   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors lg:gap-2 lg:px-3 lg:text-sm',
-                  on ? 'border-brand bg-brand text-white' : 'border-line bg-surface hover:border-brand/40',
+                  on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:border-brand/40',
                   !on && n === 0 && 'text-muted',
                 )}
               >

@@ -1,10 +1,11 @@
 'use client';
+import { useBrandColor } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
 import { Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useEffect, type CSSProperties } from 'react';
+import { use, useEffect } from 'react';
 import { StoreLinks } from '@/components/app-download';
 import { useBranding } from '@/components/auth-shell';
 import { formatPhone } from '@/lib/format';
@@ -61,11 +62,11 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
     if (staff.data) router.replace(staff.data);
   }, [staff.data, router]);
 
-  const style = brand ? ({ '--brand': brand.primaryColor } as CSSProperties) : undefined;
+  useBrandColor(brand?.primaryColor);
   const loading = staff.isLoading || staff.data || pub.isLoading;
 
   return (
-    <main style={style} className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas px-5 py-10 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas px-5 py-10 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={brand?.logoUrl ?? '/logo.svg'} alt={brand?.name ?? 'Artlift'} className="h-12 w-auto dark:h-14 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
       {loading ? (
@@ -75,7 +76,7 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
           <h1 className="text-xl font-semibold">{t('title', { code: pub.data.code })}</h1>
           <p className="mt-2 text-muted">{t('text', { company: pub.data.companyName })}</p>
           {pub.data.phone && (
-            <a href={`tel:${pub.data.phone}`} className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-medium text-white">
+            <a href={`tel:${pub.data.phone}`} className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-medium text-on-brand">
               <Phone className="size-5" aria-hidden />
               {t('call')} · <span className="ltr-nums">{formatPhone(pub.data.phone)}</span>
             </a>

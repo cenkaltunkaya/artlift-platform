@@ -7,7 +7,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
-  primary: 'btn-primary bg-brand text-white hover:bg-brand-strong shadow-sm',
+  primary: 'btn-primary bg-brand text-on-brand hover:bg-brand-strong shadow-sm',
   secondary: 'btn-secondary bg-surface text-ink border border-line hover:bg-canvas',
   ghost: 'btn-ghost text-ink hover:bg-canvas',
   danger: 'bg-danger text-white hover:opacity-90',

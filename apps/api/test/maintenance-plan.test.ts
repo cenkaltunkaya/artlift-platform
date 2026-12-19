@@ -199,3 +199,16 @@ describe('Ay dönümü ve sonraki ay', () => {
   });
 });
 
+/** Saha taraması 19.12 (hata 18): listedeki "Konum/QR zorunlu" anahtarları firma ayarıdır; yalnız ayar yetkisi değiştirir. */
+describe('Bakım listesindeki firma ayarı anahtarları', () => {
+  it('ofis personeli ve teknisyen değiştiremez; yetkili değiştirir ve işlem geçmişine yazılır', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 333 33 33');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 444 44 44');
+    const cfg = (await owner.get('/settings/maintenance')).body;
+    for (const c of [office.client, tech.client]) expect((await c.put('/settings/maintenance', { ...cfg, qrRequired: !cfg.qrRequired })).status).toBe(403);
+    expect((await owner.get('/settings/maintenance')).body.qrRequired).toBe(cfg.qrRequired);
+    expect((await owner.put('/settings/maintenance', { ...cfg, qrRequired: !cfg.qrRequired })).status).toBe(200);
+    const audit = await sql(`SELECT count(*)::int AS n FROM audit_log WHERE action LIKE 'settings%'`);
+    expect(audit[0].n).toBeGreaterThanOrEqual(1);
+  });
+});

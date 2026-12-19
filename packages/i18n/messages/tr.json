@@ -2381,14 +2381,21 @@
       "label": "Konum zorunlu",
       "hint": "Açıkken konumu alınamayan veya binadan uzak teknisyen bakım başlatamaz. Telefonda konum sorunu olduğunda geçici kapatın; kapalıyken başlatılan bakımlar \"binadan uzak / konumsuz\" olarak işaretlenir.",
       "on": "Konum zorunlu: açıldı.",
-      "off": "Konum zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
+      "off": "Konum zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın.",
+      "confirmOffTitle": "\"Konum zorunlu\" kapatılsın mı?",
+      "confirmOnTitle": "\"Konum zorunlu\" açılsın mı?"
     },
     "qrRequired": {
       "label": "QR zorunlu",
       "hint": "Açıkken bakım yalnızca QR okutularak başlar (kodla başlatma yetki ve gerekçe ister). Kapalıyken teknisyen asansör kodunu yazarak veya listeden \"Başlat\" ile başlatabilir; bu bakımlar \"QR okutulmadı\" olarak işaretlenir.",
       "on": "QR zorunlu: açıldı.",
-      "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
-    }
+      "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın.",
+      "confirmOffTitle": "\"QR zorunlu\" kapatılsın mı?",
+      "confirmOnTitle": "\"QR zorunlu\" açılsın mı?"
+    },
+    "companyWideHint": "Bu ayar tüm firmada geçerli: bütün teknisyenlerin bütün bakımları için hemen değişir. Değişiklik işlem geçmişine yazılır.",
+    "confirmOff": "Evet, tüm firmada kapat",
+    "confirmOn": "Evet, tüm firmada aç"
   },
   "faults": {
     "runState": {

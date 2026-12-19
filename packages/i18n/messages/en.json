@@ -2381,14 +2381,21 @@
       "label": "Location required",
       "hint": "When on, a technician whose location is unavailable or away from the building cannot start. Turn off temporarily if a phone has location problems; maintenance started while off is flagged as away / without location.",
       "on": "Location required: on.",
-      "off": "Location required: off. Remember to turn it back on."
+      "off": "Location required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"Location required\"?",
+      "confirmOnTitle": "Turn on \"Location required\"?"
     },
     "qrRequired": {
       "label": "QR required",
       "hint": "When on, maintenance starts only by scanning the QR (starting by code needs permission and a reason). When off, technicians can type the elevator code or use \"Start\" in the list; such maintenance is flagged as QR not scanned.",
       "on": "QR required: on.",
-      "off": "QR required: off. Remember to turn it back on."
-    }
+      "off": "QR required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"QR required\"?",
+      "confirmOnTitle": "Turn on \"QR required\"?"
+    },
+    "companyWideHint": "This setting applies to the whole company: it changes immediately for every technician's maintenance. The change is recorded in the activity log.",
+    "confirmOff": "Yes, turn off for everyone",
+    "confirmOn": "Yes, turn on for everyone"
   },
   "faults": {
     "runState": {

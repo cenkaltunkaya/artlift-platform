@@ -17,6 +17,15 @@ export class ExpoFileStore implements FileStore {
     src.move(dest);
     return dest.uri;
   }
+  async writeBytes(clientId: string, name: string, bytes: Uint8Array): Promise<string> {
+    const dir = new Directory(root(), clientId);
+    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+    const dest = new File(dir, name);
+    if (dest.exists) dest.delete();
+    dest.create();
+    dest.write(bytes);
+    return dest.uri;
+  }
   async remove(clientId: string) {
     const dir = new Directory(root(), clientId);
     if (dir.exists) dir.delete();

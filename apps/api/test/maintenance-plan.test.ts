@@ -175,6 +175,9 @@ describe('Ay dönümü ve sonraki ay', () => {
   it('QR ile başlatınca önce önceki aydan kalan bakım yapılır; bu ayın bakımı bekler', async () => {
     const w = await world();
     const late = await leftover(w.e2.id);
+    // Konumsuz binada önce ilk konum kaydedilir (19.12 "İlk işlemde konum kaydı").
+    const loc = await w.t1.client.post(`/field/buildings/${w.e2.buildingId}/location`, { latitude: HERE.latitude, longitude: HERE.longitude, accuracy: 10, ref: { type: 'maintenance', id: late } });
+    expect(loc.status).toBe(201);
     const start = await w.t1.client.post('/maintenance/start', { code: w.e2.code, method: 'QR', location: HERE });
     expect(start.status).toBe(201);
     expect(start.body.id).toBe(late);

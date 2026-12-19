@@ -161,6 +161,7 @@ function ConversionView() {
             <Hourglass className="size-4" aria-hidden />
             {t('pending', { count: d.total.pending, amount: f.money(d.total.pendingAmount) })}
           </p>
+          {d.total.cancelled > 0 && <p className="text-sm text-muted">{t('cancelled', { count: d.total.cancelled, amount: f.money(d.total.cancelledAmount) })}</p>}
           <Breakdown title={t('byType')} rows={d.byType.map((r) => ({ key: r.type, label: tq(r.type as 'MAINTENANCE'), c: r }))} />
           <Breakdown title={t('bySource')} rows={d.bySource.map((r) => ({ key: r.source, label: tsrc(r.source as 'fault'), c: r }))} />
           <Breakdown title={t('byCreator')} rows={d.byCreator.map((r) => ({ key: r.user.id, label: fullName(r.user), c: r }))} />

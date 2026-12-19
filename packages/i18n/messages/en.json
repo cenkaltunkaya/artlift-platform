@@ -4868,7 +4868,8 @@
       "date": "Opening date",
       "note": "Note",
       "save": "Record opening balance",
-      "done": "Opening balance recorded"
+      "done": "Opening balance recorded",
+      "dateHint": "Maintenance completed before this date is not charged to the account. Opening Entries are not counted in revenue or profitability."
     },
     "reverse": {
       "button": "Reverse {number}",
@@ -5337,6 +5338,12 @@
       "bankText": "Please write your customer name in the description.",
       "bankName": "Bank",
       "accountHolder": "Account holder"
+    },
+    "carryover": {
+      "option": "Carried over from a previous period (not counted as revenue)",
+      "hint": "A balance carried over from previous years is not this month's revenue; it is posted as an Opening Entry, not as a manual debit. In the Opening Entry, enter the amount as the balance including VAT and choose the last day of the period it belongs to as the opening date (e.g. 31.12.2025).",
+      "hasOpening": "This account already has an Opening Entry; a second one cannot be posted. If the carried-over amount must change, reverse the existing Opening Entry and post it again with the correct amount.",
+      "toOpening": "Post as Opening Entry"
     }
   },
   "messageTemplates": {
@@ -7944,7 +7951,8 @@
       "pending": "Awaiting reply: {count} quotes, {amount}",
       "byType": "By type",
       "bySource": "By source",
-      "byCreator": "By preparer"
+      "byCreator": "By preparer",
+      "cancelled": "{count, plural, one {# cancelled quote} other {# cancelled quotes}} ({amount}) not counted as sent or in the rate."
     },
     "trend": {
       "title": "Maintenance completion (12 months)",

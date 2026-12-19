@@ -4868,7 +4868,8 @@
       "date": "Açılış tarihi",
       "note": "Not",
       "save": "Açılış Fişini yaz",
-      "done": "Açılış Fişi yazıldı"
+      "done": "Açılış Fişi yazıldı",
+      "dateHint": "Bu tarihten önce tamamlanan bakımlar cariye borç yazılmaz. Açılış Fişi ciroya ve kârlılığa girmez."
     },
     "reverse": {
       "button": "{number} ters kaydet",
@@ -5337,6 +5338,12 @@
       "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
       "bankName": "Banka",
       "accountHolder": "Hesap sahibi"
+    },
+    "carryover": {
+      "option": "Geçmiş dönemden devir (ciroya girmez)",
+      "hint": "Geçen yıllardan devreden borç bu ayın cirosu değildir; elle borç olarak değil Açılış Fişi olarak yazılır. Açılış Fişinde tutarı KDV dahil bakiye olarak girin; açılış tarihi olarak devrin ait olduğu dönemin son gününü seçin (ör. 31.12.2025).",
+      "hasOpening": "Bu carinin Açılış Fişi zaten var; ikinci Açılış Fişi yazılmaz. Devir tutarı değişecekse mevcut Açılış Fişini ters kaydedip doğru tutarla yeniden girin.",
+      "toOpening": "Açılış Fişi olarak gir"
     }
   },
   "messageTemplates": {
@@ -7944,7 +7951,8 @@
       "pending": "Cevap bekleyen: {count} teklif, {amount}",
       "byType": "Tipe göre",
       "bySource": "Kaynağa göre",
-      "byCreator": "Hazırlayana göre"
+      "byCreator": "Hazırlayana göre",
+      "cancelled": "İptal edilen {count} teklif ({amount}) gönderilene ve orana sayılmadı."
     },
     "trend": {
       "title": "Bakım tamamlama (12 ay)",

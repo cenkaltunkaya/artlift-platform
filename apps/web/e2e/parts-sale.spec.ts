@@ -25,9 +25,16 @@ test('onaylı yedek parça teklifi teslim edilince malzeme depodan düşer ve ca
   await mk(page, `/api/v1/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
 
   await page.goto(`/quotes/${q.id}`);
-  await expect(page.getByText(/Sıradaki adım: parçaları müşteriye teslim edince/)).toBeVisible();
-  await page.getByRole('button', { name: 'Teslim edildi: stoktan düş, borç yaz' }).click();
+  await expect(page.getByText(/Sıradaki adım: parçayı sipariş ettiyseniz/)).toBeVisible();
+  // Sipariş verildi işareti; geri alınabilir.
+  await page.getByRole('button', { name: 'Sipariş verildi' }).click();
+  await expect(page.getByText(/Parçanın siparişi .* tarihinde verildi/)).toBeVisible();
+  await page.getByRole('button', { name: 'Teslim edildi / takıldı' }).click();
   const dlg = page.getByRole('dialog');
+  // Siparişi verilmiş parça varsayılan olarak doğrudan tedarikçiden gelir; depodan seçilince depo ve miktarlar görünür.
+  await expect(dlg.getByRole('radio', { name: /Doğrudan tedarikçiden/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(dlg.getByTestId('deliver-lines')).toHaveCount(0);
+  await dlg.getByRole('radio', { name: /Depodan/ }).click();
   const row = dlg.getByTestId('deliver-lines').getByRole('row');
   await expect(row).toHaveCount(1);
   await expect(row.getByRole('cell')).toHaveText([`E2E Kapı kontağı ${tag}`, '2', '5']);
@@ -38,7 +45,7 @@ test('onaylı yedek parça teklifi teslim edilince malzeme depodan düşer ve ca
   await dlg.getByRole('button', { name: 'Teslim edildi, kaydet' }).click();
   await expect(page.getByText(/Teslim kaydedildi\. Stok hareketi SH-/)).toBeVisible();
   await expect(page.getByText(/teslim edildi; stoktan düşüldü ve cariye borç yazıldı/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Teslim edildi: stoktan düş, borç yaz' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Teslim edildi / takıldı' })).toHaveCount(0);
 
   const mat = await (await page.request.get(`/api/v1/materials/${m.id}`, { headers: H })).json();
   expect(mat.balances.find((b: { depot: { id: string } }) => b.depot.id === central).quantity).toBe(3);

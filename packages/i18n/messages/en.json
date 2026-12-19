@@ -1299,7 +1299,8 @@
         "send": "Quote sent",
         "supersede": "Quote replaced by a newer revision",
         "update": "Quote updated",
-        "deliver": "Spare parts delivered (stock deducted, debited)"
+        "deliver": "Spare parts delivered (stock deducted, debited)",
+        "ordered": "Spare part order marked"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -3977,7 +3978,7 @@
         "cancelled": "Cancelled",
         "converted": "Converted to contract",
         "workOrder": "Converted to work order",
-        "delivered": "Delivered",
+        "delivered": "Delivered / fitted",
         "workDone": "Work done, debited"
       },
       "until": "until {date}",
@@ -4092,9 +4093,9 @@
       "mapText": "Match the lines without an elevator to the customer's elevator records. Unmatched lines are left out of the contract.",
       "mapNoElevator": "This customer has no elevator records. First open the building and elevator records from the customer card.",
       "mapSkip": "Leave out of contract",
-      "deliver": "Delivered: deduct stock, post debit",
-      "deliverTitle": "Parts delivered",
-      "deliverText": "Lines linked to a material are deducted from the depot you choose and the quote total is posted to the customer account. If this is a mistake, the stock movement and the debit can be reversed.",
+      "deliver": "Delivered / fitted",
+      "deliverTitle": "Part delivered / fitted",
+      "deliverText": "The quote total is debited to the customer and the quote leaves the approved list. If the part left a depot, it is also deducted from stock. Mistakes can be reversed with the debit and stock movement.",
       "deliverTextNoStock": "This quote has no lines linked to a material; only the quote total is posted to the customer account.",
       "deliverConfirm": "Mark as delivered",
       "depot": "Deduct from depot",
@@ -4106,10 +4107,25 @@
       "deliverDate": "Debit date",
       "deliverDateHint": "The due date is counted from this date.",
       "deliverDebt": "Debit to {name}",
-      "partsNext": "Next step: when the parts are handed over, press \"Delivered\"; the material is deducted from stock and the customer is debited. If a technician will fit the part, assign the job to a technician.",
+      "partsNext": "Next step: if you ordered the part, mark it \"Ordered\". When it is delivered or fitted, press \"Delivered / fitted\"; the customer is debited. If a technician will fit it, assign the job to a technician.",
       "delivered": "Parts delivered on {date}; deducted from stock and debited to the customer.",
       "deliveredToast": "Delivery saved. Stock movement {movement}, debit {entry}.",
-      "deliveredToastNoStock": "Delivery saved. Debit {entry}."
+      "deliveredToastNoStock": "Delivery saved. Debit {entry}.",
+      "source": "Where did the part come from?",
+      "sourceOption": {
+        "DEPOT": "From a depot",
+        "SUPPLIER": "Directly from a supplier"
+      },
+      "sourceHint": {
+        "DEPOT": "The material is deducted from the depot you choose.",
+        "SUPPLIER": "Bought separately for the customer; stock is not touched."
+      },
+      "ordered": "Ordered",
+      "orderedBadge": "Ordered",
+      "orderedOn": "The part was ordered on {date}. When it is delivered or fitted, press \"Delivered / fitted\".",
+      "orderedUndo": "Undo",
+      "orderedSaved": "Marked as ordered.",
+      "orderedUndone": "Order mark removed."
     }
   },
   "contracts": {

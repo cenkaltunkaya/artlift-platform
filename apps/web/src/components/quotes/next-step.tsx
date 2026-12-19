@@ -1,7 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -230,7 +230,13 @@ export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: Qu
   const tc = useTranslations('common');
   const errorText = useErrorText();
   const f = useQuoteFormat();
-  const stocked = quote.lines.filter((l) => l.materialId);
+  const withMaterial = quote.lines.filter((l) => l.materialId);
+  // Siparişi verilmiş parça çoğunlukla doğrudan tedarikçiden gelir; değilse depodan.
+  const [source, setSource] = useState<'DEPOT' | 'SUPPLIER'>(quote.orderedAt ? 'SUPPLIER' : 'DEPOT');
+  useEffect(() => {
+    if (open) setSource(quote.orderedAt ? 'SUPPLIER' : 'DEPOT');
+  }, [open, quote.orderedAt]);
+  const stocked = source === 'DEPOT' ? withMaterial : [];
   const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false'), enabled: open && stocked.length > 0 });
   const [picked, setPicked] = useState('');
   const depotId = picked || (depots.data?.find((d) => d.isDefault) ?? depots.data?.find((d) => d.type !== 'VEHICLE'))?.id || '';
@@ -246,7 +252,7 @@ export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: Qu
     setBusy(true);
     setError(null);
     try {
-      onDone(await post(`/quotes/${quote.id}/deliver`, { depotId: depotId || undefined, entryDate: date, version: quote.version }));
+      onDone(await post(`/quotes/${quote.id}/deliver`, { source, depotId: stocked.length ? depotId : null, entryDate: date, version: quote.version }));
       onOpenChange(false);
     } catch (e) {
       setError(errorText(e));
@@ -261,7 +267,7 @@ export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: Qu
       onOpenChange={onOpenChange}
       size="md"
       title={t('deliverTitle')}
-      description={stocked.length ? t('deliverText') : t('deliverTextNoStock')}
+      description={withMaterial.length ? t('deliverText') : t('deliverTextNoStock')}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -274,6 +280,32 @@ export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: Qu
       }
     >
       <div className="flex flex-col gap-4">
+        {withMaterial.length > 0 && (
+          <div>
+            <p id="part-source" className="mb-1.5 text-sm font-medium">
+              {t('source')}
+            </p>
+            <div role="radiogroup" aria-labelledby="part-source" className="grid gap-2 sm:grid-cols-2">
+              {(['DEPOT', 'SUPPLIER'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === k}
+                  onClick={() => setSource(k)}
+                  className={
+                    source === k
+                      ? 'rounded-lg border-2 border-brand bg-brand-soft px-3 py-2 text-start'
+                      : 'rounded-lg border-2 border-line px-3 py-2 text-start hover:bg-canvas'
+                  }
+                >
+                  <span className="block text-sm font-medium">{t(`sourceOption.${k}`)}</span>
+                  <span className="block text-xs text-muted">{t(`sourceHint.${k}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {stocked.length > 0 && (
           <>
             <Field label={t('depot')}>

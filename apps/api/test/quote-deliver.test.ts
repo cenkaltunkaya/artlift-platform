@@ -98,11 +98,30 @@ describe('Yedek parça teklifi teslim', () => {
     expect((await owner.post(`/quotes/${repair.id}/deliver`, { depotId: s.depot, version: repair.version })).body.code).toBe('QUOTE_NOT_PARTS');
   });
 
+  it('sipariş verildi işareti; parça doğrudan tedarikçiden gelince stoğa dokunulmaz, yalnız borç yazılır', async () => {
+    const s = await setup();
+    const q = await approvedParts(s);
+    const o = await owner.post(`/quotes/${q.id}/ordered`, { ordered: true, version: q.version });
+    expect(o.status).toBe(201);
+    expect(o.body.orderedAt).toBeTruthy();
+    const list = (await owner.get('/quotes?view=approved_work')).body.items.find((x: { id: string }) => x.id === q.id);
+    expect(list.orderedAt).toBeTruthy();
+    expect((await owner.post(`/quotes/${q.id}/deliver`, { source: 'DEPOT', version: o.body.version })).status).toBe(422);
+    const r = await owner.post(`/quotes/${q.id}/deliver`, { source: 'SUPPLIER', version: o.body.version });
+    expect(r.status).toBe(201);
+    expect(r.body.movement).toBeNull();
+    expect(await balance(s.m.id, s.depot)).toBe(5);
+    const [e] = (await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items;
+    expect(e).toMatchObject({ totalAmount: '440.00' });
+    expect((await owner.post(`/quotes/${q.id}/ordered`, { ordered: false, version: r.body.quote.version })).body.code).toBe('QUOTE_NOT_APPROVED');
+  });
+
   it('yetki: teknisyen ve stok/borç izni olmayan teslim edemez', async () => {
     const s = await setup();
     const q = await approvedParts(s);
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
     expect((await tech.client.post(`/quotes/${q.id}/deliver`, { depotId: s.depot, version: q.version })).status).toBe(403);
+    expect((await tech.client.post(`/quotes/${q.id}/ordered`, { ordered: true, version: q.version })).status).toBe(403);
     expect(await balance(s.m.id, s.depot)).toBe(5);
   });
 });

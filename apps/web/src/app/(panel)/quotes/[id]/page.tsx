@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, PackageCheck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarPlus, ClipboardCheck, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -123,6 +123,12 @@ function QuoteDetailView({ id }: { id: string }) {
   // Cenk 19.12.2026: depodan müşteriye parça satışı yedek parça teklifiyle; teslimde stoktan düşer, cariye borç yazılır.
   const canDeliver = x.status === 'APPROVED' && x.type === 'PARTS' && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('stock.move') && can('account.manage');
   const delivered = x.status === 'CONVERTED' && x.type === 'PARTS' && !x.fault;
+  const canOrder = canDeliver && can('quote.create');
+  const markOrdered = (ordered: boolean) =>
+    run(async () => {
+      set(await post<QuoteDetail>(`/quotes/${id}/ordered`, { ordered, version: x.version }));
+      toast.success(ordered ? tn('orderedSaved') : tn('orderedUndone'));
+    });
   // Aday müşteriye asansörsüz gönderilmiş bakım teklifi: dönüştürmeden önce asansör kayıtları açılmalı.
   const freeMaintenanceLines = x.type === 'MAINTENANCE' && !renewal && x.lines.some((l) => !l.elevator);
   const elevatorNames = x.elevators.map((e) => `${e.name} (${e.code})`).join(', ');
@@ -252,7 +258,19 @@ function QuoteDetailView({ id }: { id: string }) {
                     </Alert>
                   ) : (
                     // Aday caride "önce müşteriye dönüştürün" uyarısı yukarıda zaten görünür.
-                    x.customer.status === 'ACTIVE' && <p className="text-sm text-muted">{x.type === 'PARTS' ? tn('partsNext') : tn('repairNext')}</p>
+                    x.customer.status === 'ACTIVE' &&
+                    (x.type === 'PARTS' && x.orderedAt ? (
+                      <Alert tone="brand">
+                        {tn('orderedOn', { date: d.date(x.orderedAt) })}{' '}
+                        {canOrder && (
+                          <button type="button" className="font-medium underline" disabled={busy} onClick={() => markOrdered(false)}>
+                            {tn('orderedUndo')}
+                          </button>
+                        )}
+                      </Alert>
+                    ) : (
+                      <p className="text-sm text-muted">{x.type === 'PARTS' ? tn('partsNext') : tn('repairNext')}</p>
+                    ))
                   )
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -272,6 +290,12 @@ function QuoteDetailView({ id }: { id: string }) {
                     <Button className="h-12 sm:h-10" onClick={() => setDialog('deliver')}>
                       <PackageCheck className="size-4" aria-hidden />
                       {tn('deliver')}
+                    </Button>
+                  )}
+                  {canOrder && !x.orderedAt && (
+                    <Button variant="secondary" className="h-12 sm:h-10" loading={busy} onClick={() => markOrdered(true)}>
+                      <Truck className="size-4" aria-hidden />
+                      {tn('ordered')}
                     </Button>
                   )}
                   {canSchedule && (

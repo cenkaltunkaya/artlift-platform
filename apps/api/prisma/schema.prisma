@@ -924,6 +924,8 @@ model Quote {
   workOrderReminderAt DateTime?   @map("work_order_reminder_at") @db.Timestamptz(3)
   /// Aşama 10: tamirat/parça teklifinin işi yapıldı (borç yazıldı)
   workDoneAt          DateTime?   @map("work_done_at") @db.Timestamptz(3)
+  /// Yedek parça teklifi: parçanın siparişi verildi (onaydan sonra, teslimden önce)
+  orderedAt           DateTime?   @map("ordered_at") @db.Timestamptz(3)
   createdById         String      @map("created_by_id") @db.Uuid
   createdBy           User        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
   version             Int         @default(1)

@@ -1299,7 +1299,8 @@
         "send": "Teklif gönderildi",
         "supersede": "Teklifin yerine yenisi geldi",
         "update": "Teklif güncellendi",
-        "deliver": "Yedek parça teslim edildi (stoktan düşüldü, borç yazıldı)"
+        "deliver": "Yedek parça teslim edildi (stoktan düşüldü, borç yazıldı)",
+        "ordered": "Yedek parça siparişi işaretlendi"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -3977,7 +3978,7 @@
         "cancelled": "İptal edildi",
         "converted": "Sözleşmeye dönüştü",
         "workOrder": "İş emrine dönüştü",
-        "delivered": "Teslim edildi",
+        "delivered": "Teslim edildi / takıldı",
         "workDone": "İş yapıldı, borç yazıldı"
       },
       "until": "{date} tarihine kadar",
@@ -4092,9 +4093,9 @@
       "mapText": "Asansöre bağlı olmayan kalemleri carinin asansör kayıtlarıyla eşleştirin. Eşleştirilmeyen kalem sözleşmeye girmez.",
       "mapNoElevator": "Bu carinin asansör kaydı yok. Önce cari kartından bina ve asansör kayıtlarını açın.",
       "mapSkip": "Sözleşmeye alma",
-      "deliver": "Teslim edildi: stoktan düş, borç yaz",
-      "deliverTitle": "Parçalar teslim edildi",
-      "deliverText": "Malzemeli kalemler seçtiğiniz depodan düşülür ve teklif toplamı cariye borç yazılır. Yanlışlık olursa stok hareketi ve borç kaydı ters kayıtla iptal edilebilir.",
+      "deliver": "Teslim edildi / takıldı",
+      "deliverTitle": "Parça teslim edildi / takıldı",
+      "deliverText": "Teklif toplamı cariye borç yazılır ve teklif onaylanan işlerden kalkar. Parça depodan çıktıysa stoktan da düşülür. Yanlışlık olursa borç kaydı ve stok hareketi ters kayıtla iptal edilebilir.",
       "deliverTextNoStock": "Bu teklifte stok kartına bağlı kalem yok; yalnız teklif toplamı cariye borç yazılır.",
       "deliverConfirm": "Teslim edildi, kaydet",
       "depot": "Çıkış yapılacak depo",
@@ -4106,10 +4107,25 @@
       "deliverDate": "Borç tarihi",
       "deliverDateHint": "Vade bu tarihten hesaplanır.",
       "deliverDebt": "{name} carisine yazılacak borç",
-      "partsNext": "Sıradaki adım: parçaları müşteriye teslim edince \"Teslim edildi\"ye basın; malzeme stoktan düşer, cariye borç yazılır. Parçayı teknisyen takacaksa işi teknisyene verin.",
+      "partsNext": "Sıradaki adım: parçayı sipariş ettiyseniz \"Sipariş verildi\" ile işaretleyin. Parça teslim edilince ya da takılınca \"Teslim edildi / takıldı\"ya basın; cariye borç yazılır. Parçayı teknisyen takacaksa işi teknisyene verin.",
       "delivered": "Parçalar {date} tarihinde teslim edildi; stoktan düşüldü ve cariye borç yazıldı.",
       "deliveredToast": "Teslim kaydedildi. Stok hareketi {movement}, borç kaydı {entry}.",
-      "deliveredToastNoStock": "Teslim kaydedildi. Borç kaydı {entry}."
+      "deliveredToastNoStock": "Teslim kaydedildi. Borç kaydı {entry}.",
+      "source": "Parça nereden geldi?",
+      "sourceOption": {
+        "DEPOT": "Depodan",
+        "SUPPLIER": "Doğrudan tedarikçiden"
+      },
+      "sourceHint": {
+        "DEPOT": "Malzeme seçtiğiniz depodan düşülür.",
+        "SUPPLIER": "Müşteri için ayrıca alındı; stoğa dokunulmaz."
+      },
+      "ordered": "Sipariş verildi",
+      "orderedBadge": "Sipariş verildi",
+      "orderedOn": "Parçanın siparişi {date} tarihinde verildi. Parça gelip teslim edilince ya da takılınca \"Teslim edildi\"ye basın.",
+      "orderedUndo": "Geri al",
+      "orderedSaved": "Sipariş verildi olarak işaretlendi.",
+      "orderedUndone": "Sipariş işareti kaldırıldı."
     }
   },
   "contracts": {

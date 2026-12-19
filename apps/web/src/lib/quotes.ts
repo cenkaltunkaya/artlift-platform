@@ -32,6 +32,8 @@ export type QuoteListItem = {
   decidedAt: string | null;
   decisionSource: 'PORTAL' | 'OFFICE' | null;
   convertedAt: string | null;
+  /** Yedek parça: siparişi verildi */
+  orderedAt: string | null;
   contract: { id: string; number: string } | null;
   createdBy: StaffRef | null;
   createdAt: string;

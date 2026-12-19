@@ -12,6 +12,7 @@ import {
   quoteListSchema,
   type quoteScheduleFaultSchema,
   type quoteDeliverSchema,
+  type quoteOrderedSchema,
   type quoteStatsSchema,
   type QuoteSource,
   searchKey,
@@ -937,15 +938,15 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (q.faultId) throw Errors.conflict('QUOTE_HAS_FAULT');
       if (q.customer.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
       if (q.version !== input.version) throw Errors.versionConflict();
-      const depot = await tx.depot.findUnique({ where: { id: input.depotId }, select: { id: true, name: true, archivedAt: true } });
-      if (!depot) throw Errors.badRequest('DEPOT_NOT_FOUND');
-      if (depot.archivedAt) throw Errors.conflict('DEPOT_ARCHIVED');
-      const stocked = q.lines.filter((l) => l.materialId);
+      const stocked = input.source === 'DEPOT' ? q.lines.filter((l) => l.materialId) : [];
+      const depot = stocked.length ? await tx.depot.findUnique({ where: { id: input.depotId! }, select: { id: true, name: true, archivedAt: true } }) : null;
+      if (stocked.length && !depot) throw Errors.badRequest('DEPOT_NOT_FOUND');
+      if (depot?.archivedAt) throw Errors.conflict('DEPOT_ARCHIVED');
       const ids = [...new Set(stocked.map((l) => l.materialId!))];
       const materials = new Map((await tx.material.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } })).map((m) => [m.id, m]));
       const number = quoteNumber(q);
       let movement: { id: string; number: string } | null = null;
-      if (stocked.length) {
+      if (depot && stocked.length) {
         const lines: LedgerLine[] = stocked.map((l) => ({ materialId: l.materialId!, depotId: depot.id, quantity: l.quantity.negated() }));
         const r = await postMovement(tx, {
           tenantId: auth.tenantId,
@@ -971,8 +972,22 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         });
       }
       const entry = await this.account.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, q.id, { reason: '', entryDate: input.entryDate });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { depotId: depot.id, movement: movement?.number ?? null, entry: entry?.number ?? null }, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null }, ip });
       return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, entry: entry ? { id: entry.id, number: entry.number } : null };
+    });
+  }
+
+  /** Onaylı yedek parça teklifinde "Sipariş verildi" işareti (Cenk 19.12.2026); teslime kadar geri alınabilir. */
+  async markOrdered(auth: AuthContext, id: string, input: z.output<typeof quoteOrderedSchema>, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.type !== 'PARTS') throw Errors.conflict('QUOTE_NOT_PARTS');
+      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+      if (q.version !== input.version) throw Errors.versionConflict();
+      const orderedAt = input.ordered ? (q.orderedAt ?? new Date()) : null;
+      await tx.quote.update({ where: { id }, data: { orderedAt, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.ordered', entityType: 'quote', entityId: id, before: { orderedAt: q.orderedAt }, after: { orderedAt }, ip });
+      return this.detail(tx, auth, await this.load(tx, id));
     });
   }
 

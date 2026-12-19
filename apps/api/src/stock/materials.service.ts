@@ -150,6 +150,31 @@ export class MaterialsService {
     });
   }
 
+  /**
+   * Tedarikçi adları (stok girişinde otomatik tamamlama): iptal edilmemiş girişlerdeki ve malzeme kartlarındaki
+   * varsayılan tedarikçiler; büyük-küçük harf farkı tek ad sayılır, en son kullanılan önce.
+   */
+  suppliers(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.$queryRaw<{ name: string }[]>`
+        SELECT name FROM (
+          SELECT trim(supplier) AS name, created_at AS at FROM stock_movement
+          WHERE type = 'IN' AND supplier IS NOT NULL AND trim(supplier) <> '' AND reversed_by_id IS NULL
+          UNION ALL
+          SELECT trim(default_supplier), updated_at FROM material
+          WHERE archived_at IS NULL AND default_supplier IS NOT NULL AND trim(default_supplier) <> ''
+        ) s
+        GROUP BY name ORDER BY max(at) DESC LIMIT 300`;
+      const seen = new Set<string>();
+      return rows.map((r) => r.name).filter((n) => {
+        const k = n.toLocaleLowerCase('tr');
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    });
+  }
+
   /** Ayrıntı: depo bazında bakiyeler. */
   get(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {

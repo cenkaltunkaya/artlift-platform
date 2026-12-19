@@ -1825,7 +1825,6 @@
     "note": "Note for week of {week}",
     "notePlaceholder": "Note (e.g. swap, leave)",
     "saved": "On-call saved.",
-    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}",
     "rotate": {
       "button": "Fill in rotation",
       "title": "Fill the on-call schedule in rotation",
@@ -1843,7 +1842,13 @@
       "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
     },
     "onLeave": "On leave",
-    "onLeaveWeek": "On-call person is on leave this week"
+    "onLeaveWeek": "On-call person is on leave this week",
+    "unassignedWeeks": "{count, plural, one {Week with no one on call: {weeks}.} other {{count} weeks have no one on call: {weeks}{more, plural, =0 {} other { and # more}}.}}",
+    "savedPerson": "On call for week of {week}: {name}.",
+    "confirmCurrent": "This week's on-call person is changing; out-of-hours faults go to the new person right away.",
+    "confirmPast": "You are changing a past week.",
+    "discard": "Discard",
+    "saveWeek": "Save"
   },
   "pdf": {
     "maintenance": {

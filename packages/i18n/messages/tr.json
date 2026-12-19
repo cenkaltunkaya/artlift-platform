@@ -1825,7 +1825,6 @@
     "note": "{week} haftası notu",
     "notePlaceholder": "Not (ör. takas, izin)",
     "saved": "Nöbet kaydedildi.",
-    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}",
     "rotate": {
       "button": "Sırayla doldur",
       "title": "Nöbet listesini sırayla doldur",
@@ -1843,7 +1842,13 @@
       "done": "{filled} hafta dolduruldu, {skipped} dolu hafta atlandı."
     },
     "onLeave": "İzinde",
-    "onLeaveWeek": "Nöbetçi bu hafta izinli"
+    "onLeaveWeek": "Nöbetçi bu hafta izinli",
+    "unassignedWeeks": "{count, plural, one {Nöbetçi atanmamış hafta: {weeks}.} other {Nöbetçi atanmamış {count} hafta var: {weeks}{more, plural, =0 {} other { ve # hafta daha}}.}}",
+    "savedPerson": "{week} haftası nöbetçisi: {name}.",
+    "confirmCurrent": "Bu haftanın nöbetçisi değişiyor; mesai dışı arızalar hemen yeni kişiye gider.",
+    "confirmPast": "Geçmiş bir haftayı değiştiriyorsunuz.",
+    "discard": "Vazgeç",
+    "saveWeek": "Kaydet"
   },
   "pdf": {
     "maintenance": {

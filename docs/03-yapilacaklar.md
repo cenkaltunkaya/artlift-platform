@@ -19,6 +19,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 GitHub'da `claude/teshis-sms` dalını sil (isteğe bağlı, zararsız)
 - [ ] 📱 **Muayene kuruluşuna (veya avukata) sor:** sarı etikette kusur giderme süresi 120 gün, kırmızıda 60 gün mü? (19.12.2026'dan beri Ayarlar > Yıllık denetim'de iki ayrı süre; varsayılan 120/60, farklıysa oradan değiştir.)
 
+- [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
+
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
 - [x] 📱 8 soruyu cevapla (18.12.2026: yedek Turhost'ta, diğerleri önerildiği gibi)

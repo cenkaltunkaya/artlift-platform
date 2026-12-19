@@ -227,13 +227,18 @@ export class LeaveService {
    * Onay (leave.approve). İzin personelin nöbet haftasıyla çakışıyorsa her çakışan hafta için karar zorunludur:
    * başka personele devir veya açıkça "nöbetsiz kalsın" (userId: null). Seçim nöbet takvimine ve işlem geçmişine yazılır.
    */
-  async approve(auth: AuthContext, id: string, input: z.output<typeof leaveApproveSchema>, ip: string) {
+  /**
+   * `strict` (Onaylar'da satırdan / toplu onay, 19.12.2026): değerlendirmede uyarı varsa (bakiye eksiye düşüyor, aynı gün
+   * sınırı, nöbet çakışması) onaylanmaz; `LEAVE_NEEDS_REVIEW` ile talep sayfasındaki onay penceresine yönlendirilir.
+   */
+  async approve(auth: AuthContext, id: string, input: z.output<typeof leaveApproveSchema>, ip: string, opts: { strict?: boolean } = {}) {
     const r = await this.prisma.tx(auth.tenantId, async (tx) => {
       const l = await tx.leaveRequest.findUnique({ where: { id } });
       if (!l) throw Errors.notFound();
       assertNotOwnRequest(auth, l.userId);
       if (l.status !== 'REQUESTED') throw Errors.conflict('LEAVE_NOT_PENDING');
       const ev = await this.evaluate(tx, auth.tenantId, l.userId, { type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), startHalf: l.startHalf, endHalf: l.endHalf }, l.id);
+      if (opts.strict && ev.warnings.length) throw new AppError(HttpStatus.CONFLICT, 'LEAVE_NEEDS_REVIEW', { meta: { warnings: ev.warnings } });
       const decisions = new Map(input.onCall.map((d) => [d.weekStart, d.userId]));
       const missing = ev.onCallWeeks.filter((w) => !decisions.has(w));
       if (missing.length) throw new AppError(HttpStatus.CONFLICT, 'LEAVE_ONCALL_DECISION_REQUIRED', { meta: { weeks: missing } });

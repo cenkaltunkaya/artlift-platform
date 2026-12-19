@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { useDay, type UncoveredElevator } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { LoadError } from '@/components/ui/load-error';
+import { ContractsTabs } from '@/components/section-tabs';
 
 /** Sözleşmesi olmayan veya sözleşmesi bitmiş aktif asansörler (bakım yine açılır; burada işaretlenir). */
 export default function UncoveredElevatorsPage() {
@@ -29,6 +30,7 @@ export default function UncoveredElevatorsPage() {
   return (
     <div>
       <BackLink href="/contracts">{t('back')}</BackLink>
+      <ContractsTabs />
       <PageHeader icon={<Unlink />} title={t('title')} description={t('description')} />
       <Card>
         <div className="border-b border-line p-3">

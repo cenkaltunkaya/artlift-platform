@@ -79,24 +79,20 @@
     "openMenu": "Menüyü aç",
     "group": {
       "general": "Genel",
-      "admin": "Yönetim",
-      "registry": "Kayıtlar",
-      "staff": "Personel",
-      "maintenance": "Bakım ve arıza",
-      "portal": "Portal",
-      "stock": "Stok",
+      "field": "Saha işleri",
+      "customers": "Müşteriler",
       "sales": "Satış",
-      "projects": "Revizyon ve montaj",
-      "inspections": "Yıllık denetim",
-      "account": "Cari ve tahsilat",
-      "me": "Benim işlerim",
-      "hr": "İnsan kaynakları",
-      "reports": "Raporlar"
+      "finance": "Finans",
+      "stock": "Stok",
+      "staff": "Personel",
+      "reports": "Raporlar",
+      "settings": "Ayarlar",
+      "portal": "Portal"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
     "roles": "Roller ve yetkiler",
-    "settings": "Firma ayarları",
+    "settings": "Ayarlar",
     "audit": "İşlem geçmişi",
     "profile": "Profilim",
     "customers": "Cariler",
@@ -104,9 +100,9 @@
     "import": "Veri aktarımı",
     "onCall": "Nöbet takvimi",
     "field": "Bakımlarım",
-    "maintenance": "Bakım listesi",
+    "maintenance": "Bakım planı",
     "fieldFaults": "Arızalarım",
-    "faults": "Arıza listesi",
+    "faults": "Arızalar",
     "portalHome": "Binalarım",
     "portalApprovals": "Onay bekleyenler",
     "portalUsers": "Portal kullanıcıları",
@@ -121,7 +117,7 @@
     "quotes": "Teklifler",
     "contracts": "Sözleşmeler",
     "portalQuotes": "Teklifler",
-    "fieldWorkOrders": "İşlerim",
+    "fieldWorkOrders": "İş emirlerim",
     "workOrders": "İş emirleri",
     "portalWorkOrders": "İşler",
     "tab": {
@@ -140,7 +136,7 @@
       "menuBadge": "{count} bekleyen onay"
     },
     "fieldInspections": "Denetimlerim",
-    "inspections": "Denetim / Etiket takibi",
+    "inspections": "Denetim ve etiketler",
     "accountBalances": "Cari bakiyeleri",
     "payments": "Tahsilatlar",
     "cashAccounts": "Kasa ve bankalar",
@@ -161,12 +157,26 @@
     "expenses": "Harcamalar",
     "assets": "Demirbaş ve zimmet",
     "performance": "Performans",
-    "partRequests": "Acil parça talepleri",
+    "partRequests": "Parça talepleri",
     "reports": "Raporlar",
     "reportsDashboard": "Yönetim paneli",
     "portalMonthly": "Aylık bakım özeti",
     "backups": "Yedekler",
-    "dataCleanup": "Veri temizliği"
+    "dataCleanup": "Veri temizliği",
+    "fieldScan": "QR okut",
+    "monthEnd": "Ay sonu",
+    "advancesExpenses": "Avans ve harcamalar",
+    "uncoveredElevators": "Sözleşmesiz asansörler",
+    "usersTab": "Giriş ve rol",
+    "alias": {
+      "faults": "Arıza listesi",
+      "maintenance": "Bakım listesi",
+      "partRequests": "Acil parça talepleri",
+      "inspections": "Denetim / Etiket takibi",
+      "settings": "Firma ayarları",
+      "fieldWorkOrders": "İşlerim"
+    },
+    "tabsLabel": "Bu bölümün sekmeleri"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -729,7 +739,7 @@
     }
   },
   "settings": {
-    "title": "Firma ayarları",
+    "title": "Ayarlar",
     "description": "Bu bilgiler giriş ekranında, belgelerde ve müşterilere giden mesajlarda kullanılır.",
     "companyTitle": "Firma bilgileri",
     "companyText": "Teklif ve servis formlarının üst bilgisinde görünür.",
@@ -764,6 +774,15 @@
       "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
       "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
       "colorPreview": "Örnek düğme"
+    },
+    "hub": {
+      "title": "Yönetim ve veri",
+      "text": "Seyrek kullanılan yönetim işleri: roller, veri aktarımı, yedekler.",
+      "roles": "Kim neyi görür ve yapar",
+      "import": "Cari, asansör ve sözleşme listelerini Excel’den yükleyin",
+      "opening": "Devir bakiyelerini tek seferde yazın",
+      "backups": "Günlük yedekler ve geri dönüş",
+      "dataCleanup": "Canlıya geçmeden önce test kayıtları"
     }
   },
   "profile": {
@@ -1508,7 +1527,7 @@
     "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
     "fault_closed": "Bu arıza kapatılmış.",
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
-    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Parça bekliyorsa o arızada parça talebi gönderip \"Sonra döneceğim\"e basın; beklemiyorsa önce onu kapatın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
     "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
     "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
@@ -3108,6 +3127,7 @@
       "done": "Arıza kapatıldı: {number}",
       "needChoices": "Asansör durumunu ve arıza sebebini seçin"
     },
+    "onTheWay": "Yolda",
     "collectPayment": "Tahsilat al",
     "depart": "Yola çıktım",
     "departed": "Yola çıktığınız kaydedildi",
@@ -6952,7 +6972,9 @@
       "timesheet": "Puantajım",
       "performance": "Performansım",
       "account": "Hesabım",
-      "accountText": "Avans borcu ve firmanın size borcu"
+      "accountText": "Avans borcu ve firmanın size borcu",
+      "fieldTitle": "Saha işlerim",
+      "fieldText": "Sahaya çıktığınızda kendi arıza, bakım, iş emri, denetim ve araç stoğu listeleriniz."
     },
     "attendance": {
       "start": "Günü başlat",
@@ -7614,7 +7636,8 @@
         "EXPENSE_NOT_PENDING": "Bu harcama artık onay beklemiyor.",
         "ATTENDANCE_NOT_PENDING": "Bu çıkış saati artık onay beklemiyor.",
         "other": "Talep onaylanamadı."
-      }
+      },
+      "allLists": "Tüm kayıtlar"
     },
     "settings": {
       "title": "Personel ayarları",
@@ -8950,7 +8973,7 @@
     "tabs": {
       "today": "Bugün",
       "scan": "QR",
-      "outbox": "Gönderimler",
+      "outbox": "Bekleyen",
       "me": "Ben",
       "notifications": "Bildirimler",
       "faults": "Arızalar",
@@ -9014,7 +9037,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Aç",
         "permission": "QR okutmak için kamera izni gerekli.",
-        "grant": "İzin ver"
+        "grant": "İzin ver",
+        "torchOn": "Fener açık",
+        "torchOff": "Fener kapalı",
+        "callOffice": "QR okunmuyor mu? Ofisi ara",
+        "noOfficePhone": "QR okunmuyorsa ofisi arayın. Kodla başlatma yetkiniz yok."
       },
       "maintenance": {
         "title": "Bakım",
@@ -9078,6 +9105,26 @@
         "seen": "Gördüm",
         "seenAt": "Gördünüz: {time}"
       },
+      "mobileFault": {
+        "reporter": "Bildiren",
+        "manager": "Bina yöneticisi",
+        "onSiteElsewhere": "{number} arızasında sahadasınız.",
+        "switchHint": "Buna geçerseniz {number} size atanmış kalır ve parça onayını bekler.",
+        "switchHere": "{number} için Sonra döneceğim, buna geç",
+        "leftOther": "{number} için \"Sonra döneceğim\" kaydedildi. Bu arızaya geçebilirsiniz.",
+        "mustCloseOther": "{number} arızasında parça talebi yok. Önce o arızayı kapatın; parça gerekiyorsa orada parça talebi gönderip \"Sonra döneceğim\"e basın.",
+        "gotoOther": "{number} arızasına git",
+        "faultyItems": "Sorunlu bulunan maddeler ({count})",
+        "show": "Aç",
+        "hide": "Gizle",
+        "signerFirst": "Önce imzalayanın adını yazın, sonra parmakla imzalatın.",
+        "needSignerName": "İmza attırdıysanız imzalayanın adını yazın (en az 2 harf).",
+        "closedTitle": "{number} kapatıldı",
+        "closedSent": "Kapatma ofise ulaştı.",
+        "closedQueued": "Kapatma telefonda kayıtlı; çekim gelince gönderilecek.",
+        "backToday": "Bugün'e dön",
+        "withdrawQueued": "Geri çekme gönderilecek"
+      },
       "workOrder": {
         "title": "İş emri",
         "steps": "Adımlar",
@@ -9139,6 +9186,59 @@
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
         "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Fener: açık",
+        "torchOff": "Fener: kapalı",
+        "qrWrong": "Bu QR {code} asansörüne ait. Bu bakım {expected} için; doğru etiketi okutun.",
+        "vehicleParts": "Aracımdaki parçalar",
+        "vehicleEmpty": "Aracınızda parça görünmüyor. Parça adını yukarıya yazın.",
+        "signerNeeded": "İmza attırdınız: imzalayanın adını yazın (en az 2 harf).",
+        "reasonHint": "İsteğe bağlı. Ofis raporunda görünür.",
+        "managerCall": "Ara: {who}"
+      },
+      "mobileToday": {
+        "attendanceTitle": "Mesai",
+        "attendanceLabel": "Mesai · {kind}",
+        "attendanceQueued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek.",
+        "attendanceRejected": "Mesai kaydı işlenemedi: {reason}",
+        "callFault": "Ara",
+        "openFault": "Arıza aç",
+        "collect": "Tahsilat al",
+        "scanFirst": "Bu bakım QR ile başlar. Asansörün etiketini okutun.",
+        "expectCode": "{code} etiketini okutun",
+        "noPhone": "Telefon yok",
+        "fault": {
+          "title": "Arıza aç",
+          "hint": "Bakımda ya da sahada fark ettiğiniz arızayı kayda geçirin.",
+          "elevator": "Hangi asansör?",
+          "mine": "Asansörlerim",
+          "search": "Kod, bina veya asansör adı",
+          "noMatch": "Bu aramaya uyan asansör telefonda yok.",
+          "change": "Değiştir",
+          "what": "Ne oldu?",
+          "whatPlaceholder": "Ör. kat kapısı kilit kontağı arızalı",
+          "working": "Asansör şu an çalışıyor mu?",
+          "yes": "Evet, çalışıyor",
+          "no": "Hayır, çalışmıyor",
+          "selfAssign": "Ben bakıyorum",
+          "selfAssignHint": "İşaretliyse arıza size atanır; kaldırırsanız havuza düşer.",
+          "openWarning": "{count, plural, one {Bu asansörde size atanmış açık bir arıza var: {number}} other {Bu asansörde size atanmış # açık arıza var}}. Aynı sorunsa yeni kayıt açmayın."
+        },
+        "payment": {
+          "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",
+          "savedShort": "Tahsilat kaydedildi.",
+          "label": "Tahsilat · {name}",
+          "dueOnHint": "YYYY-AA-GG, ör. 2027-01-31",
+          "another": "Yeni tahsilat"
+        },
+        "me": {
+          "work": "Benim işlerim",
+          "leave": "İzin iste",
+          "expense": "Harcama gir",
+          "stock": "Araç stoğum",
+          "otherWeb": "Avans, zimmet, belgeler, puantaj (web)"
+        }
       }
     },
     "office": {

@@ -79,24 +79,20 @@
     "openMenu": "Open menu",
     "group": {
       "general": "General",
-      "admin": "Administration",
-      "registry": "Records",
-      "staff": "Staff",
-      "maintenance": "Maintenance & faults",
-      "portal": "Portal",
-      "stock": "Stock",
+      "field": "Field work",
+      "customers": "Customers",
       "sales": "Sales",
-      "projects": "Modernization & installation",
-      "inspections": "Annual inspection",
-      "account": "Accounts & payments",
-      "me": "My work",
-      "hr": "Human resources",
-      "reports": "Reports"
+      "finance": "Finance",
+      "stock": "Stock",
+      "staff": "Staff",
+      "reports": "Reports",
+      "settings": "Settings",
+      "portal": "Portal"
     },
     "dashboard": "Home",
     "users": "Staff",
     "roles": "Roles & permissions",
-    "settings": "Company settings",
+    "settings": "Settings",
     "audit": "Activity log",
     "profile": "My profile",
     "customers": "Customers",
@@ -104,9 +100,9 @@
     "import": "Data import",
     "onCall": "On-call schedule",
     "field": "My maintenance",
-    "maintenance": "Maintenance list",
+    "maintenance": "Maintenance plan",
     "fieldFaults": "My faults",
-    "faults": "Fault list",
+    "faults": "Faults",
     "portalHome": "My buildings",
     "portalApprovals": "Pending approvals",
     "portalUsers": "Portal users",
@@ -121,7 +117,7 @@
     "quotes": "Quotes",
     "contracts": "Contracts",
     "portalQuotes": "Quotes",
-    "fieldWorkOrders": "My jobs",
+    "fieldWorkOrders": "My work orders",
     "workOrders": "Work orders",
     "portalWorkOrders": "Jobs",
     "tab": {
@@ -140,7 +136,7 @@
       "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
-    "inspections": "Inspections / labels",
+    "inspections": "Inspections & labels",
     "accountBalances": "Account balances",
     "payments": "Payments",
     "cashAccounts": "Cash & banks",
@@ -161,12 +157,26 @@
     "expenses": "Expenses",
     "assets": "Assets",
     "performance": "Performance",
-    "partRequests": "Urgent part requests",
+    "partRequests": "Part requests",
     "reports": "Reports",
     "reportsDashboard": "Management dashboard",
     "portalMonthly": "Monthly summary",
     "backups": "Backups",
-    "dataCleanup": "Data cleanup"
+    "dataCleanup": "Data cleanup",
+    "fieldScan": "Scan QR",
+    "monthEnd": "Month end",
+    "advancesExpenses": "Advances & expenses",
+    "uncoveredElevators": "Elevators without contract",
+    "usersTab": "Login & role",
+    "alias": {
+      "faults": "Fault list",
+      "maintenance": "Maintenance list",
+      "partRequests": "Urgent part requests",
+      "inspections": "Inspections / labels",
+      "settings": "Company settings",
+      "fieldWorkOrders": "My jobs"
+    },
+    "tabsLabel": "Tabs of this section"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -729,7 +739,7 @@
     }
   },
   "settings": {
-    "title": "Company settings",
+    "title": "Settings",
     "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
     "companyText": "Shown in the header of quotes and service forms.",
@@ -764,6 +774,15 @@
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
       "colorPreview": "Sample button"
+    },
+    "hub": {
+      "title": "Administration and data",
+      "text": "Rarely used admin tasks: roles, data import, backups.",
+      "roles": "Who can see and do what",
+      "import": "Upload customer, elevator and contract lists from Excel",
+      "opening": "Write opening balances in one go",
+      "backups": "Daily backups and restore",
+      "dataCleanup": "Test records before going live"
     }
   },
   "profile": {
@@ -1508,7 +1527,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site. If it needs parts, send a part request there and tap \"I'll come back later\"; otherwise close it first.",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -3108,6 +3127,7 @@
       "done": "Fault closed: {number}",
       "needChoices": "Select the elevator status and the cause"
     },
+    "onTheWay": "On the way",
     "collectPayment": "Collect payment",
     "depart": "I am on my way",
     "departed": "Departure recorded",
@@ -6952,7 +6972,9 @@
       "timesheet": "My timesheet",
       "performance": "My performance",
       "account": "My account",
-      "accountText": "Advance debt and what the company owes you"
+      "accountText": "Advance debt and what the company owes you",
+      "fieldTitle": "My field work",
+      "fieldText": "Your own faults, maintenance, work orders, inspections and vehicle stock when you go to the field."
     },
     "attendance": {
       "start": "Start day",
@@ -7614,7 +7636,8 @@
         "EXPENSE_NOT_PENDING": "This expense is no longer waiting for approval.",
         "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
         "other": "The request could not be approved."
-      }
+      },
+      "allLists": "All records"
     },
     "settings": {
       "title": "Staff settings",
@@ -8950,7 +8973,7 @@
     "tabs": {
       "today": "Today",
       "scan": "QR",
-      "outbox": "Outbox",
+      "outbox": "Pending",
       "me": "Me",
       "notifications": "Notifications",
       "faults": "Faults",
@@ -9014,7 +9037,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Open",
         "permission": "Camera permission is needed to scan QR codes.",
-        "grant": "Allow"
+        "grant": "Allow",
+        "torchOn": "Torch on",
+        "torchOff": "Torch off",
+        "callOffice": "QR not reading? Call the office",
+        "noOfficePhone": "If the QR does not read, call the office. You are not allowed to start by code."
       },
       "maintenance": {
         "title": "Maintenance",
@@ -9078,6 +9105,26 @@
         "seen": "Seen",
         "seenAt": "Seen: {time}"
       },
+      "mobileFault": {
+        "reporter": "Reported by",
+        "manager": "Building manager",
+        "onSiteElsewhere": "You are on site at fault {number}.",
+        "switchHint": "If you switch, {number} stays assigned to you and waits for part approval.",
+        "switchHere": "Come back later to {number}, switch to this one",
+        "leftOther": "\"I'll come back later\" saved for {number}. You can switch to this fault.",
+        "mustCloseOther": "Fault {number} has no part request. Close that fault first; if it needs parts, send a part request there and tap \"I'll come back later\".",
+        "gotoOther": "Go to fault {number}",
+        "faultyItems": "Items found faulty ({count})",
+        "show": "Show",
+        "hide": "Hide",
+        "signerFirst": "Write the signer's name first, then let them sign with a finger.",
+        "needSignerName": "If you took a signature, write the signer's name (at least 2 letters).",
+        "closedTitle": "{number} closed",
+        "closedSent": "The closing reached the office.",
+        "closedQueued": "The closing is saved on the phone and will be sent when there is signal.",
+        "backToday": "Back to Today",
+        "withdrawQueued": "Withdrawal will be sent"
+      },
       "workOrder": {
         "title": "Work order",
         "steps": "Steps",
@@ -9139,6 +9186,59 @@
         "version": "Version {version}",
         "web": "Other tasks (web)",
         "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Torch: on",
+        "torchOff": "Torch: off",
+        "qrWrong": "This QR belongs to elevator {code}. This maintenance is for {expected}; scan the right label.",
+        "vehicleParts": "Parts in my vehicle",
+        "vehicleEmpty": "No parts in your vehicle. Type the part name above.",
+        "signerNeeded": "You took a signature: enter the signer's name (at least 2 letters).",
+        "reasonHint": "Optional. Shown in the office report.",
+        "managerCall": "Call: {who}"
+      },
+      "mobileToday": {
+        "attendanceTitle": "Working hours",
+        "attendanceLabel": "Working hours · {kind}",
+        "attendanceQueued": "No signal; saved on the phone and will be sent when the connection returns.",
+        "attendanceRejected": "Working hours record could not be processed: {reason}",
+        "callFault": "Call",
+        "openFault": "Report fault",
+        "collect": "Collect payment",
+        "scanFirst": "This maintenance starts with a QR scan. Scan the elevator's label.",
+        "expectCode": "Scan the {code} label",
+        "noPhone": "No phone",
+        "fault": {
+          "title": "Report fault",
+          "hint": "Record a fault you noticed during maintenance or on site.",
+          "elevator": "Which elevator?",
+          "mine": "My elevators",
+          "search": "Code, building or elevator name",
+          "noMatch": "No elevator on this phone matches the search.",
+          "change": "Change",
+          "what": "What happened?",
+          "whatPlaceholder": "E.g. landing door lock contact is faulty",
+          "working": "Is the elevator working right now?",
+          "yes": "Yes, it works",
+          "no": "No, it does not",
+          "selfAssign": "I'm handling it",
+          "selfAssignHint": "When checked, the fault is assigned to you; uncheck to leave it in the pool.",
+          "openWarning": "{count, plural, one {You already have an open fault on this elevator: {number}} other {You already have # open faults on this elevator}}. Do not open a new one for the same problem."
+        },
+        "payment": {
+          "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
+          "savedShort": "Payment saved.",
+          "label": "Payment · {name}",
+          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
+          "another": "New payment"
+        },
+        "me": {
+          "work": "My work",
+          "leave": "Request leave",
+          "expense": "Enter expense",
+          "stock": "My vehicle stock",
+          "otherWeb": "Advances, assets, documents, timesheet (web)"
+        }
       }
     },
     "office": {

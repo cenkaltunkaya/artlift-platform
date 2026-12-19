@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/field';
 import { useCan, useMe } from '@/lib/session';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
+import { LinkTile } from '@/components/ui/link-tile';
 
 function Row({
   href,
@@ -99,6 +100,7 @@ export default function ApprovalsPage() {
   const f = useQuoteFormat();
   const fmt = useFormatter();
   const tg = useTranslations('fieldUnprocessed');
+  const tn = useTranslations('nav');
   const tq = useTranslations('quotes.type');
   const dt = useDate();
   const can = useCan();
@@ -333,6 +335,16 @@ export default function ApprovalsPage() {
             </Section>
           )}
         </>
+      )}
+      {/* Menü sadeleştirme (19.12.2026): bu iki liste menüden Onaylar'a taşındı; bekleyen yokken de buradan açılır. */}
+      {(can('field.unprocessed') || can('user.archive')) && (
+        <section aria-labelledby="onay-lists" className="flex flex-col gap-3">
+          <h2 id="onay-lists" className="text-base font-semibold">{t('allLists')}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {can('field.unprocessed') && <LinkTile href="/field-unprocessed" icon={<CloudOff />} title={tn('fieldUnprocessed')} />}
+            {can('user.archive') && <LinkTile href="/account-deletion-requests" icon={<UserX />} title={tn('accountDeletionRequests')} />}
+          </div>
+        </section>
       )}
       {/* Açıklama yalnız tahmini çıkış onaylayabilen kişide anlamlı (Ar-Ge 19.12.2026: teknisyende boş sayfada duruyordu). */}
       {can('attendance.manage') && <p className="text-xs text-muted">{t('correctionNote')}</p>}

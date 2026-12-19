@@ -25,7 +25,7 @@ import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -179,6 +179,9 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const tp = useTranslations('partRequests.field');
   const [composing, setComposing] = useState(false);
   // Talep durumu canlı görünsün: onay beklerken sık yenilenir.
+  const tm = useTranslations('mobile.field.mobileFault');
+  // Tur 6 (hata 1): başka arızada sahadayken yeni arızaya varılamaz; önceden söylenir (telefon uygulamasıyla aynı metin).
+  const mineQ = useQuery({ queryKey: ['faults', 'mine'], queryFn: () => api<{ active: { id: string; number: string; awaitingParts?: boolean } | null }>('/faults/mine') });
   const q = useQuery({
     queryKey: ['faults', id],
     queryFn: () => api<FaultDetail>(`/faults/${id}`),
@@ -189,6 +192,8 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const f = q.data;
   const b = f.elevator.building;
   const mine = f.assignee?.id === me.user.id;
+  const active = mineQ.data?.active;
+  const other = active && active.id !== f.id ? active : null;
 
   const act = async (path: string, after?: () => void) => {
     try {
@@ -208,7 +213,8 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         <h1 className="text-xl font-semibold tracking-tight">{elevatorLabel(f.elevator)}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{f.number}</span>·<span>{b.customer.name}</span>
-          <FaultStatusBadge status={f.status} />
+          {/* Tur 6: "Yola çıktım"dan sonra "Yolda" (telefonla aynı); "Sonra döneceğim"den sonra yine "Atandı". */}
+          {f.status === 'ASSIGNED' && f.departedAt && !f.leftSiteAt ? <Badge tone="brand">{t('onTheWay')}</Badge> : <FaultStatusBadge status={f.status} />}
           <FaultFlags f={f} />
         </p>
       </div>
@@ -284,6 +290,22 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           {f.seenAt ? `${t('seenAt', { time: d.time(f.seenAt) })} · ` : ''}
           {t('departedAt', { time: d.dateTime(f.departedAt) })}
         </p>
+      )}
+      {f.status === 'ASSIGNED' && mine && other && (
+        <Alert tone="warning">
+          <p className="font-medium">{tm('onSiteElsewhere', { number: other.number })}</p>
+          <p className="mt-1 text-sm">{other.awaitingParts ? tm('switchHint', { number: other.number }) : tm('mustCloseOther', { number: other.number })}</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {other.awaitingParts && (
+              <Button className="h-12 w-full" onClick={() => void act(`/faults/${other.id}/leave-site`, () => toast.success(tm('leftOther', { number: other.number })))}>
+                {tm('switchHere', { number: other.number })}
+              </Button>
+            )}
+            <LinkButton href={`/field/faults/${other.id}`} variant="secondary" className="h-12 w-full">
+              {tm('gotoOther', { number: other.number })}
+            </LinkButton>
+          </div>
+        </Alert>
       )}
       {f.status === 'ASSIGNED' && mine && (
         <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} className="h-12 w-full">

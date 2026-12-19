@@ -83,14 +83,15 @@ test('işlenemeyen saha kaydı: menü rozeti, ayrıntı, kayda bağlama ve gerek
   expect((await tech.page.request.post(`/api/v1/field/unprocessed/${linkable.id}/close`, { headers: H, data: { note: 'kendim kapatayım' } })).status()).toBe(403);
   await expect(tech.page.getByRole('link', { name: /İşlenemeyen saha kayıtları/ })).toHaveCount(0);
 
-  // Ofis (yetkili): menü grubunu açınca sayı rozetli bağlantı
+  // Ofis (yetkili): menüde ayrı madde yok (menü sadeleştirme 19.12); sayı rozetli Onaylar'dan açılır.
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
-  const group = nav.getByRole('button', { name: /^Bakım ve arıza/ });
-  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-  const link = nav.getByRole('link', { name: /İşlenemeyen saha kayıtları/ });
-  await expect(link).toContainText(/\d+/);
-  await link.click();
+  await expect(nav.getByRole('link', { name: /İşlenemeyen saha kayıtları/ })).toHaveCount(0);
+  const approvals = nav.getByRole('link', { name: /^Onaylar/ });
+  await expect(approvals).toContainText(/\d+/);
+  await approvals.click();
+  await page.getByRole('main').getByRole('link', { name: 'İşlenemeyen saha kayıtları' }).click();
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/staff/approvals');
   await expect(page.getByRole('heading', { level: 1, name: 'İşlenemeyen saha kayıtları' })).toBeVisible();
   await expect(page.getByTestId('unprocessed-open-count')).toHaveText(/^[1-9]\d*$/);
 
@@ -155,12 +156,9 @@ test('personel hesap silme talebi: profilden talep, ofiste sonuçlandırma; tekn
   // Veri değişmez: kişi hâlâ girişli
   expect((await t.request.get('/api/v1/me', { headers: H })).status()).toBe(200);
 
-  // Ofis: menü grubundan talepler ekranı
-  await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Ana menü' });
-  const group = nav.getByRole('button', { name: /^Personel/ });
-  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-  await nav.getByRole('link', { name: 'Hesap silme talepleri' }).click();
+  // Ofis: talepler ekranı Onaylar'ın içinden açılır (menü sadeleştirme 19.12).
+  await page.goto('/staff/approvals');
+  await page.getByRole('main').getByRole('link', { name: 'Hesap silme talepleri' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Hesap silme talepleri' })).toBeVisible();
   const row = page.getByRole('listitem').filter({ hasText: `Silme${tag} E2E` });
   await expect(row).toContainText("Web'den");

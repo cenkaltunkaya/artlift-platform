@@ -1,36 +1,61 @@
-import { FAULT_CAUSES, RUN_STATES, type FaultCause, type RunState } from '@artlift/shared';
+import { FAULT_CAUSES, formatPhone, RUN_STATES, type FaultCause, type RunState } from '@artlift/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { FaultyItemsEditor } from '../../../src/components/checklist';
 import { PartsEditor } from '../../../src/components/parts-editor';
 import { PhotoStrip } from '../../../src/components/photo-strip';
+import { SignaturePad } from '../../../src/components/signature-pad';
 import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
-import { arriveFault, completeFault, departFault, leaveSite, requestParts, seenFault } from '../../../src/field/actions';
+import { arriveFault, completeFault, departFault, leaveSite, requestParts, seenFault, withdrawPartRequest } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
 import { clearDraft, loadDraft, saveDraft, type Draft, type DraftPart } from '../../../src/field/drafts';
+import {
+  closedLocally,
+  effectiveOps,
+  faultContacts,
+  hasOpenPartRequest,
+  hasPendingApproval,
+  onSiteElsewhere,
+  onSiteNow,
+  partsRejected,
+  queuedPartRequests,
+  withdrawnIds,
+} from '../../../src/field/fault-site';
+import { Collapsible, confirmThen, ContactRows, PartRequestList, SiteConflictCard } from '../../../src/field/fault-ui';
 import { takePhoto } from '../../../src/field/photos';
+import { signatureFile } from '../../../src/field/signature-file';
 import { useLocale } from '../../../src/i18n';
 import { newClientId } from '../../../src/lib/ids';
+import { hasInk } from '../../../src/lib/signature-png';
 import { dateTime } from '../../../src/lib/time';
 import type { OutboxFile } from '../../../src/offline/types';
+import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Button, Card, Check, Empty, Field, H2, P, Row, Screen, Segmented } from '../../../src/ui/kit';
 
 const PHOTO_MAX = 3;
 
-/** Arıza: yola çıktım → varış (QR + konum) → form / acil parça talebi / sonra döneceğim → kapat. Çekimsiz çalışır. */
+/**
+ * Arıza: yola çıktım → varış (QR + konum) → form / acil parça talebi / sonra döneceğim → kapat. Çekimsiz çalışır.
+ * Tur 6 (web saha arıza ekranıyla eşitlik): bildiren + telefon, sunucudaki parça talepleri ("Geri çek"), "Sonra döneceğim"
+ * üstte, zorunlu seçimler maddelerden önce, maddeler kapanır, parmakla imza (ad imzanın üstünde), başka arızada sahada
+ * uyarısı, kapatılan arızada "AR-… kapatıldı".
+ */
 export default function FaultScreen() {
   const { id, method, code } = useLocalSearchParams<{ id: string; method?: string; code?: string }>();
   const { services, session } = useApp();
   const submit = useSubmit();
   const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  const canCollect = session.status === 'signedIn' && session.me.permissions.includes('payment.collect');
   const [starting, setStarting] = useState(false);
-  const to = useTranslations('mobile.field.outbox');
   const t = useTranslations('mobile');
+  const tm = useTranslations('mobile.field.mobileFault');
   const tf = useTranslations('faults');
+  const tp = useTranslations('partRequests.field');
+  const tform = useTranslations('field.form');
   const { locale } = useLocale();
   const p = usePackage();
   const ob = useOutbox();
@@ -40,6 +65,10 @@ export default function FaultScreen() {
   const [busy, setBusy] = useState(false);
   const [prBusy, setPrBusy] = useState(false);
   const [prError, setPrError] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [switchedText, setSwitchedText] = useState<string | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -54,26 +83,77 @@ export default function FaultScreen() {
 
   const v = p.data;
   const f = v?.pkg?.faults.find((x) => x.id === id);
-  if (!v || !draft || !f) return <Screen>{p.isLoading || !draft ? null : <Empty text={t('field.fault.notInPackage')} />}</Screen>;
+  if (!v || !draft) return <Screen>{null}</Screen>;
+  if (!f) {
+    // Bildirimden / başka yerden gelindi, arıza paketten çıkmış: telefondan kapatıldıysa olumlu ekran.
+    const closed = closedLocally(ob.data, id);
+    if (closed)
+      return (
+        <Screen testID="fault-closed">
+          <Stack.Screen options={{ title: closed.number }} />
+          <Card tone="brand">
+            <P bold tone="success">
+              {tm('closedTitle', { number: closed.number })}
+            </P>
+            <P small muted>
+              {closed.sent ? tm('closedSent') : tm('closedQueued')}
+            </P>
+          </Card>
+          <Button title={tm('backToday')} onPress={() => router.replace('/field')} testID="back-today" />
+        </Screen>
+      );
+    return (
+      <Screen>
+        <RejectionBanner refId={id} />
+        {p.isLoading ? null : <Empty text={t('field.fault.notInPackage')} />}
+      </Screen>
+    );
+  }
+
+  const pkg = v.pkg!;
   const e = v.elevator(f.elevatorId);
   const b = e ? v.building(e.buildingId) : undefined;
-  const rules = v.pkg!.templates.maintenanceRules;
+  const rules = pkg.templates.maintenanceRules;
   const mine = (ob.data ?? []).filter((o) => o.refId === id && o.status !== 'UNPROCESSED');
+  const ops = effectiveOps(ob.data, pkg.generatedAt);
   const departed = !!f.departedAt || mine.some((o) => o.path.endsWith('/depart'));
   const seen = departed || !!f.seenAt || mine.some((o) => o.path.endsWith('/seen'));
-  const arrived = f.status === 'IN_PROGRESS' || (mine.some((o) => o.action === 'FAULT_ARRIVE') && !starting);
-  const partRequests = (ob.data ?? []).filter((o) => o.refId === id && o.action === 'FAULT_PART_REQUEST').reverse();
+  const leftLocally = ops.some((o) => o.refId === id && o.path.endsWith('/leave-site'));
+  // Varış / "Sonra döneceğim" kuyruk sırasıyla uygulanır; varış gönderilirken başlatma bloğu görünür kalır.
+  const arrived = onSiteNow(f, ops) && !(starting && f.status !== 'IN_PROGRESS');
   const closing = mine.find((o) => o.action === 'FAULT_COMPLETE');
+  const conflict = !arrived && !closing ? onSiteElsewhere(pkg, ob.data, id) : null;
+  const requests = f.partRequests ?? [];
+  const queued = queuedPartRequests(ops, id);
+  const withdrawn = withdrawnIds(ops);
+  const openReq = hasOpenPartRequest(f, ops);
+  const pendingApproval = hasPendingApproval(f, ops);
+  const rejected = partsRejected(f);
+  const contacts = faultContacts(f, b);
   const label = `${f.number}`;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  const left = !!f.leftSiteAt || leftLocally;
+  const statusLabel = arrived
+    ? tf('status.IN_PROGRESS')
+    : f.status === 'IN_PROGRESS' || left
+      ? tf('status.ASSIGNED')
+      : departed && f.status === 'ASSIGNED'
+        ? t('field.fault.onTheWay')
+        : tf(`status.${f.status}`);
+  const maps = b && b.latitude !== null && b.longitude !== null ? `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}` : null;
+  const signed = hasInk(draft.signature);
 
   const complete = async () => {
     setError(null);
     if (!draft.runState || !draft.cause) return setError(t('field.fault.needChoices'));
+    if (rejected && draft.note.trim().length < 3) return setError(tp('rejectedNote'));
+    if (signed && draft.signerName.trim().length < 2) return setError(tm('needSignerName'));
     if (!draft.managerInformed) return setError(t('field.maintenance.managerRequired'));
+    if (pendingApproval && !draft.closeWithPendingParts) return setError(tp('pendingCloseText'));
     setBusy(true);
     try {
-      const item = await completeFault(services.outbox, id, label, draft);
+      const sig = signed ? await signatureFile(services.files, draft.clientId, draft.signature) : null;
+      const item = await completeFault(services.outbox, id, label, { ...draft, closeWithPendingParts: pendingApproval && draft.closeWithPendingParts }, sig ? [sig] : []);
       await clearDraft(services.db, 'fault', id);
       await submit(item, { title: t('field.fault.title') });
       router.back();
@@ -89,11 +169,45 @@ export default function FaultScreen() {
     try {
       const item = await requestParts(services.outbox, id, `${label} · ${t('field.fault.partRequest')}`, pr.clientId, pr.lines, pr.note, pr.photos);
       setPr({ clientId: newClientId(), lines: [], note: '', photos: [] });
+      setComposing(false);
       await submit(item, { title: t('field.fault.partRequest'), sentText: t('field.fault.partRequestSent') });
     } finally {
       setPrBusy(false);
     }
   };
+
+  const leave = () =>
+    confirmThen(tp('leave'), tp('leaveConfirm'), tp('leave'), t('common.cancel'), () => {
+      void leaveSite(services.outbox, id, `${label} · ${t('field.fault.leaveSite')}`).then(async (item) => {
+        await submit(item, { title: t('field.fault.leaveSite'), sentText: tp('left') });
+        router.back();
+      });
+    });
+
+  const withdraw = (requestId: string) =>
+    confirmThen(tp('withdraw'), tp('withdrawConfirm'), tp('withdraw'), t('common.cancel'), () => {
+      void withdrawPartRequest(services.outbox, id, requestId, `${label} · ${tp('withdraw')}`).then((item) => submit(item, { title: tp('withdraw'), sentText: tp('withdrawn') }));
+    });
+
+  // Hata 1: o arızada "Sonra döneceğim" kuyruğa önce girer; yola çıkılmadıysa ardından bu arızanın "Yola çıktım"ı.
+  const switchHere = async () => {
+    if (!conflict) return;
+    setSwitching(true);
+    try {
+      const lv = await leaveSite(services.outbox, conflict.id, `${conflict.number} · ${t('field.fault.leaveSite')}`);
+      const dep = !departed && f.status === 'ASSIGNED' ? await departFault(services.outbox, id, `${label} · ${t('field.fault.depart')}`) : null;
+      const r = await submit(lv, { title: t('field.fault.leaveSite'), alert: false });
+      if (dep) await submit(dep, { title: t('field.fault.depart'), alert: false });
+      if (r.kind !== 'UNPROCESSED') setSwitchedText(tm('leftOther', { number: conflict.number }));
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const requestList =
+    requests.length > 0 || queued.length > 0 ? (
+      <PartRequestList requests={requests} queued={queued} withdrawn={withdrawn} canWithdraw={arrived} onWithdraw={(r) => withdraw(r.id)} />
+    ) : null;
 
   return (
     <Screen testID="fault-screen">
@@ -102,24 +216,34 @@ export default function FaultScreen() {
         <Row wrap>
           <P bold>{f.number}</P>
           {f.trapped && <Badge tone="danger" label={t('field.trapped')} />}
-          <Badge tone="brand" label={arrived ? tf('status.IN_PROGRESS') : departed && f.status === 'ASSIGNED' ? t('field.fault.onTheWay') : tf(`status.${f.status}`)} />
-          {f.awaitingParts && <Badge tone="warning" label={t('field.awaitingParts')} />}
+          <Badge tone="brand" label={statusLabel} />
+          {(f.awaitingParts || pendingApproval) && <Badge tone="warning" label={t('field.awaitingParts')} />}
         </Row>
         <P small>{elevatorTitle(e, b)}</P>
-        <P small muted>{addressOf(b)}</P>
+        <P small muted>
+          {addressOf(b)}
+        </P>
         {f.description ? <P>{f.description}</P> : null}
-        <P small muted>{dateTime(f.createdAt, locale)}</P>
-        <Row wrap>
-          {b?.managerPhone ? <Button small variant="secondary" title={`${t('common.call')} ${b.managerName ?? ''}`} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} /> : null}
-        </Row>
+        <P small muted>
+          {dateTime(f.createdAt, locale)}
+        </P>
+        <ContactRows contacts={contacts} />
+        {maps ? <Button variant="secondary" title={t('common.directions')} onPress={() => void Linking.openURL(maps)} /> : null}
       </Card>
 
       <RejectionBanner refId={id} />
 
       {closing ? (
-        <Banner tone="success" text={t('common.queued')} />
+        <>
+          <Banner tone="success" text={closing.status === 'SENT' ? tm('closedTitle', { number: f.number }) : t('common.queued')} />
+          {canCollect && <Button variant="secondary" title={t('field.mobileToday.collect')} testID="fault-collect" onPress={() => router.push({ pathname: '/field/payments/new', params: { faultId: id } })} />}
+        </>
       ) : !arrived ? (
         <>
+          {left ? <Banner tone="brand" text={tp('leftHint')} /> : null}
+          {requestList}
+          {switchedText ? <Banner tone="success" text={switchedText} testID="switched" /> : null}
+          {conflict ? <SiteConflictCard number={conflict.number} otherId={conflict.id} canLeave={conflict.canLeave} busy={switching} onSwitch={() => void switchHere()} /> : null}
           {!seen && f.status === 'ASSIGNED' && (
             <Button
               variant="secondary"
@@ -128,7 +252,11 @@ export default function FaultScreen() {
               testID="fault-seen"
             />
           )}
-          {seen && !departed && f.status === 'ASSIGNED' && f.seenAt ? <P small muted>{t('field.fault.seenAt', { time: dateTime(f.seenAt, locale) })}</P> : null}
+          {seen && !departed && f.status === 'ASSIGNED' && f.seenAt ? (
+            <P small muted>
+              {t('field.fault.seenAt', { time: dateTime(f.seenAt, locale) })}
+            </P>
+          ) : null}
           {!departed && f.status === 'ASSIGNED' && (
             <Button
               variant="secondary"
@@ -159,43 +287,47 @@ export default function FaultScreen() {
         </>
       ) : (
         <>
-          <H2>{t('field.fault.faultyItems')}</H2>
-          <FaultyItemsEditor checklist={v.pkg!.templates.faultChecklist} value={draft.faultyItems} onChange={(faultyItems) => set({ faultyItems })} />
+          {/* Parça bekleyen arızada en sık iş: en üstte (web ile aynı). */}
+          {openReq && <Button variant="secondary" title={t('field.fault.leaveSite')} onPress={leave} testID="leave-site" />}
+
+          <H2>{tp('title')}</H2>
+          {requestList}
+          {composing ? (
+            <Card>
+              <P small muted>
+                {t('field.fault.partRequestHint')}
+              </P>
+              <PartsEditor parts={pr.lines} onChange={(lines) => setPr({ ...pr, lines })} catalog={v.catalog?.items ?? []} />
+              <Field label={t('field.fault.partRequestNote')} multiline value={pr.note} onChangeText={(note) => setPr({ ...pr, note })} />
+              <PhotoStrip
+                photos={pr.photos}
+                max={PHOTO_MAX}
+                onAdd={async () => {
+                  const file = await takePhoto(services.files, pr.clientId, 'photos', pr.photos.length);
+                  if (file) setPr((x) => ({ ...x, photos: [...x.photos, file] }));
+                }}
+                onRemove={(i) => setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) })}
+              />
+              {prError && <Banner tone="danger" text={prError} />}
+              <Button title={t('field.fault.partRequestSend')} loading={prBusy} onPress={() => void sendParts()} testID="send-parts" />
+              <Button variant="ghost" title={tp('discard')} onPress={() => setComposing(false)} />
+            </Card>
+          ) : (
+            <Button variant="secondary" title={tp('add')} onPress={() => setComposing(true)} testID="add-part-request" />
+          )}
+
           <H2>{t('field.fault.runState')}</H2>
           <Segmented<RunState> testID="run-state" value={draft.runState} options={RUN_STATES.map((r) => ({ value: r, label: tf(`runState.${r}`), tone: r === 'WORKING' ? 'success' : r === 'NOT_WORKING' ? 'danger' : 'warning' }))} onChange={(runState) => set({ runState })} />
           <H2>{t('field.fault.cause')}</H2>
           <Segmented<FaultCause> testID="cause" value={draft.cause} options={FAULT_CAUSES.map((c) => ({ value: c, label: tf(`cause.${c}`) }))} onChange={(cause) => set({ cause })} />
-          <H2>{t('field.fault.partRequest')}</H2>
-          <Card>
-            <P small muted>{t('field.fault.partRequestHint')}</P>
-            <PartsEditor parts={pr.lines} onChange={(lines) => setPr({ ...pr, lines })} catalog={v.catalog?.items ?? []} />
-            <Field label={t('field.fault.partRequestNote')} multiline value={pr.note} onChangeText={(note) => setPr({ ...pr, note })} />
-            <PhotoStrip
-              photos={pr.photos}
-              max={PHOTO_MAX}
-              onAdd={async () => {
-                const file = await takePhoto(services.files, pr.clientId, 'photos', pr.photos.length);
-                if (file) setPr((x) => ({ ...x, photos: [...x.photos, file] }));
-              }}
-              onRemove={(i) => setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) })}
-            />
-            {prError && <Banner tone="danger" text={prError} />}
-            <Button title={t('field.fault.partRequestSend')} loading={prBusy} onPress={() => void sendParts()} testID="send-parts" />
-            {partRequests.length > 0 && (
-              <>
-                <P small bold>{t('field.fault.sentRequests')}</P>
-                {partRequests.map((o) => (
-                  <Row key={o.clientId} wrap>
-                    <P small>{dateTime(o.createdAt, locale)}</P>
-                    <Badge label={to(`status.${o.status}`)} tone={o.status === 'UNPROCESSED' ? 'danger' : o.status === 'SENT' ? 'success' : 'muted'} />
-                    {f.awaitingParts && o.status === 'SENT' ? <Badge tone="warning" label={t('field.awaitingParts')} /> : null}
-                  </Row>
-                ))}
-              </>
-            )}
-          </Card>
+
+          <Collapsible testID="faulty-items" title={tm('faultyItems', { count: draft.faultyItems.length })} open={itemsOpen} onToggle={() => setItemsOpen((x) => !x)}>
+            <FaultyItemsEditor checklist={pkg.templates.faultChecklist} value={draft.faultyItems} onChange={(faultyItems) => set({ faultyItems })} />
+          </Collapsible>
+
           <H2>{t('field.maintenance.parts')}</H2>
           <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} />
+          {rejected && <Banner tone="warning" text={tp('rejectedNote')} />}
           <Field label={t('field.maintenance.note')} multiline value={draft.note} onChangeText={(note) => set({ note })} />
           <PhotoStrip
             photos={draft.photos}
@@ -206,19 +338,38 @@ export default function FaultScreen() {
             }}
             onRemove={(i) => set({ photos: draft.photos.filter((_, j) => j !== i) })}
           />
-          <Field label={t('field.maintenance.signerName')} value={draft.signerName} onChangeText={(signerName) => set({ signerName })} />
-          <Check label={t('field.maintenance.managerInformed')} value={draft.managerInformed} onChange={(managerInformed) => set({ managerInformed })} />
-          {f.awaitingParts && <Check label={t('field.fault.closeWithPendingParts')} value={draft.closeWithPendingParts} onChange={(closeWithPendingParts) => set({ closeWithPendingParts })} />}
+
+          <H2>{tform('manager')}</H2>
+          <Card>
+            <P small muted>
+              {tform('managerHint')}
+            </P>
+            {b?.managerPhone ? (
+              <Button variant="secondary" title={`${t('common.call')} · ${[b.managerName, formatPhone(b.managerPhone)].filter(Boolean).join(' · ')}`} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} />
+            ) : (
+              <P small muted>
+                {tform('noManagerPhone')}
+              </P>
+            )}
+            <Check testID="manager-informed" label={t('field.maintenance.managerInformed')} value={draft.managerInformed} onChange={(managerInformed) => set({ managerInformed })} />
+            <View style={{ gap: T.space.sm, marginTop: T.space.sm }}>
+              <P bold>{tform('signatureOptional')}</P>
+              <P small muted>
+                {tm('signerFirst')}
+              </P>
+              <Field testID="signer-name" label={tform('signerName')} value={draft.signerName} onChangeText={(signerName) => set({ signerName })} autoComplete="off" />
+              <SignaturePad testID="signature" label={tform('signature')} value={draft.signature} onChange={(signature) => set({ signature })} />
+              {!signed ? (
+                <P small muted>
+                  {tform('unsignedSms')}
+                </P>
+              ) : null}
+            </View>
+          </Card>
+
+          {pendingApproval && <Check label={t('field.fault.closeWithPendingParts')} value={draft.closeWithPendingParts} onChange={(closeWithPendingParts) => set({ closeWithPendingParts })} />}
           {error && <Banner tone="danger" text={error} />}
           <Button testID="complete-fault" variant="success" title={t('field.fault.complete')} loading={busy} onPress={() => void complete()} />
-
-          {f.awaitingParts && (
-            <Button
-              variant="secondary"
-              title={t('field.fault.leaveSite')}
-              onPress={() => void leaveSite(services.outbox, id, `${label} · ${t('field.fault.leaveSite')}`).then((item) => submit(item, { title: t('field.fault.leaveSite') }))}
-            />
-          )}
         </>
       )}
     </Screen>

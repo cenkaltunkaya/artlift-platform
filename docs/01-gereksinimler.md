@@ -1284,6 +1284,21 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - Ofis ve müşteri ekranlarının çevrimdışı çalışması.
 - Müşterilere toplu tanıtım bildirimi/kampanya (ticari ileti, İYS).
 
+#### Ar-Ge tur 6: telefon uygulaması web saha ekranıyla eşit (19.12.2026)
+Teknisyenin telefon uygulaması, web saha ekranında olan her saha işini yapar; iş kuralları sunucuda ortaktır:
+- **İmza:** bakım ve arıza kapanışında parmakla imza; "İmzalayanın adı" imzanın üstünde. İmza varsa ad zorunlu (en az 2 harf); imza yoksa açıklama isteğe bağlı ve yöneticiye form bağlantısı SMS ile gider (web ile aynı). İmza taslakta saklanır, uygulama kapansa da kaybolmaz.
+- **Bakım formu:** web gibi gruplu kontrol listesi (grup sayacı, yalnız sıradaki grup açık, "Kalan N madde uygun", "Eksik maddeye git"), düğme sırası web ile aynı (✗ ✓ –), alta yapışık "Bakımı tamamla" ve eksik bilgisi; bitince "Sıradaki bakım → QR ile başla".
+- **Tek başlatma:** QR zorunluysa bakım kartından kamera doğrudan açılır, doğru etiket okununca bakım kendiliğinden başlar; ikinci "Bakımı başlat" yok. Başka asansörün etiketi okunursa uyarır.
+- **Parça seçici:** arama boşken araçtaki parçalar ve "araçta N adet"; miktar "– 1 +"; Türkçe ekli kelimeyi bulur (kontak → kontağı).
+- **Arıza ekranı:** bildiren kişi ve telefonu (yoksa bina yöneticisi) + Ara; sunucudaki parça talepleri (durum, kalemler, kendi fiyatlanmamış talebinde "Geri çek"; fiyat görünmez); "Sonra döneceğim" en üstte; zorunlu seçimler madde listesinden önce. Başka arızada sahadayken yeni arızaya giderken önceden uyarır; o arızada parça bekleniyorsa tek dokunuşla "Sonra döneceğim + buna geç".
+- **Bugün:** en üstte Günü başlat / Günü bitir (çekimsizde kuyruğa girer); arıza kartında Ara + Yol tarifi; bakım kartında plan günü ve "Gecikti".
+- **QR:** QR atlama yetkisi olmayan teknisyende "Kodu elle yaz" gizlidir, yerine "QR okunmuyor mu? Ofisi ara".
+- **Tahsilat al** (yalnız `payment.collect`): web saha formuyla aynı; çekimsizde kuyruğa girer. Bugün, Ben, bakım ve arıza bitişinden açılır.
+- **Arıza aç** (teknisyen): kısa form; önce kendi asansörleri, "Asansör çalışıyor mu?", "Ben bakıyorum" seçili. Numara sunucuda üretildiği için çekim ister.
+- Ben sekmesinde Araç stoğum, İzin iste, Harcama gir ayrı düğmeler; dokunma alanları en az 44 px.
+- Web saha arıza ekranında "Yola çıktım" sonrası rozet "Yolda" olur; başka arızada sahada uyarısı web'de de vardır.
+- Sonraki tura kalanlar: mahsur arızada "Yolcular kurtarıldı" + saat (sunucu alanı gerekir), QR okunmuyorsa "ofisten izin iste", onaylanan parçaların kapanış formuna hazır gelmesi, kural kaynaklı retlerin ofise "işlenemeyen kayıt" olarak düşmemesi.
+
 ### Kullanıcı denemesi düzeltmeleri (18.12.2026)
 
 8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:
@@ -1360,6 +1375,21 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **İnceleme isteyen izin satırdan onaylanmaz:** izin talebinde uyarı varsa (yıllık izin bakiyesi eksiye düşüyor, aynı gün izinli sınırı aşılıyor, nöbet haftasına denk geliyor) satırdan veya toplu onay yapılmaz; sonuçta "açıp karar verin" yazar ve talep listede kalır. Bu izinler talep sayfasındaki onay penceresinden (nöbet devri seçimiyle) onaylanır.
 - **Telefonda "Menü" sekmesinde onay rozeti:** alt çubuktaki "Menü" sekmesinin üstünde bekleyen onay sayısı (yan menüdeki "Onaylar" rozetiyle aynı sayı) görünür.
 - **Onaylar adresi yetkisiz kişide kapalı:** onay kaynağı izinlerinden hiçbiri olmayan kişi (ör. teknisyen) /staff/approvals adresini yazınca "Bu sayfayı görme yetkiniz yok" görür.
+
+### Menü sadeleştirme (19.12.2026, Cenk onayı)
+
+Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylandı ("Evet, uygula"). **Hiçbir sayfa ve adres kaldırılmadı, hiçbir yetki değişmedi**; yalnız menüdeki yerler ve adlar değişti. Menü her madde kendi izniyle süzülmeye devam eder.
+
+- **Gruplar ve sıra:** Genel · Saha işleri · Müşteriler · Satış · Finans · Stok · Personel · Raporlar · Ayarlar. Gruplar kapalı gelir, aynı anda tek grup açık kalır, bulunulan sayfanın grubu açık gelir. Genel grubu katlanmaz.
+- **Yetkili (bütün izinler) menüsü, 33 madde:** Genel (Ana sayfa, Onaylar, Benim işlerim) · Saha işleri (Arızalar, Bakım planı, İş emirleri, Denetim ve etiketler, Parça talepleri, Nöbet takvimi) · Müşteriler (Cariler, Asansörler, Portal kullanıcıları) · Satış (Teklifler, Sözleşmeler) · Finans (Cari bakiyeleri, Tahsilatlar, Kasa ve bankalar, Çekler, Ay sonu) · Stok (Malzemeler, Depolar, Stok hareketleri, Stok sayımı) · Personel (Personel, İzin takvimi, Puantaj, Avans ve harcamalar, Demirbaş ve zimmet, Performans) · Raporlar (Raporlar) · Ayarlar (Ayarlar, Mesaj geçmişi, İşlem geçmişi).
+- **Yeni adlar:** Arıza listesi → Arızalar, Bakım listesi → Bakım planı, Acil parça talepleri → Parça talepleri, Denetim / Etiket takibi → Denetim ve etiketler, Firma ayarları → Ayarlar (sayfa başlığı da), teknisyendeki İşlerim → İş emirlerim. Ctrl+K araması eski adları da bulur.
+- **Saha kopyaları:** Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Aracımdaki stok (ve Tahsilatlarım) yalnız ofis listesini görmeyen kişinin menüsünde durur. Ofis listesini de gören kişi (yetkili) bunlara **Benim işlerim → Saha işlerim** bölümünden gider (her bağlantı kendi izniyle).
+- **Onaylar'a taşınanlar:** İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden kalktı; Onaylar kutusundan açılır (Onaylar maddesi bu sayfalarda seçili görünür, rozet aynı).
+- **Birleşmeler (sayfa üstünde sekme):** Ay sonu = Borç yazılacaklar + Faturalanacaklar / BAYT; Personel = Personel kartları + Giriş ve rol (kullanıcılar); Avans ve harcamalar = Avanslar + Harcamalar (yalnız harcama izni olan ofiste madde "Harcamalar" adıyla görünür); Raporlar'ın ilk sekmesi Yönetim paneli (izni olana); Sözleşmeler içinde Sözleşmesiz asansörler sekmesi. Yetkisi olmayan sekme görünmez.
+- **Ayarlar içinde "Yönetim ve veri" bölümü:** Roller ve yetkiler, Veri aktarımı, Açılış Fişi yükle, Yedekler, Veri temizliği (her biri kendi izniyle). Ayarlar maddesi bu sayfalarda seçili görünür; Ayarlar'ı görme izni olmayan ama bunlardan birine izni olan kişide madde ilk izinli sayfaya gider.
+- **Teknisyen menüsü:** grup başlığı yok, tek düz liste: Ana sayfa, QR okut, Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Tahsilatlarım, Aracımdaki stok, Nöbet takvimi, Benim işlerim. Cariler ve Asansörler teknisyen menüsünde gösterilmez (taslaktaki öneri); yetkileri değişmedi, sayfalar QR, arama ve iş kayıtlarından açılır.
+- **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
+- **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
 
 ### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
 

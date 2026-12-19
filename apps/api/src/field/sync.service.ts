@@ -178,7 +178,7 @@ export class FieldSyncService {
         userId,
         period,
         maintenances: maintenances.map((m) => syncMaintenanceView(m, userId)),
-        faults: faults.map(syncFaultView),
+        faults: faults.map((f) => syncFaultView(f, userId)),
         workOrders: workOrders.map((w) => syncWorkOrderView(w, userId)),
         inspectionAppointments: appointments.map(syncAppointmentView),
         elevators: elevators.map((e) => syncElevatorView(e, userId)),

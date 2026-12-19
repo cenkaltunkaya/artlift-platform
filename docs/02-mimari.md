@@ -639,6 +639,14 @@ Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
 - **Toplu onay ucu:** `POST /staff/approvals/bulk` gövde `{ items: [{ kind: 'leave'|'advance'|'expense'|'attendance', id }] }` (1–50 kalem, tekrar edenler bir kez). Uç izin dekoratörü taşımaz: şirket kullanıcısı olmalı ve `leave.approve` / `advance.manage` / `expense.approve` / `attendance.manage` izinlerinden en az biri gerekir (yoksa 403). Her kalem kendi türünün izniyle ayrı denetlenir (izni olmayan tür `FORBIDDEN` sonucu alır) ve mevcut servis metoduyla **kendi işleminde** onaylanır (`LeaveService.approve`, `StaffAccountService.approve`, `ExpenseService.approve`, `AttendanceService.approve`); veri kapsamı ve kiracı ayrımı bu metotların RLS'li işlemleridir, başka firmanın kaydı `NOT_FOUND` döner. Kendi kaydı `SELF_APPROVAL_FORBIDDEN` ile atlanır (`assertNotOwnRequest`, firma sahibi dahil). İzin onayı toplu yolda `strict` çalışır: değerlendirmede uyarı varsa (`BALANCE_NEGATIVE`, `CONCURRENT_LIMIT`, `ONCALL_CONFLICT`) `409 LEAVE_NEEDS_REVIEW` (`meta.warnings`) ile atlanır; nöbet devri kararı yalnız talep sayfasında verilir. Yanıt `{ results: [{ kind, id, ok, code? }], approved, skippedOwn, skipped }`; bir kalemin hatası diğerlerini geri almaz. `audit_log` her onay için mevcut eylemlerle (`leave.approve` vb.) yazılır; toplu işlem için ayrı eylem yok. Web satırdaki tek "Onayla" da bu ucu tek kalemle çağırır (aynı kurallar); "Reddet" mevcut `/leave|advances|expenses/:id/reject` uçlarını gerekçeyle çağırır.
 - **Ana sayfa sayıları:** yeni uç yok. Geciken bakım `GET /maintenance?period=<bu ay>&limit=1` yanıtındaki `when.OVERDUE` sayısıdır (liste süzgeciyle aynı tanım). Onay bekleyen ve işlenemeyen saha kaydı sayıları Onaylar kutusunun sorgularından (`lib/approval-inbox.ts`) gelir; menü rozeti ve telefon "Menü" rozeti aynı sorguları paylaşır. İşlenemeyen saha kaydı sayısı tek sorguyla sorulur (`['field-unprocessed','open-count']` anahtarı, `limit=5`; önceden menü ayrıca `limit=1` soruyordu, hata avı H10).
 
+## Menü sadeleştirme (19.12.2026, Cenk onayı) — gereksinimler "Menü sadeleştirme"
+
+- **Tek kaynak `apps/web/src/components/nav.ts`:** `NAV` grupları menüyü, sayfa izni denetimini ve Ctrl+K aramasını besler. Menüde durmayan sayfalar listeden silinmez: `menu: false` (Onaylar'a taşınanlar), `inMenu` (yalnız menüde gizleme; saha kopyaları ofis listesini görende gizli), `flatOnly` (QR okut, yalnız teknisyen menüsünde). Birleşen maddeler `pages` taşır (madde ilk izinli sayfaya gider, hepsinde seçili görünür; tek sayfa izinliyse ve `solo` ise o sayfanın adıyla görünür). `also` menüde seçili gösteren ek adreslerdir. `alias` eski adları arama için tutar (`nav.alias.*`).
+- **`ALL_PAGES`:** `NAV`'ın düz hali (birleşen sayfalar ve menüde olmayanlar dahil). `panel-shell` sayfa izni uyarısını (yetkisiz adres → "görme yetkiniz yok") ve `global-search` sayfa aramasını bu listeden yapar; böylece menüden kalkan sayfa da izinle korunur ve aramada bulunur. Arama `inMenu` kuralına bakmaz (yetkili "Arızalarım" yazınca saha listesini bulur).
+- **`buildMenu(can, isCustomer)`:** gruplar ya da teknisyen için tek düz liste. Teknisyen ayrımı `isFieldPerson`: `fault.read` ve `quote.read` yok, `fault.claim` ya da `maintenance.perform` var (telefon alt çubuğunun ayrımıyla aynı). Düz listede sıra sabittir, Cariler ve Asansörler gösterilmez, listede olmayan izinli maddeler sona eklenir (yeni izin verilen bir sayfa menüden kaybolmasın).
+- **Sekmeler:** `components/ui/page-tabs.tsx` (bağlantı sekmeleri, her sekme ayrı adres, `aria-current`) ve `components/section-tabs.tsx` (Ay sonu, Personel, Avans ve harcamalar, Raporlar, Sözleşmeler). Yetkisiz sekme gizlenir, tek sekme kalırsa çubuk çıkmaz. Sunucu tarafında değişiklik yok.
+- **Benim işlerim:** saha bağlantıları (`FIELD_SHORTCUT_PERMS`) yetkilide sayfanın üstünde, teknisyende sonunda. `/me` maddesi bu izinlerden biri olana da görünür.
+
 ## Aşama 13'te eklenenler (17.12.2026) — raporlar ve yönetim paneli
 
 Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".
@@ -875,6 +883,11 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 | Web: `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/hesap-silme` | Oturumsuz | Uygulama bağlantıları, hesap silme sayfası |
 
 Tüm uçlar OpenAPI'ye girer (mimari §8'deki "mobil istemci ihtiyacı doğduğunda" koşulu bu aşamada gerçekleşti); `packages/api-client` tipleri zod şemalarından türetilir.
+
+#### M.9a Tur 6 eklemeleri (19.12.2026)
+- Saha paketi (`/field/sync`, `syncFaultView(f, userId)`): her arızada `reporterName`, `reporterPhone` ve `partRequests` (kimlik, durum, tarih, `mine`, kalemler; fiyat ve talep notu YOK). Yeni tablo yok.
+- İmza: telefonda çizgi listesi (`Draft.signature`), gönderimde yerel modülsüz PNG (`apps/mobile/src/lib/signature-png.ts`, sabit Huffman deflate), çok parçalı gövdede `signature` alanı (web ile aynı uç).
+- Kuyruk: mesai `ATTENDANCE` (`/attendance/events`, gönderimde `sentAt` eklenir), tahsilat `PAYMENT_FIELD` (`/payments`, aynı `clientId`), parça talebi geri çekme `OTHER`. `formatPhone` ortak pakete taşındı (`packages/shared/src/phone.ts`).
 
 #### M.10 Veri modeli değişiklikleri (tek migration: `…_mobil`)
 

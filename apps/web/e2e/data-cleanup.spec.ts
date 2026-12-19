@@ -22,12 +22,9 @@ test('sahip Veri temizliği sayfasını görür; TEST carisi listede çıkar', a
   const res = await page.request.post('/api/v1/customers', { headers: H, data: { name } });
   expect(res.status()).toBe(201);
 
-  const nav = page.getByRole('navigation').first();
-  const group = nav.getByRole('button', { name: 'Yönetim' });
-  if ((await group.count()) && (await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-  const link = nav.getByRole('link', { name: 'Veri temizliği' });
-  if (await link.isVisible()) await link.click();
-  else await page.goto('/system/data-cleanup');
+  // Veri temizliği menüden Ayarlar'ın içine taşındı (menü sadeleştirme 19.12): Ayarlar → Veri temizliği.
+  await page.goto('/settings');
+  await page.getByRole('main').getByRole('link', { name: /Veri temizliği/ }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Veri temizliği' })).toBeVisible();
   await expect(page.getByText('Bu liste yalnız gösterir, hiçbir şey silinmez.')).toBeVisible();

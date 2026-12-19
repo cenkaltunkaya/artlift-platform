@@ -139,7 +139,7 @@ test('menüde bir grup açılınca diğeri kapanır', async ({ page }) => {
   await loginOwner(page);
   await page.goto('/customers');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
-  const records = nav.getByRole('button', { name: 'Kayıtlar' });
+  const records = nav.getByRole('button', { name: 'Müşteriler' });
   const sales = nav.getByRole('button', { name: 'Satış' });
   await expect(records).toHaveAttribute('aria-expanded', 'true');
   await expect(sales).toHaveAttribute('aria-expanded', 'false');
@@ -156,15 +156,19 @@ test('menüde bir grup açılınca diğeri kapanır', async ({ page }) => {
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(1);
 });
 
-/** Alt sayfada (Arızalarım) üst bağlantı (Bakımlarım) da seçili görünmemeli. */
+/** Alt sayfada üst bağlantı da seçili görünmemeli; birleşen maddede (Ay sonu) her sekme aynı maddeyi seçer. */
 test('menüde aynı anda yalnızca bir satır seçili görünür', async ({ page }) => {
   await loginOwner(page);
-  await page.goto('/field/faults');
-  const nav = page.getByRole('navigation').first();
+  const nav = page.getByRole('navigation', { name: 'Ana menü' });
+  await page.goto('/stock/movements');
   await expect(nav.locator('a[aria-current=page]')).toHaveCount(1);
-  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field/faults');
-  await page.goto('/field');
-  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/field');
+  await expect(nav.locator('a[aria-current=page]')).toHaveAttribute('href', '/stock/movements');
+  await page.goto('/account/invoicing');
+  await expect(nav.locator('a[aria-current=page]')).toHaveCount(1);
+  await expect(nav.locator('a[aria-current=page]')).toHaveText('Ay sonu');
+  await page.goto('/account/pending');
+  await expect(nav.locator('a[aria-current=page]')).toHaveCount(1);
+  await expect(nav.locator('a[aria-current=page]')).toHaveText('Ay sonu');
 });
 
 /** Özet kartları filtre düğmesi gibi çalışır: tıklanan kart seçili görünür, ikinci tıklamada seçim kalkar. */

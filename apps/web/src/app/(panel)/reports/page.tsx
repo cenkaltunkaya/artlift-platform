@@ -26,6 +26,7 @@ import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/m
 import { api } from '@/lib/api';
 import { REPORT_MENU_PERMS, type Catalog } from '@/lib/reports';
 import { useCan } from '@/lib/session';
+import { ReportsTabs } from '@/components/section-tabs';
 
 const GROUP_ICON: Record<string, ReactNode> = {
   dashboard: <Gauge />,
@@ -57,6 +58,7 @@ export default function ReportsPage() {
   const rest = groups.filter((g) => g.key !== 'dashboard');
   return (
     <div className="flex flex-col gap-6">
+      <ReportsTabs />
       <PageHeader
         icon={<PieChart />}
         title={tp('menu.title')}

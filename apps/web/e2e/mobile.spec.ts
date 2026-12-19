@@ -74,12 +74,14 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await page.getByRole('dialog').getByRole('link', { name: 'Roller ve yetkiler' }).click();
   await expect(page).toHaveURL(/\/roles$/);
 
-  // Yetkilinin alt çubuğu idari: Arızalar ofis listesine gider ve seçili görünür.
-  await expect(tabs.getByRole('link', { name: 'Teklifler' })).toBeVisible();
-  await expect(tabs.getByRole('link', { name: 'Bakımlar' })).toHaveCount(0);
-  await tabs.getByRole('link', { name: 'Arızalar' }).click();
-  await expect(page).toHaveURL(/\/faults$/);
-  await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/faults');
+  // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
+  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+  await expect(tabs.getByRole('link', { name: 'Arızalar' })).toHaveCount(0);
+  await expect(tabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
+  await expect(tabs.locator(':scope > *').nth(2)).toHaveAccessibleName(/Hızlı oluştur/);
+  await tabs.getByRole('link', { name: 'İşlerim' }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/me');
 
   // Alt sayfada üst çubukta hep görünen geri düğmesi: Yeni arıza → Arıza listesi.
   await page.goto('/faults/new');

@@ -100,7 +100,8 @@
       "me": "Me",
       "approvals": "Approvals",
       "profile": "Profile",
-      "badge": "waiting"
+      "badge": "waiting",
+      "myWork": "My work"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",

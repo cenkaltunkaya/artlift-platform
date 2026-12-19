@@ -9,7 +9,8 @@ import { loginOwner, randomPhone } from './helpers';
  */
 const H = { 'x-requested-with': 'artlift' };
 const HERE = { latitude: 40.2219, longitude: 28.9667 };
-const SHOTS = process.env.E2E_SHOT_DIR ?? '/mnt/project-files/tasarim/ilk-konum';
+// Ekran görüntüleri yalnız E2E_SHOT_DIR verilince alınır (CI'da yok).
+const SHOTS = process.env.E2E_SHOT_DIR;
 const DIALOG = 'Asansörün konumunu kaydedin';
 
 async function mk(page: Page, url: string, data: object) {
@@ -73,17 +74,17 @@ test('bakım: doğruluk 50 m altına inene kadar kaydedilemez; 30 sn sonra açı
     await expect(dlg.getByRole('button', { name: 'Kapat' })).toHaveCount(0);
 
     mkdirSync(SHOTS, { recursive: true });
-    await t.screenshot({ path: `${SHOTS}/1-konum-iyilestiriliyor-390.png` });
+    if (SHOTS) await t.screenshot({ path: `${SHOTS}/1-konum-iyilestiriliyor-390.png` });
     // 30 sn'de 50 m'ye inmezse uyarı.
     await expect(dlg.getByTestId('first-location-hint')).toHaveText('Bina kapısına ya da açık alana çıkıp tekrar deneyin.', { timeout: 40_000 });
-    await t.screenshot({ path: `${SHOTS}/2-acik-alan-uyarisi-390.png` });
+    if (SHOTS) await t.screenshot({ path: `${SHOTS}/2-acik-alan-uyarisi-390.png` });
 
     // Açık alana çıkınca doğruluk 30 m: düğme açılır.
     await tech.ctx.setGeolocation({ ...HERE, accuracy: 30 });
     await expect(dlg.getByTestId('first-location-accuracy')).toHaveText('Doğruluk: yaklaşık 30 m', { timeout: 15_000 });
     await expect(save).toBeEnabled();
     await expect(dlg.getByText('Konum yeterince net (en çok 50 m).')).toBeVisible();
-    await t.screenshot({ path: `${SHOTS}/3-kaydetmeye-hazir-390.png` });
+    if (SHOTS) await t.screenshot({ path: `${SHOTS}/3-kaydetmeye-hazir-390.png` });
     await save.click();
     await t.waitForURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     expect((await buildingOf(page, b.id)).latitude).toBeCloseTo(HERE.latitude);

@@ -57,6 +57,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const d = useDate();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [cancelKind, setCancelKind] = useState<'working' | 'falseAlarm' | null>(null);
   const [busy, setBusy] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [prioBusy, setPrioBusy] = useState(false);
@@ -122,7 +123,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const cancel = async () => {
     setBusy(true);
     try {
-      await post(`/faults/${id}/cancel`, { reason });
+      // Cenk 19.12: hazır seçenek (Asansör çalıştı / Hatalı ihbar) + isteğe bağlı açıklama tek gerekçe olarak yazılır.
+      const note = reason.trim();
+      const kind = cancelKind ? t(`cancelKind.${cancelKind}`) : '';
+      await post(`/faults/${id}/cancel`, { reason: kind && note ? `${kind}: ${note}` : kind || note });
       setCancelOpen(false);
       void qc.invalidateQueries({ queryKey: ['faults'] });
     } catch (e) {
@@ -390,13 +394,28 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <Button variant="ghost" onClick={() => setCancelOpen(false)}>
               {t('keep')}
             </Button>
-            <Button variant="danger" loading={busy} disabled={reason.trim().length < 3} onClick={cancel}>
+            <Button variant="danger" loading={busy} disabled={!cancelKind && reason.trim().length < 3} onClick={cancel}>
               {t('cancel')}
             </Button>
           </>
         }
       >
-        <Field label={t('cancelReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        <div className="flex flex-col gap-4">
+          <div role="group" aria-label={t('cancelKind.label')} className="grid grid-cols-2 gap-2">
+            {(['working', 'falseAlarm'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={cancelKind === k}
+                onClick={() => setCancelKind(cancelKind === k ? null : k)}
+                className={`min-h-12 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${cancelKind === k ? 'border-brand bg-brand/10 text-brand' : 'border-line bg-surface text-ink hover:border-muted/50'}`}
+              >
+                {t(`cancelKind.${k}`)}
+              </button>
+            ))}
+          </div>
+          <Field label={cancelKind ? t('cancelNote') : t('cancelReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        </div>
       </Dialog>
     </div>
   );

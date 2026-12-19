@@ -3004,7 +3004,13 @@
       "add": "İç not ekle",
       "save": "Kaydet",
       "saved": "İç not kaydedildi."
-    }
+    },
+    "cancelKind": {
+      "label": "İptal sebebi",
+      "working": "Asansör çalıştı",
+      "falseAlarm": "Hatalı ihbar"
+    },
+    "cancelNote": "Açıklama (isteğe bağlı)"
   },
   "fieldFaults": {
     "title": "Arızalarım",

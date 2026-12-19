@@ -11,6 +11,7 @@ const ROLE_NAMES: Record<string, { name: string; description: string }> = {
   owner: { name: 'Yetkili', description: 'Tüm işlemleri yapabilir. Yetkileri değiştirilemez.' },
   office: { name: 'Ofis Personeli', description: 'Ofis/idari personel.' },
   technician: { name: 'Teknisyen', description: 'Saha ekibi: bakım ve arıza işlemleri.' },
+  warehouse: { name: 'Depo / Satın alma', description: 'Malzeme kartları, stok girişi/çıkışı, transfer, sayım, kritik stok ve sipariş listesi; alış fiyatlarını görür. Cari, teklif ve tahsilat yok.' },
   building_manager: { name: 'Bina Yöneticisi', description: 'Müşteri tarafı: binasının kayıtlarını görür, teklif onaylar.' },
   building_staff: { name: 'Görevli', description: 'Müşteri tarafı: bina görevlisi.' },
   resident: { name: 'Sakin', description: 'Müşteri tarafı: asansör kullanıcısı.' },

@@ -38,7 +38,13 @@ function activeHref(pathname: string, hrefs: string[]) {
 
 const NAV_OPEN_KEY = 'artlift.nav.open';
 
-const SUBPAGE_PERMISSIONS: Record<string, Permission> = { '/faults/new': 'fault.open' };
+const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
+  '/faults/new': 'fault.open',
+  // Kullanıcı denemesi: yetkisi olmayan form doldurduktan sonra değil, açarken "yetkiniz yok" görsün.
+  '/stock/materials/new': 'stock.manage',
+  '/stock/materials/import': 'stock.manage',
+  '/stock/movements/new': 'stock.move',
+};
 
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
 function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {

@@ -3016,7 +3016,23 @@
       "working": "Asansör çalıştı",
       "falseAlarm": "Hatalı ihbar"
     },
-    "cancelNote": "Açıklama (isteğe bağlı)"
+    "cancelNote": "Açıklama (isteğe bağlı)",
+    "partsFlow": {
+      "title": "Arızaya bağlı teklifler",
+      "steps": {
+        "request": "Talep",
+        "preparing": "Teklif hazırlanıyor",
+          "prepared": "Teklif hazırlandı",
+        "sent": "Müşteriye gönderildi",
+        "decision": "Müşteri onayı",
+        "approved": "Onaylandı",
+        "rejected": "Reddedildi",
+        "expired": "Süresi doldu"
+      },
+      "approvedBox": "{number} onaylandı: {parts} değişimini yapabilirsiniz. Parçalar kapatma formunda hazır gelir.",
+      "approvedBoxNoParts": "{number} onaylandı: işi yapabilirsiniz.",
+      "rejectedBox": "Müşteri {number} teklifini onaylamadı. Parça takılmaz; arızayı parçasız kapatın ve kısa not yazın."
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",

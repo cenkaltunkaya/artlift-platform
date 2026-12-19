@@ -1,4 +1,5 @@
 'use client';
+import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
@@ -308,6 +309,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                       </span>
                     </span>
                     <span className="mt-0.5 block text-sm">{r.lines.map((l) => `${l.name} × ${l.quantity}`).join(', ')}</span>
+                    {(() => {
+                      const steps = requestSteps(r.status);
+                      return steps && <span className="mt-2 block"><PartsSteps steps={steps} /></span>;
+                    })()}
                   </span>
                   {can('quote.create') && <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />}
                 </>
@@ -327,6 +332,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </ul>
         </Card>
       )}
+
+      <FaultQuotesCard f={f} linkQuotes={can('quote.read')} />
 
       {f.status === 'RESOLVED' && (
         <div className="grid gap-6 lg:grid-cols-2">

@@ -792,6 +792,8 @@ Yan çıkışlar: REDDEDİLDİ (müşteri/ofis), İPTAL (teknisyen veya ofis, ge
 - Ofis henüz fiyatlamadıysa teknisyen talebi **geri çekebilir** ("yanlış parça seçtim"); fiyatlandıktan sonra yalnızca ofis iptal eder.
 - Soru 1 "Evet" ise: talep bekliyorken teknisyen **"Sonra döneceğim"** der; arıza "Parça onayı bekliyor" olarak açık kalır, başka arızayı üstlenebilir. Onay gelince bildirimle aynı arızaya döner, QR ile yeniden varış yapar.
 
+- **Arızada teklif süreci görünür (19.12.2026, Cenk):** arıza ekranında (teknisyen ve ofis) arızaya bağlı her parça talebi ve ofisin arızadan "Parça teklifi hazırla" ile açtığı teklif bir adım çizgisiyle görünür: **Talep / Teklif hazırlanıyor → Müşteriye gönderildi → Onaylandı** (ya da Reddedildi / İptal / Süresi doldu). Onaylanınca yeşil kutuda "TKL-… onaylandı: {parçalar} değişimini yapabilirsiniz" yazar ve onaylı parçalar kapatma formunda hazır gelir. Teknisyen fiyat görmez; ofiste teklif numarasına basınca teklif açılır.
+
 #### Ofis tarafı (web ve telefon)
 - **Ana sayfa şeridi** (kırmızı, en üstte): **"Sahadan acil parça talebi"** — alt satır: "{Bina} – {asansör} · {teknisyen} onay bekliyor · {kaç dakikadır}". Birden fazlaysa "3 acil parça talebi". Dokununca talep ekranı açılır. Talep fiyatlanana kadar şerit kalkmaz.
 - **Bildirim:** zil + telefona/bilgisayara sesli anlık bildirim. Metin: **"Acil parça talebi · ARZ-2026-0123 · Gül Apt. A asansörü — teknisyen sahada onay bekliyor."** (Anlık bildirimde kişi adı ve telefon olmaz, Aşama 11 kuralı.) Bu bildirim **acil** sayılır: kişi kapatamaz, gece de sesli gelir. **SMS gitmez** (maliyet).

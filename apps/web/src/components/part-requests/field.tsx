@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
@@ -144,7 +145,17 @@ export function FieldPartRequestsCard({
               <span className="text-[13px] text-muted">{d.dateTime(r.requestedAt)}</span>
             </div>
             <LinesText lines={r.lines} />
-            <p className="text-[13px] text-muted">{t(`statusHint.${r.status}`)}</p>
+            {(() => {
+              const steps = requestSteps(r.status);
+              return steps && <PartsSteps steps={steps} />;
+            })()}
+            {r.status === 'APPROVED' ? (
+              <Alert tone="success">{t('statusHint.APPROVED')}</Alert>
+            ) : r.status === 'REJECTED' ? (
+              <Alert tone="danger">{t('statusHint.REJECTED')}</Alert>
+            ) : (
+              <p className="text-[13px] text-muted">{t(`statusHint.${r.status}`)}</p>
+            )}
             {r.note && <p className="text-[13px] whitespace-pre-wrap">{r.note}</p>}
             {r.status === 'AWAITING_PRICE' && canAdd && (
               <Button variant="ghost" size="sm" className="h-10 self-start" onClick={() => withdraw(r)}>

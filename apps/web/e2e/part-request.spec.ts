@@ -167,7 +167,10 @@ test('teknisyen parça ister → ofis fiyatlayıp gönderir → telefonla onay i
 
     // 5) Teknisyen: talep "Onaylandı"; yeniden varınca parça kapatma formunda hazır; hiçbir yerde fiyat yok.
     await t.goto(`/field/faults/${fault.id}`);
-    await expect(t.getByTestId('part-request').getByText('Onaylandı', { exact: true })).toBeVisible();
+    await expect(t.getByTestId('part-request').getByText('Onaylandı', { exact: true }).first()).toBeVisible();
+    // 19.12 (Cenk): adım çizgisi ve yeşil "değişimi yapabilirsiniz" kutusu.
+    await expect(t.getByTestId('part-request').getByTestId('parts-steps')).toContainText('Müşteriye gönderildi');
+    await expect(t.getByTestId('part-request').getByRole('status')).toContainText('değişimi yapabilirsiniz');
     await expectNoPrice(t);
     await t.goto(`/field/scan?mode=fault&fault=${fault.id}&code=${e.code}`);
     await expect(t).toHaveURL(new RegExp(`/field/faults/${fault.id}$`), { timeout: 30_000 });

@@ -258,9 +258,44 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         if (l.materialId || unregistered.has(l.name.trim().toLocaleLowerCase('tr')))
           approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: r.id });
     }
+    // 19.12 (Cenk): ofisin arızadan doğrudan açtığı teklifler (parça talebine bağlı olmayanlar) de süreçle görünür.
+    // Fiyat yok; onaylı teklifin malzeme kalemleri kapatma formuna hazır gelir (borç arıza kapanınca yazılır).
+    const requestQuoteIds = rows.map((r) => r.quoteId).filter((v): v is string => Boolean(v));
+    const quotes = await tx.quote.findMany({
+      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' } },
+      select: {
+        id: true,
+        number: true,
+        type: true,
+        status: true,
+        createdAt: true,
+        sentAt: true,
+        decidedAt: true,
+        cancelledAt: true,
+        workDoneAt: true,
+        lines: { select: { materialId: true, name: true, quantity: true, unit: true }, orderBy: { position: 'asc' } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    for (const q of quotes)
+      if (q.status === 'APPROVED' && !q.workDoneAt)
+        for (const l of q.lines)
+          if (l.materialId) approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: `quote:${q.id}` });
     return {
       partRequests: rows.map(partRequestFieldView),
       approvedParts,
+      faultQuotes: quotes.map((q) => ({
+        id: q.id,
+        number: q.number,
+        type: q.type,
+        status: q.status,
+        createdAt: q.createdAt,
+        sentAt: q.sentAt,
+        decidedAt: q.decidedAt,
+        cancelledAt: q.cancelledAt,
+        // Malzeme kalemleri (işçilik değil); fiyatsız.
+        parts: q.lines.filter((l) => l.materialId).map((l) => ({ name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit })),
+      })),
     };
   }
 

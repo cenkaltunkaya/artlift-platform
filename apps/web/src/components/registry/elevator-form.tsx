@@ -15,8 +15,8 @@ import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useApplyServerError } from '@/lib/errors';
-import { fullName } from '@/lib/format';
-import type { Building, Elevator, Page, StaffRef } from '@/lib/types';
+import type { Building, Elevator, Page } from '@/lib/types';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { DuplicateHint } from './duplicate-hint';
 
 export type ElevatorFormValues = z.input<typeof createElevatorSchema>;
@@ -165,7 +165,6 @@ export function ElevatorForm({
   const form = useForm<ElevatorFormValues, unknown, ElevatorFormOutput>({ resolver: zodResolver(createElevatorSchema), defaultValues });
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
 
   const identityNo = useDeferredValue((form.watch('identityNo') ?? '').trim());
   const dups = useQuery({
@@ -201,27 +200,18 @@ export function ElevatorForm({
   // değeri gösteremiyor ve sayfa yenilenince atanmış teknisyen "Atanmadı" görünüyordu. Değer formdan okunur (kontrollü).
   const staffSelect = (k: 'maintenanceTechnicianId' | 'faultTechnicianId', label: string, hint: string) => {
     const value = form.watch(k) ?? '';
-    const known = !value || !staff.data || staff.data.some((s) => s.id === value);
     return (
       <Field label={label} hint={hint} error={e[k]?.message}>
         {(id, d) => (
-          <Select
+          <TechnicianSelect
             id={id}
-            aria-describedby={d}
-            name={k}
+            describedBy={d}
             value={value}
-            onChange={(ev) => form.setValue(k, ev.target.value || null, { shouldDirty: true })}
-          >
-            <option value="">{t('elevators.form.unassigned')}</option>
-            {/* Seçenekler yüklenirken (veya kişi artık listede değilse) kayıttaki değer kaybolmasın. */}
-            {value && !staff.data && <option value={value}>{t('common.loading')}</option>}
-            {!known && <option value={value}>{t('elevators.form.staffNotListed')}</option>}
-            {staff.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {fullName(s)}
-              </option>
-            ))}
-          </Select>
+            onChange={(v) => form.setValue(k, v || null, { shouldDirty: true })}
+            emptyLabel={t('elevators.form.unassigned')}
+            unknownLabel={t('elevators.form.staffNotListed')}
+            title={label}
+          />
         )}
       </Field>
     );

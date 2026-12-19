@@ -3,15 +3,14 @@ import { BadgeCheck, CalendarDays, FileText, ChevronRight, Clock, CloudOff, Hand
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 import { useCategoryText } from '@/components/staff/parts';
-import { Button } from '@/components/ui/button';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api, post } from '@/lib/api';
-import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
 import { useApprovalInbox } from '@/lib/approval-inbox';
+import { BulkBar, DecisionRow, RejectDialog, useDecisions, type DecisionItem } from '@/components/staff/approval-actions';
+import { Checkbox } from '@/components/ui/field';
+import { useCan, useMe } from '@/lib/session';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 
@@ -66,7 +65,7 @@ const MORE: Record<Kind, string> = {
 };
 
 /** Tür başlığı: ad, sayı ve (listede gösterilenden fazlası varsa) tümünü açan bağlantı. */
-function Section({ kind, count, shown, children }: { kind: Kind; count: number; shown: number; children: ReactNode }) {
+function Section({ kind, count, shown, children, actions }: { kind: Kind; count: number; shown: number; children: ReactNode; actions?: ReactNode }) {
   const t = useTranslations('hr.approvals');
   return (
     <Card id={`onay-${kind}`} className="scroll-mt-24 overflow-hidden">
@@ -75,6 +74,7 @@ function Section({ kind, count, shown, children }: { kind: Kind; count: number; 
           {t(`group.${kind}`)}
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums">{count}</span>
         </h2>
+        {actions}
         {kind !== 'staff' && (
           <Link href={MORE[kind]} className="text-sm font-medium text-brand hover:underline">
             {count > shown ? t('seeAllCount', { count }) : t('open')}
@@ -98,23 +98,25 @@ export default function ApprovalsPage() {
   const day = useDay();
   const f = useQuoteFormat();
   const fmt = useFormatter();
-  const errorText = useErrorText();
   const tg = useTranslations('fieldUnprocessed');
   const tq = useTranslations('quotes.type');
   const dt = useDate();
+  const can = useCan();
   const inbox = useApprovalInbox();
   const d = inbox.data.staff;
   const { counts, visible, total } = inbox;
   const kinds = KINDS.filter((k) => visible[k]);
-  const approveEstimate = async (id: string) => {
-    try {
-      await post(`/attendance/events/${id}/approve`);
-      toast.success(t('estimateApproved'));
-      void inbox.refetchStaff();
-    } catch (e) {
-      toast.error(errorText(e));
-    }
-  };
+  const me = useMe();
+  const dec = useDecisions();
+  // Seçilebilen satırlar: karar bekleyen ve kişinin kendisine ait olmayan (kendi talebi seçilemez; sunucu da atlar).
+  const selectable: DecisionItem[] = d
+    ? [
+        ...d.leaves.filter((l) => l.user?.id !== me.user.id).map((l) => ({ kind: 'leave' as const, id: l.id })),
+        ...d.advances.filter((a) => a.status === 'REQUESTED' && a.user?.id !== me.user.id).map((a) => ({ kind: 'advance' as const, id: a.id })),
+        ...d.expenses.filter((e) => e.user?.id !== me.user.id).map((e) => ({ kind: 'expense' as const, id: e.id })),
+        ...d.estimatedCheckOuts.filter((e) => e.user?.id !== me.user.id).map((e) => ({ kind: 'attendance' as const, id: e.id })),
+      ].filter((i) => !dec.needsReview(i))
+    : [];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Inbox />} title={t('title')} description={t('description')} />
@@ -175,75 +177,104 @@ export default function ApprovalsPage() {
             </Section>
           )}
           {counts.staff > 0 && d && (
-            <Section kind="staff" count={counts.staff} shown={counts.staff}>
-            {d.leaves.map((l) => (
-              <Row
-                key={l.id}
-                href={`/leave/${l.id}`}
-                icon={<CalendarDays />}
-                title={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}
-                text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: l.days })} · ${l.number}`}
-                end={<Badge>{t('kind.leave')}</Badge>}
-              />
-            ))}
-            {d.advances.map((a) => (
-              <Row
-                key={a.id}
-                href={`/advances/${a.id}`}
-                icon={<HandCoins />}
-                title={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)}`}
-                text={`${a.number} · ${a.status === 'APPROVED' ? t('awaitingPayment') : t('awaitingDecision')}`}
-                end={<Badge>{t('kind.advance')}</Badge>}
-              />
-            ))}
-            {d.expenses.map((e) => (
-              <Row
-                key={e.id}
-                href={`/expenses/${e.id}`}
-                icon={<ReceiptText />}
-                title={`${e.user ? fullName(e.user) : ''} · ${f.money(e.amount)}`}
-                text={`${cat(e.category)} · ${tp(e.paymentSource)} · ${day(e.spentOn)} · ${e.number}`}
-                end={<Badge>{t('kind.expense')}</Badge>}
-              />
-            ))}
-          {d.estimatedCheckOuts.length > 0 && (
-            <>
-              <li className="border-y border-line bg-canvas px-4 py-2 text-sm font-semibold">
-                {t('estimatedTitle')}
-              </li>
-                {d.estimatedCheckOuts.map((e) => (
-                  <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <Clock className="size-5 shrink-0 text-warning" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{e.user ? fullName(e.user) : ''}</span>
-                      <span className="block text-[13px] text-muted">
-                        {t('estimatedText', {
-                          date: day(e.workDate),
-                          time: fmt.dateTime(new Date(e.at), {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            timeZone: 'Europe/Istanbul',
-                          }),
-                        })}
-                      </span>
-                    </span>
-                    <Button size="sm" onClick={() => approveEstimate(e.id)}>
-                      {t('approveEstimate')}
-                    </Button>
-                    {e.user && (
-                      <Link
-                        href={`/staff/${e.user.id}?tab=timesheet`}
-                        className="text-sm text-brand hover:underline"
-                      >
-                        {t('correct')}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-            </>
-          )}
+            <Section
+              kind="staff"
+              count={counts.staff}
+              shown={counts.staff}
+              actions={
+                selectable.length > 1 && (
+                  <Checkbox
+                    label={t('selectAll')}
+                    checked={selectable.every((i) => dec.isSelected(i))}
+                    onChange={(e) => dec.setAll(selectable, e.target.checked)}
+                  />
+                )
+              }
+            >
+              {d.leaves.map((l) => (
+                <DecisionRow
+                  key={l.id}
+                  item={{ kind: 'leave', id: l.id }}
+                  d={dec}
+                  own={l.user?.id === me.user.id}
+                  label={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)} · ${l.number}`}
+                  href={`/leave/${l.id}`}
+                  icon={<CalendarDays />}
+                  title={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}
+                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: l.days })} · ${l.number}`}
+                  end={<Badge>{t('kind.leave')}</Badge>}
+                />
+              ))}
+              {d.advances.map((a) =>
+                a.status === 'REQUESTED' ? (
+                  <DecisionRow
+                    key={a.id}
+                    item={{ kind: 'advance', id: a.id }}
+                    d={dec}
+                    own={a.user?.id === me.user.id}
+                    label={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)} · ${a.number}`}
+                    href={`/advances/${a.id}`}
+                    icon={<HandCoins />}
+                    title={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)}`}
+                    text={`${a.number} · ${t('awaitingDecision')}`}
+                    end={<Badge>{t('kind.advance')}</Badge>}
+                  />
+                ) : (
+                  // Onaylanmış, ödeme bekleyen avans: ödeme kasa seçimi ister, talep sayfasında yapılır.
+                  <Row
+                    key={a.id}
+                    href={`/advances/${a.id}`}
+                    icon={<HandCoins />}
+                    title={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)}`}
+                    text={`${a.number} · ${t('awaitingPayment')}`}
+                    end={<Badge>{t('kind.advance')}</Badge>}
+                  />
+                ),
+              )}
+              {d.expenses.map((e) => (
+                <DecisionRow
+                  key={e.id}
+                  item={{ kind: 'expense', id: e.id }}
+                  d={dec}
+                  own={e.user?.id === me.user.id}
+                  label={`${e.user ? fullName(e.user) : ''} · ${f.money(e.amount)} · ${e.number}`}
+                  href={`/expenses/${e.id}`}
+                  icon={<ReceiptText />}
+                  title={`${e.user ? fullName(e.user) : ''} · ${f.money(e.amount)}`}
+                  text={`${cat(e.category)} · ${tp(e.paymentSource)} · ${day(e.spentOn)} · ${e.number}`}
+                  end={<Badge>{t('kind.expense')}</Badge>}
+                />
+              ))}
+              {d.estimatedCheckOuts.length > 0 && (
+                <>
+                  <li className="border-y border-line bg-canvas px-4 py-2 text-sm font-semibold">{t('estimatedTitle')}</li>
+                  {d.estimatedCheckOuts.map((e) => (
+                    <DecisionRow
+                      key={e.id}
+                      item={{ kind: 'attendance', id: e.id }}
+                      d={dec}
+                      own={e.user?.id === me.user.id}
+                      label={`${e.user ? fullName(e.user) : ''} · ${day(e.workDate)}`}
+                      icon={<Clock />}
+                      title={e.user ? fullName(e.user) : ''}
+                      text={t('estimatedText', {
+                        date: day(e.workDate),
+                        time: fmt.dateTime(new Date(e.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }),
+                      })}
+                      extra={
+                        e.user && (
+                          <Link href={`/staff/${e.user.id}?tab=timesheet`} className="inline-flex h-11 items-center px-2 text-sm font-medium text-brand hover:underline">
+                            {t('correct')}
+                          </Link>
+                        )
+                      }
+                    />
+                  ))}
+                </>
+              )}
             </Section>
           )}
+          <BulkBar d={dec} items={selectable} />
           {counts.portal > 0 && inbox.data.portal && (
             <Section kind="portal" count={counts.portal} shown={Math.min(5, counts.portal)}>
               {inbox.data.portal.slice(0, 5).map((u) => (
@@ -282,7 +313,7 @@ export default function ApprovalsPage() {
                   tone="danger"
                   title={`${r.user ? fullName(r.user) : ''} · ${tg(`action.${r.action}`)}`}
                   text={dt.relative(r.occurredAt)}
-                  end={<Badge tone="danger">{t('kind.unprocessed')}</Badge>}
+                  end={<Badge>{t('kind.unprocessed')}</Badge>}
                 />
               ))}
             </Section>
@@ -296,14 +327,16 @@ export default function ApprovalsPage() {
                   icon={<UserX />}
                   title={r.user ? fullName(r.user) : ''}
                   text={dt.relative(r.createdAt)}
-                  end={<Badge tone="neutral">{t('kind.deletion')}</Badge>}
+                  end={<Badge>{t('kind.deletion')}</Badge>}
                 />
               ))}
             </Section>
           )}
         </>
       )}
-      <p className="text-xs text-muted">{t('correctionNote')}</p>
+      {/* Açıklama yalnız tahmini çıkış onaylayabilen kişide anlamlı (Ar-Ge 19.12.2026: teknisyende boş sayfada duruyordu). */}
+      {can('attendance.manage') && <p className="text-xs text-muted">{t('correctionNote')}</p>}
+      <RejectDialog d={dec} />
     </div>
   );
 }

@@ -35,14 +35,14 @@ test('açık arıza uyarısı ve önerili atama penceresi', async ({ page }) => 
   await page.goto(`/faults/${f.id}`);
   await page.getByRole('button', { name: 'Teknisyene ata' }).click();
   const dlg = page.getByRole('dialog');
-  const suggested = dlg.locator('section[aria-labelledby="assign-suggested"]');
+  const suggested = dlg.getByRole('region', { name: 'Önerilen' });
   await expect(suggested.getByRole('button', { name: new RegExp(`Atanan Usta${tag}`) })).toBeVisible();
   await expect(suggested.getByText('Asansörün arıza teknisyeni')).toBeVisible();
-  // Ofis personeli aramasız listede görünmez; isimle aranınca bulunur.
+  // 19.12.2026 tek seçici: yalnız saha personeli; ofis personeli aranınca da çıkmaz. Kişinin açık işi yazar.
+  await expect(suggested.getByText('Açık işi yok').first()).toBeVisible();
   await expect(dlg.getByRole('button', { name: new RegExp(`Ofisci Kisi${tag}`) })).toHaveCount(0);
-  await expect(dlg.getByRole('button', { name: /Ofis ve diğer personeli göster/ })).toBeVisible();
   await dlg.getByLabel('İsimle ara').fill(`Kisi${tag}`);
-  await expect(dlg.getByRole('button', { name: new RegExp(`Ofisci Kisi${tag}`) })).toBeVisible();
+  await expect(dlg.getByText('Bu aramayla personel yok.')).toBeVisible();
   await expect(dlg.getByRole('button', { name: new RegExp(`Atanan Usta${tag}`) })).toHaveCount(0);
   await dlg.getByLabel('İsimle ara').fill('');
   await suggested.getByRole('button', { name: new RegExp(`Atanan Usta${tag}`) }).click();

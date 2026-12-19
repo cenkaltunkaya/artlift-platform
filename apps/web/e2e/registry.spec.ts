@@ -101,8 +101,7 @@ test('asansör kartında atanmış teknisyen sayfa yenilenince de görünür', a
   await page.goto(`/elevators/${e.id}`);
   await page.reload();
   for (const label of ['Bakım teknisyeni', 'Arıza teknisyeni']) {
-    const select = page.getByLabel(label, { exact: true });
-    await expect(select).toHaveValue(me.user.id);
-    await expect(select.locator('option:checked')).toHaveText(name);
+    // 19.12.2026: ortak teknisyen seçici (düğme + pencere); düğme kayıtlı kişinin adını gösterir.
+    await expect(page.getByLabel(label, { exact: true })).toContainText(name);
   }
 });

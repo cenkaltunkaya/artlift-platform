@@ -138,4 +138,10 @@ describe('Bugün listesinin yerel güncellenmesi', () => {
     ]);
     expect(r.faults[1]).toMatchObject({ departedAt: '2026-12-18T08:05:00.000Z', status: 'IN_PROGRESS' });
   });
+  it('"Gördüm" bekleyen kayıtla hemen görülmüş sayılır; yola çıkış da görülmüş sayar', () => {
+    const r = withLocalProgress(pkg(), [ob({ action: 'OTHER', refId: 'f2', status: 'PENDING', path: '/faults/f2/seen', createdAt: '2026-12-18T08:02:00.000Z' })]);
+    expect(r.faults[1]).toMatchObject({ seenAt: '2026-12-18T08:02:00.000Z', departedAt: null, status: 'ASSIGNED' });
+    const d = withLocalProgress(pkg(), [ob({ action: 'OTHER', refId: 'f2', status: 'PENDING', path: '/faults/f2/depart', createdAt: '2026-12-18T08:05:00.000Z' })]);
+    expect(d.faults[1]).toMatchObject({ seenAt: '2026-12-18T08:05:00.000Z', departedAt: '2026-12-18T08:05:00.000Z' });
+  });
 });

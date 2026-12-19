@@ -183,7 +183,8 @@ test('sözleşme özet kartı tıklanınca listeyi süzer ve seçili görünür'
 test('ana sayfa özet paneli birimlerin sayılarını ve yaklaşan bitişleri gösterir', async ({ page }) => {
   await loginOwner(page);
   await page.goto('/');
-  for (const label of ['Açık arıza', 'Bu ay yapılan bakım', 'Cevap bekleyen teklif', 'Aktif sözleşme']) {
+  // 19.12.2026: "Aktif sözleşme" kutusu kalktı, yerine "Geciken bakım" (bakım listesini "Gecikti" süzgeciyle açar).
+  for (const label of ['Açık arıza', 'Bu ay yapılan bakım', 'Geciken bakım', 'Cevap bekleyen teklif']) {
     await expect(page.getByRole('link', { name: new RegExp(`\\d+(/\\d+)?\\s*${label}$`) })).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Dikkat isteyenler' })).toBeVisible();
@@ -191,6 +192,31 @@ test('ana sayfa özet paneli birimlerin sayılarını ve yaklaşan bitişleri g�
   await expect(page.getByRole('heading', { name: 'Yaklaşan bitişler' })).toBeVisible();
   await page.getByRole('link', { name: /\d+\s*Açık arıza$/ }).click();
   await expect(page).toHaveURL(/\/faults$/);
+});
+
+test('dikkat isteyenler süzgeçli açılır: mahsur satırı arıza listesini yalnız mahsur arızalarla açar', async ({ page }) => {
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const tag = String(Date.now()).slice(-6);
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(url, { headers: H, data });
+    expect(r.status(), await r.text()).toBe(201);
+    return r.json();
+  };
+  const c = await mk('/api/v1/customers', { name: `E2E Dikkat Sitesi ${tag}` });
+  const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Dikkat Blok ${tag}` });
+  const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E mahsur ${tag}`, trapped: true });
+  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E sıradan ${tag}` });
+
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /\d+\s*Geciken bakım$/ })).toHaveAttribute('href', '/maintenance?when=OVERDUE');
+  await expect(page.getByRole('link', { name: /Havuzda bekleyen arıza/ })).toHaveAttribute('href', '/faults?status=OPEN');
+  await page.getByRole('link', { name: /^İçeride mahsur kalma bildirimi\s*\d+$/ }).click();
+  await expect(page).toHaveURL(/\/faults\?.*trapped=true/);
+  await expect(page.getByRole('main').getByText(`E2E mahsur ${tag}`)).toBeVisible();
+  // Süzgeç açık: sıradan arıza listede yok.
+  await expect(page.getByRole('main').getByText(`E2E sıradan ${tag}`)).toHaveCount(0);
 });
 
 /** Genel arama: Ctrl+K ile açılır, kayıt ve sayfa bulur, Enter seçili sonucu açar. */

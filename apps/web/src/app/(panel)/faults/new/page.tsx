@@ -7,10 +7,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
-import type { StaffOption } from '@/components/faults/assign-picker';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -63,7 +63,6 @@ function NewFault() {
     enabled: noElevator && can('customer.read'),
   });
   const missing = [!elevatorId && t('missing.elevator'), description.trim().length < 3 && t('missing.description')].filter(Boolean).join(' ');
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffOption[]>('/elevators/staff-options'), enabled: can('fault.assign'), staleTime: 60_000 });
   // 33. tur (kullanıcı denemesi): aynı asansöre 4. kez arıza açılıyordu; açık arıza varsa önce o gösterilir.
   const open = useQuery({
     queryKey: ['faults', 'open-on-elevator', elevatorId],
@@ -71,8 +70,6 @@ function NewFault() {
     enabled: !!elevatorId && can('fault.read'),
   });
   const openFaults = open.data?.items ?? [];
-  const fieldStaff = (staff.data ?? []).filter((s) => s.field);
-  const otherStaff = (staff.data ?? []).filter((s) => !s.field);
 
   const save = async () => {
     setBusy(true);
@@ -230,27 +227,7 @@ function NewFault() {
         {can('fault.assign') && (
           <Field label={t('assignee')} hint={t('assigneeHint')}>
             {(id, d) => (
-              <Select id={id} aria-describedby={d} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                <option value="">{t('pool')}</option>
-                {fieldStaff.length > 0 && (
-                  <optgroup label={t('assigneeField')}>
-                    {fieldStaff.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {fullName(s)}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {otherStaff.length > 0 && (
-                  <optgroup label={t('assigneeOther')}>
-                    {otherStaff.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {fullName(s)}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </Select>
+              <TechnicianSelect id={id} describedBy={d} value={assigneeId} onChange={setAssigneeId} emptyLabel={t('pool')} withOnCall title={t('assignee')} />
             )}
           </Field>
         )}

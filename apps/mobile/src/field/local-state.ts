@@ -39,6 +39,9 @@ export function withLocalProgress(pkg: FieldPackage, items: OutboxItem[] | undef
     if (close && close.status === 'SENT') continue;
     let next: LocalFault = { ...f, closing: !!close, localPending: mine.some(isPending) };
     if (!next.departedAt && mine.some((o) => o.path.endsWith('/depart'))) next = { ...next, departedAt: mine.find((o) => o.path.endsWith('/depart'))!.createdAt };
+    // "Gördüm" kuyrukta bekliyorsa (veya yola çıkıldıysa) görülmüş sayılır.
+    const seenOp = mine.find((o) => o.path.endsWith('/seen'));
+    if (!next.seenAt && (seenOp || next.departedAt)) next = { ...next, seenAt: seenOp?.createdAt ?? next.departedAt };
     if ((next.status === 'ASSIGNED' || next.status === 'OPEN') && mine.some((o) => o.action === 'FAULT_ARRIVE')) next = { ...next, status: 'IN_PROGRESS' };
     faults.push(next);
   }

@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChevronRight, ClipboardList, FilePlus2, HardHat, Plus, Search, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge } from '@/components/quotes/badges';
 import {
@@ -23,6 +23,7 @@ import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import type { Page, StaffRef } from '@/lib/types';
 import type { WorkOrderListItem, WorkOrderPage } from '@/lib/work-orders';
 import { ExportButton } from '@/components/reports/parts';
@@ -149,15 +150,13 @@ function WorkOrdersList() {
   const tw = useTranslations('workOrders');
   const tc = useTranslations('common');
   const can = useCan();
-  const router = useRouter();
   const params = useSearchParams();
-  const tab = (TABS as readonly string[]).includes(params.get('tab') ?? '')
-    ? (params.get('tab') as Tab)
-    : 'open';
-  const [type, setType] = useState<WorkOrderType | ''>('');
-  const [responsible, setResponsible] = useState('');
-  const [hold, setHold] = useState<HoldReason | ''>('');
-  const [q, setQ] = useState('');
+  // 19.12.2026: sekme ve süzgeçler adreste tutulur (kayda girip geri dönünce kaybolmaz).
+  const [tab, setTabState] = useState<Tab>(() => pickParam(params, 'tab', TABS) || 'open');
+  const [type, setType] = useState<WorkOrderType | ''>(() => pickParam(params, 'type', WORK_ORDER_TYPES));
+  const [responsible, setResponsible] = useState(() => (/^[0-9a-f-]{36}$/i.test(params.get('responsibleId') ?? '') ? params.get('responsibleId')! : ''));
+  const [hold, setHold] = useState<HoldReason | ''>(() => pickParam(params, 'holdReason', HOLD_REASONS));
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [newOpen, setNewOpen] = useState(false);
   const query = useDeferredValue(q.trim());
   const staff = useQuery({
@@ -220,8 +219,14 @@ function WorkOrdersList() {
           : k === 'all'
             ? null
             : (counts[k] ?? 0);
-  const setTab = (k: Tab) =>
-    router.replace(k === 'open' ? '/work-orders' : `/work-orders?tab=${k}`, { scroll: false });
+  const setTab = (k: Tab) => setTabState(k);
+  const urlFilters = new URLSearchParams();
+  if (tab !== 'open') urlFilters.set('tab', tab);
+  if (type) urlFilters.set('type', type);
+  if (responsible) urlFilters.set('responsibleId', responsible);
+  if (tab === 'ON_HOLD' && hold) urlFilters.set('holdReason', hold);
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
   const visibleTabs = TABS.filter((k) => k !== 'quotes' || can('quote.read'));
   const respName = staff.data?.find((s) => s.id === responsible);
   const chips: FilterChip[] = [

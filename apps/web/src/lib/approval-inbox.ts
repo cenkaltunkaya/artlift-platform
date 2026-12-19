@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { DeletionRequestRow } from '@/lib/account-deletion';
-import type { UnprocessedPage } from '@/lib/field-unprocessed';
+import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import type { InspectionPage } from '@/lib/inspections';
 import type { PartRequestPage } from '@/lib/part-requests';
 import type { CustomerUser } from '@/lib/portal';
@@ -48,7 +48,8 @@ export function useApprovalInbox() {
     refetchInterval: EVERY,
   });
   const unprocessed = useQuery({
-    queryKey: ['approval-inbox', 'unprocessed'],
+    // Menü rozeti de bu sorguyu kullanır (hata avı H10: aynı uç iki ayrı anahtarla iki kez soruluyordu).
+    queryKey: unprocessedCountKey,
     queryFn: () => api<UnprocessedPage>('/field/unprocessed?status=OPEN&limit=5'),
     enabled: seeUnprocessed,
     staleTime: STALE,

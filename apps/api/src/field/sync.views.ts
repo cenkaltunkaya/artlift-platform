@@ -42,6 +42,7 @@ export const syncFaultSelect = {
   createdAt: true,
   assignedAt: true,
   departedAt: true,
+  seenAt: true,
   arrivedAt: true,
   leftSiteAt: true,
   awaitingParts: true,

@@ -6,6 +6,7 @@ import {
   createCustomerSchema,
   createElevatorSchema,
   assignTechnicianSchema,
+  staffOptionsSchema,
   labelPrintSchema,
   technicianMatchSchema,
   normalizePhone,
@@ -184,8 +185,8 @@ export class ElevatorsController {
 
   @Get('staff-options')
   @RequirePermission('elevator.read')
-  staffOptions(@CurrentAuth() auth: AuthContext) {
-    return this.elevators.staffOptions(auth);
+  staffOptions(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(staffOptionsSchema)) q: z.output<typeof staffOptionsSchema>) {
+    return this.elevators.staffOptions(auth, q);
   }
 
   @Post('assign-technician')

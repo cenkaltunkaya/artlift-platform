@@ -136,7 +136,8 @@
       "approvals": "Approvals",
       "profile": "Profile",
       "badge": "waiting",
-      "myWork": "My work"
+      "myWork": "My work",
+      "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",
@@ -278,7 +279,8 @@
         "openFaults": "Open faults",
         "maintenance": "Maintenance done this month",
         "awaitingQuotes": "Quotes awaiting reply",
-        "activeContracts": "Active contracts"
+        "activeContracts": "Active contracts",
+        "overdueMaintenance": "Overdue maintenance"
       },
       "attention": {
         "title": "Needs attention",
@@ -292,7 +294,9 @@
         "contractsEnding": "Contract ending within 30 days",
         "labelDueSoon": "Elevator with inspection due soon",
         "stockCritical": "Material below critical level",
-        "quotesNotStarted": "Approved quotes not turned into work"
+        "quotesNotStarted": "Approved quotes not turned into work",
+        "approvals": "Waiting for approval",
+        "unprocessed": "Unprocessed field record"
       },
       "month": {
         "title": "This month’s maintenance",
@@ -1104,7 +1108,8 @@
         "leave_site": "Technician left the fault site",
         "office_resolve": "Fault closed by the office",
         "priority": "Fault priority changed",
-        "unclaimed_sms": "SMS sent for unclaimed fault"
+        "unclaimed_sms": "SMS sent for unclaimed fault",
+        "seen": "Technician saw the fault"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1362,7 +1367,8 @@
         "start": "Work order started",
         "step": "Work order step marked",
         "step_add": "Step added to work order",
-        "usage": "Material used on work order"
+        "usage": "Material used on work order",
+        "steps_office_done": "Remaining work order steps marked done by the office"
       }
     },
     "generic": "{module}: other action",
@@ -1732,6 +1738,8 @@
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
     "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
     "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
+    "too_many": "Too many records selected.",
+    "leave_needs_review": "This leave request has a warning (balance, others on leave that day or on-call). Open the request and decide.",
     "restock_no_vehicle": "You have no vehicle depot. Ask the office to open one.",
     "restock_nothing_missing": "Nothing is short in your vehicle.",
     "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes.",
@@ -2839,7 +2847,9 @@
         "FIELD": "Opened on site by {name}"
       },
       "arrived": "Arrived on site",
-      "resolved": "Resolved"
+      "resolved": "Resolved",
+      "seen": "Technician saw it",
+      "departed": "On the way"
     },
     "total": "total {d}",
     "duration": {
@@ -2953,7 +2963,7 @@
       "elevatorsWaitingParts": "Elevators waiting for parts"
     },
     "assignPicker": {
-      "description": "Suggestions and field staff first; people on leave last.",
+      "description": "Field staff only. Suggestions first; people on leave can be picked but are listed last.",
       "search": "Search by name",
       "suggested": "Suggested",
       "field": "Field staff ({count})",
@@ -2965,6 +2975,19 @@
         "fault": "Elevator's fault technician",
         "maintenance": "Maintenance technician",
         "onCall": "On call this week"
+      },
+      "onLeaveRange": "On leave: {from} – {to}",
+      "onLeaveDays": "on leave on these days",
+      "current": "current",
+      "choose": "Choose a technician",
+      "chooseTitle": "Choose a technician",
+      "noneSelected": "None selected",
+      "done": "Done",
+      "load": {
+        "faults": "{count, plural, one {# open fault} other {# open faults}}",
+        "workOrders": "{count, plural, one {# work order} other {# work orders}}",
+        "maintenance": "{count, plural, one {# maintenance today} other {# maintenance visits today}}",
+        "free": "No open work"
       }
     },
     "priority": {
@@ -3015,6 +3038,12 @@
       "add": "Add internal note",
       "save": "Save",
       "saved": "Internal note saved."
+    },
+    "callTechnician": "Call technician",
+    "seen": {
+      "seenAt": "Technician saw it {time}",
+      "departedAt": "on the way {time}",
+      "notYet": "Technician has not seen it yet ({minutes} min)"
     },
     "cancelKind": {
       "label": "Cancellation reason",
@@ -3082,7 +3111,10 @@
     "collectPayment": "Collect payment",
     "depart": "I am on my way",
     "departed": "Departure recorded",
-    "departedAt": "Departed: {time}"
+    "departedAt": "Departed: {time}",
+    "seen": "Seen",
+    "seenDone": "The office knows you have seen it",
+    "seenAt": "Seen: {time}"
   },
   "faultSettings": {
     "title": "Fault settings",
@@ -3928,7 +3960,9 @@
         "date": "Date",
         "total": "Grand total",
         "profit": "Profit"
-      }
+      },
+      "cancelledHidden": "Cancelled quotes are hidden.",
+      "showCancelled": "Show cancelled"
     },
     "share": {
       "title": "Share quote",
@@ -4590,7 +4624,13 @@
       "warrantyUntil": "Warranty until",
       "team": "Team",
       "noTeam": "No team. Use \"Plan\" to choose a responsible technician and helpers.",
-      "manager": "Building manager"
+      "manager": "Building manager",
+      "officeComplete": {
+        "text": "You are closing this from the office. Remaining required steps are marked \"done\" in your name with the current time; this is recorded in the history. Delivery comes next.",
+        "mark": "Mark the remaining {count, plural, one {# required step} other {# required steps}} as done",
+        "more": "and {count} more",
+        "unmarked": "The job cannot be completed until the steps are done. You can mark steps one by one on the Steps tab."
+      }
     },
     "plan": {
       "title": "Team and dates",
@@ -4603,7 +4643,9 @@
       "end": "Planned end",
       "endHint": "The office is warned if it passes.",
       "confirm": "Save",
-      "saved": "Plan saved"
+      "saved": "Plan saved",
+      "savedOnLeave": "Plan saved. {count, plural, one {# team member is} other {# team members are}} on leave on these days.",
+      "onLeaveWarning": "On leave on these days: {names}. You can still save."
     },
     "holdDialog": {
       "title": "Put on hold",
@@ -7482,7 +7524,7 @@
       }
     },
     "approvals": {
-      "title": "Pending approvals",
+      "title": "Approvals",
       "description": "Everything waiting for your approval or action in one list",
       "empty": "Nothing awaiting approval.",
       "days": "{days} days",
@@ -7527,6 +7569,35 @@
         "INSTALLATION": "Awaiting work order",
         "REPAIR": "Awaiting technician",
         "PARTS": "Awaiting technician"
+      },
+      "approve": "Approve",
+      "reject": "Reject",
+      "approvedOne": "Approved",
+      "rejected": "Rejected",
+      "rejectTitle": "Reject request",
+      "rejectText": "The reason is sent to the requester as a notification.",
+      "rejectReason": "Reason",
+      "rejectReasonHint": "At least 3 characters.",
+      "selectAll": "Select all",
+      "selectRow": "Select: {name}",
+      "selected": "{count, plural, one {# request} other {# requests}} selected",
+      "clearSelection": "Cancel",
+      "approveSelected": "Approve selected",
+      "bulkDone": "{count, plural, one {# request} other {# requests}} approved.",
+      "bulkOwn": "{count, plural, one {# request was} other {# requests were}} skipped: another authorised person must approve your own request.",
+      "bulkReview": "{count, plural, one {# leave request was} other {# leave requests were}} not approved: there is a warning, open the request and decide.",
+      "bulkFailed": "{count, plural, one {# request} other {# requests}} could not be approved.",
+      "needsReview": "This leave has a warning (balance, others on leave that day or on-call). Open the request and decide.",
+      "openRequest": "Open request",
+      "reviewBadge": "Open and decide",
+      "bulkError": {
+        "FORBIDDEN": "You are not allowed to approve this type.",
+        "NOT_FOUND": "Request not found.",
+        "LEAVE_NOT_PENDING": "This leave request is no longer waiting for approval.",
+        "ADVANCE_NOT_PENDING": "This advance request is no longer waiting for approval.",
+        "EXPENSE_NOT_PENDING": "This expense is no longer waiting for approval.",
+        "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
+        "other": "The request could not be approved."
       }
     },
     "settings": {
@@ -8962,7 +9033,9 @@
         "closing": "Closed",
         "partRequestSent": "Parts request saved.",
         "partsRequired": "Add at least one part.",
-        "notInPackage": "This fault is not on the phone. Refresh where you have signal."
+        "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
+        "seen": "Seen",
+        "seenAt": "Seen: {time}"
       },
       "workOrder": {
         "title": "Work order",

@@ -30,6 +30,26 @@ function Shortcut({ href, icon, title, text }: { href: string; icon: ReactNode; 
   );
 }
 
+/** Yönetim paneline giden bağlantı: telefonda tek satırlık şerit, bilgisayarda açıklamalı kart. */
+function ManagementPanelLink() {
+  const t = useTranslations('dashboard');
+  return (
+    <Link
+      href="/reports/dashboard"
+      className="group flex min-h-12 items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 transition-colors hover:border-brand sm:gap-4 sm:px-5 sm:py-4"
+    >
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-brand/30 sm:size-11 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
+        <Gauge />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-brand-strong">{t('reportsPanel.title')}</span>
+        <span className="block text-sm text-muted max-sm:hidden">{t('reportsPanel.text')}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
+    </Link>
+  );
+}
+
 export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const locale = useLocale();
@@ -61,7 +81,8 @@ export default function DashboardPage() {
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
             <p className="mt-2 hidden max-w-xl text-[15px] text-white/65 sm:block">{t('heroText')}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {/* Telefonda aynı işler alttaki "+" düğmesinde; ilk ekran sayılara kalsın (Ar-Ge 19.12.2026). */}
+          <div className="flex flex-wrap gap-2 max-sm:hidden">
             {can('fault.open') && (
               <Link href="/faults/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand shadow-sm hover:bg-brand-strong">
                 <Plus className="size-4" aria-hidden />
@@ -81,30 +102,17 @@ export default function DashboardPage() {
       {/* Uyarılar üst bandın altında (Cenk 17.12). */}
       {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
-      {!isCustomer && can('attendance.record') && (
+      {/* Cenk'in 8. kararı (19.12.2026): "Günü başlat" yalnız puantajı tutulanlara. Firma sahibi bütün izinlere
+          kendiliğinden sahip olduğu için puantajı tutulmayan kişi sayılır. Ofis/yetkilide telefonda tek satırlık şerit. */}
+      {!isCustomer && can('attendance.record') && !me.isOwner && (
         <div className="mb-6">
-          <AttendanceCard />
+          <AttendanceCard compact={!fieldUser} />
         </div>
-      )}
-      {/* Aşama 13: yetkiliye yönetim paneline giden belirgin bağlantı (ofisin ana sayfası değişmez) */}
-      {!isCustomer && can('report.dashboard') && (
-        <Link
-          href="/reports/dashboard"
-          className="group mb-6 flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft px-4 py-4 transition-colors hover:border-brand sm:px-5"
-        >
-          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-sm shadow-brand/30 [&>svg]:size-5">
-            <Gauge />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-brand-strong">{t('reportsPanel.title')}</span>
-            <span className="block text-sm text-muted">{t('reportsPanel.text')}</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
-        </Link>
       )}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
-      {!isCustomer && <DashboardOverview />}
+      {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
+      {!isCustomer && <DashboardOverview afterTiles={can('report.dashboard') ? <ManagementPanelLink /> : undefined} />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}

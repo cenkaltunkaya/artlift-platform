@@ -299,3 +299,28 @@ export const technicianMatchSchema = z.object({
   name: z.string().trim().min(1).max(120),
   userId: z.uuid(),
 });
+
+/**
+ * 19.12.2026 (tek teknisyen seçici): staff-options'a iş yükü ve izin bilgisi. `workload=true` olmadan yanıt değişmez.
+ * İzin aralığı verilmezse bugün (Türkiye saati) kullanılır; bitiş başlangıçtan önce olamaz, en çok 92 gün.
+ */
+export const staffOptionsSchema = z
+  .object({
+    workload: z.enum(['true']).optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((v) => !v.from || !v.to || v.to >= v.from, { path: ['to'], message: 'RANGE_INVALID' })
+  .refine((v) => !v.from || !v.to || (Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 <= 92, { path: ['to'], message: 'RANGE_TOO_LONG' });
+
+/** İş yükü ve izin bilgisini görebilen (atama/planlama yapan) izinler; biri yeterlidir. */
+export const TECHNICIAN_PICKER_PERMISSIONS = [
+  'fault.assign',
+  'maintenance.manage',
+  'workorder.manage',
+  'inspection.manage',
+  'oncall.manage',
+  'elevator.assign_technician',
+  'elevator.create',
+  'elevator.update',
+] as const;

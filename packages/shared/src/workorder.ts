@@ -388,6 +388,12 @@ export const holdSchema = z
   });
 export const cancelWorkOrderSchema = z.object({ reason });
 
+/**
+ * 19.12.2026: ofisten kapatma. `markRemainingDone`: kalan (TODO) zorunlu adımlar kapatanın adıyla "yapıldı" sayılır
+ * (yalnız workorder.manage). Boş gövde eski davranıştır.
+ */
+export const completeWorkOrderSchema = z.object({ markRemainingDone: z.boolean().optional() }).default({});
+
 export const customerTaskMarkSchema = z.object({ clientId: clientId.optional(), status: z.enum(CUSTOMER_TASK_STATUSES) });
 export const addCustomerTaskSchema = z.object({ title });
 

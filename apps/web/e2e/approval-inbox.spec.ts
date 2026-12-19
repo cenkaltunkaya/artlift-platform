@@ -25,7 +25,7 @@ test('onaylar kutusu portal kaydını ve personel talebini tek listede gösterir
   expect(reg.status(), await reg.text()).toBe(201);
 
   await page.goto('/staff/approvals');
-  await expect(page.getByRole('heading', { level: 1, name: 'Onay bekleyenler' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Onaylar' })).toBeVisible();
   // Türlere göre sayılar: yetkili her türü görür (sıfır olsa da), portal kaydı en az 1.
   const summary = page.getByRole('navigation', { name: 'Türlere göre bekleyenler' });
   for (const k of ['Personel talepleri', 'Parça fiyatı bekleyen', 'Portal kaydı', 'Denetim kaydı', 'İşlenemeyen saha kaydı', 'Hesap silme talebi']) {

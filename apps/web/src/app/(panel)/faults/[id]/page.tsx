@@ -2,10 +2,10 @@
 import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
+import { AssignPicker } from '@/components/faults/assign-picker';
 import { OfficeResolveButton } from '@/components/faults/office-resolve';
 import { FaultInternalNote } from '@/components/faults/internal-note';
 import { useRouter } from 'next/navigation';
@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -26,7 +26,6 @@ import { formatPhone, fullName, useDate } from '@/lib/format';
 import { durationText, type FaultDetail } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
-import type { StaffRef } from '@/lib/types';
 import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
 
@@ -68,20 +67,6 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
     queryFn: () => api<FaultDetail>(`/faults/${id}`),
     refetchInterval: 30_000,
   });
-  const staff = useQuery({
-    queryKey: ['staff-options'],
-    queryFn: () => api<StaffOption[]>('/elevators/staff-options'),
-    enabled: can('fault.assign'),
-    staleTime: 60_000,
-  });
-  // Aşama 12: bugün izinde olan personel atama listesinde "izinde" yazar.
-  const away = useQuery({
-    queryKey: ['on-call', 'staff'],
-    queryFn: () => api<(StaffRef & { onLeave: boolean })[]>('/on-call/staff'),
-    enabled: can('fault.assign') && can('oncall.read'),
-    staleTime: 60_000,
-  });
-  const onLeave = new Set((away.data ?? []).filter((s) => s.onLeave).map((s) => s.id));
   if (q.isLoading) return <Skeleton className="h-96" />;
   // Yalnız gerçek "bulunamadı" (404) bu metni alır; sunucu hatasında açık hata kutusu + Tekrar dene (saha 19.12).
   if (!q.data && q.isError && !(q.error instanceof ApiError && q.error.status === 404))
@@ -94,6 +79,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const f = q.data;
   const b = f.elevator.building;
   const open = f.status === 'OPEN' || f.status === 'ASSIGNED';
+  const trappedOpen = f.trapped && open;
+  // "Teknisyeni ara": atanmış teknisyenin telefonu varsa (arıza kapanana kadar).
+  const callable = !!f.assignee?.phone && (open || f.status === 'IN_PROGRESS');
+  const time = (v: string | null | undefined) => (v ? d.time(v) : '');
   const dur = (a: string | null, z: string | null) => durationText(a, z, (k, v) => tdur(k, v));
   const file = (fid: string) => `/api/v1/faults/${f.id}/files/${fid}`;
   const items = ((f.checklist ?? []) as Checklist).flatMap((g) => g.items).filter((i) => f.faultyItems.includes(i.id));
@@ -173,18 +162,27 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
-              <OfficeResolveButton key={f.version} faultId={f.id} assigneeId={f.assignee?.id ?? null} staff={staff.data ?? []} />
+            {/* 19.12.2026: mahsur arızada ilk iş teknisyene ulaşmak; "Arızayı gider" ikincil yere iner. */}
+            {!trappedOpen && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+              <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} />
             )}
-            {open && can('fault.assign') && staff.data && (
+            {open && can('fault.assign') && (
               <AssignPicker
-                staff={staff.data}
-                onLeave={onLeave}
                 current={f.assignee}
+                primary={!f.assignee || (trappedOpen && !callable)}
                 faultTechnicianId={f.elevator.faultTechnicianId}
                 maintenanceTechnicianId={f.elevator.maintenanceTechnicianId}
                 onPick={assign}
               />
+            )}
+            {callable && (
+              <a
+                href={`tel:${f.assignee!.phone}`}
+                className={buttonClass({ variant: trappedOpen ? 'primary' : 'secondary', size: 'sm' })}
+              >
+                <Phone className="size-4" aria-hidden />
+                {t('callTechnician')}
+              </a>
             )}
             {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !f.trapped && can('fault.assign') && (
               <Button variant="secondary" loading={prioBusy} onClick={() => togglePriority(!f.urgent)}>
@@ -198,6 +196,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {t('partsQuote')}
               </Button>
             )}
+            {trappedOpen && can('fault.manage') && <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} secondary />}
             {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
               <Button variant="secondary" onClick={() => setCancelOpen(true)}>
                 {t('cancel')}
@@ -238,6 +237,28 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </span>
         </Alert>
       )}
+      {f.status === 'ASSIGNED' && f.assignee && (
+        <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${f.trapped && !f.seenAt ? 'font-medium text-danger' : 'text-muted'}`} role="status">
+          {f.seenAt ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="size-4" aria-hidden />
+              {t('seen.seenAt', { time: time(f.seenAt) })}
+              {f.departedAt && (
+                <>
+                  {' · '}
+                  <Car className="size-4" aria-hidden />
+                  {t('seen.departedAt', { time: time(f.departedAt) })}
+                </>
+              )}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="size-4" aria-hidden />
+              {t('seen.notYet', { minutes: Math.max(0, Math.round((Date.now() - new Date(f.assignedAt ?? f.createdAt).getTime()) / 60_000)) })}
+            </span>
+          )}
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card>
@@ -277,6 +298,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               time={f.assignedAt}
               extra={dur(f.createdAt, f.assignedAt)}
             />
+            {(f.seenAt || f.departedAt) && <Step label={t('step.seen')} time={f.seenAt ?? null} extra={dur(f.assignedAt, f.seenAt ?? null)} />}
+            {f.departedAt && <Step label={t('step.departed')} time={f.departedAt} extra={dur(f.seenAt ?? f.assignedAt, f.departedAt)} />}
             <Step label={t('step.arrived')} time={f.arrivedAt} extra={dur(f.assignedAt ?? f.createdAt, f.arrivedAt)} />
             <Step label={t('step.resolved')} time={f.resolvedAt} extra={f.resolvedAt ? t('total', { d: dur(f.createdAt, f.resolvedAt) ?? '' }) : null} />
           </ol>

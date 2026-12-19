@@ -21,6 +21,7 @@ import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { WorkOrderBillingCard } from '@/components/account/customer-cards';
 import { useCan } from '@/lib/session';
@@ -50,7 +51,56 @@ import { FIELD_OPEN, type WorkOrderDetail } from '@/lib/work-orders';
 import { PdfButton } from '@/components/pdf-actions';
 
 type Tab = 'steps' | 'materials' | 'tasks' | 'inspection' | 'entries' | 'delivery';
-type DialogKind = 'plan' | 'hold' | 'cancel' | 'deliver' | 'addendum' | null;
+type DialogKind = 'plan' | 'hold' | 'cancel' | 'deliver' | 'addendum' | 'complete' | null;
+
+/** Ofisten kapatma: kalan zorunlu adımlar listelenir; "yapıldı say" işaretli gelir (kapatanın adıyla yazılır). */
+function OfficeCompleteDialog({ pending, onOpenChange, onConfirm }: { pending: string[]; onOpenChange: (o: boolean) => void; onConfirm: (markRemainingDone: boolean) => Promise<void> }) {
+  const t = useTranslations('workOrders.detail');
+  const tc = useTranslations('common');
+  const [mark, setMark] = useState(true);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog
+      open
+      onOpenChange={onOpenChange}
+      icon={<CheckCircle2 />}
+      title={t('completeTitle')}
+      description={t('officeComplete.text')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tc('cancel')}
+          </Button>
+          <Button
+            loading={busy}
+            disabled={!mark}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onConfirm(true);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {t('complete')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Checkbox label={t('officeComplete.mark', { count: pending.length })} checked={mark} onChange={(e) => setMark(e.target.checked)} />
+        <ul className="list-inside list-disc ps-1 text-sm text-muted">
+          {pending.slice(0, 8).map((p, i) => (
+            <li key={i}>{p}</li>
+          ))}
+          {pending.length > 8 && <li>{t('officeComplete.more', { count: pending.length - 8 })}</li>}
+        </ul>
+        {!mark && <Alert tone="warning">{t('officeComplete.unmarked')}</Alert>}
+      </div>
+    </Dialog>
+  );
+}
 
 function Detail({ w }: { w: WorkOrderDetail }) {
   const t = useTranslations('workOrders.detail');
@@ -70,6 +120,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
   const can = useCan();
   const pendingTasks = w.customerTasks.filter((x) => x.status === 'PENDING').length;
   const extraEntries = w.entries.filter((e) => e.kind === 'EXTRA_WORK').length;
+  const pendingSteps = w.steps.filter((x) => x.required && x.status === 'TODO');
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     setBusy(true);
@@ -160,16 +211,20 @@ function Detail({ w }: { w: WorkOrderDetail }) {
                 {w.status === 'TO_PLAN' ? t('plan') : t('replan')}
               </Button>
             )}
-            {w.permissions.deliver && w.status === 'IN_PROGRESS' && (
+            {((w.permissions.deliver && w.status === 'IN_PROGRESS') || (manage && (w.status === 'PLANNED' || w.status === 'IN_PROGRESS'))) && (
               <Button
                 loading={busy}
+                variant={w.status === 'PLANNED' ? 'secondary' : 'primary'}
                 onClick={() =>
-                  confirm({
-                    title: t('completeTitle'),
-                    description: t('completeText'),
-                    confirmLabel: t('complete'),
-                    run: () => run(() => post(`/work-orders/${w.id}/complete`), t('completed')),
-                  })
+                  // 19.12.2026: ofis kalan zorunlu adımları tek seferde "yapıldı" sayarak kapatır.
+                  manage && pendingSteps.length
+                    ? setDialog('complete')
+                    : confirm({
+                        title: t('completeTitle'),
+                        description: t('completeText'),
+                        confirmLabel: t('complete'),
+                        run: () => run(() => post(`/work-orders/${w.id}/complete`, {}), t('completed')),
+                      })
                 }
               >
                 <CheckCircle2 className="size-4" aria-hidden />
@@ -370,6 +425,18 @@ function Detail({ w }: { w: WorkOrderDetail }) {
 
       {dialog === 'plan' && <PlanDialog w={w} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog === 'hold' && <HoldDialog w={w} open onOpenChange={(o) => !o && setDialog(null)} />}
+      {dialog === 'complete' && (
+        <OfficeCompleteDialog
+          pending={pendingSteps.map((x) => x.title)}
+          onOpenChange={(o) => !o && setDialog(null)}
+          onConfirm={(markRemainingDone) =>
+            run(async () => {
+              await post(`/work-orders/${w.id}/complete`, { markRemainingDone });
+              setDialog(null);
+            }, t('completed'))
+          }
+        />
+      )}
       <SimpleDialog
         open={dialog === 'cancel'}
         onOpenChange={(o) => setDialog(o ? 'cancel' : null)}

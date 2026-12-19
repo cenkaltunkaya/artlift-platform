@@ -23,6 +23,8 @@ export type FaultRow = {
   arrivedAt: string | null;
   /** Aşama 12: nöbet çağrısında "Yola çıktım" anı */
   departedAt?: string | null;
+  /** 19.12.2026: teknisyen "Gördüm" anı */
+  seenAt?: string | null;
   resolvedAt: string | null;
   runState: RunState | null;
   cause: FaultCause | null;

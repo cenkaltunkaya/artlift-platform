@@ -476,6 +476,8 @@ export const quoteListSchema = z.object({
   days: z.coerce.number().int().min(0).max(365).default(7),
   /** Eski revizyonlar da listelensin */
   superseded: z.enum(['true']).optional(),
+  /** 19.12.2026: durum verilmemişse iptal edilenler de gizlenir (teklif listesi ekranı ve Excel'i) */
+  hideCancelled: z.enum(['true']).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });

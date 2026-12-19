@@ -9,7 +9,7 @@ import { PartsEditor } from '../../../src/components/parts-editor';
 import { PhotoStrip } from '../../../src/components/photo-strip';
 import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
-import { arriveFault, completeFault, departFault, leaveSite, requestParts } from '../../../src/field/actions';
+import { arriveFault, completeFault, departFault, leaveSite, requestParts, seenFault } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
 import { clearDraft, loadDraft, saveDraft, type Draft, type DraftPart } from '../../../src/field/drafts';
 import { takePhoto } from '../../../src/field/photos';
@@ -60,6 +60,7 @@ export default function FaultScreen() {
   const rules = v.pkg!.templates.maintenanceRules;
   const mine = (ob.data ?? []).filter((o) => o.refId === id && o.status !== 'UNPROCESSED');
   const departed = !!f.departedAt || mine.some((o) => o.path.endsWith('/depart'));
+  const seen = departed || !!f.seenAt || mine.some((o) => o.path.endsWith('/seen'));
   const arrived = f.status === 'IN_PROGRESS' || (mine.some((o) => o.action === 'FAULT_ARRIVE') && !starting);
   const partRequests = (ob.data ?? []).filter((o) => o.refId === id && o.action === 'FAULT_PART_REQUEST').reverse();
   const closing = mine.find((o) => o.action === 'FAULT_COMPLETE');
@@ -119,6 +120,15 @@ export default function FaultScreen() {
         <Banner tone="success" text={t('common.queued')} />
       ) : !arrived ? (
         <>
+          {!seen && f.status === 'ASSIGNED' && (
+            <Button
+              variant="secondary"
+              title={t('field.fault.seen')}
+              onPress={() => void seenFault(services.outbox, id, `${label} · ${t('field.fault.seen')}`).then((item) => submit(item, { title: t('field.fault.seen'), alert: false }))}
+              testID="fault-seen"
+            />
+          )}
+          {seen && !departed && f.status === 'ASSIGNED' && f.seenAt ? <P small muted>{t('field.fault.seenAt', { time: dateTime(f.seenAt, locale) })}</P> : null}
           {!departed && f.status === 'ASSIGNED' && (
             <Button
               variant="secondary"

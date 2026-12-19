@@ -154,7 +154,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const day = today();
       const where: Prisma.QuoteWhereInput = {};
       if (q.status) where.status = q.status;
-      else if (!q.superseded) where.status = { not: 'SUPERSEDED' };
+      // 19.12.2026: teklif listesinin varsayılanında iptaller de gizli (açıkça "İptal" süzgeciyle görünür).
+      else if (!q.superseded) where.status = q.hideCancelled ? { notIn: ['SUPERSEDED', 'CANCELLED'] } : { not: 'SUPERSEDED' };
+      else if (q.hideCancelled) where.status = { not: 'CANCELLED' };
       if (q.type) where.type = q.type;
       if (q.customerId) where.customerId = q.customerId;
       if (q.buildingId) where.buildingId = q.buildingId;

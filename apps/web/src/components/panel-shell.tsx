@@ -5,7 +5,7 @@ import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
@@ -16,7 +16,7 @@ import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
-import { NAV, type NavItem } from './nav';
+import { APPROVAL_PERMS, NAV, type NavItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
@@ -41,16 +41,10 @@ const NAV_OPEN_KEY = 'artlift.nav.open';
 const SUBPAGE_PERMISSIONS: Record<string, Permission> = { '/faults/new': 'fault.open' };
 
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
-function useNavCounts(enabled: boolean): Record<NonNullable<NavItem['count']>, number> {
+function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
+  // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
   const inbox = useApprovalInbox();
-  const q = useQuery({
-    queryKey: unprocessedCountKey,
-    queryFn: () => api<UnprocessedPage>('/field/unprocessed?status=OPEN&limit=1'),
-    enabled,
-    staleTime: 30_000,
-    refetchInterval: 120_000,
-  });
-  return { fieldUnprocessed: q.data?.openCount ?? 0, approvals: inbox.total };
+  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total };
 }
 
 function CountBadge({ n, label }: { n: number; label: string }) {
@@ -96,7 +90,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       return next;
     });
   const isOpen = (o: Record<string, boolean>, key: string) => o[key] ?? key === activeGroup;
-  const counts = useNavCounts(!isCustomer && can('field.unprocessed'));
+  const counts = useNavCounts();
   const countOf = (i: NavItem) => (i.count ? counts[i.count] : 0);
   return (
     <div className="flex h-full flex-col">
@@ -224,7 +218,7 @@ export function useMobileTabs(): Tab[] | null {
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }
 
-function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean }) {
+function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = activeHref(pathname, tabs.map((x) => x.href));
@@ -270,11 +264,18 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false }: { tabs: Ta
           </Fragment>
         );
       })}
-      <button type="button" onClick={onMenu} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
+      {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
+      <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
         <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
           <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+          {menuBadge > 0 && (
+            <span aria-hidden className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+              {menuBadge > 99 ? '99+' : menuBadge}
+            </span>
+          )}
         </span>
         {t('menu')}
+        {menuBadge > 0 && <span className="sr-only">, {t('menuBadge', { count: menuBadge })}</span>}
       </button>
     </nav>
   );
@@ -338,7 +339,10 @@ function Shell({ children }: { children: ReactNode }) {
   const isCustomerUser = useIsCustomer();
   // Müşteri tarafı kişi (yönetici, görevli, sakin) personelin kişisel/saha sayfalarını adresle de açamaz (kullanıcı
   // denemesi: kapıcı /me'de "izin, avans, zimmet" görüyordu). Sunucu bu uçları zaten reddeder.
-  const blocked = (!!pagePermission && !can(pagePermission)) || (isCustomerUser && isStaffOnlyPath(pathname));
+  // Onaylar sayfası menüdeki kuralla açılır: onay kaynağı izinlerinden biri yoksa (ör. teknisyen) yetki uyarısı (hata avı H9).
+  const approvalsBlocked = matches(pathname, '/staff/approvals') && !APPROVAL_PERMS.some((p) => can(p));
+  const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
+  const inbox = useApprovalInbox();
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // Kapanırken sayfa çubuğun arkasına insin diye çubuk kapanış animasyonu bitene kadar üstte kalır.
@@ -466,7 +470,7 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} menuBadge={inbox.total} />}
     </div>
   );
 }

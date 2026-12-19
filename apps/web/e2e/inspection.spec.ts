@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, pickTechnician } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 test.use({ actionTimeout: 15_000 });
@@ -167,7 +167,7 @@ test('randevu verilir, teknisyen görür; teknisyen sonucu çekimsiz girer, çek
   const dlg = page.getByRole('dialog', { name: 'Denetim randevusu ver' });
   await dlg.getByLabel('Tarih', { exact: true }).fill(isoDay(3));
   await dlg.getByLabel('Saat aralığı').fill('10:00–12:00');
-  await dlg.getByLabel('Eşlik edecek teknisyen').selectOption({ label: tech.name });
+  await pickTechnician(page, dlg.getByLabel('Eşlik edecek teknisyen'), tech.name);
   await dlg.getByRole('checkbox', { name: 'Bina yöneticisine SMS ile bildir' }).check();
   await expect(dlg.getByText('SMS şu numaraya gidecek:')).toBeVisible();
   await dlg.getByRole('button', { name: 'Randevuyu kaydet' }).click();

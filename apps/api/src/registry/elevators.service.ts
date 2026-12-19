@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, registryListSchema, searchKey, technicianMatchSchema, updateElevatorSchema } from '@artlift/shared';
+import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, istanbulDate, registryListSchema, searchKey, staffOptionsSchema, TECHNICIAN_PICKER_PERMISSIONS, technicianMatchSchema, updateElevatorSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -13,6 +13,8 @@ import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 import { elevatorScopeWhere } from '../field/assigned-scope.js';
+
+type StaffOptionsQuery = z.output<typeof staffOptionsSchema>;
 
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
@@ -131,9 +133,13 @@ export class ElevatorsService {
     );
   }
 
-  /** Formdaki bakım/arıza teknisyeni seçimi için aktif personel listesi (yalnızca ad). */
-  /** Personel seçenekleri. `field`: rolünde arıza üstlenme izni olan (sahadaki) personel; atama listesi önce bunları gösterir. */
-  staffOptions(auth: AuthContext) {
+  /**
+   * Personel seçenekleri. `field`: rolünde arıza üstlenme izni olan (sahadaki) personel; atama listesi önce bunları gösterir.
+   * 19.12.2026 (tek teknisyen seçici): `workload=true` ile her kişiye izin (aralıkla çakışan onaylı izin) ve üstündeki
+   * açık iş sayıları eklenir; bu bilgi yalnız atama/planlama izni olana verilir (TECHNICIAN_PICKER_PERMISSIONS).
+   */
+  staffOptions(auth: AuthContext, q: StaffOptionsQuery = {}) {
+    if (q.workload && !TECHNICIAN_PICKER_PERMISSIONS.some((p) => auth.permissions.has(p))) throw Errors.forbidden();
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.user.findMany({
         where: staffWhere,
@@ -145,8 +151,58 @@ export class ElevatorsService {
         },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       });
-      return rows.map(({ roleAssignments, ...u }) => ({ ...u, field: roleAssignments.length > 0 }));
+      const base = rows.map(({ roleAssignments, ...u }) => ({ ...u, field: roleAssignments.length > 0 }));
+      if (!q.workload) return base;
+      return this.withWorkload(tx, base, q);
     });
+  }
+
+  private async withWorkload<U extends { id: string }>(tx: Tx, users: U[], q: StaffOptionsQuery) {
+    const today = istanbulDate(new Date());
+    const from = q.from ?? today;
+    const to = q.to ?? from;
+    const day = (d: string) => new Date(`${d}T00:00:00Z`);
+    const text = (d: Date) => d.toISOString().slice(0, 10);
+    const ids = users.map((u) => u.id);
+    const [leaves, faults, orders, maint] = await Promise.all([
+      tx.leaveRequest.findMany({
+        where: { status: 'APPROVED', userId: { in: ids }, startDate: { lte: day(to) }, endDate: { gte: day(from) } },
+        select: { userId: true, startDate: true, endDate: true },
+        orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+      }),
+      tx.fault.groupBy({ by: ['assigneeId'], where: { assigneeId: { in: ids }, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }, _count: { _all: true } }),
+      tx.workOrder.findMany({
+        where: {
+          status: { in: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
+          OR: [{ responsibleId: { in: ids } }, { members: { some: { userId: { in: ids }, removedAt: null } } }],
+        },
+        select: { responsibleId: true, members: { where: { removedAt: null }, select: { userId: true } } },
+      }),
+      // Bugünkü bakım: sorumlu kuralı bakım listesindekiyle aynı (yapan > devralan > asansör kartı).
+      tx.maintenance.findMany({
+        where: { status: { in: ['PLANNED', 'IN_PROGRESS'] }, plannedDate: day(today) },
+        select: { performedById: true, reassignedAt: true, assignedTechnicianId: true, elevator: { select: { maintenanceTechnicianId: true } } },
+      }),
+    ]);
+    const leaveBy = new Map<string, { startDate: string; endDate: string }>();
+    for (const l of leaves) if (!leaveBy.has(l.userId)) leaveBy.set(l.userId, { startDate: text(l.startDate), endDate: text(l.endDate) });
+    const faultBy = new Map(faults.map((f) => [f.assigneeId, f._count._all]));
+    const orderBy = new Map<string, number>();
+    for (const w of orders)
+      for (const u of new Set([...(w.responsibleId ? [w.responsibleId] : []), ...w.members.map((m) => m.userId)])) orderBy.set(u, (orderBy.get(u) ?? 0) + 1);
+    const maintBy = new Map<string, number>();
+    for (const m of maint) {
+      const who = m.performedById ?? (m.reassignedAt ? m.assignedTechnicianId : m.elevator.maintenanceTechnicianId);
+      if (who) maintBy.set(who, (maintBy.get(who) ?? 0) + 1);
+    }
+    return users.map((u) => ({
+      ...u,
+      onLeave: leaveBy.has(u.id),
+      leave: leaveBy.get(u.id) ?? null,
+      openFaults: faultBy.get(u.id) ?? 0,
+      openWorkOrders: orderBy.get(u.id) ?? 0,
+      todayMaintenance: maintBy.get(u.id) ?? 0,
+    }));
   }
 
   /** Seçilen (arşivde olmayan) asansörlere bakım ve/veya arıza teknisyeni atar; userId null atamayı kaldırır. */

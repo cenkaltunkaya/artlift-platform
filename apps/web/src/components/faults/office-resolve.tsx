@@ -13,7 +13,7 @@ import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import type { StaffOption } from './assign-picker';
+import { TechnicianSelect } from './assign-picker';
 
 const STATES: { value: RunState; icon: typeof Wrench; on: string; idle: string }[] = [
   { value: 'WORKING', icon: CircleCheckBig, on: 'border-success bg-success-soft ring-2 ring-success/30', idle: 'text-success' },
@@ -25,7 +25,8 @@ const STATES: { value: RunState; icon: typeof Wrench; on: string; idle: string }
  * 18.12.2026 (Cenk): ofisten "Arızayı gider". Asansörün son durumu seçilir: çalışıyor (arıza geçmişe düşer),
  * servis dışı (asansör arızalı görünmeye devam eder), yedek parça bekleniyor ("Parça bekleyen asansörler"de görünür).
  */
-export function OfficeResolveButton({ faultId, assigneeId, staff }: { faultId: string; assigneeId: string | null; staff: StaffOption[] }) {
+export function OfficeResolveButton({ faultId, assignee, secondary }: { faultId: string; assignee: { id: string; firstName: string; lastName: string } | null; secondary?: boolean }) {
+  const assigneeId = assignee?.id ?? null;
   // Atanmamış arızada öne çıkan iş atamadır; atanmışsa giderme.
   const t = useTranslations('faults.officeResolve');
   const tc = useTranslations('faults.cause');
@@ -38,8 +39,6 @@ export function OfficeResolveButton({ faultId, assigneeId, staff }: { faultId: s
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const field = staff.filter((s) => s.field);
-  const others = staff.filter((s) => !s.field);
 
   const save = async () => {
     setBusy(true);
@@ -61,7 +60,7 @@ export function OfficeResolveButton({ faultId, assigneeId, staff }: { faultId: s
 
   return (
     <>
-      <Button variant={assigneeId ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+      <Button variant={assigneeId && !secondary ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
         <Wrench className="size-4" aria-hidden />
         {t('button')}
       </Button>
@@ -124,27 +123,14 @@ export function OfficeResolveButton({ faultId, assigneeId, staff }: { faultId: s
             </Field>
             <Field label={t('technician')}>
               {(id) => (
-                <Select id={id} value={technicianId} onChange={(e) => setTechnicianId(e.target.value)}>
-                  <option value="">{t('noTechnician')}</option>
-                  {field.length > 0 && (
-                    <optgroup label={t('fieldStaff')}>
-                      {field.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {fullName(s)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {others.length > 0 && (
-                    <optgroup label={t('otherStaff')}>
-                      {others.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {fullName(s)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </Select>
+                <TechnicianSelect
+                  id={id}
+                  value={technicianId}
+                  onChange={setTechnicianId}
+                  emptyLabel={t('noTechnician')}
+                  selectedName={assignee && technicianId === assignee.id ? fullName(assignee) : null}
+                  title={t('technician')}
+                />
               )}
             </Field>
           </div>

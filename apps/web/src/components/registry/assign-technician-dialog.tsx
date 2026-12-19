@@ -1,17 +1,15 @@
 'use client';
 import { UserPlus } from 'lucide-react';
 import { TECHNICIAN_ROLES } from '@artlift/shared';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Select } from '@/components/ui/field';
-import { api, post } from '@/lib/api';
+import { Checkbox, Field, Select } from '@/components/ui/field';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
+import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { fullName } from '@/lib/format';
-import type { StaffRef } from '@/lib/types';
 
 type Role = (typeof TECHNICIAN_ROLES)[number];
 /** Atamayı kaldırmak bilinçli seçim olmalı; varsayılan boş seçimle kaydedilemez. */
@@ -25,7 +23,6 @@ export function AssignTechnicianDialog({ ids, open, onOpenChange, onDone }: { id
   const [role, setRole] = useState<Role>('MAINTENANCE');
   const [userId, setUserId] = useState('');
   const [busy, setBusy] = useState(false);
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open });
 
   const save = async () => {
     setBusy(true);
@@ -73,15 +70,10 @@ export function AssignTechnicianDialog({ ids, open, onOpenChange, onDone }: { id
         </Field>
         <Field label={t('person')} hint={t('personHint')}>
           {(id, d) => (
-            <Select id={id} aria-describedby={d} value={userId} onChange={(e) => setUserId(e.target.value)}>
-              <option value="">{t('choose')}</option>
-              {staff.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {fullName(s)}
-                </option>
-              ))}
-              <option value={CLEAR}>{t('clear')}</option>
-            </Select>
+            <div className="flex flex-col gap-2">
+              <TechnicianSelect id={id} describedBy={d} value={userId === CLEAR ? '' : userId} onChange={setUserId} title={t('person')} />
+              <Checkbox label={t('clear')} checked={userId === CLEAR} onChange={(e) => setUserId(e.target.checked ? CLEAR : '')} />
+            </div>
           )}
         </Field>
       </div>

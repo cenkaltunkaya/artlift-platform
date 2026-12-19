@@ -607,6 +607,28 @@ export const expenseCreateSchema = z.object({
   clientId: z.uuid(),
 });
 export const expenseDecisionSchema = z.object({ note: z.string().trim().max(500, 'errors.too_long').default('') });
+
+/**
+ * Onaylar: satırdan veya seçip toplu onay (19.12.2026, ofisin günlük hızı). Her kalem kendi türünün izniyle ayrı
+ * denetlenir ve ayrı işlemde onaylanır; kişinin kendi talebi atlanır (SELF_APPROVAL_FORBIDDEN).
+ */
+export const APPROVAL_BULK_KINDS = ['leave', 'advance', 'expense', 'attendance'] as const;
+export type ApprovalBulkKind = (typeof APPROVAL_BULK_KINDS)[number];
+export const APPROVAL_BULK_MAX = 50;
+export const approvalBulkSchema = z.object({
+  items: z
+    .array(z.object({ kind: z.enum(APPROVAL_BULK_KINDS), id: z.uuid() }))
+    .min(1, 'errors.required')
+    .max(APPROVAL_BULK_MAX, 'errors.too_many'),
+});
+export type ApprovalBulkResult = {
+  results: { kind: ApprovalBulkKind; id: string; ok: boolean; code?: string; meta?: Record<string, unknown> }[];
+  approved: number;
+  /** Kişinin kendi talebi olduğu için atlananlar */
+  skippedOwn: number;
+  /** Başka nedenle atlananlar (incelenmeli, artık beklemiyor, yetki yok…) */
+  skipped: number;
+};
 export const expenseListSchema = z.object({
   userId: z.uuid().optional(),
   status: z.enum(EXPENSE_STATUSES).optional(),

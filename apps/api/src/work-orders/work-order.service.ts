@@ -5,6 +5,7 @@ import {
   addDays,
   addendumSchema,
   addStepSchema,
+  completeWorkOrderSchema,
   arrivalSchema,
   createFromQuoteSchema,
   createWorkOrderSchema,
@@ -74,6 +75,7 @@ type FromQuoteInput = z.output<typeof createFromQuoteSchema>;
 type CreateInput = z.output<typeof createWorkOrderSchema>;
 type PlanInput = z.output<typeof planWorkOrderSchema>;
 type StepInput = z.output<typeof markStepSchema>;
+type CompleteInput = z.output<typeof completeWorkOrderSchema>;
 type ArrivalInput = z.output<typeof arrivalSchema>;
 type HoldInput = z.output<typeof holdSchema>;
 type UsageInput = z.output<typeof workOrderUsageSchema>;
@@ -615,6 +617,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
           version: { increment: 1 },
         },
       });
+      // 19.12.2026: ekipten biri planlanan günlerde onaylı izindeyse uyarı (engellemez; işlem geçmişine de yazılır).
+      const leaveConflicts = await this.leaveConflicts(tx, [...wanted.keys()], input.plannedStart, input.plannedEnd ?? input.plannedStart);
       const newcomers = add.map(([u]) => u).filter((u) => !current.some((m) => m.userId === u));
       await notifyUsers(tx, auth.tenantId, newcomers, 'workorder.assigned', { workOrderId: id, number: w.number, building: w.building.name, plannedStart: input.plannedStart });
       await this.audit.log(tx, {
@@ -624,12 +628,24 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         entityType: 'work_order',
         entityId: id,
         before: { status: w.status, responsibleId: w.responsibleId, members: current.map((m) => [m.userId, m.role]), plannedStart: dayOrNull(w.plannedStart), plannedEnd: dayOrNull(w.plannedEnd) },
-        after: { status, responsibleId: input.responsibleId, helperIds, plannedStart: input.plannedStart, plannedEnd: input.plannedEnd ?? null },
+        after: { status, responsibleId: input.responsibleId, helperIds, plannedStart: input.plannedStart, plannedEnd: input.plannedEnd ?? null, ...(leaveConflicts.length ? { leaveConflicts } : {}) },
         ip,
       });
       if (status === 'PLANNED') await this.checkMaterialMissing(tx, auth.tenantId, id);
-      return this.reload(tx, auth, id);
+      return { ...(await this.reload(tx, auth, id)), leaveConflicts };
     });
+  }
+
+  /** Verilen kişilerden [from, to] günleriyle çakışan onaylı izni olanlar (kişi başına ilk izin). */
+  private async leaveConflicts(tx: Tx, userIds: string[], from: string, to: string) {
+    const rows = await tx.leaveRequest.findMany({
+      where: { status: 'APPROVED', userId: { in: userIds }, startDate: { lte: toDay(to) }, endDate: { gte: toDay(from) } },
+      select: { userId: true, startDate: true, endDate: true },
+      orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+    });
+    const out = new Map<string, { userId: string; startDate: string; endDate: string }>();
+    for (const r of rows) if (!out.has(r.userId)) out.set(r.userId, { userId: r.userId, startDate: dayText(r.startDate), endDate: dayText(r.endDate) });
+    return [...out.values()];
   }
 
   /**
@@ -1249,10 +1265,34 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   // ---------- Tamamlama ve teslim ----------
 
   /** Tamamlandı: tüm zorunlu adımlar yapıldı/gerek yok; montajda son muayene formu bitti ("Uygun değil" yok veya ofis onayı). */
-  complete(auth: AuthContext, id: string, ip: string) {
+  complete(auth: AuthContext, id: string, ip: string, input: CompleteInput = {}) {
     return this.run(auth.tenantId, async (tx) => {
-      const { w, access } = await this.loadWithAccess(tx, auth, id);
-      if (!access.deliver) throw Errors.forbidden();
+      let { w, access } = await this.loadWithAccess(tx, auth, id);
+      if (!access.deliver && !(input.markRemainingDone && access.manage)) throw Errors.forbidden();
+      // 19.12.2026: ofis "kalan adımları yapıldı say" ile tek seferde kapatır (yalnız iş emri yönetimi).
+      if (input.markRemainingDone) {
+        if (!access.manage) throw Errors.forbidden();
+        this.assertStatus(w, ['PLANNED', 'IN_PROGRESS']);
+        const todo = w.steps.filter((s) => s.required && s.status === 'TODO');
+        const now = new Date();
+        if (w.status === 'PLANNED') {
+          await tx.workOrder.update({ where: { id }, data: { status: 'IN_PROGRESS', startedAt: w.startedAt ?? now, version: { increment: 1 } } });
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.start', entityType: 'work_order', entityId: id, before: { status: w.status }, after: { status: 'IN_PROGRESS', office: true }, ip });
+        }
+        if (todo.length) {
+          await tx.workOrderStep.updateMany({ where: { id: { in: todo.map((s) => s.id) }, status: 'TODO' }, data: { status: 'DONE', reason: '', doneById: auth.userId, doneAt: now, updatedAt: now } });
+          await this.audit.log(tx, {
+            tenantId: auth.tenantId,
+            userId: auth.userId,
+            action: 'workorder.steps_office_done',
+            entityType: 'work_order',
+            entityId: id,
+            after: { count: todo.length, steps: todo.map((s) => ({ stepId: s.id, title: s.title })) },
+            ip,
+          });
+        }
+        ({ w, access } = await this.loadWithAccess(tx, auth, id));
+      }
       this.assertStatus(w, ['IN_PROGRESS']);
       const pending = w.steps.filter((s) => s.required && s.status === 'TODO');
       if (pending.length) throw new AppError(HttpStatus.CONFLICT, 'WORK_ORDER_STEPS_PENDING', { meta: { count: pending.length, steps: pending.map((s) => s.title) } });
@@ -1271,7 +1311,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         entityType: 'work_order',
         entityId: id,
         before: { status: w.status },
-        after: { status: 'COMPLETED', inspection: v ? { notOk: v.summary.notOk, override: Boolean(v.override) } : null },
+        after: { status: 'COMPLETED', inspection: v ? { notOk: v.summary.notOk, override: Boolean(v.override) } : null, ...(input.markRemainingDone ? { markRemainingDone: true } : {}) },
         ip,
       });
       return this.reload(tx, auth, id);

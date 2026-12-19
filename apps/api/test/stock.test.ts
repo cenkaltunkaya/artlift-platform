@@ -546,7 +546,7 @@ describe('Stok yetkileri ve firma izolasyonu', () => {
     const my = await tech.client.get('/stock/my');
     expect(my.status).toBe(200);
     expect(my.body.depot.id).toBe(vehicleId);
-    expect(my.body.items).toEqual([{ material: expect.objectContaining({ id: a.id }), quantity: 2 }]);
+    expect(my.body.items).toEqual([{ material: expect.objectContaining({ id: a.id }), quantity: 2, target: null, missing: null }]);
     expect(JSON.stringify(my.body)).not.toMatch(/purchasePrice|value/);
     const picker = await tech.client.get('/stock/parts');
     expect(picker.body.items[0]).toMatchObject({ id: a.id, myQuantity: 2 });
@@ -738,5 +738,72 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect((await owner.get('/materials?q=kontak')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
     expect((await owner.get('/materials?q=kilit')).body.items.map((m: { id: string }) => m.id)).toEqual([b.id]);
     expect((await owner.get('/stock/parts?q=kontak')).body.items.map((m: { id: string }) => m.id)).toContain(a.id);
+  });
+});
+
+describe('Araç donanım listesi (19.12 kullanıcı denemesi)', () => {
+  it('araçta bulunması gereken miktarlar: eksik hesabı, liste tamdır, stok değişmez, denetim kaydı', async () => {
+    const { vehicleId } = await techWithVehicle();
+    const a = await material({ name: 'Kapı kontağı' });
+    const b = await material({ name: 'Halat klipsi' });
+    const c = await material({ name: 'Buton' });
+    await stockIn(vehicleId, [{ materialId: a.id, quantity: 1 }, { materialId: c.id, quantity: 4 }]);
+
+    let d = (await owner.get(`/depots/${vehicleId}`)).body;
+    const set = await owner.put(`/depots/${vehicleId}/targets`, { version: d.version, items: [{ materialId: a.id, target: 3 }, { materialId: b.id, target: 2 }] });
+    expect(set.status).toBe(200);
+    expect(set.body.missingCount).toBe(2);
+    const byId = (items: { material: { id: string } }[], id: string) => items.find((i) => i.material.id === id);
+    expect(byId(set.body.items, a.id)).toMatchObject({ quantity: 1, target: 3, missing: 2 });
+    // Araçta hiç olmayan malzeme de listede görünür (miktar 0).
+    expect(byId(set.body.items, b.id)).toMatchObject({ quantity: 0, target: 2, missing: 2 });
+    expect(byId(set.body.items, c.id)).toMatchObject({ quantity: 4, target: null, missing: null });
+    expect(await balance(b.id, vehicleId)).toBe(0);
+    expect(await ledgerMismatches()).toBe(0);
+    // Depo listesinde eksik sayısı; sayılan kalem yalnız miktarı olanlar.
+    const listed = (await owner.get('/depots')).body.find((x: { id: string }) => x.id === vehicleId);
+    expect(listed).toMatchObject({ missingCount: 2, itemCount: 2 });
+
+    // Eski sürümle kaydetme reddedilir.
+    expect((await owner.put(`/depots/${vehicleId}/targets`, { version: d.version, items: [] })).status).toBe(409);
+
+    // Liste tamdır: gönderilmeyen malzemenin hedefi kalkar.
+    d = set.body;
+    const again = await owner.put(`/depots/${vehicleId}/targets`, { version: d.version, items: [{ materialId: a.id, target: 1 }] });
+    expect(again.status).toBe(200);
+    expect(again.body.missingCount).toBe(0);
+    expect(byId(again.body.items, a.id)).toMatchObject({ target: 1, missing: 0 });
+    expect(byId(again.body.items, b.id)).toBeUndefined();
+
+    // Aynı malzeme iki kez gönderilemez.
+    const dup = await owner.put(`/depots/${vehicleId}/targets`, { version: again.body.version, items: [{ materialId: a.id, target: 1 }, { materialId: a.id, target: 2 }] });
+    expect(dup.body.fields['items.1.materialId']).toBe('errors.duplicate_item');
+
+    const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+    await db.connect();
+    const audit = await db.query(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'depot.targets' AND entity_id = $1`, [vehicleId]);
+    await db.end();
+    expect(audit.rows[0].n).toBe(2);
+  });
+
+  it('merkez depoda hedef yok; teknisyen kendi aracında eksikleri görür ama listeyi değiştiremez; ofis de değiştiremez; başka firma 404', async () => {
+    const { tech, vehicleId } = await techWithVehicle();
+    const central = await centralId();
+    const a = await material();
+    const cd = (await owner.get(`/depots/${central}`)).body;
+    expect((await owner.put(`/depots/${central}/targets`, { version: cd.version, items: [{ materialId: a.id, target: 1 }] })).body.code).toBe('DEPOT_TARGETS_VEHICLE_ONLY');
+
+    const vd = (await owner.get(`/depots/${vehicleId}`)).body;
+    const body = { version: vd.version, items: [{ materialId: a.id, target: 5 }] };
+    expect((await tech.client.put(`/depots/${vehicleId}/targets`, body)).status).toBe(403);
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    expect((await office.client.put(`/depots/${vehicleId}/targets`, body)).status).toBe(403);
+    expect((await owner.put(`/depots/${vehicleId}/targets`, body)).status).toBe(200);
+
+    const my = await tech.client.get('/stock/my');
+    expect(my.body.items).toEqual([{ material: expect.objectContaining({ id: a.id }), quantity: 0, target: 5, missing: 5 }]);
+
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.put(`/depots/${vehicleId}/targets`, { version: 2, items: [] })).status).toBe(404);
   });
 });

@@ -77,6 +77,17 @@ function NewMovement() {
     if (pre.data && !lines.length) setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: costOf(pre.data.purchasePrice), vatRate: pre.data.vatRate }]);
   }, [pre.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Araç sayfasından "Eksikleri tamamla": satırlar aracın eksik miktarlarıyla dolu gelir.
+  const fillMissing = params.get('fill') === 'missing' && initialKind === 'TRANSFER' && !!params.get('target');
+  const fillDepot = useQuery({ queryKey: ['depot', params.get('target')], queryFn: () => api<DepotDetail>(`/depots/${params.get('target')}`), enabled: fillMissing });
+  useEffect(() => {
+    if (!fillDepot.data || lines.length) return;
+    const missing = fillDepot.data.items.filter((i) => (i.missing ?? 0) > 0);
+    if (!missing.length) return;
+    setLines(missing.map((i) => ({ id: i.material.id, code: i.material.code, name: i.material.name, unit: i.material.unit, quantity: String(i.missing).replace('.', locale === 'tr' ? ',' : '.'), unitCost: '', vatRate: null })));
+    if (!reason) setReason(t('fillReason'));
+  }, [fillDepot.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const usesSource = kind !== 'IN';
   const usesTarget = kind !== 'OUT';
   const sourceDepot = useQuery({ queryKey: ['depot', source], queryFn: () => api<DepotDetail>(`/depots/${source}`), enabled: usesSource && !!source });

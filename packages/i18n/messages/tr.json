@@ -1404,7 +1404,8 @@
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
     "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
-    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
+    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır."
   },
   "customers": {
     "title": "Cariler",
@@ -3097,7 +3098,33 @@
       "sendHere": "Bu araca gönder",
       "returnToCentral": "Merkeze iade",
       "fieldStaff": "Saha personeli",
-      "otherStaff": "Diğer personel"
+      "otherStaff": "Diğer personel",
+      "kit": {
+        "title": "Araçta bulunması gerekenler",
+        "hint": "Bu araçta hep bulunması gereken parçalar ve miktarları",
+        "summaryMissing": "{count} malzeme · {missing} eksik",
+        "summaryOk": "{count} malzeme · hepsi tamam",
+        "edit": "Listeyi düzenle",
+        "haveOf": "{have} / {target}",
+        "missing": "Eksik {qty}",
+        "complete": "Tamam",
+        "fill": "Eksikleri tamamla ({count})",
+        "missingCount": "{count} eksik",
+        "emptyTitle": "Bu araç için liste yok",
+        "emptyText": "Her araçta hep bulunması gereken parçaları ve miktarlarını yazın. Eksik kalanları tek tuşla merkezden gönderirsiniz.",
+        "create": "Listeyi hazırla",
+        "dialogTitle": "Araçta bulunması gerekenler",
+        "dialogText": "{name} için malzeme ve miktar. Stok miktarı değişmez; yalnızca eksikleri görmek için kullanılır.",
+        "copyFrom": "Başka araçtan kopyala",
+        "copyPick": "Araç seçin",
+        "copyEmpty": "Seçilen aracın listesi boş.",
+        "copied": "{count} malzeme eklendi.",
+        "saved": "Liste kaydedildi.",
+        "targetOf": "{name} için miktar",
+        "remove": "{name} listeden çıkar",
+        "needTarget": "Her malzeme için sıfırdan büyük bir miktar yazın.",
+        "add": "Malzeme ekle"
+      }
     },
     "picker": {
       "loading": "Yükleniyor…",
@@ -3158,7 +3185,8 @@
       "totalVat": "KDV",
       "totalGross": "Genel toplam (KDV dahil)",
       "pickDepot": "Depo seçin",
-      "needTarget": "Giren depoyu seçin"
+      "needTarget": "Giren depoyu seçin",
+      "fillReason": "Araç eksiklerini tamamlama"
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -3244,7 +3272,9 @@
       "noDepotHint": "Ofisten araç deposu açılmasını isteyin.",
       "search": "Parça ara",
       "empty": "Araçta parça yok",
-      "emptySearch": "Aramaya uygun parça yok"
+      "emptySearch": "Aramaya uygun parça yok",
+      "missingAlert": "Aracınızda {count} malzeme eksik. Ofisten tamamlanmasını isteyin.",
+      "missing": "Eksik {qty}"
     },
     "settings": {
       "title": "Stok",

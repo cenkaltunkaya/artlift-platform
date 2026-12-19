@@ -81,6 +81,7 @@ export default function DepotsPage() {
                       {d.name}
                       {d.isDefault && <Badge tone="brand">{t('default')}</Badge>}
                       {d.negativeCount > 0 && <Badge tone="danger">{t('negativeCount', { count: d.negativeCount })}</Badge>}
+                      {d.missingCount > 0 && <Badge tone="warning">{t('kit.missingCount', { count: d.missingCount })}</Badge>}
                       {d.archivedAt && <Badge>{tc('archived')}</Badge>}
                     </span>
                     <span className="block truncate text-sm text-muted">

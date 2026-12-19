@@ -1404,7 +1404,8 @@
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
     "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
-    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
+    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
   },
   "customers": {
     "title": "Customers",
@@ -3097,7 +3098,33 @@
       "sendHere": "Send to this vehicle",
       "returnToCentral": "Return to central",
       "fieldStaff": "Field staff",
-      "otherStaff": "Other staff"
+      "otherStaff": "Other staff",
+      "kit": {
+        "title": "Required in vehicle",
+        "hint": "Parts and quantities this vehicle should always carry",
+        "summaryMissing": "{count} items · {missing} short",
+        "summaryOk": "{count} items · all complete",
+        "edit": "Edit list",
+        "haveOf": "{have} / {target}",
+        "missing": "Short {qty}",
+        "complete": "Complete",
+        "fill": "Restock shortages ({count})",
+        "missingCount": "{count} short",
+        "emptyTitle": "No list for this vehicle",
+        "emptyText": "Enter the parts and quantities every vehicle should carry. Send shortages from the central depot in one tap.",
+        "create": "Create list",
+        "dialogTitle": "Required in vehicle",
+        "dialogText": "Items and quantities for {name}. Stock is not changed; used only to show shortages.",
+        "copyFrom": "Copy from another vehicle",
+        "copyPick": "Choose a vehicle",
+        "copyEmpty": "The selected vehicle has no list.",
+        "copied": "{count} items added.",
+        "saved": "List saved.",
+        "targetOf": "Quantity for {name}",
+        "remove": "Remove {name} from list",
+        "needTarget": "Enter a quantity greater than zero for each item.",
+        "add": "Add item"
+      }
     },
     "picker": {
       "loading": "Loading…",
@@ -3158,7 +3185,8 @@
       "totalVat": "VAT",
       "totalGross": "Grand total (incl. VAT)",
       "pickDepot": "Choose a depot",
-      "needTarget": "Choose the receiving depot"
+      "needTarget": "Choose the receiving depot",
+      "fillReason": "Vehicle restock"
     },
     "movement": {
       "back": "Stock movements",
@@ -3244,7 +3272,9 @@
       "noDepotHint": "Ask the office to set up a vehicle depot.",
       "search": "Search parts",
       "empty": "No parts in the vehicle",
-      "emptySearch": "No matching parts"
+      "emptySearch": "No matching parts",
+      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
+      "missing": "Short {qty}"
     },
     "settings": {
       "title": "Stock",

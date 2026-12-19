@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ClipboardList, Package, PackagePlus, Pencil, Search, Star, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, ClipboardList, ListChecks, Package, PackagePlus, Pencil, Search, Star, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -10,6 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Qty } from '@/components/stock/badges';
 import { DepotDialog } from '@/components/stock/depot-dialog';
 import { MovementList } from '@/components/stock/movement-list';
+import { fillMissingHref, VehicleKitCard } from '@/components/stock/vehicle-kit';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -44,7 +45,9 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
   const archived = !!d.archivedAt;
   const withCost = can('stock.view_cost');
   const words = searchKey(q).split(' ').filter(Boolean);
-  const items = d.items.filter((i) => words.every((w) => searchKey(`${i.material.code} ${i.material.name} ${i.material.category ?? ''} ${i.material.brand ?? ''}`).includes(w)));
+  // Donanım listesinde olup araçta hiç olmayan malzemeler stok listesinde değil, donanım kartında görünür.
+  const stocked = d.items.filter((i) => i.quantity !== 0);
+  const items = stocked.filter((i) => words.every((w) => searchKey(`${i.material.code} ${i.material.name} ${i.material.category ?? ''} ${i.material.brand ?? ''}`).includes(w)));
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: key });
     void qc.invalidateQueries({ queryKey: ['depots'] });
@@ -76,8 +79,14 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
           <div className="flex flex-wrap gap-2">
             {can('stock.move') && !archived && d.type !== 'CENTRAL' && (
               <>
-                {/* Araç sayfasında en sık iş araca göndermek; ikinci sık iş merkeze iade. */}
-                <LinkButton href={`/stock/movements/new?type=TRANSFER&target=${id}`}>
+                {/* Araç sayfasında en sık iş araca göndermek; ikinci sık iş merkeze iade. Eksik varsa önce eksikler. */}
+                {d.type === 'VEHICLE' && d.missingCount > 0 && (
+                  <LinkButton href={fillMissingHref(id)}>
+                    <ListChecks className="size-4" aria-hidden />
+                    {t('kit.fill', { count: d.missingCount })}
+                  </LinkButton>
+                )}
+                <LinkButton href={`/stock/movements/new?type=TRANSFER&target=${id}`} variant={d.type === 'VEHICLE' && d.missingCount > 0 ? 'secondary' : undefined}>
                   <PackagePlus className="size-4" aria-hidden />
                   {t('sendHere')}
                 </LinkButton>
@@ -128,12 +137,14 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {d.negativeCount > 0 && <Alert tone="danger">{t('negativeAlert', { count: d.negativeCount })}</Alert>}
 
+      {d.type === 'VEHICLE' && <VehicleKitCard depot={d} canManage={can('stock.manage')} onSaved={refresh} />}
+
       <Card>
         <CardHeader
           title={t('items')}
           description={[t('itemCount', { count: d.itemCount }), withCost ? t('value', { value: f.money(d.stockValue) }) : null].filter(Boolean).join(' · ')}
         />
-        {d.items.length > 5 && (
+        {stocked.length > 5 && (
           <div className="border-b border-line p-3">
             <div className="relative sm:max-w-80">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />

@@ -42,7 +42,7 @@ const stubShare = (page: Page) =>
   });
 
 test.describe('bilgisayar', () => {
-  test('teklif PDF menüsü: seçenekler, indir (dosya adı), görüntüle yeni sekme', async ({ page, context }) => {
+  test('teklif PDF menüsü: seçenekler, indir (dosya adı), görüntüle yeni sekme', async ({ page }) => {
     await loginOwner(page);
     const q = await quote(page);
     expect(q.name).toMatch(/^TKL-.+\.pdf$/);
@@ -67,14 +67,21 @@ test.describe('bilgisayar', () => {
     await page.getByRole('menuitem', { name: 'İndir' }).click();
     expect((await download).suggestedFilename()).toBe(q.name);
 
-    // Görüntüle: yeni sekmede PDF adresi.
+    // Görüntüle: PDF adresi yeni sekmede açılır. Başsız tarayıcı PDF'i gösteremeyip indirdiğinden sekmenin
+    // adresi boş kalabiliyor (CI); bu yüzden açılan adres window.open çağrısından okunur.
+    await page.evaluate(() => {
+      const w = window as unknown as { __opened: string[] };
+      w.__opened = [];
+      window.open = ((u?: string | URL) => {
+        w.__opened.push(String(u));
+        return null;
+      }) as typeof window.open;
+    });
     await btn.click();
-    const popup = context.waitForEvent('page');
     await page.getByRole('menuitem', { name: 'Görüntüle' }).click();
-    const p = await popup;
-    // noopener ile açılan sekmenin adresi gezinme başlayınca dolar; hemen okununca boş gelebilir.
-    await expect.poll(() => p.url()).toContain(`/api/v1/quotes/${q.id}/pdf`);
-    await p.close();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened.join(' ')))
+      .toContain(`/api/v1/quotes/${q.id}/pdf`);
   });
 });
 

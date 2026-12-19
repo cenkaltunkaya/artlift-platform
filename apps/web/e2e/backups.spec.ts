@@ -49,11 +49,10 @@ async function shot(page: Page, name: string) {
 
 test('sahip Yedekler sayfasını görür; onay penceresi şifre ve "anladım" olmadan çalışmaz; istek sıraya alınır', async ({ page }) => {
   await loginOwner(page);
-  // Yan menüde Yönetim grubu kapalı olabilir: önce açılır.
-  const nav = page.getByRole('navigation').first();
-  const group = nav.getByRole('button', { name: 'Yönetim' });
-  if ((await group.count()) && (await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-  await nav.getByRole('link', { name: 'Yedekler' }).click();
+  // Yedekler menüden Ayarlar'ın içine taşındı (menü sadeleştirme 19.12): Ayarlar → Yedekler.
+  await page.goto('/settings');
+  await page.getByRole('main').getByRole('link', { name: /Yedekler/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Ana menü' }).locator('a[aria-current=page]')).toHaveText('Ayarlar');
   await expect(page.getByRole('heading', { level: 1, name: 'Yedekler' })).toBeVisible();
   await expect(page.getByText('Sağlıklı')).toBeVisible();
   const list = page.getByRole('list', { name: 'Yedekler' });
@@ -109,10 +108,9 @@ test('ofis personeli Yedekler menüsünü görmez, adresle açınca yetki uyarı
   await p.getByLabel('Yeni şifre (tekrar)').fill('Personel2026');
   await p.getByRole('button', { name: /Şifreyi kaydet/ }).click();
   await p.waitForURL((u) => !u.pathname.startsWith('/change-password'));
-  const pnav = p.getByRole('navigation').first();
-  const pgroup = pnav.getByRole('button', { name: 'Yönetim' });
-  if ((await pgroup.count()) && (await pgroup.getAttribute('aria-expanded')) !== 'true') await pgroup.click();
-  await expect(p.getByRole('link', { name: 'Yedekler' })).toHaveCount(0);
+  await p.goto('/settings');
+  await expect(p.getByRole('heading', { level: 1, name: 'Ayarlar' })).toBeVisible();
+  await expect(p.getByRole('link', { name: /Yedekler/ })).toHaveCount(0);
   await p.goto('/system/backups');
   await expect(p.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
   expect((await p.request.get('/api/v1/system/backups', { headers: H })).status()).toBe(403);

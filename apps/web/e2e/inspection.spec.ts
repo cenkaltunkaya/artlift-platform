@@ -181,7 +181,7 @@ test('randevu verilir, teknisyen görür; teknisyen sonucu çekimsiz girer, çek
   // Teknisyen ofis denetim listesini menüde görmez; başka asansöre kayıt giremez (sunucu 404).
   await t.getByRole('button', { name: 'Menüyü aç' }).click();
   await expect(t.getByRole('dialog').getByRole('link', { name: 'Denetimlerim' })).toBeVisible();
-  await expect(t.getByRole('dialog').getByRole('link', { name: 'Denetim / Etiket takibi' })).toHaveCount(0);
+  await expect(t.getByRole('dialog').getByRole('link', { name: 'Denetim ve etiketler' })).toHaveCount(0);
   await t.keyboard.press('Escape');
   const other = await setup(page, `${tag}x`);
   const denied = await t.request.post('/api/v1/inspections/record', {

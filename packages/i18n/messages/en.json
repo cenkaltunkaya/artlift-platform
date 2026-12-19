@@ -79,24 +79,20 @@
     "openMenu": "Open menu",
     "group": {
       "general": "General",
-      "admin": "Administration",
-      "registry": "Records",
-      "staff": "Staff",
-      "maintenance": "Maintenance & faults",
-      "portal": "Portal",
-      "stock": "Stock",
+      "field": "Field work",
+      "customers": "Customers",
       "sales": "Sales",
-      "projects": "Modernization & installation",
-      "inspections": "Annual inspection",
-      "account": "Accounts & payments",
-      "me": "My work",
-      "hr": "Human resources",
-      "reports": "Reports"
+      "finance": "Finance",
+      "stock": "Stock",
+      "staff": "Staff",
+      "reports": "Reports",
+      "settings": "Settings",
+      "portal": "Portal"
     },
     "dashboard": "Home",
     "users": "Staff",
     "roles": "Roles & permissions",
-    "settings": "Company settings",
+    "settings": "Settings",
     "audit": "Activity log",
     "profile": "My profile",
     "customers": "Customers",
@@ -104,9 +100,9 @@
     "import": "Data import",
     "onCall": "On-call schedule",
     "field": "My maintenance",
-    "maintenance": "Maintenance list",
+    "maintenance": "Maintenance plan",
     "fieldFaults": "My faults",
-    "faults": "Fault list",
+    "faults": "Faults",
     "portalHome": "My buildings",
     "portalApprovals": "Pending approvals",
     "portalUsers": "Portal users",
@@ -121,7 +117,7 @@
     "quotes": "Quotes",
     "contracts": "Contracts",
     "portalQuotes": "Quotes",
-    "fieldWorkOrders": "My jobs",
+    "fieldWorkOrders": "My work orders",
     "workOrders": "Work orders",
     "portalWorkOrders": "Jobs",
     "tab": {
@@ -140,7 +136,7 @@
       "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
-    "inspections": "Inspections / labels",
+    "inspections": "Inspections & labels",
     "accountBalances": "Account balances",
     "payments": "Payments",
     "cashAccounts": "Cash & banks",
@@ -161,12 +157,26 @@
     "expenses": "Expenses",
     "assets": "Assets",
     "performance": "Performance",
-    "partRequests": "Urgent part requests",
+    "partRequests": "Part requests",
     "reports": "Reports",
     "reportsDashboard": "Management dashboard",
     "portalMonthly": "Monthly summary",
     "backups": "Backups",
-    "dataCleanup": "Data cleanup"
+    "dataCleanup": "Data cleanup",
+    "fieldScan": "Scan QR",
+    "monthEnd": "Month end",
+    "advancesExpenses": "Advances & expenses",
+    "uncoveredElevators": "Elevators without contract",
+    "usersTab": "Login & role",
+    "alias": {
+      "faults": "Fault list",
+      "maintenance": "Maintenance list",
+      "partRequests": "Urgent part requests",
+      "inspections": "Inspections / labels",
+      "settings": "Company settings",
+      "fieldWorkOrders": "My jobs"
+    },
+    "tabsLabel": "Tabs of this section"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -729,7 +739,7 @@
     }
   },
   "settings": {
-    "title": "Company settings",
+    "title": "Settings",
     "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
     "companyText": "Shown in the header of quotes and service forms.",
@@ -764,6 +774,15 @@
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
       "colorPreview": "Sample button"
+    },
+    "hub": {
+      "title": "Administration and data",
+      "text": "Rarely used admin tasks: roles, data import, backups.",
+      "roles": "Who can see and do what",
+      "import": "Upload customer, elevator and contract lists from Excel",
+      "opening": "Write opening balances in one go",
+      "backups": "Daily backups and restore",
+      "dataCleanup": "Test records before going live"
     }
   },
   "profile": {
@@ -6952,7 +6971,9 @@
       "timesheet": "My timesheet",
       "performance": "My performance",
       "account": "My account",
-      "accountText": "Advance debt and what the company owes you"
+      "accountText": "Advance debt and what the company owes you",
+      "fieldTitle": "My field work",
+      "fieldText": "Your own faults, maintenance, work orders, inspections and vehicle stock when you go to the field."
     },
     "attendance": {
       "start": "Start day",
@@ -7614,7 +7635,8 @@
         "EXPENSE_NOT_PENDING": "This expense is no longer waiting for approval.",
         "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
         "other": "The request could not be approved."
-      }
+      },
+      "allLists": "All records"
     },
     "settings": {
       "title": "Staff settings",

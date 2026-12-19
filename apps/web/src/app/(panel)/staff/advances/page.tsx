@@ -17,6 +17,7 @@ import { useQuoteFormat } from '@/lib/quotes';
 import { thisMonth, type Advance, type AdvanceStatus, type Deductions } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { AdvanceExpenseTabs } from '@/components/section-tabs';
 
 const TABS = ['advances', 'deductions', 'accounts'] as const;
 const STATUSES: (AdvanceStatus | '')[] = ['', 'REQUESTED', 'APPROVED', 'PAID', 'CLOSED', 'REJECTED'];
@@ -163,6 +164,7 @@ export default function AdvancesPage() {
   });
   return (
     <div className="flex flex-col gap-6">
+      <AdvanceExpenseTabs />
       <PageHeader
         icon={<HandCoins />}
         title={t('listTitle')}

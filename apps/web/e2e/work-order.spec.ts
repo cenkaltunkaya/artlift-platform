@@ -374,8 +374,8 @@ test('ekipte olmayan teknisyen iş emrini açamaz; ofis menüsünü görmez', as
 
   await p.goto('/field/work-orders');
   await expect(p.getByText('Size atanmış iş yok')).toBeVisible();
-  // Teknisyen menüsünde "İşlerim" var, ofis "İş emirleri" yok.
-  await expect(p.getByRole('link', { name: 'İşlerim' }).first()).toBeVisible();
+  // Teknisyen menüsünde "İş emirlerim" var, ofis "İş emirleri" yok.
+  await expect(p.getByRole('link', { name: 'İş emirlerim' }).first()).toBeVisible();
   await expect(p.getByRole('link', { name: 'İş emirleri', exact: true })).toHaveCount(0);
   await tech.ctx.close();
 });

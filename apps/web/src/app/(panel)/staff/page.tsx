@@ -9,6 +9,7 @@ import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton, StatTile }
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import type { StaffListRow } from '@/lib/staff';
+import { StaffTabs } from '@/components/section-tabs';
 
 /** Personel kartları listesi: bugün izinde olanlar ve süresi geçmiş belgesi olanlar bir bakışta. */
 export default function StaffListPage() {
@@ -26,6 +27,7 @@ export default function StaffListPage() {
   const expired = list.data?.filter((r) => r.expiredDocuments > 0).length ?? 0;
   return (
     <div className="flex flex-col gap-6">
+      <StaffTabs />
       <PageHeader icon={<IdCard />} title={t('title')} description={t('description')} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatTile icon={<Users />} label={t('count')} value={list.data?.length ?? '–'} />

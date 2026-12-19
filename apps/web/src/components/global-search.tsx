@@ -11,7 +11,7 @@ import type { FaultRow } from '@/lib/faults';
 import type { QuoteListItem } from '@/lib/quotes';
 import { useCan, useIsCustomer } from '@/lib/session';
 import type { Customer, Elevator, Page } from '@/lib/types';
-import { NAV } from './nav';
+import { ALL_PAGES } from './nav';
 import { useQuickCreate } from './quick-create';
 
 type Hit = { id: string; href: string; icon: LucideIcon; title: string; meta?: string };
@@ -111,16 +111,17 @@ function Palette({ onClose }: { onClose: () => void }) {
     enabled: opts.enabled && can('quote.read'),
   });
 
-  // Menü sayfaları: izinli olanlar arasında adı eşleşenler (yazmadan önce boş kalır).
+  // Sayfalar: izinli olanlar arasında adı (ya da eski adı) eşleşenler. Menüde durmayan sayfalar da bulunur
+  // (Ayarlar içindekiler, Onaylar'a taşınanlar, saha listeleri); yazmadan önce boş kalır.
   const pages = useMemo<Hit[]>(() => {
     if (!q) return [];
     const needle = fold(q);
-    return NAV.flatMap((g) =>
-      g.items
-        .filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)))
-        .filter((i) => fold(tn(i.key)).includes(needle))
-        .map((i) => ({ id: i.href, href: i.href, icon: i.icon, title: tn(i.key), meta: tn(`group.${g.key}`) })),
-    ).slice(0, LIMIT);
+    const seen = new Set<string>();
+    return ALL_PAGES.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)))
+      .filter((i) => [tn(i.key), ...(i.alias ?? []).map((a) => tn(`alias.${a}`))].some((n) => fold(n).includes(needle)))
+      .filter((i) => !seen.has(i.href) && !!seen.add(i.href))
+      .map((i) => ({ id: i.href, href: i.href, icon: i.icon, title: tn(i.key), meta: i.parent ? tn(i.parent) : tn(`group.${i.group}`) }))
+      .slice(0, LIMIT);
   }, [q, can, isCustomer, tn]);
 
   // Komutlar: "arıza aç", "bakım teklifi", "tahsilat" yazınca hızlı oluştur seçenekleri en üstte çıkar (Elif, ofis).

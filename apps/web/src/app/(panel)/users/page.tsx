@@ -16,6 +16,7 @@ import { useCan } from '@/lib/session';
 import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
+import { StaffTabs } from '@/components/section-tabs';
 
 /** Anlık bildirim açık/kapalı göstergesi (yalnızca personel; portal kullanıcılarında push yok). */
 function PushIndicator({ user, push }: { user: User; push: Map<string, PushSummaryRow> | null }) {
@@ -76,6 +77,7 @@ export default function UsersPage() {
 
   return (
     <div>
+      <StaffTabs />
       <PageHeader
         icon={<Users />}
         title={t('title')}

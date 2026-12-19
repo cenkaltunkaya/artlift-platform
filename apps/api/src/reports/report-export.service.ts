@@ -45,7 +45,7 @@ import {
   type ExportDef,
   type ExportServices,
 } from './export-defs.js';
-import { fullName, requireAll, t } from './report-common.js';
+import { fullName, label, requireAll, t } from './report-common.js';
 
 /** İndirme geçmişine giren işlemler (B.9). */
 export const EXPORT_AUDIT_ACTIONS = ['report.export', 'report.pdf', 'report.download'] as const;
@@ -298,9 +298,11 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
     const hasCost = cols.some((c) => c.cost);
     const hasContact = cols.some((c) => c.contact);
     const personal = d.personal || hasContact;
-    const title = t(L, `reports.exports.${d.key}`);
+    const title = t(L, d.titleKey?.(shown) ?? `reports.exports.${d.key}`);
+    // Süzgeçler okunur adla (reports.filterKeys); bilinmeyen anahtar olduğu gibi kalır. Evet/hayır değerleri çevrilir.
+    const value = (v: unknown) => (v === true || v === 'true' ? t(L, 'common.yes') : v === false || v === 'false' ? t(L, 'common.no') : String(v));
     const filterText = Object.entries(shown)
-      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
+      .map(([k, v]) => `${label(L, 'reports.filterKeys', k)}: ${Array.isArray(v) ? v.map(value).join(', ') : value(v)}`)
       .join('\n');
     const info: XlsxCell[][] = [
       [t(L, 'reports.info.title'), ''],

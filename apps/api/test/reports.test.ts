@@ -425,6 +425,12 @@ describe('Excel dışa aktarma', () => {
     // Dosya adı
     const res = await bin(owner, '/reports/exports/materials');
     expect(res.headers['content-disposition']).toMatch(/malzemeler_\d{4}-\d{2}-\d{2}\.xlsx/);
+    // Kritik altı süzgeciyle: "Sipariş listesi" adı; Bilgi sayfasında süzgeç okunur adla.
+    const order = await bin(owner, '/reports/exports/materials?belowCritical=true');
+    expect(order.headers['content-disposition']).toMatch(/siparis-listesi_\d{4}-\d{2}-\d{2}\.xlsx/);
+    const oi = Object.fromEntries((await xlsx(owner, '/reports/exports/materials?belowCritical=true')).info.map((r) => [r[0], r[1]]));
+    expect(oi['Rapor']).toBe('Sipariş listesi');
+    expect(oi['Süzgeçler']).toBe('Kritik altında: Evet');
     // Başlık satırında Excel süzgeç okları açık gelir (veri sayfasında; bilgi sayfasında yok).
     const files = unzipSync(new Uint8Array(res.body as Buffer));
     expect(strFromU8(files['xl/worksheets/sheet1.xml']!)).toMatch(/<autoFilter ref="A1:[A-Z]+3"\/>/);
@@ -495,7 +501,7 @@ describe('Excel dışa aktarma', () => {
     const f = await xlsx(owner, '/reports/exports/labels?status=EXPIRED');
     expect(f.rows).toHaveLength(38);
     const info = Object.fromEntries(f.info.map((r) => [r[0], r[1]]));
-    expect(info['Süzgeçler']).toBe('status: EXPIRED');
+    expect(info['Süzgeçler']).toBe('Durum: EXPIRED');
     expect(info['Satır sayısı']).toBe(37);
   });
 

@@ -237,8 +237,8 @@ export default function MaterialsPage() {
                           {m.defaultSupplier ? (
                             <>
                               <span className="block text-ink">{m.defaultSupplier}</span>
-                              {m.lastPurchase && m.lastPurchase.supplier !== m.defaultSupplier && (
-                                <span className="block max-w-56 truncate text-xs" title={d.date(m.lastPurchase.at)}>{t('lastFrom', { supplier: m.lastPurchase.supplier || t('noSupplier') })}</span>
+                              {m.lastPurchase?.supplier && m.lastPurchase.supplier !== m.defaultSupplier && (
+                                <span className="block max-w-56 truncate text-xs" title={d.date(m.lastPurchase.at)}>{t('lastFrom', { supplier: m.lastPurchase.supplier })}</span>
                               )}
                             </>
                           ) : m.lastPurchase ? (

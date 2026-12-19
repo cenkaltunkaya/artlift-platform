@@ -1,5 +1,6 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
@@ -113,6 +115,18 @@ export function MaterialForm({
   });
 
   type K = keyof MaterialFormValues;
+  // Seyrek doldurulan alanlar "Ek bilgiler" altında kapalı gelir (kullanıcı denemesi: form kısa kalsın).
+  // Düzenlemede dolu alan varsa ya da bu alanlarda hata çıkarsa açık gelir.
+  const EXTRA = ['brand', 'model', 'barcode', 'accountingCode', 'receiptName', 'warrantyYears'] as const;
+  const filled = (k: (typeof EXTRA)[number]) => String(form.watch(k) ?? '').trim() !== '';
+  const [extraOpen, setExtraOpen] = useState(() => EXTRA.some((k) => String(defaultValues[k] ?? '').trim() !== ''));
+  const extraError = EXTRA.some((k) => e[k]);
+  useEffect(() => {
+    if (extraError) setExtraOpen(true);
+  }, [extraError]);
+  const extraSummary = EXTRA.filter(filled)
+    .map((k) => `${t(k)}: ${String(form.watch(k))}`)
+    .join(' · ');
   const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
   const text = (
     k: Exclude<K, 'showInField'>,
@@ -138,7 +152,7 @@ export function MaterialForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="flex flex-col gap-4">
+      <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-3">
           {text('name', { className: 'sm:col-span-2' })}
           {text('code', { hint: isNew ? t('codeHint') : undefined, ltr: true })}
@@ -163,15 +177,32 @@ export function MaterialForm({
           </Field>
           {text('criticalLevel', { decimal: true, hint: t('criticalLevelHint') })}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('brand')}
-          {text('model')}
-          {text('barcode', { ltr: true })}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
-          {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
-          {text('warrantyYears', { numeric: true })}
+        <div className="rounded-lg border border-line">
+          <button
+            type="button"
+            aria-expanded={extraOpen}
+            aria-controls="material-extra"
+            onClick={() => setExtraOpen((v) => !v)}
+            className="flex w-full items-center gap-3 px-4 py-3 text-start"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{t('extraTitle')}</span>
+              <span className="block truncate text-[13px] text-muted">{extraSummary || t('extraHint')}</span>
+            </span>
+            <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', extraOpen && 'rotate-180')} aria-hidden />
+          </button>
+          <div id="material-extra" hidden={!extraOpen} className="flex flex-col gap-4 border-t border-line p-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {text('brand')}
+              {text('model')}
+              {text('barcode', { ltr: true })}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
+              {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
+              {text('warrantyYears', { numeric: true })}
+            </div>
+          </div>
         </div>
         <div className="flex flex-col gap-1">
           <Checkbox label={t('showInField')} {...form.register('showInField')} />

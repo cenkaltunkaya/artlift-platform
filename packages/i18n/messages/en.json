@@ -2946,7 +2946,9 @@
       "warrantyYears": "Warranty (years)",
       "showInField": "Show in fault and maintenance list",
       "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\".",
-      "saveAndNew": "Save and add another"
+      "saveAndNew": "Save and add another",
+      "extraTitle": "More details",
+      "extraHint": "Brand, model, barcode, accounting code, receipt name, warranty"
     },
     "materials": {
       "title": "Materials",

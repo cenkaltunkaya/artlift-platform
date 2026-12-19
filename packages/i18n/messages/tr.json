@@ -2946,7 +2946,9 @@
       "warrantyYears": "Garanti (yıl)",
       "showInField": "Arıza ve bakım listesinde göster",
       "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür.",
-      "saveAndNew": "Kaydet ve yenisini ekle"
+      "saveAndNew": "Kaydet ve yenisini ekle",
+      "extraTitle": "Ek bilgiler",
+      "extraHint": "Marka, model, barkod, muhasebe kodu, fiş kısa adı, garanti"
     },
     "materials": {
       "title": "Malzemeler",

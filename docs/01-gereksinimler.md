@@ -264,6 +264,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bakım/arızada kullanılan parça teknisyenin araç stoğundan düşer.
 - Açılış sayımıyla başlanır (Liftdesk stok verisi taşınmaz).
 - Eksi stoka izin ayarı.
+- **Ekran kolaylıkları (19.12.2026, kullanıcı denemesi):** stok girişinde birim fiyat malzemenin alış fiyatından gelir (maliyet yetkisi olana; değiştirilebilir, kuruştan fazla hane kabul edilmez), her satırda tutar, altta ara toplam + KDV + genel toplam görünür; malzeme seçilince imleç miktar kutusuna geçer. Sayımda arama ve "Sayılmamış / Farkı olan" süzgeçleri vardır; yarıda kalan sayım o cihazda taslak olarak tutulur, sayfa yeniden açılınca geri gelir ("Baştan başla" ile silinir, sayım kaydedilince kendiliğinden silinir). Yeni malzemede "Kaydet ve yenisini ekle": kategori, birim, KDV ve para birimi sonraki malzemede kalır.
 
 ### 5.8 Cari ve Muhasebe
 - Cari hesap, borç/alacak, tahsilat, kasa/banka, ekstre, saha tahsilatı (personel üzerindeki tahsilat süresi aşılınca uyarı).

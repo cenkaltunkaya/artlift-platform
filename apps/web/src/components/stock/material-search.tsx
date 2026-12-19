@@ -20,6 +20,7 @@ export function MaterialSearch({
   hint,
   label,
   allowRepeat,
+  closeOnPick,
 }: {
   /** İkinci değer: listedeki tam kart (satış fiyatı, KDV; yetkiliyse alış fiyatı). */
   onPick: (m: PickedMaterial, full: Material) => void;
@@ -28,6 +29,8 @@ export function MaterialSearch({
   label: string;
   /** Listede tekrar seçilebilsin (teklifte aynı malzeme iki kalemde olabilir). */
   allowRepeat?: boolean;
+  /** Seçince sonuç listesi kapansın (çağıran imleci miktar kutusuna götürür; liste formun altına taşmasın). */
+  closeOnPick?: boolean;
 }) {
   const t = useTranslations('stock.picker');
   const f = useStockFormat();
@@ -89,6 +92,7 @@ export function MaterialSearch({
                       onClick={() => {
                         onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit }, m);
                         setQ('');
+                        if (closeOnPick) setOpen(false);
                       }}
                       className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
                     >

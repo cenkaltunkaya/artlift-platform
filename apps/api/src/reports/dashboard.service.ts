@@ -27,6 +27,7 @@ import {
   boundsOf,
   D,
   has,
+  QUOTE_NOT_COUNTED,
   requireAll,
   resolveRange,
   revenueKindOf,
@@ -510,9 +511,14 @@ export class DashboardService {
     };
   }
 
+  /**
+   * Gönderilen = dönemde müşteriye gönderilmiş, bugün geçerli teklifler. Yerine yenisi gelen (SUPERSEDED; yeni revizyon
+   * sayılır) ve iptal edilen (CANCELLED: mükerrer/yanlış kayıt, müşterinin kararı değil) girmez. Dönüşüm = onaylanan ÷
+   * karara bağlanan (onaylanan + reddedilen; gereksinim B.3). Onaydan sonra iptal edilen teklif onaylanan sayılmaz.
+   */
   async quoteStats(tx: Tx, r: ResolvedRange) {
     const sent = await tx.quote.findMany({
-      where: { status: { not: 'SUPERSEDED' }, sentAt: { gte: r.start, lt: r.end } },
+      where: { status: { notIn: [...QUOTE_NOT_COUNTED] }, sentAt: { gte: r.start, lt: r.end } },
       select: { type: true, netTotal: true },
     });
     const decided = await tx.quote.groupBy({

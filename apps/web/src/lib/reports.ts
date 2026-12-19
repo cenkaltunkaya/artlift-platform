@@ -277,7 +277,9 @@ export type ConversionCounts = {
   expiredAmount: Money;
   pending: number;
   pendingAmount: Money;
+  /** Gönderildikten sonra iptal edilen; gönderilene ve orana girmez. */
   cancelled: number;
+  cancelledAmount: Money;
   conversion: number | null;
 };
 export type QuoteConversion = {

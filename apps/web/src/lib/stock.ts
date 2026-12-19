@@ -1,5 +1,5 @@
 'use client';
-import { parseDecimalInput, type DepotType, type StockMovementType, type StockRefType, type StockUnit } from '@artlift/shared';
+import { parseDecimalInput, type DepotType, type PurchaseOrderStatus, type StockMovementType, type StockRefType, type StockUnit } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { StaffRef } from './types';
 
@@ -43,6 +43,8 @@ export type Material = {
   shortage?: number | null;
   /** Sipariş önerisi: eksik miktar ya da (daha büyükse) en az sipariş miktarı. */
   orderQuantity?: number | null;
+  /** Açık satın alma siparişlerinde gelmesi beklenen miktar (yalnız listede). Sipariş önerisi bundan sonra hesaplanır. */
+  onOrderQuantity?: number | null;
   /** Son stok girişi (yalnız listede). Fiyat yalnız maliyet yetkisiyle gelir. */
   lastPurchase?: { supplier: string | null; at: string; unitCost?: number | null } | null;
 };
@@ -103,11 +105,49 @@ export type Movement = {
   supplier: string | null;
   documentNo: string | null;
   ref: { type: StockRefType; id: string; number: string | null; workOrderId?: string } | null;
+  /** Satın alma siparişinin teslim alınması. */
+  purchaseOrder?: { id: string; number: string } | null;
   reversedById: string | null;
   reversalOfId: string | null;
   createdBy: StaffRef | null;
   createdAt: string;
   lines: MovementLine[];
+};
+
+export type PurchaseOrderLine = {
+  id: string;
+  material: { id: string; code: string; name: string; unit: StockUnit };
+  quantity: number;
+  receivedQuantity: number;
+  remainingQuantity: number;
+  /** Yalnız stock.view_cost */
+  unitPrice?: string | null;
+};
+
+/** Satın alma siparişi. Durum sunucuda gelen girişlerden hesaplanır. */
+export type PurchaseOrder = {
+  id: string;
+  number: string;
+  supplier: string;
+  depot: { id: string; name: string; type: DepotType };
+  expectedDate: string | null;
+  overdue: boolean;
+  note: string;
+  currency: 'TRY' | 'USD' | 'EUR';
+  status: PurchaseOrderStatus;
+  closedAt: string | null;
+  closeReason: string | null;
+  createdAt: string;
+  createdBy: StaffRef;
+  version: number;
+  lineCount: number;
+  receivedLineCount: number;
+  lines: PurchaseOrderLine[];
+  total?: string | null;
+};
+
+export type PurchaseOrderDetail = PurchaseOrder & {
+  movements: { id: string; number: string; type: StockMovementType; documentNo: string | null; reversedById: string | null; createdAt: string; createdBy: StaffRef }[];
 };
 
 export type PartOption = {

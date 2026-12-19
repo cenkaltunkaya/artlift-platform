@@ -103,6 +103,14 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
   if (m.supplier) info.push([t('supplier'), m.supplier]);
   if (m.documentNo) info.push([t('documentNo'), m.documentNo]);
   if (m.reason) info.push([t('reason'), m.reason]);
+  if (m.purchaseOrder)
+    info.push([
+      t('purchaseOrder'),
+      <Link key="po" href={`/stock/purchase-orders/${m.purchaseOrder.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+        {m.purchaseOrder.number}
+        <ExternalLink className="size-3.5" aria-hidden />
+      </Link>,
+    ]);
   if (m.ref && refHref)
     info.push([
       t(`ref.${m.ref.type}`),

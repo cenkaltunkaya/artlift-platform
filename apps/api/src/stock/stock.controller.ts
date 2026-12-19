@@ -5,12 +5,15 @@ import { z } from 'zod';
 import {
   createDepotSchema,
   createMaterialSchema,
+  closePurchaseOrderSchema,
   createMovementSchema,
+  createPurchaseOrderSchema,
   depotListSchema,
   depotTargetsSchema,
   materialListSchema,
   movementListSchema,
   partPickerSchema,
+  purchaseOrderListSchema,
   restockRequestSchema,
   reverseMovementSchema,
   stockCountSchema,
@@ -23,6 +26,7 @@ import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type Auth
 import { MaterialsService } from './materials.service.js';
 import { DepotsService } from './depots.service.js';
 import { StockService } from './stock.service.js';
+import { PurchaseOrdersService } from './purchase-orders.service.js';
 import { MaterialImportService, type UploadedFile as ImportFile } from './material-import.service.js';
 
 const upload = FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } });
@@ -232,5 +236,48 @@ export class StockController {
   @RequirePermission('stock.count')
   count(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(stockCountSchema)) body: z.output<typeof stockCountSchema>, @Req() req: AppRequest) {
     return this.stock.count(auth, body, requestMeta(req).ip);
+  }
+}
+
+/** Satın alma siparişi (19.12.2026). Görme stock.read, açma/kapatma stock.manage; teslim alma stok girişiyle (stock.move). */
+@Controller('stock/purchase-orders')
+export class PurchaseOrdersController {
+  constructor(private readonly orders: PurchaseOrdersService) {}
+
+  @Get()
+  @RequirePermission('stock.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(purchaseOrderListSchema)) q: z.output<typeof purchaseOrderListSchema>) {
+    return this.orders.list(auth, q);
+  }
+
+  @Get(':id')
+  @RequirePermission('stock.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.orders.get(auth, id);
+  }
+
+  /** Tedarikçiye gönderilecek sipariş fişi (fiyat içermez). */
+  @Get(':id/pdf')
+  @RequirePermission('stock.read')
+  async pdf(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { buffer, filename } = await this.orders.pdf(auth, id);
+    sendPdf(res, buffer, filename);
+  }
+
+  @Post()
+  @RequirePermission('stock.manage')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createPurchaseOrderSchema)) body: z.output<typeof createPurchaseOrderSchema>, @Req() req: AppRequest) {
+    return this.orders.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/close')
+  @RequirePermission('stock.manage')
+  close(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(closePurchaseOrderSchema)) body: z.output<typeof closePurchaseOrderSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.orders.close(auth, id, body, requestMeta(req).ip);
   }
 }

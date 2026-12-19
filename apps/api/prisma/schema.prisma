@@ -111,6 +111,7 @@ model User {
   officeClosedFaults    Fault[]                  @relation("FaultOfficeCloser")
   depots                Depot[]                  @relation("DepotUser")
   stockMovements        StockMovement[]          @relation("StockMovementCreator")
+  purchaseOrders        PurchaseOrder[]          @relation("PurchaseOrderCreator")
   createdQuotes         Quote[]                  @relation("QuoteCreator")
   decidedQuotes         Quote[]                  @relation("QuoteDecider")
   partRequests          FaultPartRequest[]       @relation("PartRequester")
@@ -719,6 +720,7 @@ model Material {
   quoteLines         QuoteLine[]
   workOrderMaterials WorkOrderMaterial[]
   partRequestLines   FaultPartRequestLine[]
+  purchaseOrderLines PurchaseOrderLine[]
 
   @@unique([tenantId, code])
   @@index([tenantId, archivedAt])
@@ -747,6 +749,7 @@ model Depot {
   lines    StockMovementLine[]
   outgoing StockMovement[]     @relation("MovementSource")
   incoming StockMovement[]     @relation("MovementTarget")
+  purchaseOrders PurchaseOrder[]
 
   @@index([tenantId, type])
   @@index([tenantId, userId])
@@ -791,6 +794,9 @@ model StockMovement {
   reversedById  String?           @unique @map("reversed_by_id") @db.Uuid
   /// Ters hareketin iptal ettiği hareket
   reversalOfId  String?           @unique @map("reversal_of_id") @db.Uuid
+  /// Satın alma siparişinin teslim alınması (giriş). Kısmi teslimde bir siparişe birden çok giriş bağlanır.
+  purchaseOrderId String?         @map("purchase_order_id") @db.Uuid
+  purchaseOrder PurchaseOrder?    @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
   createdById   String            @map("created_by_id") @db.Uuid
   createdBy     User              @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -801,6 +807,7 @@ model StockMovement {
   @@unique([tenantId, refType, refId])
   @@index([tenantId, type, createdAt])
   @@index([tenantId, createdAt])
+  @@index([tenantId, purchaseOrderId])
   @@map("stock_movement")
 }
 
@@ -825,6 +832,52 @@ model StockMovementLine {
   @@index([tenantId, materialId, depotId])
   @@index([tenantId, depotId])
   @@map("stock_movement_line")
+}
+
+/// Satın alma siparişi (19.12.2026, kullanıcı denemesi): tedarikçiye verilen sipariş. Teslim alınan miktar
+/// siparişe bağlı, iptal edilmemiş stok girişlerinden hesaplanır (ayrı sütun yok; giriş iptal edilince kendiliğinden düşer).
+model PurchaseOrder {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  number       String
+  supplier     String
+  /// Malın gireceği depo (merkez)
+  depotId      String    @map("depot_id") @db.Uuid
+  depot        Depot     @relation(fields: [depotId], references: [id], onDelete: Restrict)
+  expectedDate DateTime? @map("expected_date") @db.Date
+  note         String    @default("")
+  currency     String    @default("TRY")
+  /// "Siparişi kapat": kalan miktar artık beklenmiyor (hiç gelmediyse iptal sayılır)
+  closedAt     DateTime? @map("closed_at") @db.Timestamptz(3)
+  closeReason  String?   @map("close_reason")
+  createdById  String    @map("created_by_id") @db.Uuid
+  createdBy    User      @relation("PurchaseOrderCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  version      Int       @default(1)
+
+  lines     PurchaseOrderLine[]
+  movements StockMovement[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, closedAt, createdAt])
+  @@map("purchase_order")
+}
+
+model PurchaseOrderLine {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  purchaseOrderId String        @map("purchase_order_id") @db.Uuid
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  materialId      String        @map("material_id") @db.Uuid
+  material        Material      @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  position        Int
+  quantity        Decimal       @db.Decimal(18, 3)
+  /// Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost görür)
+  unitPrice       Decimal?      @map("unit_price") @db.Decimal(18, 2)
+
+  @@unique([purchaseOrderId, materialId])
+  @@index([tenantId, materialId])
+  @@map("purchase_order_line")
 }
 
 // ============================================================

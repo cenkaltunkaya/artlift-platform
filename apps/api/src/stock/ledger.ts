@@ -75,6 +75,7 @@ export interface PostMovementInput {
   refType?: string | null;
   refId?: string | null;
   reversalOfId?: string | null;
+  purchaseOrderId?: string | null;
   lines: LedgerLine[];
   /** Kapalıyken azalan satır bakiyeyi eksiye düşüremez (eksi stok ayarı kapalı). Saha kullanımında hep false. */
   enforceNonNegative: boolean;
@@ -146,6 +147,7 @@ export async function postMovement(tx: Tx, input: PostMovementInput) {
       refType: input.refType ?? null,
       refId: input.refId ?? null,
       reversalOfId: input.reversalOfId ?? null,
+      purchaseOrderId: input.purchaseOrderId ?? null,
       createdById: input.userId,
     },
   });

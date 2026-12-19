@@ -57,7 +57,7 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
     Müşteriler: ['Cariler', 'Asansörler', 'Portal kullanıcıları'],
     Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
-    Stok: ['Malzemeler', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],
+    Stok: ['Malzemeler', 'Satın alma', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],
     Personel: ['Personel', 'İzin takvimi', 'Puantaj', 'Avans ve harcamalar', 'Demirbaş ve zimmet', 'Performans'],
     Ayarlar: ['Ayarlar', 'Mesaj geçmişi', 'İşlem geçmişi'],
   };

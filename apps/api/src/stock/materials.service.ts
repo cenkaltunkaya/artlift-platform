@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dec, money, qty, ZERO, type Dec } from './ledger.js';
 import { canViewCost, canViewPurchasePrice, depotRef, materialSearch, materialSelect, materialView } from './views.js';
+import { onOrderQuantities } from './purchase-orders.service.js';
 
 type CreateInput = z.output<typeof createMaterialSchema>;
 type UpdateInput = z.output<typeof updateMaterialSchema>;
@@ -117,6 +118,7 @@ export class MaterialsService {
       const ids = page.items.map((m) => m.id);
       const totals = await materialStock(tx, ids);
       const last = await lastPurchases(tx, ids);
+      const onOrder = await onOrderQuantities(tx, ids);
       const withCost = canViewCost(auth);
       const withPurchase = canViewPurchasePrice(auth);
       return {
@@ -124,7 +126,13 @@ export class MaterialsService {
         items: page.items.map((m) => {
           const l = last.get(m.id);
           const lastPurchase = l ? { supplier: l.supplier, at: l.at, ...(withCost ? { unitCost: money(l.unitCost) } : {}) } : null;
-          return { ...materialView(m, totals.get(m.id) ?? NO_STOCK, withCost, withPurchase), lastPurchase };
+          const view = materialView(m, totals.get(m.id) ?? NO_STOCK, withCost, withPurchase);
+          const ordered = onOrder.get(m.id) ?? null;
+          // Açık siparişte gelmesi beklenen miktar eksikten düşülür: verilmiş sipariş ikinci kez önerilmez.
+          const shortage = view.shortage === null ? null : dec(view.shortage).minus(ordered ?? ZERO);
+          const orderQuantity =
+            shortage === null ? null : !shortage.greaterThan(0) ? 0 : qty(m.reorderQuantity && m.reorderQuantity.greaterThan(shortage) ? m.reorderQuantity : shortage);
+          return { ...view, orderQuantity, onOrderQuantity: qty(ordered), lastPurchase };
         }),
       };
     });

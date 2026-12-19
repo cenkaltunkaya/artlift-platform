@@ -47,12 +47,19 @@ export class MeController {
     const outOfHours = !isWorkingTime(new Date(), await this.settings.workHours(a.tenantId));
     const callPhone = (outOfHours && s.nightPhone) || s.phone || s.nightPhone || null;
     const { roleAssignments, ...rest } = user;
+    // 20.12: kurucu başka kişinin gözüyle bakıyorsa bant için gerçek kişinin adı.
+    const real = a.viewAs
+      ? await this.prisma.tx(a.tenantId, (tx) => tx.user.findUnique({ where: { id: a.viewAs!.realUserId }, select: { id: true, firstName: true, lastName: true } }))
+      : null;
     return {
-      user: { ...rest, locale: toLocale(rest.locale) },
+      // Gözüyle bakarken kişinin "şifreni değiştir" zorunluluğu kurucuyu o sayfaya kilitlemesin (salt okunur zaten).
+      user: { ...rest, locale: toLocale(rest.locale), ...(a.viewAs ? { mustChangePassword: false } : {}) },
       roles: roleAssignments.map((r) => r.role),
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,
       twoFactorSetupRequired: a.twoFactorSetupRequired,
+      canViewAs: Boolean(a.founder),
+      viewAs: real ? { realUser: real } : null,
       tenant: {
         name: s.companyName,
         primaryColor: s.primaryColor,

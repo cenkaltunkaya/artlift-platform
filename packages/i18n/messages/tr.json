@@ -1042,7 +1042,9 @@
         "refresh_reuse_detected": "Şüpheli oturum kullanımı: oturum kapatıldı",
         "2fa_enabled": "İki adımlı doğrulama açıldı",
         "2fa_disabled": "İki adımlı doğrulama kapatıldı",
-        "password_reset_email": "Şifre e-postayla yenilendi"
+        "password_reset_email": "Şifre e-postayla yenilendi",
+        "view_as_start": "Kullanıcı gözüyle bakmaya başlandı",
+        "view_as_stop": "Kullanıcı gözüyle bakma bitti"
       },
       "me": {
         "update": "Profil bilgileri güncellendi",
@@ -1801,7 +1803,10 @@
     "quote_deliver_on_quote": "Malzemeli yedek parça teklifi, teklif ekranındaki \"Teslim edildi\" ile kaydedilir; böylece malzeme stoktan da düşer.",
     "purchase_order_closed": "Bu sipariş kapatılmış.",
     "purchase_order_received": "Siparişin tamamı gelmiş; kapatmaya gerek yok.",
-    "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir."
+    "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir.",
+    "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
+    "view_as_self": "Kendi hesabınızı seçemezsiniz.",
+    "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -9739,5 +9744,27 @@
     "resetConfirm": "Sıfırla",
     "resetDone": "Binanın konumu sıfırlandı.",
     "cancelled": "Konum kaydedilmedi; işlem başlamadı. Hazır olduğunuzda tekrar deneyin."
+  },
+  "viewAs": {
+    "menu": "Kullanıcı gözüyle bak",
+    "title": "Kullanıcı gözüyle bak",
+    "text": "Bir rol, sonra kişi seçin. Program o kişinin menüsü ve yetkisiyle açılır. Bu seçenek yalnız sizde görünür.",
+    "pickUser": "{role}: kişi seçin",
+    "side": {
+      "COMPANY": "Firma tarafı",
+      "CUSTOMER": "Müşteri tarafı"
+    },
+    "count": "{count} kişi",
+    "none": "Kimse yok",
+    "backToRoles": "Rollere dön",
+    "search": "İsimle ara",
+    "opening": "Açılıyor…",
+    "loading": "Yükleniyor…",
+    "readOnlyNote": "Bakarken hiçbir şey kaydedilmez, gönderilmez; kişiye haber gitmez. Bakış işlem geçmişine yazılır.",
+    "banner": "{name} ({roles}) gözüyle bakıyorsunuz",
+    "readOnly": "Salt okunur",
+    "stop": "Kendi hesabıma dön",
+    "bannerSub": "Bu kişinin gözüyle bakıyorsunuz · Salt okunur",
+    "stopShort": "Dön"
   }
 }

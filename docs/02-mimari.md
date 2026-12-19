@@ -94,6 +94,8 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
 - Kullanıcı kendi oturumlarını görüp kapatabilir; yönetici bir personelin tüm oturumlarını kapatabilir (işten ayrılma).
 - Müşteri tarafı kayıt (QR/davet kodu) Aşama 5'te; altyapısı (davet kodu tablosu, onay durumu) Aşama 0'da hazırlanır.
 
+- **Kullanıcı gözüyle bakma (20.12.2026):** `session.view_as_user_id`. `POST /auth/view-as` (kişi) ve `POST /auth/view-as/stop`, `GET /auth/view-as/candidates`. Yalnız kurucu: ana firma (`BACKUP_TENANT_SLUG` ?? `DEFAULT_TENANT_SLUG`), owner rolü ve telefonu `FOUNDER_PHONE` (boşsa `SEED_OWNER_PHONE`) ile aynı. Koruma oturumda hedef varsa izinleri, veri kapsamını ve `userId`'yi hedef kişiden hesaplar; `auth.viewAs` gerçek kişiyi taşır. GET/HEAD dışındaki her istek (yalnız "stop" hariç) `403 VIEW_AS_READ_ONLY`. Kurucu artık kurucu değilse ya da hedef pasifse kip yok sayılır. Başlat/bitir `audit_log`'a gerçek kişiyle yazılır.
+
 ## 6. Yetkilendirme Modeli
 
 İki soru her istekte ayrı ayrı sorulur:

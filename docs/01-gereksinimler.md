@@ -232,7 +232,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Atama: **havuz sistemi** (ilk üstlenen alır) + ofisten elle atama.
 - Mesai dışı: **nöbet takvimi**; arızalar nöbetçi teknisyene düşer.
 - Alanlar: bildiren, öncelik, açıklama, foto, "içeride mahsur kalan var" işareti.
-- **Ofisten "Arızayı gider" (18.12.2026 Cenk):** arıza ayrıntısında (arıza yönetme yetkisi) asansörün son durumu seçilerek arıza kapatılır: **Asansör çalışıyor** (arıza carinin "Geçmiş arızalar"ına düşer), **Servis dışı** (asansör arızalı görünmeye devam eder), **Yedek parça bekleniyor** (asansör "Parça bekleyen asansörler"de görünür). Sebep ve "ne yapıldı" notu zorunlu, gideren teknisyen seçilebilir; kimin kapattığı kayda ve denetime yazılır. Saha formu yoktur: stok düşülmez, müşteriye form gitmez, parça teklifi cariye işlenmez. Ana sayfada "Parça bekleyen asansörler" kartı yalnız listede asansör varsa görünür; arıza listesi bandında da sayısı vardır.
+- **Ofisten "Arızayı gider" (18.12.2026 Cenk):** arıza ayrıntısında (arıza yönetme yetkisi) asansörün son durumu seçilerek arıza kapatılır: **Asansör çalışıyor** (arıza carinin "Geçmiş arızalar"ına düşer), **Servis dışı** (asansör arızalı görünmeye devam eder), **Yedek parça bekleniyor** (asansör "Parça bekleyen asansörler"de görünür). Sebep ve "ne yapıldı" notu zorunlu, gideren teknisyen seçilebilir; kimin kapattığı kayda ve denetime yazılır. Saha formu yoktur: stok düşülmez, müşteriye form gitmez, parça teklifi cariye işlenmez. Ofisten kapatılan arıza teknisyenin performansına ("çözülen arıza" ve diğer arıza göstergeleri, yönetim paneli personel özeti) **yazılmaz**; seçilen gideren teknisyen yalnızca bilgi içindir (19.12.2026 Cenk). Ana sayfada "Parça bekleyen asansörler" kartı yalnız listede asansör varsa görünür; arıza listesi bandında da sayısı vardır.
 - **Öncelik (tasarım 34. tur, 18.12.2026 onaylandı):** tek seçim Normal / Acil / İçeride mahsur var. "Acil" yalnızca sırayı değiştirir (ek SMS/bildirim yok); açık arızalar mahsur > acil > açılış sırasıyla listelenir, teknisyen listesinde de. Ofis (atama yetkisi) açık arızada Normal ↔ Acil değiştirebilir, değişiklik denetim kaydına yazılır; mahsur arızanın önceliği değiştirilemez. Arıza listesinde "Acil" sayısı ve süzgeci vardır.
 - **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli bildirim + nöbetçi ve yetkililere bir kez SMS (5 dk içinde üstlenilmezse uygulama bildirimi tekrarı) + bina yöneticisine "ekip yolda" bilgisi.
 - Asansör durumu (çalışıyor/çalışmıyor/parça bekliyor) açık arıza kayıtlarından otomatik hesaplanır.
@@ -342,7 +342,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
   - **Bakım:** bakım tamamlandığı anda, bakım kaydına yazılmış o tarihteki ücretle borç yazılır (Soru 1). Bir bakım için yalnızca bir borç satırı olur (çevrimdışı tekrar gönderimde ikinci kez yazılmaz). Ücreti boş bakım borç yazmaz, ofiste **"ücreti eksik bakımlar"** listesine düşer; ofis ücreti girince borç yazılır. Ofisin "revizyonda / kullanım dışı" gerekçesiyle kapattığı bakım, montajdaki asansör ve aday cari borç yazmaz.
   - **Tamirat / yedek parça teklifi:** onaylanan teklifin işi yapıldığında (bağlı arıza kapatılınca veya ofis "iş yapıldı" deyince) teklif toplamı borç yazılır. Ofis kısmen yapılan işte tutarı düşürebilir (gerekçeli).
   - **Revizyon / montaj iş emri:** ofis istediği anda **kısmi borç** yazar (avans, ara ödeme; toplamı teklif + onaylı ek teklif toplamını geçemez). Teslimde kalan tutar kendiliğinden "faturalanacak" olur (Soru 8). İş emrindeki "borç yazılacak" işareti (Aşama 8) bu listeye bağlanır.
-  - **Elle borç/alacak:** denetim ücreti, nakliye, iskonto, iade gibi kalemler ofis tarafından gerekçeyle yazılır (yetki: `account.manage`).
+  - **Elle borç/alacak:** denetim ücreti, nakliye, iskonto, iade gibi kalemler ofis tarafından gerekçeyle yazılır (yetki: `account.manage`). Geçmiş dönemden devreden borç elle borç olarak yazılmaz (ciroya girerdi): pencerede **"Geçmiş dönemden devir (ciroya girmez)"** seçilince kayıt Açılış Fişi penceresine yönlendirilir (tutar hazır gelir); carinin Açılış Fişi zaten varsa kayıt yapılmaz, düzeltme ters kayıt + yeni fişle (19.12.2026 Cenk).
   - **Açılış Fişi (Soru 6, sahibin kararı):** geçmiş borçlar tek tek girilmez. Sahip BAYT'tan güncel cari bakiyelerini **Excel** olarak alır ve sisteme yükler; sistem her cariye bu tutarı tek bir **"Açılış Fişi"** satırı (borçlu bakiye borç, alacaklı bakiye alacak) olarak yazar. Akış: dosya seç → sütunları eşle (cari kodu, unvan, vergi no, bakiye veya ayrı borç/alacak sütunları; BAYT'ın dosya biçimi bilinmediği için ekran sütun seçtirir ve seçimi hatırlar) → açılış tarihi seç → **önizleme** → onay. Eşleştirme sırası: **cari kodu** (carinin "Cari kodu" alanı BAYT cari koduyla aynı girilmelidir), yoksa vergi no, yoksa unvanın birebir aynısı. Eşleşmeyen satırlar listede kalır, ofis elle bir cari seçer veya satırı atlar; hiçbir satır sessizce atlanmaz. Bir cariye ikinci Açılış Fişi yazılmaz (yeniden yükleme o cariyi "zaten açılışı var" diye gösterir; düzeltme ters kayıt + yeni fişle, gerekçeli). Tutar sıfır olan satır fiş yazmaz. Sonradan eklenen tek bir cari için de aynı fiş cari kartından elle girilebilir. Açılış tarihinden önceki bakımlar borç yazılmaz; Açılış Fişi BAYT'a aktarılmaz (orada zaten var). Açılıştan sonra bakım, arıza, parça, teklif vb. işlemler oluştukça borç anında cariye işlenir. Yükleme `account.manage` yetkisi ister ve işlem geçmişine yazılır.
 - **Vergi:** fiyatlar KDV hariç tutulur, KDV oranı varsayılan %20 (Aşama 7 ile aynı). Carinin "KDV ekle" ayarı kapalıysa fiyat KDV dahil sayılır ve KDV içinden ayrılır (Soru 7, öneri A). **Cari kartına "varsayılan tevkifat" alanı eklenir** (yok / 2/10 / 5/10 / 7/10 / 9/10, varsayılan yok); bakım borcunda bu oran uygulanır, teklif kaynaklı borçta teklifteki oran geçerlidir. Tutarlar satır bazında 2 haneye yuvarlanır, sunucuda hesaplanır.
 - **Tahsilat:** türler Nakit, Havale/EFT, Kredi kartı (POS), Çek, Online ödeme (Soru 3). Alanlar: cari, tarih, tutar, tür, giriş yapılan hesap (kasa/banka/personel kasası), ödeyen kişinin adı, not; havalede dekont fotoğrafı, çekte banka, çek no, vade, keşideci isteğe bağlı/zorunlu (çekte vade ve no zorunlu). Her tahsilata makbuz numarası `MKB-YYYY-NNNN` verilir (sunucu). Tahsilat iptal edilmez, **gerekçeli ters kayıtla** geri alınır; makbuz "iptal" damgasıyla görünür kalır.
@@ -663,7 +663,7 @@ Kural: müşteri tarafında **SMS bugün gittiği yerden fazlasına gitmez** (ma
 | Bakım | Binadan uzak / konumsuz başlatma oranı | konum durumu |
 | Bakım | Bakımların ayın son 5 gününe yığılma oranı | tamamlanma tarihleri |
 | Bakım | Bakımdan sonraki 7 gün içinde aynı asansörde arıza | bakım + arıza tarihleri |
-| Arıza | Çözülen arıza sayısı (havuzdan üstlenme / ofis ataması / nöbet ayrı) | atanma şekli |
+| Arıza | Çözülen arıza sayısı (havuzdan üstlenme / ofis ataması / nöbet ayrı); yalnız sahada kapatılanlar, ofisten "Arızayı gider" ile kapatılan girmez | atanma şekli |
 | Arıza | Havuzdan üstlenme süresi (mesai içi) | açılış → üstlenme |
 | Arıza | Varış süresi (mahsur kalma ayrı) | üstlenme → varış |
 | Arıza | Sahada çözüm süresi | varış → kapanış |
@@ -937,7 +937,7 @@ Yan çıkışlar: REDDEDİLDİ (müşteri/ofis), İPTAL (teknisyen veya ofis, ge
 Tek sayfa, telefonda yukarıdan aşağı okunur. Üstte dönem seçici: **Bu ay** (varsayılan) / Geçen ay / Bu çeyrek / Bu yıl / Tarih aralığı. Her kutucukta: sayı, karşılaştırma (Soru 3: geçen ay ve/veya geçen yılın aynı dönemi, ok ve yüzde), dokununca ayrıntı listesi.
 
 **Para**
-- **Ciro** (Soru 2'ye göre; önerimiz: dönemde yazılan borç, KDV hariç) — tür kırılımı: bakım, tamirat/parça, revizyon, montaj, elle borç. Ters kayıtlar düşülür. Açılış Fişi ciroya **girmez**.
+- **Ciro** (Soru 2'ye göre; önerimiz: dönemde yazılan borç, KDV hariç) — tür kırılımı: bakım, tamirat/parça, revizyon, montaj, elle borç. Ters kayıtlar düşülür. Açılış Fişi ciroya **girmez** (geçmiş dönemden devreden borç bu yüzden Açılış Fişiyle girilir; bkz. Aşama 10 elle borç).
 - **Tahsilat** — dönemde giren para, türe göre (nakit, havale, kart, çek, online). Ters kayıtlar düşülür.
 - **Açık bakiye** — bugünkü toplam alacak ve yaşlandırma çubuğu (0–30 / 31–60 / 61–90 / 90+). En çok borçlu 5 cari.
 - **Personelde bekleyen para** — teslim edilmemiş tahsilat toplamı, en eskisi kaç günlük.
@@ -946,7 +946,7 @@ Tek sayfa, telefonda yukarıdan aşağı okunur. Üstte dönem seçici: **Bu ay*
 **İş**
 - **Bakım tamamlama oranı** — dönemde açılan bakımların tamamlanma yüzdesi; ayrıca imzasız, QR'sız ve binadan uzak oranları. Son 12 ayın küçük çizgisi.
 - **Arıza** — açılan arıza sayısı, mahsur kalma sayısı; **ortalama üstlenme süresi** (mesai içi), **ortalama varış süresi** (mahsur kalma ayrı), **ortalama çözüm süresi**. Ortalamanın yanında "orta değer" de yazar (bir uzun arıza ortalamayı bozmasın).
-- **Teklif** — gönderilen teklif sayısı ve tutarı, **dönüşüm oranı** (onaylanan ÷ karara bağlanan), tipe göre; cevap bekleyen tutar.
+- **Teklif** — gönderilen teklif sayısı ve tutarı, **dönüşüm oranı** (onaylanan ÷ karara bağlanan), tipe göre; cevap bekleyen tutar. "Gönderilen" yalnız müşteriye gerçekten gönderilmiş ve bugün geçerli teklifleri sayar: **iptal edilen** (gönderildikten sonra bile; mükerrer/yanlış kayıt) ve yerine yenisi gelen teklif sayıya, tutara ve orana girmez; onaydan sonra iptal edilen teklif onaylanan sayılmaz. Teklif dönüşüm raporu iptal edilenleri ayrı satırda gösterir (19.12.2026 Cenk).
 - **İş emirleri** — devam eden, gecikmiş, bu dönem teslim edilen.
 - **Denetim** — süresi geçen etiket sayısı, kırmızı/sarı etiketli asansör sayısı.
 
@@ -980,7 +980,7 @@ Kurallar:
 - **En çok kullanılan parçalar:** dönemde bakım/arıza/iş emrinde kullanılan malzemeler, adet ve (maliyet yetkisiyle) tutar; "yalnız arızalar" süzgeciyle **"en çok bozulan parçalar"** olur. Asansör tahrik tipine göre süzülür.
 - **Tekrar eden arızalar:** kapanıştan sonra 7/30 gün içinde aynı asansörde yeni arıza (kullanıcı hatası hariç; Aşama 12 kuralı), asansör bazında.
 - **Asansör başı bakım geliri:** tüm aktif asansörler, geçerli aylık ücret, sözleşme bitişi; ücreti boş olanlar en üstte.
-- **Teklif dönüşüm raporu:** döneme, tipe, hazırlayana ve kaynağa (arıza, kusur, yenileme, elle) göre gönderilen / onaylanan / reddedilen / süresi dolan sayı ve tutar.
+- **Teklif dönüşüm raporu:** döneme, tipe, hazırlayana ve kaynağa (arıza, kusur, yenileme, elle) göre gönderilen / onaylanan / reddedilen / süresi dolan sayı ve tutar. İptal edilenler gönderilene girmez, ayrıca yazılır (B.3 kuralı).
 
 #### B.6 Excel dışa aktarma
 

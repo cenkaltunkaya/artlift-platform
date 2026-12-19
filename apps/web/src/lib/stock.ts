@@ -23,6 +23,10 @@ export type Material = {
   /** Fiş/makbuz kısa adı (en fazla 30 karakter). */
   receiptName: string | null;
   warrantyYears: number | null;
+  /** Satın alma: varsayılan tedarikçi, raf yeri, en az sipariş miktarı. */
+  defaultSupplier: string | null;
+  shelfLocation: string | null;
+  reorderQuantity: number | null;
   /** "Arıza ve bakım listesinde göster". */
   showInField: boolean;
   archivedAt: string | null;
@@ -37,6 +41,8 @@ export type Material = {
   stockValue?: number | null;
   /** Kritik seviyeye ulaşmak için eksik miktar (kritik altında değilse null). */
   shortage?: number | null;
+  /** Sipariş önerisi: eksik miktar ya da (daha büyükse) en az sipariş miktarı. */
+  orderQuantity?: number | null;
   /** Son stok girişi (yalnız listede). Fiyat yalnız maliyet yetkisiyle gelir. */
   lastPurchase?: { supplier: string | null; at: string; unitCost?: number | null } | null;
 };

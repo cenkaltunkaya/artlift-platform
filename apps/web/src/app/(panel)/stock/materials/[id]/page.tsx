@@ -59,7 +59,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
               <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
               {archived && <Badge>{tc('archived')}</Badge>}
             </h1>
-            <p className="mt-1 text-sm text-muted">{[m.code, m.category, m.brand, m.model].filter(Boolean).join(' · ')}</p>
+            <p className="mt-1 text-sm text-muted">{[m.code, m.category, m.brand, m.model, m.shelfLocation && t('shelfAt', { shelf: m.shelfLocation }), m.defaultSupplier].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {can('stock.move') && !archived && (
@@ -97,6 +97,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           {m.criticalLevel !== null && (
             <p className={m.belowCritical ? 'mt-1 text-xs font-medium text-warning' : 'mt-1 text-xs text-muted'}>{t('criticalBasis', { qty: f.qtyUnit(m.centralQuantity, m.unit) })}</p>
           )}
+          {m.reorderQuantity !== null && <p className="text-xs text-muted">{t('reorderAt', { qty: f.qtyUnit(m.reorderQuantity, m.unit) })}</p>}
         </Card>
         {withCost && (
           <Card className="p-4">

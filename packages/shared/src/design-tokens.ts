@@ -20,6 +20,8 @@ export const DESIGN_TOKENS = {
     successSoft: '#e9f7ef',
     warning: '#a15c07',
     warningSoft: '#fdf4e3',
+    info: '#35577f',
+    infoSoft: '#eaf0f6',
     onBrand: '#ffffff',
   },
   dark: {
@@ -38,6 +40,8 @@ export const DESIGN_TOKENS = {
     successSoft: '#15291f',
     warning: '#e3a84a',
     warningSoft: '#332811',
+    info: '#9db8dc',
+    infoSoft: '#1d2633',
     onBrand: '#ffffff',
   },
   label: { GREEN: '#2e9b4f', BLUE: '#2f6fd6', YELLOW: '#e2b200', RED: '#d33b32', NONE: '#98a2b3' },

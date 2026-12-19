@@ -1417,7 +1417,8 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - Ana renk: `#3E6CBD` (mavi) · Yazı rengi: `#231F20` (antrasit)
 - Logo: Artlift (açık zemin ve mavi zemin üzerinde beyaz sürüm)
 - Ürün adı şimdilik "Artlift"; firma bazında logo/renk değiştirilebilir altyapı.
-- **Firma rengi (19.12.2026):** Ayarlar > Görünüm ve dil'de seçilen ana renk panelde, giriş ekranında, QR sayfasında ve hesap silme sayfasında tüm düğmelere, seçili menüye ve vurgulara uygulanır. Açık renklerde (ör. sarı) düğme yazısı kendiliğinden koyu olur; ne beyaz ne koyu yazıyla okunmayan tonlarda ayar ekranı uyarır ve örnek düğme gösterir. Durum rozetlerinin firma renginden bağımsız olması ayrı iştir.
+- **Firma rengi (19.12.2026):** Ayarlar > Görünüm ve dil'de seçilen ana renk panelde, giriş ekranında, QR sayfasında ve hesap silme sayfasında tüm düğmelere, seçili menüye ve vurgulara uygulanır. Açık renklerde (ör. sarı) düğme yazısı kendiliğinden koyu olur; ne beyaz ne koyu yazıyla okunmayan tonlarda ayar ekranı uyarır ve örnek düğme gösterir. 
+- **Durum renkleri (19.12.2026):** renk yalnız durum anlatır ve firma renginden bağımsızdır: bekliyor = turuncu, sorun = kırmızı, bitti = yeşil, süreçte (Planlandı, Sahada, Gönderildi, Devam eden, Transfer) = sabit mavi-gri, iptal/pasif = gri. Tür etiketleri (Onaylar'da Parça/İzin/Harcama/Portal, stokta Giriş/Çıkış/Transfer) renksiz gridir. "Fiyat bekliyor" turuncudur.
 
 ## 10. Bekleyen Konular
 - [x] GitHub: Claude GitHub App'in `artlift-platform` deposuna yazma izni

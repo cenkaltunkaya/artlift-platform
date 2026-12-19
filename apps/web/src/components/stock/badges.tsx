@@ -5,12 +5,13 @@ import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { useStockFormat } from '@/lib/stock';
 
-const TONES: Record<StockMovementType, 'success' | 'danger' | 'brand' | 'neutral' | 'warning'> = {
-  IN: 'success',
-  OUT: 'danger',
-  TRANSFER: 'brand',
+// Hareket türü bir durum değil, tür etiketidir: renksiz. (Kırmızı "Çıkış" hata gibi okunuyordu.)
+const TONES: Record<StockMovementType, 'neutral'> = {
+  IN: 'neutral',
+  OUT: 'neutral',
+  TRANSFER: 'neutral',
   COUNT: 'neutral',
-  USAGE: 'warning',
+  USAGE: 'neutral',
   REVERSAL: 'neutral',
 };
 

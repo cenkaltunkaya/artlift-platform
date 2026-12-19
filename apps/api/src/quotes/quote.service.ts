@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
   addDays,
+  QUOTE_ARCHIVE_EXPIRED_DAYS,
   createQuoteSchema,
   increaseByPercent,
   istanbulDate,
@@ -154,9 +155,15 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const day = today();
       const where: Prisma.QuoteWhereInput = {};
       if (q.status) where.status = q.status;
-      // 19.12.2026: teklif listesinin varsayılanında iptaller de gizli (açıkça "İptal" süzgeciyle görünür).
-      else if (!q.superseded) where.status = q.hideCancelled ? { notIn: ['SUPERSEDED', 'CANCELLED'] } : { not: 'SUPERSEDED' };
-      else if (q.hideCancelled) where.status = { not: 'CANCELLED' };
+      else if (!q.superseded) where.status = { not: 'SUPERSEDED' };
+      // 19.12.2026 Cenk: iptal ve reddedilenler ile geçerliliği 30 günden uzun süre önce dolmuş teklifler "Arşiv"de
+      // toplanır; liste varsayılanında gizlidir. Süresi yeni dolanlar görünür kalır (geç gelen onay işlenebilir).
+      const archived: Prisma.QuoteWhereInput[] = [
+        { status: { in: ['CANCELLED', 'REJECTED'] } },
+        { status: 'EXPIRED', validUntil: { lt: toDay(addDays(day, -QUOTE_ARCHIVE_EXPIRED_DAYS)) } },
+      ];
+      if (q.view === 'archive') where.OR = archived;
+      else if (q.hideArchived && !q.status) where.NOT = archived;
       if (q.type) where.type = q.type;
       if (q.customerId) where.customerId = q.customerId;
       if (q.buildingId) where.buildingId = q.buildingId;

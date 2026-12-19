@@ -459,7 +459,10 @@ export const quoteDeliverSchema = z
 /** Onaylı yedek parça teklifi: "Sipariş verildi" işareti (geri alınabilir). */
 export const quoteOrderedSchema = z.object({ ordered: z.boolean(), version: z.number().int().positive() });
 
-export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
+
+export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive'] as const;
+/** 19.12.2026 Cenk: süresi dolan teklif bu kadar gün sonra kendiliğinden arşive düşer (durumu değişmez, onay hâlâ işlenebilir). */
+export const QUOTE_ARCHIVE_EXPIRED_DAYS = 30;
 export const quoteListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(QUOTE_STATUSES).optional(),
@@ -469,15 +472,16 @@ export const quoteListSchema = z.object({
   elevatorId: z.uuid().optional(),
   /**
    * awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça;
-   * not_started: onaylandı ama işe dönüşmedi (sözleşme/iş emri açılmamış, tamirat/parçada arıza kaydı açılmamış)
+   * not_started: onaylandı ama işe dönüşmedi (sözleşme/iş emri açılmamış, tamirat/parçada arıza kaydı açılmamış);
+   * archive: iptal ve reddedilenler + geçerliliği 30 günden uzun süre önce dolmuş teklifler (19.12.2026 Cenk)
    */
   view: z.enum(QUOTE_VIEWS).optional(),
   /** expiring görünümünde kaç gün içinde */
   days: z.coerce.number().int().min(0).max(365).default(7),
   /** Eski revizyonlar da listelensin */
   superseded: z.enum(['true']).optional(),
-  /** 19.12.2026: durum verilmemişse iptal edilenler de gizlenir (teklif listesi ekranı ve Excel'i) */
-  hideCancelled: z.enum(['true']).optional(),
+  /** 19.12.2026 Cenk: durum verilmemişse arşivdekiler (iptal, red, 30 günü geçmiş süresi dolmuş) gizlenir (liste ekranı ve Excel'i) */
+  hideArchived: z.enum(['true']).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });

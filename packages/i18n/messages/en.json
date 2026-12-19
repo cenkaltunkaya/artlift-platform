@@ -3925,14 +3925,16 @@
         "expiring": "Expiring soon",
         "work_order_pending": "Awaiting work order",
         "approved_work": "Approved work",
-        "not_started": "Not started"
+        "not_started": "Not started",
+        "archive": "Archive"
       },
       "viewHint": {
         "awaiting": "Sent quotes waiting for the customer's answer; oldest first.",
         "expiring": "Quotes whose validity ends within 7 days.",
         "work_order_pending": "Approved modernization and installation quotes waiting for a work order.",
         "approved_work": "Approved repair and spare part quotes: work to do.",
-        "not_started": "Approved but not turned into work yet: no contract, work order or fault record opened; oldest first."
+        "not_started": "Approved but not turned into work yet: no contract, work order or fault record opened; oldest first.",
+        "archive": "Cancelled and rejected quotes, plus quotes that expired more than 30 days ago. Nothing is deleted; you can still open and act on an archived quote."
       },
       "type": "Type",
       "allTypes": "All types",
@@ -3946,7 +3948,8 @@
         "expiring": "No quotes expiring soon",
         "work_order_pending": "No quotes awaiting a work order",
         "approved_work": "No approved work",
-        "not_started": "No approved quotes waiting to start"
+        "not_started": "No approved quotes waiting to start",
+        "archive": "No quotes in the archive"
       },
       "daysWaiting": "{days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
       "expired": "expired",
@@ -3961,8 +3964,8 @@
         "total": "Grand total",
         "profit": "Profit"
       },
-      "cancelledHidden": "Cancelled quotes are hidden.",
-      "showCancelled": "Show cancelled"
+      "archiveHidden": "Cancelled, rejected and long-expired quotes are in the archive.",
+      "showArchive": "Open archive"
     },
     "share": {
       "title": "Share quote",

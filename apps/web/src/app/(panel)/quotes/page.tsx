@@ -21,16 +21,16 @@ import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
-const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
+const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive'] as const;
 type View = (typeof VIEWS)[number];
 
 function CancelledHint({ onShow }: { onShow: () => void }) {
   const t = useTranslations('quotes.list');
   return (
     <p className="text-[13px] text-muted">
-      {t('cancelledHidden')}{' '}
+      {t('archiveHidden')}{' '}
       <button type="button" className="font-medium text-brand hover:underline" onClick={onShow}>
-        {t('showCancelled')}
+        {t('showArchive')}
       </button>
     </p>
   );
@@ -80,8 +80,8 @@ function QuotesList() {
     if (type) p.set('type', type);
     if (status && view === 'all') p.set('status', status);
     if (status === 'SUPERSEDED') p.set('superseded', 'true');
-    // Varsayılan görünümde iptaller gizli; "İptal" durumu seçilince görünür.
-    if (view === 'all' && !status) p.set('hideCancelled', 'true');
+    // Varsayılan görünümde arşivdekiler (iptal, red, 30 günü geçmiş süresi dolmuş) gizli; Arşiv sekmesinde ya da durum seçilince görünür.
+    if (view === 'all' && !status) p.set('hideArchived', 'true');
     if (query) p.set('q', query);
     return p;
   };
@@ -176,7 +176,7 @@ function QuotesList() {
                 </div>
               </div>
               {view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
-              {view === 'all' && !status && <CancelledHint onShow={() => setStatus('CANCELLED')} />}
+              {view === 'all' && !status && <CancelledHint onShow={() => setView('archive')} />}
             </div>
           }
           leading={<MobileTabSelect label={t('views')} value={view} onChange={setView} tabs={VIEWS.map((v) => ({ key: v, label: t(`view.${v}`) }))} />}
@@ -189,7 +189,7 @@ function QuotesList() {
             setType('');
             setStatus('');
           }}
-          below={view !== 'all' ? <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setStatus('CANCELLED')} />}
+          below={view !== 'all' ? <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setView('archive')} />}
         >
           <Field label={t('type')}>
             {(id) => (

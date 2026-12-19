@@ -163,8 +163,6 @@ export async function postMovement(tx: Tx, input: PostMovementInput) {
     })),
   });
   // Kritik seviyenin altına inen malzeme için stok sorumlularına bildirim (tüm hareket türleri: çıkış, kullanım, sayım...).
-  const net = new Map<string, Dec>();
-  for (const { key, delta } of deltas.values()) net.set(key.materialId, (net.get(key.materialId) ?? ZERO).plus(delta));
-  await notifyBelowCritical(tx, input.tenantId, movement, net);
+  await notifyBelowCritical(tx, input.tenantId, movement, [...deltas.values()].map(({ key, delta }) => ({ ...key, delta })));
   return { movement, crossedNegative };
 }

@@ -94,6 +94,9 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
         <Card className="p-4">
           <p className="text-xs text-muted">{t('criticalLevel')}</p>
           <p className="mt-1 text-2xl font-semibold">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</p>
+          {m.criticalLevel !== null && (
+            <p className={m.belowCritical ? 'mt-1 text-xs font-medium text-warning' : 'mt-1 text-xs text-muted'}>{t('criticalBasis', { qty: f.qtyUnit(m.centralQuantity, m.unit) })}</p>
+          )}
         </Card>
         {withCost && (
           <Card className="p-4">

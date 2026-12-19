@@ -193,7 +193,7 @@ export default function MaterialsPage() {
                       <SortTh k="quantity" sort={sort} onSort={(s) => setSort(s as MaterialSort)} end>{t('col.inDepots')}</SortTh>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.critical')}</th>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.shortage')}</th>
-                      <th className="px-4 py-2.5 text-start font-medium">{t('col.lastSupplier')}</th>
+                      <th className="px-4 py-2.5 text-start font-medium">{t('col.supplier')}</th>
                       {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.lastPrice')}</th>}
                     </>
                   ) : (
@@ -210,7 +210,7 @@ export default function MaterialsPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((m) => (
                   <tr key={m.id} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3 font-mono text-[13px] text-muted">{m.code}</td>
+                    <td className="px-4 py-3 font-mono text-[13px] whitespace-nowrap text-muted">{m.code}</td>
                     <td className="px-4 py-3">
                       <Link href={`/stock/materials/${m.id}`} className="font-medium after:absolute after:inset-0">
                         {m.name}
@@ -229,9 +229,19 @@ export default function MaterialsPage() {
                         <td className="px-4 py-3 text-end text-muted">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</td>
                         <td className="px-4 py-3 text-end font-semibold text-warning" data-testid="shortage">
                           {m.shortage == null ? '—' : <Qty value={m.shortage} unit={m.unit} />}
+                          {m.orderQuantity != null && m.orderQuantity !== m.shortage && (
+                            <span className="block text-xs font-normal whitespace-nowrap text-muted" data-testid="order-qty">{t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) })}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-muted">
-                          {m.lastPurchase ? (
+                          {m.defaultSupplier ? (
+                            <>
+                              <span className="block text-ink">{m.defaultSupplier}</span>
+                              {m.lastPurchase && m.lastPurchase.supplier !== m.defaultSupplier && (
+                                <span className="block max-w-56 truncate text-xs" title={d.date(m.lastPurchase.at)}>{t('lastFrom', { supplier: m.lastPurchase.supplier || t('noSupplier') })}</span>
+                              )}
+                            </>
+                          ) : m.lastPurchase ? (
                             <>
                               <span className="block text-ink">{m.lastPurchase.supplier || t('noSupplier')}</span>
                               <span className="block text-xs">{d.date(m.lastPurchase.at)}</span>
@@ -271,7 +281,7 @@ export default function MaterialsPage() {
                       <span className="block truncate font-medium">{m.name}</span>
                       <span className="block truncate text-sm text-muted">
                         {critical
-                          ? [m.code, m.lastPurchase?.supplier].filter(Boolean).join(' · ')
+                          ? [m.code, m.defaultSupplier ?? m.lastPurchase?.supplier].filter(Boolean).join(' · ')
                           : [m.code, m.category, m.brand].filter(Boolean).join(' · ')}
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
@@ -283,7 +293,7 @@ export default function MaterialsPage() {
                     <span className="flex flex-col items-end text-end">
                       <Qty value={critical ? m.centralQuantity : m.totalQuantity} unit={m.unit} className="font-medium" />
                       {critical && m.shortage != null ? (
-                        <span className="text-xs font-semibold text-warning">{t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
+                        <span className="text-xs font-semibold text-warning">{m.orderQuantity != null && m.orderQuantity !== m.shortage ? t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) }) : t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
                       ) : (
                         withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>
                       )}

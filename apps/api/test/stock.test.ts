@@ -629,7 +629,7 @@ describe('Malzeme Excel aktarımı', () => {
   it('isteğe bağlı Liftdesk sütunları: eski şablon da kabul edilir; muhasebe kodu, fiş adı, garanti, bakımda göster okunur ve denetlenir', async () => {
     const upload = (path: string, buf: Buffer) =>
       owner.agent.post(`/api/v1/materials/import/${path}`).set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' }).attach('file', buf, { filename: 'malzemeler.xlsx' });
-    expect(MATERIAL_IMPORT_COLUMNS.slice(-4)).toEqual(['Muhasebe kodu', 'Fiş kısa adı', 'Garanti (yıl)', 'Bakım listesinde göster']);
+    expect(MATERIAL_IMPORT_COLUMNS.slice(11, 15)).toEqual(['Muhasebe kodu', 'Fiş kısa adı', 'Garanti (yıl)', 'Bakım listesinde göster']);
 
     // Yeni sütunları olmayan (eski) dosya: hata yok, varsayılanlar.
     const old = buildXlsx('Malzemeler', [MATERIAL_IMPORT_COLUMNS.slice(0, 11), ['E-1', 'Eski şablon', '', '', '', '', '', '', '', '', '']]);
@@ -653,12 +653,12 @@ describe('Malzeme Excel aktarımı', () => {
 
     const good = buildXlsx('Malzemeler', [
       head,
-      ['L-1', 'Kapı kontağı', ...blank.slice(0, 9), 'PRS-77', 'Kapı kont.', '2', 'Evet'],
+      ['L-1', 'Kapı kontağı', ...blank.slice(0, 9), 'PRS-77', 'Kapı kont.', '2', 'Evet', 'TEST Asansör Parça Ltd', 'A3-2', '10'],
       ['L-2', 'Halat', ...blank.slice(0, 9), '', '', '', 'hayır'],
     ]);
     expect((await upload('commit', good)).body).toMatchObject({ created: 2 });
     const list = (await owner.get('/materials?limit=10')).body.items as { code: string }[];
-    expect(list.find((m) => m.code === 'L-1')).toMatchObject({ accountingCode: 'PRS-77', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true });
+    expect(list.find((m) => m.code === 'L-1')).toMatchObject({ accountingCode: 'PRS-77', receiptName: 'Kapı kont.', warrantyYears: 2, showInField: true, defaultSupplier: 'TEST Asansör Parça Ltd', shelfLocation: 'A3-2', reorderQuantity: 10 });
     expect(list.find((m) => m.code === 'L-2')).toMatchObject({ accountingCode: null, receiptName: null, warrantyYears: null, showInField: false });
     expect(list.find((m) => m.code === 'E-1')).toMatchObject({ showInField: false, warrantyYears: null });
   });
@@ -683,6 +683,27 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     const asOffice = (await office.client.get('/materials?belowCritical=true')).body.items[0];
     expect(asOffice).toMatchObject({ shortage: 7, lastPurchase: { supplier: 'Tedarikçi A' } });
     expect(asOffice.lastPurchase).not.toHaveProperty('unitCost');
+  });
+
+  it('satın alma bilgileri: varsayılan tedarikçi, raf yeri; sipariş önerisi en az sipariş miktarından az olmaz', async () => {
+    const central = await centralId();
+    const a = await material({ name: 'Halat', unit: 'METER', criticalLevel: 50, defaultSupplier: 'TEST Halat A.Ş.', shelfLocation: 'B1', reorderQuantity: '100' });
+    const b = await material({ name: 'Buton', criticalLevel: 10, reorderQuantity: 2 });
+    await stockIn(central, [{ materialId: a.id, quantity: 30 }, { materialId: b.id, quantity: 4 }]);
+    const items = (await owner.get('/materials?belowCritical=true')).body.items as { id: string }[];
+    expect(items.find((m) => m.id === a.id)).toMatchObject({ shortage: 20, orderQuantity: 100, defaultSupplier: 'TEST Halat A.Ş.', shelfLocation: 'B1', reorderQuantity: 100 });
+    // Eksik (6) en az sipariş miktarından (2) büyük: eksik kadar önerilir.
+    expect(items.find((m) => m.id === b.id)).toMatchObject({ shortage: 6, orderQuantity: 6 });
+    // Kartta da aynı öneri; kritik altında değilse öneri yok.
+    expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ shortage: 20, orderQuantity: 100 });
+    await stockIn(central, [{ materialId: a.id, quantity: 40 }]);
+    expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ orderQuantity: null, shortage: null });
+    // Düzenle: alanlar boşaltılabilir; denetim kaydına girer.
+    const cur = (await owner.get(`/materials/${a.id}`)).body;
+    const upd = await owner.patch(`/materials/${a.id}`, { defaultSupplier: '', shelfLocation: 'B2', reorderQuantity: '', version: cur.version });
+    expect(upd.status).toBe(200);
+    expect(upd.body).toMatchObject({ defaultSupplier: null, shelfLocation: 'B2', reorderQuantity: null });
+    expect((await owner.patch(`/materials/${a.id}`, { reorderQuantity: -1, version: upd.body.version })).status).toBe(422);
   });
 
   it('kritik seviyenin altına inince stok sorumlusuna tek bildirim; transfer ve zaten kritik altındaki düşüş yeni bildirim açmaz; ofis almaz', async () => {

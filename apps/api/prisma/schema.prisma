@@ -700,6 +700,12 @@ model Material {
   /// Fiş/makbuz ve dar PDF satırlarında kullanılan kısa ad (en fazla 30 karakter).
   receiptName    String?   @map("receipt_name") @db.VarChar(30)
   warrantyYears  Int?      @map("warranty_years")
+  /// Satın alma: varsayılan tedarikçi (serbest yazı; stok girişindeki tedarikçi adıyla aynı biçim).
+  defaultSupplier String?  @map("default_supplier")
+  /// Depoda raf/göz yeri (ör. "A3-2").
+  shelfLocation  String?   @map("shelf_location")
+  /// Kritik altına düşünce sipariş edilecek en az miktar (paket/makara gibi).
+  reorderQuantity Decimal? @map("reorder_quantity") @db.Decimal(18, 3)
   /// Arıza ve bakım listesinde göster: saha parça seçicide araç stoğundan sonra önce gelir.
   showInField    Boolean   @default(false) @map("show_in_field")
   search         String    @default("")

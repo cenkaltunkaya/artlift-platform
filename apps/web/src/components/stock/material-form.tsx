@@ -134,6 +134,7 @@ export function MaterialForm({
   const startsOpen = (keys: readonly K[]) => keys.some((k) => String(defaultValues[k] ?? '').trim() !== '');
   const [extraOpen, setExtraOpen] = useState(() => startsOpen(EXTRA));
   const [purchaseOpen, setPurchaseOpen] = useState(() => startsOpen(PURCHASE));
+  const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: !disabled && purchaseOpen });
   const extraError = EXTRA.some((k) => e[k]);
   const purchaseError = PURCHASE.some((k) => e[k]);
   useEffect(() => {
@@ -204,7 +205,12 @@ export function MaterialForm({
         </Fold>
         <Fold id="material-purchase" title={t('purchaseTitle')} summary={summary(PURCHASE) || t('purchaseHint')} open={purchaseOpen} onToggle={() => setPurchaseOpen((v) => !v)}>
           <div className="grid gap-4 sm:grid-cols-3">
-            {text('defaultSupplier', { hint: t('defaultSupplierHint') })}
+            {text('defaultSupplier', { hint: t('defaultSupplierHint'), list: 'material-suppliers' })}
+            <datalist id="material-suppliers">
+              {(suppliers.data ?? []).map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
             {text('shelfLocation', { hint: t('shelfLocationHint') })}
             {text('reorderQuantity', { decimal: true, hint: t('reorderQuantityHint') })}
           </div>

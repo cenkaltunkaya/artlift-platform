@@ -706,6 +706,23 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect((await owner.patch(`/materials/${a.id}`, { reorderQuantity: -1, version: upd.body.version })).status).toBe(422);
   });
 
+  it('tedarikçi önerileri: girişlerden ve malzeme kartlarından, tek ad (büyük-küçük harf), iptal edilen giriş sayılmaz; teknisyen göremez', async () => {
+    const central = await centralId();
+    const a = await material({ name: 'Kontak', defaultSupplier: 'Kart Tedarik' });
+    await stockIn(central, [{ materialId: a.id, quantity: 1 }]); // "Tedarikçi A"
+    await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'TEDARİKÇİ A', lines: [{ materialId: a.id, quantity: 1 }] });
+    const wrong = await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'Yanlış Firma', lines: [{ materialId: a.id, quantity: 1 }] });
+    expect((await owner.post(`/stock/movements/${wrong.body.id}/reverse`, { reason: 'Yanlış giriş' })).status).toBe(201);
+    const res = await owner.get('/materials/suppliers');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+    expect(res.body).toContain('Kart Tedarik');
+    expect(res.body.some((n: string) => n.toLocaleLowerCase('tr') === 'tedarikçi a')).toBe(true);
+    expect(res.body).not.toContain('Yanlış Firma');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 777 77 77');
+    expect((await tech.client.get('/materials/suppliers')).status).toBe(403);
+  });
+
   it('kritik seviyenin altına inince stok sorumlusuna tek bildirim; transfer ve zaten kritik altındaki düşüş yeni bildirim açmaz; ofis almaz', async () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
     const central = await centralId();

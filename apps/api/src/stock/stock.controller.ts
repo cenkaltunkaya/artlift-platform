@@ -46,6 +46,12 @@ export class MaterialsController {
     return this.materials.categories(auth);
   }
 
+  @Get('suppliers')
+  @RequirePermission('stock.read')
+  suppliers(@CurrentAuth() auth: AuthContext) {
+    return this.materials.suppliers(auth);
+  }
+
   /** Boş Excel şablonu (başlıklar). */
   @Get('import/template')
   @RequirePermission('stock.manage')

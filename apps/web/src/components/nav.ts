@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { DatabaseBackup, CloudOff, UserX, BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { DatabaseBackup, Eraser, CloudOff, UserX, BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
 export type NavItem = {
@@ -21,7 +21,7 @@ export type NavGroup = { key: string; items: NavItem[] };
  * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
  */
 /** Onaylar kutusuna iş düşüren izinler (lib/approval-inbox.ts ile aynı liste). */
-export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
+export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'quote.read', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
 
 export const NAV: NavGroup[] = [
   {
@@ -152,6 +152,8 @@ export const NAV: NavGroup[] = [
       { href: '/audit', key: 'audit', icon: History, permission: 'audit.read' },
       // Aşama 15: yedekler ve tek tuşla geri dönüş (yalnız ana firmada; sunucu izni etkin izinlere orada ekler)
       { href: '/system/backups', key: 'backups', icon: DatabaseBackup, permission: 'system.backup' },
+      // Aşama 15: test verisi tarama listesi (yalnız gösterir; canlıya geçiş günü onaya sunulur)
+      { href: '/system/data-cleanup', key: 'dataCleanup', icon: Eraser, permission: 'system.backup' },
     ],
   },
 ];

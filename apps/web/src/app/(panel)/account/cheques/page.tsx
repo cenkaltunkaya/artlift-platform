@@ -17,6 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 /** Çekler: durum (portföyde → bankaya verildi → tahsil edildi / karşılıksız), vade süzgeci. */
 export default function ChequesPage() {
@@ -91,8 +92,11 @@ export default function ChequesPage() {
             ))}
           </Select>
         </div>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <Skeleton className="m-4 h-32" />
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Banknote />} title={t('cheque.empty')} />
         ) : (

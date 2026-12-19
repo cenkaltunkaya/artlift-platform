@@ -191,7 +191,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
       {w.status === 'DELIVERED' && <DeliveryCard w={w} />}
       <EntriesCard w={w} limit={5} />
       {canComplete && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68">
           <div className="flex flex-col gap-1.5">
             {w.stepCounts.requiredDone < w.stepCounts.required && (
               <p className="text-center text-[13px] text-muted">

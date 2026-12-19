@@ -18,7 +18,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
-import { api, post } from '@/lib/api';
+import { LoadError } from '@/components/ui/load-error';
+import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
 import { durationText, type FaultDetail } from '@/lib/faults';
@@ -80,6 +81,13 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   });
   const onLeave = new Set((away.data ?? []).filter((s) => s.onLeave).map((s) => s.id));
   if (q.isLoading) return <Skeleton className="h-96" />;
+  // Yalnız gerçek "bulunamadı" (404) bu metni alır; sunucu hatasında açık hata kutusu + Tekrar dene (saha 19.12).
+  if (!q.data && q.isError && !(q.error instanceof ApiError && q.error.status === 404))
+    return (
+      <Card>
+        <LoadError detail error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />
+      </Card>
+    );
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
   const f = q.data;
   const b = f.elevator.building;

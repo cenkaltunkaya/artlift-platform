@@ -15,6 +15,7 @@ import { formatPhone, fullName, initials, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
+import { LoadError } from '@/components/ui/load-error';
 
 /** Anlık bildirim açık/kapalı göstergesi (yalnızca personel; portal kullanıcılarında push yok). */
 function PushIndicator({ user, push }: { user: User; push: Map<string, PushSummaryRow> | null }) {
@@ -120,12 +121,15 @@ export default function UsersPage() {
           </div>
         </div>
 
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Users className="size-8" />} title={query ? t('emptySearch') : t('empty')} />
         ) : (

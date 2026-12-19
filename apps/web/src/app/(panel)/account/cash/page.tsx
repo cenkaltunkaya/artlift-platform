@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { LoadError } from '@/components/ui/load-error';
 
 const TYPE_ICON: Record<CashAccountType, typeof Wallet> = { CASH: Wallet, BANK: Landmark, STAFF: UserRound, ONLINE: Globe };
 const ORDER: CashAccountType[] = ['CASH', 'BANK', 'STAFF', 'ONLINE'];
@@ -298,8 +299,11 @@ function Movements({ account }: { account: CashAccount }) {
   return (
     <Card>
       <CardHeader icon={<ArrowLeftRight />} title={t('movementsOf', { name: account.name })} description={account.iban ?? undefined} />
+      {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
       {list.isLoading ? (
         <Skeleton className="m-4 h-32" />
+      ) : list.isError && !list.data ? (
+        <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('noMovements')} />
       ) : (

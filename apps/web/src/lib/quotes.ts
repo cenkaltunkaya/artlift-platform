@@ -97,7 +97,7 @@ export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'cost
   customer: { id: string; name: string; status: CustomerStatus; addVat: boolean };
   elevatorIds: string[];
   elevators: { id: string; code: string; name: string; building: { id: string; name: string } }[];
-  fault: { id: string; number: string } | null;
+  fault: { id: string; number: string; status: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'RESOLVED' | 'CANCELLED'; assignee: { id: string; firstName: string; lastName: string } | null } | null;
   note: string;
   terms: string;
   addVat: boolean;
@@ -214,6 +214,23 @@ export type LiftdeskReport = {
   missingData: LiftdeskRow[];
   missingPrice: LiftdeskRow[];
 };
+
+/** Liftdesk sözleşme üretimi ön izlemesi (Hata avı H3): kayıt açmaz; onay plan imzasıyla (token) yapılır. */
+export type LiftdeskPreview = {
+  token: string;
+  contractCount: number;
+  elevatorCount: number;
+  customerCount: number;
+  monthlyTotal: string;
+  missingPriceCount: number;
+  contracts: { customerId: string; customer: string; startDate: string; endDate: string; elevatorCount: number; monthlyTotal: string; missingPriceCount: number; elevators: (LiftdeskRow & { monthlyPrice: string | null })[] }[];
+  alreadyGenerated: number;
+  hasActiveContract: LiftdeskRow[];
+  missingData: LiftdeskRow[];
+};
+
+/** İşe dönüşmemiş onaylı teklifler: sayı + en eski birkaçı. */
+export type NotStartedQuotes = { count: number; items: QuoteListItem[] };
 
 export type UncoveredElevator = {
   id: string;

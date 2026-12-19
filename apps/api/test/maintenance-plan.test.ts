@@ -132,3 +132,83 @@ describe('Bakım planlama', () => {
     expect((await owner.post('/maintenance/plan', { ids: [w.m2.id], technicianId: crypto.randomUUID() })).status).toBe(400);
   });
 });
+
+/** Saha taraması 19.12 (hata 11): ay dönümünde geciken bakım kaybolmaz; sonraki ay önceden planlanır. */
+describe('Ay dönümü ve sonraki ay', () => {
+  const prevPeriod = addDays(`${PERIOD}-01`, -1).slice(0, 7);
+  const nextPeriod = addDays(`${PERIOD}-28`, 7).slice(0, 7);
+  const HERE = { latitude: 40.2219, longitude: 28.9667, accuracyM: 10 };
+  /** Önceki ayın bakımını elle oluşturur (geçen ay hiç yapılmamış gibi). */
+  async function leftover(elevatorId: string, status = 'PLANNED') {
+    const id = crypto.randomUUID();
+    const t = await sql(`SELECT tenant_id FROM elevator WHERE id = $1`, [elevatorId]);
+    await sql(`INSERT INTO maintenance (id, tenant_id, elevator_id, period, status, updated_at) VALUES ($1, $2, $3, $4::date, $5::"MaintenanceStatus", now())`, [id, t[0].tenant_id, elevatorId, `${prevPeriod}-01`, status]);
+    return id;
+  }
+  const ids = (b: { items: { id: string }[] }) => b.items.map((m) => m.id);
+
+  it('önceki aydan kalan yapılmamış bakım bu ayın listesinde "Gecikti" olarak kalır; bitmiş olan gelmez', async () => {
+    const w = await world();
+    const late = await leftover(w.e2.id);
+    const done = await leftover(w.e3.id, 'COMPLETED');
+    const list = (await owner.get('/maintenance')).body;
+    expect(ids(list)).toContain(late);
+    expect(ids(list)).not.toContain(done);
+    const row = list.items.find((m: { id: string }) => m.id === late);
+    expect(row).toMatchObject({ period: prevPeriod, overdue: true, carriedOver: true });
+    // Gecikti süzgecinde ve sayısında; "gün verilmemiş"te ikinci kez sayılmaz.
+    const overdue = (await owner.get('/maintenance?when=OVERDUE')).body;
+    expect(ids(overdue)).toContain(late);
+    expect(overdue.when.OVERDUE).toBeGreaterThanOrEqual(1);
+    expect(ids((await owner.get('/maintenance?when=UNPLANNED')).body)).not.toContain(late);
+    // Teknisyen yükü ve "Bakımlarım": geciken t1'de sayılır.
+    const load = (await owner.get('/maintenance/workload')).body.items;
+    expect(load.find((x: { technician: { id: string } | null }) => x.technician?.id === w.t1.id).overdue).toBeGreaterThanOrEqual(1);
+    expect(ids((await w.t1.client.get('/maintenance/mine')).body)).toContain(late);
+    // Geçen ay seçilince kendi ayında da görünür; raporun ay sayısı geçen aydan kalanı bu aya katmaz.
+    expect(ids((await owner.get(`/maintenance?period=${prevPeriod}`)).body)).toContain(late);
+    // Bu aydan gün verilebilir (geçen ayın günü de olur), sonraki aydan verilemez.
+    expect((await owner.post('/maintenance/plan', { ids: [late], plannedDate: TODAY })).status).toBe(201);
+    expect((await owner.post('/maintenance/plan', { ids: [late], plannedDate: `${nextPeriod}-03` })).status).toBe(400);
+  });
+
+  it('QR ile başlatınca önce önceki aydan kalan bakım yapılır; bu ayın bakımı bekler', async () => {
+    const w = await world();
+    const late = await leftover(w.e2.id);
+    const start = await w.t1.client.post('/maintenance/start', { code: w.e2.code, method: 'QR', location: HERE });
+    expect(start.status).toBe(201);
+    expect(start.body.id).toBe(late);
+    expect((await owner.get(`/maintenance/${w.m2.id}`)).body.status).toBe('PLANNED');
+  });
+
+  it('sonraki ay açılır ve planlanır; daha ilerisi açılmaz', async () => {
+    const w = await world();
+    const next = (await owner.get(`/maintenance?period=${nextPeriod}`)).body;
+    expect(next.items).toHaveLength(3);
+    const m = next.items.find((x: { elevator: { id: string } }) => x.elevator.id === w.e2.id);
+    expect(m.period).toBe(nextPeriod);
+    expect(m.carriedOver).toBe(false);
+    expect((await owner.post('/maintenance/plan', { ids: [m.id], plannedDate: `${nextPeriod}-05`, technicianId: w.t2.id })).status).toBe(201);
+    expect((await owner.post('/maintenance/plan', { ids: [m.id], plannedDate: TODAY })).status).toBe(400);
+    // Bu ayın listesine sonraki ayın kaydı karışmaz.
+    expect(ids((await owner.get('/maintenance')).body)).not.toContain(m.id);
+    const later = addDays(`${nextPeriod}-28`, 7).slice(0, 7);
+    expect((await owner.get(`/maintenance?period=${later}`)).body.items).toHaveLength(0);
+    // Teknisyen planlayamaz.
+    expect((await w.t1.client.post('/maintenance/plan', { ids: [m.id], plannedDate: `${nextPeriod}-06` })).status).toBe(403);
+  });
+});
+
+/** Saha taraması 19.12 (hata 18): listedeki "Konum/QR zorunlu" anahtarları firma ayarıdır; yalnız ayar yetkisi değiştirir. */
+describe('Bakım listesindeki firma ayarı anahtarları', () => {
+  it('ofis personeli ve teknisyen değiştiremez; yetkili değiştirir ve işlem geçmişine yazılır', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 333 33 33');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 444 44 44');
+    const cfg = (await owner.get('/settings/maintenance')).body;
+    for (const c of [office.client, tech.client]) expect((await c.put('/settings/maintenance', { ...cfg, qrRequired: !cfg.qrRequired })).status).toBe(403);
+    expect((await owner.get('/settings/maintenance')).body.qrRequired).toBe(cfg.qrRequired);
+    expect((await owner.put('/settings/maintenance', { ...cfg, qrRequired: !cfg.qrRequired })).status).toBe(200);
+    const audit = await sql(`SELECT count(*)::int AS n FROM audit_log WHERE action LIKE 'settings%'`);
+    expect(audit[0].n).toBeGreaterThanOrEqual(1);
+  });
+});

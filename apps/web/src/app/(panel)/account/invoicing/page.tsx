@@ -3,13 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileDown, FileSpreadsheet, FileUp, History, Hash, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
 import { InvoiceStatusBadge, ReasonDialog, useMoney } from '@/components/account/parts';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fetchPage, lastMonthRange, type Entry, type ExportBatch, type ToInvoice } from '@/lib/account';
+import { useSearchParams } from 'next/navigation';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -28,13 +29,20 @@ function ToInvoiceTab({ onExported }: { onExported: () => void }) {
   const money = useMoney();
   const day = useDay();
   const errorText = useErrorText();
-  const initial = lastMonthRange(todayIso());
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
+  // Ar-Ge 19.12.2026: sayfa geçen ayla açılıp boş görünüyordu, cari kartı ise satır var diyordu. Varsayılan "tüm
+  // bekleyenler": sunucu bekleyen en eski satırdan bugüne aralığı döner, aktarım o aralıkla yapılır.
+  const params = useSearchParams();
+  const only = params.get('customer');
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const [off, setOff] = useState<string[]>([]);
+  const qs = [range ? `from=${range.from}&to=${range.to}` : '', only ? `customerIds=${only}` : ''].filter(Boolean).join('&');
+  const q = useQuery({ queryKey: ['account', 'to-invoice', range?.from ?? '', range?.to ?? '', only ?? ''], queryFn: () => api<ToInvoice>(`/account/to-invoice${qs ? `?${qs}` : ''}`) });
+  const from = range?.from ?? q.data?.from ?? '';
+  const to = range?.to ?? q.data?.to ?? '';
+  const setFrom = (v: string) => setRange({ from: v, to });
+  const setTo = (v: string) => setRange({ from, to: v });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<ExportBatch | null>(null);
-  const q = useQuery({ queryKey: ['account', 'to-invoice', from, to], queryFn: () => api<ToInvoice>(`/account/to-invoice?from=${from}&to=${to}`), enabled: !!from && !!to });
   const groups = q.data?.customers ?? [];
   const chosen = groups.filter((g) => !off.includes(g.customer.id));
   const missing = (q.data?.warnings ?? []).filter((w) => !off.includes(w.customer.id));
@@ -60,9 +68,25 @@ function ToInvoiceTab({ onExported }: { onExported: () => void }) {
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
           <Field label={t('from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
           <Field label={t('to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={range ? 'secondary' : 'primary'} size="sm" onClick={() => setRange(null)}>
+              {t('allPending')}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setRange(lastMonthRange(todayIso()))}>
+              {t('lastMonth')}
+            </Button>
+          </div>
           <p className="text-sm text-muted sm:ms-auto">{q.data ? t('summary', { customers: chosen.length, rows: chosen.reduce((n, g) => n + g.entries.length, 0) }) : ''}</p>
         </div>
       </Card>
+      {only && (
+        <Alert tone="brand">
+          {t('onlyCustomer', { name: q.data?.customers[0]?.customer.name ?? '' })}{' '}
+          <Link href="/account/invoicing" className="font-medium underline">
+            {t('showAll')}
+          </Link>
+        </Alert>
+      )}
       {done && (
         <Alert tone="success">
           <span className="flex flex-wrap items-center gap-3">
@@ -340,7 +364,11 @@ export default function InvoicingPage() {
           ))}
         </div>
       )}
-      {tab === 'toInvoice' && <ToInvoiceTab onExported={() => undefined} />}
+      {tab === 'toInvoice' && (
+        <Suspense>
+          <ToInvoiceTab onExported={() => undefined} />
+        </Suspense>
+      )}
       {tab === 'history' && <HistoryTab />}
       {tab === 'numbers' && <NumbersTab />}
     </div>

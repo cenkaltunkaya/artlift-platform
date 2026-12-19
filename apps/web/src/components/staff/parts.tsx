@@ -2,11 +2,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, CloudUpload, LogIn, LogOut, MapPinOff, Timer } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card } from '@/components/ui/misc';
+import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -143,7 +144,7 @@ export function InfoRow({ label, children }: { label: ReactNode; children: React
   );
 }
 
-/** Sekme çubuğu (yatay kayar; telefonda taşmaz). */
+/** Sekme çubuğu: geniş ekranda satır, telefonda tek seçim düğmesi. */
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -158,24 +159,36 @@ export function Tabs<T extends string>({
   text: (v: T) => ReactNode;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-      {tabs.map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="tab"
-          aria-selected={value === v}
-          onClick={() => onChange(v)}
-          className={cn(
-            'h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap',
-            value === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink',
-          )}
-        >
-          {text(v)}
-        </button>
-      ))}
-    </div>
+    <>
+      {/* Telefonda yana kayan satır yerine tek seçim düğmesi (Cenk 19.12). */}
+      <MobileTabSelect label={label} value={value} onChange={onChange} className="w-full max-w-none" tabs={tabs.map((v) => ({ key: v, label: textOf(text(v)) }))} />
+      <div role="tablist" aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto px-1 max-lg:hidden">
+        {tabs.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={value === v}
+            onClick={() => onChange(v)}
+            className={cn(
+              'h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap',
+              value === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink',
+            )}
+          >
+            {text(v)}
+          </button>
+        ))}
+      </div>
+    </>
   );
+}
+
+/** Sekme yazısı düz metin değilse (ör. sayı rozetli) seçim listesinde metin kısmı kullanılır. */
+function textOf(n: ReactNode): string {
+  if (typeof n === 'string' || typeof n === 'number') return String(n);
+  if (Array.isArray(n)) return n.map(textOf).join('');
+  if (isValidElement<{ children?: ReactNode }>(n)) return textOf(n.props.children);
+  return '';
 }
 
 // ---------------------------------------------------------------- Günü başlat / Günü bitir

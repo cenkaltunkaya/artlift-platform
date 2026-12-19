@@ -8,7 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { PaymentStatusBadge, useMoney } from '@/components/account/parts';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Checkbox, Input, Select } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fetchPage, type Payment } from '@/lib/account';
 import { fullName } from '@/lib/format';
@@ -78,34 +79,92 @@ function Payments() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Select aria-label={t('payments.method')} value={method} onChange={(e) => setMethod(e.target.value)} className="sm:w-44">
-            <option value="">{t('payments.allMethods')}</option>
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {t(`method.${m}`)}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label={t('payments.source')} value={source} onChange={(e) => setSource(e.target.value)} className="sm:w-40">
-            <option value="">{t('payments.allSources')}</option>
-            {PAYMENT_SOURCES.map((m) => (
-              <option key={m} value={m}>
-                {t(`source.${m}`)}
-              </option>
-            ))}
-          </Select>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Input type="date" aria-label={t('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
-            <Input type="date" aria-label={t('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Select aria-label={t('payments.method')} value={method} onChange={(e) => setMethod(e.target.value)} className="sm:w-44">
+                <option value="">{t('payments.allMethods')}</option>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`method.${m}`)}
+                  </option>
+                ))}
+              </Select>
+              <Select aria-label={t('payments.source')} value={source} onChange={(e) => setSource(e.target.value)} className="sm:w-40">
+                <option value="">{t('payments.allSources')}</option>
+                {PAYMENT_SOURCES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`source.${m}`)}
+                  </option>
+                ))}
+              </Select>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <Input type="date" aria-label={t('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
+                <Input type="date" aria-label={t('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+              </div>
+              <Checkbox label={t('payments.undeliveredOnly')} checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} />
+              {customerId && (
+                <LinkButton href="/account/payments" size="sm" variant="ghost">
+                  {t('payments.clearCustomer')}
+                </LinkButton>
+              )}
+            </div>
+          }
+          chips={[
+            ...(method ? [{ key: 'method', label: `${t('payments.method')}: ${t(`method.${method as (typeof PAYMENT_METHODS)[number]}`)}`, onRemove: () => setMethod('') }] : []),
+            ...(source ? [{ key: 'source', label: `${t('payments.source')}: ${t(`source.${source as (typeof PAYMENT_SOURCES)[number]}`)}`, onRemove: () => setSource('') }] : []),
+            ...(from ? [{ key: 'from', label: `${t('statement.from')}: ${from}`, onRemove: () => setFrom('') }] : []),
+            ...(to ? [{ key: 'to', label: `${t('statement.to')}: ${to}`, onRemove: () => setTo('') }] : []),
+            ...(undelivered ? [{ key: 'undelivered', label: t('payments.undeliveredOnly'), onRemove: () => setUndelivered(false) }] : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setMethod('');
+            setSource('');
+            setFrom('');
+            setTo('');
+            setUndelivered(false);
+          }}
+          below={
+            customerId && (
+              <LinkButton href="/account/payments" size="sm" variant="ghost" className="self-start">
+                {t('payments.clearCustomer')}
+              </LinkButton>
+            )
+          }
+        >
+          <Field label={t('payments.method')}>
+            {(id) => (
+              <Select id={id} value={method} onChange={(e) => setMethod(e.target.value)} className="h-11">
+                <option value="">{t('payments.allMethods')}</option>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`method.${m}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('payments.source')}>
+            {(id) => (
+              <Select id={id} value={source} onChange={(e) => setSource(e.target.value)} className="h-11">
+                <option value="">{t('payments.allSources')}</option>
+                {PAYMENT_SOURCES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`source.${m}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('statement.from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11" />}</Field>
+            <Field label={t('statement.to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>
           </div>
-          <Checkbox label={t('payments.undeliveredOnly')} checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} />
-          {customerId && (
-            <LinkButton href="/account/payments" size="sm" variant="ghost">
-              {t('payments.clearCustomer')}
-            </LinkButton>
-          )}
-        </div>
+          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-3 text-[15px]">
+            <Checkbox checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} className="size-5" />
+            {t('payments.undeliveredOnly')}
+          </label>
+        </FilterBar>
         {list.isLoading ? (
           <Skeleton className="m-4 h-40" />
         ) : rows.length === 0 ? (

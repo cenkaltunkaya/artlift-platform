@@ -61,7 +61,15 @@ export default function CustomersPage() {
         }
       />
       <Card>
-        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+        <ListToolbar
+          archived={archived}
+          onArchived={setArchived}
+          q={q}
+          onQ={setQ}
+          placeholder={t('search')}
+          chips={cstatus !== 'ACTIVE' ? [{ key: 'status', label: cstatus === 'PROSPECT' ? t('statusFilterProspect') : `${t('statusFilter')}: ${tc('all')}`, onRemove: () => setCstatus('ACTIVE') }] : []}
+          onClear={() => setCstatus('ACTIVE')}
+        >
           <Select aria-label={t('statusFilter')} value={cstatus} onChange={(e) => setCstatus(e.target.value as typeof cstatus)} className="h-10 w-auto! min-w-32">
             <option value="ACTIVE">{t('statusFilterActive')}</option>
             <option value="PROSPECT">{t('statusFilterProspect')}</option>

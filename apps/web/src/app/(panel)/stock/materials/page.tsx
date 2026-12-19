@@ -98,7 +98,21 @@ export default function MaterialsPage() {
         }
       />
       <Card>
-        <ListToolbar archived={archived} onArchived={setArchived} q={q} onQ={setQ} placeholder={t('search')}>
+        <ListToolbar
+          archived={archived}
+          onArchived={setArchived}
+          q={q}
+          onQ={setQ}
+          placeholder={t('search')}
+          chips={[
+            ...(category ? [{ key: 'cat', label: `${t('category')}: ${category}`, onRemove: () => setCategory('') }] : []),
+            ...(critical ? [{ key: 'critical', label: t('belowCriticalFilter'), onRemove: () => setCritical(false) }] : []),
+          ]}
+          onClear={() => {
+            setCategory('');
+            setCritical(false);
+          }}
+        >
           <Select aria-label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-auto! min-w-44">
             <option value="">{t('allCategories')}</option>
             {(categories.data ?? []).map((c) => (

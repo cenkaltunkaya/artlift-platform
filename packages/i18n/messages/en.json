@@ -28,6 +28,18 @@
       "true": "Archive",
       "all": "All"
     },
+    "mobileFilters": {
+      "button": "Filter",
+      "buttonActive": "Filter, {count} active",
+      "title": "Filters",
+      "clear": "Clear",
+      "done": "Show results",
+      "remove": "Remove filter: {label}",
+      "chooseTab": "Choose view: {label}",
+      "view": "View",
+      "archive": "Records",
+      "current": "selected"
+    },
     "duplicateWarning": "A similar record exists. Make sure this is not a duplicate:",
     "archivedBanner": "This record is archived. Restore it to edit.",
     "extraInfo": "Additional information",

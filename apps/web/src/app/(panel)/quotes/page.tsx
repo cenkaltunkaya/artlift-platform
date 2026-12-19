@@ -8,7 +8,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -117,46 +118,88 @@ function QuotesList() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
-          <div role="tablist" aria-label={t('views')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-            {VIEWS.map((v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={cn('h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap', view === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink')}
-              >
-                {t(`view.${v}`)}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Select aria-label={t('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
-              <option value="">{t('allTypes')}</option>
-              {QUOTE_TYPES.map((k) => (
-                <option key={k} value={k}>
-                  {tt(k)}
-                </option>
-              ))}
-            </Select>
-            {view === 'all' && (
-              <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="sm:w-auto sm:min-w-36">
-                <option value="">{t('allStatuses')}</option>
-                {QUOTE_STATUSES.map((k) => (
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-3 border-b border-line p-3">
+              <div role="tablist" aria-label={t('views')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
+                {VIEWS.map((v) => (
+                  <button
+                    key={v}
+                    role="tab"
+                    aria-selected={view === v}
+                    onClick={() => setView(v)}
+                    className={cn('h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap', view === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink')}
+                  >
+                    {t(`view.${v}`)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <Select aria-label={t('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
+                  <option value="">{t('allTypes')}</option>
+                  {QUOTE_TYPES.map((k) => (
+                    <option key={k} value={k}>
+                      {tt(k)}
+                    </option>
+                  ))}
+                </Select>
+                {view === 'all' && (
+                  <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="sm:w-auto sm:min-w-36">
+                    <option value="">{t('allStatuses')}</option>
+                    {QUOTE_STATUSES.map((k) => (
+                      <option key={k} value={k}>
+                        {ts(k)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <div className="relative sm:ms-auto sm:w-80">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+                </div>
+              </div>
+              {view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
+            </div>
+          }
+          leading={<MobileTabSelect label={t('views')} value={view} onChange={setView} tabs={VIEWS.map((v) => ({ key: v, label: t(`view.${v}`) }))} />}
+          search={{ value: q, onChange: setQ, placeholder: t('search') }}
+          chips={[
+            ...(type ? [{ key: 'type', label: `${t('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),
+            ...(status && view === 'all' ? [{ key: 'status', label: `${t('status')}: ${ts(status)}`, onRemove: () => setStatus('') }] : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setType('');
+            setStatus('');
+          }}
+          below={view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
+        >
+          <Field label={t('type')}>
+            {(id) => (
+              <Select id={id} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="h-11">
+                <option value="">{t('allTypes')}</option>
+                {QUOTE_TYPES.map((k) => (
                   <option key={k} value={k}>
-                    {ts(k)}
+                    {tt(k)}
                   </option>
                 ))}
               </Select>
             )}
-            <div className="relative sm:ms-auto sm:w-80">
-              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
-            </div>
-          </div>
-          {view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
-        </div>
+          </Field>
+          {view === 'all' && (
+            <Field label={t('status')}>
+              {(id) => (
+                <Select id={id} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="h-11">
+                  <option value="">{t('allStatuses')}</option>
+                  {QUOTE_STATUSES.map((k) => (
+                    <option key={k} value={k}>
+                      {ts(k)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
+        </FilterBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (

@@ -12,6 +12,7 @@ import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/componen
 import { api, post } from '@/lib/api';
 import { DELETION_TONE, type DeletionRequestRow } from '@/lib/account-deletion';
 import { cn } from '@/lib/cn';
+import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 
@@ -88,7 +89,10 @@ export default function AccountDeletionRequestsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader icon={<UserX />} title={t('title')} description={t('description')} />
       <Card>
-        <div className="overflow-x-auto border-b border-line p-3">
+        <div className="border-b border-line p-3 lg:hidden">
+          <MobileTabSelect label={t('tabs')} value={tab} onChange={setTab} className="w-full max-w-none" tabs={TABS.map((k) => ({ key: k, label: t(`tab.${k}`) }))} />
+        </div>
+        <div className="overflow-x-auto border-b border-line p-3 max-lg:hidden">
           <div className="flex w-max gap-1 rounded-lg bg-canvas p-1" role="tablist" aria-label={t('tabs')}>
             {TABS.map((k) => (
               <button

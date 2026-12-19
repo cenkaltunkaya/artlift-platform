@@ -95,8 +95,10 @@ test('telefonda soldan çekince önceki sayfaya döner, sağdan çekince bir şe
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await loginOwner(page);
-  await page.goto('/faults');
+  // Telefonda süzgeçler tek satır olduğundan (Cenk 19.12) sayfa ancak liste gelince kayar: tüm arızalar, ilk satırı bekle.
+  await page.goto('/faults?tab=all');
   await expect(page.getByRole('heading', { level: 1, name: 'Arıza listesi' })).toBeVisible();
+  await expect(page.locator('main a[href^="/faults/"]:not([href="/faults/new"]):not([href="/faults/stats"])').first()).toBeVisible();
   // Listede biraz aşağı inip öyle çıkıyoruz: soldan çekip dönünce aynı yere gelmeli.
   const y0 = await page.evaluate(() => {
     window.scrollTo(0, Math.min(300, document.documentElement.scrollHeight - window.innerHeight));
@@ -124,7 +126,7 @@ test('telefonda soldan çekince önceki sayfaya döner, sağdan çekince bir şe
   await expect(page).toHaveURL(/\/faults\/new$/);
   // Sol kenardan sağa çekme: önceki sayfaya döner.
   await swipe(5, 300);
-  await expect(page).toHaveURL(/\/faults$/);
+  await expect(page).toHaveURL(/\/faults\?tab=all$/);
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y0);
   await ctx.close();
 });

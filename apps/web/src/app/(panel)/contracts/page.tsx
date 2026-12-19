@@ -9,6 +9,7 @@ import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
+import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -137,39 +138,85 @@ export default function ContractsPage() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <button
-            type="button"
-            aria-pressed={expiring}
-            onClick={() => setExpiring((v) => !v)}
-            className={cn('inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium', expiring ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink')}
-          >
-            <CalendarClock className="size-4" aria-hidden />
+        <FilterBar
+          desktop={
+            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <button
+                type="button"
+                aria-pressed={expiring}
+                onClick={() => setExpiring((v) => !v)}
+                className={cn('inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium', expiring ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink')}
+              >
+                <CalendarClock className="size-4" aria-hidden />
+                {t('expiring')}
+              </button>
+              {!expiring && (
+                <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as ContractStatus | '')} className="sm:w-auto sm:min-w-36">
+                  <option value="">{t('allStatuses')}</option>
+                  {CONTRACT_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {ts(s)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <Select aria-label={t('source')} value={source} onChange={(e) => setSource(e.target.value as ContractSource | '')} className="sm:w-auto sm:min-w-36">
+                <option value="">{t('allSources')}</option>
+                {CONTRACT_SOURCES.map((s) => (
+                  <option key={s} value={s}>
+                    {tsrc(s)}
+                  </option>
+                ))}
+              </Select>
+              <div className="relative sm:ms-auto sm:w-80">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+              </div>
+            </div>
+          }
+          search={{ value: q, onChange: setQ, placeholder: t('search') }}
+          chips={[
+            ...(expiring ? [{ key: 'expiring', label: t('expiring'), onRemove: () => setExpiring(false) }] : []),
+            ...(status && !expiring ? [{ key: 'status', label: `${t('status')}: ${ts(status)}`, onRemove: () => setStatus('') }] : []),
+            ...(source ? [{ key: 'source', label: `${t('source')}: ${tsrc(source)}`, onRemove: () => setSource('') }] : []),
+          ] satisfies FilterChip[]}
+          onClear={() => {
+            setExpiring(false);
+            setStatus('');
+            setSource('');
+          }}
+        >
+          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-3 text-[15px]">
+            <Checkbox checked={expiring} onChange={() => setExpiring((v) => !v)} className="size-5" />
             {t('expiring')}
-          </button>
+          </label>
           {!expiring && (
-            <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as ContractStatus | '')} className="sm:w-auto sm:min-w-36">
-              <option value="">{t('allStatuses')}</option>
-              {CONTRACT_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {ts(s)}
-                </option>
-              ))}
-            </Select>
+            <Field label={t('status')}>
+              {(id) => (
+                <Select id={id} value={status} onChange={(e) => setStatus(e.target.value as ContractStatus | '')} className="h-11">
+                  <option value="">{t('allStatuses')}</option>
+                  {CONTRACT_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {ts(s)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
           )}
-          <Select aria-label={t('source')} value={source} onChange={(e) => setSource(e.target.value as ContractSource | '')} className="sm:w-auto sm:min-w-36">
-            <option value="">{t('allSources')}</option>
-            {CONTRACT_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {tsrc(s)}
-              </option>
-            ))}
-          </Select>
-          <div className="relative sm:ms-auto sm:w-80">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
-          </div>
-        </div>
+          <Field label={t('source')}>
+            {(id) => (
+              <Select id={id} value={source} onChange={(e) => setSource(e.target.value as ContractSource | '')} className="h-11">
+                <option value="">{t('allSources')}</option>
+                {CONTRACT_SOURCES.map((s) => (
+                  <option key={s} value={s}>
+                    {tsrc(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        </FilterBar>
         {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint')}</p>}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

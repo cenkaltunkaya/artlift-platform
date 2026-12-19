@@ -164,15 +164,15 @@ describe('Aşama 9 — yıllık denetim kayıtları', () => {
     expect((await s.other.client.get('/inspections/overview')).body.items).toHaveLength(0);
     expect((await s.office.client.get('/inspections?status=PENDING_APPROVAL')).body.counts.pendingApproval).toBe(1);
 
-    // Ofis tamamlar (kuruluş adı) ve onaylar: sarıda kusur giderme son tarihi denetim + 60 gün.
+    // Ofis tamamlar (kuruluş adı) ve onaylar: sarıda kusur giderme son tarihi denetim + 120 gün (kırmızıda 60).
     const pending = (await s.office.client.get(`/inspections/${rec.body.id}`)).body;
     const done = await s.office.client.patch(`/inspections/${rec.body.id}`, { bodyName: 'Örnek Muayene', version: pending.version });
     expect(done.status).toBe(200);
     const ok = await s.office.client.post(`/inspections/${rec.body.id}/approve`, {});
     expect(ok.status).toBe(201);
-    expect(ok.body).toMatchObject({ status: 'APPROVED', bodyName: 'Örnek Muayene', fixDeadline: addDays(TODAY, 60), fixState: 'OPEN' });
+    expect(ok.body).toMatchObject({ status: 'APPROVED', bodyName: 'Örnek Muayene', fixDeadline: addDays(TODAY, 120), fixState: 'OPEN' });
     expect((await s.office.client.post(`/inspections/${rec.body.id}/approve`, {})).body.code).toBe('INSPECTION_ALREADY_APPROVED');
-    expect((await owner.get(`/elevators/${s.e.id}`)).body).toMatchObject({ labelColor: 'YELLOW', labelDate: TODAY, labelValidUntil: addYears(TODAY, 1) });
+    expect((await owner.get(`/elevators/${s.e.id}`)).body).toMatchObject({ labelColor: 'YELLOW', labelDate: TODAY, labelValidUntil: addYears(TODAY, 1), labelFixDeadline: addDays(TODAY, 120) });
     expect(await notes(owner, 'inspection.bad_label')).toHaveLength(1);
 
     // Randevuya atanan (bakım teknisyeni olmayan) teknisyen kayıt girebilir.
@@ -206,7 +206,7 @@ describe('Aşama 9 — yıllık denetim kayıtları', () => {
   it('K6/K7 ve takip: kusurlardan revizyon teklifi (EN 81-20 maddeleri renkleriyle), teklif gönderilince "Teklif verildi"; takip denetimi bağlanır', async () => {
     const s = await setup();
     const y = await officeRecord(s.office.client, { elevatorId: s.e.id, inspectedOn: addDays(TODAY, -5), labelColor: 'YELLOW' });
-    expect(y.fixDeadline).toBe(addDays(TODAY, 55));
+    expect(y.fixDeadline).toBe(addDays(TODAY, 115));
     const [i1, i2] = [DEFAULT_EN81_ITEMS[0]!, DEFAULT_EN81_ITEMS[1]!];
     const d = await s.office.client.post(`/inspections/${y.id}/defects`, {
       defects: [{ en81ItemId: i1.id, color: 'RED', note: 'iç not' }, { en81ItemId: i2.id }, { title: 'Kuyu aydınlatması', responsibility: 'CUSTOMER', color: 'BLUE' }],
@@ -474,12 +474,13 @@ describe('Aşama 9 — portal, başlangıç kaydı, iş emri, firma ayrımı', (
     }
 
     const def = (await s.tech.client.get('/settings/inspections')).body;
-    expect(def).toEqual({ reminderDays: [60, 30, 7], customerSmsDays: 30, fixDeadlineDays: 60, followUpWarnDays: 15, bodies: [], districtBodies: {} });
+    expect(def).toEqual({ reminderDays: [60, 30, 7], customerSmsDays: 30, yellowFixDays: 120, redFixDays: 60, followUpWarnDays: 15, bodies: [], districtBodies: {} });
     expect((await s.tech.client.put('/settings/inspections', def)).status).toBe(403);
     const upd = await s.office.client.put('/settings/inspections', { ...def, reminderDays: [7, 90, 30], bodies: ['Örnek Muayene A.Ş.'] });
     expect(upd.status).toBe(200);
     expect(upd.body.reminderDays).toEqual([90, 30, 7]);
-    expect((await s.office.client.put('/settings/inspections', { ...def, fixDeadlineDays: 0 })).status).toBe(422);
+    expect((await s.office.client.put('/settings/inspections', { ...def, yellowFixDays: 0 })).status).toBe(422);
+    expect((await s.office.client.put('/settings/inspections', { ...def, redFixDays: 400 })).status).toBe(422);
     const portal = await portalUser('BUILDING', s.b.id, 'resident', '0532 700 00 09');
     expect((await portal.get('/settings/inspections')).status).toBe(403);
   });
@@ -507,5 +508,109 @@ describe('Aşama 9 — portal, başlangıç kaydı, iş emri, firma ayrımı', (
     await sql(`UPDATE building SET district = 'Nilüfer' WHERE id = $1`, [s.b.id]);
     const ov = (await s.office.client.get('/inspections/overview')).body;
     expect(ov.items.find((r: { elevator: { id: string } }) => r.elevator.id === s.e.id).building.district).toBe('Nilüfer');
+  });
+});
+
+describe('Mevzuat turu — kusur giderme süresi renge göre, kusurlu etiket önce', () => {
+  type Row = { elevator: { id: string; labelColor: string; labelStatus: string; labelFixDeadline: string | null; fixDaysLeft: number | null }; fixDeadline: string | null };
+
+  it('sarı 120, kırmızı 60 gün (ayrı ayar); ayar değişince yeni kayıtlara uygulanır; renk düzeltilince son tarih yeni renge göre', async () => {
+    const s = await setup();
+    const y = await officeRecord(s.office.client, { elevatorId: s.e.id, inspectedOn: addDays(TODAY, -10), labelColor: 'YELLOW' });
+    expect(y.fixDeadline).toBe(addDays(TODAY, 110));
+    const r = await officeRecord(s.office.client, { elevatorId: s.e2.id, inspectedOn: addDays(TODAY, -10), labelColor: 'RED' });
+    expect(r.fixDeadline).toBe(addDays(TODAY, 50));
+    // Asansör kartı: renk ve kusur giderme son tarihi (önbellek).
+    expect((await owner.get(`/elevators/${s.e2.id}`)).body).toMatchObject({ labelColor: 'RED', labelFixDeadline: addDays(TODAY, 50) });
+
+    const def = (await s.office.client.get('/settings/inspections')).body;
+    // Teknisyen süreleri değiştiremez.
+    expect((await s.tech.client.put('/settings/inspections', { ...def, redFixDays: 30 })).status).toBe(403);
+    const upd = await s.office.client.put('/settings/inspections', { ...def, yellowFixDays: 90, redFixDays: 30 });
+    expect(upd.body).toMatchObject({ yellowFixDays: 90, redFixDays: 30 });
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'settings.inspection' ORDER BY created_at DESC LIMIT 1`);
+    expect(audit[0].after).toMatchObject({ yellowFixDays: 90, redFixDays: 30 });
+
+    const e3 = (await owner.post('/elevators', { buildingId: s.b.id, name: 'C Asansör' })).body;
+    expect((await officeRecord(s.office.client, { elevatorId: e3.id, inspectedOn: TODAY, labelColor: 'RED' })).fixDeadline).toBe(addDays(TODAY, 30));
+    // Sarı kayıt kırmızıya düzeltilir: son tarih elle verilmediyse kırmızı süresiyle yeniden yazılır.
+    const c = await s.office.client.post(`/inspections/${y.id}/correct`, { labelColor: 'RED', reason: 'Renk yanlış', version: y.version });
+    expect(c.status).toBe(201);
+    expect(c.body.fixDeadline).toBe(addDays(TODAY, 20));
+    expect((await owner.get(`/elevators/${s.e.id}`)).body).toMatchObject({ labelColor: 'RED', labelFixDeadline: addDays(TODAY, 20) });
+    // Yeşile düzeltilince karttaki son tarih kalkar.
+    const g = await s.office.client.post(`/inspections/${y.id}/correct`, { labelColor: 'GREEN', reason: 'Takipte yeşil', version: c.body.version });
+    expect(g.body.fixDeadline).toBeNull();
+    expect((await owner.get(`/elevators/${s.e.id}`)).body.labelFixDeadline).toBeNull();
+  });
+
+  it('etiket listesi: kırmızı en üstte, sonra sarı, sonra bitişe göre; kırmızı "Geçerli" değil kusur son tarihiyle döner; sayfalama satır kaçırmaz', async () => {
+    const s = await setup();
+    const mk = async (name: string) => (await owner.post('/elevators', { buildingId: s.b.id, name })).body as { id: string };
+    const green = s.e;
+    const blueSoon = s.e2;
+    const yellow = await mk('Sarı');
+    const red = await mk('Kırmızı');
+    const redOver = await mk('Kırmızı geçti');
+    const none = await mk('Etiketsiz');
+    await officeRecord(s.office.client, { elevatorId: green.id, inspectedOn: addDays(TODAY, -30), labelColor: 'GREEN' });
+    await officeRecord(s.office.client, { elevatorId: blueSoon.id, inspectedOn: addDays(TODAY, -340), labelColor: 'BLUE' });
+    await officeRecord(s.office.client, { elevatorId: yellow.id, inspectedOn: addDays(TODAY, -20), labelColor: 'YELLOW' });
+    await officeRecord(s.office.client, { elevatorId: red.id, inspectedOn: addDays(TODAY, -2), labelColor: 'RED' });
+    await officeRecord(s.office.client, { elevatorId: redOver.id, inspectedOn: addDays(TODAY, -70), labelColor: 'RED' });
+
+    const ov = (await s.office.client.get('/inspections/overview')).body;
+    const ids = ov.items.map((x: Row) => x.elevator.id);
+    expect(ids).toEqual([redOver.id, red.id, yellow.id, blueSoon.id, green.id, none.id]);
+    const byId = new Map<string, Row>(ov.items.map((x: Row) => [x.elevator.id, x]));
+    expect(byId.get(red.id)!.elevator).toMatchObject({ labelColor: 'RED', labelFixDeadline: addDays(TODAY, 58), fixDaysLeft: 58 });
+    expect(byId.get(redOver.id)!.elevator).toMatchObject({ labelFixDeadline: addDays(TODAY, -10), fixDaysLeft: -10 });
+    expect(byId.get(yellow.id)!.elevator).toMatchObject({ labelFixDeadline: addDays(TODAY, 100), fixDaysLeft: 100 });
+    expect(byId.get(green.id)!.elevator).toMatchObject({ labelFixDeadline: null, fixDaysLeft: null });
+
+    // Küçük sayfalarla aynı sıra, mükerrersiz ve eksiksiz.
+    const paged: string[] = [];
+    let cursor = '';
+    for (let i = 0; i < 10; i++) {
+      const p = (await s.office.client.get(`/inspections/overview?limit=2${cursor ? `&cursor=${cursor}` : ''}`)).body;
+      paged.push(...p.items.map((x: Row) => x.elevator.id));
+      if (!p.nextCursor) break;
+      cursor = p.nextCursor;
+    }
+    expect(paged).toEqual(ids);
+
+    // Teknisyen yalnızca kendi kapsamını görür (sıra kuralı kapsamı genişletmez).
+    expect((await s.tech.client.get('/inspections/overview')).body.items.map((x: Row) => x.elevator.id)).toEqual([green.id]);
+    expect((await s.other.client.get('/inspections/overview')).body.items).toHaveLength(0);
+  });
+
+  it('başlangıç kaydı: kartta kırmızı etiket ve tarih varsa kusur son tarihi renge göre yazılır', async () => {
+    const s = await setup();
+    const labelDate = addDays(TODAY, -20);
+    const e = await owner.post('/elevators', { buildingId: s.b.id, name: 'Aktarılan', labelColor: 'RED', labelDate, labelValidUntil: addYears(labelDate, 1) });
+    expect(e.status).toBe(201);
+    const rec = await sql(`SELECT kind, fix_deadline::text AS fix FROM inspection WHERE elevator_id = $1`, [e.body.id]);
+    expect(rec).toEqual([{ kind: 'BASELINE', fix: addDays(labelDate, 60) }]);
+    expect((await owner.get(`/elevators/${e.body.id}`)).body).toMatchObject({ labelColor: 'RED', labelFixDeadline: addDays(labelDate, 60) });
+    const list = (await s.office.client.get('/inspections?fixDeadline=soon')).body.items;
+    expect(list).toHaveLength(0);
+    const y = await owner.post('/elevators', { buildingId: s.b.id, name: 'Aktarılan sarı', labelColor: 'YELLOW', labelDate });
+    expect((await owner.get(`/elevators/${y.body.id}`)).body.labelFixDeadline).toBe(addDays(labelDate, 120));
+  });
+
+  it('migration: eski tek süre sarıya taşınır (eski varsayılan 60 ise 120), kırmızı 60 başlar', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const file = path.resolve(import.meta.dirname, '../prisma/migrations/20261229090000_kusur_giderme_suresi/migration.sql');
+    const text = fs.readFileSync(file, 'utf8');
+    const update = text.slice(text.indexOf('UPDATE tenant'), text.indexOf('-- 2)'));
+    await sql(`UPDATE tenant SET settings = jsonb_set(settings, '{inspection}', '{"fixDeadlineDays": 90, "followUpWarnDays": 10}') WHERE id = $1`, [tenantId]);
+    await sql(update);
+    const s1 = (await owner.get('/settings/inspections')).body;
+    expect(s1).toMatchObject({ yellowFixDays: 90, redFixDays: 60, followUpWarnDays: 10 });
+    expect((await sql(`SELECT settings::jsonb #> '{inspection}' AS i FROM tenant WHERE id = $1`, [tenantId]))[0].i).not.toHaveProperty('fixDeadlineDays');
+    await sql(`UPDATE tenant SET settings = jsonb_set(settings, '{inspection}', '{"fixDeadlineDays": 60}') WHERE id = $1`, [tenantId]);
+    await sql(update);
+    expect((await owner.get('/settings/inspections')).body).toMatchObject({ yellowFixDays: 120, redFixDays: 60 });
   });
 });

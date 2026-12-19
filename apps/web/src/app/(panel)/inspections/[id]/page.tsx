@@ -1,5 +1,5 @@
 'use client';
-import { addDays, INSPECTION_FILE_MAX } from '@artlift/shared';
+import { addDays, DEFAULT_INSPECTION_SETTINGS, fixDaysFor, INSPECTION_FILE_MAX } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, FileText, History, Link2, Paperclip, PencilLine, PowerOff, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -112,7 +112,7 @@ function ApproveDialog({ r, onClose, onSaved }: { r: InspectionDetail; onClose: 
   const settings = useInspectionSettings();
   const day = useDay();
   const fix = needsFix(r.labelColor);
-  const [deadline, setDeadline] = useState(r.fixDeadline ?? (r.inspectedOn ? addDays(r.inspectedOn, settings.data?.fixDeadlineDays ?? 60) : ''));
+  const [deadline, setDeadline] = useState(r.fixDeadline ?? (r.inspectedOn ? addDays(r.inspectedOn, fixDaysFor(r.labelColor, settings.data ?? DEFAULT_INSPECTION_SETTINGS) ?? 0) : ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -262,7 +262,7 @@ function Detail({ id }: { id: string }) {
               <RunStateBadge state={r.elevatorRunState} />
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              {td('elevatorLabel')}: <ColorName color={r.elevator.labelColor} /> <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} />
+              {td('elevatorLabel')}: <ColorName color={r.elevator.labelColor} /> <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} color={r.elevator.labelColor} fixDaysLeft={r.elevator.fixDaysLeft} />
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

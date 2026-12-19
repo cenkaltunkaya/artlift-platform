@@ -11,6 +11,7 @@ import {
   portalQuoteRejectSchema,
   quoteDecisionSchema,
   quoteListSchema,
+  quoteScheduleFaultSchema,
   quoteStatsSchema,
   sendQuoteSchema,
   updateQuoteSchema,
@@ -42,6 +43,13 @@ export class QuoteController {
   @RequirePermission('quote.read')
   stats(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteStatsSchema)) q: z.output<typeof quoteStatsSchema>) {
     return this.quotes.stats(auth, q);
+  }
+
+  /** İşe dönüşmemiş onaylı teklifler: sayı + en eski 5 (ana sayfa ve Onaylar). */
+  @Get('not-started')
+  @RequirePermission('quote.read')
+  notStarted(@CurrentAuth() auth: AuthContext) {
+    return this.quotes.notStarted(auth);
   }
 
   @Get(':id')
@@ -133,7 +141,17 @@ export class QuoteController {
   @Post(':id/convert')
   @RequirePermission('quote.read', 'contract.manage')
   convert(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(convertQuoteSchema)) body: z.output<typeof convertQuoteSchema>, @Req() req: AppRequest) {
-    return this.quotes.convert(auth, id, body.startDate, requestMeta(req).ip);
+    return this.quotes.convert(auth, id, body.startDate, requestMeta(req).ip, body.lineElevators);
+  }
+
+  /**
+   * Onaylı tamirat/yedek parça teklifi → teklife bağlı arıza kaydı (işi teknisyene verme). Arıza açma izni gerekir;
+   * teknisyen seçilirse arıza atama izni de (sunucu arıza modülünde denetler).
+   */
+  @Post(':id/schedule-fault')
+  @RequirePermission('quote.read', 'fault.open')
+  scheduleFault(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(quoteScheduleFaultSchema)) body: z.output<typeof quoteScheduleFaultSchema>, @Req() req: AppRequest) {
+    return this.quotes.scheduleFault(auth, id, body, requestMeta(req).ip);
   }
 
   @Get(':id/pdf')

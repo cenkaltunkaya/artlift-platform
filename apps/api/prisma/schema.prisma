@@ -413,6 +413,10 @@ model Elevator {
   labelColor              LabelColor         @default(NONE) @map("label_color")
   labelDate               DateTime?          @map("label_date") @db.Date
   labelValidUntil         DateTime?          @map("label_valid_until") @db.Date
+  /// Önbellek: en son onaylı kaydın kusur giderme son tarihi (yalnız sarı/kırmızıda dolu; tetikleyici).
+  labelFixDeadline        DateTime?          @map("label_fix_deadline") @db.Date
+  /// Veritabanında hesaplanan sıra (GENERATED ALWAYS): kırmızı 0, sarı 1, diğer 2. Uygulama yazmaz.
+  labelRank               Int                @default(dbgenerated()) @map("label_rank") @db.SmallInt
   detectionReportDone     Boolean            @default(false) @map("detection_report_done")
   warrantyStatus          String             @default("UNKNOWN") @map("warranty_status")
   warrantyUntil           DateTime?          @map("warranty_until") @db.Date
@@ -455,6 +459,7 @@ model Elevator {
   @@index([tenantId, buildingId])
   @@index([tenantId, identityNo])
   @@index([tenantId, lifecycle])
+  @@index([tenantId, labelRank, labelFixDeadline, labelValidUntil], map: "elevator_tenant_id_label_rank_idx")
   @@map("elevator")
 }
 
@@ -534,6 +539,10 @@ model Maintenance {
   /// O anki bakım ücreti (iç bilgi; müşteri PDF'ine girmez). Cariye borç Aşama 10'da yazılır.
   price                  Decimal?          @db.Decimal(18, 2)
   currency               String            @default("TRY")
+  /// Kırmızı etiketli asansörde borç kararı (19.12.2026): CHARGE "yine de yaz" / WAIVE "yazma"; boş = karar yok (bekler).
+  redLabelDecision       String?           @map("red_label_decision")
+  redLabelDecidedById    String?           @map("red_label_decided_by_id") @db.Uuid
+  redLabelDecidedAt      DateTime?         @map("red_label_decided_at") @db.Timestamptz(3)
   version                Int               @default(1)
   createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1875,7 +1884,7 @@ model ExportBatch {
 model AccountReminder {
   id          String    @id @default(uuid(7)) @db.Uuid
   tenantId    String    @map("tenant_id") @db.Uuid
-  /// HANDOVER_OVERDUE / CHEQUE_DUE / MISSING_PRICE / INVOICE_READY / SMS_REMINDER
+  /// HANDOVER_OVERDUE / CHEQUE_DUE / MISSING_PRICE / INVOICE_READY / SMS_REMINDER / RED_LABEL_HOLD (ref = bakım)
   kind        String
   refId       String?   @map("ref_id") @db.Uuid
   refDate     DateTime? @map("ref_date") @db.Date

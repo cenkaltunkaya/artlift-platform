@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
+import { LoadError } from '@/components/ui/load-error';
 
 const TABS = ['OPEN', 'DONE', 'REJECTED', 'ALL'] as const;
 type Tab = (typeof TABS)[number];
@@ -107,12 +108,15 @@ export default function AccountDeletionRequestsPage() {
             ))}
           </div>
         </div>
+        {q.isError && q.data && <LoadError compact error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />}
         {q.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : q.isError && !q.data ? (
+          <LoadError error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<UserX />} title={t('empty')} />
         ) : (

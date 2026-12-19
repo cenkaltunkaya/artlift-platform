@@ -212,7 +212,7 @@ test('dikkat isteyenler süzgeçli açılır: mahsur satırı arıza listesini y
   await page.goto('/');
   await expect(page.getByRole('link', { name: /\d+\s*Geciken bakım$/ })).toHaveAttribute('href', '/maintenance?when=OVERDUE');
   await expect(page.getByRole('link', { name: /Havuzda bekleyen arıza/ })).toHaveAttribute('href', '/faults?status=OPEN');
-  await page.getByRole('link', { name: /İçeride mahsur kalma bildirimi/ }).click();
+  await page.getByRole('link', { name: /^İçeride mahsur kalma bildirimi\s*\d+$/ }).click();
   await expect(page).toHaveURL(/\/faults\?.*trapped=true/);
   await expect(page.getByRole('main').getByText(`E2E mahsur ${tag}`)).toBeVisible();
   // Süzgeç açık: sıradan arıza listede yok.

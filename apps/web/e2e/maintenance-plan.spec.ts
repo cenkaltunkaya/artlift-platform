@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { loginOwner, pickTechnician, randomPhone } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 
@@ -19,6 +19,9 @@ test('bakım listesinden toplu gün ve teknisyen verilir, teknisyen yükü gör�
   const b = await create('/api/v1/buildings', { customerId: c.id, name: `E2E Plan Blok ${tag}` });
   await create('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu A' });
   await create('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu B' });
+  // Ortak seçici yalnız saha personelini listeler: bir teknisyen açılır.
+  const roles = (await (await page.request.get('/api/v1/roles', { headers: H })).json()) as { id: string; name: string }[];
+  await create('/api/v1/users', { firstName: 'Plan', lastName: `Usta${tag}`, phone: randomPhone(), roleAssignments: [{ roleId: roles.find((r) => r.name === 'Teknisyen')!.id }] });
 
   await page.goto(`/maintenance?q=${tag}`);
   await expect(page.getByTestId('workload')).toBeVisible();
@@ -42,11 +45,8 @@ test('bakım listesinden toplu gün ve teknisyen verilir, teknisyen yükü gör�
   await table.locator('tbody tr').first().locator('input[type=checkbox]').check();
   await bar.getByRole('button', { name: 'Teknisyene ver' }).click();
   // 19.12.2026: ortak teknisyen seçici (yalnız saha personeli, açık iş sayısı, izin uyarısı).
-  const planDlg = page.getByRole('dialog');
-  await planDlg.getByLabel('Teknisyen').click();
-  const picker = page.getByRole('dialog').last();
-  await picker.getByRole('region').getByRole('button').first().click();
-  await expect(picker).toBeHidden();
+  const planDlg = page.getByRole('dialog', { name: /teknisyene ver/i });
+  await pickTechnician(page, planDlg.getByLabel('Teknisyen'), `Plan Usta${tag}`);
   await planDlg.getByRole('button', { name: 'Teknisyene ver' }).click();
   await expect(page.getByText('1 bakım teknisyene verildi.')).toBeVisible();
   await expect(table.getByText('Teknisyen atanmamış')).toHaveCount(1);

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -551,73 +552,122 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   // ---------- Liftdesk'ten sözleşme üretimi ----------
 
   /**
-   * Aktarımda saklanan tarih ve ücretlerle sözleşme açar. Aynı carinin aynı başlangıç/bitiş tarihli
-   * asansörleri tek sözleşmede toplanır. Tekrar çalıştırmak güvenlidir: Liftdesk sözleşmesi olan
-   * (veya başka aktif sözleşmesi olan) asansör atlanır.
+   * Aktarımda saklanan tarih ve ücretlerden açılacak sözleşmelerin planı (kayıt yapmaz). Aynı carinin aynı
+   * başlangıç/bitiş tarihli asansörleri tek sözleşmede toplanır. Liftdesk sözleşmesi olan (veya başka aktif
+   * sözleşmesi olan) asansör atlanır; bu yüzden tekrar çalıştırmak mükerrer açmaz.
    */
-  generateFromLiftdesk(auth: AuthContext, ip: string) {
+  private async liftdeskPlan(tx: Tx) {
+    const elevators = await tx.elevator.findMany({
+      where: { archivedAt: null, lifecycle: 'ACTIVE', building: { archivedAt: null, customer: { archivedAt: null, status: 'ACTIVE' } } },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        importData: true,
+        building: { select: { name: true, customer: { select: { id: true, name: true } } } },
+        contractElevators: { select: { active: true, contract: { select: { source: true, number: true } } } },
+      },
+      orderBy: [{ building: { customer: { name: 'asc' } } }, { code: 'asc' }],
+    });
+    const skipped = { alreadyGenerated: 0, hasActiveContract: [] as LiftdeskReportRow[], missingData: [] as LiftdeskReportRow[] };
+    const row = (e: (typeof elevators)[number], extra: Partial<LiftdeskReportRow> = {}): LiftdeskReportRow => ({
+      elevatorId: e.id,
+      code: e.code,
+      name: e.name,
+      building: e.building.name,
+      customer: e.building.customer.name,
+      ...extra,
+    });
+    const groups = new Map<string, { customerId: string; customer: string; start: string; end: string; items: { e: (typeof elevators)[number]; price: string | null }[] }>();
+    for (const e of elevators) {
+      if (e.contractElevators.some((ce) => ce.contract.source === 'LIFTDESK')) {
+        skipped.alreadyGenerated++;
+        continue;
+      }
+      const d = (e.importData ?? {}) as Record<string, unknown>;
+      if (d.source !== 'liftdesk' && d.contractStart === undefined && d.maintenancePrice === undefined) continue;
+      const active = e.contractElevators.find((ce) => ce.active);
+      if (active) {
+        skipped.hasActiveContract.push(row(e, { contractNumber: active.contract.number }));
+        continue;
+      }
+      const start = isoDay(d.contractStart);
+      if (!start) {
+        skipped.missingData.push(row(e, { reason: 'MISSING_START' }));
+        continue;
+      }
+      const end = isoDay(d.contractEnd) ?? defaultContractEnd(start);
+      if (end < start) {
+        skipped.missingData.push(row(e, { reason: 'END_BEFORE_START' }));
+        continue;
+      }
+      const price = typeof d.maintenancePrice === 'string' && /^\d{1,13}(\.\d{1,2})?$/.test(d.maintenancePrice) ? new Prisma.Decimal(d.maintenancePrice).toFixed(2) : null;
+      const key = `${e.building.customer.id}|${start}|${end}`;
+      const g = groups.get(key) ?? { customerId: e.building.customer.id, customer: e.building.customer.name, start, end, items: [] };
+      g.items.push({ e, price });
+      groups.set(key, g);
+    }
+    const list = [...groups.values()];
+    // Ön izleme ile onay arasında veri değiştiyse (yeni aktarım, elle sözleşme) onay reddedilir: plan imzası.
+    const token = createHash('sha256')
+      .update(JSON.stringify(list.map((g) => [g.customerId, g.start, g.end, g.items.map((i) => [i.e.id, i.price])])))
+      .digest('hex')
+      .slice(0, 32);
+    return { groups: list, skipped, row, token };
+  }
+
+  /** Ön izleme (Hata avı H3, 19.12.2026): kaç sözleşme, hangi cariler, aylık tutarlar; kayıt yapmaz. */
+  previewLiftdesk(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const p = await this.liftdeskPlan(tx);
+      const contracts = p.groups.map((g) => {
+        const priced = g.items.filter((i) => i.price !== null);
+        return {
+          customerId: g.customerId,
+          customer: g.customer,
+          startDate: g.start,
+          endDate: g.end,
+          elevatorCount: g.items.length,
+          monthlyTotal: priced.reduce((s, i) => s.plus(i.price!), new Prisma.Decimal(0)).toFixed(2),
+          missingPriceCount: g.items.length - priced.length,
+          elevators: g.items.map((i) => ({ ...p.row(i.e), monthlyPrice: i.price })),
+        };
+      });
+      return {
+        token: p.token,
+        contractCount: contracts.length,
+        elevatorCount: contracts.reduce((n, c) => n + c.elevatorCount, 0),
+        customerCount: new Set(contracts.map((c) => c.customerId)).size,
+        monthlyTotal: contracts.reduce((s, c) => s.plus(c.monthlyTotal), new Prisma.Decimal(0)).toFixed(2),
+        missingPriceCount: contracts.reduce((n, c) => n + c.missingPriceCount, 0),
+        contracts,
+        alreadyGenerated: p.skipped.alreadyGenerated,
+        hasActiveContract: p.skipped.hasActiveContract,
+        missingData: p.skipped.missingData,
+      };
+    });
+  }
+
+  /**
+   * Ön izlemesi onaylanan planı uygular. Plan imzası (token) ön izlemedekiyle aynı değilse kayıt açılmaz
+   * (LIFTDESK_PLAN_CHANGED): kullanıcı yeni ön izlemeyi görüp yeniden onaylar.
+   */
+  generateFromLiftdesk(auth: AuthContext, token: string, ip: string) {
     return this.prisma.tx(
       auth.tenantId,
       async (tx) => {
-        const elevators = await tx.elevator.findMany({
-          where: { archivedAt: null, lifecycle: 'ACTIVE', building: { archivedAt: null, customer: { archivedAt: null, status: 'ACTIVE' } } },
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            importData: true,
-            building: { select: { name: true, customer: { select: { id: true, name: true } } } },
-            contractElevators: { select: { active: true, contract: { select: { source: true, number: true } } } },
-          },
-          orderBy: [{ building: { customer: { name: 'asc' } } }, { code: 'asc' }],
-        });
+        const p = await this.liftdeskPlan(tx);
+        if (p.token !== token) throw Errors.conflict('LIFTDESK_PLAN_CHANGED');
         const report = {
           created: 0,
           elevatorCount: 0,
           contracts: [] as { id: string; number: string; customer: string; startDate: string; endDate: string; elevatorCount: number }[],
-          alreadyGenerated: 0,
-          hasActiveContract: [] as LiftdeskReportRow[],
-          missingData: [] as LiftdeskReportRow[],
+          alreadyGenerated: p.skipped.alreadyGenerated,
+          hasActiveContract: p.skipped.hasActiveContract,
+          missingData: p.skipped.missingData,
           missingPrice: [] as LiftdeskReportRow[],
         };
-        const row = (e: (typeof elevators)[number], extra: Partial<LiftdeskReportRow> = {}): LiftdeskReportRow => ({
-          elevatorId: e.id,
-          code: e.code,
-          name: e.name,
-          building: e.building.name,
-          customer: e.building.customer.name,
-          ...extra,
-        });
-        const groups = new Map<string, { customerId: string; customer: string; start: string; end: string; items: { e: (typeof elevators)[number]; price: string | null }[] }>();
-        for (const e of elevators) {
-          if (e.contractElevators.some((ce) => ce.contract.source === 'LIFTDESK')) {
-            report.alreadyGenerated++;
-            continue;
-          }
-          const d = (e.importData ?? {}) as Record<string, unknown>;
-          if (d.source !== 'liftdesk' && d.contractStart === undefined && d.maintenancePrice === undefined) continue;
-          const active = e.contractElevators.find((ce) => ce.active);
-          if (active) {
-            report.hasActiveContract.push(row(e, { contractNumber: active.contract.number }));
-            continue;
-          }
-          const start = isoDay(d.contractStart);
-          if (!start) {
-            report.missingData.push(row(e, { reason: 'MISSING_START' }));
-            continue;
-          }
-          const end = isoDay(d.contractEnd) ?? defaultContractEnd(start);
-          if (end < start) {
-            report.missingData.push(row(e, { reason: 'END_BEFORE_START' }));
-            continue;
-          }
-          const price = typeof d.maintenancePrice === 'string' && /^\d{1,13}(\.\d{1,2})?$/.test(d.maintenancePrice) ? new Prisma.Decimal(d.maintenancePrice).toFixed(2) : null;
-          const key = `${e.building.customer.id}|${start}|${end}`;
-          const g = groups.get(key) ?? { customerId: e.building.customer.id, customer: e.building.customer.name, start, end, items: [] };
-          g.items.push({ e, price });
-          groups.set(key, g);
-        }
-        for (const g of groups.values()) {
+        for (const g of p.groups) {
           const c = await this.insertContract(tx, auth, {
             customerId: g.customerId,
             status: 'ACTIVE',
@@ -631,7 +681,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
           report.created++;
           report.elevatorCount += g.items.length;
           report.contracts.push({ id: c.id, number: c.number, customer: g.customer, startDate: g.start, endDate: g.end, elevatorCount: g.items.length });
-          for (const i of g.items) if (i.price === null) report.missingPrice.push(row(i.e, { contractNumber: c.number }));
+          for (const i of g.items) if (i.price === null) report.missingPrice.push(p.row(i.e, { contractNumber: c.number }));
         }
         await this.audit.log(tx, {
           tenantId: auth.tenantId,
@@ -645,6 +695,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
             hasActiveContract: report.hasActiveContract.length,
             missingData: report.missingData.length,
             missingPrice: report.missingPrice.length,
+            contracts: report.contracts.map((c) => c.number),
           },
           ip,
         });

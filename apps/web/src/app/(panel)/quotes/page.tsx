@@ -19,7 +19,7 @@ import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 
-const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
+const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 type View = (typeof VIEWS)[number];
 
 function QuotesList() {

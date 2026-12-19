@@ -27,7 +27,7 @@ import { cn } from '@/lib/cn';
 import type { FaultRow } from '@/lib/faults';
 import { useDate } from '@/lib/format';
 import type { OverviewPage } from '@/lib/inspections';
-import type { ContractPage, QuoteListItem, QuoteStats } from '@/lib/quotes';
+import type { ContractPage, NotStartedQuotes, QuoteListItem, QuoteStats } from '@/lib/quotes';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Material } from '@/lib/stock';
@@ -90,6 +90,8 @@ export function DashboardOverview() {
     enabled: seeQuotes,
     staleTime: STALE,
   });
+  // Ar-Ge 19.12.2026: onaylanıp işe dönüşmemiş teklif (sözleşme/iş emri/arıza kaydı açılmamış) sahipsiz kalmasın.
+  const notStarted = useQuery({ queryKey: ['quotes', 'not-started'], queryFn: () => api<NotStartedQuotes>('/quotes/not-started'), enabled: seeQuotes, staleTime: STALE });
   const contracts = useQuery({
     queryKey: ['dashboard', 'contracts-expiring'],
     queryFn: () => api<ContractPage>('/contracts?expiringWithin=30&limit=50'),
@@ -123,6 +125,7 @@ export function DashboardOverview() {
     seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'danger' as const, count: fc.OPEN, href: '/faults' },
     seeInspections && labels.data && labels.data.counts.EXPIRED > 0 && { key: 'labelExpired', icon: <BadgeCheck />, tone: 'danger' as const, count: labels.data.counts.EXPIRED, href: '/inspections?labelStatus=EXPIRED' },
     seeWorkOrders && overdue.data && overdue.data.items.length > 0 && { key: 'overdueWork', icon: <HardHat />, tone: 'danger' as const, count: countOf(overdue.data)!, href: '/work-orders' },
+    seeQuotes && notStarted.data && notStarted.data.count > 0 && { key: 'quotesNotStarted', icon: <FileText />, tone: 'warning' as const, count: notStarted.data.count, href: '/quotes?view=not_started' },
     seeQuotes && expiringQuotes.data && expiringQuotes.data.items.length > 0 && { key: 'quotesExpiring', icon: <FileText />, tone: 'warning' as const, count: countOf(expiringQuotes.data)!, href: '/quotes?view=expiring' },
     seeContracts && contracts.data && contracts.data.items.length > 0 && { key: 'contractsEnding', icon: <FileSignature />, tone: 'warning' as const, count: countOf(contracts.data)!, href: '/contracts' },
     seeInspections && labels.data && labels.data.counts.DUE_SOON > 0 && { key: 'labelDueSoon', icon: <BadgeCheck />, tone: 'warning' as const, count: labels.data.counts.DUE_SOON, href: '/inspections?labelStatus=DUE_SOON' },

@@ -282,7 +282,8 @@
         "quotesExpiring": "7 gün içinde süresi dolacak teklif",
         "contractsEnding": "30 gün içinde bitecek sözleşme",
         "labelDueSoon": "Muayenesi yaklaşan asansör",
-        "stockCritical": "Kritik seviyenin altındaki malzeme"
+        "stockCritical": "Kritik seviyenin altındaki malzeme",
+        "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif"
       },
       "month": {
         "title": "Bu ayın bakımları",
@@ -1224,7 +1225,7 @@
     "quote_closed": "Teklif kapalı (işe dönüştü, iptal edildi veya yerine yenisi geldi).",
     "quote_not_draft": "Gönderilmiş teklif düzenlenemez. Değişiklik için yeni revizyon açın.",
     "quote_empty": "Teklifte kalem yok.",
-    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin.",
+    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin. Asansör kaydı olmayan aday müşteride kalemler elle yazılabilir.",
     "quote_not_sent": "Teklif gönderilmiş durumda değil.",
     "quote_not_revisable": "Bu teklif için revizyon açılamaz.",
     "quote_already_converted": "Teklif zaten işe dönüştürüldü.",
@@ -1403,7 +1404,10 @@
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
     "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
-    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
+    "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
+    "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
+    "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın."
   },
   "customers": {
     "title": "Cariler",
@@ -3377,7 +3381,10 @@
       "sectionDiscount": "İndirim, tevkifat ve geçerlilik",
       "sectionDiscountHint": "Çoğu teklifte değişmez; gerekirse açıp düzenleyin.",
       "sectionNotes": "Müşteriye not ve şartlar",
-      "sectionNotesHint": "PDF'te ve portalda görünür."
+      "sectionNotesHint": "PDF'te ve portalda görünür.",
+      "needLinesToSend": "Göndermek için en az bir kalem ekleyin.",
+      "needElevatorToSend": "Gönderilemez: bakım teklifinde en az bir asansör seçin (aylık ücret asansöre bağlanır).",
+      "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin."
     },
     "list": {
       "title": "Teklifler",
@@ -3395,13 +3402,15 @@
         "awaiting": "Cevap bekleyen",
         "expiring": "Süresi yaklaşan",
         "work_order_pending": "İş emri bekleyen",
-        "approved_work": "Onaylanan işler"
+        "approved_work": "Onaylanan işler",
+        "not_started": "İşe dönüşmeyen"
       },
       "viewHint": {
         "awaiting": "Gönderilmiş, müşteriden cevap bekleyen teklifler; en eski üstte.",
         "expiring": "Geçerliliği 7 gün içinde bitecek teklifler.",
         "work_order_pending": "Onaylanan revizyon ve montaj teklifleri; iş emri açılmayı bekliyor.",
-        "approved_work": "Onaylanan tamirat ve yedek parça teklifleri: yapılacak işler."
+        "approved_work": "Onaylanan tamirat ve yedek parça teklifleri: yapılacak işler.",
+        "not_started": "Onaylandı ama henüz işe dönüşmedi: sözleşme, iş emri ya da arıza kaydı açılmamış teklifler; en eski üstte."
       },
       "type": "Tip",
       "allTypes": "Tüm tipler",
@@ -3414,7 +3423,8 @@
         "awaiting": "Cevap bekleyen teklif yok",
         "expiring": "Süresi yaklaşan teklif yok",
         "work_order_pending": "İş emri bekleyen teklif yok",
-        "approved_work": "Onaylanmış iş yok"
+        "approved_work": "Onaylanmış iş yok",
+        "not_started": "İşe dönüşmeyi bekleyen onaylı teklif yok"
       },
       "daysWaiting": "{days, plural, =0 {bugün gönderildi} other {# gündür bekliyor}}",
       "expired": "süresi geçti",
@@ -3593,6 +3603,31 @@
       "CARETAKER": "Görevli",
       "CUSTOMER_CONTACT": "Cari yetkilisi",
       "OTHER": "Diğer"
+    },
+    "nextStep": {
+      "schedule": "İşi teknisyene ver",
+      "scheduleTitle": "İşi teknisyene ver",
+      "scheduleText": "Bu teklif için arıza kaydı açılır ve seçtiğiniz teknisyene verilir. Teknisyen işi Arızalarım listesinde görür (fiyat görmez). Arıza kapatılınca iş yapıldı sayılır ve cariye borç yazılır.",
+      "scheduleConfirm": "Arıza kaydını aç",
+      "scheduled": "{number} numaralı arıza kaydı açıldı.",
+      "elevator": "Asansör",
+      "chooseElevator": "Asansör seçin",
+      "noElevator": "Bu carinin asansör kaydı yok; önce asansör kaydı açın.",
+      "assignee": "Teknisyen",
+      "assigneeHint": "Boş bırakılırsa iş havuza düşer, uygun teknisyen üstlenir.",
+      "pool": "Havuza bırak",
+      "note": "Not (isteğe bağlı)",
+      "noteHint": "Teknisyene gidecek kısa not; ör. gidilecek gün. Fiyat yazmayın.",
+      "repairNext": "Sıradaki adım: işi bir teknisyene verin. Arıza kaydı açılır; arıza kapanınca cariye borç yazılır.",
+      "faultLinked": "İş {number} arıza kaydıyla yürüyor · {status} · {name}. Arıza kapanınca cariye borç yazılır.",
+      "noAssignee": "henüz kimse üstlenmedi",
+      "openFault": "Arızayı aç",
+      "freeLinesAll": "Bu teklifin kalemleri asansöre bağlı değil (aday müşteriye asansör kaydı olmadan verildi). Sözleşmeye dönüştürmeden önce cariyi müşteriye dönüştürün ve asansör kayıtlarını açın; dönüştürürken her kalemi bir asansörle eşleştirirsiniz.",
+      "freeLinesSome": "Bazı kalemler asansöre bağlı değil. Sözleşmeye dönüştürürken bu kalemleri asansör kayıtlarıyla eşleştirebilirsiniz.",
+      "openElevators": "Cari kartını aç",
+      "mapText": "Asansöre bağlı olmayan kalemleri carinin asansör kayıtlarıyla eşleştirin. Eşleştirilmeyen kalem sözleşmeye girmez.",
+      "mapNoElevator": "Bu carinin asansör kaydı yok. Önce cari kartından bina ve asansör kayıtlarını açın.",
+      "mapSkip": "Sözleşmeye alma"
     }
   },
   "contracts": {
@@ -3761,7 +3796,7 @@
       "description": "Liftdesk aktarımında gelen sözleşme tarihleri ve bakım ücretleriyle her aktif asansör için sözleşme açılır.",
       "rule1": "Aynı carinin aynı başlangıç ve bitiş tarihli asansörleri tek sözleşmede toplanır.",
       "rule2": "Bitiş tarihi yoksa 1 yıl varsayılır; ücreti olmayanlar aşağıda listelenir.",
-      "rule3": "Tekrar çalıştırmak mükerrer sözleşme açmaz.",
+      "rule3": "Önce ön izleme gösterilir; onaylamadan kayıt açılmaz. Tekrar çalıştırmak mükerrer sözleşme açmaz.",
       "run": "Sözleşmeleri oluştur",
       "runAgain": "Tekrar çalıştır",
       "summary": "{created} sözleşme açıldı ({elevators} asansör). Daha önce oluşturulmuş: {already} asansör.",
@@ -3776,7 +3811,19 @@
       "reason": {
         "MISSING_START": "başlangıç tarihi yok",
         "END_BEFORE_START": "bitiş başlangıçtan önce"
-      }
+      },
+      "noPermission": "Bu toplu işlemi yalnız veri aktarımı yetkisi olan kişi (firma yetkilisi) yapabilir.",
+      "preview": "Ön izle",
+      "previewAgain": "Yeniden ön izle",
+      "previewSummary": "{contracts} sözleşme açılacak: {customers} cari, {elevators} asansör, aylık toplam {total}.",
+      "previewNothing": "Açılacak yeni sözleşme yok.",
+      "previewMissingPrice": "{count} asansörün aylık ücreti yok; sözleşme açılır, ücreti sonra girersiniz.",
+      "previewSkipped": "Atlanacak: daha önce oluşturulmuş {already}, başka aktif sözleşmesi olan {active}, tarih bilgisi eksik {missing} asansör.",
+      "confirm": "Onayla, {count} sözleşmeyi aç",
+      "previewCancel": "Vazgeç",
+      "willCreate": "Açılacak sözleşmeler",
+      "missingPriceShort": "{count} ücretsiz",
+      "monthly": "{total} / ay"
     },
     "uncovered": {
       "back": "Sözleşmeler",
@@ -5144,7 +5191,11 @@
       "invoiceNo": "Fatura no",
       "invoiceNoFor": "{number} fatura numarası",
       "saveNumber": "Yaz",
-      "numberSaved": "Fatura numarası yazıldı"
+      "numberSaved": "Fatura numarası yazıldı",
+      "allPending": "Tüm bekleyenler",
+      "lastMonth": "Geçen ay",
+      "onlyCustomer": "Yalnız {name} carisinin bekleyen satırları gösteriliyor.",
+      "showAll": "Tüm carileri göster"
     },
     "opening": {
       "title": "Açılış Fişi yükleme",
@@ -6904,7 +6955,8 @@
         "portal": "Portal kaydı",
         "inspections": "Denetim kaydı",
         "unprocessed": "İşlenemeyen saha kaydı",
-        "deletion": "Hesap silme talebi"
+        "deletion": "Hesap silme talebi",
+        "quotes": "İşe dönüşmeyen onaylı teklifler"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -6912,7 +6964,15 @@
       "partsText": "{fault} · {name} · {lines} kalem · {wait} bekliyor",
       "waitMin": "{n} dk",
       "waitHour": "{n} saat",
-      "waitDay": "{n} gün"
+      "waitDay": "{n} gün",
+      "quotesApproved": "{date} onaylandı",
+      "quoteNext": {
+        "MAINTENANCE": "Sözleşme bekliyor",
+        "REVISION": "İş emri bekliyor",
+        "INSTALLATION": "İş emri bekliyor",
+        "REPAIR": "Teknisyen bekliyor",
+        "PARTS": "Teknisyen bekliyor"
+      }
     },
     "settings": {
       "title": "Personel ayarları",

@@ -282,7 +282,8 @@
         "quotesExpiring": "Quote expiring within 7 days",
         "contractsEnding": "Contract ending within 30 days",
         "labelDueSoon": "Elevator with inspection due soon",
-        "stockCritical": "Material below critical level"
+        "stockCritical": "Material below critical level",
+        "quotesNotStarted": "Approved quotes not turned into work"
       },
       "month": {
         "title": "This month’s maintenance",
@@ -1224,7 +1225,7 @@
     "quote_closed": "The quote is closed (converted, cancelled or superseded).",
     "quote_not_draft": "A sent quote cannot be edited. Create a new revision to make changes.",
     "quote_empty": "The quote has no items.",
-    "quote_maintenance_needs_elevator": "A maintenance quote needs at least one elevator line with a monthly fee.",
+    "quote_maintenance_needs_elevator": "Each monthly fee in a maintenance quote must be linked to an elevator; add at least one elevator line. For a prospect without elevator records, lines can be typed in.",
     "quote_not_sent": "The quote has not been sent.",
     "quote_not_revisable": "A revision cannot be created for this quote.",
     "quote_already_converted": "The quote has already been converted.",
@@ -1403,7 +1404,10 @@
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
     "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
-    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
+    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
+    "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
+    "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
+    "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again."
   },
   "customers": {
     "title": "Customers",
@@ -3377,7 +3381,10 @@
       "sectionDiscount": "Discount, withholding and validity",
       "sectionDiscountHint": "Rarely changes; open to edit if needed.",
       "sectionNotes": "Note to customer and terms",
-      "sectionNotesHint": "Shown on the PDF and in the portal."
+      "sectionNotesHint": "Shown on the PDF and in the portal.",
+      "needLinesToSend": "Add at least one line to send.",
+      "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
+      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract."
     },
     "list": {
       "title": "Quotes",
@@ -3395,13 +3402,15 @@
         "awaiting": "Awaiting answer",
         "expiring": "Expiring soon",
         "work_order_pending": "Awaiting work order",
-        "approved_work": "Approved work"
+        "approved_work": "Approved work",
+        "not_started": "Not started"
       },
       "viewHint": {
         "awaiting": "Sent quotes waiting for the customer's answer; oldest first.",
         "expiring": "Quotes whose validity ends within 7 days.",
         "work_order_pending": "Approved modernization and installation quotes waiting for a work order.",
-        "approved_work": "Approved repair and spare part quotes: work to do."
+        "approved_work": "Approved repair and spare part quotes: work to do.",
+        "not_started": "Approved but not turned into work yet: no contract, work order or fault record opened; oldest first."
       },
       "type": "Type",
       "allTypes": "All types",
@@ -3414,7 +3423,8 @@
         "awaiting": "No quotes awaiting an answer",
         "expiring": "No quotes expiring soon",
         "work_order_pending": "No quotes awaiting a work order",
-        "approved_work": "No approved work"
+        "approved_work": "No approved work",
+        "not_started": "No approved quotes waiting to start"
       },
       "daysWaiting": "{days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
       "expired": "expired",
@@ -3593,6 +3603,31 @@
       "CARETAKER": "Caretaker",
       "CUSTOMER_CONTACT": "Customer contact",
       "OTHER": "Other"
+    },
+    "nextStep": {
+      "schedule": "Give the job to a technician",
+      "scheduleTitle": "Give the job to a technician",
+      "scheduleText": "A fault record is opened for this quote and given to the technician you choose. The technician sees it in My faults (without prices). When the fault is closed, the work counts as done and the customer is charged.",
+      "scheduleConfirm": "Open fault record",
+      "scheduled": "Fault record {number} opened.",
+      "elevator": "Elevator",
+      "chooseElevator": "Choose an elevator",
+      "noElevator": "This customer has no elevator records; open an elevator record first.",
+      "assignee": "Technician",
+      "assigneeHint": "If left empty, the job goes to the pool and a suitable technician takes it.",
+      "pool": "Leave in the pool",
+      "note": "Note (optional)",
+      "noteHint": "Short note for the technician, e.g. the day to go. Do not write prices.",
+      "repairNext": "Next step: give the job to a technician. A fault record is opened; the customer is charged when the fault is closed.",
+      "faultLinked": "The job runs on fault record {number} · {status} · {name}. The customer is charged when the fault is closed.",
+      "noAssignee": "nobody has taken it yet",
+      "openFault": "Open fault",
+      "freeLinesAll": "This quote's lines are not linked to elevators (it was given to a prospect without elevator records). Before converting to a contract, convert the prospect to a customer and open the elevator records; you match each line to an elevator while converting.",
+      "freeLinesSome": "Some lines are not linked to elevators. You can match them to elevator records while converting to a contract.",
+      "openElevators": "Open customer card",
+      "mapText": "Match the lines without an elevator to the customer's elevator records. Unmatched lines are left out of the contract.",
+      "mapNoElevator": "This customer has no elevator records. First open the building and elevator records from the customer card.",
+      "mapSkip": "Leave out of contract"
     }
   },
   "contracts": {
@@ -3761,7 +3796,7 @@
       "description": "A contract is opened for each active elevator using the contract dates and maintenance fees from the Liftdesk import.",
       "rule1": "Elevators of the same customer with the same start and end dates are grouped into one contract.",
       "rule2": "If there is no end date, 1 year is assumed; elevators without a fee are listed below.",
-      "rule3": "Running it again does not create duplicates.",
+      "rule3": "A preview is shown first; nothing is created until you confirm. Running it again does not create duplicate contracts.",
       "run": "Create contracts",
       "runAgain": "Run again",
       "summary": "{created} contracts opened ({elevators} elevators). Already created before: {already} elevators.",
@@ -3776,7 +3811,19 @@
       "reason": {
         "MISSING_START": "no start date",
         "END_BEFORE_START": "end before start"
-      }
+      },
+      "noPermission": "Only a person with data import permission (company owner) can run this bulk action.",
+      "preview": "Preview",
+      "previewAgain": "Preview again",
+      "previewSummary": "{contracts} contracts will be opened: {customers} customers, {elevators} elevators, monthly total {total}.",
+      "previewNothing": "There are no new contracts to open.",
+      "previewMissingPrice": "{count} elevators have no monthly fee; the contract is opened and you enter the fee later.",
+      "previewSkipped": "To be skipped: already created {already}, with another active contract {active}, missing dates {missing} elevators.",
+      "confirm": "Confirm, open {count} contracts",
+      "previewCancel": "Cancel",
+      "willCreate": "Contracts to open",
+      "missingPriceShort": "{count} without fee",
+      "monthly": "{total} / month"
     },
     "uncovered": {
       "back": "Contracts",
@@ -5144,7 +5191,11 @@
       "invoiceNo": "Invoice no",
       "invoiceNoFor": "Invoice number for {number}",
       "saveNumber": "Save",
-      "numberSaved": "Invoice number saved"
+      "numberSaved": "Invoice number saved",
+      "allPending": "All pending",
+      "lastMonth": "Last month",
+      "onlyCustomer": "Showing only pending lines of {name}.",
+      "showAll": "Show all customers"
     },
     "opening": {
       "title": "Opening balance upload",
@@ -6904,7 +6955,8 @@
         "portal": "Portal sign-ups",
         "inspections": "Inspection records",
         "unprocessed": "Unprocessed field records",
-        "deletion": "Account deletion requests"
+        "deletion": "Account deletion requests",
+        "quotes": "Approved quotes not started"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -6912,7 +6964,15 @@
       "partsText": "{fault} · {name} · {lines} lines · waiting {wait}",
       "waitMin": "{n} min",
       "waitHour": "{n} h",
-      "waitDay": "{n} days"
+      "waitDay": "{n} days",
+      "quotesApproved": "approved {date}",
+      "quoteNext": {
+        "MAINTENANCE": "Awaiting contract",
+        "REVISION": "Awaiting work order",
+        "INSTALLATION": "Awaiting work order",
+        "REPAIR": "Awaiting technician",
+        "PARTS": "Awaiting technician"
+      }
     },
     "settings": {
       "title": "Staff settings",

@@ -122,7 +122,7 @@ export default function ContractsPage() {
               <Unlink className="size-4" aria-hidden />
               {t('uncovered')}
             </LinkButton>
-            {can('contract.manage') && (
+            {can('contract.manage') && can('customer.import') && (
               <LinkButton href="/contracts/liftdesk" variant="secondary">
                 <Upload className="size-4" aria-hidden />
                 {t('liftdesk')}

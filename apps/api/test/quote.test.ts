@@ -434,3 +434,104 @@ describe('Aday müşteri', () => {
     expect((await owner.get('/maintenance')).body.items).toHaveLength(2);
   });
 });
+
+describe('Ar-Ge 19.12: aday müşteriye asansörsüz bakım teklifi', () => {
+  it('kalemler elle yazılır, gönderilir; onaydan sonra asansör kayıtları açılıp kalemler eşleştirilerek sözleşmeye dönüşür', async () => {
+    const p = (await owner.post('/customers', { name: 'Yeni Aday Sitesi', status: 'PROSPECT', phone: '0532 555 00 12' })).body;
+    const q = await owner.post('/quotes', {
+      type: 'MAINTENANCE',
+      customerId: p.id,
+      lines: [
+        { name: 'A Blok asansörü (8 durak)', unit: 'MONTH', quantity: '1', unitPrice: '1500' },
+        { name: 'B Blok asansörü (6 durak)', unit: 'MONTH', quantity: '1', unitPrice: '1200' },
+      ],
+    });
+    expect(q.status).toBe(201);
+    const sent = await owner.post(`/quotes/${q.body.id}/send`);
+    expect(sent.status).toBe(201);
+    expect(sent.body.status).toBe('SENT');
+    await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'IN_PERSON', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
+    // Onaylı ama işe dönüşmemiş listesinde görünür.
+    expect((await owner.get('/quotes/not-started')).body.items.map((i: { id: string }) => i.id)).toContain(q.body.id);
+    expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('CUSTOMER_IS_PROSPECT');
+
+    await owner.post(`/customers/${p.id}/convert`, {});
+    const b = (await owner.post('/buildings', { customerId: p.id, name: 'Yeni Aday – A/B Blok' })).body;
+    const ea = (await owner.post('/elevators', { buildingId: b.id, name: 'A Blok Asansörü' })).body;
+    const eb = (await owner.post('/elevators', { buildingId: b.id, name: 'B Blok Asansörü' })).body;
+    const other = (await owner.post('/customers', { name: 'Başka Cari' })).body;
+    const ob = (await owner.post('/buildings', { customerId: other.id, name: 'Başka Bina' })).body;
+    const oe = (await owner.post('/elevators', { buildingId: ob.id, name: 'Başka Asansör' })).body;
+    const [l1, l2] = q.body.lines as { id: string }[];
+
+    expect((await owner.post(`/quotes/${q.body.id}/convert`)).body.code).toBe('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+    expect((await owner.post(`/quotes/${q.body.id}/convert`, { lineElevators: [{ lineId: l1!.id, elevatorId: oe.id }] })).body.code).toBe('ELEVATOR_NOT_FOUND');
+    expect((await owner.post(`/quotes/${q.body.id}/convert`, { lineElevators: [{ lineId: crypto.randomUUID(), elevatorId: ea.id }] })).body.code).toBe('QUOTE_LINE_NOT_FOUND');
+    expect((await owner.post(`/quotes/${q.body.id}/convert`, { lineElevators: [{ lineId: l1!.id, elevatorId: ea.id }, { lineId: l2!.id, elevatorId: ea.id }] })).body.code).toBe('QUOTE_DUPLICATE_ELEVATOR');
+    const conv = await owner.post(`/quotes/${q.body.id}/convert`, { startDate: '2026-12-01', lineElevators: [{ lineId: l1!.id, elevatorId: ea.id }, { lineId: l2!.id, elevatorId: eb.id }] });
+    expect(conv.status).toBe(201);
+    const k = (await owner.get(`/contracts/${conv.body.contract.id}`)).body;
+    expect(k).toMatchObject({ status: 'ACTIVE', elevatorCount: 2, monthlyTotal: '2700.00' });
+    expect((await owner.get('/quotes/not-started')).body.items.map((i: { id: string }) => i.id)).not.toContain(q.body.id);
+
+    // Etkin (aday olmayan) carinin bakım teklifi hâlâ asansörsüz gönderilemez.
+    const plain = (await owner.post('/quotes', { type: 'MAINTENANCE', customerId: other.id, lines: [{ name: 'Genel', unitPrice: '1' }] })).body;
+    expect((await owner.post(`/quotes/${plain.id}/send`)).body.code).toBe('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+  });
+});
+
+describe('Ar-Ge 19.12: onaylı tamirat/parça teklifinin işi', () => {
+  it('teklife bağlı arıza kaydı açılıp teknisyene verilir; işe dönüşmemişler listesinden düşer; yetki ve firma ayrımı', async () => {
+    const { c, b1, e1, m } = await setup();
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const q = (await repairQuote(c.id, b1.id, m.id, { elevatorIds: [e1.id] })).body;
+    expect((await owner.post(`/quotes/${q.id}/schedule-fault`, {})).body.code).toBe('QUOTE_NOT_APPROVED');
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+
+    const pending = (await owner.get('/quotes/not-started')).body;
+    expect(pending.count).toBe(1);
+    expect(pending.items[0]).toMatchObject({ id: q.id, type: 'REPAIR' });
+    expect((await owner.get('/quotes?view=not_started')).body.items.map((i: { id: string }) => i.id)).toEqual([q.id]);
+    // Ofis personeli maliyet görmez.
+    expect(hasKey((await office.client.get('/quotes/not-started')).body, COST_KEYS)).toBeNull();
+
+    // Teknisyen teklif göremez, işi kendine veremez; başka firma göremez.
+    expect((await tech.client.get('/quotes/not-started')).status).toBe(403);
+    expect((await tech.client.post(`/quotes/${q.id}/schedule-fault`, {})).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.post(`/quotes/${q.id}/schedule-fault`, {})).status).toBe(404);
+    expect((await other.get('/quotes/not-started')).body.count).toBe(0);
+
+    const r = await office.client.post(`/quotes/${q.id}/schedule-fault`, { assigneeId: tech.id, note: 'Perşembe sabah gidilecek' });
+    expect(r.status).toBe(201);
+    expect(r.body.fault).toMatchObject({ status: 'ASSIGNED', assigneeId: tech.id });
+    expect(r.body.quote.fault).toMatchObject({ id: r.body.fault.id, status: 'ASSIGNED', assignee: { id: tech.id } });
+    const f = (await owner.get(`/faults/${r.body.fault.id}`)).body;
+    expect(f.description).toContain(q.displayNumber);
+    expect(f.description).toContain('Kapı kontağı');
+    expect(f.description).toContain('Perşembe sabah gidilecek');
+    // Teknisyen fiyat görmez: açıklamaya tutar yazılmaz.
+    expect(f.description).not.toMatch(/150|400|₺/);
+    expect((await owner.get('/quotes/not-started')).body.count).toBe(0);
+    expect((await owner.post(`/quotes/${q.id}/schedule-fault`, {})).body.code).toBe('QUOTE_HAS_FAULT');
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_id = $1 AND action = 'quote.schedule_fault'`, [q.id]);
+    expect(audit).toHaveLength(1);
+  });
+
+  it('teklifte asansör yoksa carinin asansörü seçilir; başka carinin asansörü reddedilir', async () => {
+    const { c, b1, e1, m } = await setup();
+    const q = (await repairQuote(c.id, b1.id, m.id)).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    expect((await owner.post(`/quotes/${q.id}/schedule-fault`, {})).status).toBe(422);
+    const x = (await owner.post('/customers', { name: 'Başka Cari' })).body;
+    const xb = (await owner.post('/buildings', { customerId: x.id, name: 'X' })).body;
+    const xe = (await owner.post('/elevators', { buildingId: xb.id, name: 'X Asansör' })).body;
+    expect((await owner.post(`/quotes/${q.id}/schedule-fault`, { elevatorId: xe.id })).body.code).toBe('ELEVATOR_NOT_FOUND');
+    const r = await owner.post(`/quotes/${q.id}/schedule-fault`, { elevatorId: e1.id });
+    expect(r.status).toBe(201);
+    expect(r.body.fault.status).toBe('OPEN');
+  });
+});

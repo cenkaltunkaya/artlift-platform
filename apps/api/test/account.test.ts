@@ -616,7 +616,7 @@ describe('Online ödeme (deneme modu, sahte sağlayıcı)', () => {
 });
 
 describe('Portal kapsamı', () => {
-  it('K12: çok binalı caride tek bina yöneticisi, sakin ve görevli bakiye/ekstre görmez, cari yöneticisi görür; iç alan yok', async () => {
+  it('K12: çok binalı caride tek bina yöneticisi bakiye/ekstre görmez, cari yöneticisi ile sakin ve görevli görür; iç alan yok', async () => {
     const s = await setup();
     const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
     const d = await manualDebit(s.c.id, '1000');
@@ -651,14 +651,22 @@ describe('Portal kapsamı', () => {
     expect(JSON.stringify(data)).not.toMatch(/Elle borç testi|GİZLİ/);
     expect(d.reason).toBe('Elle borç testi');
 
-    // Sakin ve görevli: çok binalı caride bina ayarı açık olsa da görmez (tek bina yöneticisiyle aynı kural).
+    // Sakin ve görevli: çok binalı caride (site) de kendi binasının ayarı açıksa tüm carinin ekstresini görür
+    // (19.12.2026 Cenk); site yöneticisiyle aynı müşteri DTO'su, ödeme yok.
     expect((await owner.get(`/buildings/${b2.id}`)).body.residentsSeeBalance).toBe(true);
     for (const c of [resident, staff]) {
-      expect((await c.get('/portal/account')).body.customers).toEqual([]);
-      for (const url of [`/portal/account/${s.c.id}/statement`, `/portal/account/${s.c.id}/payments`, `/portal/account/${s.c.id}/statement.pdf`, `/portal/account/payments/${pays[0].id}/receipt.pdf`])
-        expect((await c.get(url)).status, url).toBe(404);
+      expect((await c.get('/portal/account')).body.customers).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', balance: '600.00', level: 'FULL', payer: false, canPay: false }]);
+      expect((await c.get(`/portal/account/${s.c.id}/statement`)).body).toEqual(st);
+      expect((await c.get(`/portal/account/${s.c.id}/payments`)).body).toEqual(pays);
+      expect((await getBinary(c, `/portal/account/${s.c.id}/statement.pdf`)).status).toBe(200);
+      expect((await getBinary(c, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
       expect((await c.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(403);
     }
+    // Sakinin binasında ayar kapalıysa o sakin görmez; ayarı açık olan diğer binanın görevlisi görmeye devam eder.
+    await sql(`UPDATE building SET residents_see_balance = false WHERE id = $1`, [b2.id]);
+    expect((await resident.get('/portal/account')).body.customers).toEqual([]);
+    expect((await resident.get(`/portal/account/${s.c.id}/statement`)).status).toBe(404);
+    expect((await staff.get('/portal/account')).body.customers).toHaveLength(1);
   });
 
   it('sakin görünürlüğü (19.12.2026): tek binalı caride sakin ve görevli yöneticinin ekstresini görür, ödeme yapamaz; ayar kapalıyken 404', async () => {

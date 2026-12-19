@@ -1494,7 +1494,7 @@
       "sectionManagerHint": "Who to call for faults and maintenance.",
       "sectionLocationHint": "Mark it on the map so technicians can get directions.",
       "residentsSeeBalance": "Residents and caretakers can see the account statement",
-      "residentsSeeBalanceHint": "When on, residents and the caretaker of this building see the balance, issued invoices, payments made and the statement PDF in the portal; they do not see the pay button. Only applies when the customer has a single building (for multi-building customers the balance is at customer level and stays hidden).",
+      "residentsSeeBalanceHint": "When on, residents and the caretaker of this building see the balance, issued invoices, payments made and the statement PDF in the portal; they do not see the pay button. For customers with several buildings (a site) they see the whole customer's statement.",
       "managerEmail": "Manager email",
       "managerEmailHint": "Maintenance forms, quotes and receipts are emailed here first; if empty, to the customer's email."
     },

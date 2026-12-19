@@ -72,7 +72,8 @@ test.describe('bilgisayar', () => {
     const popup = context.waitForEvent('page');
     await page.getByRole('menuitem', { name: 'Görüntüle' }).click();
     const p = await popup;
-    expect(p.url()).toContain(`/api/v1/quotes/${q.id}/pdf`);
+    // noopener ile açılan sekmenin adresi gezinme başlayınca dolar; hemen okununca boş gelebilir.
+    await expect.poll(() => p.url()).toContain(`/api/v1/quotes/${q.id}/pdf`);
     await p.close();
   });
 });

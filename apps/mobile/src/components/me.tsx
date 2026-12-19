@@ -1,6 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
@@ -14,7 +14,14 @@ import { StatusBanners } from './banners';
 import { openWeb } from './web-link';
 
 /** "Ben": profil, dil, bildirim, yüz/parmak izi, taraf değiştirme, web bağlantıları, hesap silme, çıkış. */
-export function MeScreen({ webLinks = [] }: { webLinks?: { label: string; path: string }[] }) {
+export type AppLink = { label: string; onPress: () => void; testID?: string };
+
+/**
+ * `work`: uygulama içi işler (ör. Tahsilat al, Araç stoğum) ve `webLinks`: web'de açılan işler, "Benim işlerim" başlığı
+ * altında ayrı ayrı düğmeler (saha taraması 19.12, 2f: tek "Diğer işler (web)" düğmesi işleri gizliyordu).
+ * `top`: profil kartından sonra gösterilen ek bölüm (ör. Günü başlat).
+ */
+export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label: string; path: string }[]; work?: AppLink[]; top?: ReactNode }) {
   const { services, session, push, refreshPush } = useApp();
   const t = useTranslations('mobile');
   const { locale, setLocale } = useLocale();
@@ -54,6 +61,22 @@ export function MeScreen({ webLinks = [] }: { webLinks?: { label: string; path: 
         </Row>
       </Card>
 
+      {top}
+
+      {work.length > 0 && (
+        <>
+          <H2>{t('field.mobileToday.me.work')}</H2>
+          <View style={{ gap: T.space.sm }}>
+            {work.map((l) => (
+              <Button key={l.label} variant="secondary" title={l.label} onPress={l.onPress} testID={l.testID} />
+            ))}
+            {webLinks.map((l) => (
+              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} onPress={() => void openWeb(l.path)} />
+            ))}
+          </View>
+        </>
+      )}
+
       <H2>{t('field.me.language')}</H2>
       <Segmented testID="locale" value={locale} options={LOCALES.map((l) => ({ value: l, label: l === 'tr' ? 'Türkçe' : 'English' }))} onChange={setLocale} />
 
@@ -89,7 +112,7 @@ export function MeScreen({ webLinks = [] }: { webLinks?: { label: string; path: 
 
       {sides.length > 1 && <Button variant="secondary" title={t('side.change')} onPress={() => router.push('/choose-side')} />}
 
-      {webLinks.length > 0 && (
+      {webLinks.length > 0 && work.length === 0 && (
         <>
           <H2>{t('field.me.web')}</H2>
           <View style={{ gap: T.space.sm }}>

@@ -8913,7 +8913,7 @@
     "tabs": {
       "today": "Today",
       "scan": "QR",
-      "outbox": "Outbox",
+      "outbox": "Pending",
       "me": "Me",
       "notifications": "Notifications",
       "faults": "Faults",
@@ -8977,7 +8977,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Open",
         "permission": "Camera permission is needed to scan QR codes.",
-        "grant": "Allow"
+        "grant": "Allow",
+        "torchOn": "Torch on",
+        "torchOff": "Torch off",
+        "callOffice": "QR not reading? Call the office",
+        "noOfficePhone": "If the QR does not read, call the office. You are not allowed to start by code."
       },
       "maintenance": {
         "title": "Maintenance",
@@ -9132,6 +9136,49 @@
         "signerNeeded": "You took a signature: enter the signer's name (at least 2 letters).",
         "reasonHint": "Optional. Shown in the office report.",
         "managerCall": "Call: {who}"
+      },
+      "mobileToday": {
+        "attendanceTitle": "Working hours",
+        "attendanceLabel": "Working hours · {kind}",
+        "attendanceQueued": "No signal; saved on the phone and will be sent when the connection returns.",
+        "attendanceRejected": "Working hours record could not be processed: {reason}",
+        "callFault": "Call",
+        "openFault": "Report fault",
+        "collect": "Collect payment",
+        "scanFirst": "This maintenance starts with a QR scan. Scan the elevator's label.",
+        "expectCode": "Scan the {code} label",
+        "noPhone": "No phone",
+        "fault": {
+          "title": "Report fault",
+          "hint": "Record a fault you noticed during maintenance or on site.",
+          "elevator": "Which elevator?",
+          "mine": "My elevators",
+          "search": "Code, building or elevator name",
+          "noMatch": "No elevator on this phone matches the search.",
+          "change": "Change",
+          "what": "What happened?",
+          "whatPlaceholder": "E.g. landing door lock contact is faulty",
+          "working": "Is the elevator working right now?",
+          "yes": "Yes, it works",
+          "no": "No, it does not",
+          "selfAssign": "I'm handling it",
+          "selfAssignHint": "When checked, the fault is assigned to you; uncheck to leave it in the pool.",
+          "openWarning": "{count, plural, one {You already have an open fault on this elevator: {number}} other {You already have # open faults on this elevator}}. Do not open a new one for the same problem."
+        },
+        "payment": {
+          "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
+          "savedShort": "Payment saved.",
+          "label": "Payment · {name}",
+          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
+          "another": "New payment"
+        },
+        "me": {
+          "work": "My work",
+          "leave": "Request leave",
+          "expense": "Enter expense",
+          "stock": "My vehicle stock",
+          "otherWeb": "Advances, assets, documents, timesheet (web)"
+        }
       }
     },
     "office": {

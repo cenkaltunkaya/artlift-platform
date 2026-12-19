@@ -1,11 +1,12 @@
 import { codeFromQr } from '@artlift/shared';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { usePackage } from '../../../src/field/data';
+import { formatPhone, manualCodeAllowed, telUrl } from '../../../src/field/today';
 import { T } from '../../../src/ui/theme';
 import { Banner, Button, Card, Field, P, Row, Screen } from '../../../src/ui/kit';
 
@@ -13,8 +14,14 @@ import { Banner, Button, Card, Field, P, Row, Screen } from '../../../src/ui/kit
 export default function Scan() {
   const t = useTranslations('mobile.field.scan');
   const tc = useTranslations('mobile.common');
-  const { services } = useApp();
+  const tm = useTranslations('mobile.field.mobileToday');
+  const { services, session } = useApp();
+  const { expect } = useLocalSearchParams<{ expect?: string }>();
   const p = usePackage();
+  const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  // Elle kod yalnız işe yarıyorsa görünür (saha taraması 19.12, 2c): QR zorunlu ve atlama yetkisi yoksa gizli.
+  const manual = manualCodeAllowed(p.data?.pkg?.templates.maintenanceRules.qrRequired ?? true, canSkipQr);
+  const officePhone = session.status === 'signedIn' ? (session.me.tenant.phone ?? null) : null;
   const focused = useIsFocused();
   const [perm, requestPerm] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -32,6 +39,7 @@ export default function Scan() {
     setError(null);
     // QR anı bir iş anıdır: konum alınır ve "son konum" olarak hatırlanır (makine dairesinde işe yarar).
     void services.location.forAction();
+    if (expect) router.setParams({ expect: '' });
     router.push({ pathname: '/field/elevators/[id]', params: { id: e.id, method, code: e.code } });
   };
 
@@ -59,15 +67,25 @@ export default function Scan() {
         </Card>
       ) : null}
       <View style={{ gap: T.space.md, marginTop: T.space.md }}>
-        <P small muted>{t('hint')}</P>
-        {Platform.OS !== 'web' && <Button variant="secondary" title={`${t('torch')} ${torch ? '●' : '○'}`} onPress={() => setTorch((x) => !x)} />}
+        {expect ? <Banner tone="brand" text={`${tm('scanFirst')} ${tm('expectCode', { code: expect })}`} testID="scan-expect" /> : <P small muted>{t('hint')}</P>}
+        {Platform.OS !== 'web' && (
+          <Button variant="secondary" title={torch ? t('torchOn') : t('torchOff')} onPress={() => setTorch((x) => !x)} testID="torch" />
+        )}
         {error && <Banner tone="danger" text={error} />}
-        <Row gap={T.space.sm}>
-          <View style={{ flex: 1 }}>
-            <Field label={t('manual')} placeholder={t('codePlaceholder')} autoCapitalize="characters" value={code} onChangeText={setCode} onSubmitEditing={() => code && open(code, 'MANUAL')} testID="manual-code" />
-          </View>
-        </Row>
-        <Button title={t('open')} disabled={!code.trim()} onPress={() => open(code, 'MANUAL')} testID="manual-open" />
+        {manual ? (
+          <>
+            <Row gap={T.space.sm}>
+              <View style={{ flex: 1 }}>
+                <Field label={t('manual')} placeholder={t('codePlaceholder')} autoCapitalize="characters" value={code} onChangeText={setCode} onSubmitEditing={() => code && open(code, 'MANUAL')} testID="manual-code" />
+              </View>
+            </Row>
+            <Button title={t('open')} disabled={!code.trim()} onPress={() => open(code, 'MANUAL')} testID="manual-open" />
+          </>
+        ) : officePhone ? (
+          <Button variant="secondary" title={`${t('callOffice')} · ${formatPhone(officePhone)}`} onPress={() => void Linking.openURL(telUrl(officePhone))} testID="call-office" />
+        ) : (
+          <P small muted>{t('noOfficePhone')}</P>
+        )}
       </View>
     </Screen>
   );

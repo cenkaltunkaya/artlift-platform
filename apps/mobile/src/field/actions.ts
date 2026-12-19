@@ -216,3 +216,28 @@ export function recordInspection(
     refId: data.elevatorId,
   });
 }
+
+/**
+ * T6 (19.12.2026) — "Günü başlat / bitir": web mesai kuyruğuyla aynı uç ve gövde (`/attendance/events`, `clientId` tekil).
+ * Gönderim anındaki telefon saati (`sentAt`) kuyruk gönderirken eklenir (`offline/transport.ts`).
+ */
+export function recordAttendance(o: Outbox, a: { kind: 'CHECK_IN' | 'CHECK_OUT'; at: string; location: FieldLocation | null; label: string }) {
+  const clientId = newClientId();
+  return o.enqueue({
+    clientId,
+    action: 'ATTENDANCE',
+    method: 'POST',
+    path: '/attendance/events',
+    body: { clientId, kind: a.kind, at: a.at, location: a.location },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: null,
+    refId: null,
+  });
+}
+
+/** T6 — çekimsiz tahsilat: web tahsilat kuyruğuyla aynı uç ve gövde (`POST /payments`, `clientId` ile tek kayıt). */
+export function collectPayment(o: Outbox, body: { clientId: string } & Record<string, unknown>, label: string) {
+  return o.enqueue({ clientId: body.clientId, action: 'PAYMENT_FIELD', method: 'POST', path: '/payments', body, multipart: false, files: [], label, refType: null, refId: null });
+}

@@ -29,7 +29,8 @@ export type Me = {
   permissions: string[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
-  tenant: { name: string; primaryColor: string | null; logoUrl: string | null };
+  /** `phone`: firma telefonu (Ayarlar; "Ofisi ara" düğmesi). Eski sunucu göndermezse yok. */
+  tenant: { name: string; primaryColor: string | null; logoUrl: string | null; phone?: string | null };
 };
 
 export type SignedOutReason = 'wiped' | 'expired' | 'logout' | null;

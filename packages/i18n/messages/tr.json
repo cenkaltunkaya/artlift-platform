@@ -1644,7 +1644,8 @@
       "maintenanceDay": "Bakım günü",
       "maintenanceDayHint": "Her ay bakım bu güne planlanır. Ofis bakım listesinden değiştirebilir.",
       "maintenanceDayNone": "Gün yok (ofis planlar)",
-      "maintenanceDayOption": "Her ayın {day}. günü"
+      "maintenanceDayOption": "Her ayın {day}. günü",
+      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)"
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",

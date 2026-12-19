@@ -86,3 +86,23 @@ test('ön dolu bina hiç değiştirilmeden kaydedilir ve asansör ekranında ara
   await page.getByRole('button', { name: 'Asansörü kaydet' }).click();
   await expect(page.getByText(/^AL-\d{5}$/).first()).toBeVisible();
 });
+
+/** Saha taraması 19.12 (hata 19): asansör kartı doğrudan açılınca / yenilenince atanmış teknisyen "Atanmadı" görünmez. */
+test('asansör kartında atanmış teknisyen sayfa yenilenince de görünür', async ({ page }) => {
+  const H = { 'x-requested-with': 'artlift' };
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const me = (await (await page.request.get('/api/v1/me', { headers: H })).json()) as { user: { id: string; firstName: string; lastName: string } };
+  const mk = async (url: string, data: object) => (await page.request.post(url, { headers: H, data })).json();
+  const c = await mk('/api/v1/customers', { name: `E2E Teknisyen Kartı ${tag}` });
+  const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Kart Blok ${tag}` });
+  const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu', maintenanceTechnicianId: me.user.id, faultTechnicianId: me.user.id });
+  const name = `${me.user.firstName} ${me.user.lastName}`;
+  await page.goto(`/elevators/${e.id}`);
+  await page.reload();
+  for (const label of ['Bakım teknisyeni', 'Arıza teknisyeni']) {
+    const select = page.getByLabel(label, { exact: true });
+    await expect(select).toHaveValue(me.user.id);
+    await expect(select.locator('option:checked')).toHaveText(name);
+  }
+});

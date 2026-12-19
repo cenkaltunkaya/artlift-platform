@@ -1644,7 +1644,8 @@
       "maintenanceDay": "Maintenance day",
       "maintenanceDayHint": "Each month's visit is planned on this day. The office can change it in the maintenance list.",
       "maintenanceDayNone": "No fixed day (office plans)",
-      "maintenanceDayOption": "Day {day} of the month"
+      "maintenanceDayOption": "Day {day} of the month",
+      "staffNotListed": "Saved person (not in the staff list)"
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",

@@ -35,13 +35,14 @@ export function saveBuildingLocation(o: Outbox, a: { buildingId: string; label: 
   });
 }
 
-export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
+/** `confirmOpenFault`: asansör kartında açık arıza önce gösterildi, usta yine de bakımı seçti (web QR akışındaki "Yine de bakımı başlat"). */
+export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; confirmOpenFault?: boolean }) {
   return o.enqueue({
     clientId: newClientId(),
     action: 'MAINTENANCE_START',
     method: 'POST',
     path: '/maintenance/start',
-    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at },
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at, ...(a.confirmOpenFault ? { confirmOpenFault: true } : {}) },
     multipart: false,
     files: [],
     label: a.label,
@@ -50,7 +51,8 @@ export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: st
   });
 }
 
-export function completeMaintenance(o: Outbox, id: string, label: string, d: Draft) {
+/** `extra`: imza dosyası (`signatureFile`) gibi taslak dışında üretilen dosyalar. */
+export function completeMaintenance(o: Outbox, id: string, label: string, d: Draft, extra: OutboxFile[] = []) {
   return o.enqueue({
     clientId: d.clientId,
     action: 'MAINTENANCE_COMPLETE',
@@ -66,7 +68,7 @@ export function completeMaintenance(o: Outbox, id: string, label: string, d: Dra
       completedAt: at(),
     },
     multipart: true,
-    files: d.photos,
+    files: [...d.photos, ...extra],
     label,
     refType: 'MAINTENANCE',
     refId: id,
@@ -97,7 +99,7 @@ export function arriveFault(o: Outbox, a: { faultId: string; code: string; label
   });
 }
 
-export function completeFault(o: Outbox, id: string, label: string, d: Draft) {
+export function completeFault(o: Outbox, id: string, label: string, d: Draft, extra: OutboxFile[] = []) {
   return o.enqueue({
     clientId: d.clientId,
     action: 'FAULT_COMPLETE',
@@ -115,7 +117,7 @@ export function completeFault(o: Outbox, id: string, label: string, d: Draft) {
       closeWithPendingParts: d.closeWithPendingParts,
     },
     multipart: true,
-    files: d.photos,
+    files: [...d.photos, ...extra],
     label,
     refType: 'FAULT',
     refId: id,
@@ -140,6 +142,22 @@ export function requestParts(o: Outbox, faultId: string, label: string, clientId
 
 export function leaveSite(o: Outbox, id: string, label: string) {
   return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/leave-site`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
+}
+
+/** Tur 6: fiyatlanmamış parça talebini geri çekme (web "Geri çek" ile aynı uç; kural sunucuda). */
+export function withdrawPartRequest(o: Outbox, faultId: string, requestId: string, label: string) {
+  return o.enqueue({
+    clientId: newClientId(),
+    action: 'OTHER',
+    method: 'POST',
+    path: `/fault-part-requests/${requestId}/withdraw`,
+    body: { reason: '' },
+    multipart: false,
+    files: [],
+    label,
+    refType: 'FAULT',
+    refId: faultId,
+  });
 }
 
 export function arriveWorkOrder(o: Outbox, a: { workOrderId: string; label: string; method: 'QR' | 'MANUAL' | 'LOCATION'; code: string; location: FieldLocation | null; at: string }) {
@@ -197,4 +215,29 @@ export function recordInspection(
     refType: 'ELEVATOR',
     refId: data.elevatorId,
   });
+}
+
+/**
+ * T6 (19.12.2026) — "Günü başlat / bitir": web mesai kuyruğuyla aynı uç ve gövde (`/attendance/events`, `clientId` tekil).
+ * Gönderim anındaki telefon saati (`sentAt`) kuyruk gönderirken eklenir (`offline/transport.ts`).
+ */
+export function recordAttendance(o: Outbox, a: { kind: 'CHECK_IN' | 'CHECK_OUT'; at: string; location: FieldLocation | null; label: string }) {
+  const clientId = newClientId();
+  return o.enqueue({
+    clientId,
+    action: 'ATTENDANCE',
+    method: 'POST',
+    path: '/attendance/events',
+    body: { clientId, kind: a.kind, at: a.at, location: a.location },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: null,
+    refId: null,
+  });
+}
+
+/** T6 — çekimsiz tahsilat: web tahsilat kuyruğuyla aynı uç ve gövde (`POST /payments`, `clientId` ile tek kayıt). */
+export function collectPayment(o: Outbox, body: { clientId: string } & Record<string, unknown>, label: string) {
+  return o.enqueue({ clientId: body.clientId, action: 'PAYMENT_FIELD', method: 'POST', path: '/payments', body, multipart: false, files: [], label, refType: null, refId: null });
 }

@@ -1527,7 +1527,7 @@
     "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
     "fault_closed": "Bu arıza kapatılmış.",
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
-    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Parça bekliyorsa o arızada parça talebi gönderip \"Sonra döneceğim\"e basın; beklemiyorsa önce onu kapatın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
     "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
     "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
@@ -3127,6 +3127,7 @@
       "done": "Arıza kapatıldı: {number}",
       "needChoices": "Asansör durumunu ve arıza sebebini seçin"
     },
+    "onTheWay": "Yolda",
     "collectPayment": "Tahsilat al",
     "depart": "Yola çıktım",
     "departed": "Yola çıktığınız kaydedildi",
@@ -8951,7 +8952,7 @@
     "tabs": {
       "today": "Bugün",
       "scan": "QR",
-      "outbox": "Gönderimler",
+      "outbox": "Bekleyen",
       "me": "Ben",
       "notifications": "Bildirimler",
       "faults": "Arızalar",
@@ -9015,7 +9016,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Aç",
         "permission": "QR okutmak için kamera izni gerekli.",
-        "grant": "İzin ver"
+        "grant": "İzin ver",
+        "torchOn": "Fener açık",
+        "torchOff": "Fener kapalı",
+        "callOffice": "QR okunmuyor mu? Ofisi ara",
+        "noOfficePhone": "QR okunmuyorsa ofisi arayın. Kodla başlatma yetkiniz yok."
       },
       "maintenance": {
         "title": "Bakım",
@@ -9079,6 +9084,26 @@
         "seen": "Gördüm",
         "seenAt": "Gördünüz: {time}"
       },
+      "mobileFault": {
+        "reporter": "Bildiren",
+        "manager": "Bina yöneticisi",
+        "onSiteElsewhere": "{number} arızasında sahadasınız.",
+        "switchHint": "Buna geçerseniz {number} size atanmış kalır ve parça onayını bekler.",
+        "switchHere": "{number} için Sonra döneceğim, buna geç",
+        "leftOther": "{number} için \"Sonra döneceğim\" kaydedildi. Bu arızaya geçebilirsiniz.",
+        "mustCloseOther": "{number} arızasında parça talebi yok. Önce o arızayı kapatın; parça gerekiyorsa orada parça talebi gönderip \"Sonra döneceğim\"e basın.",
+        "gotoOther": "{number} arızasına git",
+        "faultyItems": "Sorunlu bulunan maddeler ({count})",
+        "show": "Aç",
+        "hide": "Gizle",
+        "signerFirst": "Önce imzalayanın adını yazın, sonra parmakla imzalatın.",
+        "needSignerName": "İmza attırdıysanız imzalayanın adını yazın (en az 2 harf).",
+        "closedTitle": "{number} kapatıldı",
+        "closedSent": "Kapatma ofise ulaştı.",
+        "closedQueued": "Kapatma telefonda kayıtlı; çekim gelince gönderilecek.",
+        "backToday": "Bugün'e dön",
+        "withdrawQueued": "Geri çekme gönderilecek"
+      },
       "workOrder": {
         "title": "İş emri",
         "steps": "Adımlar",
@@ -9140,6 +9165,59 @@
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
         "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Fener: açık",
+        "torchOff": "Fener: kapalı",
+        "qrWrong": "Bu QR {code} asansörüne ait. Bu bakım {expected} için; doğru etiketi okutun.",
+        "vehicleParts": "Aracımdaki parçalar",
+        "vehicleEmpty": "Aracınızda parça görünmüyor. Parça adını yukarıya yazın.",
+        "signerNeeded": "İmza attırdınız: imzalayanın adını yazın (en az 2 harf).",
+        "reasonHint": "İsteğe bağlı. Ofis raporunda görünür.",
+        "managerCall": "Ara: {who}"
+      },
+      "mobileToday": {
+        "attendanceTitle": "Mesai",
+        "attendanceLabel": "Mesai · {kind}",
+        "attendanceQueued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek.",
+        "attendanceRejected": "Mesai kaydı işlenemedi: {reason}",
+        "callFault": "Ara",
+        "openFault": "Arıza aç",
+        "collect": "Tahsilat al",
+        "scanFirst": "Bu bakım QR ile başlar. Asansörün etiketini okutun.",
+        "expectCode": "{code} etiketini okutun",
+        "noPhone": "Telefon yok",
+        "fault": {
+          "title": "Arıza aç",
+          "hint": "Bakımda ya da sahada fark ettiğiniz arızayı kayda geçirin.",
+          "elevator": "Hangi asansör?",
+          "mine": "Asansörlerim",
+          "search": "Kod, bina veya asansör adı",
+          "noMatch": "Bu aramaya uyan asansör telefonda yok.",
+          "change": "Değiştir",
+          "what": "Ne oldu?",
+          "whatPlaceholder": "Ör. kat kapısı kilit kontağı arızalı",
+          "working": "Asansör şu an çalışıyor mu?",
+          "yes": "Evet, çalışıyor",
+          "no": "Hayır, çalışmıyor",
+          "selfAssign": "Ben bakıyorum",
+          "selfAssignHint": "İşaretliyse arıza size atanır; kaldırırsanız havuza düşer.",
+          "openWarning": "{count, plural, one {Bu asansörde size atanmış açık bir arıza var: {number}} other {Bu asansörde size atanmış # açık arıza var}}. Aynı sorunsa yeni kayıt açmayın."
+        },
+        "payment": {
+          "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",
+          "savedShort": "Tahsilat kaydedildi.",
+          "label": "Tahsilat · {name}",
+          "dueOnHint": "YYYY-AA-GG, ör. 2027-01-31",
+          "another": "Yeni tahsilat"
+        },
+        "me": {
+          "work": "Benim işlerim",
+          "leave": "İzin iste",
+          "expense": "Harcama gir",
+          "stock": "Araç stoğum",
+          "otherWeb": "Avans, zimmet, belgeler, puantaj (web)"
+        }
       }
     },
     "office": {

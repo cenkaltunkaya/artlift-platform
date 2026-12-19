@@ -1,6 +1,7 @@
 import type { CheckResult, FaultCause, RunState, StockUnit } from '@artlift/shared';
 import type { LocalDb, OutboxFile } from '../offline/types';
 import { newClientId } from '../lib/ids';
+import type { Signature } from '../lib/signature-png';
 
 /** Formdaki parça: listeden seçildiyse materialId (stoktan düşer); elle yazıldıysa yalnız ad. Fiyat YOK. */
 export type DraftPart = { materialId?: string | null; name: string; quantity: number; unit?: StockUnit | null };
@@ -19,6 +20,8 @@ export type Draft = {
   note: string;
   photos: OutboxFile[];
   signerName: string;
+  /** Parmakla atılan imza (çizgiler); gönderimde PNG'ye çevrilir (`field/signature-file.ts`). */
+  signature: Signature | null;
   signatureMissingReason: string;
   managerInformed: boolean;
   closeWithPendingParts: boolean;
@@ -34,6 +37,7 @@ export const emptyDraft = (): Draft => ({
   note: '',
   photos: [],
   signerName: '',
+  signature: null,
   signatureMissingReason: '',
   managerInformed: false,
   closeWithPendingParts: false,

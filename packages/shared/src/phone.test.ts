@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePhone } from './phone.js';
+import { formatPhone, normalizePhone } from './phone.js';
 
 describe('normalizePhone', () => {
   it.each([
@@ -13,4 +13,9 @@ describe('normalizePhone', () => {
   ])('%s → %s', (input, expected) => expect(normalizePhone(input)).toBe(expected));
 
   it.each(['', 'abc', '12345', '0532 123'])('geçersiz: %s', (input) => expect(normalizePhone(input)).toBeNull());
+});
+
+describe('formatPhone', () => {
+  it('Türkiye numarasını gruplar', () => expect(formatPhone('+905324103001')).toBe('+90 532 410 30 01'));
+  it('tanınmayan numara olduğu gibi kalır', () => expect(formatPhone('+966501234567')).toBe('+966501234567'));
 });

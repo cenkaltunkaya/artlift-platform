@@ -1,6 +1,6 @@
 import type { BuildingLocationRefType, FieldLocation } from '@artlift/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
 import { buildingLocationPath, saveBuildingLocation } from '../field/actions';
@@ -19,6 +19,10 @@ export type StartArgs = { method: 'QR' | 'MANUAL'; qrSkipReason: string; locatio
  * 19.12.2026 — ilk işlemde konum kaydı: "Konum zorunlu" açıkken (`askLocation`) paketteki binanın konumu yoksa ve
  * kuyrukta o bina için bekleyen/gönderilmiş konum kaydı yoksa önce kapatılamayan pencere açılır. Kaydedilince konum
  * kaydı kuyruğa başlatmadan ÖNCE girer, ardından aynı konumla başlatma yapılır (çekimsizde de sırayla gider).
+ *
+ * 19.12.2026 (yalnız bakım kullanır, arıza etkilenmez): `onScan` verilirse "QR okut" QR sekmesine gitmek yerine onu
+ * çağırır (bakım ekranındaki kamera). `autoStart` verilirse ve gerekçe gerekmiyorsa (QR ile gelindi) blok açılır açılmaz
+ * bir kez başlatır; ikinci "Başlat" dokunuşu kalkar.
  */
 export function SiteStart({
   title,
@@ -31,6 +35,8 @@ export function SiteStart({
   building,
   askLocation = locationRequired,
   locationRef,
+  onScan,
+  autoStart,
 }: {
   title: string;
   method: 'QR' | 'MANUAL';
@@ -42,6 +48,8 @@ export function SiteStart({
   building?: { id: string; name: string; latitude: number | null; longitude: number | null };
   askLocation?: boolean;
   locationRef?: { type: BuildingLocationRefType; id?: string };
+  onScan?: () => void;
+  autoStart?: boolean;
 }) {
   const { services } = useApp();
   const outbox = useOutbox();
@@ -92,7 +100,14 @@ export function SiteStart({
       setBusy(false);
     }
   };
-  const scan = <Button variant={qrOnly ? 'primary' : 'secondary'} title={t('start.scanQr')} onPress={() => router.push('/field/scan')} testID={testID ? `${testID}-scan` : undefined} />;
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!autoStart || needReason || autoDone.current) return;
+    autoDone.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız ilk açılışta bir kez
+  }, [autoStart, needReason]);
+  const scan = <Button variant={qrOnly ? 'primary' : 'secondary'} title={t('start.scanQr')} onPress={onScan ?? (() => router.push('/field/scan'))} testID={testID ? `${testID}-scan` : undefined} />;
   return (
     <Card tone="brand" testID={testID}>
       {building && (

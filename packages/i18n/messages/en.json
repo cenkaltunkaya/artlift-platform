@@ -1527,7 +1527,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site. If it needs parts, send a part request there and tap \"I'll come back later\"; otherwise close it first.",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -3127,6 +3127,7 @@
       "done": "Fault closed: {number}",
       "needChoices": "Select the elevator status and the cause"
     },
+    "onTheWay": "On the way",
     "collectPayment": "Collect payment",
     "depart": "I am on my way",
     "departed": "Departure recorded",
@@ -8951,7 +8952,7 @@
     "tabs": {
       "today": "Today",
       "scan": "QR",
-      "outbox": "Outbox",
+      "outbox": "Pending",
       "me": "Me",
       "notifications": "Notifications",
       "faults": "Faults",
@@ -9015,7 +9016,11 @@
         "codePlaceholder": "AL-00012",
         "open": "Open",
         "permission": "Camera permission is needed to scan QR codes.",
-        "grant": "Allow"
+        "grant": "Allow",
+        "torchOn": "Torch on",
+        "torchOff": "Torch off",
+        "callOffice": "QR not reading? Call the office",
+        "noOfficePhone": "If the QR does not read, call the office. You are not allowed to start by code."
       },
       "maintenance": {
         "title": "Maintenance",
@@ -9079,6 +9084,26 @@
         "seen": "Seen",
         "seenAt": "Seen: {time}"
       },
+      "mobileFault": {
+        "reporter": "Reported by",
+        "manager": "Building manager",
+        "onSiteElsewhere": "You are on site at fault {number}.",
+        "switchHint": "If you switch, {number} stays assigned to you and waits for part approval.",
+        "switchHere": "Come back later to {number}, switch to this one",
+        "leftOther": "\"I'll come back later\" saved for {number}. You can switch to this fault.",
+        "mustCloseOther": "Fault {number} has no part request. Close that fault first; if it needs parts, send a part request there and tap \"I'll come back later\".",
+        "gotoOther": "Go to fault {number}",
+        "faultyItems": "Items found faulty ({count})",
+        "show": "Show",
+        "hide": "Hide",
+        "signerFirst": "Write the signer's name first, then let them sign with a finger.",
+        "needSignerName": "If you took a signature, write the signer's name (at least 2 letters).",
+        "closedTitle": "{number} closed",
+        "closedSent": "The closing reached the office.",
+        "closedQueued": "The closing is saved on the phone and will be sent when there is signal.",
+        "backToday": "Back to Today",
+        "withdrawQueued": "Withdrawal will be sent"
+      },
       "workOrder": {
         "title": "Work order",
         "steps": "Steps",
@@ -9140,6 +9165,59 @@
         "version": "Version {version}",
         "web": "Other tasks (web)",
         "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Torch: on",
+        "torchOff": "Torch: off",
+        "qrWrong": "This QR belongs to elevator {code}. This maintenance is for {expected}; scan the right label.",
+        "vehicleParts": "Parts in my vehicle",
+        "vehicleEmpty": "No parts in your vehicle. Type the part name above.",
+        "signerNeeded": "You took a signature: enter the signer's name (at least 2 letters).",
+        "reasonHint": "Optional. Shown in the office report.",
+        "managerCall": "Call: {who}"
+      },
+      "mobileToday": {
+        "attendanceTitle": "Working hours",
+        "attendanceLabel": "Working hours · {kind}",
+        "attendanceQueued": "No signal; saved on the phone and will be sent when the connection returns.",
+        "attendanceRejected": "Working hours record could not be processed: {reason}",
+        "callFault": "Call",
+        "openFault": "Report fault",
+        "collect": "Collect payment",
+        "scanFirst": "This maintenance starts with a QR scan. Scan the elevator's label.",
+        "expectCode": "Scan the {code} label",
+        "noPhone": "No phone",
+        "fault": {
+          "title": "Report fault",
+          "hint": "Record a fault you noticed during maintenance or on site.",
+          "elevator": "Which elevator?",
+          "mine": "My elevators",
+          "search": "Code, building or elevator name",
+          "noMatch": "No elevator on this phone matches the search.",
+          "change": "Change",
+          "what": "What happened?",
+          "whatPlaceholder": "E.g. landing door lock contact is faulty",
+          "working": "Is the elevator working right now?",
+          "yes": "Yes, it works",
+          "no": "No, it does not",
+          "selfAssign": "I'm handling it",
+          "selfAssignHint": "When checked, the fault is assigned to you; uncheck to leave it in the pool.",
+          "openWarning": "{count, plural, one {You already have an open fault on this elevator: {number}} other {You already have # open faults on this elevator}}. Do not open a new one for the same problem."
+        },
+        "payment": {
+          "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
+          "savedShort": "Payment saved.",
+          "label": "Payment · {name}",
+          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
+          "another": "New payment"
+        },
+        "me": {
+          "work": "My work",
+          "leave": "Request leave",
+          "expense": "Enter expense",
+          "stock": "My vehicle stock",
+          "otherWeb": "Advances, assets, documents, timesheet (web)"
+        }
       }
     },
     "office": {

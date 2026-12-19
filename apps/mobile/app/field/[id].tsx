@@ -1,32 +1,51 @@
-import { unansweredItems } from '@artlift/shared';
+import { codeFromQr, unansweredItems } from '@artlift/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../src/app-state';
 import { ChecklistEditor } from '../../src/components/checklist';
 import { PartsEditor } from '../../src/components/parts-editor';
 import { PhotoStrip } from '../../src/components/photo-strip';
+import { SignaturePad } from '../../src/components/signature-pad';
 import { SiteStart } from '../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../src/components/submit-feedback';
 import { completeMaintenance, startMaintenance } from '../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../src/field/data';
-import { clearDraft, loadDraft, saveDraft, type Draft } from '../../src/field/drafts';
+import { clearDraft, emptyDraft, loadDraft, saveDraft, type Draft } from '../../src/field/drafts';
+import { completionProblems, directionsUrl, formatPhone, pickNextMaintenance, qrMatches, restOk, type CompletionProblem } from '../../src/field/maintenance-form';
 import { takePhoto } from '../../src/field/photos';
-import { T } from '../../src/ui/theme';
+import { QrScanSheet } from '../../src/field/qr-scan-sheet';
+import { signatureFile } from '../../src/field/signature-file';
+import { hasInk } from '../../src/lib/signature-png';
+import { T, useColors } from '../../src/ui/theme';
 import { Badge, Banner, Button, Card, Check, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
 
 const PHOTO_MAX = 3;
 
-/** Bakım formu: başlat (QR/kod + konum) → kontrol listesi, parça, not, foto, yönetici bilgisi → tamamla. Çekimsiz çalışır. */
+/**
+ * Bakım formu, web saha ekranıyla eşit (apps/web/src/app/(panel)/field/[id]/page.tsx): başlat (QR/kod + konum) →
+ * gruplu kontrol listesi ("Kalan N madde uygun", "Eksik maddeye git"), parça (araçtakiler, – 1 +), foto, not,
+ * yönetici bilgisi + parmakla imza → alta yapışık "Bakımı tamamla" → "Sıradaki bakım". Çekimsiz çalışır; taslak telefonda.
+ *
+ * Başlatma (saha incelemesi 19.12, 2c/2d): QR ile gelindiyse (asansör kartı) ikinci "Başlat" istenmez, kendiliğinden
+ * başlar. Listeden gelindiyse "QR okut" bu ekranda kamerayı açar; doğru etiket okununca bakım kendiliğinden başlar.
+ * `scan=1` ile açılırsa kamera hemen açılır ("Sıradaki bakım → QR ile başla").
+ */
 export default function MaintenanceScreen() {
-  const { id, method, code } = useLocalSearchParams<{ id: string; method?: string; code?: string }>();
+  const { id, method, code, scan } = useLocalSearchParams<{ id: string; method?: string; code?: string; scan?: string }>();
   const { services, session } = useApp();
   const submit = useSubmit();
+  const c = useColors();
   const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  const canCollect = session.status === 'signedIn' && session.me.permissions.includes('payment.collect');
   // Başlatma gönderilirken form açılmaz: sonuç (kabul/ret) gelene kadar başlatma bloğu ve yazılan gerekçe yerinde kalır.
   const [starting, setStarting] = useState(false);
   const t = useTranslations('mobile');
+  const tn = useTranslations('mobile.field.mobileMaintenance');
+  const tf = useTranslations('field.form');
+  const tx = useTranslations('field.next');
   const tm = useTranslations('maintenance.status');
   const p = usePackage();
   const ob = useOutbox();
@@ -34,6 +53,17 @@ export default function MaintenanceScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // Başlatma yöntemi: asansör kartından (QR/kod) gelindiyse parametreden; bu ekranda QR okutulunca QR.
+  const [via, setVia] = useState<{ method: 'QR' | 'MANUAL'; code: string } | null>(() => (method ? { method: method === 'QR' ? 'QR' : 'MANUAL', code: code ?? '' } : null));
+  // Kendiliğinden başlatma yalnız bir kez denenir (ret olursa blok yeniden açılır, tekrar denenmez).
+  const [auto, setAuto] = useState(method === 'QR');
+  const [startKey, setStartKey] = useState(0);
+  const [scanOpen, setScanOpen] = useState(scan === '1');
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
+  const [justCompleted, setJustCompleted] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const checklistY = useRef(0);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -42,124 +72,258 @@ export default function MaintenanceScreen() {
       setDraft(d);
     });
   }, [services.db, id]);
+  // "Sıradaki bakım → QR ile başla" aynı ekranı yeni bakımla açar; ekran yeniden kullanılırsa da kamera açılsın.
   useEffect(() => {
-    if (draft && loaded.current) void saveDraft(services.db, 'maintenance', id, draft);
-  }, [draft, services.db, id]);
+    setJustCompleted(false);
+    if (scan === '1') setScanOpen(true);
+  }, [id, scan]);
+  useEffect(() => {
+    if (draft && loaded.current && !justCompleted) void saveDraft(services.db, 'maintenance', id, draft);
+  }, [draft, services.db, id, justCompleted]);
 
   const v = p.data;
   const m = v?.pkg?.maintenances.find((x) => x.id === id);
   if (!v || !m || !draft) return <Screen>{p.isLoading ? null : <Empty text={t('common.notInPackage')} />}</Screen>;
+  const pkg = v.pkg!;
   const e = v.elevator(m.elevatorId);
   const b = e ? v.building(e.buildingId) : undefined;
-  const rules = v.pkg!.templates.maintenanceRules;
+  const rules = pkg.templates.maintenanceRules;
   const mine = (ob.data ?? []).filter((o) => o.refId === id);
   const startQueued = mine.some((o) => o.action === 'MAINTENANCE_START' && o.status !== 'UNPROCESSED');
   const completeQueued = mine.find((o) => o.action === 'MAINTENANCE_COMPLETE' && o.status !== 'UNPROCESSED');
   const started = m.status === 'IN_PROGRESS' || (startQueued && !starting);
+  const done = m.status === 'COMPLETED' || !!completeQueued;
   const label = `${e?.code ?? ''} ${t('field.maintenance.title').toLocaleLowerCase('tr')}`;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
-  const checklist = v.pkg!.templates.maintenanceChecklist;
+  const checklist = pkg.templates.maintenanceChecklist;
   const missing = unansweredItems(checklist, draft.answers);
+  const total = checklist.reduce((a, g) => a + g.items.length, 0);
+  const problems = completionProblems(checklist, draft);
+  const signed = hasInk(draft.signature);
+  // Asansör kartı bu asansördeki açık arızaları önce gösterir; oradan bakım seçildiyse sunucuya onay gider (web: "Yine de bakımı başlat").
+  const faultsHere = pkg.faults.filter((f) => f.elevatorId === m.elevatorId && f.status !== 'RESOLVED' && f.status !== 'CANCELLED');
+  const hintFor = (pr: CompletionProblem) => (pr === 'unanswered' ? tf('missing', { count: missing.length }) : pr === 'manager' ? tf('needManager') : tn('signerNeeded'));
 
-  const complete = async () => {
-    setError(null);
-    if (missing.length) return setError(t('field.maintenance.unanswered', { count: missing.length }));
-    if (!draft.managerInformed) return setError(t('field.maintenance.managerRequired'));
+  const onScanned = (raw: string) => {
+    if (!e) return;
+    if (!qrMatches(raw, e.code)) return setScanError(tn('qrWrong', { code: codeFromQr(raw), expected: e.code }));
+    setScanError(null);
+    setScanOpen(false);
+    // QR anı bir iş anıdır: konum alınır ve "son konum" olarak hatırlanır (QR sekmesiyle aynı).
+    void services.location.forAction();
+    // Bu asansörde açık arıza varsa önce asansör kartı: arızaya mı bakıma mı gelindiği orada seçilir (yanlışlıkla bakım başlamasın).
+    if (faultsHere.length) return router.replace({ pathname: '/field/elevators/[id]', params: { id: e.id, method: 'QR', code: e.code } });
+    setVia({ method: 'QR', code: e.code });
+    setAuto(true);
+    setStartKey((k) => k + 1);
+  };
+
+  const finish = async () => {
     setBusy(true);
     try {
-      const item = await completeMaintenance(services.outbox, id, label, draft);
+      const sig = await signatureFile(services.files, draft.clientId, draft.signature);
+      const item = await completeMaintenance(services.outbox, id, label, draft, sig ? [sig] : []);
+      setJustCompleted(true);
       await clearDraft(services.db, 'maintenance', id);
+      scroll.current?.scrollTo({ y: 0, animated: true });
       // Sonuç beklenir: gönderildi / telefonda bekliyor / işlenemedi (sebep + ofise iletildi) açıkça söylenir.
-      await submit(item, { title: t('field.maintenance.title') });
-      router.back();
+      // Ekranda kalınır: "Sıradaki bakım" kartı gösterilir (web ile aynı).
+      const r = await submit(item, { title: t('field.maintenance.title') });
+      if (r.kind === 'UNPROCESSED') {
+        // Sunucu kabul etmedi (sebep kırmızı bantta): yazılanlar yeni taslakta kalır. Fotoğraflar ret kaydıyla ofise gider,
+        // telefondan silinir; bu yüzden taslağa taşınmaz.
+        setJustCompleted(false);
+        setDraft({ ...draft, clientId: emptyDraft().clientId, photos: [] });
+      }
     } finally {
       setBusy(false);
     }
   };
+  const complete = () => {
+    setError(null);
+    if (problems.length) return setError(hintFor(problems[0]!));
+    if (Platform.OS === 'web') return void finish();
+    Alert.alert(tf('complete'), tf('completeConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: tf('complete'), onPress: () => void finish() },
+    ]);
+  };
+
+  const next = done && (completeQueued || m.performedByMe) ? pickNextMaintenance(pkg, ob.data, id, v) : undefined;
+  const nextMaps = next ? directionsUrl(Platform.OS, next.building) : null;
+  const showForm = started && !done;
 
   return (
-    <Screen testID="maintenance-screen">
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen">
       <Stack.Screen options={{ title: e?.code ?? t('field.maintenance.title') }} />
-      <Card>
-        <P bold>{elevatorTitle(e, b)}</P>
-        <P small muted>{addressOf(b)}</P>
-        <Row wrap>
-          <Badge label={completeQueued ? t('common.pendingBadge') : tm(started && m.status === 'PLANNED' ? 'IN_PROGRESS' : m.status)} tone={completeQueued ? 'warning' : 'brand'} />
-        </Row>
-      </Card>
+      <QrScanSheet visible={scanOpen} error={scanError} onCode={onScanned} onClose={() => { setScanOpen(false); setScanError(null); }} />
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: T.space.lg, paddingBottom: showForm ? 140 : T.space.xxl, gap: T.space.md }}>
+        <Card>
+          <P bold>{elevatorTitle(e, b)}</P>
+          <P small muted>{addressOf(b)}</P>
+          <Row wrap>
+            <Badge label={completeQueued ? t('common.pendingBadge') : tm(started && m.status === 'PLANNED' ? 'IN_PROGRESS' : m.status)} tone={completeQueued ? 'warning' : 'brand'} />
+          </Row>
+        </Card>
 
-      <RejectionBanner refId={id} />
+        <RejectionBanner refId={id} />
 
-      {m.status === 'COMPLETED' || completeQueued ? (
-        <Banner tone="success" text={completeQueued ? t('common.queued') : tm('COMPLETED')} />
-      ) : !started ? (
-        <SiteStart
-          testID="start-maintenance"
-          title={t('field.maintenance.start')}
-          method={method === 'QR' ? 'QR' : 'MANUAL'}
-          qrRequired={rules.qrRequired}
-          locationRequired={rules.locationRequired}
-          canSkipQr={canSkipQr}
-          building={b}
-          locationRef={{ type: 'maintenance', id }}
-          onStart={async (a) => {
-            setStarting(true);
-            try {
-              const item = await startMaintenance(services.outbox, { maintenanceId: id, code: code ?? e?.code ?? '', label, ...a });
-              // Ret olursa üstteki kırmızı bant sebebi gösterir; telefonda beklerse form açılır (çekimsiz çalışma).
-              await submit(item, { title: t('field.maintenance.title'), alert: false });
-            } finally {
-              setStarting(false);
-            }
-          }}
-        />
-      ) : (
-        <>
-          <P small muted>{t('field.maintenance.draftSaved')}</P>
-          <H2
-            right={
-              <Button
-                small
-                variant="ghost"
-                title={t('field.maintenance.allOk')}
-                onPress={() => set({ answers: Object.fromEntries(checklist.flatMap((g) => g.items.map((i) => [i.id, draft.answers[i.id] ?? 'OK']))) })}
-              />
-            }
-          >
-            {t('field.maintenance.checklist')}
-          </H2>
-          <ChecklistEditor checklist={checklist} answers={draft.answers} onChange={(answers) => set({ answers })} />
-          <H2>{t('field.maintenance.parts')}</H2>
-          <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} />
-          <Field label={t('field.maintenance.note')} multiline value={draft.note} onChangeText={(note) => set({ note })} />
-          <PhotoStrip
-            photos={draft.photos}
-            max={PHOTO_MAX}
-            busy={photoBusy}
-            onAdd={async () => {
-              setPhotoBusy(true);
+        {done ? (
+          <>
+            <Banner tone="success" text={completeQueued ? t('common.queued') : tm('COMPLETED')} testID="maintenance-done" />
+            {canCollect && <Button variant="secondary" title={t('field.mobileToday.collect')} testID="maintenance-collect" onPress={() => router.push({ pathname: '/field/payments/new', params: { maintenanceId: id } })} />}
+            {next === null && (
+              <Card>
+                <P small muted>{tx('none')}</P>
+              </Card>
+            )}
+            {next && (
+              <Card tone="brand" testID="next-maintenance">
+                <P small bold tone="brand">{tx('title', { count: next.remaining })}</P>
+                <P bold>{elevatorTitle(next.elevator, next.building)}</P>
+                <P small muted>{[next.building?.region, addressOf(next.building)].filter(Boolean).join(' · ')}</P>
+                <Row gap={T.space.sm}>
+                  {nextMaps && <Button flex variant="secondary" title={t('common.directions')} onPress={() => void Linking.openURL(nextMaps)} />}
+                  <Button flex title={tx('scan')} testID="next-maintenance-scan" onPress={() => router.replace({ pathname: '/field/[id]', params: { id: next.id, scan: '1' } })} />
+                </Row>
+              </Card>
+            )}
+          </>
+        ) : !started ? (
+          <SiteStart
+            key={startKey}
+            testID="start-maintenance"
+            title={t('field.maintenance.start')}
+            method={via?.method ?? 'MANUAL'}
+            qrRequired={rules.qrRequired}
+            locationRequired={rules.locationRequired}
+            canSkipQr={canSkipQr}
+            building={b}
+            locationRef={{ type: 'maintenance', id }}
+            onScan={() => {
+              setScanError(null);
+              setScanOpen(true);
+            }}
+            autoStart={auto && via?.method === 'QR'}
+            onStart={async (a) => {
+              setAuto(false);
+              setStarting(true);
               try {
-                const f = await takePhoto(services.files, draft.clientId, 'photos', draft.photos.length);
-                if (f) set({ photos: [...draft.photos, f] });
+                const item = await startMaintenance(services.outbox, {
+                  maintenanceId: id,
+                  code: via?.code || e?.code || '',
+                  label,
+                  ...a,
+                  confirmOpenFault: !!method && faultsHere.length > 0,
+                });
+                // Ret olursa üstteki kırmızı bant sebebi gösterir; telefonda beklerse form açılır (çekimsiz çalışma).
+                await submit(item, { title: t('field.maintenance.title'), alert: false });
               } finally {
-                setPhotoBusy(false);
+                setStarting(false);
               }
             }}
-            onRemove={(i) => {
-              const f = draft.photos[i];
-              if (f) void services.files.removeFile(f.uri);
-              set({ photos: draft.photos.filter((_, j) => j !== i) });
-            }}
           />
-          <Field label={t('field.maintenance.signerName')} value={draft.signerName} onChangeText={(signerName) => set({ signerName })} />
-          <Field label={t('field.maintenance.signatureMissingReason')} value={draft.signatureMissingReason} onChangeText={(signatureMissingReason) => set({ signatureMissingReason })} />
-          <Check testID="manager-informed" label={t('field.maintenance.managerInformed')} value={draft.managerInformed} onChange={(managerInformed) => set({ managerInformed })} />
-          {error && <Banner tone="danger" text={error} />}
-          <View style={{ marginTop: T.space.sm }}>
-            <Button testID="complete-maintenance" variant="success" title={t('field.maintenance.complete')} loading={busy} onPress={() => void complete()} />
-          </View>
-        </>
+        ) : (
+          <>
+            <P small muted>{t('field.maintenance.draftSaved')}</P>
+            <View onLayout={(ev) => (checklistY.current = ev.nativeEvent.layout.y)} style={{ gap: T.space.sm }}>
+              <H2 right={<P small tone={missing.length ? undefined : 'success'} muted={!!missing.length}>{tf('progress', { done: total - missing.length, total })}</P>}>
+                {t('field.maintenance.checklist')}
+              </H2>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden' }}>
+                <View style={{ height: 6, width: `${total ? ((total - missing.length) / total) * 100 : 0}%`, backgroundColor: c.success }} />
+              </View>
+              {missing.length > 0 && (
+                // Web ile aynı: önce kalanların hepsi uygun, sonra yalnız istisnalar işaretlenir. Yalnız boş maddeleri doldurur.
+                <Row gap={T.space.sm}>
+                  <Button flex variant="secondary" testID="rest-ok" title={`✓ ${tf('restOk', { count: missing.length })}`} onPress={() => set({ answers: restOk(checklist, draft.answers) })} />
+                  <Button flex variant="secondary" testID="goto-missing" title={tf('gotoMissing')} onPress={() => setReveal({ id: missing[0]!, n: Date.now() })} />
+                </Row>
+              )}
+              <ChecklistEditor
+                checklist={checklist}
+                answers={draft.answers}
+                onChange={(answers) => set({ answers })}
+                reveal={reveal}
+                onScrollTo={(y) => scroll.current?.scrollTo({ y: Math.max(0, checklistY.current + y - 120), animated: true })}
+              />
+            </View>
+
+            <H2>{t('field.maintenance.parts')}</H2>
+            <P small muted>{tf('partsHint')}</P>
+            <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} stock={pkg.vehicleStock} />
+
+            <PhotoStrip
+              photos={draft.photos}
+              max={PHOTO_MAX}
+              busy={photoBusy}
+              onAdd={async () => {
+                setPhotoBusy(true);
+                try {
+                  const f = await takePhoto(services.files, draft.clientId, 'photos', draft.photos.length);
+                  if (f) set({ photos: [...draft.photos, f] });
+                } finally {
+                  setPhotoBusy(false);
+                }
+              }}
+              onRemove={(i) => {
+                const f = draft.photos[i];
+                if (f) void services.files.removeFile(f.uri);
+                set({ photos: draft.photos.filter((_, j) => j !== i) });
+              }}
+            />
+            <Field label={t('field.maintenance.note')} placeholder={tf('notePlaceholder')} multiline value={draft.note} onChangeText={(note) => set({ note })} />
+
+            <Card>
+              <P bold>{tf('manager')}</P>
+              <P small muted>{tf('managerHint')}</P>
+              {b?.managerPhone ? (
+                <Button variant="secondary" title={tn('managerCall', { who: `${b.managerName ? `${b.managerName} · ` : ''}${formatPhone(b.managerPhone)}` })} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} />
+              ) : (
+                <P small muted>{tf('noManagerPhone')}</P>
+              )}
+              <Check testID="manager-informed" label={t('field.maintenance.managerInformed')} value={draft.managerInformed} onChange={(managerInformed) => set({ managerInformed })} />
+              <View style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: T.space.md, gap: T.space.sm }}>
+                <P small bold>{tf('signatureOptional')}</P>
+                <Field
+                  label={tf('signerName')}
+                  value={draft.signerName}
+                  onChangeText={(signerName) => set({ signerName })}
+                  autoComplete="off"
+                  error={problems.includes('signerName') ? tn('signerNeeded') : null}
+                  testID="signer-name"
+                />
+                <SignaturePad testID="signature-pad" label={tf('signature')} value={draft.signature} onChange={(signature) => set({ signature })} />
+                {!signed && (
+                  <>
+                    <P small muted>{tf('unsignedSms')}</P>
+                    <Field
+                      label={t('field.maintenance.signatureMissingReason')}
+                      hint={tn('reasonHint')}
+                      value={draft.signatureMissingReason}
+                      onChangeText={(signatureMissingReason) => set({ signatureMissingReason })}
+                      testID="signature-missing-reason"
+                    />
+                  </>
+                )}
+              </View>
+            </Card>
+            {error && <Banner tone="danger" text={error} />}
+          </>
+        )}
+      </ScrollView>
+
+      {showForm && (
+        // Alta yapışık "Bakımı tamamla" (web CompleteBar): hazır değilse ne eksik olduğunu söyler.
+        <View style={{ borderTopWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: T.space.lg, paddingVertical: T.space.sm, gap: T.space.xs }} testID="complete-bar">
+          {problems.length > 0 && (
+            <P small muted>
+              {hintFor(problems[0]!)}
+            </P>
+          )}
+          <Button testID="complete-maintenance" variant="success" title={t('field.maintenance.complete')} loading={busy} disabled={problems.length > 0} onPress={complete} />
+        </View>
       )}
-    </Screen>
+    </SafeAreaView>
   );
 }

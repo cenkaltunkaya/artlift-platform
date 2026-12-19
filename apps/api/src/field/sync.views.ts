@@ -46,9 +46,35 @@ export const syncFaultSelect = {
   arrivedAt: true,
   leftSiteAt: true,
   awaitingParts: true,
+  // Tur 6 (telefon arıza ekranı): bildiren kişi ve parça talepleri web saha ekranıyla aynı görünsün.
+  reporterName: true,
+  reporterPhone: true,
+  partRequests: {
+    select: {
+      id: true,
+      status: true,
+      requestedAt: true,
+      requestedById: true,
+      lines: { select: { name: true, quantity: true, unit: true }, orderBy: { position: 'asc' } },
+    },
+    orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
+  },
 } as const satisfies Prisma.FaultSelect;
 export type SyncFaultRow = Prisma.FaultGetPayload<{ select: typeof syncFaultSelect }>;
-export const syncFaultView = (f: SyncFaultRow) => ({ ...f });
+/** Parça talepleri fiyatsız ve notsuz (talep notu da pakete girmez); "Geri çek" için yalnız kendi talebi mi bilgisi. */
+export const syncFaultView = (f: SyncFaultRow, userId: string) => {
+  const { partRequests, ...rest } = f;
+  return {
+    ...rest,
+    partRequests: partRequests.map((r) => ({
+      id: r.id,
+      status: r.status,
+      requestedAt: r.requestedAt,
+      requestedByMe: r.requestedById === userId,
+      lines: r.lines.map((l) => ({ name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit })),
+    })),
+  };
+};
 
 export const syncWorkOrderSelect = {
   id: true,

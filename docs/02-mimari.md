@@ -884,6 +884,11 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 
 Tüm uçlar OpenAPI'ye girer (mimari §8'deki "mobil istemci ihtiyacı doğduğunda" koşulu bu aşamada gerçekleşti); `packages/api-client` tipleri zod şemalarından türetilir.
 
+#### M.9a Tur 6 eklemeleri (19.12.2026)
+- Saha paketi (`/field/sync`, `syncFaultView(f, userId)`): her arızada `reporterName`, `reporterPhone` ve `partRequests` (kimlik, durum, tarih, `mine`, kalemler; fiyat ve talep notu YOK). Yeni tablo yok.
+- İmza: telefonda çizgi listesi (`Draft.signature`), gönderimde yerel modülsüz PNG (`apps/mobile/src/lib/signature-png.ts`, sabit Huffman deflate), çok parçalı gövdede `signature` alanı (web ile aynı uç).
+- Kuyruk: mesai `ATTENDANCE` (`/attendance/events`, gönderimde `sentAt` eklenir), tahsilat `PAYMENT_FIELD` (`/payments`, aynı `clientId`), parça talebi geri çekme `OTHER`. `formatPhone` ortak pakete taşındı (`packages/shared/src/phone.ts`).
+
 #### M.10 Veri modeli değişiklikleri (tek migration: `…_mobil`)
 
 | Değişiklik | Tür |

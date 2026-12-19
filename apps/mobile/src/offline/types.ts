@@ -72,6 +72,8 @@ export interface LocalDb {
 export interface FileStore {
   /** Kaynağı (kamera önbelleği) `outbox/<clientId>/<name>` altına taşır; yeni adresi döner. */
   keep(clientId: string, srcUri: string, name: string): Promise<string>;
+  /** Bellekte üretilen dosyayı (imza PNG'si) `outbox/<clientId>/<name>` olarak yazar; adresini döner. */
+  writeBytes(clientId: string, name: string, bytes: Uint8Array): Promise<string>;
   remove(clientId: string): Promise<void>;
   removeFile(uri: string): Promise<void>;
   wipeAll(): Promise<void>;

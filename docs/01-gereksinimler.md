@@ -1284,6 +1284,21 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - Ofis ve müşteri ekranlarının çevrimdışı çalışması.
 - Müşterilere toplu tanıtım bildirimi/kampanya (ticari ileti, İYS).
 
+#### Ar-Ge tur 6: telefon uygulaması web saha ekranıyla eşit (19.12.2026)
+Teknisyenin telefon uygulaması, web saha ekranında olan her saha işini yapar; iş kuralları sunucuda ortaktır:
+- **İmza:** bakım ve arıza kapanışında parmakla imza; "İmzalayanın adı" imzanın üstünde. İmza varsa ad zorunlu (en az 2 harf); imza yoksa açıklama isteğe bağlı ve yöneticiye form bağlantısı SMS ile gider (web ile aynı). İmza taslakta saklanır, uygulama kapansa da kaybolmaz.
+- **Bakım formu:** web gibi gruplu kontrol listesi (grup sayacı, yalnız sıradaki grup açık, "Kalan N madde uygun", "Eksik maddeye git"), düğme sırası web ile aynı (✗ ✓ –), alta yapışık "Bakımı tamamla" ve eksik bilgisi; bitince "Sıradaki bakım → QR ile başla".
+- **Tek başlatma:** QR zorunluysa bakım kartından kamera doğrudan açılır, doğru etiket okununca bakım kendiliğinden başlar; ikinci "Bakımı başlat" yok. Başka asansörün etiketi okunursa uyarır.
+- **Parça seçici:** arama boşken araçtaki parçalar ve "araçta N adet"; miktar "– 1 +"; Türkçe ekli kelimeyi bulur (kontak → kontağı).
+- **Arıza ekranı:** bildiren kişi ve telefonu (yoksa bina yöneticisi) + Ara; sunucudaki parça talepleri (durum, kalemler, kendi fiyatlanmamış talebinde "Geri çek"; fiyat görünmez); "Sonra döneceğim" en üstte; zorunlu seçimler madde listesinden önce. Başka arızada sahadayken yeni arızaya giderken önceden uyarır; o arızada parça bekleniyorsa tek dokunuşla "Sonra döneceğim + buna geç".
+- **Bugün:** en üstte Günü başlat / Günü bitir (çekimsizde kuyruğa girer); arıza kartında Ara + Yol tarifi; bakım kartında plan günü ve "Gecikti".
+- **QR:** QR atlama yetkisi olmayan teknisyende "Kodu elle yaz" gizlidir, yerine "QR okunmuyor mu? Ofisi ara".
+- **Tahsilat al** (yalnız `payment.collect`): web saha formuyla aynı; çekimsizde kuyruğa girer. Bugün, Ben, bakım ve arıza bitişinden açılır.
+- **Arıza aç** (teknisyen): kısa form; önce kendi asansörleri, "Asansör çalışıyor mu?", "Ben bakıyorum" seçili. Numara sunucuda üretildiği için çekim ister.
+- Ben sekmesinde Araç stoğum, İzin iste, Harcama gir ayrı düğmeler; dokunma alanları en az 44 px.
+- Web saha arıza ekranında "Yola çıktım" sonrası rozet "Yolda" olur; başka arızada sahada uyarısı web'de de vardır.
+- Sonraki tura kalanlar: mahsur arızada "Yolcular kurtarıldı" + saat (sunucu alanı gerekir), QR okunmuyorsa "ofisten izin iste", onaylanan parçaların kapanış formuna hazır gelmesi, kural kaynaklı retlerin ofise "işlenemeyen kayıt" olarak düşmemesi.
+
 ### Kullanıcı denemesi düzeltmeleri (18.12.2026)
 
 8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:

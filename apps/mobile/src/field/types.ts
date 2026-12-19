@@ -3,6 +3,7 @@ import type {
   DriveType,
   FaultStatus,
   MaintenanceStatus,
+  PartRequestStatus,
   RunState,
   StockUnit,
 } from '@artlift/shared';
@@ -37,6 +38,18 @@ export type SyncFault = {
   arrivedAt: string | null;
   leftSiteAt: string | null;
   awaitingParts: boolean;
+  /** Tur 6: arızayı bildiren (eski sunucu göndermezse yok) */
+  reporterName?: string;
+  reporterPhone?: string | null;
+  /** Tur 6: sunucudaki parça talepleri (fiyatsız, notsuz; eski sunucu göndermezse yok) */
+  partRequests?: SyncPartRequest[];
+};
+export type SyncPartRequest = {
+  id: string;
+  status: PartRequestStatus;
+  requestedAt: string;
+  requestedByMe: boolean;
+  lines: { name: string; quantity: number; unit: StockUnit | null }[];
 };
 export type SyncWorkOrderStep = {
   id: string;

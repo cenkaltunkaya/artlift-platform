@@ -6,9 +6,10 @@ import { useBackNav } from './back-nav';
 /**
  * Telefonda kenardan yana çekme (Cenk 17.12):
  * - Soldan çekince iPhone uygulamalarındaki gibi sayfa parmakla birlikte sağa kayar; yeterince çekilince BİR ÜST
- *   sayfaya gider (Cenk 19.12: tarayıcı geçmişinde geri gitmek "hiç bitmiyordu"). Üst sayfa: sayfanın "‹ Geri"
- *   hedefi, yoksa ana sayfa; ana sayfada çekmek hiçbir şey yapmaz. Bir önceki sayfa zaten üst sayfaysa
- *   geçmişte geri gidilir ki kalınan yere (kaydırma konumu) dönülsün.
+ *   sayfaya gider. Üst sayfa yalnız sayfanın "‹ Geri" hedefidir. Menü sayfalarında (alt menü sekmeleri ve sol
+ *   menüdeki sayfalar: "‹ Geri"si olmayanlar) çekmek hiçbir şey yapmaz; bankacılık uygulamalarındaki gibi
+ *   menüler arasında geçilmez (Cenk 19.12, Garanti videosu). Bir önceki sayfa zaten üst sayfaysa geçmişte
+ *   geri gidilir ki kalınan yere (kaydırma konumu) dönülsün; değilse üst sayfa geçmişte bu sayfanın yerine açılır.
  * - Sağdan çekince hiçbir şey olmaz (tarayıcının "ileri" hareketi kapalı).
  * Tarayıcının kendi kenar hareketi kapatılır ki iki geri dönüş üst üste binmesin. Dokunma ve dikey kaydırma etkilenmez.
  */
@@ -17,16 +18,12 @@ const PREV_KEY = 'artlift.prevPath';
 const CUR_KEY = 'artlift.curPath';
 const pathOf = (href: string) => href.split(/[?#]/)[0] || '/';
 
-export function useEdgeSwipeBack(home = '/', targetSelector = '#main') {
+export function useEdgeSwipeBack(targetSelector = '#main') {
   const router = useRouter();
   const pathname = usePathname();
   const back = useBackNav()?.back;
   const backRef = useRef(back);
   backRef.current = back;
-  const homeRef = useRef(home);
-  homeRef.current = home;
-  const pathRef = useRef(pathname);
-  pathRef.current = pathname;
 
   // Bir önceki sayfayı hatırlar: üst sayfa oysa geçmişte geri gidilir (kaydırma konumu korunur).
   useEffect(() => {
@@ -59,8 +56,8 @@ export function useEdgeSwipeBack(home = '/', targetSelector = '#main') {
       mode = null;
       start = null;
       if (!t || e.touches.length > 1) return;
-      // Ana sayfada üst sayfa yok: soldan çekme yalnız tarayıcı hareketini engeller.
-      if (t.clientX < EDGE) mode = !backRef.current && pathRef.current === homeRef.current ? 'block' : 'undecided';
+      // Menü sayfasında üst sayfa yok: soldan çekme yalnız tarayıcı hareketini engeller.
+      if (t.clientX < EDGE) mode = backRef.current ? 'undecided' : 'block';
       else if (t.clientX > width() - EDGE) mode = 'block';
       else return;
       start = { x: t.clientX, y: t.clientY, t: Date.now() };
@@ -94,14 +91,20 @@ export function useEdgeSwipeBack(home = '/', targetSelector = '#main') {
         const dx = x - start.x;
         const fast = dx > 40 && Date.now() - start.t < 250;
         if (dx > width() * 0.33 || fast) {
+          const target = backRef.current?.href;
+          if (!target) {
+            reset(true);
+            start = null;
+            mode = null;
+            return;
+          }
           const node = el;
           node.style.transition = 'transform 160ms ease-out';
           node.style.transform = `translateX(${width()}px)`;
-          const target = backRef.current?.href ?? homeRef.current;
           const prev = sessionStorage.getItem(PREV_KEY);
           window.setTimeout(() => {
             if (prev && prev === pathOf(target) && window.history.length > 1) router.back();
-            else router.push(target);
+            else router.replace(target);
             window.setTimeout(() => {
               node.style.transition = '';
               node.style.transform = '';

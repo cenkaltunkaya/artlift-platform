@@ -4108,7 +4108,7 @@
       "deliverDateHint": "The due date is counted from this date.",
       "deliverDebt": "Debit to {name}",
       "partsNext": "Next step: if you ordered the part, mark it \"Ordered\". When it is delivered or fitted, press \"Delivered / fitted\"; the customer is debited. If a technician will fit it, assign the job to a technician.",
-      "delivered": "Parts delivered on {date}; deducted from stock and debited to the customer.",
+      "delivered": "Parts were delivered on {date} and the amount was charged to the customer account. If they came from a depot, the stock movement appears under Stock movements.",
       "deliveredToast": "Delivery saved. Stock movement {movement}, debit {entry}.",
       "deliveredToastNoStock": "Delivery saved. Debit {entry}.",
       "source": "Where did the part come from?",

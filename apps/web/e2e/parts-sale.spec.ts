@@ -44,7 +44,7 @@ test('onaylı yedek parça teklifi teslim edilince malzeme depodan düşer ve ca
   await page.screenshot({ path: 'test-results/parts-sale-dialog.png' });
   await dlg.getByRole('button', { name: 'Teslim edildi, kaydet' }).click();
   await expect(page.getByText(/Teslim kaydedildi\. Stok hareketi SH-/)).toBeVisible();
-  await expect(page.getByText(/teslim edildi; stoktan düşüldü ve cariye borç yazıldı/)).toBeVisible();
+  await expect(page.getByText(/teslim edildi ve cariye borç yazıldı/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Teslim edildi / takıldı' })).toHaveCount(0);
 
   const mat = await (await page.request.get(`/api/v1/materials/${m.id}`, { headers: H })).json();

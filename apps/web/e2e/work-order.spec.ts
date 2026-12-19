@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, pickTechnician } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 test.use({ actionTimeout: 15_000 });
@@ -176,7 +176,7 @@ test('revizyon: teklif → iş emri aç → planla → sahada adımlar → tamam
   // Planla: sorumlu teknisyen ve tarihler.
   await page.getByRole('button', { name: 'Planla' }).click();
   const plan = page.getByRole('dialog');
-  await plan.getByLabel('Sorumlu teknisyen').selectOption({ label: tech.name });
+  await pickTechnician(page, plan.getByLabel('Sorumlu teknisyen'), tech.name);
   await plan.getByLabel('Planlanan bitiş').fill(isoDay(10));
   await plan.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByText('Plan kaydedildi')).toBeVisible();

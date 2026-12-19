@@ -1,6 +1,5 @@
 'use client';
 import { formatDecimalInput, HOLD_REASONS, type HoldReason } from '@artlift/shared';
-import { useQuery } from '@tanstack/react-query';
 import { Lock, PackageMinus, PackagePlus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -9,15 +8,15 @@ import { MaterialSearch } from '@/components/stock/material-search';
 import { Qty } from '@/components/stock/badges';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
-import { api, ApiError, post, put } from '@/lib/api';
+import { ApiError, post, put } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
-import { todayIso, useQuoteFormat } from '@/lib/quotes';
+import { todayIso, useDay, useQuoteFormat } from '@/lib/quotes';
+import { TechnicianMultiSelect, TechnicianSelect, useTechnicianOptions } from '@/components/faults/assign-picker';
 import { toNumber, useStockFormat } from '@/lib/stock';
-import type { StaffRef } from '@/lib/types';
 import { FIELD_OPEN, newClientId, type WorkOrderDetail } from '@/lib/work-orders';
 import { useRefreshWorkOrder } from './sections';
 
@@ -35,12 +34,7 @@ export function PlanDialog({
   const tc = useTranslations('common');
   const errorText = useErrorText();
   const refresh = useRefreshWorkOrder(w.id);
-  const staff = useQuery({
-    queryKey: ['staff-options'],
-    queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
-    staleTime: 60_000,
-    enabled: open,
-  });
+  const day = useDay();
   const [responsibleId, setResponsibleId] = useState(w.responsible?.id ?? '');
   const [helperIds, setHelperIds] = useState<string[]>(
     w.members.filter((m) => m.role === 'HELPER').map((m) => m.user.id),
@@ -50,6 +44,11 @@ export function PlanDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = !!responsibleId && /^\d{4}-\d{2}-\d{2}$/.test(start) && (!end || end >= start);
+  // 19.12.2026: seçilen kişi planlanan günlerde onaylı izindeyse uyarı (kayıt engellenmez).
+  const range = { from: ready ? start : null, to: ready ? end || start : null };
+  const options = useTechnicianOptions({ enabled: open && ready, ...range });
+  const names = Object.fromEntries(w.members.map((m) => [m.user.id, fullName(m.user)]));
+  const away = (options.data ?? []).filter((o) => o.onLeave && (o.id === responsibleId || helperIds.includes(o.id)));
   return (
     <Dialog
       open={open}
@@ -69,14 +68,15 @@ export function PlanDialog({
               setBusy(true);
               setError(null);
               try {
-                await put(`/work-orders/${w.id}/plan`, {
+                const r = await put<{ leaveConflicts?: unknown[] }>(`/work-orders/${w.id}/plan`, {
                   responsibleId,
                   helperIds: helperIds.filter((x) => x !== responsibleId),
                   plannedStart: start,
                   plannedEnd: end || null,
                   version: w.version,
                 });
-                toast.success(t('saved'));
+                if (r?.leaveConflicts?.length) toast.warning(t('savedOnLeave', { count: r.leaveConflicts.length }));
+                else toast.success(t('saved'));
                 refresh();
                 onOpenChange(false);
               } catch (e) {
@@ -93,40 +93,6 @@ export function PlanDialog({
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label={t('responsible')} hint={t('responsibleHint')}>
-          {(id, d) => (
-            <Select
-              id={id}
-              aria-describedby={d}
-              value={responsibleId}
-              onChange={(e) => setResponsibleId(e.target.value)}
-            >
-              <option value="">{t('choose')}</option>
-              {staff.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {fullName(s)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">{t('helpers')}</legend>
-          <div className="grid max-h-48 gap-2 overflow-y-auto rounded-lg border border-line p-3 sm:grid-cols-2">
-            {staff.data
-              ?.filter((s) => s.id !== responsibleId)
-              .map((s) => (
-                <Checkbox
-                  key={s.id}
-                  label={fullName(s)}
-                  checked={helperIds.includes(s.id)}
-                  onChange={(e) =>
-                    setHelperIds((ids) => (e.target.checked ? [...ids, s.id] : ids.filter((x) => x !== s.id)))
-                  }
-                />
-              ))}
-          </div>
-        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('start')}>
             {(id) => <Input id={id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}
@@ -145,6 +111,31 @@ export function PlanDialog({
             )}
           </Field>
         </div>
+        <Field label={t('responsible')} hint={t('responsibleHint')}>
+          {(id, d) => (
+            <TechnicianSelect
+              id={id}
+              describedBy={d}
+              value={responsibleId}
+              onChange={(v) => {
+                setResponsibleId(v);
+                setHelperIds((ids) => ids.filter((x) => x !== v));
+              }}
+              selectedName={names[responsibleId] ?? null}
+              {...range}
+              title={t('responsible')}
+            />
+          )}
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">{t('helpers')}</span>
+          <TechnicianMultiSelect label={t('helpers')} values={helperIds} onChange={setHelperIds} exclude={responsibleId ? [responsibleId] : []} names={names} {...range} />
+        </div>
+        {away.length > 0 && (
+          <Alert tone="warning">
+            {t('onLeaveWarning', { names: away.map((o) => (o.leave ? `${fullName(o)} (${day(o.leave.startDate)} – ${day(o.leave.endDate)})` : fullName(o))).join(', ') })}
+          </Alert>
+        )}
         {error && <Alert>{error}</Alert>}
       </div>
     </Dialog>

@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChevronRight, FileText, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 import { useDay, useQuoteFormat, type QuoteListItem, type QuoteStats } from '@/lib/quotes';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
@@ -22,6 +23,18 @@ import { LoadError } from '@/components/ui/load-error';
 
 const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 type View = (typeof VIEWS)[number];
+
+function CancelledHint({ onShow }: { onShow: () => void }) {
+  const t = useTranslations('quotes.list');
+  return (
+    <p className="text-[13px] text-muted">
+      {t('cancelledHidden')}{' '}
+      <button type="button" className="font-medium text-brand hover:underline" onClick={onShow}>
+        {t('showCancelled')}
+      </button>
+    </p>
+  );
+}
 
 function QuotesList() {
   const t = useTranslations('quotes.list');
@@ -32,26 +45,26 @@ function QuotesList() {
   const f = useQuoteFormat();
   const d = useDate();
   const day = useDay();
-  const router = useRouter();
   const params = useSearchParams();
-  const view = (VIEWS as readonly string[]).includes(params.get('view') ?? '') ? (params.get('view') as View) : 'all';
-  const [type, setType] = useState<QuoteType | ''>('');
-  const [status, setStatus] = useState<QuoteStatus | ''>('');
-  const [q, setQ] = useState('');
+  // 19.12.2026: süzgeçler adreste tutulur (kayda girip geri dönünce kaybolmaz).
+  const [view, setViewState] = useState<View>(() => pickParam(params, 'view', VIEWS) || 'all');
+  const [type, setType] = useState<QuoteType | ''>(() => pickParam(params, 'type', QUOTE_TYPES));
+  const [status, setStatus] = useState<QuoteStatus | ''>(() => pickParam(params, 'status', QUOTE_STATUSES));
+  const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const withCost = can('quote.view_cost');
 
   const stats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats') });
+  const urlFilters = new URLSearchParams();
+  if (view !== 'all') urlFilters.set('view', view);
+  if (type) urlFilters.set('type', type);
+  if (status && view === 'all') urlFilters.set('status', status);
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
   const list = useInfiniteQuery({
     queryKey: ['quotes', view, type, status, query],
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ limit: '50' });
-      if (view !== 'all') p.set('view', view);
-      if (view === 'expiring') p.set('days', '7');
-      if (type) p.set('type', type);
-      if (status && view === 'all') p.set('status', status);
-      if (status === 'SUPERSEDED') p.set('superseded', 'true');
-      if (query) p.set('q', query);
+      const p = exportQuery();
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<QuoteListItem>>(`/quotes?${p}`);
     },
@@ -66,6 +79,8 @@ function QuotesList() {
     if (type) p.set('type', type);
     if (status && view === 'all') p.set('status', status);
     if (status === 'SUPERSEDED') p.set('superseded', 'true');
+    // Varsayılan görünümde iptaller gizli; "İptal" durumu seçilince görünür.
+    if (view === 'all' && !status) p.set('hideCancelled', 'true');
     if (query) p.set('q', query);
     return p;
   };
@@ -77,7 +92,7 @@ function QuotesList() {
     { key: 'approved', tone: 'success' as const, value: s?.approved ?? 0, view: 'all' as View, status: 'APPROVED' as QuoteStatus },
     { key: 'acceptance', tone: 'brand' as const, value: s?.acceptanceRate === null || s?.acceptanceRate === undefined ? '—' : f.percent(s.acceptanceRate) },
   ];
-  const setView = (v: View) => router.replace(v === 'all' ? '/quotes' : `/quotes?view=${v}`, { scroll: false });
+  const setView = (v: View) => setViewState(v);
 
   const meta = (r: QuoteListItem) => {
     if (view === 'awaiting' && r.daysWaiting !== null) return t('daysWaiting', { days: r.daysWaiting });
@@ -160,6 +175,7 @@ function QuotesList() {
                 </div>
               </div>
               {view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
+              {view === 'all' && !status && <CancelledHint onShow={() => setStatus('CANCELLED')} />}
             </div>
           }
           leading={<MobileTabSelect label={t('views')} value={view} onChange={setView} tabs={VIEWS.map((v) => ({ key: v, label: t(`view.${v}`) }))} />}
@@ -172,7 +188,7 @@ function QuotesList() {
             setType('');
             setStatus('');
           }}
-          below={view !== 'all' && <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p>}
+          below={view !== 'all' ? <p className="text-[13px] text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setStatus('CANCELLED')} />}
         >
           <Field label={t('type')}>
             {(id) => (

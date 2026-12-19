@@ -4,7 +4,8 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { type ReactNode, useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { type ReactNode, Suspense, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -16,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
@@ -26,7 +28,7 @@ const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'su
   TERMINATED: { icon: <Ban />, tone: 'danger' },
 };
 
-export default function ContractsPage() {
+function ContractsList() {
   const t = useTranslations('contracts.list');
   const ts = useTranslations('contracts.status');
   const tsrc = useTranslations('contracts.source');
@@ -37,11 +39,19 @@ export default function ContractsPage() {
   const f = useQuoteFormat();
   const day = useDay();
   const errorText = useErrorText();
-  const [status, setStatus] = useState<ContractStatus | ''>('');
-  const [source, setSource] = useState<ContractSource | ''>('');
-  const [expiring, setExpiring] = useState(false);
-  const [q, setQ] = useState('');
+  // 19.12.2026: süzgeçler adreste tutulur (kayda girip geri dönünce kaybolmaz).
+  const params = useSearchParams();
+  const [status, setStatus] = useState<ContractStatus | ''>(() => pickParam(params, 'status', CONTRACT_STATUSES));
+  const [source, setSource] = useState<ContractSource | ''>(() => pickParam(params, 'source', CONTRACT_SOURCES));
+  const [expiring, setExpiring] = useState(params.get('expiring') === 'true');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
+  const urlFilters = new URLSearchParams();
+  if (status && !expiring) urlFilters.set('status', status);
+  if (source) urlFilters.set('source', source);
+  if (expiring) urlFilters.set('expiring', 'true');
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
   const [selected, setSelected] = useState<string[]>([]);
   const [renewOpen, setRenewOpen] = useState(false);
   const [percent, setPercent] = useState('');
@@ -357,5 +367,13 @@ export default function ContractsPage() {
         )}
       </Dialog>
     </div>
+  );
+}
+
+export default function ContractsPage() {
+  return (
+    <Suspense>
+      <ContractsList />
+    </Suspense>
   );
 }

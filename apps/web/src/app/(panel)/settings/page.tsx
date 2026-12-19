@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Image as ImageIcon, ImageUp, Palette, Settings, ShieldCheck } from 'lucide-react';
+import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -23,6 +23,7 @@ import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/set
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
+import { LinkTile } from '@/components/ui/link-tile';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
@@ -222,6 +223,37 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
   );
 }
 
+/**
+ * Menü sadeleştirme (19.12.2026): seyrek kullanılan yönetim işleri menüden Ayarlar'ın içine taşındı. Sayfaların
+ * adresleri ve izinleri aynen duruyor; her bağlantı kendi izniyle görünür.
+ */
+function AdminLinks() {
+  const t = useTranslations('settings.hub');
+  const tn = useTranslations('nav');
+  const can = useCan();
+  const links = [
+    can('role.read') && { href: '/roles', icon: <ShieldCheck />, title: tn('roles'), text: t('roles') },
+    can('customer.import') && { href: '/import', icon: <Upload />, title: tn('import'), text: t('import') },
+    can('account.manage') && { href: '/account/opening', icon: <ScrollText />, title: tn('opening'), text: t('opening') },
+    can('system.backup') && { href: '/system/backups', icon: <DatabaseBackup />, title: tn('backups'), text: t('backups') },
+    can('system.backup') && { href: '/system/data-cleanup', icon: <Eraser />, title: tn('dataCleanup'), text: t('dataCleanup') },
+  ].filter((x) => !!x);
+  if (!links.length) return null;
+  return (
+    <section aria-labelledby="settings-hub" className="mb-6 flex flex-col gap-3">
+      <div>
+        <h2 id="settings-hub" className="text-base font-semibold">{t('title')}</h2>
+        <p className="text-[13px] text-muted">{t('text')}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {links.map((l) => (
+          <LinkTile key={l.href} href={l.href} icon={l.icon} title={l.title} text={l.text} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const t = useTranslations('settings');
   const can = useCan();
@@ -230,6 +262,7 @@ export default function SettingsPage() {
   return (
     <div className="pb-20">
       <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>
           <div className="flex flex-col gap-3">

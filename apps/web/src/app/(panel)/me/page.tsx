@@ -3,63 +3,51 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   CalendarDays,
-  ChevronRight,
+  ClipboardPen,
   Clock,
   FileBadge,
+  Hammer,
   HandCoins,
   PackageCheck,
   ReceiptText,
+  Siren,
+  Truck,
   UserRound,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { AttendanceCard } from '@/components/staff/parts';
-import { Badge, Card, PageHeader } from '@/components/ui/misc';
+import { FIELD_SHORTCUT_PERMS, isFieldPerson } from '@/components/nav';
+import { LinkTile } from '@/components/ui/link-tile';
+import { Badge, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useCan } from '@/lib/session';
 import type { MyLeave } from '@/lib/staff';
 
-function Tile({
-  href,
-  icon,
-  title,
-  text,
-  badge,
-}: {
-  href: string;
-  icon: ReactNode;
-  title: string;
-  text?: ReactNode;
-  badge?: ReactNode;
-}) {
-  return (
-    <Link href={href} className="group">
-      <Card className="flex min-h-18 items-center gap-3 p-4 transition-colors group-hover:border-brand/40">
-        <span
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand [&>svg]:size-5"
-        >
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 font-semibold">
-            {title}
-            {badge}
-          </span>
-          {text && <span className="block text-[13px] text-muted">{text}</span>}
-        </span>
-        <ChevronRight className="size-5 text-muted rtl:rotate-180" aria-hidden />
-      </Card>
-    </Link>
-  );
-}
-
 /** Teknisyenin "Ben" ekranı: günü başlat/bitir ve kişisel işler; her biri tek ekran, büyük dokunma alanı. */
 export default function MePage() {
   const t = useTranslations('hr.me');
+  const tn = useTranslations('nav');
   const can = useCan();
+  // Menü sadeleştirme (19.12.2026): yetkilinin menüsünden kalkan saha listeleri buradan açılır (her biri kendi izniyle).
+  // Teknisyende bu listeler menüde ve alt çubukta zaten var; bölüm sayfanın sonunda durur. Yetkilide en üstte.
+  const fieldPerson = isFieldPerson(can);
+  const fieldSection = FIELD_SHORTCUT_PERMS.some((p) => can(p)) ? (
+    <section aria-labelledby="me-field" className="flex flex-col gap-3">
+      <div>
+        <h2 id="me-field" className="text-base font-semibold">{t('fieldTitle')}</h2>
+        <p className="text-[13px] text-muted">{t('fieldText')}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {can('fault.claim') && <LinkTile href="/field/faults" icon={<Siren />} title={tn('fieldFaults')} />}
+        {can('maintenance.perform') && <LinkTile href="/field" icon={<Wrench />} title={tn('field')} />}
+        {can('workorder.perform') && <LinkTile href="/field/work-orders" icon={<Hammer />} title={tn('fieldWorkOrders')} />}
+        {can('inspection.record') && <LinkTile href="/field/inspections" icon={<ClipboardPen />} title={tn('fieldInspections')} />}
+        {can('stock.read_own') && <LinkTile href="/stock/my" icon={<Truck />} title={tn('myStock')} />}
+      </div>
+    </section>
+  ) : null;
   const leave = useQuery({
     queryKey: ['leave', 'mine'],
     queryFn: () => api<MyLeave>('/me/leave'),
@@ -74,9 +62,10 @@ export default function MePage() {
     <div className="flex flex-col gap-4">
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
       {can('attendance.record') && <AttendanceCard />}
+      {!fieldPerson && fieldSection}
       <div className="grid gap-3 sm:grid-cols-2">
         {can('leave.request') && (
-          <Tile
+          <LinkTile
             href="/me/leave"
             icon={<CalendarDays />}
             title={t('leave')}
@@ -84,18 +73,18 @@ export default function MePage() {
           />
         )}
         {can('expense.submit') && (
-          <Tile
+          <LinkTile
             href="/me/expenses/new"
             icon={<ReceiptText />}
             title={t('expenseNew')}
             text={t('expenseText')}
           />
         )}
-        {can('expense.submit') && <Tile href="/me/expenses" icon={<ReceiptText />} title={t('expenses')} />}
+        {can('expense.submit') && <LinkTile href="/me/expenses" icon={<ReceiptText />} title={t('expenses')} />}
         {can('advance.request') && (
-          <Tile href="/me/advances" icon={<HandCoins />} title={t('advance')} text={t('advanceText')} />
+          <LinkTile href="/me/advances" icon={<HandCoins />} title={t('advance')} text={t('advanceText')} />
         )}
-        <Tile
+        <LinkTile
           href="/me/assets"
           icon={<PackageCheck />}
           title={t('assets')}
@@ -106,13 +95,14 @@ export default function MePage() {
             ) : undefined
           }
         />
-        <Tile href="/me/documents" icon={<FileBadge />} title={t('documents')} />
-        {can('attendance.record') && <Tile href="/me/timesheet" icon={<Clock />} title={t('timesheet')} />}
+        <LinkTile href="/me/documents" icon={<FileBadge />} title={t('documents')} />
+        {can('attendance.record') && <LinkTile href="/me/timesheet" icon={<Clock />} title={t('timesheet')} />}
         {(can('performance.read_own') || can('performance.read')) && (
-          <Tile href="/me/performance" icon={<BarChart3 />} title={t('performance')} />
+          <LinkTile href="/me/performance" icon={<BarChart3 />} title={t('performance')} />
         )}
-        <Tile href="/me/account" icon={<Wallet />} title={t('account')} text={t('accountText')} />
+        <LinkTile href="/me/account" icon={<Wallet />} title={t('account')} text={t('accountText')} />
       </div>
+      {fieldPerson && fieldSection}
     </div>
   );
 }

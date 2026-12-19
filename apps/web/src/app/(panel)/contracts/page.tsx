@@ -1,7 +1,7 @@
 'use client';
 import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
+import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -20,6 +20,7 @@ import { useCan } from '@/lib/session';
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
+import { ContractsTabs } from '@/components/section-tabs';
 
 const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
   DRAFT: { icon: <FilePen />, tone: 'neutral' },
@@ -111,6 +112,7 @@ function ContractsList() {
 
   return (
     <div className="pb-20">
+      <ContractsTabs />
       <PageHeader
         icon={<FileSignature />}
         title={t('title')}
@@ -129,10 +131,6 @@ function ContractsList() {
         actions={
           <>
             <ExportButton reportKey="contracts" query={exportQuery} />
-            <LinkButton href="/contracts/uncovered" variant="secondary">
-              <Unlink className="size-4" aria-hidden />
-              {t('uncovered')}
-            </LinkButton>
             {can('contract.manage') && can('contract.import') && (
               <LinkButton href="/contracts/liftdesk" variant="secondary">
                 <Upload className="size-4" aria-hidden />

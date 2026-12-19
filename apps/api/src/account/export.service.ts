@@ -45,10 +45,17 @@ export class ExportService {
     };
   }
 
-  /** Faturalanacaklar: cari başına satırlar (bakımlar asansör ve ay bilgisiyle), toplamlar; cari kodu boşsa uyarı. */
+  /**
+   * Faturalanacaklar: cari başına satırlar (bakımlar asansör ve ay bilgisiyle), toplamlar; cari kodu boşsa uyarı.
+   * Ar-Ge 19.12.2026: dönem verilmezse "tüm bekleyenler" gelir (sayfa geçen ayla açılıp boş görünüyordu, cari kartı
+   * ise satır var diyordu). Dönen from/to, bekleyen en eski satırdan bugüne (aktarım bu aralıkla yapılır).
+   */
   toInvoice(auth: AuthContext, q: ToInvoiceQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.accountEntry.findMany({ where: this.where(q), include: entryInclude, orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }], take: 5000 });
+      const todayText = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+      const newest = rows.length ? day(rows[rows.length - 1]!.entryDate) : null;
+      const range = { from: q.from ?? (rows.length ? day(rows[0]!.entryDate) : todayText), to: q.to ?? (newest && newest > todayText ? newest : todayText) };
       const groups = new Map<string, { customer: (typeof rows)[number]['customer']; missingCode: boolean; rows: ReturnType<typeof entryView>[]; net: Prisma.Decimal; total: Prisma.Decimal }>();
       for (const e of rows) {
         const g = groups.get(e.customerId) ?? { customer: e.customer, missingCode: !e.customer.code, rows: [], net: ZERO, total: ZERO };
@@ -60,8 +67,9 @@ export class ExportService {
       }
       const list = [...groups.values()].sort((a, b) => a.customer.name.localeCompare(b.customer.name, 'tr'));
       return {
-        from: q.from ?? null,
-        to: q.to ?? null,
+        from: range.from,
+        to: range.to,
+        all: !q.from && !q.to,
         customers: list.map((g) => ({ customer: g.customer, missingCode: g.missingCode, net: money(g.net), total: money(g.total), entries: g.rows })),
         warnings: list.filter((g) => g.missingCode).map((g) => ({ code: 'CUSTOMER_CODE_MISSING', customer: { id: g.customer.id, name: g.customer.name } })),
         count: rows.length,

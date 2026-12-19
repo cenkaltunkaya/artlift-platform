@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectAuditActions, hasAuditLabel } from './audit-actions.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(root, '..', '..');
@@ -60,9 +61,17 @@ for (const src of sources) {
 }
 for (const k of used) if (!base.has(`errors.${k}`)) problems.push(`[${BASE}] koddaki hata anahtarının çevirisi yok: errors.${k}`);
 
+// İşlem geçmişi: API'deki her denetim eyleminin her dilde okunur adı olmalı (hata avı H1).
+const audit = collectAuditActions(join(repo, 'apps/api/src'));
+for (const tpl of audit.unknownTemplates) problems.push(`şablonlu denetim eylemi tanınmadı (audit-actions.mjs DYNAMIC_AUDIT_ACTIONS'a ekleyin): ${tpl}`);
+for (const l of LOCALES) {
+  const messages = JSON.parse(readFileSync(join(root, 'messages', `${l}.json`), 'utf8'));
+  for (const a of audit.actions) if (!hasAuditLabel(messages, a)) problems.push(`[${l}] işlem geçmişi eyleminin adı yok: audit.actions.${a}`);
+}
+
 if (problems.length) {
   console.error(problems.join('\n'));
   console.error(`\n${problems.length} sorun bulundu.`);
   process.exit(1);
 }
-console.log(`Çeviriler tamam: ${base.size} anahtar × ${LOCALES.length} dil, ${used.size} hata kodu denetlendi.`);
+console.log(`Çeviriler tamam: ${base.size} anahtar × ${LOCALES.length} dil, ${used.size} hata kodu, ${audit.actions.length} işlem geçmişi eylemi denetlendi.`);

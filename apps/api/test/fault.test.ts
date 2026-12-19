@@ -175,6 +175,27 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect((await other.post('/faults', { elevatorId: elevator.id, description: 'Başka firmadan' })).body.code).toBe('ELEVATOR_NOT_FOUND');
   });
 
+  it('saha 19.12 (hata 12): teknisyenin açtığı arıza kendine atanır (mesai dışında da); başkasına atayamaz; ofis açınca havuz', async () => {
+    const { t1, t2, elevator } = await setup(ALWAYS_CLOSED);
+    const f = await t1.client.post('/faults', { elevatorId: elevator.id, description: 'Bakımda fark ettim: kapı sürtüyor' });
+    expect(f.status).toBe(201);
+    expect(f.body).toMatchObject({ status: 'ASSIGNED', assigneeId: t1.id });
+    const got = await t1.client.get(`/faults/${f.body.id}`);
+    expect(got.status).toBe(200);
+    expect(got.body).toMatchObject({ assignMethod: 'CLAIM', assignee: { id: t1.id } });
+    expect((await t1.client.get('/faults/mine')).body.mine.map((x: { id: string }) => x.id)).toContain(f.body.id);
+    // Kendine bildirim ve SMS gitmez; havuza düşmediği için diğer teknisyene de "yeni arıza" gitmez.
+    expect((await t1.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type.startsWith('fault.'))).toHaveLength(0);
+    expect((await t2.client.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'fault.new')).toHaveLength(0);
+    expect((await outbox()).filter((m) => m.phone === '+905331111111')).toHaveLength(0);
+    // Atama yetkisi olmadan başkasına atayamaz; ofis listesi yine kapalı.
+    expect((await t1.client.post('/faults', { elevatorId: elevator.id, description: 'Deneme', assigneeId: t2.id })).status).toBe(403);
+    expect((await t1.client.get('/faults')).status).toBe(403);
+    // Ofisin açtığı arıza (atama yetkisi var) kendine atanmaz: mesai dışında nöbetçi yoksa havuza düşer.
+    const office = await owner.post('/faults', { elevatorId: elevator.id, description: 'Telefonla geldi' });
+    expect(office.body.assigneeId).toBeNull();
+  });
+
   it('ofisten arızayı gider (18.12): çalışıyor / servis dışı / parça bekleniyor; teknisyen yapamaz; cari geçmişi ve parça bekleyen asansörler', async () => {
     const { t1, elevator, building } = await setup();
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');

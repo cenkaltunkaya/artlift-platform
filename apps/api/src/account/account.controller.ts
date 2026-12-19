@@ -17,6 +17,7 @@ import {
   invoiceListSchema,
   invoiceNoSchema,
   maintenancePriceSchema,
+  redLabelDecisionSchema,
   manualEntrySchema,
   onlinePaymentSettingsSchema,
   openingPreviewSchema,
@@ -143,6 +144,19 @@ export class AccountController {
   @RequirePermission('account.manage')
   maintenancePrice(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(maintenancePriceSchema)) body: z.output<typeof maintenancePriceSchema>, @Req() req: AppRequest) {
     return this.account.setMaintenancePrice(auth, id, body.price, requestMeta(req).ip);
+  }
+
+  /** Kırmızı etiketli asansörün borç bekleyen bakımları (hata 6). */
+  @Get('red-label-holds')
+  @RequirePermission('account.read')
+  redLabelHolds(@CurrentAuth() auth: AuthContext) {
+    return this.account.redLabelHolds(auth);
+  }
+
+  @Post('maintenance/:id/red-label')
+  @RequirePermission('account.manage')
+  redLabelDecision(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(redLabelDecisionSchema)) body: z.output<typeof redLabelDecisionSchema>, @Req() req: AppRequest) {
+    return this.account.decideRedLabel(auth, id, body, requestMeta(req).ip);
   }
 
   @Get('repair-quotes')

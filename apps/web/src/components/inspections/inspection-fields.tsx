@@ -1,5 +1,5 @@
 'use client';
-import { addDays, defaultLabelValidUntil, FOLLOW_UP_COLORS, LABEL_COLORS, type LabelColor } from '@artlift/shared';
+import { addDays, DEFAULT_INSPECTION_SETTINGS, defaultLabelValidUntil, fixDaysFor, FOLLOW_UP_COLORS, LABEL_COLORS, type LabelColor } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -65,14 +65,16 @@ export function InspectionFields({
   const ti = useTranslations('inspections');
   const settings = useInspectionSettings();
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
-  const fixDays = settings.data?.fixDeadlineDays ?? 60;
+  /** Kusur giderme süresi renge göre (sarı 120, kırmızı 60; ayardan). */
+  const daysFor = (c: LabelColor | null) => fixDaysFor(c, settings.data ?? DEFAULT_INSPECTION_SETTINGS) ?? 0;
+  const fixDays = daysFor(value.labelColor);
 
   const recompute = (next: InspectionValues): InspectionValues => {
     const valid = /^\d{4}-\d{2}-\d{2}$/.test(next.inspectedOn);
     return {
       ...next,
       validUntil: next.labelColor === 'NONE' ? '' : !next.touched.validUntil && valid ? defaultLabelValidUntil(next.inspectedOn) : next.validUntil,
-      fixDeadline: !needsFix(next.labelColor) ? '' : !next.touched.fixDeadline && valid ? addDays(next.inspectedOn, fixDays) : next.fixDeadline,
+      fixDeadline: !needsFix(next.labelColor) ? '' : !next.touched.fixDeadline && valid ? addDays(next.inspectedOn, daysFor(next.labelColor)) : next.fixDeadline,
     };
   };
   const set = (patch: Partial<InspectionValues>) => onChange(recompute({ ...value, ...patch }));

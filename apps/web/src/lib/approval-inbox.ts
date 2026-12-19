@@ -9,6 +9,7 @@ import type { CustomerUser } from '@/lib/portal';
 import { APPROVAL_PERMS } from '@/components/nav';
 import { useCan } from '@/lib/session';
 import type { Approvals } from '@/lib/staff';
+import type { NotStartedQuotes } from '@/lib/quotes';
 
 const STALE = 30_000;
 const EVERY = 60_000;
@@ -35,6 +36,9 @@ export function useApprovalInbox() {
     staleTime: STALE,
     refetchInterval: EVERY,
   });
+  // Ar-Ge 19.12.2026: onaylanıp işe dönüşmemiş teklifler (sözleşme, iş emri veya arıza kaydı bekliyor).
+  const seeQuotes = can('quote.read');
+  const quotes = useQuery({ queryKey: ['quotes', 'not-started'], queryFn: () => api<NotStartedQuotes>('/quotes/not-started'), enabled: seeQuotes, staleTime: STALE, refetchInterval: EVERY });
   const portal = useQuery({ queryKey: ['approval-inbox', 'portal'], queryFn: () => api<CustomerUser[]>('/customer-users?status=PENDING'), enabled: seePortal, staleTime: STALE, refetchInterval: EVERY });
   const inspections = useQuery({
     queryKey: ['approval-inbox', 'inspections'],
@@ -62,15 +66,17 @@ export function useApprovalInbox() {
   const counts = {
     staff: s ? s.leaves.length + s.advances.length + s.expenses.length + s.estimatedCheckOuts.length : 0,
     parts: parts.data?.counts.AWAITING_PRICE ?? 0,
+    quotes: quotes.data?.count ?? 0,
     portal: portal.data?.length ?? 0,
     inspections: inspections.data?.counts.pendingApproval ?? 0,
     unprocessed: unprocessed.data?.openCount ?? 0,
     deletion: deletion.data?.length ?? 0,
   };
-  const visible = { staff: seeStaff, parts: seeParts, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion };
+  const visible = { staff: seeStaff, parts: seeParts, quotes: seeQuotes, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion };
   const loading =
     (seeStaff && staff.isLoading) ||
     (seeParts && parts.isLoading) ||
+    (seeQuotes && quotes.isLoading) ||
     (seePortal && portal.isLoading) ||
     (seeInspections && inspections.isLoading) ||
     (seeUnprocessed && unprocessed.isLoading) ||
@@ -82,7 +88,7 @@ export function useApprovalInbox() {
     counts,
     total,
     loading,
-    data: { staff: s, parts: parts.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data },
+    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data },
     refetchStaff: staff.refetch,
   };
 }

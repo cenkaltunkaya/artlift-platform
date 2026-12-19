@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import type { Customer, Page } from '@/lib/types';
+import { LoadError } from '@/components/ui/load-error';
 
 export default function CustomersPage() {
   const t = useTranslations('customers');
@@ -76,12 +77,15 @@ export default function CustomersPage() {
             <option value="all">{tc('all')}</option>
           </Select>
         </ListToolbar>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Building className="size-8" />} title={query ? t('emptySearch') : t('empty')} description={query ? undefined : t('emptyHint')} />
         ) : (

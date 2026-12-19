@@ -586,7 +586,8 @@ export class PortalService {
         urgent: false,
         reporterName: `${me.firstName} ${me.lastName}`,
         reporterPhone: me.phone,
-        notWorking: true,
+        // Mahsur kalmada her zaman çalışmıyor; değilse bildirenin cevabına göre (Evet → durum değişmez).
+        notWorking: input.trapped || input.working !== true,
         assigneeId: null,
       },
       ip,

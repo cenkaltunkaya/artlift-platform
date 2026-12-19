@@ -5,6 +5,7 @@ import { MapPin, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { api, put } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -17,7 +18,8 @@ export function useMaintenanceSettings() {
 
 /**
  * "Konum zorunlu" ve "QR zorunlu" anahtarları. Teknisyenin telefonunda konum/QR sorunu olduğunda
- * ofis tek tıkla geçici kapatır, iş bitince tekrar açar. Her değişiklik işlem geçmişine yazılır.
+ * ayar yetkisi olan kişi geçici kapatır, iş bitince tekrar açar. Her değişiklik işlem geçmişine yazılır.
+ * 08.12 kararıyla listede kalır; saha taraması 19.12 (hata 18): tüm firmayı etkilediği için önce onay sorulur.
  */
 export function MaintenanceQuickToggles() {
   const t = useTranslations('maintenanceSettings');
@@ -26,6 +28,7 @@ export function MaintenanceQuickToggles() {
   const errorText = useErrorText();
   const cfg = useMaintenanceSettings();
   const [busy, setBusy] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
   if (!can('settings.manage') || !cfg.data) return null;
 
   const flip = async (key: 'locationRequired' | 'qrRequired') => {
@@ -52,7 +55,15 @@ export function MaintenanceQuickToggles() {
             role="switch"
             aria-checked={on}
             disabled={busy === key}
-            onClick={() => void flip(key)}
+            onClick={() =>
+              confirm({
+                title: t(`${key}.${on ? 'confirmOffTitle' : 'confirmOnTitle'}`),
+                description: t('companyWideHint'),
+                confirmLabel: t(on ? 'confirmOff' : 'confirmOn'),
+                danger: on,
+                run: () => flip(key),
+              })
+            }
             title={t(`${key}.hint`)}
             className={cn(
               'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors disabled:opacity-60',
@@ -67,6 +78,7 @@ export function MaintenanceQuickToggles() {
           </button>
         );
       })}
+      {dialog}
     </div>
   );
 }

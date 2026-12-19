@@ -18,8 +18,10 @@ export type MaintenanceRow = {
   performedBy: { id: string; firstName: string; lastName: string } | null;
   /** Bakım planlama: ofisin verdiği gün (YYYY-AA-GG); yoksa null. */
   plannedDate: string | null;
-  /** Planlanan günü geçti ve bitmedi. */
+  /** Bitmedi; planlanan günü veya kendi ayı geçti. */
   overdue: boolean;
+  /** Önceki aydan kalan, yapılmamış bakım (içinde bulunulan ayın listesinde görünür). */
+  carriedOver?: boolean;
   /** O ayki sorumlu: yapan > devralan > asansör kartındaki teknisyen. */
   responsible: { id: string; firstName: string; lastName: string } | null;
   elevator: {

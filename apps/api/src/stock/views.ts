@@ -32,6 +32,9 @@ export const materialSelect = {
   accountingCode: true,
   receiptName: true,
   warrantyYears: true,
+  defaultSupplier: true,
+  shelfLocation: true,
+  reorderQuantity: true,
   showInField: true,
   archivedAt: true,
   version: true,
@@ -49,6 +52,7 @@ export function materialSearch(m: { code: string; name: string; category?: strin
  */
 export function materialPublic(m: MaterialRow, total: Dec, central: Dec = total) {
   const critical = m.criticalLevel;
+  const shortage = critical !== null && central.lessThan(critical) ? critical.minus(central.isNegative() ? ZERO : central) : null;
   return {
     id: m.id,
     code: m.code,
@@ -66,6 +70,9 @@ export function materialPublic(m: MaterialRow, total: Dec, central: Dec = total)
     accountingCode: m.accountingCode,
     receiptName: m.receiptName,
     warrantyYears: m.warrantyYears,
+    defaultSupplier: m.defaultSupplier,
+    shelfLocation: m.shelfLocation,
+    reorderQuantity: qty(m.reorderQuantity),
     showInField: m.showInField,
     archivedAt: m.archivedAt,
     version: m.version,
@@ -75,7 +82,9 @@ export function materialPublic(m: MaterialRow, total: Dec, central: Dec = total)
     centralQuantity: qty(central)!,
     belowCritical: critical !== null && central.lessThan(critical),
     /** Kritik seviyeye ulaşmak için eksik miktar (kritik altında değilse null). */
-    shortage: critical !== null && central.lessThan(critical) ? qty(critical.minus(central.isNegative() ? ZERO : central)) : null,
+    shortage: shortage === null ? null : qty(shortage),
+    /** Sipariş önerisi: eksik miktar, en az sipariş miktarından azsa en az sipariş miktarı. */
+    orderQuantity: shortage === null ? null : qty(m.reorderQuantity && m.reorderQuantity.greaterThan(shortage) ? m.reorderQuantity : shortage),
     negative: total.isNegative(),
   };
 }

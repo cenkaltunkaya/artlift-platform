@@ -485,8 +485,12 @@ const materials = def<Item<MaterialsService['list']>, z.output<typeof materialLi
     { key: 'quantity', value: (r) => n(r.totalQuantity) },
     { key: 'criticalLevel', value: (r) => n(r.criticalLevel) },
     { key: 'belowCritical', value: (r, c) => yes(c, r.belowCritical) },
-    // Sipariş listesi (kritik altı süzgeciyle): eksik miktar ve son girişin tedarikçisi.
+    // Sipariş listesi (kritik altı süzgeciyle): depolardaki miktar, eksik, sipariş önerisi, tedarikçi ve raf yeri.
+    { key: 'inDepots', value: (r) => n(r.centralQuantity) },
     { key: 'shortage', value: (r) => n(r.shortage) },
+    { key: 'orderQuantity', value: (r) => n(r.orderQuantity) },
+    { key: 'defaultSupplier', value: (r) => s(r.defaultSupplier), width: 24 },
+    { key: 'shelfLocation', value: (r) => s(r.shelfLocation) },
     { key: 'lastSupplier', value: (r) => s(r.lastPurchase?.supplier ?? null), width: 24 },
     { key: 'lastPurchaseAt', value: (r) => dt(r.lastPurchase?.at ?? null), width: 17 },
     {

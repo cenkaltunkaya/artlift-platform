@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
@@ -35,6 +35,9 @@ export const emptyMaterial: MaterialFormValues = {
   accountingCode: '',
   receiptName: '',
   warrantyYears: '',
+  defaultSupplier: '',
+  shelfLocation: '',
+  reorderQuantity: '',
   showInField: false,
 };
 
@@ -59,6 +62,9 @@ export function materialToForm(m: Material, locale: string): MaterialFormValues 
     accountingCode: m.accountingCode ?? '',
     receiptName: m.receiptName ?? '',
     warrantyYears: m.warrantyYears === null ? '' : String(m.warrantyYears),
+    defaultSupplier: m.defaultSupplier ?? '',
+    shelfLocation: m.shelfLocation ?? '',
+    reorderQuantity: num(m.reorderQuantity, locale),
     showInField: m.showInField,
   };
 }
@@ -115,18 +121,25 @@ export function MaterialForm({
   });
 
   type K = keyof MaterialFormValues;
-  // Seyrek doldurulan alanlar "Ek bilgiler" altında kapalı gelir (kullanıcı denemesi: form kısa kalsın).
+  // Seyrek doldurulan alanlar açılır-kapanır bölümlerde kapalı gelir (kullanıcı denemesi: form kısa kalsın).
   // Düzenlemede dolu alan varsa ya da bu alanlarda hata çıkarsa açık gelir.
   const EXTRA = ['brand', 'model', 'barcode', 'accountingCode', 'receiptName', 'warrantyYears'] as const;
-  const filled = (k: (typeof EXTRA)[number]) => String(form.watch(k) ?? '').trim() !== '';
-  const [extraOpen, setExtraOpen] = useState(() => EXTRA.some((k) => String(defaultValues[k] ?? '').trim() !== ''));
+  const PURCHASE = ['defaultSupplier', 'shelfLocation', 'reorderQuantity'] as const;
+  const filled = (k: K) => String(form.watch(k) ?? '').trim() !== '';
+  const summary = (keys: readonly K[]) =>
+    keys
+      .filter(filled)
+      .map((k) => `${t(k)}: ${String(form.watch(k))}`)
+      .join(' · ');
+  const startsOpen = (keys: readonly K[]) => keys.some((k) => String(defaultValues[k] ?? '').trim() !== '');
+  const [extraOpen, setExtraOpen] = useState(() => startsOpen(EXTRA));
+  const [purchaseOpen, setPurchaseOpen] = useState(() => startsOpen(PURCHASE));
   const extraError = EXTRA.some((k) => e[k]);
+  const purchaseError = PURCHASE.some((k) => e[k]);
   useEffect(() => {
     if (extraError) setExtraOpen(true);
-  }, [extraError]);
-  const extraSummary = EXTRA.filter(filled)
-    .map((k) => `${t(k)}: ${String(form.watch(k))}`)
-    .join(' · ');
+    if (purchaseError) setPurchaseOpen(true);
+  }, [extraError, purchaseError]);
   const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
   const text = (
     k: Exclude<K, 'showInField'>,
@@ -177,33 +190,25 @@ export function MaterialForm({
           </Field>
           {text('criticalLevel', { decimal: true, hint: t('criticalLevelHint') })}
         </div>
-        <div className="rounded-lg border border-line">
-          <button
-            type="button"
-            aria-expanded={extraOpen}
-            aria-controls="material-extra"
-            onClick={() => setExtraOpen((v) => !v)}
-            className="flex w-full items-center gap-3 px-4 py-3 text-start"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{t('extraTitle')}</span>
-              <span className="block truncate text-[13px] text-muted">{extraSummary || t('extraHint')}</span>
-            </span>
-            <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', extraOpen && 'rotate-180')} aria-hidden />
-          </button>
-          <div id="material-extra" hidden={!extraOpen} className="flex flex-col gap-4 border-t border-line p-4">
-            <div className="grid gap-4 sm:grid-cols-3">
-              {text('brand')}
-              {text('model')}
-              {text('barcode', { ltr: true })}
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
-              {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
-              {text('warrantyYears', { numeric: true })}
-            </div>
+        <Fold id="material-extra" title={t('extraTitle')} summary={summary(EXTRA) || t('extraHint')} open={extraOpen} onToggle={() => setExtraOpen((v) => !v)}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {text('brand')}
+            {text('model')}
+            {text('barcode', { ltr: true })}
           </div>
-        </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
+            {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
+            {text('warrantyYears', { numeric: true })}
+          </div>
+        </Fold>
+        <Fold id="material-purchase" title={t('purchaseTitle')} summary={summary(PURCHASE) || t('purchaseHint')} open={purchaseOpen} onToggle={() => setPurchaseOpen((v) => !v)}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {text('defaultSupplier', { hint: t('defaultSupplierHint') })}
+            {text('shelfLocation', { hint: t('shelfLocationHint') })}
+            {text('reorderQuantity', { decimal: true, hint: t('reorderQuantityHint') })}
+          </div>
+        </Fold>
         <div className="flex flex-col gap-1">
           <Checkbox label={t('showInField')} {...form.register('showInField')} />
           <p className="ps-7 text-[13px] text-muted">{t('showInFieldHint')}</p>
@@ -249,5 +254,23 @@ export function MaterialForm({
         </div>
       )}
     </form>
+  );
+}
+
+/** Formun içinde açılır-kapanır bölüm: kapalıyken dolu alanların özetini gösterir. */
+function Fold({ id, title, summary, open, onToggle, children }: { id: string; title: string; summary: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-line">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-start">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="block truncate text-[13px] text-muted">{summary}</span>
+        </span>
+        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      <div id={id} hidden={!open} className="flex flex-col gap-4 border-t border-line p-4">
+        {children}
+      </div>
+    </div>
   );
 }

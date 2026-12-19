@@ -107,6 +107,10 @@ const materialFields = {
       .max(MATERIAL_WARRANTY_MAX_YEARS, 'errors.invalid_number')
       .nullish(),
   ),
+  /** Satın alma: varsayılan tedarikçi, raf yeri ve en az sipariş miktarı. */
+  defaultSupplier: text(120),
+  shelfLocation: text(40),
+  reorderQuantity: decimal(0, 1_000_000, 3),
   /** "Arıza ve bakım listesinde göster": saha parça seçicide araç stoğundan sonra önce gelir. */
   showInField: z.boolean(),
 };
@@ -286,6 +290,9 @@ export const MATERIAL_IMPORT_COLUMNS = [
   'Fiş kısa adı',
   'Garanti (yıl)',
   'Bakım listesinde göster',
+  'Varsayılan tedarikçi',
+  'Raf yeri',
+  'En az sipariş miktarı',
 ] as const;
 
 /** Excel'deki birim yazımı → birim kodu (sadeleştirilmiş: "takım" → "takim"). */

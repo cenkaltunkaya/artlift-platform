@@ -2045,7 +2045,8 @@
     "filter": {
       "technician": "Technician",
       "region": "Region",
-      "flag": "Warning"
+      "flag": "Warning",
+      "toggle": "Filters"
     },
     "empty": "No maintenance matches this filter.",
     "col": {
@@ -2146,7 +2147,8 @@
       "doneTech": "{count} assigned.",
       "skipped": "{count} already started or done, left unchanged.",
       "edit": "Plan",
-      "saveTech": "Assign"
+      "saveTech": "Assign",
+      "selectedShort": "{count} selected"
     }
   },
   "field": {

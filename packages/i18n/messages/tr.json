@@ -2045,7 +2045,8 @@
     "filter": {
       "technician": "Teknisyen",
       "region": "Bölge",
-      "flag": "Uyarı"
+      "flag": "Uyarı",
+      "toggle": "Süzgeçler"
     },
     "empty": "Bu süzgece uyan bakım yok.",
     "col": {
@@ -2146,7 +2147,8 @@
       "doneTech": "{count} bakım teknisyene verildi.",
       "skipped": "{count} bakım başlamış veya bitmiş olduğu için değişmedi.",
       "edit": "Planla",
-      "saveTech": "Teknisyene ver"
+      "saveTech": "Teknisyene ver",
+      "selectedShort": "{count} seçili"
     }
   },
   "field": {

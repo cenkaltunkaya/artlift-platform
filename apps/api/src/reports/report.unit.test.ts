@@ -151,7 +151,7 @@ describe('dışa aktarma tanımları ve menü', () => {
     for (const k of REPORT_EXPORT_KEYS) expect(EXPORT_DEFS[k], k).toBeDefined();
     const costCols = (k: (typeof REPORT_EXPORT_KEYS)[number]) =>
       EXPORT_DEFS[k].columns.filter((c) => c.cost).map((c) => c.key);
-    expect(costCols('materials')).toEqual(['purchasePrice', 'stockValue']);
+    expect(costCols('materials')).toEqual(['lastPurchaseCost', 'purchasePrice', 'stockValue']);
     expect(costCols('quotes')).toEqual(['costTotal', 'profit']);
     expect(costCols('stock-movements')).toEqual(['unitCost']);
     expect(EXPORT_DEFS['account-balances'].columns.filter((c) => c.contact).map((c) => c.key)).toEqual([

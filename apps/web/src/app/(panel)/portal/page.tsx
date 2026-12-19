@@ -77,7 +77,7 @@ export default function PortalHomePage() {
         description={t('description')}
         stats={stats}
         actions={
-          reportAction || me.tenant.phone ? (
+          reportAction || me.tenant.callPhone || me.tenant.phone ? (
             <>
               {reportAction}
               <CallCompany />

@@ -101,6 +101,8 @@ export type RoleInput = z.input<typeof roleSchema>;
 export const tenantSettingsSchema = z.object({
   companyName: z.string().trim().min(1, 'errors.required').max(120),
   phone: z.string().trim().max(30).optional().default(''),
+  /** Ar-Ge tur 7: gece / nöbet hattı. Mesai dışında portaldaki "Firmayı ara" bunu arar; boşsa firma telefonu. */
+  nightPhone: z.string().trim().max(30).optional().default(''),
   email: z.union([z.literal(''), z.email('errors.invalid_email')]).optional().default(''),
   address: z.string().trim().max(300).optional().default(''),
   taxOffice: z.string().trim().max(80).optional().default(''),

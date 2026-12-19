@@ -379,7 +379,8 @@
       "description": "Elevators whose fault was closed as \"waiting for parts\".",
       "seeAll": "All ({count})",
       "badge": "Waiting for parts"
-    }
+    },
+    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings."
   },
   "users": {
     "title": "Staff",
@@ -777,7 +778,9 @@
       "defaultLocaleHint": "New people and the sign-in screen start in this language.",
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
-      "colorPreview": "Sample button"
+      "colorPreview": "Sample button",
+      "nightPhone": "Night / on-call line",
+      "nightPhoneHint": "Outside working hours, \"Call the company\" in the customer portal dials this number. If empty, the company phone is dialled."
     },
     "hub": {
       "title": "Administration and data",
@@ -787,7 +790,8 @@
       "opening": "Write opening balances in one go",
       "backups": "Daily backups and restore",
       "dataCleanup": "Test records before going live"
-    }
+    },
+    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped."
   },
   "profile": {
     "title": "My profile",
@@ -3112,7 +3116,11 @@
       "approvedBox": "{number} approved: you can replace {parts}. The parts are prefilled in the closing form.",
       "approvedBoxNoParts": "{number} approved: you can do the work.",
       "rejectedBox": "The customer did not approve {number}. Do not fit the part; close the fault without it and add a short note."
-    }
+    },
+    "customerOpen": "Open faults",
+    "customerOpenEmpty": "This customer has no open faults.",
+    "openedAt": "Opened: {time}",
+    "cancelTitle": "Cancel this fault?"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3299,7 +3307,8 @@
     },
     "call": {
       "button": "Call the company",
-      "urgent": "Call the company now"
+      "urgent": "Call the company now",
+      "nightLine": "On-call line"
     }
   },
   "portalUsers": {
@@ -7573,7 +7582,9 @@
       "terminatedOn": "Leaving date",
       "reason": "Reason",
       "reasonHint": "If items are open, describe how they will be closed.",
-      "archive": "Deactivate"
+      "archive": "Deactivate",
+      "confirmTitle": "Deactivate this staff member?",
+      "confirmText": "They can no longer sign in or be assigned work. Their records are kept and they can be reactivated if needed."
     },
     "staff": {
       "title": "Staff cards",
@@ -9401,7 +9412,8 @@
       "INSTALLATION": "Lift or platform",
       "PARTS": "Parts sale only"
     },
-    "quoteTitle": "{type} quote"
+    "quoteTitle": "{type} quote",
+    "maintenance": "Start maintenance (QR)"
   },
   "maintenancePage": {
     "title": "The system is being restored from a backup",

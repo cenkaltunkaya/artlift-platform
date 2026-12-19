@@ -2,7 +2,7 @@
 import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Ban, Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker } from '@/components/faults/assign-picker';
@@ -14,8 +14,8 @@ import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { Button, buttonClass, DangerActions } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/confirm';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
@@ -197,14 +197,17 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               </Button>
             )}
             {trappedOpen && can('fault.manage') && <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} secondary />}
-            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
-              <Button variant="secondary" onClick={() => setCancelOpen(true)}>
-                {t('cancel')}
-              </Button>
-            )}
             {f.status === 'RESOLVED' && (
               <PdfButton variant="primary" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
             )}
+            <DangerActions>
+              {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+                <Button variant="dangerOutline" onClick={() => setCancelOpen(true)}>
+                  <Ban className="size-4" aria-hidden />
+                  {t('cancel')}
+                </Button>
+              )}
+            </DangerActions>
           </div>
         </div>
       </div>
@@ -414,21 +417,16 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-      <Dialog
+      <ConfirmDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}
-        title={t('cancel')}
+        title={t('cancelTitle')}
         description={t('cancelText')}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setCancelOpen(false)}>
-              {t('keep')}
-            </Button>
-            <Button variant="danger" loading={busy} disabled={!cancelKind && reason.trim().length < 3} onClick={cancel}>
-              {t('cancel')}
-            </Button>
-          </>
-        }
+        confirmLabel={t('cancel')}
+        danger
+        busy={busy}
+        confirmDisabled={!cancelKind && reason.trim().length < 3}
+        onConfirm={cancel}
       >
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('cancelKind.label')} className="grid grid-cols-2 gap-2">
@@ -446,7 +444,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </div>
           <Field label={cancelKind ? t('cancelNote') : t('cancelReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         </div>
-      </Dialog>
+      </ConfirmDialog>
     </div>
   );
 }

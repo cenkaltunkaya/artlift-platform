@@ -16,11 +16,11 @@ import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
-import { Button, LinkButton } from '@/components/ui/button';
+import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
-import { FaultHistoryCard } from '@/components/faults/history-card';
+import { CustomerOpenFaultsCard, FaultHistoryCard } from '@/components/faults/history-card';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -79,6 +79,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       title: ta('customer.deactivateTitle'),
       description: balance ? ta('customer.hasBalanceText', { balance: money(balance) }) : ta('customer.deactivateText'),
       confirmLabel: ta('customer.deactivate'),
+      danger: true,
       run: () => setActive(false),
     });
   // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
@@ -122,37 +123,41 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
           {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
-          {can('customer.archive') && !archived && !prospect && (
-            inactive ? (
-              <Button variant="secondary" onClick={() => void setActive(true)}>
-                <PlayCircle className="size-4" aria-hidden />
-                {ta('customer.reactivate')}
-              </Button>
-            ) : (
-              <Button variant="secondary" onClick={() => askDeactivate()}>
+          {can('customer.archive') && !archived && !prospect && inactive && (
+            <Button variant="secondary" onClick={() => void setActive(true)}>
+              <PlayCircle className="size-4" aria-hidden />
+              {ta('customer.reactivate')}
+            </Button>
+          )}
+          {can('customer.archive') && archived && (
+            <ArchiveButton path={`/customers/${id}`} archived title={t('archiveTitle')} text="" doneArchive={t('archived')} doneRestore={t('restored')} onDone={refresh} />
+          )}
+          <DangerActions>
+            {can('customer.archive') && !archived && !prospect && !inactive && (
+              <Button variant="dangerOutline" onClick={() => askDeactivate()}>
                 <PauseCircle className="size-4" aria-hidden />
                 {ta('customer.deactivate')}
               </Button>
-            )
-          )}
-          {can('customer.archive') && (
-            <ArchiveButton
-              onError={(e) => {
-                if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
-                  askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
-                  return true;
-                }
-                return false;
-              }}
-              path={`/customers/${id}`}
-              archived={archived}
-              title={t('archiveTitle')}
-              text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
-              doneArchive={t('archived')}
-              doneRestore={t('restored')}
-              onDone={refresh}
-            />
-          )}
+            )}
+            {can('customer.archive') && !archived && (
+              <ArchiveButton
+                onError={(e) => {
+                  if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
+                    askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
+                    return true;
+                  }
+                  return false;
+                }}
+                path={`/customers/${id}`}
+                archived={false}
+                title={t('archiveTitle')}
+                text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
+                doneArchive={t('archived')}
+                doneRestore={t('restored')}
+                onDone={refresh}
+              />
+            )}
+          </DangerActions>
           </div>
         </div>
       </div>
@@ -231,7 +236,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
       {!prospect && can('fault.read') && (
         <AccordionItem id="faults">
-          <FaultHistoryCard customerId={id} />
+          <div className="flex flex-col gap-6">
+            <CustomerOpenFaultsCard customerId={id} />
+            <FaultHistoryCard customerId={id} />
+          </div>
         </AccordionItem>
       )}
 

@@ -5,6 +5,7 @@ import type { Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError } from '../common/errors.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { notifyBelowCritical } from './alerts.js';
 
 export const Decimal = Prisma.Decimal;
 export type Dec = Prisma.Decimal;
@@ -161,5 +162,9 @@ export async function postMovement(tx: Tx, input: PostMovementInput) {
       countedQuantity: l.countedQuantity ?? null,
     })),
   });
+  // Kritik seviyenin altına inen malzeme için stok sorumlularına bildirim (tüm hareket türleri: çıkış, kullanım, sayım...).
+  const net = new Map<string, Dec>();
+  for (const { key, delta } of deltas.values()) net.set(key.materialId, (net.get(key.materialId) ?? ZERO).plus(delta));
+  await notifyBelowCritical(tx, input.tenantId, movement, net);
   return { movement, crossedNegative };
 }

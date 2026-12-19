@@ -845,7 +845,8 @@
       "manager_left": "A building manager deleted their account; the building has no manager left"
     },
     "stock": {
-      "negative": "Stock went negative: {material} ({depot})"
+      "negative": "Stock went negative: {material} ({depot})",
+      "below_critical": "Fell below critical level: {material}"
     },
     "quote": {
       "reminder": "Quote awaiting reply: {number} ({customer}), no answer for {days} days",

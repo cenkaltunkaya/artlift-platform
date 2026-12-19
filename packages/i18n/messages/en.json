@@ -1071,7 +1071,8 @@
         "match_technician": "Liftdesk staff matched",
         "activate": "Elevator activated",
         "drive_type": "Elevator drive type selected",
-        "out_of_service": "Elevator marked out of service"
+        "out_of_service": "Elevator marked out of service",
+        "run_state_restored": "Elevator status restored by fault cancellation"
       },
       "import": {
         "run": "Bulk data import completed"
@@ -3015,7 +3016,23 @@
       "working": "Elevator was working",
       "falseAlarm": "False report"
     },
-    "cancelNote": "Note (optional)"
+    "cancelNote": "Note (optional)",
+    "partsFlow": {
+      "title": "Quotes for this fault",
+      "steps": {
+        "request": "Request",
+        "preparing": "Preparing quote",
+          "prepared": "Quote prepared",
+        "sent": "Sent to customer",
+        "decision": "Customer approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired"
+      },
+      "approvedBox": "{number} approved: you can replace {parts}. The parts are prefilled in the closing form.",
+      "approvedBoxNoParts": "{number} approved: you can do the work.",
+      "rejectedBox": "The customer did not approve {number}. Do not fit the part; close the fault without it and add a short note."
+    }
   },
   "fieldFaults": {
     "title": "My faults",

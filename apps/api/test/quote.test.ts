@@ -297,6 +297,16 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const again = await owner.post(`/quotes/from-fault/${f.id}`, {});
     expect(again.body.id).toBe(res.body.id);
     expect((await sql(`SELECT count(*)::int AS n FROM quote WHERE fault_id = $1`, [f.id]))[0].n).toBe(1);
+
+    // 19.12 (Cenk): teklif süreci arıza ekranında fiyatsız görünür; onaylanınca parçalar kapatma formuna hazır gelir.
+    const fd = await owner.get(`/faults/${f.id}`);
+    expect(fd.body.faultQuotes).toEqual([expect.objectContaining({ id: res.body.id, number: res.body.number, status: 'DRAFT', parts: [{ name: 'Kapı kontağı', quantity: 1, unit: 'PIECE' }] })]);
+    expect(JSON.stringify(fd.body.faultQuotes)).not.toMatch(/unitPrice|Total|cost/i);
+    expect(fd.body.approvedParts).toEqual([]);
+    await sql(`UPDATE quote SET status = 'APPROVED' WHERE id = $1`, [res.body.id]);
+    const fa = await owner.get(`/faults/${f.id}`);
+    expect(fa.body.faultQuotes[0].status).toBe('APPROVED');
+    expect(fa.body.approvedParts).toEqual([{ materialId: m.id, name: 'Kapı kontağı', quantity: 1, unit: 'PIECE', partRequestId: `quote:${res.body.id}` }]);
   });
 
   it('carinin varsayılan tevkifatı yeni teklife, arızadan ve yenilemeden açılan teklife gelir; verilen değer (0 dahil) korunur', async () => {

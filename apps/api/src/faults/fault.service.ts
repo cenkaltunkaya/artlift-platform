@@ -258,9 +258,44 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         if (l.materialId || unregistered.has(l.name.trim().toLocaleLowerCase('tr')))
           approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: r.id });
     }
+    // 19.12 (Cenk): ofisin arızadan doğrudan açtığı teklifler (parça talebine bağlı olmayanlar) de süreçle görünür.
+    // Fiyat yok; onaylı teklifin malzeme kalemleri kapatma formuna hazır gelir (borç arıza kapanınca yazılır).
+    const requestQuoteIds = rows.map((r) => r.quoteId).filter((v): v is string => Boolean(v));
+    const quotes = await tx.quote.findMany({
+      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' } },
+      select: {
+        id: true,
+        number: true,
+        type: true,
+        status: true,
+        createdAt: true,
+        sentAt: true,
+        decidedAt: true,
+        cancelledAt: true,
+        workDoneAt: true,
+        lines: { select: { materialId: true, name: true, quantity: true, unit: true }, orderBy: { position: 'asc' } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    for (const q of quotes)
+      if (q.status === 'APPROVED' && !q.workDoneAt)
+        for (const l of q.lines)
+          if (l.materialId) approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: `quote:${q.id}` });
     return {
       partRequests: rows.map(partRequestFieldView),
       approvedParts,
+      faultQuotes: quotes.map((q) => ({
+        id: q.id,
+        number: q.number,
+        type: q.type,
+        status: q.status,
+        createdAt: q.createdAt,
+        sentAt: q.sentAt,
+        decidedAt: q.decidedAt,
+        cancelledAt: q.cancelledAt,
+        // Malzeme kalemleri (işçilik değil); fiyatsız.
+        parts: q.lines.filter((l) => l.materialId).map((l) => ({ name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit })),
+      })),
     };
   }
 
@@ -356,7 +391,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const smsTo = !smsKind ? [] : smsKind === 'FAULT_ON_CALL' ? [onCall!.id] : [...(onCall ? [onCall.id] : []), ...(alertIds.length ? alertIds : await this.alertUserIds(auth.tenantId))];
 
     const created = await this.prisma.tx(auth.tenantId, async (tx) => {
-      const e = await tx.elevator.findUnique({ where: { id: input.elevatorId }, select: { id: true, code: true, name: true, archivedAt: true, buildingId: true, building: { select: { name: true, address: true, customerId: true } } } });
+      const e = await tx.elevator.findUnique({ where: { id: input.elevatorId }, select: { id: true, code: true, name: true, archivedAt: true, runState: true, buildingId: true, building: { select: { name: true, address: true, customerId: true } } } });
       if (!e) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
       if (e.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
       if (input.assigneeId) await this.assertStaff(tx, input.assigneeId);
@@ -384,6 +419,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           assignedAt: assigneeId ? now : null,
           alertCount: input.trapped ? 1 : 0,
           lastAlertAt: input.trapped ? now : null,
+          // İptalde geri dönülecek durum: yalnız bu arıza asansörü "Çalışmıyor" yaptıysa saklanır.
+          priorRunState: input.notWorking && e.runState !== 'NOT_WORKING' ? e.runState : null,
         },
       });
       if (input.notWorking) await tx.elevator.update({ where: { id: e.id }, data: { runState: 'NOT_WORKING' } });
@@ -614,7 +651,42 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.cancel', entityType: 'fault', entityId: id, after: { number: f.number, reason }, ip });
       await this.cancelPartRequests(tx, auth, id, ip);
+      await this.restoreRunStateAfterCancel(tx, auth, f, ip);
       return { ok: true };
+    });
+  }
+
+  /**
+   * İptal edilen arıza asansörü "Çalışmıyor" yaptıysa önceki durumuna döndürülür (docs/01 §5.2,
+   * 19.12.2026). Aynı asansörde başka açık arıza varsa ya da durum arızadan sonra başka bir işlemle
+   * (kırmızı etiket "kullanım dışı", başka arızanın "Servis dışı"/"Parça bekleniyor" kapanışı) belirlendiyse dokunulmaz.
+   */
+  private async restoreRunStateAfterCancel(
+    tx: Tx,
+    auth: AuthContext,
+    f: { id: string; number: string; elevatorId: string; createdAt: Date; priorRunState: Prisma.FaultGetPayload<object>['priorRunState'] },
+    ip: string,
+  ) {
+    if (!f.priorRunState) return;
+    const e = await tx.elevator.findUnique({ where: { id: f.elevatorId }, select: { runState: true } });
+    if (!e || e.runState !== 'NOT_WORKING') return;
+    const [openOther, closedOther, redLabel, outOfService] = await Promise.all([
+      tx.fault.count({ where: { elevatorId: f.elevatorId, id: { not: f.id }, status: { in: ['OPEN', 'ASSIGNED', 'IN_PROGRESS'] } } }),
+      tx.fault.count({ where: { elevatorId: f.elevatorId, id: { not: f.id }, resolvedAt: { gte: f.createdAt }, runState: { in: ['NOT_WORKING', 'WAITING_PARTS'] } } }),
+      tx.inspection.count({ where: { elevatorId: f.elevatorId, status: 'APPROVED', labelColor: 'RED', approvedAt: { gte: f.createdAt } } }),
+      tx.auditLog.count({ where: { entityType: 'elevator', entityId: f.elevatorId, action: 'elevator.out_of_service', createdAt: { gte: f.createdAt } } }),
+    ]);
+    if (openOther || closedOther || redLabel || outOfService) return;
+    await tx.elevator.update({ where: { id: f.elevatorId }, data: { runState: f.priorRunState } });
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'elevator.run_state_restored',
+      entityType: 'elevator',
+      entityId: f.elevatorId,
+      before: { runState: 'NOT_WORKING' },
+      after: { runState: f.priorRunState, faultId: f.id, number: f.number },
+      ip,
     });
   }
 

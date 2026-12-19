@@ -237,6 +237,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Öncelik (tasarım 34. tur, 18.12.2026 onaylandı):** tek seçim Normal / Acil / İçeride mahsur var. "Acil" yalnızca sırayı değiştirir (ek SMS/bildirim yok); açık arızalar mahsur > acil > açılış sırasıyla listelenir, teknisyen listesinde de. Ofis (atama yetkisi) açık arızada Normal ↔ Acil değiştirebilir, değişiklik denetim kaydına yazılır; mahsur arızanın önceliği değiştirilemez. Arıza listesinde "Acil" sayısı ve süzgeci vardır.
 - **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli bildirim + nöbetçi ve yetkililere bir kez SMS (5 dk içinde üstlenilmezse uygulama bildirimi tekrarı) + bina yöneticisine "ekip yolda" bilgisi.
 - Asansör durumu (çalışıyor/çalışmıyor/parça bekliyor) açık arıza kayıtlarından otomatik hesaplanır.
+- **İptalde asansör durumu (19.12.2026, canlı kontrol bulgusu):** arıza iptal edilirken iki hazır seçenek vardır: **Asansör çalıştı** ve **Hatalı ihbar** (altında isteğe bağlı açıklama; seçenek yoksa en az 3 harfli açıklama zorunlu). Arıza açılırken asansör "Çalışmıyor" yapıldıysa, iptalde asansör arızadan önceki durumuna döner; ancak aynı asansörde başka açık arıza varsa ya da durum arızadan sonra başka bir işlemle (ör. kırmızı etiket "kullanım dışı", ofisten "Servis dışı") değiştiyse dokunulmaz. Değişiklik işlem geçmişine yazılır.
 - Süreler ölçülür: bildirim → üstlenme → varış → çözüm; tekrar eden arıza tespiti.
 - Ücretli parça gerekiyorsa **önce teklif**, onaydan sonra takılır ve cariye borç yazılır.
 
@@ -790,6 +791,8 @@ Yan çıkışlar: REDDEDİLDİ (müşteri/ofis), İPTAL (teknisyen veya ofis, ge
 - Bir arızada birden fazla talep olabilir (ilk parçadan sonra ikinci sorun çıkarsa).
 - Ofis henüz fiyatlamadıysa teknisyen talebi **geri çekebilir** ("yanlış parça seçtim"); fiyatlandıktan sonra yalnızca ofis iptal eder.
 - Soru 1 "Evet" ise: talep bekliyorken teknisyen **"Sonra döneceğim"** der; arıza "Parça onayı bekliyor" olarak açık kalır, başka arızayı üstlenebilir. Onay gelince bildirimle aynı arızaya döner, QR ile yeniden varış yapar.
+
+- **Arızada teklif süreci görünür (19.12.2026, Cenk):** arıza ekranında (teknisyen ve ofis) arızaya bağlı her parça talebi ve ofisin arızadan "Parça teklifi hazırla" ile açtığı teklif bir adım çizgisiyle görünür: **Talep / Teklif hazırlanıyor → Müşteriye gönderildi → Onaylandı** (ya da Reddedildi / İptal / Süresi doldu). Onaylanınca yeşil kutuda "TKL-… onaylandı: {parçalar} değişimini yapabilirsiniz" yazar ve onaylı parçalar kapatma formunda hazır gelir. Teknisyen fiyat görmez; ofiste teklif numarasına basınca teklif açılır.
 
 #### Ofis tarafı (web ve telefon)
 - **Ana sayfa şeridi** (kırmızı, en üstte): **"Sahadan acil parça talebi"** — alt satır: "{Bina} – {asansör} · {teknisyen} onay bekliyor · {kaç dakikadır}". Birden fazlaysa "3 acil parça talebi". Dokununca talep ekranı açılır. Talep fiyatlanana kadar şerit kalkmaz.

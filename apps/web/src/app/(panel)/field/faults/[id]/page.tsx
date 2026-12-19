@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { FaultQuotesCard } from '@/components/faults/parts-progress';
 import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@/components/part-requests/field';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
@@ -279,6 +280,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </LinkButton>
       )}
       {f.status === 'ASSIGNED' && mine && f.leftSiteAt && <Alert tone="brand">{tp('leftHint')}</Alert>}
+      {!composing && <FaultQuotesCard f={f} linkQuotes={false} />}
       {!composing && (
         <FieldPartRequestsCard f={f} canAdd={f.status === 'IN_PROGRESS' && mine && can('fault.request_parts')} onAdd={() => setComposing(true)} />
       )}

@@ -20,6 +20,7 @@ import { fullName } from '@/lib/format';
 import { setLabelIds } from '@/lib/labels';
 import { useCan } from '@/lib/session';
 import type { Elevator, Page, StaffRef } from '@/lib/types';
+import { LoadError } from '@/components/ui/load-error';
 
 function ElevatorsList() {
   const t = useTranslations('elevators');
@@ -184,12 +185,15 @@ function ElevatorsList() {
           </div>
         )}
 
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<ArrowUpDown className="size-8" />} title={query || region || label || tech ? t('emptySearch') : t('empty')} />
         ) : (

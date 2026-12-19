@@ -59,6 +59,14 @@
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun.",
       "viewerTitle": "{label} önizleme",
       "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin."
+    },
+    "loadError": {
+      "title": "Liste yüklenemedi",
+      "network": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",
+      "hint": "Bu bir hata; kayıtlarınız silinmedi. Biraz sonra tekrar deneyin, sorun sürerse firmanızın yöneticisine haber verin.",
+      "stale": "Liste yenilenemedi; ekrandaki bilgiler güncel olmayabilir.",
+      "retry": "Tekrar dene",
+      "detailTitle": "Kayıt yüklenemedi"
     }
   },
   "locale": {
@@ -1184,7 +1192,7 @@
     "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
     "fault_closed": "Bu arıza kapatılmış.",
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
-    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var: {number}. Yeni arızaya geçmeden önce o arızayı kapatın. Parça bekliyorsa o arızada parça talebi açıp \"Sonra döneceğim\"e basın; yanlış asansörde başlattıysanız \"Varışı geri al\"ı kullanın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
     "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
     "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
@@ -1403,7 +1411,7 @@
     "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
     "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
-    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
+    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı. Önceki aydan kalan bakıma bu aydan gün verilebilir.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
     "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
   },
@@ -1638,7 +1646,8 @@
       "maintenanceDay": "Bakım günü",
       "maintenanceDayHint": "Her ay bakım bu güne planlanır. Ofis bakım listesinden değiştirebilir.",
       "maintenanceDayNone": "Gün yok (ofis planlar)",
-      "maintenanceDayOption": "Her ayın {day}. günü"
+      "maintenanceDayOption": "Her ayın {day}. günü",
+      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)"
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
@@ -1819,7 +1828,6 @@
     "note": "{week} haftası notu",
     "notePlaceholder": "Not (ör. takas, izin)",
     "saved": "Nöbet kaydedildi.",
-    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}",
     "rotate": {
       "button": "Sırayla doldur",
       "title": "Nöbet listesini sırayla doldur",
@@ -1837,7 +1845,13 @@
       "done": "{filled} hafta dolduruldu, {skipped} dolu hafta atlandı."
     },
     "onLeave": "İzinde",
-    "onLeaveWeek": "Nöbetçi bu hafta izinli"
+    "onLeaveWeek": "Nöbetçi bu hafta izinli",
+    "unassignedWeeks": "{count, plural, one {Nöbetçi atanmamış hafta: {weeks}.} other {Nöbetçi atanmamış {count} hafta var: {weeks}{more, plural, =0 {} other { ve # hafta daha}}.}}",
+    "savedPerson": "{week} haftası nöbetçisi: {name}.",
+    "confirmCurrent": "Bu haftanın nöbetçisi değişiyor; mesai dışı arızalar hemen yeni kişiye gider.",
+    "confirmPast": "Geçmiş bir haftayı değiştiriyorsunuz.",
+    "discard": "Vazgeç",
+    "saveWeek": "Kaydet"
   },
   "pdf": {
     "maintenance": {
@@ -2189,7 +2203,8 @@
       "skipped": "{count} bakım başlamış veya bitmiş olduğu için değişmedi.",
       "edit": "Planla",
       "saveTech": "Teknisyene ver",
-      "selectedShort": "{count} seçili"
+      "selectedShort": "{count} seçili",
+      "carriedOver": "{month} bakımı, yapılmadı"
     }
   },
   "field": {
@@ -2369,14 +2384,21 @@
       "label": "Konum zorunlu",
       "hint": "Açıkken konumu alınamayan veya binadan uzak teknisyen bakım başlatamaz. Telefonda konum sorunu olduğunda geçici kapatın; kapalıyken başlatılan bakımlar \"binadan uzak / konumsuz\" olarak işaretlenir.",
       "on": "Konum zorunlu: açıldı.",
-      "off": "Konum zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
+      "off": "Konum zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın.",
+      "confirmOffTitle": "\"Konum zorunlu\" kapatılsın mı?",
+      "confirmOnTitle": "\"Konum zorunlu\" açılsın mı?"
     },
     "qrRequired": {
       "label": "QR zorunlu",
       "hint": "Açıkken bakım yalnızca QR okutularak başlar (kodla başlatma yetki ve gerekçe ister). Kapalıyken teknisyen asansör kodunu yazarak veya listeden \"Başlat\" ile başlatabilir; bu bakımlar \"QR okutulmadı\" olarak işaretlenir.",
       "on": "QR zorunlu: açıldı.",
-      "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın."
-    }
+      "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın.",
+      "confirmOffTitle": "\"QR zorunlu\" kapatılsın mı?",
+      "confirmOnTitle": "\"QR zorunlu\" açılsın mı?"
+    },
+    "companyWideHint": "Bu ayar tüm firmada geçerli: bütün teknisyenlerin bütün bakımları için hemen değişir. Değişiklik işlem geçmişine yazılır.",
+    "confirmOff": "Evet, tüm firmada kapat",
+    "confirmOn": "Evet, tüm firmada aç"
   },
   "faults": {
     "runState": {
@@ -2555,7 +2577,9 @@
       "descriptionHint": "Bina yöneticisi ve görevli bu açıklamayı portalda ve arıza formunda görür.",
       "internalNoteLabel": "İç not (müşteri görmez)",
       "internalNoteHint": "Yalnız firma içinde görünür; portala, forma ve SMS'e girmez.",
-      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu"
+      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu",
+      "backField": "Arızalarım",
+      "selfAssigned": "Bu arıza size atanır; kaydedince arıza sayfanız açılır."
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {
@@ -2778,7 +2802,11 @@
         "button": "Düğme çalışmıyor"
       },
       "whatOptional": "Eklemek istedikleriniz (isteğe bağlı)",
-      "submitTrapped": "Acil bildirimi gönder"
+      "submitTrapped": "Acil bildirimi gönder",
+      "workingQuestion": "Asansör şu an çalışıyor mu?",
+      "workingYes": "Evet, çalışıyor",
+      "workingNo": "Hayır, çalışmıyor",
+      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür."
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",

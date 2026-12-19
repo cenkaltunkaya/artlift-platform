@@ -59,6 +59,14 @@
       "shareAgain": "The file is ready. Tap Share once more to send it.",
       "viewerTitle": "{label} preview",
       "viewerHint": "If the page doesn’t show, open it with Share or download it."
+    },
+    "loadError": {
+      "title": "The list could not be loaded",
+      "network": "Could not reach the server. Check your internet connection.",
+      "hint": "This is an error; your records were not deleted. Try again shortly and tell your administrator if it continues.",
+      "stale": "The list could not be refreshed; what you see may be out of date.",
+      "retry": "Try again",
+      "detailTitle": "The record could not be loaded"
     }
   },
   "locale": {
@@ -1184,7 +1192,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site: {number}. Close it before moving to a new fault. If it is waiting for parts, open a part request there and tap \"I will come back later\"; if you started on the wrong elevator, use \"Undo arrival\".",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -1403,7 +1411,7 @@
     "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
     "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
-    "maintenance_date_outside_period": "The day must be within the maintenance month.",
+    "maintenance_date_outside_period": "The day must be within the maintenance month. A maintenance left over from a previous month can get a day in this month.",
     "money_scale": "Use at most 2 decimal places.",
     "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
   },
@@ -1638,7 +1646,8 @@
       "maintenanceDay": "Maintenance day",
       "maintenanceDayHint": "Each month's visit is planned on this day. The office can change it in the maintenance list.",
       "maintenanceDayNone": "No fixed day (office plans)",
-      "maintenanceDayOption": "Day {day} of the month"
+      "maintenanceDayOption": "Day {day} of the month",
+      "staffNotListed": "Saved person (not in the staff list)"
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -1819,7 +1828,6 @@
     "note": "Note for week of {week}",
     "notePlaceholder": "Note (e.g. swap, leave)",
     "saved": "On-call saved.",
-    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}",
     "rotate": {
       "button": "Fill in rotation",
       "title": "Fill the on-call schedule in rotation",
@@ -1837,7 +1845,13 @@
       "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
     },
     "onLeave": "On leave",
-    "onLeaveWeek": "On-call person is on leave this week"
+    "onLeaveWeek": "On-call person is on leave this week",
+    "unassignedWeeks": "{count, plural, one {Week with no one on call: {weeks}.} other {{count} weeks have no one on call: {weeks}{more, plural, =0 {} other { and # more}}.}}",
+    "savedPerson": "On call for week of {week}: {name}.",
+    "confirmCurrent": "This week's on-call person is changing; out-of-hours faults go to the new person right away.",
+    "confirmPast": "You are changing a past week.",
+    "discard": "Discard",
+    "saveWeek": "Save"
   },
   "pdf": {
     "maintenance": {
@@ -2189,7 +2203,8 @@
       "skipped": "{count} already started or done, left unchanged.",
       "edit": "Plan",
       "saveTech": "Assign",
-      "selectedShort": "{count} selected"
+      "selectedShort": "{count} selected",
+      "carriedOver": "{month} maintenance, not done"
     }
   },
   "field": {
@@ -2369,14 +2384,21 @@
       "label": "Location required",
       "hint": "When on, a technician whose location is unavailable or away from the building cannot start. Turn off temporarily if a phone has location problems; maintenance started while off is flagged as away / without location.",
       "on": "Location required: on.",
-      "off": "Location required: off. Remember to turn it back on."
+      "off": "Location required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"Location required\"?",
+      "confirmOnTitle": "Turn on \"Location required\"?"
     },
     "qrRequired": {
       "label": "QR required",
       "hint": "When on, maintenance starts only by scanning the QR (starting by code needs permission and a reason). When off, technicians can type the elevator code or use \"Start\" in the list; such maintenance is flagged as QR not scanned.",
       "on": "QR required: on.",
-      "off": "QR required: off. Remember to turn it back on."
-    }
+      "off": "QR required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"QR required\"?",
+      "confirmOnTitle": "Turn on \"QR required\"?"
+    },
+    "companyWideHint": "This setting applies to the whole company: it changes immediately for every technician's maintenance. The change is recorded in the activity log.",
+    "confirmOff": "Yes, turn off for everyone",
+    "confirmOn": "Yes, turn on for everyone"
   },
   "faults": {
     "runState": {
@@ -2555,7 +2577,9 @@
       "descriptionHint": "The building manager and caretaker see this description in the portal and on the fault form.",
       "internalNoteLabel": "Internal note (not shown to the customer)",
       "internalNoteHint": "Visible only inside the company; never shown in the portal, on the form or in SMS.",
-      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice"
+      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice",
+      "backField": "My faults",
+      "selfAssigned": "This fault is assigned to you; your fault page opens after saving."
     },
     "partsQuote": "Prepare parts quote",
     "strip": {
@@ -2778,7 +2802,11 @@
         "button": "Button not working"
       },
       "whatOptional": "Anything to add (optional)",
-      "submitTrapped": "Send urgent report"
+      "submitTrapped": "Send urgent report",
+      "workingQuestion": "Is the elevator working right now?",
+      "workingYes": "Yes, it is working",
+      "workingNo": "No, it is not working",
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",

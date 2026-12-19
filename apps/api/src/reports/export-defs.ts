@@ -104,6 +104,8 @@ export interface ExportDef<R = unknown> {
   columns: Column<R>[];
   /** Kişi adı vb. kişisel veri içerir mi (telefon/e-posta dışında). */
   personal: boolean;
+  /** Süzgece göre farklı başlık/dosya adı (ör. kritik altı malzemeler → "Sipariş listesi"). */
+  titleKey?: (shown: Record<string, unknown>) => string | undefined;
 }
 
 const def = <R, Q>(
@@ -475,6 +477,7 @@ const materials = def<Item<MaterialsService['list']>, z.output<typeof materialLi
   permissions: ['stock.read'],
   schema: materialListSchema,
   personal: false,
+  titleKey: (f) => (f.belowCritical === true || f.belowCritical === 'true' ? 'reports.exports.materialsOrder' : undefined),
   rows: (c, q, max) => allPages(max, (cursor) => c.svc.materials.list(c.auth, { ...q, limit: PAGE, cursor })),
   columns: [
     { key: 'materialCode', value: (r) => s(r.code) },

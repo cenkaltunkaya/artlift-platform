@@ -8297,7 +8297,8 @@
       "repeat-faults": "Repeat faults",
       "maintenance-revenue": "Maintenance revenue",
       "quote-conversion": "Quote conversion",
-      "profit": "Profitability"
+      "profit": "Profitability",
+      "materialsOrder": "Order list"
     },
     "info": {
       "sheet": "Info",
@@ -8414,6 +8415,26 @@
     "digest": {
       "vsPrevious": "previous week",
       "minutes": "min (arrival / resolution avg)"
+    },
+    "filterKeys": {
+      "q": "Search",
+      "archived": "Archived",
+      "sort": "Sort",
+      "belowCritical": "Below critical",
+      "category": "Category",
+      "status": "Status",
+      "type": "Type",
+      "from": "From",
+      "to": "To",
+      "customerId": "Customer",
+      "buildingId": "Building",
+      "elevatorId": "Elevator",
+      "depotId": "Depot",
+      "materialId": "Material",
+      "userId": "Staff",
+      "assigneeId": "Assignee",
+      "month": "Month",
+      "year": "Year"
     }
   },
   "reportPages": {

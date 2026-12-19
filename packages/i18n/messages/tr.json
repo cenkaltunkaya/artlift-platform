@@ -8297,7 +8297,8 @@
       "repeat-faults": "Tekrar eden arızalar",
       "maintenance-revenue": "Bakım geliri",
       "quote-conversion": "Teklif dönüşümü",
-      "profit": "Kârlılık"
+      "profit": "Kârlılık",
+      "materialsOrder": "Sipariş listesi"
     },
     "info": {
       "sheet": "Bilgi",
@@ -8414,6 +8415,26 @@
     "digest": {
       "vsPrevious": "önceki hafta",
       "minutes": "dk (varış / çözüm ort.)"
+    },
+    "filterKeys": {
+      "q": "Arama",
+      "archived": "Arşivdekiler",
+      "sort": "Sıralama",
+      "belowCritical": "Kritik altında",
+      "category": "Kategori",
+      "status": "Durum",
+      "type": "Tür",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "customerId": "Cari",
+      "buildingId": "Bina",
+      "elevatorId": "Asansör",
+      "depotId": "Depo",
+      "materialId": "Malzeme",
+      "userId": "Personel",
+      "assigneeId": "Atanan",
+      "month": "Ay",
+      "year": "Yıl"
     }
   },
   "reportPages": {

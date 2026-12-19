@@ -1137,6 +1137,7 @@
       },
       "account": {
         "charge_maintenance": "Bakım ücreti cariye borç yazıldı",
+        "red_label_decision": "Kırmızı etiketli bakımın borcu için karar verildi",
         "charge_quote": "Tamirat/parça teklifi cariye borç yazıldı",
         "charge_work_order": "İş emri tutarı cariye borç yazıldı",
         "export": "Faturalanacaklar muhasebeye aktarıldı",

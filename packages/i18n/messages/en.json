@@ -1137,6 +1137,7 @@
       },
       "account": {
         "charge_maintenance": "Maintenance fee charged to customer",
+        "red_label_decision": "Decision made on red-label maintenance charge",
         "charge_quote": "Repair/parts quote charged to customer",
         "charge_work_order": "Work order amount charged to customer",
         "export": "Items to invoice exported to accounting",

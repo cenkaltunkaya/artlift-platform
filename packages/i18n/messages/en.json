@@ -2787,7 +2787,11 @@
         "button": "Button not working"
       },
       "whatOptional": "Anything to add (optional)",
-      "submitTrapped": "Send urgent report"
+      "submitTrapped": "Send urgent report",
+      "workingQuestion": "Is the elevator working right now?",
+      "workingYes": "Yes, it is working",
+      "workingNo": "No, it is not working",
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",

@@ -2787,7 +2787,11 @@
         "button": "Düğme çalışmıyor"
       },
       "whatOptional": "Eklemek istedikleriniz (isteğe bağlı)",
-      "submitTrapped": "Acil bildirimi gönder"
+      "submitTrapped": "Acil bildirimi gönder",
+      "workingQuestion": "Asansör şu an çalışıyor mu?",
+      "workingYes": "Evet, çalışıyor",
+      "workingNo": "Hayır, çalışmıyor",
+      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür."
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",

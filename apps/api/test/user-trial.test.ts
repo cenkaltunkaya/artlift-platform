@@ -391,30 +391,29 @@ describe('(10) Müşteri rolü personel uçlarını ve iç notu görmez', () => 
     expect((await s.office.client.get('/settings/work-hours')).status).toBe(200);
   });
 
-  it('sakin, başkasının (ofisin yazdığı iç not dahil) arıza açıklamasını ve formunu görmez; kendi bildirdiğini görür; yönetici hepsini görür', async () => {
+  it('sakin görünürlüğü (19.12.2026): sakin binadaki tüm arıza açıklamalarını ve formlarını görür; iç not ayrı alanda kalır', async () => {
     const s = await setup();
     await owner.put('/settings/work-hours', ALWAYS_OPEN);
     const resident = await portalUser('BUILDING', s.b.id, 'resident', '0532 700 00 03');
     const manager = await portalUser('BUILDING', s.b.id, 'building_manager', '0532 700 00 01');
-    const office = await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor. Yönetici Nurten Hanım aradı.' });
+    const office = await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor.', internalNote: 'Yönetici Nurten Hanım aradı.' });
     const own = await resident.post('/portal/faults', { elevatorId: s.e.id, description: 'Asansör sarsılıyor' });
     expect(own.status).toBe(201);
 
     const seen = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string | null; mine: boolean }[];
-    expect(seen.find((x) => x.id === office.body.id)).toMatchObject({ description: null, mine: false });
+    expect(seen.find((x) => x.id === office.body.id)).toMatchObject({ description: 'Kapı kapanmıyor.', mine: false });
     expect(seen.find((x) => x.id === own.body.id)).toMatchObject({ description: 'Asansör sarsılıyor', mine: true });
     // Ana sayfadaki açık arızalarda da aynı kural.
     const home = (await resident.get('/portal/home')).body.buildings.flatMap((b: { elevators: { openFaults: { id: string; description: string | null }[] }[] }) => b.elevators.flatMap((e) => e.openFaults));
-    const officeOpen = home.find((x: { id: string }) => x.id === office.body.id);
-    expect(officeOpen).toBeDefined();
-    expect(officeOpen!.description).toBeNull();
+    expect(home.find((x: { id: string }) => x.id === office.body.id)!.description).toBe('Kapı kapanmıyor.');
+    // İç not hiçbir müşteri yanıtına girmez.
     expect(JSON.stringify(seen)).not.toContain('Nurten');
+    expect(JSON.stringify(home)).not.toContain('Nurten');
     const mgr = (await manager.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string | null }[];
-    expect(mgr.find((x) => x.id === office.body.id)!.description).toMatch(/Nurten/);
+    expect(JSON.stringify(mgr)).not.toContain('Nurten');
 
-    // Arıza formu (PDF) açıklamayı içerir: sakin yalnız kendi arızasınınkini açar.
-    expect((await resident.get(`/portal/faults/${office.body.id}/pdf`)).status).toBe(404);
-    // Yönetici ve kendi arızasında sakin kapsamdan geçer (form arıza kapanınca üretilir: açıkken 409).
+    // Arıza formu (PDF): sakin ve yönetici her arızada kapsamdan geçer (form arıza kapanınca üretilir: açıkken 409).
+    expect((await resident.get(`/portal/faults/${office.body.id}/pdf`)).status).toBe(409);
     expect((await manager.get(`/portal/faults/${office.body.id}/pdf`)).status).toBe(409);
     expect((await resident.get(`/portal/faults/${own.body.id}/pdf`)).status).toBe(409);
   });

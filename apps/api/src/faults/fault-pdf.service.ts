@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Checklist } from '@artlift/shared';
 import { Errors } from '../common/errors.js';
+import { shortPersonName } from '../common/person-name.js';
 import type { AuthContext } from '../common/request.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
@@ -8,12 +9,7 @@ import { pdfMessages } from '../maintenance/maintenance.pdf.js';
 import { FaultService } from './fault.service.js';
 import { renderFaultPdf } from './fault.pdf.js';
 
-/** "Ayşe Nur Yılmaz" → "Ayşe N. Y." (ilk ad tam, diğerleri baş harf); portaldaki teknisyen adı kuralıyla aynı. */
-export function shortPersonName(full: string) {
-  const [first, ...rest] = full.trim().split(/\s+/).filter(Boolean);
-  if (!first) return '';
-  return [first, ...rest.map((w) => `${w.slice(0, 1).toLocaleUpperCase('tr')}.`)].join(' ');
-}
+export { shortPersonName };
 
 @Injectable()
 export class FaultPdfService {
@@ -27,7 +23,7 @@ export class FaultPdfService {
     return this.renderRecord(auth.tenantId, await this.faults.get(auth, id));
   }
 
-  /** `shortNames`: sakine giden formda kişi adları ekrandaki gibi kısaltılır ("Emre K."). */
+  /** `shortNames`: sakine giden formda kişi adları ekrandaki gibi kısaltılır ("Emre K."); bildirenin adı/telefonu formda hiç yoktur. */
   async renderInternal(tenantId: string, id: string, opts: { shortNames?: boolean } = {}) {
     return this.renderRecord(tenantId, await this.faults.getInternal(tenantId, id), opts);
   }

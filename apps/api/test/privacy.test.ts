@@ -3,12 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { addDays, DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
 import { FaultPdfService, shortPersonName } from '../src/faults/fault-pdf.service.js';
 import { FaultService } from '../src/faults/fault.service.js';
+import { MaintenancePdfService } from '../src/maintenance/maintenance-pdf.service.js';
 import { client, createStaff, loginAs, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
 
 /**
  * Gizlilik ve iç kontrol turu (19.12.2026, Ar-Ge incelemesi: musteri-portali.md §3-4, stok-personel-raporlar.md bulgu 8).
  * 1) Müşteri tarafı kişi personel/ofis uçlarına hiç erişemez (rotaların tamamı taranır).
- * 2) Sakin bakım formlarını açamaz; kendi arıza formunda kişi adları kısaltılır.
+ * 2) Sakin binasındaki tüm bakım/arıza formlarını kısaltılmış adlarla açar; başka bildirenin adı/telefonu görünmez (19.12.2026).
  * 3) Ofisin iç notu ayrı alandır; müşteri yanıtına ve forma girmez.
  * 4) Kişi kendi izin / avans / harcama talebine ve kendi mesai kaydına karar veremez.
  */
@@ -123,18 +124,21 @@ describe('(1) Müşteri tarafı personel ve ofis uçlarına erişemez', () => {
     for (const url of ['/faults', '/staff', '/me/leave', '/leave', '/customer-users']) expect((await resident.get(url)).status, url).toBe(403);
     expect((await resident.post('/leave', { type: 'ANNUAL', startDate: TODAY, endDate: TODAY })).status).toBe(403);
     const me = (await resident.get('/me')).body;
-    expect(me.permissions).toEqual(['portal.read', 'portal.report']);
+    expect(me.permissions).toEqual(['portal.account', 'portal.read', 'portal.report']);
   });
 });
 
-describe('(2) Sakin ve PDF formları', () => {
-  it('sakin bakım formunu açamaz; yönetici ve görevli açar; sakin yalnız kendi arıza formunu kısaltılmış adlarla açar', async () => {
+describe('(2) Sakin ve PDF formları (sakin görünürlüğü, 19.12.2026)', () => {
+  it('sakin tüm bakım ve arıza formlarını kısaltılmış adlarla açar; yönetici ve görevli tam haliyle; başka binanınkini açamaz', async () => {
     const s = await setup();
     const resident = await portalUser(s.b.id, 'resident', '0532 700 00 03');
     const caretaker = await portalUser(s.b.id, 'building_staff', '0532 700 00 02');
     const manager = await portalUser(s.b.id, 'building_manager', '0532 700 00 01');
+    // Başka binanın sakini (aynı cari).
+    const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
+    const stranger = await portalUser(b2.id, 'resident', '0532 700 00 09');
 
-    // Tamamlanmış bakım (formda imzalayanın ve teknisyenin tam adı var).
+    // Tamamlanmış bakım (formda imzalayanın ve teknisyenin adı var).
     await s.tech.client.get('/maintenance/mine');
     const start = await s.tech.client.post('/maintenance/start', { code: s.e.code, method: 'QR', location: HERE });
     expect(start.status).toBe(201);
@@ -145,11 +149,17 @@ describe('(2) Sakin ve PDF formları', () => {
       .attach('signature', PNG, { filename: 'imza.png', contentType: 'image/png' });
     expect(done.status).toBe(201);
     const mid = start.body.id as string;
-    // Sakin bakım geçmişini listede görür ama formu açamaz (kaydın varlığı da sızmaz: 404).
+    const mSpy = vi.spyOn(app.get(MaintenancePdfService), 'renderInternal');
     expect((await resident.get(`/portal/elevators/${s.e.id}`)).body.maintenances.map((m: { id: string }) => m.id)).toContain(mid);
-    expect((await resident.get(`/portal/maintenance/${mid}/pdf`)).status).toBe(404);
+    expect((await resident.get(`/portal/maintenance/${mid}/pdf`)).status).toBe(200);
+    expect(mSpy).toHaveBeenLastCalledWith(expect.any(String), mid, { shortNames: true });
     expect((await manager.get(`/portal/maintenance/${mid}/pdf`)).status).toBe(200);
+    expect(mSpy).toHaveBeenLastCalledWith(expect.any(String), mid, { shortNames: false });
     expect((await caretaker.get(`/portal/maintenance/${mid}/pdf`)).status).toBe(200);
+    expect(mSpy).toHaveBeenLastCalledWith(expect.any(String), mid, { shortNames: false });
+    mSpy.mockRestore();
+    // Başka binanın sakini kaydın varlığını bile öğrenemez.
+    expect((await stranger.get(`/portal/maintenance/${mid}/pdf`)).status).toBe(404);
 
     // Sakinin kendi bildirdiği ve ofisin açtığı arıza; ikisi de ofisten giderilir.
     const own = (await resident.post('/portal/faults', { elevatorId: s.e.id, description: 'Asansör sarsılıyor' })).body;
@@ -157,7 +167,8 @@ describe('(2) Sakin ve PDF formları', () => {
     for (const id of [own.id, other.id])
       expect((await owner.post(`/faults/${id}/office-resolve`, { runState: 'WORKING', cause: 'ORDINARY', note: 'Ayar yapıldı', technicianId: s.tech.id })).status).toBe(201);
     const spy = vi.spyOn(app.get(FaultPdfService), 'renderInternal');
-    expect((await resident.get(`/portal/faults/${other.id}/pdf`)).status).toBe(404);
+    expect((await resident.get(`/portal/faults/${other.id}/pdf`)).status).toBe(200);
+    expect(spy).toHaveBeenLastCalledWith(expect.any(String), other.id, { shortNames: true });
     expect((await resident.get(`/portal/faults/${own.id}/pdf`)).status).toBe(200);
     expect(spy).toHaveBeenLastCalledWith(expect.any(String), own.id, { shortNames: true });
     expect((await manager.get(`/portal/faults/${own.id}/pdf`)).status).toBe(200);
@@ -165,6 +176,44 @@ describe('(2) Sakin ve PDF formları', () => {
     expect((await caretaker.get(`/portal/faults/${other.id}/pdf`)).status).toBe(200);
     expect(spy).toHaveBeenLastCalledWith(expect.any(String), other.id, { shortNames: false });
     spy.mockRestore();
+    expect((await stranger.get(`/portal/faults/${other.id}/pdf`)).status).toBe(404);
+  });
+
+  it('sakin binadaki tüm arızaları açıklamalarıyla görür; başka bildirenin adı ve telefonu hiçbir yanıtta yok', async () => {
+    const s = await setup();
+    const resident = await portalUser(s.b.id, 'resident', '0532 700 00 03');
+    const neighbour = await portalUser(s.b.id, 'resident', '0532 700 00 08');
+    const caretaker = await portalUser(s.b.id, 'building_staff', '0532 700 00 02');
+    const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
+    const e2 = (await owner.post('/elevators', { buildingId: b2.id, name: 'B Blok Yolcu 1' })).body;
+    const stranger = await portalUser(b2.id, 'resident', '0532 700 00 09');
+
+    // Komşu sakin bildirdi (adı "Portal resident", telefonu 0532 700 00 08); ofis de bir arıza açtı.
+    const theirs = (await neighbour.post('/portal/faults', { elevatorId: s.e.id, description: 'Kat butonu yanmıyor' })).body;
+    const office = (await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor', reporterName: 'Hüsnü Kapıcı', reporterPhone: '0532 765 43 21' })).body;
+    expect((await owner.get(`/faults/${theirs.id}`)).body).toMatchObject({ reporterPhone: '+905327000008' });
+    const elsewhere = (await owner.post('/faults', { elevatorId: e2.id, description: 'B Blokta gürültü' })).body;
+
+    const page = (await resident.get(`/portal/elevators/${s.e.id}`)).body;
+    const byId = new Map((page.faults as { id: string; description: string; mine: boolean }[]).map((f) => [f.id, f]));
+    expect(byId.get(theirs.id)).toMatchObject({ description: 'Kat butonu yanmıyor', mine: false });
+    expect(byId.get(office.id)).toMatchObject({ description: 'Kapı kapanmıyor', mine: false });
+    const home = (await resident.get('/portal/home')).body;
+    const open = home.buildings[0].elevators[0].openFaults as { id: string; description: string }[];
+    expect(open.map((f) => f.description).sort()).toEqual(['Kapı kapanmıyor', 'Kat butonu yanmıyor']);
+    for (const body of [page, home, (await caretaker.get(`/portal/elevators/${s.e.id}`)).body]) {
+      const text = JSON.stringify(body);
+      for (const leak of ['reporterName', 'reporterPhone', '7000008', '7654321', 'Hüsnü', 'internalNote', 'openedById']) expect(text, leak).not.toContain(leak);
+    }
+    // Sakin parça onayı durumunu görmez (yalnız "Arızalı"); başka binanın arızası listede yok ve açılamaz.
+    expect(page).not.toHaveProperty('awaitingParts');
+    expect(byId.has(elsewhere.id)).toBe(false);
+    expect((await resident.get(`/portal/elevators/${e2.id}`)).status).toBe(404);
+    expect((await stranger.get(`/portal/elevators/${s.e.id}`)).status).toBe(404);
+    // Sakin arıza bildirmeye devam eder; teklif göremez.
+    expect((await resident.post('/portal/faults', { elevatorId: s.e.id, description: 'Işık yanmıyor' })).status).toBe(201);
+    expect((await resident.get('/portal/quotes')).status).toBe(403);
+    expect((await caretaker.get('/portal/quotes')).status).toBe(403);
   });
 
   it('ad kısaltma ekrandaki kuralla aynı: ilk ad tam, diğerleri baş harf', () => {
@@ -206,9 +255,10 @@ describe('(3) Ofisin iç notu müşteri tarafına gitmez', () => {
         expect(JSON.stringify(body)).not.toContain('internalNote');
       }
     }
-    // Müşterinin kendi yazdığı açıklama görünmeye devam eder; yönetici ofisin açıklamasını (iç not değil) görür.
-    const mine = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults.find((x: { id: string }) => x.id === own.body.id);
-    expect(mine.description).toBe('Asansör sarsılıyor');
+    // Müşterinin kendi yazdığı açıklama görünmeye devam eder; yönetici ve sakin ofisin açıklamasını (iç not değil) görür.
+    const residentFaults = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string }[];
+    expect(residentFaults.find((x) => x.id === own.body.id)!.description).toBe('Asansör sarsılıyor');
+    expect(residentFaults.find((x) => x.id === f.body.id)!.description).toBe('Kapı kapanmıyor');
     const mgr = (await manager.get(`/portal/elevators/${s.e.id}`)).body.faults.find((x: { id: string }) => x.id === f.body.id);
     expect(mgr.description).toBe('Kapı kapanmıyor');
 

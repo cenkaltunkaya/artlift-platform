@@ -264,7 +264,8 @@ export type OpeningImport = {
 export type OpeningImportListItem = Pick<OpeningImport, 'id' | 'number' | 'fileName' | 'status' | 'openingDate' | 'rowCount' | 'counts' | 'matchedTotal' | 'committedAt' | 'createdAt'>;
 
 export type PortalAccountHome = {
-  customers: { id: string; name: string; balance: Money; level: 'FULL' | 'BALANCE'; canPay: boolean }[];
+  /** payer: ödeme bu kişinin işi (yönetici); sakin/görevli ekstreyi görür ama ödeme yapmaz. */
+  customers: { id: string; name: string; balance: Money; level: 'FULL'; payer: boolean; canPay: boolean }[];
   onlinePayment: boolean;
   bank: { bankName: string; accountHolder: string; iban: string } | null;
 };

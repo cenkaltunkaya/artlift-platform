@@ -168,7 +168,7 @@ test('QR: binadan uzaktayken hata bir kez gösterilir, kendiliğinden tekrar den
   });
 });
 
-test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalarını ve saha uçlarını açamaz; sakin başkasının arıza açıklamasını ve formunu görmez', async ({
+test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalarını ve saha uçlarını açamaz; sakin binadaki tüm arızaları ve formları görür, iç notu görmez', async ({
   page,
   browser,
 }) => {
@@ -210,7 +210,7 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     // Sakin: kendi arızası + ofisin açtığı arıza; ikisi de kapatılır.
     const r = resident.page;
     const own = await mk(r, '/api/v1/portal/faults', { elevatorId: e.id, description: `Sakin bildirimi ${tag}`, trapped: false });
-    const officeFault = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: `Ofis iç notu ${tag}`, assigneeId: tech.id });
+    const officeFault = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: `Ofis açıklaması ${tag}`, internalNote: `Gizli iç not ${tag}`, assigneeId: tech.id });
     const list = (await (await page.request.get(`/api/v1/faults?elevatorId=${e.id}&tab=all`, { headers: H })).json()).items as { id: string; number: string; description: string }[];
     const ownFault = list.find((f) => f.description === `Sakin bildirimi ${tag}`)!;
     expect(ownFault, JSON.stringify(own)).toBeTruthy();
@@ -220,16 +220,18 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
 
     await r.goto(`/portal/elevators/${e.id}`);
     await expect(r.getByText(`Sakin bildirimi ${tag}`)).toBeVisible();
-    await expect(r.getByText(`Ofis iç notu ${tag}`)).toHaveCount(0);
-    // Satırlar açılır-kapanır (tasarım 30. tur): ikisini de açınca yalnız kendi arızasının servis formu görünür.
+    // Sakin görünürlüğü (19.12.2026 Cenk): sakin binadaki tüm arızaların açıklamasını ve formlarını görür; iç not hiç görünmez.
+    await expect(r.getByText(`Ofis açıklaması ${tag}`)).toBeVisible();
+    await expect(r.getByText(`Gizli iç not ${tag}`)).toHaveCount(0);
     await r.getByRole('button', { name: new RegExp(ownFault.number) }).click();
     await r.getByRole('button', { name: new RegExp(officeFault.number) }).click();
-    await expect(r.getByRole('button', { name: 'Servis formu' })).toHaveCount(1);
-    expect((await r.request.get(`/api/v1/portal/faults/${officeFault.id}/pdf`, { headers: H })).status()).toBe(404);
+    await expect(r.getByRole('button', { name: 'Servis formu' })).toHaveCount(2);
+    expect((await r.request.get(`/api/v1/portal/faults/${officeFault.id}/pdf`, { headers: H })).status()).toBe(200);
 
     // Yönetici hepsini görür.
     await m.goto(`/portal/elevators/${e.id}`);
-    await expect(m.getByText(`Ofis iç notu ${tag}`)).toBeVisible();
+    await expect(m.getByText(`Ofis açıklaması ${tag}`)).toBeVisible();
+    await expect(m.getByText(`Gizli iç not ${tag}`)).toHaveCount(0);
     await m.getByRole('button', { name: new RegExp(ownFault.number) }).click();
     await m.getByRole('button', { name: new RegExp(officeFault.number) }).click();
     await expect(m.getByRole('button', { name: 'Servis formu' })).toHaveCount(2);

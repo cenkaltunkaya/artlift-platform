@@ -7,17 +7,25 @@ import { AccountService } from './account.service.js';
 import { OnlinePaymentService } from './online-payment.service.js';
 import { balancesOf, day, money, ZERO } from './ledger.js';
 
-/** FULL: bakiye + hareketler + makbuzlar + ekstre PDF; BALANCE: yalnızca bakiye (bina ayarı açık sakin). */
-export type PortalAccountLevel = 'FULL' | 'BALANCE';
+/** FULL: bakiye + hareketler + makbuzlar + ekstre PDF (müşteri DTO'su; iç not, maliyet, oluşturan yok). */
+export type PortalAccountLevel = 'FULL';
 type Access = { level: PortalAccountLevel; pay: boolean };
 
+/** Ekstreyi bina ayarına bağlı gören müşteri rolü (19.12.2026 Cenk): ödeme yapmaz. */
+const RESIDENT_ROLE = 'resident';
+/** Görevli (kapıcı) ekstreyi hiçbir durumda görmez (19.12.2026 Cenk: "hesap kitap işleri onu ilgilendirmiyor"). */
+const NO_ACCOUNT_ROLES = new Set(['building_staff']);
+
 /**
- * Portal cari erişimi (Aşama 10). Bakiye cari düzeyindedir, bina başına bölünmez:
+ * Portal cari erişimi (Aşama 10; sakin görünürlüğü 19.12.2026). Bakiye cari düzeyindedir, bina başına bölünmez:
  * - `portal.account` izni olan rolün **cari** ataması → o cari.
  * - **Bina** ataması → yalnızca carinin tek (etkin) binası varsa; çok binalı caride tek bina yöneticisi görmez.
- * - Sakin: bina ayarı (residents_see_balance) açık ve cari tek binalıysa yalnızca bakiye.
- * - Görevli ve diğerleri: hiçbir şey. Kapsam dışı cari için 404 (varlığı sızmaz).
- * Ödeme (`portal.pay`) aynı kapsam kuralıyla, yalnızca FULL erişimde.
+ * - Sakin: binasının ayarı (residents_see_balance, varsayılan açık) açıksa carinin ekstresini görür; çok
+ *   binalı caride (site) de tüm carinin ekstresini görür (19.12.2026 Cenk);
+ *   yöneticiyle aynı ekstreyi görür ama hiçbir zaman ödeme yapamaz (rolde `portal.pay` olsa bile).
+ * - Görevli (kapıcı): rolde `portal.account` olsa bile hiçbir cariye ekstre erişimi almaz.
+ * - Kapsam dışı cari için 404 (varlığı sızmaz).
+ * Ödeme (`portal.pay`) aynı kapsam kuralıyla.
  */
 @Injectable()
 export class AccountPortalService {
@@ -37,25 +45,35 @@ export class AccountPortalService {
     const grant = (customerId: string, a: Access) => {
       const prev = out.get(customerId);
       if (!prev) return out.set(customerId, a);
-      out.set(customerId, { level: prev.level === 'FULL' || a.level === 'FULL' ? 'FULL' : 'BALANCE', pay: prev.pay || a.pay });
+      out.set(customerId, { level: 'FULL', pay: prev.pay || a.pay });
     };
     for (const a of assignments) {
       if (!a.scopeId) continue;
       const perms = new Set(a.role.permissions.map((p) => p.permission));
       // Rolün izni ve kullanıcının etkin izni birlikte aranır (kişiye özel kısıtlama varsa o geçerli).
       const canAccount = perms.has('portal.account') && auth.permissions.has('portal.account');
-      const canPay = canAccount && perms.has('portal.pay') && auth.permissions.has('portal.pay');
-      if (a.scopeType === 'CUSTOMER') {
-        if (canAccount) grant(a.scopeId, { level: 'FULL', pay: canPay });
+      if (!canAccount || NO_ACCOUNT_ROLES.has(a.role.systemKey ?? '')) continue;
+      const buildingUser = a.role.systemKey === RESIDENT_ROLE;
+      const canPay = !buildingUser && perms.has('portal.pay') && auth.permissions.has('portal.pay');
+      if (a.scopeType === 'CUSTOMER' && !buildingUser) {
+        grant(a.scopeId, { level: 'FULL', pay: canPay });
         continue;
       }
-      if (a.scopeType !== 'BUILDING') continue;
-      const b = await tx.building.findUnique({ where: { id: a.scopeId }, select: { customerId: true, archivedAt: true, residentsSeeBalance: true } });
-      if (!b || b.archivedAt) continue;
-      const count = await tx.building.count({ where: { customerId: b.customerId, archivedAt: null } });
-      if (count !== 1) continue;
-      if (canAccount) grant(b.customerId, { level: 'FULL', pay: canPay });
-      else if (a.role.systemKey === 'resident' && b.residentsSeeBalance) grant(b.customerId, { level: 'BALANCE', pay: false });
+      // Bina ataması: yönetici için cari tek etkin binalı olmalı. Sakin çok binalı caride (site) de tüm
+      // carinin ekstresini görür (19.12.2026 Cenk), yeter ki kendi binasının ayarı açık olsun.
+      const b =
+        a.scopeType === 'BUILDING'
+          ? await tx.building.findFirst({ where: { id: a.scopeId, archivedAt: null }, select: { customerId: true, residentsSeeBalance: true } })
+          : a.scopeType === 'CUSTOMER'
+            ? await tx.building.findFirst({ where: { customerId: a.scopeId, archivedAt: null }, select: { customerId: true, residentsSeeBalance: true } })
+            : null;
+      if (!b) continue;
+      if (!buildingUser) {
+        const count = await tx.building.count({ where: { customerId: b.customerId, archivedAt: null } });
+        if (count !== 1) continue;
+      }
+      if (buildingUser && !b.residentsSeeBalance) continue;
+      grant(b.customerId, { level: 'FULL', pay: canPay });
     }
     if (!out.size) return out;
     // Aday/arşivli cari portalda borç göstermez.
@@ -67,7 +85,7 @@ export class AccountPortalService {
 
   private async require(tx: Tx, auth: AuthContext, customerId: string, need: 'FULL' | 'PAY') {
     const a = (await this.access(tx, auth)).get(customerId);
-    if (!a || a.level !== 'FULL' || (need === 'PAY' && !a.pay)) throw Errors.notFound();
+    if (!a || (need === 'PAY' && !a.pay)) throw Errors.notFound();
     return a;
   }
 
@@ -83,10 +101,11 @@ export class AccountPortalService {
       return {
         customers: customers.map((c) => {
           const a = access.get(c.id)!;
-          return { id: c.id, name: c.name, balance: money(bal.get(c.id) ?? ZERO), level: a.level, canPay: a.pay && onlineEnabled };
+          // payer: ödeme bu kişinin işi mi (yönetici). Sakin/görevlide "Öde" ve IBAN gösterilmez.
+          return { id: c.id, name: c.name, balance: money(bal.get(c.id) ?? ZERO), level: a.level, payer: a.pay, canPay: a.pay && onlineEnabled };
         }),
         onlinePayment: onlineEnabled,
-        bank: !onlineEnabled && acc.iban ? { bankName: acc.bankName, accountHolder: acc.accountHolder, iban: acc.iban } : null,
+        bank: !onlineEnabled && acc.iban && [...access.values()].some((a) => a.pay) ? { bankName: acc.bankName, accountHolder: acc.accountHolder, iban: acc.iban } : null,
       };
     });
   }

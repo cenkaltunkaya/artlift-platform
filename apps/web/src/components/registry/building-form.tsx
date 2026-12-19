@@ -34,7 +34,7 @@ export const emptyBuilding = (customerId: string, city = 'Bursa'): BuildingFormV
   managerPhone: '',
   managerEmail: '',
   notes: '',
-  residentsSeeBalance: false,
+  residentsSeeBalance: true,
 });
 
 export function buildingToForm(b: Building): BuildingFormValues {
@@ -51,7 +51,7 @@ export function buildingToForm(b: Building): BuildingFormValues {
     managerPhone: b.managerPhone ? formatPhone(b.managerPhone) : '',
     managerEmail: b.managerEmail ?? '',
     notes: b.notes ?? '',
-    residentsSeeBalance: b.residentsSeeBalance ?? false,
+    residentsSeeBalance: b.residentsSeeBalance ?? true,
   };
 }
 

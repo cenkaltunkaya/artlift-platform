@@ -220,7 +220,8 @@ function PortalAccount() {
           {q.data.customers.map((c) => (
             <CustomerAccount key={c.id} c={c} onlinePayment={q.data.onlinePayment} />
           ))}
-          {q.data.bank && q.data.customers.some((c) => c.level === 'FULL' && Number(c.balance) > 0) && (
+          {/* Havale bilgisi yalnız ödeme yapana (yönetici); sakin/görevli ödeme yapmaz (19.12.2026). */}
+          {q.data.bank && q.data.customers.some((c) => c.payer && Number(c.balance) > 0) && (
             <Card>
               <CardHeader icon={<Landmark />} title={t('bankTitle')} description={t('bankText')} />
               <dl className="grid gap-2 p-5 text-sm sm:grid-cols-3">

@@ -123,7 +123,8 @@ export const CUSTOMER_APP_EVENTS: Partial<
   WORK_ORDER_DELIVERED_UNSIGNED: { type: 'portal.work_order_delivered', permission: 'portal.workorder' },
   INSPECTION_LABEL_DUE: { type: 'portal.label_due', permission: 'portal.inspection' },
   INSPECTION_APPOINTMENT: { type: 'portal.inspection_appointment', permission: 'portal.inspection' },
-  PAYMENT_RECEIPT: { type: 'portal.payment_receipt', permission: 'portal.account' },
+  // Makbuz bildirimi ödeme yapan yöneticiye (portal.pay); ekstreyi gören sakin/görevliye her tahsilatta bildirim gitmez.
+  PAYMENT_RECEIPT: { type: 'portal.payment_receipt', permission: 'portal.pay' },
 };
 
 /** Bu türün SMS'i, uygulama bildirimi açık kişiye "Karar 6" anahtarıyla atlanabilir mi (eşdeğer bildirim yazılıyor mu). */

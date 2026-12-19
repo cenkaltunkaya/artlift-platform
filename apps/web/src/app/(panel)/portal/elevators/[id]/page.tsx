@@ -122,7 +122,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
 }
 
 /** Arıza satırı: ne olduğu ve hangi adımda; dokununca zaman çizelgesi ve servis formu açılır (F6, F7). */
-function PortalFaultRow({ f, awaitingLabel, seesAll }: { f: PortalElevatorDetail['faults'][number]; awaitingLabel: string; seesAll: boolean }) {
+function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'][number]; awaitingLabel: string }) {
   const t = useTranslations('portal');
   const tf = useTranslations('faults');
   const d = useDate();
@@ -147,8 +147,8 @@ function PortalFaultRow({ f, awaitingLabel, seesAll }: { f: PortalElevatorDetail
       {open && (
         <div className="flex flex-col gap-4 px-5 pt-1 pb-4">
           <FaultTimeline fault={f} />
-          {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
-          {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
+          {/* Sakin görünürlüğü (19.12.2026): tüm müşteri rolleri giderilmiş arızanın formunu açar (sakinde adlar kısaltılır). */}
+          {f.status === 'RESOLVED' && (
             <PdfButton className="h-11 self-start" url={`/api/v1/portal/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('serviceForm')} />
           )}
         </div>
@@ -167,9 +167,6 @@ function ElevatorPage({ id }: { id: string }) {
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/portal" className="text-brand hover:underline">{t('back')}</Link>} />;
   const e = q.data;
-  // Yönetici ve görevliye `awaitingParts` alanı gelir, sakine gelmez: sakin başkasının arıza formunu ve bakım formlarını
-  // göremez.
-  const seesAll = e.awaitingParts !== undefined;
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -194,7 +191,7 @@ function ElevatorPage({ id }: { id: string }) {
           ) : (
             <ul className="divide-y divide-line border-t border-line">
               {e.faults.map((f) => (
-                <PortalFaultRow key={f.id} f={f} awaitingLabel={t('awaitingParts')} seesAll={seesAll} />
+                <PortalFaultRow key={f.id} f={f} awaitingLabel={t('awaitingParts')} />
               ))}
             </ul>
           )}
@@ -215,10 +212,8 @@ function ElevatorPage({ id }: { id: string }) {
                       {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
                   </span>
-                  {/* Bakım formunda kişi adları var: yalnız yönetici ve görevli açar (sunucu da sakine 404 döner). */}
-                  {seesAll && (
-                    <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />
-                  )}
+                  {/* Tüm müşteri rolleri bakım formunu açar; sakine giden formda adlar kısaltılır (19.12.2026). */}
+                  <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />
                 </li>
               ))}
             </ul>

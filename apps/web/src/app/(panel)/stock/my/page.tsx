@@ -6,17 +6,20 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Qty } from '@/components/stock/badges';
 import { Input } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import type { MyStock } from '@/lib/stock';
+import { useStockFormat, type MyStock } from '@/lib/stock';
 
 /** Teknisyen: kendi aracındaki stok (salt okunur, telefonda tek elle). */
 export default function MyStockPage() {
   const t = useTranslations('stock.my');
   const tc = useTranslations('common');
   const [q, setQ] = useState('');
+  const f = useStockFormat();
   const my = useQuery({ queryKey: ['stock-my'], queryFn: () => api<MyStock>('/stock/my') });
   const words = searchKey(q).split(' ').filter(Boolean);
+  // Araç donanım listesindeki eksikler (ofis hazırlar; teknisyen yalnız görür).
+  const missing = (my.data?.items ?? []).filter((i) => (i.missing ?? 0) > 0).length;
   const items = (my.data?.items ?? []).filter((i) => words.every((w) => searchKey(`${i.material.code} ${i.material.name} ${i.material.brand ?? ''}`).includes(w)));
 
   return (
@@ -35,6 +38,8 @@ export default function MyStockPage() {
           <EmptyState icon={<Truck className="size-8" />} title={t('noDepot')} description={t('noDepotHint')} />
         </Card>
       ) : (
+        <div className="flex flex-col gap-4">
+        {missing > 0 && <Alert tone="warning">{t('missingAlert', { count: missing })}</Alert>}
         <Card>
           {my.data.items.length > 6 && (
             <div className="border-b border-line p-3">
@@ -54,12 +59,16 @@ export default function MyStockPage() {
                     <span className="block font-medium">{i.material.name}</span>
                     <span className="block truncate text-sm text-muted">{[i.material.code, i.material.brand].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <Qty value={i.quantity} unit={i.material.unit} className="text-lg font-semibold" />
+                  <span className="flex flex-col items-end gap-1">
+                    <Qty value={i.quantity} unit={i.material.unit} className="text-lg font-semibold" />
+                    {(i.missing ?? 0) > 0 && <Badge tone="warning">{t('missing', { qty: f.qtyUnit(i.missing, i.material.unit) })}</Badge>}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
         </Card>
+        </div>
       )}
     </div>
   );

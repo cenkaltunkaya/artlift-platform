@@ -1213,7 +1213,8 @@
         "archive": "Depot archived",
         "create": "Depot added",
         "restore": "Depot restored",
-        "update": "Depot updated"
+        "update": "Depot updated",
+        "targets": "Vehicle required-items list changed"
       },
       "expense": {
         "approve": "Expense approved",
@@ -1494,7 +1495,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site: {number}. Close it before moving to a new fault. If it is waiting for parts, open a part request there and tap \"I will come back later\"; if you started on the wrong elevator, use \"Undo arrival\".",
+    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -1535,7 +1536,7 @@
     "quote_closed": "The quote is closed (converted, cancelled or superseded).",
     "quote_not_draft": "A sent quote cannot be edited. Create a new revision to make changes.",
     "quote_empty": "The quote has no items.",
-    "quote_maintenance_needs_elevator": "Each monthly fee in a maintenance quote must be linked to an elevator; add at least one elevator line. For a prospect without elevator records, lines can be typed in.",
+    "quote_maintenance_needs_elevator": "A maintenance quote needs at least one elevator line with a monthly fee.",
     "quote_not_sent": "The quote has not been sent.",
     "quote_not_revisable": "A revision cannot be created for this quote.",
     "quote_already_converted": "The quote has already been converted.",
@@ -1713,12 +1714,13 @@
     "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
     "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
-    "maintenance_date_outside_period": "The day must be within the maintenance month. A maintenance left over from a previous month can get a day in this month.",
+    "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
     "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
     "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
-    "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again."
+    "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
   },
   "customers": {
     "title": "Customers",
@@ -2156,7 +2158,8 @@
     "confirmCurrent": "This week's on-call person is changing; out-of-hours faults go to the new person right away.",
     "confirmPast": "You are changing a past week.",
     "discard": "Discard",
-    "saveWeek": "Save"
+    "saveWeek": "Save",
+    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}"
   },
   "pdf": {
     "maintenance": {
@@ -3431,7 +3434,33 @@
       "sendHere": "Send to this vehicle",
       "returnToCentral": "Return to central",
       "fieldStaff": "Field staff",
-      "otherStaff": "Other staff"
+      "otherStaff": "Other staff",
+      "kit": {
+        "title": "Required in vehicle",
+        "hint": "Parts and quantities this vehicle should always carry",
+        "summaryMissing": "{count} items · {missing} short",
+        "summaryOk": "{count} items · all complete",
+        "edit": "Edit list",
+        "haveOf": "{have} / {target}",
+        "missing": "Short {qty}",
+        "complete": "Complete",
+        "fill": "Restock shortages ({count})",
+        "missingCount": "{count} short",
+        "emptyTitle": "No list for this vehicle",
+        "emptyText": "Enter the parts and quantities every vehicle should carry. Send shortages from the central depot in one tap.",
+        "create": "Create list",
+        "dialogTitle": "Required in vehicle",
+        "dialogText": "Items and quantities for {name}. Stock is not changed; used only to show shortages.",
+        "copyFrom": "Copy from another vehicle",
+        "copyPick": "Choose a vehicle",
+        "copyEmpty": "The selected vehicle has no list.",
+        "copied": "{count} items added.",
+        "saved": "List saved.",
+        "targetOf": "Quantity for {name}",
+        "remove": "Remove {name} from list",
+        "needTarget": "Enter a quantity greater than zero for each item.",
+        "add": "Add item"
+      }
     },
     "picker": {
       "loading": "Loading…",
@@ -3492,7 +3521,8 @@
       "totalVat": "VAT",
       "totalGross": "Grand total (incl. VAT)",
       "pickDepot": "Choose a depot",
-      "needTarget": "Choose the receiving depot"
+      "needTarget": "Choose the receiving depot",
+      "fillReason": "Vehicle restock"
     },
     "movement": {
       "back": "Stock movements",
@@ -3578,7 +3608,9 @@
       "noDepotHint": "Ask the office to set up a vehicle depot.",
       "search": "Search parts",
       "empty": "No parts in the vehicle",
-      "emptySearch": "No matching parts"
+      "emptySearch": "No matching parts",
+      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
+      "missing": "Short {qty}"
     },
     "settings": {
       "title": "Stock",
@@ -3844,7 +3876,7 @@
       }
     },
     "share": {
-      "title": "Send quote to customer",
+      "title": "Share quote",
       "sentTitle": "{number} sent",
       "description": "Download the PDF or send it with your phone's share menu.",
       "message": "Our quote {number} for {customer}: {link}",
@@ -3883,7 +3915,7 @@
       "back": "Quotes",
       "revised": "{number} opened",
       "fromFault": "Fault {number}",
-      "share": "Send to customer",
+      "share": "Share",
       "pdfPreview": "PDF preview",
       "pdf": "PDF",
       "cancel": "Cancel quote",
@@ -4199,7 +4231,7 @@
       "description": "A contract is opened for each active elevator using the contract dates and maintenance fees from the Liftdesk import.",
       "rule1": "Elevators of the same customer with the same start and end dates are grouped into one contract.",
       "rule2": "If there is no end date, 1 year is assumed; elevators without a fee are listed below.",
-      "rule3": "A preview is shown first; nothing is created until you confirm. Running it again does not create duplicate contracts.",
+      "rule3": "Running it again does not create duplicates.",
       "run": "Create contracts",
       "runAgain": "Run again",
       "summary": "{created} contracts opened ({elevators} elevators). Already created before: {already} elevators.",
@@ -5191,7 +5223,9 @@
       "districtsEmpty": "First enter the inspection bodies above.",
       "noBody": "Not set",
       "save": "Save",
-      "saved": "Inspection settings saved."
+      "saved": "Inspection settings saved.",
+      "fixDeadlineDays": "Defect fix period (days)",
+      "fixDeadlineDaysHint": "After inspection, for yellow/red labels."
     },
     "dashboard": {
       "title": "Label status",
@@ -5516,7 +5550,7 @@
     },
     "pending": {
       "title": "To be charged",
-      "description": "Maintenance without a fee, maintenance charges on red-labelled lifts awaiting a decision, repair quotes awaiting work and work order billing.",
+      "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
       "tab": {
         "maintenance": "Missing price",
         "redLabel": "Red label – awaiting decision",

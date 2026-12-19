@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import {
   createMaterialSchema,
   createMovementSchema,
   depotListSchema,
+  depotTargetsSchema,
   materialListSchema,
   movementListSchema,
   partPickerSchema,
@@ -134,6 +135,18 @@ export class DepotsController {
     @Req() req: AppRequest,
   ) {
     return this.depots.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Araç donanım listesi (araçta bulunması gereken malzemeler). */
+  @Put(':id/targets')
+  @RequirePermission('stock.manage')
+  setTargets(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(depotTargetsSchema)) body: z.output<typeof depotTargetsSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.depots.setTargets(auth, id, body, requestMeta(req).ip);
   }
 
   @Post(':id/archive')

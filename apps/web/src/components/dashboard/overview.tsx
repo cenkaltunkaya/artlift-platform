@@ -142,7 +142,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
     seeQuotes && expiringQuotes.data && expiringQuotes.data.items.length > 0 && { key: 'quotesExpiring', icon: <FileText />, tone: 'warning' as const, count: countOf(expiringQuotes.data)!, href: '/quotes?view=expiring' },
     seeContracts && contracts.data && contracts.data.items.length > 0 && { key: 'contractsEnding', icon: <FileSignature />, tone: 'warning' as const, count: countOf(contracts.data)!, href: '/contracts' },
     seeInspections && labels.data && labels.data.counts.DUE_SOON > 0 && { key: 'labelDueSoon', icon: <BadgeCheck />, tone: 'warning' as const, count: labels.data.counts.DUE_SOON, href: '/inspections?labelStatus=DUE_SOON' },
-    seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials' },
+    seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
   const attentionLoading = (seeFaults && faults.isLoading) || (seeQuotes && expiringQuotes.isLoading) || (seeContracts && contracts.isLoading) || inbox.loading;

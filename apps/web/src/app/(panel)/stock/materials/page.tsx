@@ -190,7 +190,7 @@ export default function MaterialsPage() {
                   <SortTh k="name" sort={sort} onSort={(s) => setSort(s as MaterialSort)}>{t('col.name')}</SortTh>
                   {critical ? (
                     <>
-                      <SortTh k="quantity" sort={sort} onSort={(s) => setSort(s as MaterialSort)} end>{t('col.quantity')}</SortTh>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.inDepots')}</th>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.critical')}</th>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.shortage')}</th>
                       <th className="px-4 py-2.5 text-start font-medium">{t('col.lastSupplier')}</th>
@@ -223,7 +223,8 @@ export default function MaterialsPage() {
                     {critical ? (
                       <>
                         <td className="px-4 py-3 text-end">
-                          <Qty value={m.totalQuantity} unit={m.unit} />
+                          <Qty value={m.centralQuantity} unit={m.unit} />
+                          {m.totalQuantity !== m.centralQuantity && <span className="block text-xs text-muted">{t('withVehicles', { qty: f.qtyUnit(m.totalQuantity, m.unit) })}</span>}
                         </td>
                         <td className="px-4 py-3 text-end text-muted">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</td>
                         <td className="px-4 py-3 text-end font-semibold text-warning" data-testid="shortage">
@@ -280,7 +281,7 @@ export default function MaterialsPage() {
                       </span>
                     </span>
                     <span className="flex flex-col items-end text-end">
-                      <Qty value={m.totalQuantity} unit={m.unit} className="font-medium" />
+                      <Qty value={critical ? m.centralQuantity : m.totalQuantity} unit={m.unit} className="font-medium" />
                       {critical && m.shortage != null ? (
                         <span className="text-xs font-semibold text-warning">{t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
                       ) : (

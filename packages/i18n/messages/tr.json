@@ -3323,7 +3323,8 @@
         "critical": "Kritik seviye",
         "shortage": "Eksik",
         "lastSupplier": "Son tedarikçi",
-        "lastPrice": "Son alış fiyatı"
+        "lastPrice": "Son alış fiyatı",
+        "inDepots": "Depolarda"
       },
       "notFound": "Malzeme bulunamadı",
       "archiveTitle": "Malzeme arşivlensin mi?",
@@ -3355,7 +3356,9 @@
         "code": "Koda göre",
         "desc_quantity": "En çok stok önce",
         "quantity": "En az stok önce"
-      }
+      },
+      "withVehicles": "araçlarla {qty}",
+      "criticalBasis": "Depolarda {qty} var (araçlar sayılmaz)."
     },
     "movements": {
       "title": "Stok hareketleri",

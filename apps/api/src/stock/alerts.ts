@@ -29,16 +29,21 @@ export async function stockManagerIds(tx: Tx): Promise<string[]> {
 }
 
 /**
- * 19.12.2026 (kullanıcı denemesi): bir hareket malzemenin toplam stokunu kritik seviyenin ALTINA indirdiyse
+ * 19.12.2026 (kullanıcı denemesi): bir hareket malzemenin depolardaki (araçlar hariç) stokunu kritik seviyenin ALTINA indirdiyse
  * (önce ≥ kritik, sonra < kritik) stok sorumlularına tek bildirim. Zaten kritik altındaysa tekrar yazılmaz.
- * `netDelta`: malzeme başına bu hareketin tüm depolardaki toplam değişimi (transfer 0'dır).
+ * `deltas`: bu hareketin depo/malzeme başına değişimi; yalnız merkez depolardakiler sayılır (merkezden araca transfer düşüştür).
  */
 export async function notifyBelowCritical(
   tx: Tx,
   tenantId: string,
   movement: { id: string; number: string },
-  netDelta: Map<string, Dec>,
+  deltas: { depotId: string; materialId: string; delta: Dec }[],
 ) {
+  // Cenk 19.12.2026: kritik seviye yalnız depolardaki (merkez) stokla karşılaştırılır; araca transfer depoyu azaltır.
+  const depotIds = [...new Set(deltas.map((d) => d.depotId))];
+  const central = new Set((await tx.depot.findMany({ where: { id: { in: depotIds }, type: 'CENTRAL' }, select: { id: true } })).map((d) => d.id));
+  const netDelta = new Map<string, Dec>();
+  for (const d of deltas) if (central.has(d.depotId)) netDelta.set(d.materialId, (netDelta.get(d.materialId) ?? new Prisma.Decimal(0)).plus(d.delta));
   const falling = [...netDelta.entries()].filter(([, d]) => d.isNegative()).map(([id]) => id);
   if (!falling.length) return;
   const rows = await tx.$queryRaw<{ id: string; code: string; name: string; unit: string; critical: string; total: string }[]>`
@@ -46,7 +51,7 @@ export async function notifyBelowCritical(
     FROM material m
     LEFT JOIN (
       SELECT b.material_id, sum(b.quantity) AS total
-      FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL
+      FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL AND d.type = 'CENTRAL'
       WHERE b.material_id = ANY(${falling}::uuid[])
       GROUP BY b.material_id
     ) t ON t.material_id = m.id

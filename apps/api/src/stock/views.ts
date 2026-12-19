@@ -43,8 +43,11 @@ export function materialSearch(m: { code: string; name: string; category?: strin
   return searchKey(m.code, m.name, m.category, m.brand, m.model, m.barcode);
 }
 
-/** Maliyet içermeyen malzeme görünümü (teknisyen, ofis). */
-export function materialPublic(m: MaterialRow, total: Dec) {
+/**
+ * Maliyet içermeyen malzeme görünümü (teknisyen, ofis). Cenk 19.12.2026: kritik seviye yalnız depolardaki (merkez)
+ * stokla karşılaştırılır; araçlardaki malzeme sayılmaz (araçları "araçta bulunması gerekenler" listesi izler).
+ */
+export function materialPublic(m: MaterialRow, total: Dec, central: Dec = total) {
   const critical = m.criticalLevel;
   return {
     id: m.id,
@@ -68,15 +71,18 @@ export function materialPublic(m: MaterialRow, total: Dec) {
     version: m.version,
     createdAt: m.createdAt,
     totalQuantity: qty(total)!,
-    belowCritical: critical !== null && total.lessThan(critical),
+    /** Depolardaki (araçlar hariç) miktar: kritik seviye bununla karşılaştırılır. */
+    centralQuantity: qty(central)!,
+    belowCritical: critical !== null && central.lessThan(critical),
     /** Kritik seviyeye ulaşmak için eksik miktar (kritik altında değilse null). */
-    shortage: critical !== null && total.lessThan(critical) ? qty(critical.minus(total.isNegative() ? ZERO : total)) : null,
+    shortage: critical !== null && central.lessThan(critical) ? qty(critical.minus(central.isNegative() ? ZERO : central)) : null,
     negative: total.isNegative(),
   };
 }
 
-export function materialView(m: MaterialRow, total: Dec, withCost: boolean, withPurchasePrice = withCost) {
-  const base = materialPublic(m, total);
+export function materialView(m: MaterialRow, t: { total: Dec; central: Dec }, withCost: boolean, withPurchasePrice = withCost) {
+  const total = t.total;
+  const base = materialPublic(m, total, t.central);
   if (!withCost) return withPurchasePrice ? { ...base, purchasePrice: money(m.purchasePrice) } : base;
   return { ...base, purchasePrice: money(m.purchasePrice), stockValue: m.purchasePrice ? money(m.purchasePrice.times(total.isNegative() ? ZERO : total)) : null };
 }

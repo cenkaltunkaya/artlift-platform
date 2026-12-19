@@ -57,4 +57,15 @@ test('kritik stok, sipariş listesi, malzeme süzgeci, araca gönder', async ({ 
   await page.getByRole('link', { name: 'Merkeze iade' }).click();
   await expect(page.getByLabel('Çıkan depo')).toHaveValue(vehicle.id);
   await expect(page.getByLabel('Giren depo')).toHaveValue(central);
+
+  // Cenk 19.12: kritik seviye yalnız depolardaki stokla; araçtaki malzeme sayılmaz.
+  await mk(page, '/api/v1/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicle.id, lines: [{ materialId: mat.id, quantity: 2 }] });
+  await page.goto('/stock/materials?belowCritical=true');
+  await page.getByPlaceholder('Kod, ad, marka veya barkod ara').fill('kontak ' + tag);
+  const row2 = page.getByRole('row', { name: new RegExp(`E2E Kapı kontağı ${tag}`) });
+  await expect(row2.getByText('araçlarla 3 adet')).toBeVisible();
+  await expect(row2.getByTestId('shortage')).toHaveText(/9\s*adet/);
+  await page.screenshot({ path: 'test-results/critical-central.png' });
+  await page.goto(`/stock/materials/${mat.id}`);
+  await expect(page.getByText('Depolarda 1 adet var (araçlar sayılmaz).')).toBeVisible();
 });

@@ -29,6 +29,8 @@ export type Material = {
   version: number;
   createdAt: string;
   totalQuantity: number;
+  /** Depolardaki (araçlar hariç) miktar: kritik seviye bununla karşılaştırılır. */
+  centralQuantity: number;
   belowCritical: boolean;
   negative: boolean;
   purchasePrice?: number | null;

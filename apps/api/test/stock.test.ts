@@ -703,11 +703,28 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect((await out(1)).status).toBe(201); // 4 → 3: zaten altında
     expect(await notes()).toHaveLength(1);
 
-    // Araca transfer toplamı değiştirmez.
+    // Zaten kritik altındayken araca transfer yeni bildirim açmaz.
     const { vehicleId } = await techWithVehicle();
     expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 1 }] })).status).toBe(201);
     expect(await notes()).toHaveLength(1);
     expect(await notes(office.client)).toHaveLength(0);
+  });
+
+  it('kritik seviye yalnız depolardaki stokla karşılaştırılır: araca transfer merkezi sınırın altına indirirse uyarı ve bildirim', async () => {
+    const central = await centralId();
+    const a = await material({ name: 'Akü', criticalLevel: 5 });
+    await stockIn(central, [{ materialId: a.id, quantity: 6 }]);
+    const { vehicleId } = await techWithVehicle();
+    expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 2 }] })).status).toBe(201);
+    const got = (await owner.get(`/materials/${a.id}`)).body;
+    expect(got).toMatchObject({ totalQuantity: 6, centralQuantity: 4, belowCritical: true, shortage: 1 });
+    expect((await owner.get('/materials?belowCritical=true')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    const n = (await owner.get('/notifications')).body.items.filter((x: { type: string }) => x.type === 'stock.below_critical');
+    expect(n).toHaveLength(1);
+    expect(n[0].data.items[0]).toMatchObject({ quantity: 4, criticalLevel: 5 });
+    // Araçtan merkeze iade sınırı yeniden sağlar; uyarı kalkar.
+    expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: vehicleId, targetDepotId: central, lines: [{ materialId: a.id, quantity: 1 }] })).status).toBe(201);
+    expect((await owner.get(`/materials/${a.id}`)).body).toMatchObject({ centralQuantity: 5, belowCritical: false, shortage: null });
   });
 
   it('hareket fişi PDF: transferde sevk fişi; stok okuma yetkisi olmayan teknisyen alamaz', async () => {

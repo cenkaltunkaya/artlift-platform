@@ -1299,6 +1299,13 @@ Teknisyenin telefon uygulaması, web saha ekranında olan her saha işini yapar;
 - Web saha arıza ekranında "Yola çıktım" sonrası rozet "Yolda" olur; başka arızada sahada uyarısı web'de de vardır.
 - Sonraki tura kalanlar: mahsur arızada "Yolcular kurtarıldı" + saat (sunucu alanı gerekir), QR okunmuyorsa "ofisten izin iste", onaylanan parçaların kapanış formuna hazır gelmesi, kural kaynaklı retlerin ofise "işlenemeyen kayıt" olarak düşmemesi.
 
+#### Ar-Ge tur 7 (hızlı kazanımlar)
+- Cari/Bina/Portal: Yeni bina caridan ön dolar: il, ilçe, yönetici adı (carinin yetkilisi) ve telefonu; ilk binada ad ("Yönetimi" eki atılarak) ve adres de gelir. Yalnız boş alan doldurulur, kullanıcı hepsini değiştirebilir.
+- Cari/Bina/Portal: Cari kartında "Geçmiş arızalar"ın üstünde **Açık arızalar** kartı: numara, durum, mahsur/acil işareti, bina–asansör, açılış zamanı; satır arızaya gider. Yalnız arıza listesini görme yetkisi olan görür.
+- Cari/Bina/Portal: Firma ayarlarına **Gece / nöbet hattı** numarası eklendi. Mesai saatleri dışında (Ayarlar > Mesai saatleri; tatil günleri dahil) portaldaki "Firmayı ara" bu numarayı arar; boşsa firma telefonu. Firma telefonu boşsa Ayarlar'da ve ayar yetkisi olanın ana sayfasında küçük uyarı çıkar.
+- Cari/Bina/Portal: Teknisyenin hızlı oluştur (+) menüsünde en üstte "Bakım başlat (QR)".
+- Cari/Bina/Portal: Geri dönülmez işlemler (teklif iptali, sözleşme feshi, cari/bina/asansör arşivleme, cari pasife alma, personel pasife alma, iş emri iptali, arıza iptali) kırmızı yazılı çerçeveli düğmedir, başlıktaki işlemlerin sonunda ince bir çizgiyle ayrı durur ve hepsi aynı onay penceresini kullanır (uyarı ikonu, soru başlığı, "Vazgeç", kırmızı onay). Personel pasife almaya onay penceresi eklendi.
+
 ### Kullanıcı denemesi düzeltmeleri (18.12.2026)
 
 8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:

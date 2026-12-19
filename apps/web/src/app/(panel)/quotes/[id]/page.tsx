@@ -14,7 +14,7 @@ import { WorkItemsView } from '@/components/quotes/work-items';
 import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, DangerActions } from '@/components/ui/button';
 import { EmailSendButton } from '@/components/messages/email-send';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -186,10 +186,12 @@ function QuoteDetailView({ id }: { id: string }) {
             )}
             <PdfButton url={`/api/v1/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
             {canCancel && (
-              <Button variant="ghost" onClick={() => setDialog('cancel')}>
-                <Ban className="size-4" aria-hidden />
-                {t('cancel')}
-              </Button>
+              <DangerActions>
+                <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
+                  <Ban className="size-4" aria-hidden />
+                  {t('cancel')}
+                </Button>
+              </DangerActions>
             )}
           </div>
         </div>

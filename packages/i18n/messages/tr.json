@@ -375,7 +375,8 @@
       "description": "Arızası \"yedek parça bekleniyor\" ile kapanan asansörler.",
       "seeAll": "Tümü ({count})",
       "badge": "Parça bekliyor"
-    }
+    },
+    "companyPhoneMissing": "Firma telefonu boş: müşteri portalında \"Firmayı ara\" görünmüyor. Ayarlardan ekleyin."
   },
   "users": {
     "title": "Personel",
@@ -773,7 +774,9 @@
       "defaultLocaleHint": "Yeni kişiler ve giriş ekranı bu dille açılır.",
       "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
       "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
-      "colorPreview": "Örnek düğme"
+      "colorPreview": "Örnek düğme",
+      "nightPhone": "Gece / nöbet hattı",
+      "nightPhoneHint": "Mesai saatleri dışında müşteri portalındaki \"Firmayı ara\" bu numarayı arar. Boşsa firma telefonu aranır."
     },
     "hub": {
       "title": "Yönetim ve veri",
@@ -783,7 +786,8 @@
       "opening": "Devir bakiyelerini tek seferde yazın",
       "backups": "Günlük yedekler ve geri dönüş",
       "dataCleanup": "Canlıya geçmeden önce test kayıtları"
-    }
+    },
+    "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz."
   },
   "profile": {
     "title": "Profilim",
@@ -3085,7 +3089,11 @@
       "approvedBox": "{number} onaylandı: {parts} değişimini yapabilirsiniz. Parçalar kapatma formunda hazır gelir.",
       "approvedBoxNoParts": "{number} onaylandı: işi yapabilirsiniz.",
       "rejectedBox": "Müşteri {number} teklifini onaylamadı. Parça takılmaz; arızayı parçasız kapatın ve kısa not yazın."
-    }
+    },
+    "customerOpen": "Açık arızalar",
+    "customerOpenEmpty": "Bu carinin açık arızası yok.",
+    "openedAt": "Açıldı: {time}",
+    "cancelTitle": "Arıza iptal edilsin mi?"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3272,7 +3280,8 @@
     },
     "call": {
       "button": "Firmayı ara",
-      "urgent": "Firmayı şimdi ara"
+      "urgent": "Firmayı şimdi ara",
+      "nightLine": "Nöbet hattı"
     }
   },
   "portalUsers": {
@@ -7529,7 +7538,9 @@
       "terminatedOn": "Ayrılış tarihi",
       "reason": "Sebep",
       "reasonHint": "Açık maddeler varsa nasıl kapatılacağını yazın.",
-      "archive": "Pasife al"
+      "archive": "Pasife al",
+      "confirmTitle": "Personel pasife alınsın mı?",
+      "confirmText": "Kişi artık giriş yapamaz ve iş atanamaz. Kayıtları silinmez; gerekirse yeniden etkinleştirilebilir."
     },
     "staff": {
       "title": "Personel kartları",
@@ -9348,7 +9359,8 @@
       "INSTALLATION": "Asansör, platform",
       "PARTS": "Yalnız parça satışı"
     },
-    "quoteTitle": "{type} teklifi"
+    "quoteTitle": "{type} teklifi",
+    "maintenance": "Bakım başlat (QR)"
   },
   "maintenancePage": {
     "title": "Sistem yedekten geri yükleniyor",

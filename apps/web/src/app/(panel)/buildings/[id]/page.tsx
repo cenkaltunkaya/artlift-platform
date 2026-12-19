@@ -13,7 +13,7 @@ import { BuildingForm, buildingToForm } from '@/components/registry/building-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
-import { Button, buttonClass, LinkButton } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch, post } from '@/lib/api';
@@ -97,15 +97,17 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
               </LinkButton>
             )}
             {can('building.archive') && (
-              <ArchiveButton
-                path={`/buildings/${id}`}
-                archived={archived}
-                title={t('archiveTitle')}
-                text={t('archiveText', { count: active.length })}
-                doneArchive={t('archived')}
-                doneRestore={t('restored')}
-                onDone={refresh}
-              />
+              <DangerActions>
+                <ArchiveButton
+                  path={`/buildings/${id}`}
+                  archived={archived}
+                  title={t('archiveTitle')}
+                  text={t('archiveText', { count: active.length })}
+                  doneArchive={t('archived')}
+                  doneRestore={t('restored')}
+                  onDone={refresh}
+                />
+              </DangerActions>
             )}
           </div>
         </div>

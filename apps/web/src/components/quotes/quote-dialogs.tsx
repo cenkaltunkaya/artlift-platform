@@ -1,7 +1,7 @@
 'use client';
 import { DECISION_BY_ROLES, DECISION_CHANNELS, type DecisionByRole, type DecisionChannel } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Download, MessageCircle, Paperclip, Share2, X } from 'lucide-react';
+import { Check, Download, MessageCircle, Paperclip, Share2, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -255,6 +255,9 @@ export function SimpleDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      // Ar-Ge tur 7: tehlikeli işlem (teklif iptali, sözleşmeden çıkarma) ortak onay kalıbıyla aynı görünür: uyarı ikonu, kırmızı.
+      icon={danger ? <TriangleAlert /> : undefined}
+      tone={danger ? 'danger' : 'brand'}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

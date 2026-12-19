@@ -171,3 +171,8 @@ html[data-theme='dark'] {
     font-size: 16px !important;
   }
 }
+
+/* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
+html {
+  touch-action: manipulation;
+}

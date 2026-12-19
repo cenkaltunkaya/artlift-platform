@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Artlift', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width', initialScale: 1 };
+// Cenk 19.12: uygulama gibi davransın, sayfa büyütülmesin (iki parmakla da, kutuya dokununca da).
+export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = toLocale(await getLocale());

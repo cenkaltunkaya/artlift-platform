@@ -320,7 +320,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const back = useBackNav()?.back;
-  useEdgeSwipeBack();
   useScrollRestore();
   const me = useMe();
   const router = useRouter();
@@ -341,7 +340,9 @@ function Shell({ children }: { children: ReactNode }) {
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
-  const mobileTabs = useMobileTabs()?.slice(0, quick ? 4 : 5) ?? null;
+  const allTabs = useMobileTabs();
+  const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
+  useEdgeSwipeBack(allTabs?.[0]?.href ?? '/');
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();

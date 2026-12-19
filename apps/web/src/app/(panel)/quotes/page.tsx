@@ -10,7 +10,7 @@ import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
@@ -28,6 +28,7 @@ function QuotesList() {
   const tt = useTranslations('quotes.type');
   const ts = useTranslations('quotes.status');
   const tc = useTranslations('common');
+  const tn = useTranslations('quotes.nextStep');
   const can = useCan();
   const f = useQuoteFormat();
   const d = useDate();
@@ -243,6 +244,7 @@ function QuotesList() {
                     <td className="px-4 py-3 text-muted">{tt(r.type)}</td>
                     <td className="px-4 py-3">
                       <QuoteStatusBadge status={r.status} />
+                      {r.status === 'APPROVED' && r.orderedAt && <Badge className="ms-1.5">{tn('orderedBadge')}</Badge>}
                     </td>
                     <td className={cn('px-4 py-3 whitespace-nowrap text-muted', view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>
                       {meta(r)}
@@ -272,6 +274,7 @@ function QuotesList() {
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                         <QuoteStatusBadge status={r.status} />
+                        {r.status === 'APPROVED' && r.orderedAt && <Badge>{tn('orderedBadge')}</Badge>}
                         <span className={cn(view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>
                       </span>
                     </span>

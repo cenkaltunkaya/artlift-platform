@@ -220,7 +220,7 @@ function NewMovement() {
                 <div className="flex flex-col gap-2">
                   {kind === 'OUT' && (
                     <div className="flex flex-wrap gap-2">
-                      {(['scrap', 'return', 'lost', 'sale'] as const).map((r) => (
+                      {(['scrap', 'return', 'lost'] as const).map((r) => (
                         <button key={r} type="button" onClick={() => setReason(t(`reasons.${r}`))} className="h-9 rounded-full border border-line px-3 text-sm hover:bg-canvas">
                           {t(`reasons.${r}`)}
                         </button>

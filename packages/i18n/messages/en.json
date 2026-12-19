@@ -1299,7 +1299,9 @@
         "schedule_fault": "Fault record opened and assigned for approved quote",
         "send": "Quote sent",
         "supersede": "Quote replaced by a newer revision",
-        "update": "Quote updated"
+        "update": "Quote updated",
+        "deliver": "Spare parts delivered (stock deducted, debited)",
+        "ordered": "Spare part order marked"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -1732,7 +1734,9 @@
     "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
     "restock_no_vehicle": "You have no vehicle depot. Ask the office to open one.",
     "restock_nothing_missing": "Nothing is short in your vehicle.",
-    "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes."
+    "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes.",
+    "quote_not_parts": "Only a spare parts quote can be delivered.",
+    "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock."
   },
   "customers": {
     "title": "Customers",
@@ -2621,7 +2625,8 @@
       "openFault": "Open fault record / arrive",
       "confirmTitle": "Open fault",
       "trapped": "Trapped",
-      "scanAgain": "Scan again"
+      "scanAgain": "Scan again",
+      "referenceSet": "This building had no location; your current location was saved as the building location."
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -3534,8 +3539,7 @@
       "reasons": {
         "scrap": "Scrap",
         "return": "Return to supplier",
-        "lost": "Lost",
-        "sale": "Sold to customer"
+        "lost": "Lost"
       },
       "lines": "Materials",
       "linesHint": "Search and add materials, then enter quantities.",
@@ -3581,7 +3585,8 @@
         "FAULT": "Fault form",
         "WORK_ORDER_DISPATCH": "Dispatch to work order",
         "WORK_ORDER_RETURN": "Return from work order",
-        "WORK_ORDER_USAGE": "Work order (used from vehicle)"
+        "WORK_ORDER_USAGE": "Work order (used from vehicle)",
+        "QUOTE": "Spare parts quote"
       },
       "openRef": "Open record",
       "reverse": "Reverse",
@@ -3652,7 +3657,7 @@
       "search": "Search parts",
       "empty": "No parts in the vehicle",
       "emptySearch": "No matching parts",
-      "missingAlert": "{count} items are short in your vehicle.",
+      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
       "missing": "Short {qty}",
       "request": "Ask office to restock",
       "requestTitle": "Ask office to restock",
@@ -3999,7 +4004,9 @@
         "decision": "Customer decision",
         "cancelled": "Cancelled",
         "converted": "Converted to contract",
-        "workOrder": "Converted to work order"
+        "workOrder": "Converted to work order",
+        "delivered": "Delivered / fitted",
+        "workDone": "Work done, debited"
       },
       "until": "until {date}",
       "decisionTitle": "Decision details",
@@ -4112,7 +4119,40 @@
       "openElevators": "Open customer card",
       "mapText": "Match the lines without an elevator to the customer's elevator records. Unmatched lines are left out of the contract.",
       "mapNoElevator": "This customer has no elevator records. First open the building and elevator records from the customer card.",
-      "mapSkip": "Leave out of contract"
+      "mapSkip": "Leave out of contract",
+      "deliver": "Delivered / fitted",
+      "deliverTitle": "Part delivered / fitted",
+      "deliverText": "The quote total is debited to the customer and the quote leaves the approved list. If the part left a depot, it is also deducted from stock. Mistakes can be reversed with the debit and stock movement.",
+      "deliverTextNoStock": "This quote has no lines linked to a material; only the quote total is posted to the customer account.",
+      "deliverConfirm": "Mark as delivered",
+      "depot": "Deduct from depot",
+      "deliverMaterial": "Material",
+      "deliverQty": "Delivered",
+      "deliverInDepot": "In depot",
+      "deliverShort": "{count, plural, one {# material is} other {# materials are}} short in this depot. If negative stock is not allowed the save is refused; choose another depot or record a stock entry first.",
+      "deliverFreeLines": "{count, plural, one {# line} other {# lines}} not linked to a material (e.g. labour) only go to the debit.",
+      "deliverDate": "Debit date",
+      "deliverDateHint": "The due date is counted from this date.",
+      "deliverDebt": "Debit to {name}",
+      "partsNext": "Next step: if you ordered the part, mark it \"Ordered\". When it is delivered or fitted, press \"Delivered / fitted\"; the customer is debited. If a technician will fit it, assign the job to a technician.",
+      "delivered": "Parts were delivered on {date} and the amount was charged to the customer account. If they came from a depot, the stock movement appears under Stock movements.",
+      "deliveredToast": "Delivery saved. Stock movement {movement}, debit {entry}.",
+      "deliveredToastNoStock": "Delivery saved. Debit {entry}.",
+      "source": "Where did the part come from?",
+      "sourceOption": {
+        "DEPOT": "From a depot",
+        "SUPPLIER": "Directly from a supplier"
+      },
+      "sourceHint": {
+        "DEPOT": "The material is deducted from the depot you choose.",
+        "SUPPLIER": "Bought separately for the customer; stock is not touched."
+      },
+      "ordered": "Ordered",
+      "orderedBadge": "Ordered",
+      "orderedOn": "The part was ordered on {date}. When it is delivered or fitted, press \"Delivered / fitted\".",
+      "orderedUndo": "Undo",
+      "orderedSaved": "Marked as ordered.",
+      "orderedUndone": "Order mark removed."
     }
   },
   "contracts": {
@@ -5657,7 +5697,8 @@
       "partialDescription": "Description",
       "partialDescriptionHint": "e.g. 40% advance",
       "partialSave": "Charge",
-      "partialDone": "Partial charge recorded"
+      "partialDone": "Partial charge recorded",
+      "deliver": "Deliver"
     },
     "invoicing": {
       "title": "To invoice and BAYT export",

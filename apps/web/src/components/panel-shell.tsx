@@ -335,7 +335,8 @@ function pageWidth(pathname: string) {
  * (personel sayfası /me, saha, izin, ofis ekranları) müşteriye kapalıdır; yeni personel sayfası varsayılan olarak kapalı
  * kalır (gizlilik turu, 19.12.2026). Ana sayfa (/) müşteriyi portala yönlendirir. Sunucu bu uçları zaten reddeder.
  */
-const CUSTOMER_PREFIXES = ['/portal', '/profile'];
+// Ar-Ge tur 7: Tüm bildirimler sayfası müşteri tarafına da açık (kendi bildirimleri).
+const CUSTOMER_PREFIXES = ['/portal', '/profile', '/notifications'];
 function isStaffOnlyPath(pathname: string) {
   if (pathname === '/') return false;
   return !CUSTOMER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

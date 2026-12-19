@@ -176,7 +176,11 @@
       "settings": "Company settings",
       "fieldWorkOrders": "My jobs"
     },
-    "tabsLabel": "Tabs of this section"
+    "tabsLabel": "Tabs of this section",
+    "notifications": "All notifications",
+    "labelPrint": "Print QR labels",
+    "myExports": "My prepared files",
+    "messageTemplates": "Message templates"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1008,7 +1012,15 @@
       "backup_restore_rejected": "A restore request was rejected",
       "backup_failed": "No successful nightly backup for {hours} hours",
       "disk_full": "Server disk is {percent}% full"
-    }
+    },
+    "seeAll": "See all",
+    "pageTitle": "All notifications",
+    "pageDescription": "Every notification you received, newest first. Repeats of the same item that arrive in a row are shown on one line.",
+    "onlyUnread": "Unread only",
+    "emptyUnread": "No unread notifications.",
+    "loadMore": "Older notifications",
+    "repeated": "×{count}",
+    "repeatedLabel": "received {count} times"
   },
   "audit": {
     "title": "Activity log",
@@ -1433,6 +1445,18 @@
       "user": "User",
       "workorder": "Work order",
       "other": "Other"
+    },
+    "filters": {
+      "person": "Person",
+      "allPeople": "Everyone",
+      "archivedPerson": "{name} (inactive)",
+      "from": "From",
+      "to": "To",
+      "number": "Record no",
+      "numberHint": "Document number or elevator, material, customer code",
+      "numberPlaceholder": "ARZ-2026-0001",
+      "clear": "Clear filters",
+      "empty": "No activity matches these filters."
     }
   },
   "errors": {
@@ -6832,11 +6856,11 @@
   },
   "search": {
     "open": "Search (Ctrl+K)",
-    "button": "Search customers, elevators…",
+    "button": "Search customers, elevators, work orders…",
     "title": "Search",
-    "placeholder": "Search customers, elevators, fault or quote numbers, pages",
+    "placeholder": "Search customers, elevators, faults, work orders, contracts, staff, materials or pages",
     "results": "Search results",
-    "hint": "Type a customer name, elevator code, fault or quote number, or a page name.",
+    "hint": "Type a customer, building or elevator code; a fault, quote, work order or contract number; a staff member, material or page name.",
     "minLength": "Type at least 2 characters to search records.",
     "empty": "No results for \"{query}\".",
     "group": {
@@ -6845,7 +6869,13 @@
       "elevators": "Elevators",
       "faults": "Faults",
       "quotes": "Quotes",
-      "actions": "Quick create"
+      "actions": "Quick create",
+      "workOrders": "Work orders",
+      "contracts": "Contracts",
+      "buildings": "Buildings",
+      "staff": "Staff",
+      "materials": "Materials",
+      "recent": "Recently opened"
     },
     "keys": {
       "move": "move",
@@ -8271,7 +8301,12 @@
       "inDepots": "In depots",
       "orderQuantity": "Order quantity",
       "defaultSupplier": "Default supplier",
-      "shelfLocation": "Shelf location"
+      "shelfLocation": "Shelf location",
+      "actionAt": "Date and time",
+      "auditAction": "Action",
+      "auditModule": "Section",
+      "recordNumber": "Record no",
+      "ipAddress": "IP address"
     },
     "exports": {
       "faults": "Faults",
@@ -8298,7 +8333,8 @@
       "maintenance-revenue": "Maintenance revenue",
       "quote-conversion": "Quote conversion",
       "profit": "Profitability",
-      "materialsOrder": "Order list"
+      "materialsOrder": "Order list",
+      "audit": "Activity log"
     },
     "info": {
       "sheet": "Info",
@@ -8434,7 +8470,10 @@
       "userId": "Staff",
       "assigneeId": "Assignee",
       "month": "Month",
-      "year": "Year"
+      "year": "Year",
+      "number": "Record no",
+      "entityType": "Record type",
+      "entityId": "Record"
     }
   },
   "reportPages": {

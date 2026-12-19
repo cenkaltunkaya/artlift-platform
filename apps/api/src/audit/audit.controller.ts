@@ -1,41 +1,35 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { z } from 'zod';
+import { auditListSchema, type AuditListQuery } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { toPage } from '../common/pagination.js';
 import { CurrentAuth, RequirePermission, type AuthContext } from '../common/request.js';
-
-const querySchema = z.object({
-  entityType: z.string().max(40).optional(),
-  entityId: z.string().max(60).optional(),
-  cursor: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
+import { auditPage } from './audit-query.js';
 
 @Controller('audit-logs')
 export class AuditController {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Süzgeçler (Ar-Ge tur 7): kişi, tarih aralığı, kayıt numarası; ayrıca kayıt türü + kimliği (kart geçmişi). */
   @Get()
   @RequirePermission('audit.read')
-  list(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(querySchema)) q: z.output<typeof querySchema>) {
+  list(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(auditListSchema)) q: AuditListQuery) {
+    return this.prisma.tx(a.tenantId, (tx) => auditPage(tx, q));
+  }
+
+  /** Kişi süzgecinin seçenekleri: işlem geçmişinde kaydı olan kişiler (personel/kullanıcı izni gerektirmez). */
+  @Get('people')
+  @RequirePermission('audit.read')
+  people(@CurrentAuth() a: AuthContext) {
     return this.prisma.tx(a.tenantId, async (tx) => {
-      const rows = await tx.auditLog.findMany({
-        where: { entityType: q.entityType, entityId: q.entityId },
-        orderBy: { id: 'desc' },
-        take: q.limit + 1,
-        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-      });
-      const userIds = [...new Set(rows.map((r) => r.userId).filter((v): v is string => !!v))];
+      const ids = (await tx.auditLog.groupBy({ by: ['userId'], where: { userId: { not: null } } }))
+        .map((g) => g.userId)
+        .filter((v): v is string => !!v);
       const users = await tx.user.findMany({
-        where: { id: { in: userIds } },
-        select: { id: true, firstName: true, lastName: true },
+        where: { id: { in: ids } },
+        select: { id: true, firstName: true, lastName: true, archivedAt: true },
+        orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       });
-      const names = new Map(users.map((u) => [u.id, `${u.firstName} ${u.lastName}`]));
-      return toPage(
-        rows.map((r) => ({ ...r, userName: r.userId ? (names.get(r.userId) ?? null) : null })),
-        q.limit,
-      );
+      return users.map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}`.trim(), archived: !!u.archivedAt }));
     });
   }
 }

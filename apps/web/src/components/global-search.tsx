@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Building, CornerDownLeft, FileText, Search, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { ArrowUpDown, Building, Building2, Clock, CornerDownLeft, FileSignature, FileText, HardHat, Package, Search, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -9,15 +9,58 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { FaultRow } from '@/lib/faults';
 import type { QuoteListItem } from '@/lib/quotes';
-import { useCan, useIsCustomer } from '@/lib/session';
+import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import type { Customer, Elevator, Page } from '@/lib/types';
-import { ALL_PAGES } from './nav';
+import { ALL_PAGES, audienceFits } from './nav';
 import { useQuickCreate } from './quick-create';
 
 type Hit = { id: string; href: string; icon: LucideIcon; title: string; meta?: string };
 type Group = { key: string; hits: Hit[] };
 
 const LIMIT = 5;
+
+/** Sunucudaki tek arama ucu (Ar-Ge tur 7): her tür kişinin izni ve veri kapsamıyla; izni olmayan tür boş gelir. */
+type SearchResult = {
+  workOrders: { id: string; number: string; title: string; type: string; status: string; building: string; customer: string; field: boolean }[];
+  contracts: { id: string; number: string; status: string; customer: string }[];
+  buildings: { id: string; name: string; district: string | null; city: string | null; customer: string }[];
+  staff: { id: string; name: string; phone: string }[];
+  materials: { id: string; code: string; name: string }[];
+};
+/** "/search" ucunu kullanabilen izinler (biri yetiyor). */
+const SEARCH_PERMS = ['workorder.read', 'workorder.manage', 'workorder.perform', 'contract.read', 'building.read', 'staff.read', 'stock.read'] as const;
+
+/** Son açılan kayıtlar (bu tarayıcıda, kişiye göre). İkon türden çözülür; yalnız adres ve metin saklanır. */
+const RECENT_MAX = 8;
+type Recent = { id: string; href: string; kind: string; title: string; meta?: string };
+const KIND_ICON: Record<string, LucideIcon> = {
+  customers: Building,
+  elevators: ArrowUpDown,
+  faults: TriangleAlert,
+  quotes: FileText,
+  workOrders: HardHat,
+  contracts: FileSignature,
+  buildings: Building2,
+  staff: UserRound,
+  materials: Package,
+};
+const recentKey = (userId: string) => `artlift.search.recent.${userId}`;
+function readRecent(userId: string): Recent[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(recentKey(userId)) ?? '[]') as unknown;
+    return Array.isArray(v) ? (v as Recent[]).filter((r) => r && typeof r.href === 'string' && r.href.startsWith('/') && !r.href.startsWith('//')).slice(0, RECENT_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+function pushRecent(userId: string, r: Recent) {
+  try {
+    const next = [r, ...readRecent(userId).filter((x) => x.href !== r.href)].slice(0, RECENT_MAX);
+    localStorage.setItem(recentKey(userId), JSON.stringify(next));
+  } catch {
+    /* gizli sekme / dolu depo: hatırlanmaz */
+  }
+}
 
 /** Türkçe büyük/küçük harf ve aksan farkı gözetmeden karşılaştırma. */
 const fold = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -74,6 +117,11 @@ function Palette({ onClose }: { onClose: () => void }) {
   const tn = useTranslations('nav');
   const tc = useTranslations('common');
   const tqc = useTranslations('quickCreate');
+  const tAll = useTranslations();
+  const me = useMe();
+  const userId = me.user.id;
+  const [recent, setRecent] = useState<Recent[]>([]);
+  useEffect(() => setRecent(readRecent(userId)), [userId]);
   const quick = useQuickCreate();
   const can = useCan();
   const isCustomer = useIsCustomer();
@@ -111,13 +159,21 @@ function Palette({ onClose }: { onClose: () => void }) {
     enabled: opts.enabled && can('quote.read'),
   });
 
+  const more = useQuery({
+    queryKey: ['search', 'more', q],
+    queryFn: () => api<SearchResult>(`/search?limit=${LIMIT}&q=${enc}`),
+    ...opts,
+    enabled: opts.enabled && SEARCH_PERMS.some((p) => can(p)),
+  });
+  const status = (key: string) => (tAll.has(key) ? tAll(key) : undefined);
+
   // Sayfalar: izinli olanlar arasında adı (ya da eski adı) eşleşenler. Menüde durmayan sayfalar da bulunur
   // (Ayarlar içindekiler, Onaylar'a taşınanlar, saha listeleri); yazmadan önce boş kalır.
   const pages = useMemo<Hit[]>(() => {
     if (!q) return [];
     const needle = fold(q);
     const seen = new Set<string>();
-    return ALL_PAGES.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)))
+    return ALL_PAGES.filter((i) => audienceFits(i.audience, isCustomer) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)))
       .filter((i) => [tn(i.key), ...(i.alias ?? []).map((a) => tn(`alias.${a}`))].some((n) => fold(n).includes(needle)))
       .filter((i) => !seen.has(i.href) && !!seen.add(i.href))
       .map((i) => ({ id: i.href, href: i.href, icon: i.icon, title: tn(i.key), meta: i.parent ? tn(i.parent) : tn(`group.${i.group}`) }))
@@ -181,10 +237,55 @@ function Palette({ onClose }: { onClose: () => void }) {
         meta: [x.displayNumber, x.title].filter(Boolean).join(' · '),
       })),
     },
+    {
+      key: 'workOrders',
+      hits: (ready ? (more.data?.workOrders ?? []) : []).map((w) => ({
+        id: w.id,
+        href: w.field ? `/field/work-orders/${w.id}` : `/work-orders/${w.id}`,
+        icon: HardHat,
+        title: [w.building, w.title].filter(Boolean).join(' – '),
+        meta: [w.number, status(`workOrders.status.${w.status}`), w.customer].filter(Boolean).join(' · '),
+      })),
+    },
+    {
+      key: 'contracts',
+      hits: (ready ? (more.data?.contracts ?? []) : []).map((c) => ({
+        id: c.id,
+        href: `/contracts/${c.id}`,
+        icon: FileSignature,
+        title: c.customer,
+        meta: [c.number, status(`contracts.status.${c.status}`)].filter(Boolean).join(' · '),
+      })),
+    },
+    {
+      key: 'buildings',
+      hits: (ready ? (more.data?.buildings ?? []) : []).map((b) => ({
+        id: b.id,
+        href: `/buildings/${b.id}`,
+        icon: Building2,
+        title: b.name,
+        meta: [b.customer, b.district, b.city].filter(Boolean).join(' · '),
+      })),
+    },
+    {
+      key: 'staff',
+      hits: (ready ? (more.data?.staff ?? []) : []).map((u) => ({ id: u.id, href: `/staff/${u.id}`, icon: UserRound, title: u.name, meta: u.phone })),
+    },
+    {
+      key: 'materials',
+      hits: (ready ? (more.data?.materials ?? []) : []).map((m) => ({ id: m.id, href: `/stock/materials/${m.id}`, icon: Package, title: m.name, meta: m.code })),
+    },
   ].filter((g) => g.hits.length);
 
-  const flat = groups.flatMap((g) => g.hits);
-  const loading = ready && [customers, elevators, faults, quotes].some((r) => r.isFetching);
+  // Kutu boşken "Son açtıklarım" (bu tarayıcıda, son 8 kayıt).
+  const recentGroup: Group | null = !q && recent.length ? { key: 'recent', hits: recent.map((r) => ({ id: r.href, href: r.href, icon: KIND_ICON[r.kind] ?? Clock, title: r.title, meta: r.meta })) } : null;
+  const shown = recentGroup ? [recentGroup] : groups;
+  const kindOf = new Map([
+    ...groups.flatMap((g) => g.hits.map((h) => [h, g.key] as const)),
+    ...(recentGroup?.hits.map((h, i) => [h, recent[i]!.kind] as const) ?? []),
+  ]);
+  const flat = shown.flatMap((g) => g.hits);
+  const loading = ready && [customers, elevators, faults, quotes, more].some((r) => r.isFetching);
   const active = Math.min(cursor, Math.max(flat.length - 1, 0));
 
   useEffect(() => setCursor(0), [q]);
@@ -194,6 +295,9 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   const go = (h: Hit | undefined) => {
     if (!h) return;
+    // Yalnız kayıtlar hatırlanır (sayfa ve hızlı oluştur sonuçları değil); son açılan en üstte.
+    const kind = kindOf.get(h);
+    if (kind && KIND_ICON[kind]) pushRecent(userId, { id: h.id, href: h.href, kind, title: h.title, meta: h.meta });
     onClose();
     router.push(h.href);
   };
@@ -232,10 +336,10 @@ function Palette({ onClose }: { onClose: () => void }) {
         <D.Close className="shrink-0 rounded-md px-2 py-1 text-[13px] text-muted hover:bg-canvas hover:text-ink">{tc('close')}</D.Close>
       </div>
       <div ref={listRef} id="global-search-list" role="listbox" aria-label={t('results')} className="min-h-0 flex-1 overflow-y-auto p-2">
-        {!q && <p className="px-3 py-8 text-center text-sm text-muted">{t('hint')}</p>}
+        {!q && !recentGroup && <p className="px-3 py-8 text-center text-sm text-muted">{t('hint')}</p>}
         {q && !ready && !pages.length && !actions.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('minLength')}</p>}
         {ready && !loading && !flat.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('empty', { query: q })}</p>}
-        {groups.map((g) => (
+        {shown.map((g) => (
           <div key={g.key} role="group" aria-label={t(`group.${g.key}`)} className="pb-1">
             <p className="px-3 pt-2.5 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{t(`group.${g.key}`)}</p>
             {g.hits.map((h) => {

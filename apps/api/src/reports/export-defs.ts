@@ -24,6 +24,8 @@ import {
   quoteListSchema,
   repeatFaultsSchema,
   workOrderListSchema,
+  auditListSchema,
+  type AuditListQuery,
   type Permission,
   type ReportExportKey,
 } from '@artlift/shared';
@@ -50,6 +52,8 @@ import type { AnalyticsService } from './analytics.service.js';
 import type { ProfitService } from './profit.service.js';
 import { PROFIT_PERMISSIONS } from './profit.service.js';
 import { D, fullName, label, t } from './report-common.js';
+import { tr } from '../messaging/texts.js';
+import { auditPage, auditRecordNumber } from '../audit/audit-query.js';
 
 /** Dışa aktarmada kullanılan servisler (ReportExportService enjekte eder). */
 export interface ExportServices {
@@ -839,6 +843,40 @@ const profit = def<ProfitRow, z.output<typeof profitQuerySchema>>({
   ],
 });
 
+type AuditRow = Awaited<ReturnType<typeof auditPage>>['items'][number];
+/** Eylemin okunur adı (web'deki işlem geçmişiyle aynı kural: çevirisi yoksa "<Bölüm>: diğer işlem"). */
+const auditActionText = (locale: string, action: string) => {
+  const mod = action.split('.')[0] ?? '';
+  return (
+    tr(locale, `audit.actions.${action}`) ??
+    t(locale, 'audit.generic', { module: tr(locale, `audit.modules.${mod}`) ?? t(locale, 'audit.modules.other') })
+  );
+};
+/** Ar-Ge tur 7: işlem geçmişi Excel'i (ekrandaki süzgeçlerle aynı satırlar). Önce/sonra içeriği dosyaya girmez. */
+const audit = def<AuditRow, AuditListQuery>({
+  key: 'audit',
+  permissions: ['audit.read'],
+  schema: auditListSchema,
+  personal: true,
+  rows: (c, q, max) =>
+    allPages(max, (cursor) => c.svc.prisma.tx(c.auth.tenantId, (tx) => auditPage(tx, { ...q, cursor, limit: PAGE }))),
+  columns: [
+    { key: 'actionAt', value: (r) => dt(r.createdAt), width: 17 },
+    { key: 'person', value: (r, c) => s(r.userName ?? t(c.locale, 'audit.system')), width: 22 },
+    { key: 'auditAction', value: (r, c) => s(auditActionText(c.locale, r.action)), width: 36 },
+    {
+      key: 'auditModule',
+      value: (r, c) => {
+        const mod = r.action.split('.')[0] ?? '';
+        return s(tr(c.locale, `audit.modules.${mod}`) ?? t(c.locale, 'audit.modules.other'));
+      },
+      width: 18,
+    },
+    { key: 'recordNumber', value: (r) => s(auditRecordNumber(r)), width: 18 },
+    { key: 'ipAddress', value: (r) => s(r.ip || null), width: 16 },
+  ],
+});
+
 export const EXPORT_DEFS: Record<ReportExportKey, ExportDef> = {
   faults,
   'fault-stats': faultStats,
@@ -864,6 +902,7 @@ export const EXPORT_DEFS: Record<ReportExportKey, ExportDef> = {
   'maintenance-revenue': maintenanceRevenue,
   'quote-conversion': quoteConversion,
   profit,
+  audit,
 } as unknown as Record<ReportExportKey, ExportDef>;
 
 /** Kişinin dosyasına girecek sütunlar (maliyet ve iletişim sütunları izne göre; ekranla aynı kural). */

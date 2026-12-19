@@ -176,7 +176,11 @@
       "settings": "Firma ayarları",
       "fieldWorkOrders": "İşlerim"
     },
-    "tabsLabel": "Bu bölümün sekmeleri"
+    "tabsLabel": "Bu bölümün sekmeleri",
+    "notifications": "Tüm bildirimler",
+    "labelPrint": "QR etiketi yazdır",
+    "myExports": "Hazırlanan dosyalarım",
+    "messageTemplates": "Mesaj şablonları"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1008,7 +1012,15 @@
       "backup_restore_rejected": "Bir yedeğe dönüş isteği reddedildi",
       "backup_failed": "{hours} saattir başarılı gece yedeği yok",
       "disk_full": "Sunucu diski %{percent} dolu"
-    }
+    },
+    "seeAll": "Tümünü gör",
+    "pageTitle": "Tüm bildirimler",
+    "pageDescription": "Size gelen bütün bildirimler, en yeniden eskiye. Aynı işin art arda gelen tekrarları tek satırda gösterilir.",
+    "onlyUnread": "Yalnız okunmamışlar",
+    "emptyUnread": "Okunmamış bildirim yok.",
+    "loadMore": "Daha eski bildirimler",
+    "repeated": "×{count}",
+    "repeatedLabel": "{count} kez geldi"
   },
   "audit": {
     "title": "İşlem geçmişi",
@@ -1433,6 +1445,18 @@
       "user": "Kullanıcı",
       "workorder": "İş emri",
       "other": "Diğer"
+    },
+    "filters": {
+      "person": "Kişi",
+      "allPeople": "Herkes",
+      "archivedPerson": "{name} (pasif)",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "number": "Kayıt no",
+      "numberHint": "Belge numarası ya da asansör, malzeme, cari kodu",
+      "numberPlaceholder": "ARZ-2026-0001",
+      "clear": "Süzgeçleri temizle",
+      "empty": "Bu süzgeçlere uyan işlem yok."
     }
   },
   "errors": {
@@ -6832,11 +6856,11 @@
   },
   "search": {
     "open": "Ara (Ctrl+K)",
-    "button": "Cari, asansör, teklif ara…",
+    "button": "Cari, asansör, iş emri ara…",
     "title": "Genel arama",
-    "placeholder": "Cari, asansör, arıza no, teklif no veya sayfa ara",
+    "placeholder": "Cari, asansör, arıza, iş emri, sözleşme, personel, malzeme veya sayfa ara",
     "results": "Arama sonuçları",
-    "hint": "Cari adı, asansör kodu, arıza veya teklif numarası ya da bir sayfa adı yazın.",
+    "hint": "Cari, bina, asansör kodu; arıza, teklif, iş emri veya sözleşme numarası; personel, malzeme ya da bir sayfa adı yazın.",
     "minLength": "Kayıtları aramak için en az 2 harf yazın.",
     "empty": "\"{query}\" için sonuç yok.",
     "group": {
@@ -6845,7 +6869,13 @@
       "elevators": "Asansörler",
       "faults": "Arızalar",
       "quotes": "Teklifler",
-      "actions": "Hızlı oluştur"
+      "actions": "Hızlı oluştur",
+      "workOrders": "İş emirleri",
+      "contracts": "Sözleşmeler",
+      "buildings": "Binalar",
+      "staff": "Personel",
+      "materials": "Malzemeler",
+      "recent": "Son açtıklarım"
     },
     "keys": {
       "move": "gezin",
@@ -8271,7 +8301,12 @@
       "inDepots": "Depolarda",
       "orderQuantity": "Sipariş miktarı",
       "defaultSupplier": "Varsayılan tedarikçi",
-      "shelfLocation": "Raf yeri"
+      "shelfLocation": "Raf yeri",
+      "actionAt": "Tarih ve saat",
+      "auditAction": "İşlem",
+      "auditModule": "Bölüm",
+      "recordNumber": "Kayıt no",
+      "ipAddress": "IP adresi"
     },
     "exports": {
       "faults": "Arızalar",
@@ -8298,7 +8333,8 @@
       "maintenance-revenue": "Bakım geliri",
       "quote-conversion": "Teklif dönüşümü",
       "profit": "Kârlılık",
-      "materialsOrder": "Sipariş listesi"
+      "materialsOrder": "Sipariş listesi",
+      "audit": "İşlem geçmişi"
     },
     "info": {
       "sheet": "Bilgi",
@@ -8434,7 +8470,10 @@
       "userId": "Personel",
       "assigneeId": "Atanan",
       "month": "Ay",
-      "year": "Yıl"
+      "year": "Yıl",
+      "number": "Kayıt no",
+      "entityType": "Kayıt türü",
+      "entityId": "Kayıt"
     }
   },
   "reportPages": {

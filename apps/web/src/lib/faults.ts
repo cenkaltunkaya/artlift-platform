@@ -1,5 +1,5 @@
 'use client';
-import type { Checklist, FaultCause, FaultStatus, LocationStatus, RunState } from '@artlift/shared';
+import type { Checklist, FaultCause, FaultStatus, LocationStatus, QuoteStatus, QuoteType, RunState } from '@artlift/shared';
 import type { FieldPartView } from './maintenance';
 import type { ApprovedPart, FieldPartRequest } from './part-requests';
 
@@ -89,6 +89,20 @@ export type FaultDetail = FaultRow & {
   /** Ek istekler 1: parça talepleri (fiyatsız) ve kapatma formuna hazır gelen onaylı parçalar */
   partRequests?: FieldPartRequest[];
   approvedParts?: ApprovedPart[];
+  /** 19.12: ofisin arızadan doğrudan açtığı teklifler (fiyatsız) */
+  faultQuotes?: FaultQuote[];
+};
+
+export type FaultQuote = {
+  id: string;
+  number: string;
+  type: QuoteType;
+  status: QuoteStatus;
+  createdAt: string;
+  sentAt: string | null;
+  decidedAt: string | null;
+  cancelledAt: string | null;
+  parts: { name: string; quantity: number; unit: string | null }[];
 };
 
 /** İki an arası süre: "1 sa 12 dk". */

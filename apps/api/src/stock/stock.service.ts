@@ -118,7 +118,7 @@ export class StockService {
     return { buffer, filename: `${m.number}.pdf` };
   }
 
-  /** Hareketlerin bağlı olduğu bakım/arıza (BK-…, AR-…) ve iş emri (RVZ-…, MNT-…; kayıt kimliğinden) numaraları. */
+  /** Hareketlerin bağlı olduğu bakım/arıza (BK-…, AR-…), teklif (TKL-…, yedek parça satışı) ve iş emri (RVZ-…, MNT-…; kayıt kimliğinden) numaraları. */
   private async refNumbers(tx: Tx, rows: MovementRow[]) {
     const ids = (t: string) => rows.filter((r) => r.refType === t && r.refId).map((r) => r.refId!);
     const woIds = rows.filter((r) => r.refType?.startsWith('WORK_ORDER_') && r.refId).map((r) => r.refId!);
@@ -127,8 +127,10 @@ export class StockService {
       ids('FAULT').length ? tx.fault.findMany({ where: { id: { in: ids('FAULT') } }, select: { id: true, number: true } }) : [],
       woIds.length ? tx.workOrderEntry.findMany({ where: { id: { in: woIds } }, select: { id: true, workOrder: { select: { id: true, number: true } } } }) : [],
     ]);
+    const qs = ids('QUOTE').length ? await tx.quote.findMany({ where: { id: { in: ids('QUOTE') } }, select: { id: true, number: true, revision: true } }) : [];
     return new Map<string, RefInfo>([
       ...[...m, ...f].map((r) => [r.id, { number: r.number }] as const),
+      ...qs.map((q) => [q.id, { number: q.revision ? `${q.number} / Rev.${q.revision}` : q.number }] as const),
       ...w.map((e) => [e.id, { number: e.workOrder.number, workOrderId: e.workOrder.id }] as const),
     ]);
   }

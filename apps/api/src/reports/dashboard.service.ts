@@ -665,7 +665,7 @@ export class DashboardService {
     const r = await tx.$queryRaw<{ n: number }[]>`
       SELECT count(*)::int AS n FROM material m
        WHERE m.archived_at IS NULL AND m.critical_level IS NOT NULL
-         AND COALESCE((SELECT SUM(b.quantity) FROM stock_balance b WHERE b.material_id = m.id), 0) < m.critical_level`;
+         AND COALESCE((SELECT SUM(b.quantity) FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL AND d.type = 'CENTRAL' WHERE b.material_id = m.id), 0) < m.critical_level`;
     return r[0]?.n ?? 0;
   }
 

@@ -621,6 +621,8 @@ model Fault {
   checklist       Json?
   faultyItems     String[]    @default([]) @map("faulty_items")
   runState        RunState?   @map("run_state")
+  /// Arıza açılırken asansör "Çalışmıyor" yapıldıysa önceki durum; iptalde geri dönülür (19.12.2026).
+  priorRunState   RunState?   @map("prior_run_state")
   cause           String?
   parts           Json        @default("[]")
   note            String      @default("")
@@ -926,6 +928,8 @@ model Quote {
   workOrderReminderAt DateTime?   @map("work_order_reminder_at") @db.Timestamptz(3)
   /// Aşama 10: tamirat/parça teklifinin işi yapıldı (borç yazıldı)
   workDoneAt          DateTime?   @map("work_done_at") @db.Timestamptz(3)
+  /// Yedek parça teklifi: parçanın siparişi verildi (onaydan sonra, teslimden önce)
+  orderedAt           DateTime?   @map("ordered_at") @db.Timestamptz(3)
   createdById         String      @map("created_by_id") @db.Uuid
   createdBy           User        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
   version             Int         @default(1)

@@ -2372,6 +2372,35 @@
       "note": "Not",
       "returnerSignature": "İade eden imzası",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "stockMovement": {
+      "title": {
+        "IN": "Stok Giriş Fişi",
+        "OUT": "Stok Çıkış Fişi",
+        "TRANSFER": "Sevk Fişi",
+        "COUNT": "Sayım Fişi",
+        "USAGE": "Kullanım Fişi",
+        "REVERSAL": "İptal Fişi"
+      },
+      "number": "Fiş no",
+      "date": "Tarih",
+      "reversed": "Bu hareket iptal edilmiştir.",
+      "source": "Çıkan depo",
+      "target": "Giren depo",
+      "supplier": "Tedarikçi",
+      "documentNo": "Fatura / irsaliye no",
+      "ref": "Bağlı kayıt",
+      "reason": "Açıklama",
+      "createdBy": "Kaydeden",
+      "code": "Kod",
+      "material": "Malzeme",
+      "quantity": "Miktar",
+      "lineCount": "Toplam {count} kalem",
+      "deliveredBy": "Teslim eden",
+      "receivedBy": "Teslim alan",
+      "nameSurname": "Ad soyad",
+      "signDate": "Tarih",
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     }
   },
   "maintenance": {
@@ -3496,6 +3525,11 @@
         "difference": "Fark",
         "quantity": "Miktar",
         "unitCost": "Birim fiyat"
+      },
+      "pdf": {
+        "IN": "Giriş fişi",
+        "OUT": "Çıkış fişi",
+        "TRANSFER": "Sevk fişi"
       }
     },
     "count": {

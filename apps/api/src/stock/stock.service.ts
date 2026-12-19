@@ -21,6 +21,8 @@ import { SettingsService } from '../settings/settings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { balanceOf, dec, lockBalances, postMovement, qty, type Dec, type LedgerLine, type NegativeBalance } from './ledger.js';
 import { stockManagerIds } from './alerts.js';
+import { renderMovementPdf } from './movement.pdf.js';
+import { tr } from '../messaging/texts.js';
 import { canViewCost, movementSelect, movementView, type MovementRow, type RefInfo } from './views.js';
 import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
 
@@ -79,6 +81,41 @@ export class StockService {
       const refs = await this.refNumbers(tx, [m]);
       return movementView(m, canViewCost(auth), m.refId ? (refs.get(m.refId) ?? null) : null);
     });
+  }
+
+  /** Hareket fişi PDF (sevk / çıkış / giriş fişi). Fiyat içermez; teslim eden/alan için imza alanı. */
+  async pdf(auth: AuthContext, id: string) {
+    const m = await this.get(auth, id);
+    const s = await this.settings.get(auth.tenantId);
+    const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
+    const locale = s.defaultLocale;
+    const nf = new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 3 });
+    const person = (u: { firstName: string; lastName: string } | null | undefined) => (u ? `${u.firstName} ${u.lastName}`.trim() : null);
+    const depot = (d: typeof m.sourceDepot) => (d ? { name: d.name, person: person(d.user) } : null);
+    // Transferde her malzeme için çıkış (−) ve giriş (+) satırı var: fişte malzeme başına bir satır, miktar mutlak.
+    const seen = new Map<string, { code: string; name: string; quantity: number; unit: string }>();
+    for (const l of m.lines) {
+      if (m.type === 'TRANSFER' && l.quantity > 0) continue;
+      const cur = seen.get(l.material.id);
+      seen.set(l.material.id, { code: l.material.code, name: l.material.name, unit: l.material.unit, quantity: (cur?.quantity ?? 0) + Math.abs(l.quantity) });
+    }
+    const buffer = await renderMovementPdf({
+      locale,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      number: m.number,
+      type: m.type,
+      createdAt: m.createdAt,
+      createdBy: person(m.createdBy) ?? '',
+      source: depot(m.sourceDepot),
+      target: depot(m.targetDepot),
+      reason: m.reason,
+      supplier: m.supplier,
+      documentNo: m.documentNo,
+      ref: m.ref?.number ?? null,
+      reversed: Boolean(m.reversedById),
+      lines: [...seen.values()].map((l) => ({ code: l.code, name: l.name, quantity: nf.format(l.quantity), unit: tr(locale, `stock.unit.${l.unit}`) ?? l.unit })),
+    });
+    return { buffer, filename: `${m.number}.pdf` };
   }
 
   /** Hareketlerin bağlı olduğu bakım/arıza (BK-…, AR-…) ve iş emri (RVZ-…, MNT-…; kayıt kimliğinden) numaraları. */

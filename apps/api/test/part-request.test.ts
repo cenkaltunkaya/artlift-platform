@@ -909,6 +909,36 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
     expect(await sql(`SELECT id FROM account_entry WHERE kind = 'REPAIR'`)).toHaveLength(1);
   });
 
+  it('saha 19.12 (hata 14): parça onayı bekleyen arıza aktif iş sayılmaz; yeni arızaya varınca o arıza "sonra döneceğim"e geçer', async () => {
+    const s = await setup();
+    const f = await onSite(s);
+    await requestAndSend(s, f);
+    // Ofis yeni arızayı atar; usta "Sonra döneceğim"e basmadan doğrudan yeni arızaya varır.
+    const other = (await owner.post('/faults', { elevatorId: s.e2.id, description: 'Gürültü' })).body;
+    expect((await owner.post(`/faults/${other.id}/assign`, { userId: s.tech.id })).status).toBe(201);
+    const arrive = await s.tech.client.post('/faults/arrive', { code: s.e2.code, method: 'QR', location: HERE, faultId: other.id });
+    expect(arrive.status).toBe(201);
+    // Parça bekleyen arıza ustada kalır, sahadan ayrılmış görünür; işlem geçmişinde otomatik ayrılış.
+    const waiting = (await owner.get(`/faults/${f.id}`)).body;
+    expect(waiting).toMatchObject({ status: 'ASSIGNED', assignee: { id: s.tech.id }, awaitingParts: true });
+    expect(waiting.leftSiteAt).toBeTruthy();
+    const mine = (await s.tech.client.get('/faults/mine')).body;
+    expect(mine.active.id).toBe(other.id);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'fault.leave_site' AND entity_id = $1`, [f.id]);
+    expect(audit[0].after).toMatchObject({ auto: true });
+  });
+
+  it('saha 19.12 (hata 14): parça beklemeyen sahadaki arızada yeni varış reddedilir; hata hangi arıza olduğunu söyler', async () => {
+    const s = await setup();
+    const f = await onSite(s);
+    const other = (await owner.post('/faults', { elevatorId: s.e2.id, description: 'Gürültü' })).body;
+    await owner.post(`/faults/${other.id}/assign`, { userId: s.tech.id });
+    const r = await s.tech.client.post('/faults/arrive', { code: s.e2.code, method: 'QR', location: HERE, faultId: other.id });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: 'ANOTHER_FAULT_IN_PROGRESS', meta: { number: f.number, faultId: f.id } });
+    expect((await owner.get(`/faults/${f.id}`)).body.status).toBe('IN_PROGRESS');
+  });
+
   it('K14: portalda yönetici ve görevli "Parça onayı bekleniyor" görür; sakin yalnızca arızalı; maliyet/iç not yok', async () => {
     const s = await setup();
     const manager = await portalUser(s.b.id, 'building_manager', '0532 700 00 04');

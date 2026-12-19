@@ -27,6 +27,9 @@ export type ElevatorLabelRef = {
   labelValidUntil: string | null;
   labelStatus: LabelStatus;
   daysLeft: number | null;
+  /** Sarı/kırmızıda kusur giderme son tarihi ve kalan gün (geçtiyse eksi). */
+  labelFixDeadline: string | null;
+  fixDaysLeft: number | null;
 };
 
 export type FixState = 'OPEN' | 'SOON' | 'OVERDUE' | null;

@@ -59,6 +59,14 @@
       "shareAgain": "The file is ready. Tap Share once more to send it.",
       "viewerTitle": "{label} preview",
       "viewerHint": "If the page doesn’t show, open it with Share or download it."
+    },
+    "loadError": {
+      "title": "The list could not be loaded",
+      "network": "Could not reach the server. Check your internet connection.",
+      "hint": "This is an error; your records were not deleted. Try again shortly and tell your administrator if it continues.",
+      "stale": "The list could not be refreshed; what you see may be out of date.",
+      "retry": "Try again",
+      "detailTitle": "The record could not be loaded"
     }
   },
   "locale": {
@@ -156,7 +164,8 @@
     "reports": "Reports",
     "reportsDashboard": "Management dashboard",
     "portalMonthly": "Monthly summary",
-    "backups": "Backups"
+    "backups": "Backups",
+    "dataCleanup": "Data cleanup"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -282,7 +291,8 @@
         "quotesExpiring": "Quote expiring within 7 days",
         "contractsEnding": "Contract ending within 30 days",
         "labelDueSoon": "Elevator with inspection due soon",
-        "stockCritical": "Material below critical level"
+        "stockCritical": "Material below critical level",
+        "quotesNotStarted": "Approved quotes not turned into work"
       },
       "month": {
         "title": "This month’s maintenance",
@@ -622,7 +632,8 @@
     "contract": {
       "_title": "Contracts",
       "read": "View contracts",
-      "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts"
+      "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts",
+      "import": "Generate contracts in bulk from the Liftdesk import"
     },
     "workorder": {
       "_title": "Revision and installation work orders",
@@ -866,6 +877,7 @@
     },
     "account": {
       "missing_price": "{count} maintenance records have no fee; a charge is posted once the fee is entered.",
+      "red_label_hold": "Maintenance on a red-labelled lift: {elevator} ({building}) {number}. No charge was posted; the office must decide.",
       "invoice_ready": "Items to invoice for {period} are ready ({count} lines).",
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
@@ -985,10 +997,12 @@
         "password_reset": "Password reset via SMS",
         "refresh_reuse_detected": "Suspicious session use: session closed",
         "2fa_enabled": "Two-step verification turned on",
-        "2fa_disabled": "Two-step verification turned off"
+        "2fa_disabled": "Two-step verification turned off",
+        "password_reset_email": "Password reset by email"
       },
       "me": {
-        "update": "Profile updated"
+        "update": "Profile updated",
+        "notification_preferences": "Notification preferences changed"
       },
       "user": {
         "create": "Staff member added",
@@ -996,7 +1010,10 @@
         "archive": "Staff member deactivated",
         "restore": "Staff member reactivated",
         "reset_password": "Staff password reset",
-        "revoke_sessions": "Staff sessions closed"
+        "revoke_sessions": "Staff sessions closed",
+        "deletion_request_resolve": "Account deletion request resolved",
+        "deletion_requested": "Account deletion requested",
+        "self_deleted": "User deleted their own account"
       },
       "role": {
         "create": "Role created",
@@ -1010,13 +1027,25 @@
         "work_hours": "Working hours changed",
         "maintenance": "Maintenance settings changed",
         "fault": "Fault settings changed",
-        "messaging": "Messaging settings changed"
+        "messaging": "Messaging settings changed",
+        "account": "Account settings changed",
+        "contract": "Contract settings changed",
+        "inspection": "Inspection settings changed",
+        "quote": "Quote settings changed",
+        "reports": "Report settings changed",
+        "sms_test": "Test SMS sent",
+        "staff": "Staff settings changed",
+        "stock": "Stock settings changed",
+        "workorder": "Work order settings changed"
       },
       "customer": {
         "create": "Customer added",
         "update": "Customer updated",
         "archive": "Customer archived",
-        "restore": "Customer restored"
+        "restore": "Customer restored",
+        "convert": "Prospect converted to customer",
+        "deactivate": "Customer deactivated",
+        "reactivate": "Customer reactivated"
       },
       "building": {
         "create": "Building added",
@@ -1024,7 +1053,8 @@
         "archive": "Building archived",
         "restore": "Building restored",
         "location_from_maintenance": "Building location saved from first maintenance",
-        "location_from_fault": "Building location saved from a fault"
+        "location_from_fault": "Building location saved from a fault",
+        "location_from_workOrder": "Building location saved from work order"
       },
       "elevator": {
         "create": "Elevator added",
@@ -1032,7 +1062,10 @@
         "archive": "Elevator archived",
         "restore": "Elevator restored",
         "assign_technician": "Technician assigned to elevators",
-        "match_technician": "Liftdesk staff matched"
+        "match_technician": "Liftdesk staff matched",
+        "activate": "Elevator activated",
+        "drive_type": "Elevator drive type selected",
+        "out_of_service": "Elevator marked out of service"
       },
       "import": {
         "run": "Bulk data import completed"
@@ -1045,7 +1078,10 @@
         "start": "Maintenance started",
         "cancel": "Started maintenance cancelled",
         "complete": "Maintenance completed",
-        "manager_sms": "Maintenance report sent to manager by SMS"
+        "manager_sms": "Maintenance report sent to manager by SMS",
+        "plan": "Monthly maintenance plan created",
+        "price": "Maintenance fee entered",
+        "reassign": "Maintenance given to another technician"
       },
       "fault": {
         "create": "Fault opened",
@@ -1055,7 +1091,13 @@
         "arrive": "Arrived on site for fault",
         "undo_arrive": "Site arrival undone",
         "resolve": "Fault closed",
-        "manager_sms": "Fault report sent to manager by SMS"
+        "manager_sms": "Fault report sent to manager by SMS",
+        "depart": "Technician on the way to fault",
+        "internal_note": "Fault internal note changed",
+        "leave_site": "Technician left the fault site",
+        "office_resolve": "Fault closed by the office",
+        "priority": "Fault priority changed",
+        "unclaimed_sms": "SMS sent for unclaimed fault"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1066,13 +1108,19 @@
         "invite_archive": "Portal invitation code removed"
       },
       "material": {
-        "purchase_price_from_stock_in": "Purchase price filled from stock receipt"
+        "purchase_price_from_stock_in": "Purchase price filled from stock receipt",
+        "archive": "Material archived",
+        "create": "Material added",
+        "import": "Materials imported in bulk",
+        "restore": "Material restored",
+        "update": "Material updated"
       },
       "message": {
         "resend": "Message resent",
         "template_update": "Message text changed",
         "template_reset": "Message text reset to default",
-        "template_test": "Test message sent"
+        "template_test": "Test message sent",
+        "kind_toggle": "A message type was turned on/off"
       },
       "push": {
         "subscribe": "Push notifications turned on",
@@ -1089,7 +1137,266 @@
         "backup_restore_failed": "Restore failed",
         "backup_restore_rejected": "Restore request rejected",
         "backup_alert": "Backup or disk alert sent"
+      },
+      "account": {
+        "charge_maintenance": "Maintenance fee charged to customer",
+        "red_label_decision": "Decision made on red-label maintenance charge",
+        "charge_quote": "Repair/parts quote charged to customer",
+        "charge_work_order": "Work order amount charged to customer",
+        "export": "Items to invoice exported to accounting",
+        "export_revert": "Accounting export reverted",
+        "invoice_no": "Invoice number recorded",
+        "manual_entry": "Manual debit/credit entered",
+        "opening": "Opening balance entered",
+        "opening_commit": "Opening voucher saved",
+        "opening_preview": "Opening voucher previewed",
+        "opening_row": "Opening voucher row corrected",
+        "opening_upload": "Opening voucher file uploaded",
+        "reminder_sms": "Payment reminder SMS sent",
+        "reverse": "Account entry corrected with a reversal",
+        "statement_email": "Account statement emailed",
+        "work_order_partial": "Partial charge (advance) for work order"
+      },
+      "advance": {
+        "approve": "Advance request approved",
+        "cancel": "Advance request cancelled",
+        "deduct": "Advance deducted from salary",
+        "pay": "Advance paid",
+        "reject": "Advance request rejected",
+        "request": "Advance requested"
+      },
+      "asset": {
+        "assign": "Asset assigned",
+        "create": "Asset added",
+        "photo": "Asset photo added",
+        "return": "Assigned asset returned",
+        "sign": "Assignment form signed",
+        "update": "Asset updated"
+      },
+      "attendance": {
+        "approve": "Estimated check-out approved",
+        "auto_check_out": "Check-out recorded automatically",
+        "check_in": "Check-in recorded",
+        "check_out": "Check-out recorded",
+        "correct": "Attendance record corrected",
+        "correction_request": "Attendance correction requested",
+        "lock": "Timesheet month locked",
+        "manual": "Attendance entered manually"
+      },
+      "cash": {
+        "transfer": "Transfer between cash accounts"
+      },
+      "cash_account": {
+        "create": "Cash/bank account added",
+        "update": "Cash/bank account updated"
+      },
+      "cheque": {
+        "status": "Cheque status changed"
+      },
+      "contract": {
+        "activate": "Contract activated",
+        "add_elevator": "Elevator added to contract",
+        "auto_renew": "Contract renewed automatically",
+        "create": "Contract created",
+        "expire": "Contract expired",
+        "generate_liftdesk": "Contracts created in bulk from Liftdesk data",
+        "price_change": "Maintenance fee changed in contract",
+        "remove_elevator": "Elevator removed from contract",
+        "renew": "Contract renewed",
+        "terminate": "Contract terminated",
+        "update": "Contract updated"
+      },
+      "depot": {
+        "archive": "Depot archived",
+        "create": "Depot added",
+        "restore": "Depot restored",
+        "update": "Depot updated"
+      },
+      "expense": {
+        "approve": "Expense approved",
+        "create": "Expense entered",
+        "reject": "Expense rejected"
+      },
+      "fault_part_request": {
+        "cancel": "Urgent part request cancelled",
+        "claim": "Urgent part request taken for pricing",
+        "create": "Urgent part request opened",
+        "customer_silent": "Customer did not answer the parts quote",
+        "escalate": "Urgent part request escalated to owner",
+        "quote": "Quote prepared for urgent part request",
+        "status": "Urgent part request status changed",
+        "withdraw": "Urgent part request withdrawn"
+      },
+      "field": {
+        "unprocessed_attached": "Unprocessed field record attached to a record",
+        "unprocessed_close": "Unprocessed field record closed",
+        "unprocessed_create": "Field record could not be processed, sent to office",
+        "unprocessed_link": "Unprocessed field record linked to a record"
+      },
+      "inspection": {
+        "appointment_cancel": "Inspection appointment cancelled",
+        "appointment_create": "Inspection appointment created",
+        "appointment_postpone": "Inspection appointment postponed",
+        "appointment_sms": "Inspection appointment sent by SMS",
+        "appointment_update": "Inspection appointment updated",
+        "approve": "Inspection record approved",
+        "correct": "Inspection record corrected",
+        "create": "Inspection record entered",
+        "defect_photo": "Photo added to defect",
+        "defect_quote": "Quote prepared from defects",
+        "defect_update": "Defect updated",
+        "defects_add": "Defects added",
+        "defects_fixed": "Defects marked as fixed",
+        "files": "File added to inspection record",
+        "label_sms": "Label status sent by SMS",
+        "update": "Inspection record updated"
+      },
+      "leave": {
+        "accrual": "Annual leave entitlement added",
+        "adjustment": "Leave balance adjusted",
+        "approve": "Leave approved",
+        "cancel": "Leave cancelled",
+        "opening": "Leave opening balance entered",
+        "reject": "Leave rejected",
+        "request": "Leave requested",
+        "shorten": "Leave shortened"
+      },
+      "mobile": {
+        "device_register": "Phone registered",
+        "device_transfer": "Phone moved to another person",
+        "device_unregister": "Phone registration removed",
+        "device_update": "Phone registration updated"
+      },
+      "payment": {
+        "create": "Payment entered",
+        "file": "Document added to payment",
+        "handover": "Staff cash handed over",
+        "online_failed": "Online payment failed",
+        "online_settings": "Online payment settings changed",
+        "online_start": "Online payment started",
+        "online_succeeded": "Online payment received",
+        "receipt_sms": "Receipt sent by SMS",
+        "reverse": "Payment cancelled with a reversal"
+      },
+      "quote": {
+        "approve": "Quote approved",
+        "cancel": "Quote cancelled",
+        "convert": "Quote converted to contract",
+        "create": "Quote prepared",
+        "email": "Quote emailed",
+        "expire": "Quote expired",
+        "extend": "Quote validity extended",
+        "reject": "Quote rejected",
+        "revise": "New quote revision opened",
+        "schedule_fault": "Fault record opened and assigned for approved quote",
+        "send": "Quote sent",
+        "supersede": "Quote replaced by a newer revision",
+        "update": "Quote updated"
+      },
+      "report": {
+        "export": "Report exported to Excel",
+        "export_alert": "Warning for many report downloads",
+        "monthly_summary_email": "Monthly maintenance summary emailed",
+        "pdf": "Report downloaded as PDF"
+      },
+      "staff": {
+        "archive": "Staff card closed (leaving)",
+        "create": "Staff card opened",
+        "document_create": "Staff document added",
+        "document_update": "Staff document updated",
+        "update": "Staff card updated"
+      },
+      "staff_account": {
+        "entry": "Debit/credit entered on staff account",
+        "offset": "Advance offset from staff account",
+        "reimburse": "Expense reimbursed to staff",
+        "repay": "Staff paid back their debt",
+        "reverse": "Staff account entry corrected with a reversal"
+      },
+      "stock": {
+        "count": "Stock count recorded",
+        "in": "Stock received",
+        "opening": "Opening stock entered",
+        "out": "Stock issued",
+        "reversal": "Stock movement corrected with a reversal",
+        "reverse": "Stock movement corrected with a reversal",
+        "transfer": "Stock transferred between depots",
+        "usage": "Material used in the field"
+      },
+      "workorder": {
+        "ack": "Manager acknowledged delivery",
+        "addendum": "Addendum entered after delivery",
+        "arrive": "Arrived on site for work order",
+        "cancel": "Work order cancelled",
+        "complete": "Work order completed",
+        "create": "Work order opened",
+        "customer_task": "Customer task marked",
+        "customer_task_add": "Customer task added",
+        "customer_wait_sms": "Waiting-for-customer SMS sent",
+        "deliver": "Work order delivered",
+        "dispatch": "Material dispatched to work order",
+        "extra_quote": "Extra quote prepared for work order",
+        "extra_quote_applied": "Approved extra quote added to work order",
+        "extra_work": "Extra work reported from the field",
+        "hold": "Work order put on hold",
+        "inspection_answer": "Final inspection item marked",
+        "inspection_override": "Final inspection passed with office approval",
+        "inspection_start": "Final inspection form started",
+        "manager_sms": "Delivery SMS sent to manager",
+        "note": "Note added to work order",
+        "notified_body": "Notified body inspection entered",
+        "plan": "Work order planned",
+        "resume": "Work order resumed",
+        "return": "Material returned from work order to depot",
+        "start": "Work order started",
+        "step": "Work order step marked",
+        "step_add": "Step added to work order",
+        "usage": "Material used on work order"
       }
+    },
+    "generic": "{module}: other action",
+    "modules": {
+      "account": "Customer account",
+      "advance": "Advance",
+      "asset": "Asset",
+      "attendance": "Attendance",
+      "auth": "Sign-in",
+      "building": "Building",
+      "cash": "Cash",
+      "cash_account": "Cash and bank",
+      "cheque": "Cheque",
+      "contract": "Contract",
+      "customer": "Customer",
+      "depot": "Depot",
+      "elevator": "Elevator",
+      "email": "Email",
+      "expense": "Expense",
+      "fault": "Fault",
+      "fault_part_request": "Urgent part request",
+      "field": "Field record",
+      "import": "Data import",
+      "inspection": "Periodic inspection",
+      "leave": "Leave",
+      "maintenance": "Maintenance",
+      "material": "Material",
+      "me": "Profile",
+      "message": "Message",
+      "mobile": "Mobile app",
+      "oncall": "On call",
+      "payment": "Payment",
+      "portal": "Customer portal",
+      "push": "Push notification",
+      "quote": "Quote",
+      "report": "Report",
+      "role": "Role",
+      "settings": "Settings",
+      "staff": "Staff card",
+      "staff_account": "Staff account",
+      "stock": "Stock",
+      "system": "System",
+      "user": "User",
+      "workorder": "Work order",
+      "other": "Other"
     }
   },
   "errors": {
@@ -1184,7 +1491,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site: {number}. Close it before moving to a new fault. If it is waiting for parts, open a part request there and tap \"I will come back later\"; if you started on the wrong elevator, use \"Undo arrival\".",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -1225,7 +1532,7 @@
     "quote_closed": "The quote is closed (converted, cancelled or superseded).",
     "quote_not_draft": "A sent quote cannot be edited. Create a new revision to make changes.",
     "quote_empty": "The quote has no items.",
-    "quote_maintenance_needs_elevator": "A maintenance quote needs at least one elevator line with a monthly fee.",
+    "quote_maintenance_needs_elevator": "Each monthly fee in a maintenance quote must be linked to an elevator; add at least one elevator line. For a prospect without elevator records, lines can be typed in.",
     "quote_not_sent": "The quote has not been sent.",
     "quote_not_revisable": "A revision cannot be created for this quote.",
     "quote_already_converted": "The quote has already been converted.",
@@ -1300,6 +1607,7 @@
     "invalid_iban": "Invalid IBAN (26 characters starting with TR).",
     "invoice_columns_not_found": "Source number and invoice number columns were not found in the file.",
     "maintenance_price_set": "The fee for this maintenance has already been entered.",
+    "red_label_decided": "A red label decision has already been made for this maintenance.",
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
     "online_payment_disabled": "Online payment is currently disabled.",
@@ -1402,9 +1710,12 @@
     "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
     "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
-    "maintenance_date_outside_period": "The day must be within the maintenance month.",
+    "maintenance_date_outside_period": "The day must be within the maintenance month. A maintenance left over from a previous month can get a day in this month.",
     "money_scale": "Use at most 2 decimal places.",
-    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
+    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
+    "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
+    "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
+    "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again."
   },
   "customers": {
     "title": "Customers",
@@ -1637,7 +1948,8 @@
       "maintenanceDay": "Maintenance day",
       "maintenanceDayHint": "Each month's visit is planned on this day. The office can change it in the maintenance list.",
       "maintenanceDayNone": "No fixed day (office plans)",
-      "maintenanceDayOption": "Day {day} of the month"
+      "maintenanceDayOption": "Day {day} of the month",
+      "staffNotListed": "Saved person (not in the staff list)"
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -1818,7 +2130,6 @@
     "note": "Note for week of {week}",
     "notePlaceholder": "Note (e.g. swap, leave)",
     "saved": "On-call saved.",
-    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}",
     "rotate": {
       "button": "Fill in rotation",
       "title": "Fill the on-call schedule in rotation",
@@ -1836,7 +2147,13 @@
       "done": "{filled} weeks filled, {skipped} assigned weeks skipped."
     },
     "onLeave": "On leave",
-    "onLeaveWeek": "On-call person is on leave this week"
+    "onLeaveWeek": "On-call person is on leave this week",
+    "unassignedWeeks": "{count, plural, one {Week with no one on call: {weeks}.} other {{count} weeks have no one on call: {weeks}{more, plural, =0 {} other { and # more}}.}}",
+    "savedPerson": "On call for week of {week}: {name}.",
+    "confirmCurrent": "This week's on-call person is changing; out-of-hours faults go to the new person right away.",
+    "confirmPast": "You are changing a past week.",
+    "discard": "Discard",
+    "saveWeek": "Save"
   },
   "pdf": {
     "maintenance": {
@@ -2188,7 +2505,8 @@
       "skipped": "{count} already started or done, left unchanged.",
       "edit": "Plan",
       "saveTech": "Assign",
-      "selectedShort": "{count} selected"
+      "selectedShort": "{count} selected",
+      "carriedOver": "{month} maintenance, not done"
     }
   },
   "field": {
@@ -2368,14 +2686,21 @@
       "label": "Location required",
       "hint": "When on, a technician whose location is unavailable or away from the building cannot start. Turn off temporarily if a phone has location problems; maintenance started while off is flagged as away / without location.",
       "on": "Location required: on.",
-      "off": "Location required: off. Remember to turn it back on."
+      "off": "Location required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"Location required\"?",
+      "confirmOnTitle": "Turn on \"Location required\"?"
     },
     "qrRequired": {
       "label": "QR required",
       "hint": "When on, maintenance starts only by scanning the QR (starting by code needs permission and a reason). When off, technicians can type the elevator code or use \"Start\" in the list; such maintenance is flagged as QR not scanned.",
       "on": "QR required: on.",
-      "off": "QR required: off. Remember to turn it back on."
-    }
+      "off": "QR required: off. Remember to turn it back on.",
+      "confirmOffTitle": "Turn off \"QR required\"?",
+      "confirmOnTitle": "Turn on \"QR required\"?"
+    },
+    "companyWideHint": "This setting applies to the whole company: it changes immediately for every technician's maintenance. The change is recorded in the activity log.",
+    "confirmOff": "Yes, turn off for everyone",
+    "confirmOn": "Yes, turn on for everyone"
   },
   "faults": {
     "runState": {
@@ -2554,7 +2879,9 @@
       "descriptionHint": "The building manager and caretaker see this description in the portal and on the fault form.",
       "internalNoteLabel": "Internal note (not shown to the customer)",
       "internalNoteHint": "Visible only inside the company; never shown in the portal, on the form or in SMS.",
-      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice"
+      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice",
+      "backField": "My faults",
+      "selfAssigned": "This fault is assigned to you; your fault page opens after saving."
     },
     "partsQuote": "Prepare parts quote",
     "strip": {
@@ -2777,7 +3104,11 @@
         "button": "Button not working"
       },
       "whatOptional": "Anything to add (optional)",
-      "submitTrapped": "Send urgent report"
+      "submitTrapped": "Send urgent report",
+      "workingQuestion": "Is the elevator working right now?",
+      "workingYes": "Yes, it is working",
+      "workingNo": "No, it is not working",
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
@@ -3414,7 +3745,10 @@
       "sectionDiscount": "Discount, withholding and validity",
       "sectionDiscountHint": "Rarely changes; open to edit if needed.",
       "sectionNotes": "Note to customer and terms",
-      "sectionNotesHint": "Shown on the PDF and in the portal."
+      "sectionNotesHint": "Shown on the PDF and in the portal.",
+      "needLinesToSend": "Add at least one line to send.",
+      "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
+      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract."
     },
     "list": {
       "title": "Quotes",
@@ -3432,13 +3766,15 @@
         "awaiting": "Awaiting answer",
         "expiring": "Expiring soon",
         "work_order_pending": "Awaiting work order",
-        "approved_work": "Approved work"
+        "approved_work": "Approved work",
+        "not_started": "Not started"
       },
       "viewHint": {
         "awaiting": "Sent quotes waiting for the customer's answer; oldest first.",
         "expiring": "Quotes whose validity ends within 7 days.",
         "work_order_pending": "Approved modernization and installation quotes waiting for a work order.",
-        "approved_work": "Approved repair and spare part quotes: work to do."
+        "approved_work": "Approved repair and spare part quotes: work to do.",
+        "not_started": "Approved but not turned into work yet: no contract, work order or fault record opened; oldest first."
       },
       "type": "Type",
       "allTypes": "All types",
@@ -3451,7 +3787,8 @@
         "awaiting": "No quotes awaiting an answer",
         "expiring": "No quotes expiring soon",
         "work_order_pending": "No quotes awaiting a work order",
-        "approved_work": "No approved work"
+        "approved_work": "No approved work",
+        "not_started": "No approved quotes waiting to start"
       },
       "daysWaiting": "{days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
       "expired": "expired",
@@ -3468,7 +3805,7 @@
       }
     },
     "share": {
-      "title": "Share quote",
+      "title": "Send quote to customer",
       "sentTitle": "{number} sent",
       "description": "Download the PDF or send it with your phone's share menu.",
       "message": "Our quote {number} for {customer}: {link}",
@@ -3507,7 +3844,7 @@
       "back": "Quotes",
       "revised": "{number} opened",
       "fromFault": "Fault {number}",
-      "share": "Share",
+      "share": "Send to customer",
       "pdfPreview": "PDF preview",
       "pdf": "PDF",
       "cancel": "Cancel quote",
@@ -3630,6 +3967,31 @@
       "CARETAKER": "Caretaker",
       "CUSTOMER_CONTACT": "Customer contact",
       "OTHER": "Other"
+    },
+    "nextStep": {
+      "schedule": "Give the job to a technician",
+      "scheduleTitle": "Give the job to a technician",
+      "scheduleText": "A fault record is opened for this quote and given to the technician you choose. The technician sees it in My faults (without prices). When the fault is closed, the work counts as done and the customer is charged.",
+      "scheduleConfirm": "Open fault record",
+      "scheduled": "Fault record {number} opened.",
+      "elevator": "Elevator",
+      "chooseElevator": "Choose an elevator",
+      "noElevator": "This customer has no elevator records; open an elevator record first.",
+      "assignee": "Technician",
+      "assigneeHint": "If left empty, the job goes to the pool and a suitable technician takes it.",
+      "pool": "Leave in the pool",
+      "note": "Note (optional)",
+      "noteHint": "Short note for the technician, e.g. the day to go. Do not write prices.",
+      "repairNext": "Next step: give the job to a technician. A fault record is opened; the customer is charged when the fault is closed.",
+      "faultLinked": "The job runs on fault record {number} · {status} · {name}. The customer is charged when the fault is closed.",
+      "noAssignee": "nobody has taken it yet",
+      "openFault": "Open fault",
+      "freeLinesAll": "This quote's lines are not linked to elevators (it was given to a prospect without elevator records). Before converting to a contract, convert the prospect to a customer and open the elevator records; you match each line to an elevator while converting.",
+      "freeLinesSome": "Some lines are not linked to elevators. You can match them to elevator records while converting to a contract.",
+      "openElevators": "Open customer card",
+      "mapText": "Match the lines without an elevator to the customer's elevator records. Unmatched lines are left out of the contract.",
+      "mapNoElevator": "This customer has no elevator records. First open the building and elevator records from the customer card.",
+      "mapSkip": "Leave out of contract"
     }
   },
   "contracts": {
@@ -3798,7 +4160,7 @@
       "description": "A contract is opened for each active elevator using the contract dates and maintenance fees from the Liftdesk import.",
       "rule1": "Elevators of the same customer with the same start and end dates are grouped into one contract.",
       "rule2": "If there is no end date, 1 year is assumed; elevators without a fee are listed below.",
-      "rule3": "Running it again does not create duplicates.",
+      "rule3": "A preview is shown first; nothing is created until you confirm. Running it again does not create duplicate contracts.",
       "run": "Create contracts",
       "runAgain": "Run again",
       "summary": "{created} contracts opened ({elevators} elevators). Already created before: {already} elevators.",
@@ -3813,7 +4175,19 @@
       "reason": {
         "MISSING_START": "no start date",
         "END_BEFORE_START": "end before start"
-      }
+      },
+      "noPermission": "Only a person with data import permission (company owner) can run this bulk action.",
+      "preview": "Preview",
+      "previewAgain": "Preview again",
+      "previewSummary": "{contracts} contracts will be opened: {customers} customers, {elevators} elevators, monthly total {total}.",
+      "previewNothing": "There are no new contracts to open.",
+      "previewMissingPrice": "{count} elevators have no monthly fee; the contract is opened and you enter the fee later.",
+      "previewSkipped": "To be skipped: already created {already}, with another active contract {active}, missing dates {missing} elevators.",
+      "confirm": "Confirm, open {count} contracts",
+      "previewCancel": "Cancel",
+      "willCreate": "Contracts to open",
+      "missingPriceShort": "{count} without fee",
+      "monthly": "{total} / month"
     },
     "uncovered": {
       "back": "Contracts",
@@ -4408,6 +4782,10 @@
       "SOON": "Deadline approaching",
       "OVERDUE": "Deadline passed"
     },
+    "defectLabel": {
+      "RED": "Red label",
+      "YELLOW": "Yellow label"
+    },
     "title": "Inspections / labels",
     "description": "Periodic inspection labels, inspection records and appointments of the elevators.",
     "new": "Add inspection record",
@@ -4421,6 +4799,9 @@
     "pendingBanner": "{count, plural, one {# inspection record} other {# inspection records}} sent from the field await your approval.",
     "daysLeft": "{days} days left",
     "daysAgo": "{days} days ago",
+    "fixLeft": "{days, plural, =0 {last day to fix} one {# day left} other {# days left}}",
+    "fixOverdue": "{days} days overdue",
+    "fixNoDate": "no deadline",
     "filter": {
       "color": "Label colour",
       "allColors": "All colours",
@@ -4445,6 +4826,7 @@
       "pending": "{count} record(s) awaiting approval",
       "validUntil": "Valid until: {date}",
       "noValidUntil": "No expiry date",
+      "fixDeadline": "Defect fix deadline: {date}",
       "openDefects": "{count} open defect(s)",
       "appointment": "Appointment: {date} {window}",
       "noAppointment": "No appointment",
@@ -4671,6 +5053,8 @@
       "status": "Status",
       "validUntil": "Valid until",
       "labelDate": "Label date",
+      "fixDeadline": "Defect fix deadline",
+      "fixDeadlineNone": "Not set",
       "nextAppointment": "Next appointment",
       "noAppointment": "None",
       "all": "All inspection records"
@@ -4755,8 +5139,10 @@
       "addDay": "Add reminder",
       "customerSmsDays": "SMS to building manager (days before)",
       "customerSmsDaysHint": "0 means no SMS.",
-      "fixDeadlineDays": "Defect fix period (days)",
-      "fixDeadlineDaysHint": "After inspection, for yellow/red labels.",
+      "yellowFixDays": "Yellow label: defect fix period (days)",
+      "yellowFixDaysHint": "After inspection. 120 days under the regulation.",
+      "redFixDays": "Red label: defect fix period (days)",
+      "redFixDaysHint": "After inspection. 60 days under the regulation.",
       "followUpWarnDays": "Deadline warning (days before)",
       "followUpWarnDaysHint": "To the office before the defect fix deadline.",
       "bodies": "Inspection bodies",
@@ -5091,9 +5477,10 @@
     },
     "pending": {
       "title": "To be charged",
-      "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
+      "description": "Maintenance without a fee, maintenance charges on red-labelled lifts awaiting a decision, repair quotes awaiting work and work order billing.",
       "tab": {
         "maintenance": "Missing price",
+        "redLabel": "Red label – awaiting decision",
         "repair": "Repair quotes",
         "workOrders": "Work orders"
       },
@@ -5102,6 +5489,20 @@
       "priceFor": "Maintenance price for {name}",
       "savePrice": "Set price",
       "priceSaved": "Price set and charged",
+      "redLabelIntro": "The regulation forbids charging a maintenance fee while a red label is in force. On the day these maintenance visits were completed the lift had a red label, so no charge was posted. Decide for each one.",
+      "noRedLabel": "No maintenance is waiting because of a red label",
+      "redLabelBadge": "Red label",
+      "redLabelInspection": "Inspection {number}",
+      "redLabelFix": "fix deadline {date}",
+      "chargeAnyway": "Charge anyway",
+      "waive": "Do not charge",
+      "decisionTitle": "{elevator}: {decision}",
+      "chargeText": "The maintenance fee is charged to the account. The decision is recorded in the history and cannot be changed.",
+      "waiveText": "No charge is posted for this maintenance. The decision is recorded in the history and cannot be changed.",
+      "decisionNote": "Note (optional)",
+      "charged": "Charge posted",
+      "waived": "Recorded as not charged",
+      "priceSavedRedLabel": "Fee saved. The lift has a red label: the charge is waiting for your decision in the \"Red label – awaiting decision\" tab.",
       "noRepair": "No repair quotes waiting",
       "fromFault": "From fault",
       "approvedOn": "approved {date}",
@@ -5181,7 +5582,11 @@
       "invoiceNo": "Invoice no",
       "invoiceNoFor": "Invoice number for {number}",
       "saveNumber": "Save",
-      "numberSaved": "Invoice number saved"
+      "numberSaved": "Invoice number saved",
+      "allPending": "All pending",
+      "lastMonth": "Last month",
+      "onlyCustomer": "Showing only pending lines of {name}.",
+      "showAll": "Show all customers"
     },
     "opening": {
       "title": "Opening balance upload",
@@ -6941,7 +7346,8 @@
         "portal": "Portal sign-ups",
         "inspections": "Inspection records",
         "unprocessed": "Unprocessed field records",
-        "deletion": "Account deletion requests"
+        "deletion": "Account deletion requests",
+        "quotes": "Approved quotes not started"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -6949,7 +7355,15 @@
       "partsText": "{fault} · {name} · {lines} lines · waiting {wait}",
       "waitMin": "{n} min",
       "waitHour": "{n} h",
-      "waitDay": "{n} days"
+      "waitDay": "{n} days",
+      "quotesApproved": "approved {date}",
+      "quoteNext": {
+        "MAINTENANCE": "Awaiting contract",
+        "REVISION": "Awaiting work order",
+        "INSTALLATION": "Awaiting work order",
+        "REPAIR": "Awaiting technician",
+        "PARTS": "Awaiting technician"
+      }
     },
     "settings": {
       "title": "Staff settings",
@@ -8655,6 +9069,77 @@
       "understood": "I have read and understood this; I want to restore this backup.",
       "submit": "Yes, restore this backup",
       "started": "The restore has started. You can follow the progress on this page."
+    }
+  },
+  "dataCleanup": {
+    "title": "Data cleanup",
+    "description": "List of test and trial records (for go-live).",
+    "notice": "This list only shows records; nothing is deleted. It is presented for your approval on go-live day.",
+    "loadError": "The list could not be loaded. Refresh the page.",
+    "summary": {
+      "matchedTitle": "Records that look like tests",
+      "generatedAt": "Scanned at: {at}",
+      "realTitle": "Business records that look real",
+      "realText": "Number of records not in the test list.",
+      "noReal": "No real business records found: the database can be fully reset on go-live day (document numbers start from 0001).",
+      "hasReal": "There are records that look real: on go-live day only the test records you approve are deleted, the rest stays."
+    },
+    "group": {
+      "customers": "Customers",
+      "buildings": "Buildings (not under a test customer)",
+      "elevators": "Elevators (not under a test building)",
+      "users": "Users and staff",
+      "materials": "Materials",
+      "depots": "Depots",
+      "faults": "Faults",
+      "quotes": "Quotes",
+      "workOrders": "Work orders"
+    },
+    "real": {
+      "customers": "Customers",
+      "faults": "Faults",
+      "maintenances": "Maintenance",
+      "quotes": "Quotes",
+      "payments": "Payments"
+    },
+    "groupCount": "{n, plural, =0 {No records} one {# record} other {# records}}",
+    "groupEmpty": "Nothing in this group looks like a test record.",
+    "truncated": "Showing the first {shown} records ({total} in total).",
+    "archived": "Archived",
+    "self": "This is you",
+    "balance": "Balance:",
+    "customerOf": "Customer: {name}",
+    "userStatus": {
+      "ACTIVE": "Active",
+      "PENDING": "Pending",
+      "INACTIVE": "Inactive"
+    },
+    "reason": {
+      "TEXT_START": "{field} starts with “{word}”",
+      "TEXT_WORD": "{field} contains the word “{word}”",
+      "FAKE_PHONE": "Fake phone ({field})"
+    },
+    "field": {
+      "name": "Name",
+      "code": "Code",
+      "title": "Title",
+      "description": "Description",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phone": "Phone",
+      "managerPhone": "Manager phone"
+    },
+    "count": {
+      "none": "No linked records",
+      "buildings": "{n, plural, one {# building} other {# buildings}}",
+      "elevators": "{n, plural, one {# elevator} other {# elevators}}",
+      "faults": "{n, plural, one {# fault} other {# faults}}",
+      "maintenances": "{n, plural, one {# maintenance} other {# maintenances}}",
+      "quotes": "{n, plural, one {# quote} other {# quotes}}",
+      "contracts": "{n, plural, one {# contract} other {# contracts}}",
+      "workOrders": "{n, plural, one {# work order} other {# work orders}}",
+      "payments": "{n, plural, one {# payment} other {# payments}}",
+      "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
     }
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenCheck, ClipboardCheck, FileText, HardHat } from 'lucide-react';
+import { BookOpenCheck, ClipboardCheck, FileText, HardHat, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -10,8 +10,8 @@ import { MoneyInput, useMoney } from '@/components/account/parts';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import type { MissingPrice, RepairQuote, WorkOrderBilling } from '@/lib/account';
+import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import type { MissingPrice, RedLabelHold, RepairQuote, WorkOrderBilling } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -19,7 +19,7 @@ import { useDate } from '@/lib/format';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
-type Tab = 'maintenance' | 'repair' | 'workOrders';
+type Tab = 'maintenance' | 'redLabel' | 'repair' | 'workOrders';
 
 function MissingPriceList() {
   const t = useTranslations('account.pending');
@@ -33,8 +33,9 @@ function MissingPriceList() {
   const save = async (m: MissingPrice) => {
     setBusy(m.id);
     try {
-      await post(`/account/maintenance/${m.id}/price`, { price: normDecimal(prices[m.id]) ?? prices[m.id] });
-      toast.success(t('priceSaved'));
+      const r = await post<{ skipped: string | null }>(`/account/maintenance/${m.id}/price`, { price: normDecimal(prices[m.id]) ?? prices[m.id] });
+      if (r.skipped === 'RED_LABEL') toast.warning(t('priceSavedRedLabel'));
+      else toast.success(t('priceSaved'));
       void qc.invalidateQueries({ queryKey: ['account'] });
     } catch (e) {
       toast.error(errorText(e));
@@ -65,6 +66,94 @@ function MissingPriceList() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Kırmızı etiket – onay bekleyen bakımlar (hata 6): borç kendiliğinden yazılmadı; ofis her bakım için "yine de yaz" veya
+ * "yazma" seçer. Karar bir kez verilir.
+ */
+function RedLabelHolds() {
+  const t = useTranslations('account.pending');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const qc = useQueryClient();
+  const d = useDate();
+  const day = useDay();
+  const errorText = useErrorText();
+  const q = useQuery({ queryKey: ['account', 'red-label-holds'], queryFn: () => api<RedLabelHold[]>('/account/red-label-holds') });
+  const [open, setOpen] = useState<{ m: RedLabelHold; decision: 'CHARGE' | 'WAIVE' } | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!open) return;
+    setBusy(true);
+    try {
+      await post(`/account/maintenance/${open.m.id}/red-label`, { decision: open.decision, note });
+      toast.success(open.decision === 'CHARGE' ? t('charged') : t('waived'));
+      void qc.invalidateQueries({ queryKey: ['account'] });
+      setOpen(null);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (q.isLoading) return <Skeleton className="m-4 h-32" />;
+  if (!q.data?.length) return <EmptyState icon={<ShieldAlert />} title={t('noRedLabel')} />;
+  return (
+    <>
+      <div className="border-b border-line p-3">
+        <Alert tone="warning">{t('redLabelIntro')}</Alert>
+      </div>
+      <ul className="divide-y divide-line">
+        {q.data.map((m) => (
+          <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{m.customer.name}</span>
+                <Badge tone="danger">{t('redLabelBadge')}</Badge>
+              </span>
+              <span className="block text-[13px] text-muted">
+                {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
+              </span>
+              <Link href={`/inspections/${m.inspection.id}`} className="block text-[13px] text-brand hover:underline">
+                {t('redLabelInspection', { number: m.inspection.number })}
+                {m.inspection.fixDeadline ? ` · ${t('redLabelFix', { date: day(m.inspection.fixDeadline) })}` : ''}
+              </Link>
+            </span>
+            {can('account.manage') && (
+              <span className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => (setNote(''), setOpen({ m, decision: 'WAIVE' }))}>
+                  {t('waive')}
+                </Button>
+                <Button variant="secondary" onClick={() => (setNote(''), setOpen({ m, decision: 'CHARGE' }))}>
+                  {t('chargeAnyway')}
+                </Button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Dialog
+        open={!!open}
+        onOpenChange={(o) => !o && !busy && setOpen(null)}
+        title={open ? t('decisionTitle', { elevator: `${open.m.building.name} ${open.m.elevator.name}`, decision: open.decision === 'CHARGE' ? t('chargeAnyway') : t('waive') }) : ''}
+        description={open?.decision === 'CHARGE' ? t('chargeText') : t('waiveText')}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(null)} disabled={busy}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={save}>
+              {open?.decision === 'CHARGE' ? t('chargeAnyway') : t('waive')}
+            </Button>
+          </>
+        }
+      >
+        <Field label={t('decisionNote')}>{(id) => <Textarea id={id} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+      </Dialog>
+    </>
   );
 }
 
@@ -201,7 +290,7 @@ function Pending() {
     <div className="flex flex-col gap-4">
       <PageHeader icon={<BookOpenCheck />} title={t('title')} description={t('description')} />
       <div role="tablist" className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
-        {(['maintenance', 'repair', 'workOrders'] as const).map((k) => (
+        {(['maintenance', 'redLabel', 'repair', 'workOrders'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-10 shrink-0 flex-1 rounded-md px-3 text-sm font-medium whitespace-nowrap', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
             {t(`tab.${k}`)}
           </button>
@@ -209,6 +298,7 @@ function Pending() {
       </div>
       <Card>
         {tab === 'maintenance' && <MissingPriceList />}
+        {tab === 'redLabel' && <RedLabelHolds />}
         {tab === 'repair' && <RepairQuotes />}
         {tab === 'workOrders' && <WorkOrders />}
       </Card>

@@ -34,6 +34,8 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const [show, setShow] = useState(open);
   const [description, setDescription] = useState('');
   const [trapped, setTrapped] = useState(false);
+  /** "Asansör şu an çalışıyor mu?" (saha 19.12, hata 13): cevap seçilmeden gönderilmez; mahsurda sorulmaz. */
+  const [working, setWorking] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
 
@@ -54,7 +56,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<{ number: string }>('/portal/faults', { elevatorId, description, trapped });
+      const r = await post<{ number: string }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
       setSent(r.number);
       void qc.invalidateQueries({ queryKey: ['portal'] });
     } catch (e) {
@@ -69,7 +71,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
       const parts = d.split(/,\s*/).map((x) => x.trim()).filter(Boolean);
       return (parts.includes(text) ? parts.filter((x) => x !== text) : [...parts, text]).join(', ');
     });
-  const ok = trapped || description.trim().length >= 3;
+  const ok = trapped || (description.trim().length >= 3 && working !== null);
   return (
     <Card>
       <CardHeader icon={<Siren />} title={t('title')} description={t('description')} />
@@ -113,6 +115,31 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
         <Field label={trapped ? t('whatOptional') : t('what')}>
           {(id) => <Textarea id={id} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('placeholder')} />}
         </Field>
+        {!trapped && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium" id="working-question">
+              {t('workingQuestion')}
+            </span>
+            <div role="radiogroup" aria-labelledby="working-question" className="grid grid-cols-2 gap-2">
+              {([true, false] as const).map((v) => (
+                <button
+                  key={String(v)}
+                  type="button"
+                  role="radio"
+                  aria-checked={working === v}
+                  onClick={() => setWorking(v)}
+                  className={cn(
+                    'min-h-12 rounded-xl border px-4 text-[15px] font-medium transition-colors',
+                    working === v ? (v ? 'border-brand bg-brand-soft text-brand-strong' : 'border-danger bg-danger-soft text-danger') : 'border-line hover:border-brand/40',
+                  )}
+                >
+                  {v ? t('workingYes') : t('workingNo')}
+                </button>
+              ))}
+            </div>
+            <span className="text-[13px] text-muted">{t('workingHint')}</span>
+          </div>
+        )}
         <Button className="h-12 text-base" loading={busy} disabled={!ok} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
           {trapped ? t('submitTrapped') : t('submit')}
         </Button>

@@ -137,11 +137,8 @@ export function partMatches(haystack: string, query: string): boolean {
   });
 }
 
-/** +905321112233 → +90 532 111 22 33 (web `lib/format.ts` formatPhone ile aynı). */
-export function formatPhone(e164: string) {
-  const m = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(e164);
-  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : e164;
-}
+/** Telefon biçimi ortak paketten (web ile aynı). */
+export { formatPhone } from '@artlift/shared';
 
 /** Yol tarifi bağlantısı (asansör kartıyla aynı biçim). */
 export function directionsUrl(os: string, b: { latitude: number | null; longitude: number | null } | undefined): string | null {

@@ -10,8 +10,8 @@ describe('Kuyruk köprüsü: mesai kaydı', () => {
     const { api, calls } = makeApi(() => json(200, {}));
     api.setAccessToken('A');
     const t = new ApiOutboxTransport(api, async () => undefined, async () => null);
-    const att = { ...base, clientId: 'a', action: 'ATTENDANCE', path: '/attendance/events', body: { clientId: 'a', kind: 'CHECK_IN', at: '2026-12-19T05:00:00Z', location: null } } as OutboxItem;
-    const pay = { ...base, clientId: 'b', action: 'PAYMENT_FIELD', path: '/payments', body: { clientId: 'b', amount: '10.00' } } as OutboxItem;
+    const att = { ...base, clientId: 'a', action: 'ATTENDANCE', path: '/attendance/events', body: { clientId: 'a', kind: 'CHECK_IN', at: '2026-12-19T05:00:00Z', location: null } } as unknown as OutboxItem;
+    const pay = { ...base, clientId: 'b', action: 'PAYMENT_FIELD', path: '/payments', body: { clientId: 'b', amount: '10.00' } } as unknown as OutboxItem;
     expect((await t.send(att)).status).toBe(200);
     expect((await t.send(pay)).status).toBe(200);
     const [a, p] = calls.filter((c) => c.method === 'POST');

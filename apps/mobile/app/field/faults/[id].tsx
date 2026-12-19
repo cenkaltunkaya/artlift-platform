@@ -49,6 +49,7 @@ export default function FaultScreen() {
   const { services, session } = useApp();
   const submit = useSubmit();
   const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  const canCollect = session.status === 'signedIn' && session.me.permissions.includes('payment.collect');
   const [starting, setStarting] = useState(false);
   const t = useTranslations('mobile');
   const tm = useTranslations('mobile.field.mobileFault');
@@ -233,7 +234,10 @@ export default function FaultScreen() {
       <RejectionBanner refId={id} />
 
       {closing ? (
-        <Banner tone="success" text={closing.status === 'SENT' ? tm('closedTitle', { number: f.number }) : t('common.queued')} />
+        <>
+          <Banner tone="success" text={closing.status === 'SENT' ? tm('closedTitle', { number: f.number }) : t('common.queued')} />
+          {canCollect && <Button variant="secondary" title={t('field.mobileToday.collect')} testID="fault-collect" onPress={() => router.push({ pathname: '/field/payments/new', params: { faultId: id } })} />}
+        </>
       ) : !arrived ? (
         <>
           {left ? <Banner tone="brand" text={tp('leftHint')} /> : null}

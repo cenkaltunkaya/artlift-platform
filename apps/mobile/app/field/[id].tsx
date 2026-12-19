@@ -39,6 +39,7 @@ export default function MaintenanceScreen() {
   const submit = useSubmit();
   const c = useColors();
   const canSkipQr = session.status === 'signedIn' && session.me.permissions.includes('maintenance.skip_qr');
+  const canCollect = session.status === 'signedIn' && session.me.permissions.includes('payment.collect');
   // Başlatma gönderilirken form açılmaz: sonuç (kabul/ret) gelene kadar başlatma bloğu ve yazılan gerekçe yerinde kalır.
   const [starting, setStarting] = useState(false);
   const t = useTranslations('mobile');
@@ -170,6 +171,7 @@ export default function MaintenanceScreen() {
         {done ? (
           <>
             <Banner tone="success" text={completeQueued ? t('common.queued') : tm('COMPLETED')} testID="maintenance-done" />
+            {canCollect && <Button variant="secondary" title={t('field.mobileToday.collect')} testID="maintenance-collect" onPress={() => router.push({ pathname: '/field/payments/new', params: { maintenanceId: id } })} />}
             {next === null && (
               <Card>
                 <P small muted>{tx('none')}</P>

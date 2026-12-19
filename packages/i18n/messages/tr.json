@@ -44,7 +44,22 @@
     "archivedBanner": "Bu kayıt arşivde. Düzenlemek için önce arşivden çıkarın.",
     "extraInfo": "Ek bilgiler",
     "noAccessTitle": "Bu sayfayı görme yetkiniz yok",
-    "noAccessText": "Rolünüz bu sayfaya erişim vermiyor. Gerekiyorsa yöneticinizden yetki isteyin."
+    "noAccessText": "Rolünüz bu sayfaya erişim vermiyor. Gerekiyorsa yöneticinizden yetki isteyin.",
+    "pdf": {
+      "menu": "{label}: seçenekler",
+      "view": "Görüntüle",
+      "share": "Paylaş (WhatsApp, e-posta…)",
+      "shareShort": "Paylaş",
+      "download": "İndir",
+      "print": "Yazdır",
+      "openTab": "Yeni sekmede aç",
+      "close": "Kapat",
+      "preparing": "Hazırlanıyor…",
+      "failed": "PDF hazırlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+      "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun.",
+      "viewerTitle": "{label} önizleme",
+      "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin."
+    }
   },
   "locale": {
     "choose": "Dil seçin",

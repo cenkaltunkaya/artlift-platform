@@ -1,7 +1,7 @@
 'use client';
 import { unansweredItems, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, CheckCircle2, Clock, FileText, HandCoins, ListChecks, Navigation, QrCode } from 'lucide-react';
+import { CheckCheck, CheckCircle2, Clock, HandCoins, ListChecks, Navigation, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,6 +20,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import { completeOrQueue, loadDraft, saveDraft, type Draft, type MaintenanceDetail, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
 import { useCan, useMe } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 function Form({ m }: { m: MaintenanceDetail }) {
   const t = useTranslations('field.form');
@@ -225,10 +226,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           <CheckCircle2 className="size-10 text-success" aria-hidden />
           <p className="font-semibold">{t('completed', { number: m.number ?? '' })}</p>
           <p className="text-sm text-muted">{d.dateTime(m.completedAt)}</p>
-          <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
-            <FileText className="size-4" aria-hidden />
-            {t('pdf')}
-          </a>
+          <PdfButton className="h-12 w-full" url={`/api/v1/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf')} />
         </Card>
       ) : null}
       {m.status === 'COMPLETED' && m.performedBy?.id === me.user.id && <NextMaintenance currentId={m.id} />}

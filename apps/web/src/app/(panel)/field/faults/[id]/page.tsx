@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Car,
   CheckCircle2,
-  FileText,
   Hand,
   HandCoins,
   Navigation,
@@ -23,7 +22,7 @@ import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard
 import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@/components/part-requests/field';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { Button, LinkButton, buttonClass } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -33,6 +32,7 @@ import type { FaultDetail } from '@/lib/faults';
 import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from '@/lib/maintenance';
 import { PENDING_REQUEST } from '@/lib/part-requests';
 import { useCan, useMe } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Tekli seçim düğmeleri (asansör durumu, arıza sebebi). */
 function Choice<T extends string>({ label, options, value, onChange, text }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void; text: (v: T) => string }) {
@@ -288,10 +288,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <CheckCircle2 className="size-10 text-success" aria-hidden />
           <p className="font-semibold">{t('resolved', { number: f.number })}</p>
           <p className="text-sm text-muted">{d.dateTime(f.resolvedAt)}</p>
-          <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
-            <FileText className="size-4" aria-hidden />
-            {t('pdf')}
-          </a>
+          <PdfButton className="h-12 w-full" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
         </Card>
       )}
       {f.status === 'ASSIGNED' && !mine && <Alert tone="warning">{t('notYours', { name: f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : '' })}</Alert>}

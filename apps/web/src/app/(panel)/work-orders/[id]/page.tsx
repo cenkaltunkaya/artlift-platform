@@ -5,7 +5,6 @@ import {
   CalendarRange,
   CheckCircle2,
   FilePlus2,
-  FileText,
   Pause,
   Play,
   Truck,
@@ -20,7 +19,7 @@ import { useConfirm } from '@/components/confirm';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { WorkOrderBillingCard } from '@/components/account/customer-cards';
@@ -48,6 +47,7 @@ import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { FIELD_OPEN, type WorkOrderDetail } from '@/lib/work-orders';
+import { PdfButton } from '@/components/pdf-actions';
 
 type Tab = 'steps' | 'materials' | 'tasks' | 'inspection' | 'entries' | 'delivery';
 type DialogKind = 'plan' | 'hold' | 'cancel' | 'deliver' | 'addendum' | null;
@@ -201,10 +201,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               </Button>
             )}
             {delivered && (
-              <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
-                <FileText className="size-4" aria-hidden />
-                {t('deliveryPdf')}
-              </a>
+              <PdfButton url={`/api/v1/work-orders/${w.id}/delivery-pdf`} filename={`${w.number}-teslim-tutanagi.pdf`} label={t('deliveryPdf')} />
             )}
             {delivered && (manage || w.permissions.deliver) && (
               <Button variant="secondary" onClick={() => setDialog('addendum')}>

@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, LinkButton, buttonClass } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { clearCollectDraft, fieldCustomers, loadCollectDraft, saveCollectDraft, submitPayment, type CollectDraft, type CreatedPayment, type FieldCustomer } from '@/lib/account';
@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal } from '@/lib/quotes';
 import { newClientId } from '@/lib/work-orders';
+import { PdfButton } from '@/components/pdf-actions';
 
 function PickCustomer({ onPick }: { onPick: (c: FieldCustomer) => void }) {
   const t = useTranslations('account.collect');
@@ -153,10 +154,7 @@ function Collect() {
           </p>
           {!done.queued && <p className="text-sm text-muted">{done.payment.receiptSmsSent ? t('smsSent') : t('smsNotSent')}</p>}
           {!done.queued && (
-            <a href={`/api/v1/payments/${done.payment.id}/receipt.pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-12 w-full' })}>
-              <FileDown className="size-5" aria-hidden />
-              {t('receipt')}
-            </a>
+            <PdfButton className="h-12 w-full" url={`/api/v1/payments/${done.payment.id}/receipt.pdf`} filename={`${done.payment.number}-makbuz.pdf`} label={t('receipt')} icon={<FileDown className="size-5" aria-hidden />} />
           )}
           <LinkButton href="/field/payments" className="h-12 w-full">
             {t('toMine')}
@@ -232,7 +230,7 @@ function Collect() {
               </div>
             )}
           </Card>
-          <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+          <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
             <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
               <HandCoins className="size-5" aria-hidden />
               {t('submit')}

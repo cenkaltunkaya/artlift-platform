@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, FileText, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -9,7 +9,7 @@ import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -17,6 +17,7 @@ import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import { useDay, type PortalQuote } from '@/lib/quotes';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Bina yöneticisi teklifi inceler, PDF'ini indirir, onaylar veya reddeder (iç maliyet bilgisi hiç gelmez). */
 export default function PortalQuotePage({ params }: { params: Promise<{ id: string }> }) {
@@ -63,10 +64,7 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
           <span>{x.building?.name ?? x.customer.name}</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href={`/api/v1/portal/quotes/${id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
-            <FileText className="size-4" aria-hidden />
-            {t('pdf')}
-          </a>
+          <PdfButton url={`/api/v1/portal/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={t('pdf')} />
         </div>
       </div>
 
@@ -101,7 +99,7 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
       )}
 
       {x.canDecide && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
           <div className="mx-auto flex max-w-xl gap-3">
             <Button variant="secondary" className="h-12 flex-1 text-base" onClick={() => setConfirm('reject')}>
               <X className="size-5" aria-hidden />

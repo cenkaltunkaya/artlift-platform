@@ -67,6 +67,26 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   return data as T;
 }
 
+/**
+ * Dosya (PDF vb.) isteği: oturum çerezleriyle; erişim süresi dolmuşsa bir kez sessizce yenileyip tekrar dener.
+ * Hata durumunda `ApiError` atar (bağlantı yoksa `NETWORK`).
+ */
+export async function fetchFile(url: string): Promise<Response> {
+  const go = () => fetch(url, { credentials: 'include', headers: { 'x-requested-with': 'artlift' } });
+  let res: Response;
+  try {
+    res = await go();
+    if (res.status === 401 && (await refreshOnce())) res = await go();
+  } catch {
+    throw new ApiError(0, { code: 'NETWORK', messageKey: 'errors.network' });
+  }
+  if (!res.ok) {
+    const data = res.headers.get('content-type')?.includes('json') ? await res.json().catch(() => null) : null;
+    throw new ApiError(res.status, data?.code ? data : { code: 'INTERNAL', messageKey: 'errors.internal' });
+  }
+  return res;
+}
+
 function onSessionExpired() {
   if (typeof window === 'undefined') return;
   const here = window.location.pathname + window.location.search;

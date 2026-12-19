@@ -46,17 +46,17 @@ export class ContractController {
 
   /**
    * Liftdesk aktarımındaki tarih/ücretlerden sözleşme üretimi (Hata avı H3, 19.12.2026): önce ön izleme (kaç sözleşme,
-   * hangi cariler, tutarlar), sonra onay. Toplu ve geri alınamaz olduğu için veri aktarımı izni (customer.import,
-   * hazır rollerde yalnız yetkili) de gerekir; ofis çalıştıramaz.
+   * hangi cariler, tutarlar), sonra onay. Toplu olduğu için ayrı izin (contract.import; hazır rollerde
+   * yetkili + ofis, rolden açılıp kapatılır; 19.12.2026 Cenk) gerekir.
    */
   @Get('generate-liftdesk/preview')
-  @RequirePermission('contract.manage', 'customer.import')
+  @RequirePermission('contract.manage', 'contract.import')
   previewLiftdesk(@CurrentAuth() auth: AuthContext) {
     return this.contracts.previewLiftdesk(auth);
   }
 
   @Post('generate-liftdesk')
-  @RequirePermission('contract.manage', 'customer.import')
+  @RequirePermission('contract.manage', 'contract.import')
   generate(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(liftdeskGenerateSchema)) body: z.output<typeof liftdeskGenerateSchema>, @Req() req: AppRequest) {
     return this.contracts.generateFromLiftdesk(auth, body.token, requestMeta(req).ip);
   }

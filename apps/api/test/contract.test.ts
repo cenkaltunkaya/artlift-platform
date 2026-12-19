@@ -115,9 +115,15 @@ describe('Teklif → sözleşme', () => {
     for (const url of ['/contracts', `/contracts/${k.id}`, '/contracts/uncovered-elevators']) expect((await tech.client.get(url)).status, url).toBe(403);
     expect((await tech.client.post('/contracts/generate-liftdesk')).status).toBe(403);
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
-    // Hata avı H3: Liftdesk'ten toplu sözleşme üretimi yalnız veri aktarımı izniyle (yetkili); ofis ön izleyemez de.
-    expect((await office.client.get('/contracts/generate-liftdesk/preview')).status).toBe(403);
-    expect((await office.client.post('/contracts/generate-liftdesk', { token: '0'.repeat(32) })).status).toBe(403);
+    // Liftdesk'ten toplu sözleşme üretimi ayrı izinle (contract.import): ofiste açık (19.12.2026 Cenk), teknisyende yok.
+    expect((await office.client.get('/contracts/generate-liftdesk/preview')).status).toBe(200);
+    // Rolden izin kaldırılınca ofis ön izleyemez de.
+    const rid = ((await owner.get('/roles')).body as { id: string; name: string }[]).find((r) => r.name === 'Ofis Personeli')!.id;
+    const role = (await owner.get(`/roles/${rid}`)).body;
+    expect((await owner.patch(`/roles/${rid}`, { ...role, permissions: role.permissions.filter((p: string) => p !== 'contract.import') })).status).toBe(200);
+    const office2 = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 45');
+    expect((await office2.client.get('/contracts/generate-liftdesk/preview')).status).toBe(403);
+    expect((await office2.client.post('/contracts/generate-liftdesk', { token: '0'.repeat(32) })).status).toBe(403);
     expect((await tech.client.get('/contracts/generate-liftdesk/preview')).status).toBe(403);
     expect((await office.client.get(`/contracts/${k.id}`)).status).toBe(200);
     expect((await office.client.post(`/contracts/${k.id}/prices`, { validFrom: '2026-07-01', prices: [{ contractElevatorId: k.elevators[0].id, monthlyPrice: '1100' }] })).status).toBe(201);

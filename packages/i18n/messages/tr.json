@@ -631,7 +631,8 @@
     "contract": {
       "_title": "Sözleşmeler",
       "read": "Sözleşmeleri görme",
-      "manage": "Sözleşme açma, fiyat değişikliği, fesih, yenileme ve teklifi sözleşmeye dönüştürme"
+      "manage": "Sözleşme açma, fiyat değişikliği, fesih, yenileme ve teklifi sözleşmeye dönüştürme",
+      "import": "Liftdesk aktarımından toplu sözleşme üretme"
     },
     "workorder": {
       "_title": "Revizyon ve montaj iş emirleri",

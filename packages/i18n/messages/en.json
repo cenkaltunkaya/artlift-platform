@@ -631,7 +631,8 @@
     "contract": {
       "_title": "Contracts",
       "read": "View contracts",
-      "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts"
+      "manage": "Create contracts, change prices, terminate, renew and convert quotes into contracts",
+      "import": "Generate contracts in bulk from the Liftdesk import"
     },
     "workorder": {
       "_title": "Revision and installation work orders",

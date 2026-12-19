@@ -25,7 +25,7 @@ export default function LiftdeskContractsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const f = useQuoteFormat();
-  const allowed = can('contract.manage') && can('customer.import');
+  const allowed = can('contract.manage') && can('contract.import');
   const [report, setReport] = useState<LiftdeskReport | null>(null);
   const [preview, setPreview] = useState<LiftdeskPreview | null>(null);
 

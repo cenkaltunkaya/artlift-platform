@@ -25,7 +25,8 @@ export const PERMISSION_CATALOG = {
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
   quote: ['read', 'create', 'send', 'record_decision', 'view_cost'],
-  contract: ['read', 'manage'],
+  /** import: Liftdesk'ten toplu sözleşme üretimi (19.12.2026 Cenk: yetkili ve ofis; rolden açılıp kapatılır). */
+  contract: ['read', 'manage', 'import'],
   /**
    * Aşama 8. manage: açma, planlama, iptal, malzeme sevki/iadesi; perform: sahada adım/foto/malzeme (yalnızca ekibinde
    * olduğu işler); deliver: tamamlama ve teslim (sorumlu teknisyen kendi işinde perform ile de yapar); view_cost: maliyet.
@@ -170,6 +171,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'quote.record_decision',
       'contract.read',
       'contract.manage',
+      'contract.import',
       'workorder.read',
       'workorder.manage',
       'workorder.deliver',

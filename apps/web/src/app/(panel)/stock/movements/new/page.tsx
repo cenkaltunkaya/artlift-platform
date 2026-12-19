@@ -59,6 +59,12 @@ function NewMovement() {
   const [busy, setBusy] = useState(false);
 
   const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false') });
+  // Tedarikçi adı serbest yazı; daha önce yazılanlar önerilir ki aynı firma farklı yazılmasın.
+  const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: kind === 'IN' });
+  /** Girişte tedarikçi boşsa ilk eklenen malzemenin varsayılan tedarikçisi yazılır. */
+  const suggestSupplier = (name: string | null | undefined) => {
+    if (kind === 'IN' && name) setSupplier((cur) => (cur.trim() ? cur : name));
+  };
   const def = depots.data?.find((d) => d.isDefault) ?? depots.data?.[0];
   const transferTarget = (src: string) => (def && src !== def.id ? def.id : '');
   // Varsayılan merkez depo ön seçili gelir (en kısa yol).
@@ -74,7 +80,10 @@ function NewMovement() {
   const preMaterial = params.get('material');
   const pre = useQuery({ queryKey: ['material', preMaterial], queryFn: () => api<MaterialDetail>(`/materials/${preMaterial}`), enabled: !!preMaterial });
   useEffect(() => {
-    if (pre.data && !lines.length) setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: costOf(pre.data.purchasePrice), vatRate: pre.data.vatRate }]);
+    if (pre.data && !lines.length) {
+      setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: costOf(pre.data.purchasePrice), vatRate: pre.data.vatRate }]);
+      suggestSupplier(pre.data.defaultSupplier);
+    }
   }, [pre.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Araç sayfasından "Eksikleri tamamla": satırlar aracın eksik miktarlarıyla dolu gelir.
@@ -208,7 +217,16 @@ function NewMovement() {
             {kind === 'IN' && (
               <>
                 <Field label={t('supplier')} error={fieldErrors.supplier}>
-                  {(id, d) => <Input id={id} aria-describedby={d} value={supplier} onChange={(e) => setSupplier(e.target.value)} autoComplete="off" />}
+                  {(id, d) => (
+                    <>
+                      <Input id={id} aria-describedby={d} value={supplier} onChange={(e) => setSupplier(e.target.value)} autoComplete="off" list="stock-suppliers" />
+                      <datalist id="stock-suppliers">
+                        {(suppliers.data ?? []).map((n) => (
+                          <option key={n} value={n} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
                 </Field>
                 <Field label={t('documentNo')} error={fieldErrors.documentNo}>
                   {(id, d) => <Input id={id} aria-describedby={d} value={documentNo} onChange={(e) => setDocumentNo(e.target.value)} autoComplete="off" dir="ltr" className="text-start rtl:text-end" />}
@@ -328,6 +346,7 @@ function NewMovement() {
               hint={usesSource ? (m) => t('available', { qty: f.qtyUnit(available(m.id), m.unit) }) : undefined}
               onPick={(m, full) => {
                 setLines((ls) => [...ls, { ...m, quantity: '', unitCost: costOf(full?.purchasePrice), vatRate: full?.vatRate ?? null }]);
+                suggestSupplier(full?.defaultSupplier);
                 focusQty(m.id);
               }}
             />

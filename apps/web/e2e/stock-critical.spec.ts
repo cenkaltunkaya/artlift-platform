@@ -96,3 +96,17 @@ test('malzeme formu Satın alma bölümü ve sipariş önerisi', async ({ page }
   await expect(row.getByTestId('order-qty')).toHaveText('Sipariş: 100 metre');
   await expect(row.getByText(`E2E Halat Ltd ${tag}`)).toBeVisible();
 });
+
+/** Stok girişinde tedarikçi: ilk malzemenin varsayılan tedarikçisi yazılır, daha önce yazılan adlar önerilir. */
+test('stok girişinde varsayılan tedarikçi ve öneri listesi', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  await mk(page, '/api/v1/materials', { name: `E2E Buton ${tag}`, unit: 'PIECE', defaultSupplier: `E2E Buton Ltd ${tag}` });
+  await page.goto('/stock/movements/new?type=IN');
+  const supplier = page.getByLabel('Tedarikçi');
+  await expect(supplier).toHaveValue('');
+  await page.getByPlaceholder(/Malzeme ara/).fill(`Buton ${tag}`);
+  await page.getByRole('button', { name: new RegExp(`E2E Buton ${tag}`) }).click();
+  await expect(supplier).toHaveValue(`E2E Buton Ltd ${tag}`);
+  await expect(page.locator(`#stock-suppliers option[value="E2E Buton Ltd ${tag}"]`)).toHaveCount(1);
+});

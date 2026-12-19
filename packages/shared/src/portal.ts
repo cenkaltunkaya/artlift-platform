@@ -42,6 +42,12 @@ export const portalFaultSchema = z
     elevatorId: z.uuid(),
     description: z.string().trim().max(1000, 'errors.too_long').default(''),
     trapped: z.boolean().default(false),
+    /**
+     * Saha taraması 19.12 (hata 13): "Asansör şu an çalışıyor mu?" Mahsur kalmada sorulmaz (her zaman çalışmıyor).
+     * Hayır → asansör "Çalışmıyor" olur; Evet → asansörün durumu değişmez. Web formu her zaman sorar; soruyu
+     * göndermeyen eski istemcide önceki davranış sürer (çalışmıyor sayılır).
+     */
+    working: z.boolean().optional(),
   })
   .refine((v) => v.trapped || v.description.length >= 3, { message: 'errors.required', path: ['description'] });
 

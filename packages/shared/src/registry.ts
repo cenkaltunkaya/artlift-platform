@@ -274,6 +274,18 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .trim();
 }
 
+/**
+ * Arama kelimeleri, Türkçe ünsüz yumuşamasına dayanıklı: "kontak" yazınca "kontağı",
+ * "kilit" yazınca "kilidi" de bulunur. Harflerden oluşan 4+ harfli kelimenin sonundaki
+ * k/g/p/b/t/d/c harfi atılır (anahtar zaten ğ→g, ç→c çevrilmiş haldedir).
+ */
+export function searchWords(q: string | null | undefined): string[] {
+  return searchKey(q)
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => (w.length >= 4 && /^[a-z]+$/.test(w) && /[kgpbtdc]$/.test(w) ? w.slice(0, -1) : w));
+}
+
 /** Asansörlere toplu teknisyen atama (Aşama 2). userId null = atamayı kaldır. */
 export const TECHNICIAN_ROLES = ['MAINTENANCE', 'FAULT', 'BOTH'] as const;
 export const assignTechnicianSchema = z.object({

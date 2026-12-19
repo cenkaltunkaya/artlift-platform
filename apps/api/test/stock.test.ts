@@ -663,3 +663,80 @@ describe('Malzeme Excel aktarımı', () => {
     expect(list.find((m) => m.code === 'E-1')).toMatchObject({ showInField: false, warrantyYears: null });
   });
 });
+
+describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
+  it('kritik altı listede eksik miktar ve son giriş (tedarikçi); son alış fiyatı yalnız maliyet yetkisiyle', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const central = await centralId();
+    const a = await material({ name: 'Fotosel bariyer', criticalLevel: 10 });
+    const b = await material({ name: 'Halat', criticalLevel: 2 });
+    await stockIn(central, [{ materialId: a.id, quantity: 3, unitCost: 100 }, { materialId: b.id, quantity: 5 }]);
+    // Son giriş iptal edilmiş: tedarikçisi "son giriş" sayılmaz.
+    const later = await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'İptal Edilen Ltd', lines: [{ materialId: a.id, quantity: 1, unitCost: 999 }] });
+    expect((await owner.post(`/stock/movements/${later.body.id}/reverse`, { reason: 'Yanlış giriş' })).status).toBe(201);
+
+    const res = await owner.get('/materials?belowCritical=true');
+    expect(res.body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect(res.body.items[0]).toMatchObject({ shortage: 7, belowCritical: true, lastPurchase: { supplier: 'Tedarikçi A', unitCost: '100.00' } });
+    expect((await owner.get(`/materials?q=Halat`)).body.items[0]).toMatchObject({ shortage: null, lastPurchase: { supplier: 'Tedarikçi A' } });
+
+    const asOffice = (await office.client.get('/materials?belowCritical=true')).body.items[0];
+    expect(asOffice).toMatchObject({ shortage: 7, lastPurchase: { supplier: 'Tedarikçi A' } });
+    expect(asOffice.lastPurchase).not.toHaveProperty('unitCost');
+  });
+
+  it('kritik seviyenin altına inince stok sorumlusuna tek bildirim; transfer ve zaten kritik altındaki düşüş yeni bildirim açmaz; ofis almaz', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const central = await centralId();
+    const a = await material({ name: 'Fotosel', criticalLevel: 5 });
+    await stockIn(central, [{ materialId: a.id, quantity: 8 }]);
+    const notes = async (c: Client = owner) =>
+      (await c.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'stock.below_critical');
+    const out = (n: number) => owner.post('/stock/movements', { type: 'OUT', sourceDepotId: central, reason: 'Fire', lines: [{ materialId: a.id, quantity: n }] });
+
+    expect((await out(3)).status).toBe(201); // 8 → 5: kritik seviyede, altında değil
+    expect(await notes()).toHaveLength(0);
+    expect((await out(1)).status).toBe(201); // 5 → 4: altına indi
+    const first = await notes();
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({ title: 'notifications.stock.below_critical', data: { material: 'Fotosel', count: 1, url: '/stock/materials?belowCritical=true', items: [{ quantity: 4, criticalLevel: 5 }] } });
+    expect((await out(1)).status).toBe(201); // 4 → 3: zaten altında
+    expect(await notes()).toHaveLength(1);
+
+    // Araca transfer toplamı değiştirmez.
+    const { vehicleId } = await techWithVehicle();
+    expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 1 }] })).status).toBe(201);
+    expect(await notes()).toHaveLength(1);
+    expect(await notes(office.client)).toHaveLength(0);
+  });
+
+  it('hareket fişi PDF: transferde sevk fişi; stok okuma yetkisi olmayan teknisyen alamaz', async () => {
+    const central = await centralId();
+    const a = await material({ purchasePrice: 50 });
+    await stockIn(central, [{ materialId: a.id, quantity: 5, unitCost: 45 }]);
+    const { tech, vehicleId } = await techWithVehicle();
+    const tr = await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 2 }] });
+    const pdf = await owner.agent
+      .get(`/api/v1/stock/movements/${tr.body.id}/pdf`)
+      .set({ 'x-tenant': owner.tenant, 'x-requested-with': 'artlift' })
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (x: Buffer) => chunks.push(x));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain(`${tr.body.number}.pdf`);
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    expect((await tech.client.get(`/stock/movements/${tr.body.id}/pdf`)).status).toBe(403);
+  });
+
+  it('arama Türkçe ünsüz yumuşamasını tanır: "kontak" → "Kapı kontağı", "kilit" → "Kapı kilidi"', async () => {
+    const a = await material({ name: 'Kapı kontağı' });
+    const b = await material({ name: 'Kapı kilidi' });
+    expect((await owner.get('/materials?q=kontak')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect((await owner.get('/materials?q=kilit')).body.items.map((m: { id: string }) => m.id)).toEqual([b.id]);
+    expect((await owner.get('/stock/parts?q=kontak')).body.items.map((m: { id: string }) => m.id)).toContain(a.id);
+  });
+});

@@ -38,10 +38,19 @@ export function MaintenanceFlags({ m }: { m: Pick<MaintenanceRow, 'status' | 'si
  * Teknisyen listelerinde planlanan gün: "Bugün", "12 Ara Cum" veya kırmızı "Gecikti · 10 Ara". Gün yoksa ve bakım
  * bitmişse hiçbir şey göstermez.
  */
-export function PlannedChip({ m }: { m: Pick<MaintenanceRow, 'status' | 'plannedDate' | 'overdue'> }) {
+export function PlannedChip({ m }: { m: Pick<MaintenanceRow, 'status' | 'plannedDate' | 'overdue' | 'period' | 'carriedOver'> }) {
   const t = useTranslations('maintenance.plan');
   const f = useFormatter();
-  if (!m.plannedDate || m.status === 'COMPLETED') return null;
+  if (m.status === 'COMPLETED') return null;
+  // Önceki aydan kalan bakım: günü olmasa da "Gecikti · Kasım bakımı" (saha 19.12, hata 11).
+  if (m.carriedOver && !m.plannedDate)
+    return (
+      <Badge tone="danger">
+        <CalendarDays className="size-3.5" aria-hidden />
+        {t('overdue')} · {t('carriedOver', { month: f.dateTime(new Date(`${m.period}-01T00:00:00Z`), { month: 'long', timeZone: 'UTC' }) })}
+      </Badge>
+    );
+  if (!m.plannedDate) return null;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const label =
     m.plannedDate === today ? t('when.TODAY') : f.dateTime(new Date(`${m.plannedDate}T00:00:00Z`), { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' });

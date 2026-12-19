@@ -1,5 +1,5 @@
 'use client';
-import { BadgeCheck, CalendarDays, ChevronRight, Clock, CloudOff, HandCoins, Inbox, Package, ReceiptText, UserCheck, UserX } from 'lucide-react';
+import { BadgeCheck, CalendarDays, FileText, ChevronRight, Clock, CloudOff, HandCoins, Inbox, Package, ReceiptText, UserCheck, UserX } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -53,11 +53,12 @@ function Row({
   );
 }
 
-type Kind = 'staff' | 'parts' | 'portal' | 'inspections' | 'unprocessed' | 'deletion';
-const KINDS: Kind[] = ['parts', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
+type Kind = 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion';
+const KINDS: Kind[] = ['parts', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
 const MORE: Record<Kind, string> = {
   staff: '/staff/approvals',
   parts: '/part-requests?tab=AWAITING_PRICE',
+  quotes: '/quotes?view=not_started',
   portal: '/portal-users',
   inspections: '/inspections?tab=pending',
   unprocessed: '/field-unprocessed',
@@ -99,6 +100,7 @@ export default function ApprovalsPage() {
   const fmt = useFormatter();
   const errorText = useErrorText();
   const tg = useTranslations('fieldUnprocessed');
+  const tq = useTranslations('quotes.type');
   const dt = useDate();
   const inbox = useApprovalInbox();
   const d = inbox.data.staff;
@@ -154,6 +156,20 @@ export default function ApprovalsPage() {
                   title={`${r.building.name} – ${r.elevator.name}`}
                   text={t('partsText', { fault: r.fault.number, name: fullName(r.requestedBy), lines: r.lineCount, wait: r.minutesWaiting < 60 ? t('waitMin', { n: r.minutesWaiting }) : r.minutesWaiting < 1440 ? t('waitHour', { n: Math.floor(r.minutesWaiting / 60) }) : t('waitDay', { n: Math.floor(r.minutesWaiting / 1440) }) })}
                   end={<Badge tone="danger">{t('kind.parts')}</Badge>}
+                />
+              ))}
+            </Section>
+          )}
+          {counts.quotes > 0 && inbox.data.quotes && (
+            <Section kind="quotes" count={counts.quotes} shown={inbox.data.quotes.items.length}>
+              {inbox.data.quotes.items.map((q) => (
+                <Row
+                  key={q.id}
+                  href={`/quotes/${q.id}`}
+                  icon={<FileText />}
+                  title={`${q.customer.name}${q.building ? ` – ${q.building.name}` : ''}`}
+                  text={[q.displayNumber, tq(q.type), q.decidedAt ? t('quotesApproved', { date: dt.date(q.decidedAt) }) : null].filter(Boolean).join(' · ')}
+                  end={<Badge tone="warning">{t(`quoteNext.${q.type}`)}</Badge>}
                 />
               ))}
             </Section>

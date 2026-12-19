@@ -6,7 +6,7 @@ import {
   movementListSchema,
   partPickerSchema,
   reverseMovementSchema,
-  searchKey,
+  searchWords,
   stockCountSchema,
   type FieldPart,
   type StockRefType,
@@ -18,9 +18,11 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { staffWhere } from '../oncall/oncall.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { balanceOf, dec, lockBalances, postMovement, qty, type Dec, type LedgerLine, type NegativeBalance } from './ledger.js';
+import { stockManagerIds } from './alerts.js';
+import { renderMovementPdf } from './movement.pdf.js';
+import { tr } from '../messaging/texts.js';
 import { canViewCost, movementSelect, movementView, type MovementRow, type RefInfo } from './views.js';
 import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
 
@@ -79,6 +81,41 @@ export class StockService {
       const refs = await this.refNumbers(tx, [m]);
       return movementView(m, canViewCost(auth), m.refId ? (refs.get(m.refId) ?? null) : null);
     });
+  }
+
+  /** Hareket fişi PDF (sevk / çıkış / giriş fişi). Fiyat içermez; teslim eden/alan için imza alanı. */
+  async pdf(auth: AuthContext, id: string) {
+    const m = await this.get(auth, id);
+    const s = await this.settings.get(auth.tenantId);
+    const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
+    const locale = s.defaultLocale;
+    const nf = new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 3 });
+    const person = (u: { firstName: string; lastName: string } | null | undefined) => (u ? `${u.firstName} ${u.lastName}`.trim() : null);
+    const depot = (d: typeof m.sourceDepot) => (d ? { name: d.name, person: person(d.user) } : null);
+    // Transferde her malzeme için çıkış (−) ve giriş (+) satırı var: fişte malzeme başına bir satır, miktar mutlak.
+    const seen = new Map<string, { code: string; name: string; quantity: number; unit: string }>();
+    for (const l of m.lines) {
+      if (m.type === 'TRANSFER' && l.quantity > 0) continue;
+      const cur = seen.get(l.material.id);
+      seen.set(l.material.id, { code: l.material.code, name: l.material.name, unit: l.material.unit, quantity: (cur?.quantity ?? 0) + Math.abs(l.quantity) });
+    }
+    const buffer = await renderMovementPdf({
+      locale,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      number: m.number,
+      type: m.type,
+      createdAt: m.createdAt,
+      createdBy: person(m.createdBy) ?? '',
+      source: depot(m.sourceDepot),
+      target: depot(m.targetDepot),
+      reason: m.reason,
+      supplier: m.supplier,
+      documentNo: m.documentNo,
+      ref: m.ref?.number ?? null,
+      reversed: Boolean(m.reversedById),
+      lines: [...seen.values()].map((l) => ({ code: l.code, name: l.name, quantity: nf.format(l.quantity), unit: tr(locale, `stock.unit.${l.unit}`) ?? l.unit })),
+    });
+    return { buffer, filename: `${m.number}.pdf` };
   }
 
   /** Hareketlerin bağlı olduğu bakım/arıza (BK-…, AR-…) ve iş emri (RVZ-…, MNT-…; kayıt kimliğinden) numaraları. */
@@ -291,7 +328,7 @@ export class StockService {
     if (!hasAny(auth, ['maintenance.perform', 'fault.claim', 'stock.read', 'stock.read_own'])) throw Errors.forbidden();
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const depot = await vehicleDepotOf(tx, auth.userId);
-      const words = searchKey(q.q ?? '').split(' ').filter(Boolean);
+      const words = searchWords(q.q);
       const where: Prisma.MaterialWhereInput = { archivedAt: null, AND: words.map((w) => ({ search: { contains: w } })) };
       const select = { id: true, code: true, name: true, unit: true, category: true, brand: true, showInField: true } as const;
       const own = depot
@@ -386,24 +423,7 @@ export class StockService {
     items: NegativeBalance[],
     materials: Map<string, { code: string; name: string }>,
   ) {
-    const users = await tx.user.findMany({
-      where: {
-        ...staffWhere,
-        OR: [
-          { roleAssignments: { some: { role: { archivedAt: null, systemKey: 'owner' } } } },
-          { roleAssignments: { some: { role: { archivedAt: null, permissions: { some: { permission: 'stock.manage' } } } } } },
-          { permissionOverrides: { some: { permission: 'stock.manage', effect: 'GRANT' } } },
-        ],
-      },
-      select: {
-        id: true,
-        roleAssignments: { select: { role: { select: { systemKey: true } } } },
-        permissionOverrides: { where: { permission: 'stock.manage' }, select: { effect: true } },
-      },
-    });
-    const ids = users
-      .filter((u) => u.roleAssignments.some((a) => a.role.systemKey === 'owner') || !u.permissionOverrides.some((o) => o.effect === 'REVOKE'))
-      .map((u) => u.id);
+    const ids = await stockManagerIds(tx);
     if (!ids.length) return;
     const list = items.map((i) => ({ materialId: i.materialId, code: materials.get(i.materialId)?.code, name: materials.get(i.materialId)?.name, quantity: qty(i.quantity) }));
     const data = {

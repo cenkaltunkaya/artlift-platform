@@ -26,6 +26,10 @@ function NewFault() {
   const tc = useTranslations('common');
   const can = useCan();
   const router = useRouter();
+  const officeView = can('fault.read');
+  const backHref = officeView ? '/faults' : '/field/faults';
+  /** Atama yetkisi olmayan teknisyen açtığı arızaya kendisi atanır (sunucu da aynı kuralı uygular). */
+  const selfAssign = !can('fault.assign') && can('fault.claim');
   const qc = useQueryClient();
   const params = useSearchParams();
   const errorText = useErrorText();
@@ -87,7 +91,8 @@ function NewFault() {
       });
       toast.success(t(`created.${r.status === 'OPEN' ? 'pool' : 'assigned'}`, { number: r.number }));
       void qc.invalidateQueries({ queryKey: ['faults'] });
-      router.replace(`/faults/${r.id}`);
+      // Ofis listesini göremeyen (teknisyen) kendi arıza sayfasına gider; "yetkiniz yok" ekranına düşmez (saha 19.12, hata 12).
+      router.replace(officeView ? `/faults/${r.id}` : `/field/faults/${r.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
       else toast.error(errorText(e));
@@ -99,7 +104,7 @@ function NewFault() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <BackLink href="/faults">{t('back')}</BackLink>
+        <BackLink href={backHref}>{officeView ? t('back') : t('backField')}</BackLink>
         <PageHeader icon={<TriangleAlert />} title={t('title')} description={t('description')} />
       </div>
       <Card>
@@ -221,6 +226,7 @@ function NewFault() {
             {(id, d) => <Input id={id} aria-describedby={d} type="tel" dir="ltr" value={reporterPhone} onChange={(e) => setReporterPhone(e.target.value)} />}
           </Field>
         </div>
+        {selfAssign && <Alert tone="brand">{t('selfAssigned')}</Alert>}
         {can('fault.assign') && (
           <Field label={t('assignee')} hint={t('assigneeHint')}>
             {(id, d) => (
@@ -252,7 +258,7 @@ function NewFault() {
         </FormSection>
         <FormActions>
           {missing && <p className="me-auto text-[13px] text-muted">{missing}</p>}
-          <Link href="/faults" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
+          <Link href={backHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
             {tc('cancel')}
           </Link>
           <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>

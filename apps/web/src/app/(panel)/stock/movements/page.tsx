@@ -5,6 +5,7 @@ import { ArrowLeftRight, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { MaterialSearch } from '@/components/stock/material-search';
 import { MovementList } from '@/components/stock/movement-list';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -79,7 +80,7 @@ function Movements() {
       <Card>
         <FilterBar
           desktop={
-            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-start">
               <Select aria-label={t('filterType')} value={type} onChange={(e) => setType(e.target.value)} className="sm:w-40">
                 <option value="">{t('allTypes')}</option>
                 {STOCK_MOVEMENT_TYPES.map((m) => (
@@ -100,6 +101,11 @@ function Movements() {
                 <Input type="date" aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
                 <Input type="date" aria-label={t('to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
               </div>
+              {!materialId && (
+                <div className="sm:w-72" data-testid="movement-material-filter">
+                  <MaterialSearch label={t('filterMaterial')} exclude={[]} closeOnPick onPick={(m) => setMaterialId(m.id)} />
+                </div>
+              )}
               {materialId && (
                 <button
                   type="button"
@@ -152,6 +158,7 @@ function Movements() {
               </Select>
             )}
           </Field>
+          {!materialId && <MaterialSearch label={t('filterMaterial')} exclude={[]} closeOnPick onPick={(m) => setMaterialId(m.id)} />}
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11" />}</Field>
             <Field label={t('to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>

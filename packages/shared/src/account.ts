@@ -286,6 +286,17 @@ export const balanceListSchema = z.object({
 
 export const maintenancePriceSchema = z.object({ price: moneyGtZero });
 
+/**
+ * Kırmızı etiketli asansörün bakım borcu (19.12.2026, hata 6): ofis "yine de yaz" (CHARGE) veya "yazma" (WAIVE) seçer.
+ * Karar bir kez verilir ve işlem geçmişine yazılır.
+ */
+export const RED_LABEL_DECISIONS = ['CHARGE', 'WAIVE'] as const;
+export type RedLabelDecision = (typeof RED_LABEL_DECISIONS)[number];
+export const redLabelDecisionSchema = z.object({
+  decision: z.enum(RED_LABEL_DECISIONS),
+  note: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+
 export const workOrderPartialSchema = z.object({
   /** KDV hariç tutar */
   netAmount: moneyGtZero,

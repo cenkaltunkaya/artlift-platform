@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createUserSchema, tenantSettingsSchema, updateProfileSchema, updateUserSchema } from './schemas.js';
-import { createCustomerSchema, createElevatorSchema, searchKey, updateCustomerSchema } from './index.js';
+import { createCustomerSchema, createElevatorSchema, searchKey, searchWords, updateCustomerSchema } from './index.js';
 
 const base = { firstName: 'Ali', lastName: 'Veli', phone: '0532 123 45 67', roleAssignments: [{ roleId: '01a24bec-774f-7419-837a-10b8daef5ef9' }] };
 
@@ -32,6 +32,11 @@ describe('Cari/asansör şemaları', () => {
   it('arama anahtarı Türkçe harfleri sadeleştirir', () => {
     expect(searchKey('ÖZEL Eğitim', 'Işık  Apt.')).toBe('ozel egitim isik apt.');
     expect(searchKey('İSTANBUL')).toBe('istanbul');
+  });
+  it('arama kelimeleri ünsüz yumuşamasına dayanıklıdır', () => {
+    const key = searchKey('Kapı kontağı', 'Kapı kilidi', 'MZ-0010');
+    for (const w of searchWords('kontak kilit')) expect(key).toContain(w);
+    expect(searchWords('MZ-0010 ray')).toEqual(['mz-0010', 'ray']);
   });
 
   it('boş alanlar null olur, telefon E.164e çevrilir, varsayılanlar uygulanır', () => {

@@ -57,7 +57,7 @@ export default function FieldInspectionsPage() {
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
                     <ColorName color={r.elevator.labelColor} className="text-sm text-ink" />
-                    <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} />
+                    <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} color={r.elevator.labelColor} fixDaysLeft={r.elevator.fixDaysLeft} />
                     {r.elevator.labelValidUntil && <span>{day(r.elevator.labelValidUntil)}</span>}
                     {r.pendingApproval > 0 && <span className="font-medium text-warning">{t('hasPending')}</span>}
                   </span>

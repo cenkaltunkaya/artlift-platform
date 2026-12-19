@@ -21,7 +21,7 @@ export type NavGroup = { key: string; items: NavItem[] };
  * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
  */
 /** Onaylar kutusuna iş düşüren izinler (lib/approval-inbox.ts ile aynı liste). */
-export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
+export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'quote.read', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
 
 export const NAV: NavGroup[] = [
   {

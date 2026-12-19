@@ -415,10 +415,31 @@ export const quoteDecisionSchema = z
   });
 export const portalQuoteRejectSchema = z.object({ reason: z.string().trim().max(1000, 'errors.too_long').default('') });
 export const cancelQuoteSchema = z.object({ reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
-/** Bakım teklifinden sözleşme: başlangıç (varsayılan bugün). */
-export const convertQuoteSchema = z.object({ startDate: isoDate.optional() });
+/**
+ * Bakım teklifinden sözleşme: başlangıç (varsayılan bugün). Ar-Ge 19.12.2026: aday müşteriye asansör kaydı olmadan
+ * gönderilen teklifte kalemler serbest yazılır; dönüştürürken bu kalemler sonradan açılan asansör kayıtlarıyla
+ * eşleştirilir (lineElevators). Asansörlü kalemin eşleşmesi değiştirilemez.
+ */
+export const convertQuoteSchema = z.object({
+  startDate: isoDate.optional(),
+  lineElevators: z
+    .array(z.object({ lineId: z.uuid(), elevatorId: z.uuid() }))
+    .max(200)
+    .default([]),
+});
 
-export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
+/**
+ * Onaylı tamirat/yedek parça teklifinin işi (Ar-Ge 19.12.2026): mevcut arıza akışıyla yapılır. Teklife bağlı arıza
+ * kaydı açılır ve teknisyene verilir (boşsa havuza düşer); arıza kapanınca teklif "iş yapıldı" olur ve borç yazılır.
+ */
+export const quoteScheduleFaultSchema = z.object({
+  /** Teklifte tek asansör varsa boş bırakılabilir; birden fazla veya hiç yoksa seçilir (carinin asansörü). */
+  elevatorId: z.uuid().nullish(),
+  assigneeId: z.uuid().nullish(),
+  note: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+
+export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 export const quoteListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(QUOTE_STATUSES).optional(),
@@ -426,7 +447,10 @@ export const quoteListSchema = z.object({
   customerId: z.uuid().optional(),
   buildingId: z.uuid().optional(),
   elevatorId: z.uuid().optional(),
-  /** awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça */
+  /**
+   * awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça;
+   * not_started: onaylandı ama işe dönüşmedi (sözleşme/iş emri açılmamış, tamirat/parçada arıza kaydı açılmamış)
+   */
   view: z.enum(QUOTE_VIEWS).optional(),
   /** expiring görünümünde kaç gün içinde */
   days: z.coerce.number().int().min(0).max(365).default(7),
@@ -484,6 +508,9 @@ export const terminateContractSchema = z.object({
   date: isoDate,
   reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long'),
 });
+/** Liftdesk'ten sözleşme üretimi: ön izlemede dönen plan imzası ile onay (Hata avı H3, 19.12.2026). */
+export const liftdeskGenerateSchema = z.object({ token: z.string().regex(/^[a-f0-9]{32}$/, 'errors.invalid') });
+
 export const renewalQuoteSchema = z.object({
   contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
   increasePercent: decimalText(2, 0, 1000),

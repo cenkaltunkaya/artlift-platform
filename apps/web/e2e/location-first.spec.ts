@@ -73,7 +73,7 @@ test('bakım: doğruluk 50 m altına inene kadar kaydedilemez; 30 sn sonra açı
     await expect(dlg).toBeVisible();
     await expect(dlg.getByRole('button', { name: 'Kapat' })).toHaveCount(0);
 
-    mkdirSync(SHOTS, { recursive: true });
+    if (SHOTS) mkdirSync(SHOTS, { recursive: true });
     if (SHOTS) await t.screenshot({ path: `${SHOTS}/1-konum-iyilestiriliyor-390.png` });
     // 30 sn'de 50 m'ye inmezse uyarı.
     await expect(dlg.getByTestId('first-location-hint')).toHaveText('Bina kapısına ya da açık alana çıkıp tekrar deneyin.', { timeout: 40_000 });

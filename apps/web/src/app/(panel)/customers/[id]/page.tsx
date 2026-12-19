@@ -235,12 +235,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       </AccordionItem>
 
       {!prospect && can('fault.read') && (
-        <AccordionItem id="faults">
-          <div className="flex flex-col gap-6">
+        <>
+          <AccordionItem id="openFaults">
             <CustomerOpenFaultsCard customerId={id} />
+          </AccordionItem>
+          <AccordionItem id="faults">
             <FaultHistoryCard customerId={id} />
-          </div>
-        </AccordionItem>
+          </AccordionItem>
+        </>
       )}
 
       <Card>

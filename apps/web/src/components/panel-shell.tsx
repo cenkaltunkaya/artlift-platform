@@ -232,7 +232,7 @@ function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => v
   return (
     <nav
       aria-label={t('label')}
-      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
     >
       {tabs.map((x, i) => {
         const active = x.href === current;

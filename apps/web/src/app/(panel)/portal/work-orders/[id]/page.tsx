@@ -179,7 +179,7 @@ export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: 
       {w.delivery?.acknowledgedAt && <Alert tone="success">{t('ackDone')}</Alert>}
 
       {w.canAcknowledge && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68">
           <div className="mx-auto max-w-xl">
             <Button className="h-12 w-full text-base" onClick={() => setConfirm(true)}>
               <CheckCircle2 className="size-5" aria-hidden />

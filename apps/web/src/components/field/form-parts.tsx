@@ -375,7 +375,7 @@ export const managerReady = (d: Draft) => d.managerInformed && (!d.signature || 
 export function CompleteBar({ ready, busy, hint, onComplete, label }: { ready: boolean; busy: boolean; hint: string; onComplete: () => void; label?: string }) {
   const t = useTranslations('field.form');
   return (
-    <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+    <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
       <div className="flex flex-col gap-1.5">
         {!ready && <p className="text-center text-[13px] text-muted">{hint}</p>}
         <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>

@@ -31,3 +31,21 @@ export async function loginOwner(page: Page) {
 
 /** Her çalıştırmada farklı bir test telefonu (05 39X ...). */
 export const randomPhone = () => `0539${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+
+/**
+ * Mesai dışında (CI gece de çalışır) arıza havuza değil nöbetçiye gider; akışı havuza göre bekleyen testler mesaiyi
+ * geçici olarak "her gün 00:00-23:59 açık" yapar ve bitince eski haline döndürür.
+ */
+export async function withOpenHours<T>(page: Page, run: () => Promise<T>): Promise<T> {
+  const H = { 'x-requested-with': 'artlift' };
+  const hours = await (await page.request.get('/api/v1/settings/work-hours', { headers: H })).json();
+  await page.request.put('/api/v1/settings/work-hours', {
+    headers: H,
+    data: { ...hours, holidays: [], days: hours.days.map(() => ({ open: true, start: '00:00', end: '23:59' })) },
+  });
+  try {
+    return await run();
+  } finally {
+    await page.request.put('/api/v1/settings/work-hours', { headers: H, data: hours });
+  }
+}

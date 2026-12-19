@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, withOpenHours } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 const PASS = 'Sakin2026x';
@@ -11,6 +11,8 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   // kısa, yalnızca rakamlı etiket önceki koşuların kayıtlarıyla çakışabilir.
   const tag = `p${randomUUID().replace(/-/g, '').slice(0, 10)}`;
   await loginOwner(page);
+  // Gece/mesai dışında arıza nöbetçiye gider; bu akış havuzu bekler.
+  await withOpenHours(page, async () => {
   const mk = async (url: string, data: object) => {
     const r = await page.request.post(url, { headers: H, data });
     expect(r.status(), await r.text()).toBe(201);
@@ -93,4 +95,5 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   await portalFault.click();
   await expect(page.getByText('müşteri portalından bildirildi')).toBeVisible();
   await expect(page.getByText('faults.source.PORTAL')).toHaveCount(0);
+  });
 });

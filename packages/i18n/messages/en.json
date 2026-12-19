@@ -1097,7 +1097,8 @@
         "leave_site": "Technician left the fault site",
         "office_resolve": "Fault closed by the office",
         "priority": "Fault priority changed",
-        "unclaimed_sms": "SMS sent for unclaimed fault"
+        "unclaimed_sms": "SMS sent for unclaimed fault",
+        "seen": "Technician saw the fault"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1352,7 +1353,8 @@
         "start": "Work order started",
         "step": "Work order step marked",
         "step_add": "Step added to work order",
-        "usage": "Material used on work order"
+        "usage": "Material used on work order",
+        "steps_office_done": "Remaining work order steps marked done by the office"
       }
     },
     "generic": "{module}: other action",

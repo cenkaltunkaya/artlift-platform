@@ -1097,7 +1097,8 @@
         "leave_site": "Teknisyen arıza yerinden ayrıldı",
         "office_resolve": "Arıza ofisten kapatıldı",
         "priority": "Arıza önceliği değişti",
-        "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi"
+        "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi",
+        "seen": "Teknisyen arızayı gördü"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1352,7 +1353,8 @@
         "start": "İş emri başladı",
         "step": "İş emri adımı işaretlendi",
         "step_add": "İş emrine adım eklendi",
-        "usage": "İş emrinde malzeme kullanıldı"
+        "usage": "İş emrinde malzeme kullanıldı",
+        "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı"
       }
     },
     "generic": "{module}: diğer işlem",

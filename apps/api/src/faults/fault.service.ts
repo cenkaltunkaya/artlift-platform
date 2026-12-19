@@ -97,6 +97,7 @@ const listSelect = {
   assignedAt: true,
   arrivedAt: true,
   departedAt: true,
+  seenAt: true,
   resolvedAt: true,
   runState: true,
   cause: true,
@@ -382,6 +383,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           assigneeId,
           assignMethod: self ? 'CLAIM' : input.assigneeId ? 'ASSIGN' : onCall ? 'ON_CALL' : null,
           assignedAt: assigneeId ? now : null,
+          // Kendi açtığı arızayı teknisyen görmüş sayılır (19.12.2026 "Gördüm").
+          seenAt: self ? now : null,
           alertCount: input.trapped ? 1 : 0,
           lastAlertAt: input.trapped ? now : null,
         },
@@ -464,7 +467,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const { count } = await tx.fault.updateMany({
         where: { id, status: 'OPEN' },
-        data: { status: 'ASSIGNED', assigneeId: auth.userId, assignedAt: new Date(), assignMethod: 'CLAIM', version: { increment: 1 } },
+        data: { status: 'ASSIGNED', assigneeId: auth.userId, assignedAt: new Date(), seenAt: new Date(), assignMethod: 'CLAIM', version: { increment: 1 } },
       });
       if (!count) {
         const f = await tx.fault.findUnique({ where: { id }, select: { id: true } });
@@ -488,7 +491,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (f.status !== 'OPEN' && f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNABLE');
       await this.assertStaff(tx, userId);
       const onLeave = (await this.onCall.onLeaveIds(auth.tenantId, localParts(new Date()).date, tx)).has(userId);
-      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', assigneeId: userId, assignedAt: new Date(), departedAt: null, assignMethod: 'ASSIGN', version: { increment: 1 } } });
+      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', assigneeId: userId, assignedAt: new Date(), departedAt: null, seenAt: null, assignMethod: 'ASSIGN', version: { increment: 1 } } });
       await this.notifyUsers(tx, auth.tenantId, [userId], f.trapped ? 'fault.trapped' : 'fault.assigned', {
         faultId: id,
         number: f.number,
@@ -514,18 +517,37 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   async depart(auth: AuthContext, id: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, departedAt: true, trapped: true } });
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, departedAt: true, seenAt: true, trapped: true } });
       if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
       if (f.departedAt) return { ok: true, departedAt: f.departedAt.toISOString() };
       if (f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNED');
       const departedAt = new Date();
-      await tx.fault.update({ where: { id }, data: { departedAt } });
+      // "Gördüm"e basmadan yola çıkan teknisyen işi o an görmüş sayılır.
+      await tx.fault.update({ where: { id }, data: { departedAt, ...(f.seenAt ? {} : { seenAt: departedAt }) } });
       // Kullanıcı denemesi (ofis-elif): nöbetçiye kendiliğinden atanan veya ofisin atadığı mahsur arızada "üstlenme"
       // (claim) olmadığından "ekip yolda" hiç gitmiyordu. Mahsurda teknisyen yola çıkınca da gider (tekrar önleme
       // anahtarı aynı: üstlenmede gittiyse ikinci kez gitmez). Gereksinim B.2: yalnız mahsurda, acil.
       if (f.trapped) await this.notify.onTheWay(tx, auth.tenantId, id);
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.depart', entityType: 'fault', entityId: id, after: { number: f.number, departedAt }, ip });
       return { ok: true, departedAt: departedAt.toISOString() };
+    });
+  }
+
+  /**
+   * 19.12.2026 (Ar-Ge hızlı kazanımlar): teknisyen "Gördüm". Ofis, mahsur kalmada teknisyenin işi görüp görmediğini
+   * buradan bilir. Yalnız atanan kişi, ASSIGNED durumunda; tekrar basılırsa ilk an korunur. Varış akışını etkilemez.
+   */
+  async seen(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { number: true, status: true, assigneeId: true, seenAt: true } });
+      if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
+      if (f.seenAt) return { ok: true, seenAt: f.seenAt.toISOString() };
+      if (f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNED');
+      const seenAt = new Date();
+      // Koşullu yazım: aynı anda iki istekte ilk an korunur.
+      await tx.fault.updateMany({ where: { id, seenAt: null }, data: { seenAt } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.seen', entityType: 'fault', entityId: id, after: { number: f.number, seenAt }, ip });
+      return { ok: true, seenAt: seenAt.toISOString() };
     });
   }
 
@@ -700,6 +722,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           status: 'IN_PROGRESS',
           assigneeId: auth.userId,
           assignedAt: f.assignedAt ?? now,
+          // Varan teknisyen işi görmüş sayılır ("Gördüm"e basmadıysa varış anı).
+          seenAt: f.seenAt ?? now,
           assignMethod: f.assignMethod ?? 'CLAIM',
           arrivedAt: returning ? f.arrivedAt : now,
           startMethod: input.method,

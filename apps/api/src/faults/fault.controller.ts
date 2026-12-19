@@ -145,6 +145,13 @@ export class FaultController {
     return this.faults.officeResolve(auth, id, body, requestMeta(req).ip);
   }
 
+  /** 19.12.2026: teknisyen "Gördüm" (yalnız atanan kişi; ofis ayrıntıda görür). */
+  @Post(':id/seen')
+  @RequirePermission('fault.claim')
+  seen(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.seen(auth, id, requestMeta(req).ip);
+  }
+
   /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */
   @Post(':id/depart')
   @RequirePermission('fault.claim')

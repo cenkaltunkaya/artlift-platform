@@ -8,6 +8,7 @@ import {
   addStepSchema,
   arrivalSchema,
   cancelWorkOrderSchema,
+  completeWorkOrderSchema,
   createFromQuoteSchema,
   createWorkOrderSchema,
   customerTaskMarkSchema,
@@ -223,8 +224,8 @@ export class WorkOrderController {
   }
 
   @Post(':id/complete')
-  complete(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
-    return this.wo.complete(auth, id, requestMeta(req).ip);
+  complete(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(completeWorkOrderSchema)) body: z.output<typeof completeWorkOrderSchema>, @Req() req: AppRequest) {
+    return this.wo.complete(auth, id, requestMeta(req).ip, body);
   }
 
   /** Çok parçalı: "data" (JSON, deliverSchema) + isteğe bağlı "signature" (PNG/JPEG). */

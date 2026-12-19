@@ -598,6 +598,8 @@ model Fault {
   assignedAt      DateTime?   @map("assigned_at") @db.Timestamptz(3)
   /// Aşama 12: nöbet arızasında "Yola çıktım" anı (çağrı süresi buradan başlar)
   departedAt      DateTime?   @map("departed_at") @db.Timestamptz(3)
+  /// 19.12.2026: teknisyen "Gördüm" anı (Yola çıktım / üstlenme de doldurur; devretmede sıfırlanır)
+  seenAt          DateTime?   @map("seen_at") @db.Timestamptz(3)
   arrivedAt       DateTime?   @map("arrived_at") @db.Timestamptz(3)
   resolvedAt      DateTime?   @map("resolved_at") @db.Timestamptz(3)
   /// 18.12.2026 (Cenk): ofisten "Arızayı gider" ile kapatan kişi (sahada formla kapatılınca boş)

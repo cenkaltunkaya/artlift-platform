@@ -643,6 +643,134 @@ describe('Kârlılık', () => {
   });
 });
 
+describe('Rapor rakamları (19.12.2026 Ar-Ge düzeltmeleri)', () => {
+  async function quote(
+    customerId: string,
+    o: { status: string; net: number; sentAt?: string; decidedAt?: string; revision?: number; number?: string },
+  ) {
+    await sql(
+      `INSERT INTO quote (id, tenant_id, number, revision, type, status, customer_id, sent_at, decided_at, cancelled_at, net_total, grand_total, created_by_id, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'REPAIR', $4::"QuoteStatus", $5, $6, $7, $8, $9::numeric, $9::numeric, $10, now())`,
+      [
+        tenantId,
+        o.number ?? `TKL-T-${++seq}`,
+        o.revision ?? 0,
+        o.status,
+        customerId,
+        o.sentAt ?? null,
+        o.decidedAt ?? null,
+        o.status === 'CANCELLED' ? '2026-01-20T10:00:00Z' : null,
+        o.net,
+        ownerId,
+      ],
+    );
+  }
+
+  it('teklif: gönderildikten sonra (onaydan sonra bile) iptal edilen ve hiç gönderilmeden iptal edilen teklif "gönderilen"e, tutara ve orana girmez; raporda ayrı sayılır', async () => {
+    const { c } = await setup();
+    await quote(c.id, { status: 'SENT', net: 1000, sentAt: '2026-01-05T09:00:00Z' });
+    await quote(c.id, { status: 'APPROVED', net: 2000, sentAt: '2026-01-06T09:00:00Z', decidedAt: '2026-01-07T09:00:00Z' });
+    await quote(c.id, { status: 'REJECTED', net: 500, sentAt: '2026-01-06T09:00:00Z', decidedAt: '2026-01-08T09:00:00Z' });
+    // Mükerrer: gönderildi, onaylandı, sonra iptal edildi (yerel veritabanında TKL-2026-0007/0009 gibi)
+    await quote(c.id, { status: 'CANCELLED', net: 7000, sentAt: '2026-01-09T09:00:00Z', decidedAt: '2026-01-10T09:00:00Z' });
+    // Gönderilmeden iptal (TKL-2026-0010/0012 gibi)
+    await quote(c.id, { status: 'CANCELLED', net: 9000 });
+    // Yerine yenisi gelen revizyon: yalnız yeni revizyon sayılır
+    await quote(c.id, { status: 'SUPERSEDED', net: 1500, sentAt: '2026-01-03T09:00:00Z', number: 'TKL-T-REV' });
+
+    const d = (await owner.get(`/reports/dashboard${JAN}`)).body;
+    expect(d.quotes.sent.value).toBe(3);
+    expect(d.quotes.sentAmount.value).toBe('3500.00');
+    expect(d.quotes).toMatchObject({ approved: 1, rejected: 1 });
+    expect(d.quotes.conversion.value).toBe(50);
+    expect(d.quotes.byType.REPAIR).toMatchObject({ sent: 3, approved: 1, rejected: 1, conversion: 50 });
+
+    const r = await owner.get(`/reports/quote-conversion${JAN}`);
+    expect(r.status).toBe(200);
+    expect(r.body.total).toMatchObject({
+      sent: 3,
+      sentAmount: '3500.00',
+      approved: 1,
+      approvedAmount: '2000.00',
+      rejected: 1,
+      pending: 1,
+      cancelled: 1,
+      cancelledAmount: '7000.00',
+      conversion: 50,
+    });
+    // Excel dosyası da aynı sayıyı verir (Toplam satırı: Gönderilen 3)
+    const ex = await xlsx(owner, `/reports/exports/quote-conversion${JAN}`);
+    expect(ex.status).toBe(200);
+    expect(ex.rows[1]![2]).toBe(3);
+
+    // Yetki: teknisyen ne paneli ne dönüşüm raporunu görür
+    const tech = await createStaff(app, owner, 'Teknisyen', '+905321000002');
+    expect((await tech.client.get(`/reports/dashboard${JAN}`)).status).toBe(403);
+    expect((await tech.client.get(`/reports/quote-conversion${JAN}`)).status).toBe(403);
+  });
+
+  it('arıza: ofisten "Arızayı gider" ile kapatılan arıza teknisyenin çözülen arızasına yazılmaz; sahada kapattığı yazılır (panel personel özeti ve performans)', async () => {
+    const { e } = await setup();
+    const tech = await createStaff(app, owner, 'Teknisyen', '+905321000003');
+    const field = await openFault(e.id);
+    await sql(
+      `UPDATE fault SET status = 'RESOLVED', assignee_id = $2, assign_method = 'ASSIGN', created_at = '2026-01-10T09:00:00Z',
+         assigned_at = '2026-01-10T09:00:00Z', arrived_at = '2026-01-10T09:30:00Z', resolved_at = '2026-01-10T10:00:00Z' WHERE id = $1`,
+      [field, tech.id],
+    );
+    const office = await openFault(e.id);
+    await sql(
+      `UPDATE fault SET status = 'ASSIGNED', assignee_id = $2, assign_method = 'ASSIGN', created_at = '2026-01-11T09:00:00Z', assigned_at = '2026-01-11T09:00:00Z' WHERE id = $1`,
+      [office, tech.id],
+    );
+    const res = await owner.post(`/faults/${office}/office-resolve`, {
+      runState: 'WORKING',
+      cause: 'USER_ERROR',
+      note: 'Kullanıcı hatası, telefonda anlatıldı',
+      technicianId: tech.id,
+    });
+    expect(res.status).toBe(201);
+    await sql(`UPDATE fault SET resolved_at = '2026-01-11T10:00:00Z' WHERE id = $1`, [office]);
+    const [row] = await sql<{ o: string | null; a: string }>(
+      `SELECT office_closed_by_id AS o, assignee_id AS a FROM fault WHERE id = $1`,
+      [office],
+    );
+    expect(row).toMatchObject({ o: ownerId, a: tech.id });
+
+    const d = (await owner.get(`/reports/dashboard${JAN}`)).body;
+    const mine = d.staff.items.find((i: { user: { id: string } }) => i.user.id === tech.id);
+    expect(mine.faultResolved).toBe(1);
+    const perf = (await owner.get('/performance?month=2026-01')).body;
+    expect(perf.items.find((i: { user: { id: string } }) => i.user.id === tech.id).metrics.faultResolved).toBe(1);
+    const recs = await owner.get(`/performance/${tech.id}/records?month=2026-01&metric=faultResolved`);
+    expect(recs.body.items.map((x: { id: string }) => x.id)).toEqual([field]);
+    // Yetki: teknisyen başkasının performansını göremez; kendi sayısında da ofisin kapattığı yok
+    expect((await tech.client.get('/performance?month=2026-01')).status).toBe(403);
+    expect((await tech.client.get('/me/performance?month=2026-01')).body.metrics.faultResolved).toBe(1);
+  });
+
+  it('cari: geçmiş dönemden devir Açılış Fişiyle girilir; ciroya ve kârlılığa girmez, ikinci fiş yazılmaz; teknisyen yazamaz', async () => {
+    const { c } = await setup();
+    await entry(c.id, { kind: 'MANUAL_DEBIT', net: 4500, date: '2026-01-07' });
+    const tech = await createStaff(app, owner, 'Teknisyen', '+905321000004');
+    const body = { date: '2026-01-02', balance: '6800.00', note: '2025 yılından devreden borç' };
+    expect((await tech.client.post(`/account/customers/${c.id}/opening`, body)).status).toBe(403);
+    const op = await owner.post(`/account/customers/${c.id}/opening`, body);
+    expect(op.status).toBe(201);
+    expect((await owner.post(`/account/customers/${c.id}/opening`, body)).body.code).toBe('OPENING_EXISTS');
+    const sum = (await owner.get(`/account/customers/${c.id}`)).body;
+    expect(sum.opening).toMatchObject({ direction: 'DEBIT', date: '2026-01-02' });
+
+    const d = (await owner.get(`/reports/dashboard${JAN}`)).body;
+    expect(d.money.revenue.value).toBe('4500.00');
+    expect(d.money.revenue.byKind.MANUAL.net).toBe('4500.00');
+    const p = await owner.get(`/reports/profit?view=customer&period=custom&from=2026-01-01&to=2026-01-31`);
+    expect(p.status).toBe(200);
+    expect(p.body.items).toHaveLength(1);
+    expect(p.body.items[0]).toMatchObject({ revenue: '4500.00' });
+  });
+});
+
 describe('Portal: aylık bakım özeti', () => {
   async function portalUser(
     scopeType: 'BUILDING' | 'CUSTOMER',

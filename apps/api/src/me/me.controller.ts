@@ -4,7 +4,7 @@ import { changePasswordSchema, toLocale, totpEnableSchema, updateProfileSchema }
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { AllowPendingPassword, CurrentAuth, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { AllowPendingPassword, CurrentAuth, requestMeta, type AppRequest, type AuthContext, CustomerAccess } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -13,6 +13,7 @@ const disableSchema = z.object({ password: z.string().min(1, 'errors.required') 
 
 /** Oturum açmış kullanıcının kendi bilgileri ve güvenlik ayarları. */
 @Controller('me')
+@CustomerAccess()
 export class MeController {
   constructor(
     private readonly prisma: PrismaService,

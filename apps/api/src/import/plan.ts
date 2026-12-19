@@ -1,4 +1,4 @@
-import { normalizePhone, searchKey, type DriveType, type ElevatorType, type LabelColor } from '@artlift/shared';
+import { fractionDigits, fx, fxText, MONEY_SCALE, normalizePhone, parseDecimalInput, searchKey, type DriveType, type ElevatorType, type LabelColor } from '@artlift/shared';
 import type { Cell, Table } from './table.js';
 
 /**
@@ -18,6 +18,8 @@ export type WarningCode =
   | 'INVALID_EMAIL'
   | 'INVALID_DATE'
   | 'INVALID_NUMBER'
+  | 'INVALID_PRICE'
+  | 'AMBIGUOUS_PRICE'
   | 'PLACEHOLDER_CODE'
   | 'MERGED_SAME_CODE'
   | 'CUSTOMER_FROM_ELEVATOR'
@@ -204,12 +206,39 @@ export function buildPlan(customersTable: Table | null, elevatorsTable: Table | 
   const int = (v: Cell | undefined, file: ImportWarning['file'], row: number, field: string, min: number, max: number): number | null => {
     const s = str(v);
     if (!s) return null;
-    const n = typeof v === 'number' ? v : Number(s.replace(/\s/g, '').replace(',', '.'));
+    // "1.000" (Türkçe binlik) → 1000; kural parseDecimalInput ile aynı.
+    const normalized = typeof v === 'number' ? null : parseDecimalInput(s);
+    const n = typeof v === 'number' ? v : normalized === null ? NaN : Number(normalized);
     if (!Number.isFinite(n) || Math.round(n) < min || Math.round(n) > max) {
       warnings.push({ code: 'INVALID_NUMBER', file, row, params: { field, value: s } });
       return null;
     }
     return Math.round(n);
+  };
+  /**
+   * Tutar hücresi (Türkçe biçim esas, kayan nokta yok): "1.500" → 1500.00, "1.500,00" → 1500.00, "1500,5" → 1500.50,
+   * "1.500 TL" / "₺1.500" de okunur; sayı hücresi en fazla 10 haneyle metne çevrilir. Okunamayan, eksi veya kuruştan fazla
+   * haneli tutar boş bırakılır ve önizlemede satır uyarısı olur. Yalnız virgüllü ve virgülden sonra tam 3 hane ("1,500")
+   * Türkçede 1,5, İngilizcede 1500 demek olabilir: tahmin edilmez, uyarıyla boş bırakılır.
+   */
+  const price = (v: Cell | undefined, file: ImportWarning['file'], row: number, name: string, field: string): string | null => {
+    const s = str(v);
+    if (!s) return null;
+    let n: string | null = null;
+    if (typeof v === 'number') n = Number.isFinite(v) && v >= 0 ? fxText(fx(v), 10) : null;
+    else {
+      const t = s.replace(/[\s ₺]/g, '').replace(/(TL|TRY)$/i, '');
+      if (/^\d{1,3},\d{3}$/.test(t)) {
+        warnings.push({ code: 'AMBIGUOUS_PRICE', file, row, params: { name, value: s, field } });
+        return null;
+      }
+      n = parseDecimalInput(t);
+    }
+    if (n === null || fractionDigits(n) > MONEY_SCALE) {
+      warnings.push({ code: 'INVALID_PRICE', file, row, params: { name, value: s, field } });
+      return null;
+    }
+    return fxText(fx(n));
   };
   /** Aktarılamayan değer kaybolmasın: kaydın notuna yazılır (ör. "444 3332", ikinci e-posta). */
   const phone = (v: Cell | undefined, file: ImportWarning['file'], row: number, name: string, notes: string[]) => {
@@ -392,8 +421,7 @@ export function buildPlan(customersTable: Table | null, elevatorsTable: Table | 
       else identitySeen.set(identityNo, r.__row);
     }
     const externalId = str(pick(r, ELEVATOR_COLS, 'externalId'));
-    const priceText = str(pick(r, ELEVATOR_COLS, 'price'));
-    const price = priceText ? Number(priceText.replace(/\s/g, '').replace(',', '.')) : NaN;
+    const maintenancePrice = price(pick(r, ELEVATOR_COLS, 'price'), 'elevators', r.__row, name, 'maintenancePrice');
     const ref = externalId ? `ld:e:${externalId}` : `${building.ref}:e:${searchKey(name)}`;
 
     building.elevators.push({
@@ -418,7 +446,7 @@ export function buildPlan(customersTable: Table | null, elevatorsTable: Table | 
       importData: {
         source: 'liftdesk',
         liftdeskId: externalId || null,
-        maintenancePrice: Number.isFinite(price) ? price.toFixed(2) : null,
+        maintenancePrice,
         nextMaintenanceDate: date(pick(r, ELEVATOR_COLS, 'nextMaintenance'), 'elevators', r.__row, 'nextMaintenanceDate'),
         previousMaintenanceDate: date(pick(r, ELEVATOR_COLS, 'prevMaintenance'), 'elevators', r.__row, 'previousMaintenanceDate'),
         contractStart: date(pick(r, ELEVATOR_COLS, 'contractStart'), 'elevators', r.__row, 'contractStart'),

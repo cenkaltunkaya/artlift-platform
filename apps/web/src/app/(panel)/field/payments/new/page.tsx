@@ -1,4 +1,5 @@
 'use client';
+import { moneyInputError } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, CheckCircle2, CloudUpload, FileDown, HandCoins, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -104,7 +105,9 @@ function Collect() {
     if (!customer) return;
     const amount = normDecimal(d.amount);
     const e: Record<string, string> = {};
-    if (!amount || Number(amount) <= 0) e.amount = 'errors.amount_positive';
+    const amountError = moneyInputError(d.amount);
+    if (amountError) e.amount = amountError;
+    else if (!amount || Number(amount) <= 0) e.amount = 'errors.amount_positive';
     if (d.payerName.trim().length < 2) e.payerName = 'errors.required';
     if (d.method === 'CHEQUE' && !d.chequeNo.trim()) e.chequeNo = 'errors.required';
     if (d.method === 'CHEQUE' && !d.dueOn) e.dueOn = 'errors.required';

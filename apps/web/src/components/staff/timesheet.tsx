@@ -22,7 +22,7 @@ import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
-import { useCan } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
 import type { AttendanceEvent, Timesheet, TimesheetDay } from '@/lib/staff';
 import { useDuration } from './parts';
 
@@ -187,7 +187,10 @@ function DayDialog({
   const f = useFormatter();
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const manage = can('attendance.manage') && !locked;
+  const me = useMe();
+  // İç kontrol: kişi kendi mesai kaydını düzeltemez/onaylayamaz (sunucu da engeller); "düzeltme iste" yolunu kullanır.
+  const ownRecord = self || userId === me.user.id;
+  const manage = can('attendance.manage') && !locked && !ownRecord;
   const events = useQuery({
     queryKey: ['attendance', 'day', userId, d.date],
     queryFn: () => api<AttendanceEvent[]>(`/attendance/day?userId=${userId}&date=${d.date}`),
@@ -212,7 +215,7 @@ function DayDialog({
   const save = async () => {
     setBusy(true);
     try {
-      if (self && !manage) {
+      if (ownRecord && !manage) {
         await post('/attendance/correction-requests', { workDate: d.date, note: reason });
         done(t('requestSent'));
       } else if (editing === 'new') {
@@ -236,7 +239,7 @@ function DayDialog({
       toast.error(errorText(e));
     }
   };
-  const requesting = self && !manage;
+  const requesting = ownRecord;
 
   return (
     <Dialog

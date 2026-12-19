@@ -86,3 +86,9 @@ export function revenueKindOf(
   if (kind === 'MANUAL_DEBIT') return 'MANUAL';
   return workOrderType === 'INSTALLATION' ? 'INSTALLATION' : 'REVISION';
 }
+
+/**
+ * Teklif raporlarında "gönderilen"e sayılmayan durumlar: yerine yenisi gelen (yeni revizyon sayılır) ve iptal edilen
+ * (mükerrer/yanlış kayıt; müşterinin kararı değildir). Yönetim paneli ve Teklif dönüşümü raporu aynı kuralı kullanır.
+ */
+export const QUOTE_NOT_COUNTED = ['SUPERSEDED', 'CANCELLED'] as const;

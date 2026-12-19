@@ -13,7 +13,7 @@ import { FILE_MAX_BYTES, PHOTO_MAX, storeUpload } from '../field/uploads.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { PaymentService } from '../account/payment.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { assertStaffUser, D, dayText, fullName, money, remember, STAFF_SEQ, toDay, todayIso, userRef, ZERO } from './common.js';
+import { assertStaffUser, D, dayText, fullName, money, remember, STAFF_SEQ, toDay, todayIso, userRef, ZERO, assertNotOwnRequest } from './common.js';
 
 type ExpenseRow = Prisma.ExpenseGetPayload<object>;
 type User = { id: string; firstName: string; lastName: string };
@@ -173,6 +173,7 @@ export class ExpenseService {
       await tx.$queryRaw`SELECT id FROM expense WHERE id = ${id}::uuid FOR UPDATE`;
       const e = await tx.expense.findUnique({ where: { id } });
       if (!e) throw Errors.notFound();
+      assertNotOwnRequest(auth, e.userId);
       if (e.status !== 'SUBMITTED') throw Errors.conflict('EXPENSE_NOT_PENDING');
       let cashPart = ZERO;
       let ownPart = ZERO;
@@ -229,6 +230,7 @@ export class ExpenseService {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.expense.findUnique({ where: { id } });
       if (!e) throw Errors.notFound();
+      assertNotOwnRequest(auth, e.userId);
       const { count } = await tx.expense.updateMany({ where: { id, status: 'SUBMITTED' }, data: { status: 'REJECTED', decidedById: auth.userId, decidedAt: new Date(), decisionNote: note, version: { increment: 1 } } });
       if (!count) throw Errors.conflict('EXPENSE_NOT_PENDING');
       if (e.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [e.userId], 'expense.rejected', { expenseId: e.id, number: e.number });

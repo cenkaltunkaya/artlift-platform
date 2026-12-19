@@ -1,7 +1,7 @@
 'use client';
-import { WITHHOLDING_TENTHS } from '@artlift/shared';
+import { calculateCharge, moneyInputError, WITHHOLDING_TENTHS } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
@@ -10,7 +10,7 @@ import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso } from '@/lib/quotes';
 import { Alert } from '@/components/ui/misc';
-import { MoneyInput } from './parts';
+import { MoneyInput, useMoney } from './parts';
 
 /** Yön seçimi (borç/alacak) — iki büyük düğme. */
 function SideToggle({ value, onChange, labels, name }: { value: 'DEBIT' | 'CREDIT'; onChange: (v: 'DEBIT' | 'CREDIT') => void; labels: [string, string]; name: string }) {
@@ -35,15 +35,39 @@ function SideToggle({ value, onChange, labels, name }: { value: 'DEBIT' | 'CREDI
 /** Tekrar gönderim anahtarı (çift tıklama, yanıtı kaybolan istek): aynı form için aynı kalır, başarıdan sonra yenilenir. */
 const newClientId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '');
 
-/** Elle borç / alacak (denetim ücreti, nakliye, iskonto, iade). Gerekçe zorunlu; tutar KDV hariç. */
-export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { customerId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+/**
+ * Elle borç / alacak (denetim ücreti, nakliye, iskonto, iade). Gerekçe zorunlu; tutar KDV hariç.
+ * Tevkifat carinin kartındaki varsayılanla gelir (değiştirilebilir); net + KDV − tevkifat = toplam canlı yazar.
+ * Geçmiş dönemden devreden borç elle borç olarak yazılmaz (ciroya girerdi): "Geçmiş dönemden devir" seçilince pencere
+ * Açılış Fişine yönlendirir (`onCarryover`); carinin Açılış Fişi zaten varsa (`hasOpening`) kayıt yapılmaz.
+ */
+export function ManualEntryDialog({
+  customerId,
+  defaultWithholdingTenths = 0,
+  open,
+  onOpenChange,
+  onDone,
+  onCarryover,
+  hasOpening = false,
+}: {
+  customerId: string;
+  /** Carinin varsayılan tevkifatı (onda kaç) */
+  defaultWithholdingTenths?: number;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onDone: () => void;
+  onCarryover?: () => void;
+  hasOpening?: boolean;
+}) {
   const t = useTranslations('account.manual');
+  const tco = useTranslations('account.carryover');
   const tc = useTranslations('common');
   const errorText = useErrorText();
+  const money = useMoney();
   const [direction, setDirection] = useState<'DEBIT' | 'CREDIT'>('DEBIT');
   const [amount, setAmount] = useState('');
   const [vatRate, setVatRate] = useState('20');
-  const [wh, setWh] = useState(0);
+  const [wh, setWh] = useState(defaultWithholdingTenths);
   const [description, setDescription] = useState('');
   const [entryDate, setEntryDate] = useState(todayIso());
   const [reason, setReason] = useState('');
@@ -57,8 +81,28 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [carryover, setCarryover] = useState(false);
+  const isCarryover = carryover && direction === 'DEBIT' && !!onCarryover;
+
+  // Pencere her açılışta carinin varsayılan tevkifatıyla başlar (cari bilgisi pencereden sonra da gelebilir).
+  useEffect(() => {
+    if (open) setWh(defaultWithholdingTenths);
+  }, [open, defaultWithholdingTenths]);
+
+  const amountError = moneyInputError(amount);
+  const preview = useMemo(() => {
+    const n = normDecimal(amount);
+    const r = normDecimal(vatRate);
+    if (!n || amountError || !r || Number(r) > 100) return null;
+    try {
+      return calculateCharge({ amount: n, vatRate: r, addVat: true, withholdingTenths: wh });
+    } catch {
+      return null;
+    }
+  }, [amount, amountError, vatRate, wh]);
 
   const save = async (confirmDuplicate = false) => {
+    if (amountError) return setErrors({ amount: amountError });
     setBusy(true);
     setErrors({});
     setFormError('');
@@ -80,6 +124,7 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
       });
       onOpenChange(false);
       setAmount('');
+      setWh(defaultWithholdingTenths);
       setDescription('');
       setReason('');
       setIsMaintenance(false);
@@ -114,7 +159,18 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
             {tc('cancel')}
           </Button>
-          {duplicate ? (
+          {isCarryover ? (
+            <Button
+              disabled={hasOpening}
+              onClick={() => {
+                onOpenChange(false);
+                setCarryover(false);
+                onCarryover?.();
+              }}
+            >
+              {tco('toOpening')}
+            </Button>
+          ) : duplicate ? (
             <Button loading={busy} variant="danger" onClick={() => void save(true)}>
               {t('confirmDuplicate')}
             </Button>
@@ -129,15 +185,15 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
       <div className="flex flex-col gap-4">
         <SideToggle value={direction} onChange={edit(setDirection)} labels={[t('debit'), t('credit')]} name={t('direction')} />
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label={t('amount')} error={errors.amount} className="sm:col-span-1">
-            {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+          <Field label={t('amount')} error={errors.amount ?? amountError ?? undefined} className="sm:col-span-1">
+            {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!(errors.amount ?? amountError)} value={amount} onChange={(e) => setAmount(e.target.value)} />}
           </Field>
           <Field label={t('vatRate')} error={errors.vatRate}>
             {(id, d) => <Input id={id} aria-describedby={d} inputMode="decimal" value={vatRate} onChange={(e) => setVatRate(e.target.value)} />}
           </Field>
-          <Field label={t('withholding')}>
-            {(id) => (
-              <Select id={id} value={wh} onChange={(e) => setWh(Number(e.target.value))}>
+          <Field label={t('withholding')} hint={defaultWithholdingTenths ? t('withholdingDefault', { tenths: defaultWithholdingTenths }) : undefined}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={wh} onChange={(e) => setWh(Number(e.target.value))}>
                 {WITHHOLDING_TENTHS.map((n) => (
                   <option key={n} value={n}>
                     {n === 0 ? t('withholdingNone') : `${n}/10`}
@@ -147,6 +203,26 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
             )}
           </Field>
         </div>
+        {preview && (
+          <dl aria-label={t('previewTitle')} aria-live="polite" className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-line bg-canvas/50 p-3 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-muted">{t('previewNet')}</dt>
+              <dd className="font-medium tabular-nums">{money(preview.net)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">{t('previewVat')}</dt>
+              <dd className="font-medium tabular-nums">{money(preview.vat)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">{t('previewWithholding')}</dt>
+              <dd className="font-medium tabular-nums">{preview.withholdingTenths ? `−${money(preview.withholding)}` : '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">{t('previewTotal')}</dt>
+              <dd className="font-semibold tabular-nums">{money(preview.total)}</dd>
+            </div>
+          </dl>
+        )}
         <Field label={t('description')} error={errors.description}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.description} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionHint')} />}
         </Field>
@@ -157,6 +233,12 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!errors.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <Checkbox label={t('invoice')} checked={invoice} onChange={(e) => setInvoice(e.target.checked)} />
+        {direction === 'DEBIT' && onCarryover && (
+          <div className="flex flex-col gap-3">
+            <Checkbox label={tco('option')} checked={carryover} onChange={(e) => setCarryover(e.target.checked)} />
+            {carryover && <Alert tone={hasOpening ? 'warning' : 'brand'}>{tco(hasOpening ? 'hasOpening' : 'hint')}</Alert>}
+          </div>
+        )}
         {direction === 'DEBIT' && (
           <div className="flex flex-col gap-3">
             <Checkbox label={t('isMaintenance')} checked={isMaintenance} onChange={(e) => edit(setIsMaintenance)(e.target.checked)} />
@@ -183,7 +265,7 @@ export function ManualEntryDialog({ customerId, open, onOpenChange, onDone }: { 
   );
 }
 
-/** Tek cariye Açılış Fişi (sonradan eklenen cari): devir bakiyesi, borçlu veya alacaklı. */
+/** Tek cariye Açılış Fişi (sonradan eklenen cari ya da geçmiş dönemden devir): devir bakiyesi, borçlu veya alacaklı. */
 export function OpeningDialog({ customerId, open, onOpenChange, onDone }: { customerId: string; open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const t = useTranslations('account.openingSingle');
   const tc = useTranslations('common');
@@ -200,8 +282,9 @@ export function OpeningDialog({ customerId, open, onOpenChange, onDone }: { cust
     setErrors({});
     setFormError('');
     const n = normDecimal(amount);
-    if (!n || Number(n) <= 0) {
-      setErrors({ balance: 'errors.amount_positive' });
+    const scaleError = moneyInputError(amount);
+    if (scaleError || !n || Number(n) <= 0) {
+      setErrors({ balance: scaleError ?? 'errors.amount_positive' });
       setBusy(false);
       return;
     }
@@ -238,7 +321,7 @@ export function OpeningDialog({ customerId, open, onOpenChange, onDone }: { cust
         <Field label={t('amount')} error={errors.balance}>
           {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.balance} value={amount} onChange={(e) => setAmount(e.target.value)} />}
         </Field>
-        <Field label={t('date')} error={errors.date}>
+        <Field label={t('date')} hint={t('dateHint')} error={errors.date}>
           {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
         <Field label={t('note')}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>

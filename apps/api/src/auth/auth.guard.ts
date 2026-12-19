@@ -1,11 +1,12 @@
 import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { isWipeReason, PLATFORM_PERMISSIONS } from '@artlift/shared';
+import { isCustomerSidePermission, isWipeReason, PLATFORM_PERMISSIONS } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import {
   ALLOW_PENDING_PASSWORD,
+  CUSTOMER_ACCESS,
   IS_PUBLIC,
   PERMISSIONS,
   type AppRequest,
@@ -79,6 +80,7 @@ export class AuthGuard implements CanActivate {
         mustChangePassword: user.mustChangePassword,
         twoFactorSetupRequired,
         dataScope: access.dataScope,
+        customer: access.customer,
       };
     });
     if (auth === 'wipe') throw new AppError(HttpStatus.UNAUTHORIZED, 'SESSION_WIPE');
@@ -92,6 +94,12 @@ export class AuthGuard implements CanActivate {
 
     const required = this.reflector.getAllAndOverride<string[]>(PERMISSIONS, targets) ?? [];
     if (!required.every((p) => auth.permissions.has(p))) throw Errors.forbidden();
+    // Müşteri tarafı kişi yalnız portal uçlarını ve açıkça işaretlenmiş ortak uçları (profil, bildirim) kullanır.
+    // Denetim doğrulamadan önce yapılır: kapalı uç gövde hatası (422) yerine her zaman 403 döner.
+    if (auth.customer) {
+      const portalRoute = required.length > 0 && required.every(isCustomerSidePermission);
+      if (!portalRoute && !this.reflector.getAllAndOverride<boolean>(CUSTOMER_ACCESS, targets)) throw Errors.forbidden();
+    }
     return true;
   }
 }

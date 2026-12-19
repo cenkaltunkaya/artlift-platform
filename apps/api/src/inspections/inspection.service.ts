@@ -854,7 +854,6 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
           elevatorIds: [e.id],
           title: `${r.number} denetim kusurları`,
           note: '',
-          withholdingTenths: 0,
           lines: [],
           en81Items: ours.map((d) => ({
             itemId: d.en81ItemId && en81.has(d.en81ItemId) ? d.en81ItemId : null,

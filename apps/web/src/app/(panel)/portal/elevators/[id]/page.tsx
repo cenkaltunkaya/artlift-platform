@@ -167,7 +167,8 @@ function ElevatorPage({ id }: { id: string }) {
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/portal" className="text-brand hover:underline">{t('back')}</Link>} />;
   const e = q.data;
-  // Yönetici ve görevliye `awaitingParts` alanı gelir, sakine gelmez: sakin başkasının arıza formunu göremez.
+  // Yönetici ve görevliye `awaitingParts` alanı gelir, sakine gelmez: sakin başkasının arıza formunu ve bakım formlarını
+  // göremez.
   const seesAll = e.awaitingParts !== undefined;
   return (
     <div className="flex flex-col gap-6">
@@ -214,7 +215,10 @@ function ElevatorPage({ id }: { id: string }) {
                       {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
                   </span>
-                  <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />
+                  {/* Bakım formunda kişi adları var: yalnız yönetici ve görevli açar (sunucu da sakine 404 döner). */}
+                  {seesAll && (
+                    <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />
+                  )}
                 </li>
               ))}
             </ul>

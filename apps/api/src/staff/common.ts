@@ -1,6 +1,7 @@
 import { istanbulDate } from '@artlift/shared';
 import type { Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { HttpStatus } from '@nestjs/common';
+import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -31,7 +32,17 @@ export const STAFF_SEQ = {
  * "kendi verim" yollarına (Zimmetlerim, Belgelerim, Hesabım) erişemez (403).
  */
 export function assertCompanyUser(auth: AuthContext) {
+  if (auth.customer) throw Errors.forbidden();
   if (![...auth.permissions].some((p) => !p.startsWith('portal.'))) throw Errors.forbidden();
+}
+
+/**
+ * İç kontrol (gizlilik turu, 19.12.2026): kişi kendi izin / avans / harcama talebini ve kendi mesai kaydını onaylayamaz,
+ * reddedemez, düzeltemez; başka bir yetkili karar verir. Firma sahibi (Yetkili) dahil herkese uygulanır (docs/01 Aşama 12
+ * B.3: "onaydan sonra yalnızca onaylayan" ile tutarlı dört göz ilkesi).
+ */
+export function assertNotOwnRequest(auth: AuthContext, ownerUserId: string) {
+  if (ownerUserId === auth.userId) throw new AppError(HttpStatus.FORBIDDEN, 'SELF_APPROVAL_FORBIDDEN');
 }
 
 /** Kişinin kendi kaydı mı, yoksa yetkisi var mı? Değilse 404 (kaydın varlığı sızmaz). */

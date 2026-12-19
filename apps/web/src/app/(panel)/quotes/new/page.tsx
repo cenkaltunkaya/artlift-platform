@@ -26,7 +26,7 @@ function NewQuote() {
       ) : (
         <QuoteEditor
           preset={{
-            customer: customer.data ? { id: customer.data.id, name: customer.data.name, status: customer.data.status, addVat: customer.data.addVat } : null,
+            customer: customer.data ? { id: customer.data.id, name: customer.data.name, status: customer.data.status, addVat: customer.data.addVat, defaultWithholdingTenths: customer.data.defaultWithholdingTenths } : null,
             type,
             elevatorId: params.get('elevator') ?? undefined,
             buildingId: params.get('building') ?? undefined,

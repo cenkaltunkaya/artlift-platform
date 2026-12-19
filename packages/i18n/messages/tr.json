@@ -3056,7 +3056,7 @@
       "steps": {
         "request": "Talep",
         "preparing": "Teklif hazırlanıyor",
-          "prepared": "Teklif hazırlandı",
+        "prepared": "Teklif hazırlandı",
         "sent": "Müşteriye gönderildi",
         "decision": "Müşteri onayı",
         "approved": "Onaylandı",
@@ -3335,7 +3335,7 @@
       "category": "Kategori",
       "unit": "Birim",
       "criticalLevel": "Kritik stok seviyesi",
-      "criticalLevelHint": "Toplam stok bunun altına düşünce işaretlenir.",
+      "criticalLevelHint": "Depolardaki stok (araçlar hariç) bunun altına düşünce işaretlenir.",
       "brand": "Marka",
       "model": "Model",
       "barcode": "Barkod",
@@ -3355,7 +3355,15 @@
       "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür.",
       "saveAndNew": "Kaydet ve yenisini ekle",
       "extraTitle": "Ek bilgiler",
-      "extraHint": "Marka, model, barkod, muhasebe kodu, fiş kısa adı, garanti"
+      "extraHint": "Marka, model, barkod, muhasebe kodu, fiş kısa adı, garanti",
+      "purchaseTitle": "Satın alma",
+      "purchaseHint": "Tedarikçi, raf yeri, en az sipariş miktarı",
+      "defaultSupplier": "Varsayılan tedarikçi",
+      "defaultSupplierHint": "Kritik altı listesinde ve sipariş Excel’inde tedarikçi olarak çıkar.",
+      "shelfLocation": "Raf yeri",
+      "shelfLocationHint": "Ör. A3-2",
+      "reorderQuantity": "En az sipariş miktarı",
+      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir."
     },
     "materials": {
       "title": "Malzemeler",
@@ -3384,7 +3392,8 @@
         "shortage": "Eksik",
         "lastSupplier": "Son tedarikçi",
         "lastPrice": "Son alış fiyatı",
-        "inDepots": "Depolarda"
+        "inDepots": "Depolarda",
+        "supplier": "Tedarikçi"
       },
       "notFound": "Malzeme bulunamadı",
       "archiveTitle": "Malzeme arşivlensin mi?",
@@ -3418,7 +3427,11 @@
         "quantity": "En az stok önce"
       },
       "withVehicles": "araçlarla {qty}",
-      "criticalBasis": "Depolarda {qty} var (araçlar sayılmaz)."
+      "criticalBasis": "Depolarda {qty} var (araçlar sayılmaz).",
+      "orderQty": "Sipariş: {qty}",
+      "lastFrom": "Son giriş: {supplier}",
+      "shelfAt": "Raf {shelf}",
+      "reorderAt": "En az sipariş: {qty}"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -8231,7 +8244,11 @@
       "shortage": "Eksik miktar",
       "lastSupplier": "Son tedarikçi",
       "lastPurchaseAt": "Son alış tarihi",
-      "lastPurchaseCost": "Son alış fiyatı"
+      "lastPurchaseCost": "Son alış fiyatı",
+      "inDepots": "Depolarda",
+      "orderQuantity": "Sipariş miktarı",
+      "defaultSupplier": "Varsayılan tedarikçi",
+      "shelfLocation": "Raf yeri"
     },
     "exports": {
       "faults": "Arızalar",

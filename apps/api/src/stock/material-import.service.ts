@@ -36,8 +36,11 @@ type Field =
   | 'accountingCode'
   | 'receiptName'
   | 'warrantyYears'
-  | 'showInField';
-/** MATERIAL_IMPORT_COLUMNS ile aynı sırada. Son dört sütun isteğe bağlıdır (eski şablonlar da kabul edilir). */
+  | 'showInField'
+  | 'defaultSupplier'
+  | 'shelfLocation'
+  | 'reorderQuantity';
+/** MATERIAL_IMPORT_COLUMNS ile aynı sırada. Son yedi sütun isteğe bağlıdır (eski şablonlar da kabul edilir). */
 const FIELDS: Field[] = [
   'code',
   'name',
@@ -54,6 +57,9 @@ const FIELDS: Field[] = [
   'receiptName',
   'warrantyYears',
   'showInField',
+  'defaultSupplier',
+  'shelfLocation',
+  'reorderQuantity',
 ];
 /** Başlık (sadeleştirilmiş) → alan. Şablondaki başlıklar ve sık kullanılan yazımlar. */
 const HEADERS: Record<string, Field> = {
@@ -72,6 +78,9 @@ const HEADERS: Record<string, Field> = {
   'garanti yil': 'warrantyYears',
   'bakimda goster': 'showInField',
   'ariza ve bakim listesinde goster': 'showInField',
+  tedarikci: 'defaultSupplier',
+  raf: 'shelfLocation',
+  'siparis miktari': 'reorderQuantity',
 };
 
 /** "Evet / E / X / 1 / true" → işaretli; boş → işaretsiz; başka değer hata. */
@@ -95,6 +104,9 @@ interface ParsedRow {
   receiptName: string | null;
   warrantyYears: number | null;
   showInField: boolean;
+  defaultSupplier: string | null;
+  shelfLocation: string | null;
+  reorderQuantity: number | null;
 }
 interface RowError {
   row: number;
@@ -121,7 +133,7 @@ export class MaterialImportService {
   ) {}
 
   template(): Buffer {
-    return buildXlsx('Malzemeler', [[...MATERIAL_IMPORT_COLUMNS]], [14, 36, 18, 10, 16, 16, 12, 12, 8, 12, 24, 16, 20, 12, 22]);
+    return buildXlsx('Malzemeler', [[...MATERIAL_IMPORT_COLUMNS]], [14, 36, 18, 10, 16, 16, 12, 12, 8, 12, 24, 16, 20, 12, 22, 22, 10, 20]);
   }
 
   async preview(auth: AuthContext, file: UploadedFile | undefined) {
@@ -167,6 +179,9 @@ export class MaterialImportService {
             receiptName: r.receiptName,
             warrantyYears: r.warrantyYears,
             showInField: r.showInField,
+            defaultSupplier: r.defaultSupplier,
+            shelfLocation: r.shelfLocation,
+            reorderQuantity: r.reorderQuantity,
             search: materialSearch({ ...r, code }),
             opening: r.opening,
           };
@@ -280,6 +295,9 @@ export class MaterialImportService {
         receiptName: receiptName ? receiptName.slice(0, MATERIAL_RECEIPT_NAME_MAX) : null,
         warrantyYears: warranty,
         showInField: YES.has(showKey),
+        defaultSupplier: str(cell('defaultSupplier'), 120),
+        shelfLocation: str(cell('shelfLocation'), 40),
+        reorderQuantity: num('reorderQuantity', 1_000_000),
       });
     }
     return { rows, errors };

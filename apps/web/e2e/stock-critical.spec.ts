@@ -69,3 +69,30 @@ test('kritik stok, sipariş listesi, malzeme süzgeci, araca gönder', async ({ 
   await page.goto(`/stock/materials/${mat.id}`);
   await expect(page.getByText('Depolarda 1 adet var (araçlar sayılmaz).')).toBeVisible();
 });
+
+/** Malzeme formunda "Satın alma" bölümü: tedarikçi, raf yeri, en az sipariş; kritik altı listede sipariş önerisi. */
+test('malzeme formu Satın alma bölümü ve sipariş önerisi', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  await page.goto('/stock/materials/new');
+  await page.getByLabel('Malzeme adı').fill(`E2E Halat ${tag}`);
+  await page.getByLabel('Birim', { exact: true }).selectOption('METER');
+  await page.getByLabel('Kritik stok seviyesi').fill('50');
+  const section = page.getByRole('button', { name: /Satın alma/ });
+  await expect(section).toHaveAttribute('aria-expanded', 'false');
+  await section.click();
+  await page.getByLabel('Varsayılan tedarikçi').fill(`E2E Halat Ltd ${tag}`);
+  await page.getByLabel('Raf yeri').fill('B1');
+  await page.getByLabel('En az sipariş miktarı').fill('100');
+  await page.getByRole('button', { name: 'Malzemeyi kaydet' }).click();
+  await page.waitForURL(/\/stock\/materials\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(`Raf B1 · E2E Halat Ltd ${tag}`, { exact: false })).toBeVisible();
+  await expect(page.getByText('En az sipariş: 100 metre')).toBeVisible();
+
+  await page.goto('/stock/materials?belowCritical=true');
+  await page.getByPlaceholder('Kod, ad, marka veya barkod ara').fill('halat ' + tag);
+  const row = page.getByRole('row', { name: new RegExp(`E2E Halat ${tag}`) });
+  await expect(row.getByTestId('shortage')).toContainText(/50\s*metre/);
+  await expect(row.getByTestId('order-qty')).toHaveText('Sipariş: 100 metre');
+  await expect(row.getByText(`E2E Halat Ltd ${tag}`)).toBeVisible();
+});

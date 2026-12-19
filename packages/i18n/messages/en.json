@@ -3056,7 +3056,7 @@
       "steps": {
         "request": "Request",
         "preparing": "Preparing quote",
-          "prepared": "Quote prepared",
+        "prepared": "Quote prepared",
         "sent": "Sent to customer",
         "decision": "Customer approval",
         "approved": "Approved",
@@ -3335,7 +3335,7 @@
       "category": "Category",
       "unit": "Unit",
       "criticalLevel": "Critical stock level",
-      "criticalLevelHint": "Flagged when total stock falls below this.",
+      "criticalLevelHint": "Flagged when depot stock (vehicles excluded) falls below this.",
       "brand": "Brand",
       "model": "Model",
       "barcode": "Barcode",
@@ -3355,7 +3355,15 @@
       "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\".",
       "saveAndNew": "Save and add another",
       "extraTitle": "More details",
-      "extraHint": "Brand, model, barcode, accounting code, receipt name, warranty"
+      "extraHint": "Brand, model, barcode, accounting code, receipt name, warranty",
+      "purchaseTitle": "Purchasing",
+      "purchaseHint": "Supplier, shelf location, minimum order quantity",
+      "defaultSupplier": "Default supplier",
+      "defaultSupplierHint": "Shown as the supplier on the below-critical list and the order Excel.",
+      "shelfLocation": "Shelf location",
+      "shelfLocationHint": "E.g. A3-2",
+      "reorderQuantity": "Minimum order quantity",
+      "reorderQuantityHint": "For reels/packs; the order list suggests this when the shortage is smaller."
     },
     "materials": {
       "title": "Materials",
@@ -3384,7 +3392,8 @@
         "shortage": "Shortage",
         "lastSupplier": "Last supplier",
         "lastPrice": "Last purchase price",
-        "inDepots": "In depots"
+        "inDepots": "In depots",
+        "supplier": "Supplier"
       },
       "notFound": "Material not found",
       "archiveTitle": "Archive this material?",
@@ -3418,7 +3427,11 @@
         "quantity": "Least stock first"
       },
       "withVehicles": "with vehicles {qty}",
-      "criticalBasis": "{qty} in depots (vehicles not counted)."
+      "criticalBasis": "{qty} in depots (vehicles not counted).",
+      "orderQty": "Order: {qty}",
+      "lastFrom": "Last receipt: {supplier}",
+      "shelfAt": "Shelf {shelf}",
+      "reorderAt": "Minimum order: {qty}"
     },
     "movements": {
       "title": "Stock movements",
@@ -8231,7 +8244,11 @@
       "shortage": "Shortage",
       "lastSupplier": "Last supplier",
       "lastPurchaseAt": "Last purchase date",
-      "lastPurchaseCost": "Last purchase price"
+      "lastPurchaseCost": "Last purchase price",
+      "inDepots": "In depots",
+      "orderQuantity": "Order quantity",
+      "defaultSupplier": "Default supplier",
+      "shelfLocation": "Shelf location"
     },
     "exports": {
       "faults": "Faults",

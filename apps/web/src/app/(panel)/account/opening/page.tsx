@@ -62,7 +62,7 @@ export default function OpeningPage() {
             }}
             className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${drag ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/60'}`}
           >
-            <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/30">
+            <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30">
               <FileSpreadsheet className="size-7" />
             </span>
             <span className="font-medium">{t('pick')}</span>

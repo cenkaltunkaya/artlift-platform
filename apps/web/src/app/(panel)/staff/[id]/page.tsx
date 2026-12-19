@@ -188,7 +188,7 @@ function Card_({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-4">
           <span
             aria-hidden
-            className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white"
+            className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-on-brand"
           >
             {initials(c.user)}
           </span>

@@ -1,8 +1,11 @@
-import type { FieldLocation } from '@artlift/shared';
+import type { BuildingLocationRefType, FieldLocation } from '@artlift/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
+import { buildingLocationPath, saveBuildingLocation } from '../field/actions';
+import { useOutbox } from '../field/data';
+import { FirstLocationModal, type FirstLocationFix } from './first-location';
 import { Banner, Button, Card, Field, P } from '../ui/kit';
 
 export type StartArgs = { method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string };
@@ -12,16 +15,55 @@ export type StartArgs = { method: 'QR' | 'MANUAL'; qrSkipReason: string; locatio
  * başlatma `maintenance.skip_qr` yetkisi + gerekçe ister (docs/01 Aşama 3; web saha akışıyla aynı). Yetkisi olmayana
  * gerekçe kutusu GÖSTERİLMEZ (sunucu zaten reddeder); onun yerine "QR okut" yolu ve ofisi arama bilgisi verilir.
  * Kural sunucuda denetlenir. Konum iş anında alınır; 15 sn'de gelmezse son 10 dk'daki konum.
+ *
+ * 19.12.2026 — ilk işlemde konum kaydı: "Konum zorunlu" açıkken (`askLocation`) paketteki binanın konumu yoksa ve
+ * kuyrukta o bina için bekleyen/gönderilmiş konum kaydı yoksa önce kapatılamayan pencere açılır. Kaydedilince konum
+ * kaydı kuyruğa başlatmadan ÖNCE girer, ardından aynı konumla başlatma yapılır (çekimsizde de sırayla gider).
  */
-export function SiteStart({ title, method, qrRequired, locationRequired, canSkipQr, onStart, testID }: { title: string; method: 'QR' | 'MANUAL'; qrRequired: boolean; locationRequired: boolean; canSkipQr: boolean; onStart: (a: StartArgs) => Promise<void>; testID?: string }) {
+export function SiteStart({
+  title,
+  method,
+  qrRequired,
+  locationRequired,
+  canSkipQr,
+  onStart,
+  testID,
+  building,
+  askLocation = locationRequired,
+  locationRef,
+}: {
+  title: string;
+  method: 'QR' | 'MANUAL';
+  qrRequired: boolean;
+  locationRequired: boolean;
+  canSkipQr: boolean;
+  onStart: (a: StartArgs) => Promise<void>;
+  testID?: string;
+  building?: { id: string; name: string; latitude: number | null; longitude: number | null };
+  askLocation?: boolean;
+  locationRef?: { type: BuildingLocationRefType; id?: string };
+}) {
   const { services } = useApp();
+  const outbox = useOutbox();
+  const [locating, setLocating] = useState(false);
+  const needsBuildingLocation =
+    askLocation &&
+    !!building &&
+    !!locationRef &&
+    (building.latitude === null || building.longitude === null) &&
+    !(outbox.data ?? []).some((o) => o.path === buildingLocationPath(building.id) && o.status !== 'UNPROCESSED');
   const t = useTranslations('mobile.field');
+  const tl = useTranslations('firstLocation');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [locText, setLocText] = useState<string | null>(null);
   const needReason = method === 'MANUAL' && qrRequired;
   const qrOnly = needReason && !canSkipQr;
   const start = async () => {
+    if (needsBuildingLocation) {
+      setLocating(true);
+      return;
+    }
     setBusy(true);
     try {
       const atMs = Date.now();
@@ -38,9 +80,27 @@ export function SiteStart({ title, method, qrRequired, locationRequired, canSkip
       setBusy(false);
     }
   };
+  const saveLocation = async (fix: FirstLocationFix) => {
+    const at = new Date().toISOString();
+    await saveBuildingLocation(services.outbox, { buildingId: building!.id, label: `${building!.name} · ${title}`, location: fix, at, ref: locationRef! });
+    setLocating(false);
+    setLocText(fix.source === 'PREVIOUS' ? t('location.previous', { count: Math.max(0, Math.round((Date.now() - new Date(fix.capturedAt ?? at).getTime()) / 60_000)) }) : t('location.live'));
+    setBusy(true);
+    try {
+      await onStart({ method, qrSkipReason: needReason ? reason.trim() : '', location: fix, at });
+    } finally {
+      setBusy(false);
+    }
+  };
   const scan = <Button variant={qrOnly ? 'primary' : 'secondary'} title={t('start.scanQr')} onPress={() => router.push('/field/scan')} testID={testID ? `${testID}-scan` : undefined} />;
   return (
     <Card tone="brand" testID={testID}>
+      {building && (
+        <FirstLocationModal visible={locating} buildingName={building.name} onSave={saveLocation} onCancel={() => {
+          setLocating(false);
+          setLocText(tl('cancelled'));
+        }} />
+      )}
       <P small muted>{t('maintenance.startHint')}</P>
       {locationRequired && <P small muted>{t('location.required')}</P>}
       {qrOnly ? (

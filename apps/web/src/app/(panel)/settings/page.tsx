@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LOCALES, tenantSettingsSchema } from '@artlift/shared';
+import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Image as ImageIcon, ImageUp, Palette, Settings, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -42,6 +42,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const color = form.watch('primaryColor') ?? '#3E6CBD';
+  const validColor = /^#[0-9a-fA-F]{6}$/.test(color);
   const required = form.watch('twoFactorRequiredRoleIds') ?? [];
 
   const submit = form.handleSubmit(async (v) => {
@@ -86,17 +87,23 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
         <Card>
           <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
           <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
-            <Field label={t('form.primaryColor')} error={e.primaryColor?.message}>
+            <Field label={t('form.primaryColor')} error={e.primaryColor?.message} hint={validColor && brandColorHardToRead(color) ? t('form.colorHardToRead') : t('form.colorHint')}>
               {(id, d) => (
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     aria-label={t('form.primaryColor')}
-                    value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3E6CBD'}
+                    value={validColor ? color : '#3E6CBD'}
                     onChange={(ev) => form.setValue('primaryColor', ev.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
                     className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
                   />
                   <Input id={id} aria-describedby={d} aria-invalid={!!e.primaryColor} dir="ltr" className="font-mono uppercase" {...form.register('primaryColor')} />
+                  {validColor && (
+                    // Kaydetmeden önce ana düğmenin bu renkte nasıl okunacağı (açık renkte yazı koyu olur).
+                    <span aria-hidden data-testid="brand-preview" style={{ backgroundColor: color, color: onBrandColor(color) }} className="inline-flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium">
+                      {t('form.colorPreview')}
+                    </span>
+                  )}
                 </div>
               )}
             </Field>

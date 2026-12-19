@@ -1,11 +1,11 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ChevronRight, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
+import { CalendarCheck, ChevronRight, MapPinOff, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { BackLink } from '@/components/registry/back-link';
@@ -14,8 +14,9 @@ import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
-import { api, ApiError, patch } from '@/lib/api';
+import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
 import { setLabelIds } from '@/lib/labels';
@@ -32,6 +33,9 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
   const qc = useQueryClient();
   const errorText = useErrorText();
   const router = useRouter();
+  const tl = useTranslations('firstLocation');
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const key = ['building', id];
   const building = useQuery({ queryKey: key, queryFn: () => api<Building>(`/buildings/${id}`) });
@@ -78,6 +82,13 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                 {tm('directions')}
               </a>
             )}
+            {/* 19.12.2026: "Konumu sıfırla" — bir sonraki saha işleminde personelden konumu yeniden kaydetmesi istenir. */}
+            {b.latitude !== null && b.longitude !== null && can('building.update') && !archived && (
+              <Button variant="secondary" onClick={() => setResetOpen(true)} data-testid="building-location-reset">
+                <MapPinOff className="size-4" aria-hidden />
+                {tl('reset')}
+              </Button>
+            )}
             {/* Aşama 13: bina yöneticisine aylık bakım özeti (önizleme, PDF, e-posta) */}
             {can('report.read') && can('maintenance.read') && !archived && (
               <LinkButton href={`/reports/monthly-summary?buildingId=${id}`} variant="secondary">
@@ -100,6 +111,40 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
+      <Dialog
+        open={resetOpen}
+        onOpenChange={(o) => !resetting && setResetOpen(o)}
+        tone="danger"
+        icon={<MapPinOff />}
+        title={tl('resetTitle')}
+        description={tl('resetText')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setResetOpen(false)} disabled={resetting}>
+              {tc('cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={resetting}
+              onClick={async () => {
+                setResetting(true);
+                try {
+                  await post(`/buildings/${id}/location/reset`, {});
+                  toast.success(tl('resetDone'));
+                  setResetOpen(false);
+                  refresh();
+                } catch (e) {
+                  toast.error(errorText(e));
+                } finally {
+                  setResetting(false);
+                }
+              }}
+            >
+              {tl('resetConfirm')}
+            </Button>
+          </>
+        }
+      />
 
       {/* Telefonda tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
       <AccordionGroup mobileOnly defaultOpen="elevators">

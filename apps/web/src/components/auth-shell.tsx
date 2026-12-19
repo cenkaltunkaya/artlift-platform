@@ -1,8 +1,9 @@
 'use client';
+import { useBrandColor } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardCheck, QrCode, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { Branding } from '@/lib/types';
 import { LocaleSwitcher } from './locale-switcher';
@@ -21,9 +22,9 @@ export function useBranding() {
 export function AuthShell({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
   const t = useTranslations('auth');
   const { data: b } = useBranding();
-  const style = b ? ({ '--brand': b.primaryColor } as CSSProperties) : undefined;
+  useBrandColor(b?.primaryColor);
   return (
-    <div style={style} className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 size-[28rem] rounded-full bg-brand/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-16 w-px bg-white/10" />

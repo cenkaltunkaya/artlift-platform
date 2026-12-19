@@ -272,4 +272,25 @@ describe('döngü koruması ve ret sebebi', () => {
     });
     expect(await s.outbox.get(it.clientId)).toMatchObject({ status: 'UNPROCESSED' });
   });
+
+  it('ilk konum kaydı: bina konumu başkası tarafından kaydedilmişse (409 LOCATION_ALREADY_SET) gönderilmiş sayılır, başlatma sıradan gider', async () => {
+    const s = setup({ '/field/buildings/b1/location': { status: 409, code: 'LOCATION_ALREADY_SET' } });
+    await s.add(1, { action: 'OTHER', path: '/field/buildings/b1/location', multipart: false, files: [] });
+    await s.add(2, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
+    await s.outbox.flush();
+    expect(s.sent).toEqual(['/field/buildings/b1/location', '/maintenance/start']);
+    expect(s.reported).toHaveLength(0);
+    expect((await s.outbox.list()).map((i) => i.status)).toEqual(['SENT', 'SENT']);
+  });
+
+  it('ilk konum kaydı reddedilirse (doğruluk) ofise işlenemedi olarak gider; ardından gelen başlatma da sunucunun kararıyla düşer', async () => {
+    const s = setup({
+      '/field/buildings/b1/location': { status: 422, code: 'LOCATION_INACCURATE' },
+      '/maintenance/start': { status: 400, code: 'BUILDING_LOCATION_REQUIRED' },
+    });
+    await s.add(1, { action: 'OTHER', path: '/field/buildings/b1/location', multipart: false, files: [] });
+    await s.add(2, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
+    await s.outbox.flush();
+    expect(s.reported.map((i) => i.path)).toEqual(['/field/buildings/b1/location', '/maintenance/start']);
+  });
 });

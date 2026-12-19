@@ -12,6 +12,8 @@
   --color-brand: var(--brand, #3e6cbd);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
+  /* Marka renginin üstündeki yazı: açık marka renginde koyu (bkz. lib/brand.ts). */
+  --color-on-brand: var(--on-brand, #ffffff);
   --color-ink: #231f20;
   /* Yan menü, alt sekme çubuğu ve karşılama alanı gibi her temada koyu kalan yüzeyler. */
   --color-night: #231f20;

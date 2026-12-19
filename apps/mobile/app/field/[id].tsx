@@ -100,6 +100,8 @@ export default function MaintenanceScreen() {
           qrRequired={rules.qrRequired}
           locationRequired={rules.locationRequired}
           canSkipQr={canSkipQr}
+          building={b}
+          locationRef={{ type: 'maintenance', id }}
           onStart={async (a) => {
             setStarting(true);
             try {

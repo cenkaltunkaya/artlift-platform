@@ -1,9 +1,13 @@
-import { forwardRef, type ButtonHTMLAttributes, type ComponentProps } from 'react';
+import { Children, forwardRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/**
+ * danger: dolu kırmızı (onay penceresindeki son düğme). dangerOutline: sayfadaki geri dönülmez işlemin düğmesi
+ * (Arşivle, Pasife al, İptal et, Feshet): kırmızı yazı + çerçeve; asıl işlemle yarışmasın diye dolu değil (Ar-Ge tur 7).
+ */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
 type Size = 'sm' | 'md';
 
 const variants: Record<Variant, string> = {
@@ -11,6 +15,7 @@ const variants: Record<Variant, string> = {
   secondary: 'btn-secondary bg-surface text-ink border border-line hover:bg-canvas',
   ghost: 'btn-ghost text-ink hover:bg-canvas',
   danger: 'bg-danger text-white hover:opacity-90',
+  dangerOutline: 'bg-surface text-danger border border-danger/40 hover:bg-danger-soft',
 };
 
 /** Düğme görünümü (bağlantı da düğme gibi görünebilsin). */
@@ -62,4 +67,18 @@ export function LinkButton({
   ...rest
 }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
   return <Link className={buttonClass({ variant, size, className })} {...rest} />;
+}
+
+/**
+ * Ar-Ge tur 7: sayfa başlığındaki tehlikeli işlemler (Arşivle, Pasife al, İptal et, Feshet) bu grupta, asıl işlemlerin
+ * sonunda ve ince bir çizgiyle ayrı durur; kazara asıl düğme yerine basılmasın.
+ */
+export function DangerActions({ children, className }: { children: ReactNode; className?: string }) {
+  // Gösterilecek düğme yoksa (yetki yok, kayıt arşivli...) boş çizgi kalmasın.
+  if (Children.toArray(children).length === 0) return null;
+  return (
+    <div data-testid="danger-actions" className={cn('flex flex-wrap gap-2 sm:ms-2 sm:border-s sm:border-line sm:ps-4', className)}>
+      {children}
+    </div>
+  );
 }

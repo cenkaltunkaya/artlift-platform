@@ -100,6 +100,10 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await expect(page.getByText('İç bilgi – müşteriye görünmez').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Gönder' }).click();
+  // Ar-Ge tur 7: gönderimden önce onay penceresinde teklifin genel toplamı görünür (yanlış belge gitmesin).
+  const ask = page.getByRole('dialog', { name: 'Teklif gönderilsin mi?' });
+  await expect(ask.getByTestId('quote-amount')).toContainText('840,00');
+  await ask.getByRole('button', { name: 'Gönder' }).click();
   const share = page.getByRole('dialog');
   await expect(share.getByRole('heading', { name: /TKL-\d{4}-\d{4} gönderildi/ })).toBeVisible();
   await expect(share.getByText('Aday cariye SMS gönderilmez')).toBeVisible();
@@ -178,6 +182,7 @@ test('bakım teklifi → portalda yönetici onayı → sözleşme → fiyat değ
   // Carinin SMS ayarı açık: gönderimden önce SMS'in gideceği (gizlenmiş) numara gösterilip onay istenir.
   const smsAsk = page.getByRole('dialog', { name: 'Teklif gönderilsin mi?' });
   await expect(smsAsk.getByText(/\+90 5\d\d \*\*\* \*\* \d\d/)).toBeVisible();
+  await expect(smsAsk.getByTestId('quote-amount')).toContainText('1.800,00');
   await smsAsk.getByRole('button', { name: 'Gönder' }).click();
   await expect(page.getByRole('dialog').getByText('Bina yöneticisine portal bağlantılı SMS gönderildi.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Kapat' }).click();

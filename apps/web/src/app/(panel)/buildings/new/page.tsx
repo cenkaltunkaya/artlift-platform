@@ -6,10 +6,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
-import { BuildingForm, emptyBuilding } from '@/components/registry/building-form';
+import { BuildingForm, buildingDefaultsFromCustomer, emptyBuilding } from '@/components/registry/building-form';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import type { Building, Customer } from '@/lib/types';
+
+// Carinin ili de boşsa eski varsayılan (Bursa) korunur.
+const withCityFallback = <T extends { city?: string | null }>(v: T): T => ({ ...v, city: v.city || 'Bursa' });
 
 function NewBuilding() {
   const t = useTranslations('buildings');
@@ -32,7 +35,7 @@ function NewBuilding() {
         <BuildingForm
           isNew
           cancelHref={`/customers/${customerId}`}
-          defaultValues={{ ...emptyBuilding(customerId, customer.data.city ?? 'Bursa'), name: customer.data.buildingCount ? '' : customer.data.name, address: customer.data.buildingCount ? '' : (customer.data.address ?? '') }}
+          defaultValues={withCityFallback(buildingDefaultsFromCustomer(emptyBuilding(customerId, ''), customer.data))}
           submitLabel={t('create')}
           onSubmit={async (v) => {
             const b = await post<Building>('/buildings', v);

@@ -176,7 +176,11 @@
       "settings": "Company settings",
       "fieldWorkOrders": "My jobs"
     },
-    "tabsLabel": "Tabs of this section"
+    "tabsLabel": "Tabs of this section",
+    "notifications": "All notifications",
+    "labelPrint": "Print QR labels",
+    "myExports": "My prepared files",
+    "messageTemplates": "Message templates"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -375,7 +379,8 @@
       "description": "Elevators whose fault was closed as \"waiting for parts\".",
       "seeAll": "All ({count})",
       "badge": "Waiting for parts"
-    }
+    },
+    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings."
   },
   "users": {
     "title": "Staff",
@@ -773,7 +778,9 @@
       "defaultLocaleHint": "New people and the sign-in screen start in this language.",
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
-      "colorPreview": "Sample button"
+      "colorPreview": "Sample button",
+      "nightPhone": "Night / on-call line",
+      "nightPhoneHint": "Outside working hours, \"Call the company\" in the customer portal dials this number. If empty, the company phone is dialled."
     },
     "hub": {
       "title": "Administration and data",
@@ -783,7 +790,8 @@
       "opening": "Write opening balances in one go",
       "backups": "Daily backups and restore",
       "dataCleanup": "Test records before going live"
-    }
+    },
+    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped."
   },
   "profile": {
     "title": "My profile",
@@ -1008,7 +1016,15 @@
       "backup_restore_rejected": "A restore request was rejected",
       "backup_failed": "No successful nightly backup for {hours} hours",
       "disk_full": "Server disk is {percent}% full"
-    }
+    },
+    "seeAll": "See all",
+    "pageTitle": "All notifications",
+    "pageDescription": "Every notification you received, newest first. Repeats of the same item that arrive in a row are shown on one line.",
+    "onlyUnread": "Unread only",
+    "emptyUnread": "No unread notifications.",
+    "loadMore": "Older notifications",
+    "repeated": "×{count}",
+    "repeatedLabel": "received {count} times"
   },
   "audit": {
     "title": "Activity log",
@@ -1325,7 +1341,8 @@
         "supersede": "Quote replaced by a newer revision",
         "update": "Quote updated",
         "deliver": "Spare parts delivered (stock deducted, debited)",
-        "ordered": "Spare part order marked"
+        "ordered": "Spare part order marked",
+        "copy": "Quote copied into a new draft"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -1433,6 +1450,18 @@
       "user": "User",
       "workorder": "Work order",
       "other": "Other"
+    },
+    "filters": {
+      "person": "Person",
+      "allPeople": "Everyone",
+      "archivedPerson": "{name} (inactive)",
+      "from": "From",
+      "to": "To",
+      "number": "Record no",
+      "numberHint": "Document number or elevator, material, customer code",
+      "numberPlaceholder": "ARZ-2026-0001",
+      "clear": "Clear filters",
+      "empty": "No activity matches these filters."
     }
   },
   "errors": {
@@ -2269,7 +2298,9 @@
       "en81_BLUE": "Blue: minor defect",
       "en81_YELLOW": "Yellow: defective",
       "en81_RED": "Red: unsafe",
-      "customerTasks": "Customer's responsibilities"
+      "customerTasks": "Customer's responsibilities",
+      "draft": "DRAFT",
+      "draftBanner": "DRAFT: This quotation has not been sent yet; prices are not final."
     },
     "workOrder": {
       "title": "HANDOVER REPORT",
@@ -3085,7 +3116,11 @@
       "approvedBox": "{number} approved: you can replace {parts}. The parts are prefilled in the closing form.",
       "approvedBoxNoParts": "{number} approved: you can do the work.",
       "rejectedBox": "The customer did not approve {number}. Do not fit the part; close the fault without it and add a short note."
-    }
+    },
+    "customerOpen": "Open faults",
+    "customerOpenEmpty": "This customer has no open faults.",
+    "openedAt": "Opened: {time}",
+    "cancelTitle": "Cancel this fault?"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3272,7 +3307,8 @@
     },
     "call": {
       "button": "Call the company",
-      "urgent": "Call the company now"
+      "urgent": "Call the company now",
+      "nightLine": "On-call line"
     }
   },
   "portalUsers": {
@@ -3821,7 +3857,9 @@
       "grandTotal": "Grand total",
       "internal": "Internal – not visible to the customer",
       "cost": "Cost",
-      "profit": "Profit"
+      "profit": "Profit",
+      "withVatShort": "Total incl. VAT",
+      "noVatShort": "No VAT added"
     },
     "customerPicker": {
       "change": "Change",
@@ -3939,7 +3977,9 @@
       "sectionNotesHint": "Shown on the PDF and in the portal.",
       "needLinesToSend": "Add at least one line to send.",
       "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
-      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract."
+      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract.",
+      "sendConfirmText": "The quote will be marked as sent to the customer; the PDF and share link open next.",
+      "sendSummary": "{number} · {customer}"
     },
     "list": {
       "title": "Quotes",
@@ -4033,7 +4073,8 @@
       "byRoleRequired": "Select the role of the person who decided.",
       "phone": "Number called (optional)",
       "phoneHint": "The number you called; it is recorded.",
-      "personRequired": "For decisions taken by phone or in person, the name and role of the person are required."
+      "personRequired": "For decisions taken by phone or in person, the name and role of the person are required.",
+      "total": "Quote amount"
     },
     "detail": {
       "notFound": "Quote not found",
@@ -4111,7 +4152,13 @@
         "text": "An email with the quote PDF goes to the building manager's address (or the customer's) and is recorded in the message log."
       },
       "decisionPerson": "Decided by",
-      "recordedBy": "Recorded by, when"
+      "recordedBy": "Recorded by, when",
+      "copy": "Copy",
+      "copyTitle": "Copy this quote?",
+      "copyText": "The lines, customer, elevators, notes and discount of {number} are copied into a new draft. The new quote gets its own number, is dated today and uses the default validity period. Status, decision, sending and fault link are not copied.",
+      "copyConfirm": "Copy and edit",
+      "copied": "Draft {number} opened; you can edit and send it.",
+      "copyCancel": "Cancel"
     },
     "settings": {
       "title": "Quote settings",
@@ -6832,11 +6879,11 @@
   },
   "search": {
     "open": "Search (Ctrl+K)",
-    "button": "Search customers, elevators…",
+    "button": "Search customers, elevators, work orders…",
     "title": "Search",
-    "placeholder": "Search customers, elevators, fault or quote numbers, pages",
+    "placeholder": "Search customers, elevators, faults, work orders, contracts, staff, materials or pages",
     "results": "Search results",
-    "hint": "Type a customer name, elevator code, fault or quote number, or a page name.",
+    "hint": "Type a customer, building or elevator code; a fault, quote, work order or contract number; a staff member, material or page name.",
     "minLength": "Type at least 2 characters to search records.",
     "empty": "No results for \"{query}\".",
     "group": {
@@ -6845,7 +6892,13 @@
       "elevators": "Elevators",
       "faults": "Faults",
       "quotes": "Quotes",
-      "actions": "Quick create"
+      "actions": "Quick create",
+      "workOrders": "Work orders",
+      "contracts": "Contracts",
+      "buildings": "Buildings",
+      "staff": "Staff",
+      "materials": "Materials",
+      "recent": "Recently opened"
     },
     "keys": {
       "move": "move",
@@ -7529,7 +7582,9 @@
       "terminatedOn": "Leaving date",
       "reason": "Reason",
       "reasonHint": "If items are open, describe how they will be closed.",
-      "archive": "Deactivate"
+      "archive": "Deactivate",
+      "confirmTitle": "Deactivate this staff member?",
+      "confirmText": "They can no longer sign in or be assigned work. Their records are kept and they can be reactivated if needed."
     },
     "staff": {
       "title": "Staff cards",
@@ -8271,7 +8326,12 @@
       "inDepots": "In depots",
       "orderQuantity": "Order quantity",
       "defaultSupplier": "Default supplier",
-      "shelfLocation": "Shelf location"
+      "shelfLocation": "Shelf location",
+      "actionAt": "Date and time",
+      "auditAction": "Action",
+      "auditModule": "Section",
+      "recordNumber": "Record no",
+      "ipAddress": "IP address"
     },
     "exports": {
       "faults": "Faults",
@@ -8298,7 +8358,8 @@
       "maintenance-revenue": "Maintenance revenue",
       "quote-conversion": "Quote conversion",
       "profit": "Profitability",
-      "materialsOrder": "Order list"
+      "materialsOrder": "Order list",
+      "audit": "Activity log"
     },
     "info": {
       "sheet": "Info",
@@ -8434,7 +8495,10 @@
       "userId": "Staff",
       "assigneeId": "Assignee",
       "month": "Month",
-      "year": "Year"
+      "year": "Year",
+      "number": "Record no",
+      "entityType": "Record type",
+      "entityId": "Record"
     }
   },
   "reportPages": {
@@ -9348,7 +9412,8 @@
       "INSTALLATION": "Lift or platform",
       "PARTS": "Parts sale only"
     },
-    "quoteTitle": "{type} quote"
+    "quoteTitle": "{type} quote",
+    "maintenance": "Start maintenance (QR)"
   },
   "maintenancePage": {
     "title": "The system is being restored from a backup",

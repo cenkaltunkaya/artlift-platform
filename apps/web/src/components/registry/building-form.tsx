@@ -15,7 +15,7 @@ import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
-import type { Building } from '@/lib/types';
+import type { Building, Customer } from '@/lib/types';
 import { LocationPicker } from './location-picker';
 
 export type BuildingFormValues = z.input<typeof createBuildingSchema>;
@@ -52,6 +52,25 @@ export function buildingToForm(b: Building): BuildingFormValues {
     managerEmail: b.managerEmail ?? '',
     notes: b.notes ?? '',
     residentsSeeBalance: b.residentsSeeBalance ?? true,
+  };
+}
+
+/**
+ * Ar-Ge tur 7: yeni bina caridan ön dolar: il/ilçe ve yönetici (carinin yetkilisi: ad, telefon). Yalnız boş alanlar
+ * doldurulur, dolu alanın üstüne yazılmaz; kullanıcı formda hepsini değiştirebilir. Tek binalı (ilk bina) caride ad ve adres
+ * de gelir; addaki "Yönetimi" eki atılır ("Yeşilvadi Sitesi Yönetimi" -> "Yeşilvadi Sitesi").
+ */
+export function buildingDefaultsFromCustomer(base: BuildingFormValues, c: Pick<Customer, 'name' | 'city' | 'district' | 'address' | 'contactName' | 'phone' | 'buildingCount'>): BuildingFormValues {
+  const fill = (current: string | null | undefined, next: string | null | undefined) => (current && current.trim() ? current : (next ?? '').trim());
+  const first = !c.buildingCount;
+  return {
+    ...base,
+    name: fill(base.name, first ? c.name.replace(/\s+y[öo]netimi$/i, '') : ''),
+    address: fill(base.address, first ? c.address : ''),
+    city: fill(base.city, c.city),
+    district: fill(base.district, c.district),
+    managerName: fill(base.managerName, c.contactName),
+    managerPhone: fill(base.managerPhone, c.phone ? formatPhone(c.phone) : ''),
   };
 }
 

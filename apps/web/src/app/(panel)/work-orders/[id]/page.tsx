@@ -19,7 +19,7 @@ import { useConfirm } from '@/components/confirm';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -264,12 +264,14 @@ function Detail({ w }: { w: WorkOrderDetail }) {
                 {t('addendum')}
               </Button>
             )}
-            {manage && (open || w.status === 'COMPLETED') && (
-              <Button variant="ghost" onClick={() => setDialog('cancel')}>
-                <Ban className="size-4" aria-hidden />
-                {t('cancel')}
-              </Button>
-            )}
+            <DangerActions>
+              {manage && (open || w.status === 'COMPLETED') && (
+                <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
+                  <Ban className="size-4" aria-hidden />
+                  {t('cancel')}
+                </Button>
+              )}
+            </DangerActions>
           </div>
         </div>
       </div>

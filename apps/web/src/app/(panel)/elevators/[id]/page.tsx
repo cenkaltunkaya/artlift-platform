@@ -17,7 +17,7 @@ import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
-import { Button, buttonClass, LinkButton } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
@@ -81,18 +81,20 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
               </a>
             )}
             {can('elevator.archive') && (
-              <ArchiveButton
-                path={`/elevators/${id}`}
-                archived={archived}
-                title={t('archiveTitle')}
-                text={t('archiveText')}
-                doneArchive={t('archived')}
-                doneRestore={t('restored')}
-                onDone={() => {
-                  void qc.invalidateQueries({ queryKey: key });
-                  void qc.invalidateQueries({ queryKey: ['elevators'] });
-                }}
-              />
+              <DangerActions>
+                <ArchiveButton
+                  path={`/elevators/${id}`}
+                  archived={archived}
+                  title={t('archiveTitle')}
+                  text={t('archiveText')}
+                  doneArchive={t('archived')}
+                  doneRestore={t('restored')}
+                  onDone={() => {
+                    void qc.invalidateQueries({ queryKey: key });
+                    void qc.invalidateQueries({ queryKey: ['elevators'] });
+                  }}
+                />
+              </DangerActions>
             )}
           </div>
         </div>

@@ -51,7 +51,7 @@ export function ArchiveButton({
           {t('restore')}
         </Button>
       ) : (
-        <Button variant="secondary" onClick={() => confirm({ title, description: text, confirmLabel: t('archive'), danger: true, run: () => run('archive') })}>
+        <Button variant="dangerOutline" onClick={() => confirm({ title, description: text, confirmLabel: t('archive'), danger: true, run: () => run('archive') })}>
           <Archive className="size-4" aria-hidden />
           {t('archive')}
         </Button>

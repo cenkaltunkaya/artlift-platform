@@ -102,6 +102,18 @@ export default function DashboardPage() {
       {/* Uyarılar üst bandın altında (Cenk 17.12). */}
       {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
+      {/* Ar-Ge tur 7: firma telefonu boşsa portaldaki "Firmayı ara" düğmesi görünmez; yöneticiye küçük uyarı. */}
+      {!isCustomer && can('settings.manage') && !me.tenant.phone && (
+        <Link
+          href="/settings"
+          data-testid="company-phone-missing-home"
+          className="mb-4 flex items-center gap-2 rounded-lg border border-warning/25 bg-warning-soft px-3.5 py-2.5 text-sm text-warning hover:underline"
+        >
+          <TriangleAlert className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">{t('companyPhoneMissing')}</span>
+          <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+        </Link>
+      )}
       {/* Cenk'in 8. kararı (19.12.2026): "Günü başlat" yalnız puantajı tutulanlara. Firma sahibi bütün izinlere
           kendiliğinden sahip olduğu için puantajı tutulmayan kişi sayılır. Ofis/yetkilide telefonda tek satırlık şerit. */}
       {!isCustomer && can('attendance.record') && !me.isOwner && (

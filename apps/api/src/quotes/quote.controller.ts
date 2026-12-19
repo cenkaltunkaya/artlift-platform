@@ -108,6 +108,13 @@ export class QuoteController {
     return this.quotes.revise(auth, id, requestMeta(req).ip);
   }
 
+  /** Ar-Ge tur 7: teklifin kopyası yeni taslak olarak açılır (yeni numara sunucuda). */
+  @Post(':id/copy')
+  @RequirePermission('quote.read', 'quote.create')
+  copy(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.quotes.copy(auth, id, requestMeta(req).ip);
+  }
+
   /** JSON veya çok parçalı ("data" JSON + isteğe bağlı "document": fotoğraf/PDF). */
   @Post(':id/decision')
   @RequirePermission('quote.record_decision')

@@ -157,7 +157,7 @@ export default function ApprovalsPage() {
                   tone={r.fault.trapped || r.late ? 'danger' : 'warning'}
                   title={`${r.building.name} – ${r.elevator.name}`}
                   text={t('partsText', { fault: r.fault.number, name: fullName(r.requestedBy), lines: r.lineCount, wait: r.minutesWaiting < 60 ? t('waitMin', { n: r.minutesWaiting }) : r.minutesWaiting < 1440 ? t('waitHour', { n: Math.floor(r.minutesWaiting / 60) }) : t('waitDay', { n: Math.floor(r.minutesWaiting / 1440) }) })}
-                  end={<Badge tone="danger">{t('kind.parts')}</Badge>}
+                  end={<Badge>{t('kind.parts')}</Badge>}
                 />
               ))}
             </Section>
@@ -202,7 +202,7 @@ export default function ApprovalsPage() {
                   icon={<CalendarDays />}
                   title={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}
                   text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: l.days })} · ${l.number}`}
-                  end={<Badge tone="warning">{t('kind.leave')}</Badge>}
+                  end={<Badge>{t('kind.leave')}</Badge>}
                 />
               ))}
               {d.advances.map((a) =>
@@ -217,7 +217,7 @@ export default function ApprovalsPage() {
                     icon={<HandCoins />}
                     title={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)}`}
                     text={`${a.number} · ${t('awaitingDecision')}`}
-                    end={<Badge tone="brand">{t('kind.advance')}</Badge>}
+                    end={<Badge>{t('kind.advance')}</Badge>}
                   />
                 ) : (
                   // Onaylanmış, ödeme bekleyen avans: ödeme kasa seçimi ister, talep sayfasında yapılır.
@@ -227,7 +227,7 @@ export default function ApprovalsPage() {
                     icon={<HandCoins />}
                     title={`${a.user ? fullName(a.user) : ''} · ${f.money(a.amount)}`}
                     text={`${a.number} · ${t('awaitingPayment')}`}
-                    end={<Badge tone="brand">{t('kind.advance')}</Badge>}
+                    end={<Badge>{t('kind.advance')}</Badge>}
                   />
                 ),
               )}
@@ -242,7 +242,7 @@ export default function ApprovalsPage() {
                   icon={<ReceiptText />}
                   title={`${e.user ? fullName(e.user) : ''} · ${f.money(e.amount)}`}
                   text={`${cat(e.category)} · ${tp(e.paymentSource)} · ${day(e.spentOn)} · ${e.number}`}
-                  end={<Badge tone="success">{t('kind.expense')}</Badge>}
+                  end={<Badge>{t('kind.expense')}</Badge>}
                 />
               ))}
               {d.estimatedCheckOuts.length > 0 && (
@@ -284,7 +284,7 @@ export default function ApprovalsPage() {
                   icon={<UserCheck />}
                   title={`${u.firstName} ${u.lastName} · ${u.roleAssignments[0]?.role.name ?? ''}`}
                   text={[u.roleAssignments[0]?.place, u.roleAssignments[0]?.customerName, dt.relative(u.createdAt)].filter(Boolean).join(' · ')}
-                  end={<Badge tone="brand">{t('kind.portal')}</Badge>}
+                  end={<Badge>{t('kind.portal')}</Badge>}
                 />
               ))}
             </Section>
@@ -298,7 +298,7 @@ export default function ApprovalsPage() {
                   icon={<BadgeCheck />}
                   title={`${r.building.name} – ${r.elevator.name}`}
                   text={[r.number, r.bodyName, r.inspectedOn ? day(r.inspectedOn) : null].filter(Boolean).join(' · ')}
-                  end={<Badge tone="warning">{t('kind.inspection')}</Badge>}
+                  end={<Badge>{t('kind.inspection')}</Badge>}
                 />
               ))}
             </Section>
@@ -313,7 +313,7 @@ export default function ApprovalsPage() {
                   tone="danger"
                   title={`${r.user ? fullName(r.user) : ''} · ${tg(`action.${r.action}`)}`}
                   text={dt.relative(r.occurredAt)}
-                  end={<Badge tone="danger">{t('kind.unprocessed')}</Badge>}
+                  end={<Badge>{t('kind.unprocessed')}</Badge>}
                 />
               ))}
             </Section>
@@ -327,7 +327,7 @@ export default function ApprovalsPage() {
                   icon={<UserX />}
                   title={r.user ? fullName(r.user) : ''}
                   text={dt.relative(r.createdAt)}
-                  end={<Badge tone="neutral">{t('kind.deletion')}</Badge>}
+                  end={<Badge>{t('kind.deletion')}</Badge>}
                 />
               ))}
             </Section>

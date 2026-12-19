@@ -657,7 +657,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.elevator.findFirst({
         where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } },
-        select: { id: true, code: true, archivedAt: true, building: { select: { id: true, latitude: true, longitude: true } } },
+        select: { id: true, code: true, archivedAt: true, building: { select: { id: true, name: true, latitude: true, longitude: true } } },
       });
       if (!e) throw Errors.badRequest('ELEVATOR_CODE_NOT_FOUND');
       if (e.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
@@ -713,7 +713,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
-      const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'fault', id: f.id } }, cfg, e.building, loc);
+      // Sahada yeni açılan arıza bu hatada geri alınır: kimliği istemciye gönderilmez.
+      const site = checkSite({ ref: { type: 'fault', id: created ? null : f.id } }, cfg, e.building, loc);
       // Ek istekler 1: "Sonra döneceğim" sonrası yeniden varış — ilk varış anı ve kontrol listesi korunur.
       const returning = f.status === 'ASSIGNED' && Boolean(f.arrivedAt) && Boolean(f.leftSiteAt);
       await tx.fault.update({

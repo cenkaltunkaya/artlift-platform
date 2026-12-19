@@ -760,7 +760,10 @@
       "taxNumber": "Tax number",
       "primaryColor": "Brand colour",
       "defaultLocale": "Default language",
-      "defaultLocaleHint": "New people and the sign-in screen start in this language."
+      "defaultLocaleHint": "New people and the sign-in screen start in this language.",
+      "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
+      "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
+      "colorPreview": "Sample button"
     }
   },
   "profile": {
@@ -850,7 +853,8 @@
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
-      "below_critical": "Fell below critical level: {material}"
+      "below_critical": "Fell below critical level: {material}",
+      "restock_requested": "Restock request: {technician} asks to restock {count} short items ({depot})"
     },
     "quote": {
       "reminder": "Quote awaiting reply: {number} ({customer}), no answer for {days} days",
@@ -1058,7 +1062,9 @@
         "restore": "Building restored",
         "location_from_maintenance": "Building location saved from first maintenance",
         "location_from_fault": "Building location saved from a fault",
-        "location_from_workOrder": "Building location saved from work order"
+        "location_from_workOrder": "Building location saved from work order",
+        "location_set": "Building location saved",
+        "location_reset": "Building location reset"
       },
       "elevator": {
         "create": "Elevator added",
@@ -1327,7 +1333,8 @@
         "reversal": "Stock movement corrected with a reversal",
         "reverse": "Stock movement corrected with a reversal",
         "transfer": "Stock transferred between depots",
-        "usage": "Material used in the field"
+        "usage": "Material used in the field",
+        "restock_request": "Technician requested vehicle restock"
       },
       "workorder": {
         "ack": "Manager acknowledged delivery",
@@ -1720,12 +1727,19 @@
     "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
     "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
+    "building_location_required": "This building has no saved location yet. Save the location before starting.",
+    "location_already_set": "This building already has a saved location. You can continue.",
+    "location_inaccurate": "The location is not precise enough (about {accuracy} m; must be {max} m or better). Step out to the building entrance or an open area and try again.",
+    "location_ref_mismatch": "The selected job does not belong to this building.",
     "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
     "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
     "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
     "too_many": "Too many records selected.",
-    "leave_needs_review": "This leave request has a warning (balance, others on leave that day or on-call). Open the request and decide."
+    "leave_needs_review": "This leave request has a warning (balance, others on leave that day or on-call). Open the request and decide.",
+    "restock_no_vehicle": "You have no vehicle depot. Ask the office to open one.",
+    "restock_nothing_missing": "Nothing is short in your vehicle.",
+    "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes."
   },
   "customers": {
     "title": "Customers",
@@ -2583,7 +2597,6 @@
       "title": "Start maintenance with QR",
       "description": "Hold the QR label on the elevator inside the frame.",
       "far": "You are about {distance} m from the building. Maintenance started, but this was recorded.",
-      "referenceSet": "This building had no location; your current location was saved as the building location.",
       "cameraError": "Camera could not be opened. Allow camera access or scan the QR label with your phone's camera.",
       "locating": "Getting location…",
       "starting": "Starting maintenance…",
@@ -3025,7 +3038,13 @@
       "seenAt": "Technician saw it {time}",
       "departedAt": "on the way {time}",
       "notYet": "Technician has not seen it yet ({minutes} min)"
-    }
+    },
+    "cancelKind": {
+      "label": "Cancellation reason",
+      "working": "Elevator was working",
+      "falseAlarm": "False report"
+    },
+    "cancelNote": "Note (optional)"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3367,7 +3386,14 @@
       "orderList": "Order list",
       "noSupplier": "No supplier recorded",
       "neverPurchased": "No stock-in yet",
-      "shortageShort": "Short {qty}"
+      "shortageShort": "Short {qty}",
+      "sortLabel": "Sort",
+      "sort": {
+        "name": "By name",
+        "code": "By code",
+        "desc_quantity": "Most stock first",
+        "quantity": "Least stock first"
+      }
     },
     "movements": {
       "title": "Stock movements",
@@ -3638,8 +3664,15 @@
       "search": "Search parts",
       "empty": "No parts in the vehicle",
       "emptySearch": "No matching parts",
-      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
-      "missing": "Short {qty}"
+      "missingAlert": "{count} items are short in your vehicle.",
+      "missing": "Short {qty}",
+      "request": "Ask office to restock",
+      "requestTitle": "Ask office to restock",
+      "requestText": "The office will be notified about {count} short items and send them from the central depot.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "E.g. I will stop by the depot tomorrow morning",
+      "send": "Send",
+      "sent": "Your request was sent to the office."
     },
     "settings": {
       "title": "Stock",
@@ -9284,5 +9317,30 @@
       "payments": "{n, plural, one {# payment} other {# payments}}",
       "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
     }
+  },
+  "firstLocation": {
+    "title": "Save the elevator location",
+    "text": "{building} has no saved location yet. Your current position will be saved as the building location; you can start after that. Once saved, nobody is asked again.",
+    "improving": "Improving location…",
+    "waiting": "Getting location…",
+    "accuracy": "Accuracy: about {meters} m",
+    "good": "Location is precise enough ({max} m or better).",
+    "needBetter": "Accuracy must be {max} m or better to save.",
+    "hint": "Step out to the building entrance or an open area and try again.",
+    "denied": "Location permission was not granted. Allow location for this app in the phone settings; if that does not help, ask the office to turn off \"Location required\" temporarily.",
+    "unavailable": "Location is unavailable. Turn on the phone location; if that does not help, ask the office to turn off \"Location required\" temporarily.",
+    "openInMaps": "Open in maps",
+    "coords": "{lat}, {lng}",
+    "save": "Save location",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": "Building location saved.",
+    "previous": "Using a location taken in the last {count} minutes.",
+    "reset": "Reset location",
+    "resetTitle": "Reset the building location?",
+    "resetText": "The saved location is deleted. Staff will be asked to save it again at the next maintenance, fault or work order arrival at this building.",
+    "resetConfirm": "Reset",
+    "resetDone": "Building location reset.",
+    "cancelled": "Location was not saved; nothing was started. Try again when you are ready."
   }
 }

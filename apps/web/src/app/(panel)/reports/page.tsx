@@ -75,7 +75,7 @@ export default function ReportsPage() {
           href="/reports/dashboard"
           className="group flex items-center gap-4 rounded-2xl bg-night px-5 py-5 text-white transition-colors hover:bg-night/90 sm:px-6"
         >
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white [&>svg]:size-6">
+          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand [&>svg]:size-6">
             <Gauge />
           </span>
           <span className="min-w-0 flex-1">

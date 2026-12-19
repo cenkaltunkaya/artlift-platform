@@ -22,7 +22,7 @@ function Shortcut({ href, icon, title, text }: { href: string; icon: ReactNode; 
       title={text}
       className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center transition-colors hover:bg-canvas active:bg-canvas"
     >
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand ring-1 ring-brand/15 transition-[background-color,color,transform] group-hover:bg-brand group-hover:text-white group-active:scale-95 [&>svg]:size-[22px]">
+      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand ring-1 ring-brand/15 transition-[background-color,color,transform] group-hover:bg-brand group-hover:text-on-brand group-active:scale-95 [&>svg]:size-[22px]">
         {icon}
       </span>
       <span className="line-clamp-2 text-xs leading-snug font-medium text-ink">{title}</span>
@@ -38,7 +38,7 @@ function ManagementPanelLink() {
       href="/reports/dashboard"
       className="group flex min-h-12 items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 transition-colors hover:border-brand sm:gap-4 sm:px-5 sm:py-4"
     >
-      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-sm shadow-brand/30 sm:size-11 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-brand/30 sm:size-11 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
         <Gauge />
       </span>
       <span className="min-w-0 flex-1">
@@ -84,7 +84,7 @@ export default function DashboardPage() {
           {/* Telefonda aynı işler alttaki "+" düğmesinde; ilk ekran sayılara kalsın (Ar-Ge 19.12.2026). */}
           <div className="flex flex-wrap gap-2 max-sm:hidden">
             {can('fault.open') && (
-              <Link href="/faults/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white shadow-sm hover:bg-brand-strong">
+              <Link href="/faults/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand shadow-sm hover:bg-brand-strong">
                 <Plus className="size-4" aria-hidden />
                 {t('quickFault')}
               </Link>

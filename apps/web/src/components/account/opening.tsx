@@ -30,7 +30,7 @@ export function OpeningSteps({ current }: { current: number }) {
           <span
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-              i < current ? 'bg-success text-white' : i === current ? 'bg-brand text-white' : 'bg-canvas text-muted ring-1 ring-line',
+              i < current ? 'bg-success text-white' : i === current ? 'bg-brand text-on-brand' : 'bg-canvas text-muted ring-1 ring-line',
             )}
           >
             {i < current ? <Check className="size-4" aria-hidden /> : i + 1}

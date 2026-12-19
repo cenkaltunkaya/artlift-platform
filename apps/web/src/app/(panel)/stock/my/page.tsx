@@ -1,13 +1,17 @@
 'use client';
 import { searchKey } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Package, Search, Truck } from 'lucide-react';
+import { Package, Search, Send, Truck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Qty } from '@/components/stock/badges';
-import { Input } from '@/components/ui/field';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Textarea } from '@/components/ui/field';
+import { toast } from 'sonner';
+import { useErrorText } from '@/lib/errors';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
 import { useStockFormat, type MyStock } from '@/lib/stock';
 
 /** Teknisyen: kendi aracındaki stok (salt okunur, telefonda tek elle). */
@@ -39,7 +43,14 @@ export default function MyStockPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-        {missing > 0 && <Alert tone="warning">{t('missingAlert', { count: missing })}</Alert>}
+        {missing > 0 && (
+          <Alert tone="warning">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <span>{t('missingAlert', { count: missing })}</span>
+              <RestockRequest count={missing} />
+            </div>
+          </Alert>
+        )}
         <Card>
           {my.data.items.length > 6 && (
             <div className="border-b border-line p-3">
@@ -71,5 +82,57 @@ export default function MyStockPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** "Eksikleri ofisten iste": stok sorumlularına bildirim (isteğe bağlı not). */
+function RestockRequest({ count }: { count: number }) {
+  const t = useTranslations('stock.my');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await post('/stock/my/restock-request', { note: note.trim() || null });
+      toast.success(t('sent'));
+      setOpen(false);
+      setNote('');
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="secondary" className="h-11 shrink-0" onClick={() => setOpen(true)}>
+        <Send className="size-4" aria-hidden />
+        {t('request')}
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        icon={<Send />}
+        title={t('requestTitle')}
+        description={t('requestText', { count })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={send}>
+              {t('send')}
+            </Button>
+          </>
+        }
+      >
+        <Field label={t('noteLabel')}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={note} placeholder={t('notePlaceholder')} onChange={(e) => setNote(e.target.value)} maxLength={300} />}
+        </Field>
+      </Dialog>
+    </>
   );
 }

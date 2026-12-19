@@ -16,6 +16,8 @@ type Props = {
   children?: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** false: dışarı dokunma, Esc ve kapatma (X) çalışmaz; pencere yalnız alttaki düğmelerle kapanır. */
+  dismissible?: boolean;
 };
 
 const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
@@ -24,13 +26,16 @@ const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
  * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
  * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
  */
-export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm' }: Props) {
+export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true }: Props) {
   const t = useTranslations('common');
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm" />
         <D.Content
+          onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
+          onPointerDownOutside={dismissible ? undefined : (e) => e.preventDefault()}
+          onInteractOutside={dismissible ? undefined : (e) => e.preventDefault()}
           className={`dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[88dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2 ${widths[size]}`}
         >
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
@@ -48,12 +53,14 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
                 <D.Description className="sr-only">{title}</D.Description>
               )}
             </div>
+            {dismissible && (
             <D.Close
               className="-me-1.5 -mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
               aria-label={t('close')}
             >
               <X className="size-4.5" />
             </D.Close>
+            )}
           </div>
           {children && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>}
           {footer && (

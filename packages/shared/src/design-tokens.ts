@@ -20,6 +20,8 @@ export const DESIGN_TOKENS = {
     successSoft: '#e9f7ef',
     warning: '#a15c07',
     warningSoft: '#fdf4e3',
+    info: '#35577f',
+    infoSoft: '#eaf0f6',
     onBrand: '#ffffff',
   },
   dark: {
@@ -38,6 +40,8 @@ export const DESIGN_TOKENS = {
     successSoft: '#15291f',
     warning: '#e3a84a',
     warningSoft: '#332811',
+    info: '#9db8dc',
+    infoSoft: '#1d2633',
     onBrand: '#ffffff',
   },
   label: { GREEN: '#2e9b4f', BLUE: '#2f6fd6', YELLOW: '#e2b200', RED: '#d33b32', NONE: '#98a2b3' },
@@ -51,3 +55,36 @@ export const DESIGN_TOKENS = {
 } as const;
 export type ColorScheme = keyof Pick<typeof DESIGN_TOKENS, 'light' | 'dark'>;
 export type ThemeColors = { [K in keyof (typeof DESIGN_TOKENS)['light']]: string };
+
+/** WCAG göreli parlaklık (#RRGGBB). Geçersiz renkte null. */
+export function relativeLuminance(hex: string): number | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1]!.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+export const contrastRatio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * Marka renginin üstündeki yazı rengi: beyaz yeterince okunuyorsa (≥ 4,5:1) beyaz, değilse hangisi daha
+ * okunaklıysa o (açık sarı, açık yeşil gibi renklerde koyu yazı).
+ */
+export function onBrandColor(hex: string): string {
+  const l = relativeLuminance(hex);
+  if (l === null) return DESIGN_TOKENS.light.onBrand;
+  const white = contrastRatio(l, 1);
+  if (white >= 4.5) return '#ffffff';
+  const dark = contrastRatio(l, relativeLuminance(DESIGN_TOKENS.light.ink)!);
+  return dark > white ? DESIGN_TOKENS.light.ink : '#ffffff';
+}
+
+/** Ayar ekranı uyarısı: renk ne beyaz ne koyu yazıyla rahat okunuyorsa (en iyi karşıtlık 4,5:1'in altında). */
+export function brandColorHardToRead(hex: string): boolean {
+  const l = relativeLuminance(hex);
+  if (l === null) return false;
+  return Math.max(contrastRatio(l, 1), contrastRatio(l, relativeLuminance(DESIGN_TOKENS.light.ink)!)) < 4.5;
+}

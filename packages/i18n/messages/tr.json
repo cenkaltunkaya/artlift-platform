@@ -760,7 +760,10 @@
       "taxNumber": "Vergi numarası",
       "primaryColor": "Ana renk",
       "defaultLocale": "Varsayılan dil",
-      "defaultLocaleHint": "Yeni kişiler ve giriş ekranı bu dille açılır."
+      "defaultLocaleHint": "Yeni kişiler ve giriş ekranı bu dille açılır.",
+      "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
+      "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
+      "colorPreview": "Örnek düğme"
     }
   },
   "profile": {
@@ -850,7 +853,8 @@
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
-      "below_critical": "Kritik seviyenin altına indi: {material}"
+      "below_critical": "Kritik seviyenin altına indi: {material}",
+      "restock_requested": "Malzeme isteği: {technician}, aracındaki {count} eksik malzemenin tamamlanmasını istiyor ({depot})"
     },
     "quote": {
       "reminder": "Cevap bekleyen teklif: {number} ({customer}), {days} gündür yanıt yok",
@@ -1058,7 +1062,9 @@
         "restore": "Bina arşivden çıkarıldı",
         "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi",
         "location_from_fault": "Bina konumu arızadan kaydedildi",
-        "location_from_workOrder": "Bina konumu iş emrinden kaydedildi"
+        "location_from_workOrder": "Bina konumu iş emrinden kaydedildi",
+        "location_set": "Bina konumu kaydedildi",
+        "location_reset": "Bina konumu sıfırlandı"
       },
       "elevator": {
         "create": "Asansör eklendi",
@@ -1327,7 +1333,8 @@
         "reversal": "Stok hareketi ters kayıtla düzeltildi",
         "reverse": "Stok hareketi ters kayıtla düzeltildi",
         "transfer": "Depolar arası stok aktarıldı",
-        "usage": "Sahada malzeme kullanıldı"
+        "usage": "Sahada malzeme kullanıldı",
+        "restock_request": "Teknisyen araç eksiklerini istedi"
       },
       "workorder": {
         "ack": "Yönetici işi teslim aldı",
@@ -1720,12 +1727,19 @@
     "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
     "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
+    "building_location_required": "Bu binanın konumu henüz kayıtlı değil. İşleme başlamadan önce konumu kaydedin.",
+    "location_already_set": "Bu binanın konumu zaten kayıtlı. İşleme devam edebilirsiniz.",
+    "location_inaccurate": "Konum yeterince net değil (yaklaşık {accuracy} m; en çok {max} m olmalı). Bina kapısına ya da açık alana çıkıp tekrar deneyin.",
+    "location_ref_mismatch": "Seçilen iş bu binaya ait değil.",
     "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
     "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
     "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın.",
     "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır.",
     "too_many": "Çok fazla kayıt seçildi.",
-    "leave_needs_review": "Bu izin talebinde uyarı var (bakiye, aynı gün izinliler veya nöbet). Talebi açıp karar verin."
+    "leave_needs_review": "Bu izin talebinde uyarı var (bakiye, aynı gün izinliler veya nöbet). Talebi açıp karar verin.",
+    "restock_no_vehicle": "Size bağlı bir araç deposu yok. Ofisten araç deposu açılmasını isteyin.",
+    "restock_nothing_missing": "Aracınızda eksik malzeme görünmüyor.",
+    "restock_already_requested": "Eksikleri az önce istediniz. Ofis bildirimi aldı; 30 dakika sonra tekrar isteyebilirsiniz."
   },
   "customers": {
     "title": "Cariler",
@@ -2583,7 +2597,6 @@
       "title": "QR ile bakım başlat",
       "description": "Asansördeki QR etiketini çerçevenin içine tutun.",
       "far": "Binaya yaklaşık {distance} m uzaktasınız. Bakım başladı ama bu durum kayda geçti.",
-      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
       "cameraError": "Kamera açılamadı. Tarayıcıya kamera izni verin veya telefonun kamerasıyla QR etiketini okutun.",
       "locating": "Konum alınıyor…",
       "starting": "Bakım başlatılıyor…",
@@ -3025,7 +3038,13 @@
       "seenAt": "Teknisyen gördü {time}",
       "departedAt": "yola çıktı {time}",
       "notYet": "Teknisyen henüz görmedi ({minutes} dk)"
-    }
+    },
+    "cancelKind": {
+      "label": "İptal sebebi",
+      "working": "Asansör çalıştı",
+      "falseAlarm": "Hatalı ihbar"
+    },
+    "cancelNote": "Açıklama (isteğe bağlı)"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3367,7 +3386,14 @@
       "orderList": "Sipariş listesi",
       "noSupplier": "Tedarikçi yazılmamış",
       "neverPurchased": "Henüz giriş yok",
-      "shortageShort": "Eksik {qty}"
+      "shortageShort": "Eksik {qty}",
+      "sortLabel": "Sırala",
+      "sort": {
+        "name": "Ada göre",
+        "code": "Koda göre",
+        "desc_quantity": "En çok stok önce",
+        "quantity": "En az stok önce"
+      }
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -3638,8 +3664,15 @@
       "search": "Parça ara",
       "empty": "Araçta parça yok",
       "emptySearch": "Aramaya uygun parça yok",
-      "missingAlert": "Aracınızda {count} malzeme eksik. Ofisten tamamlanmasını isteyin.",
-      "missing": "Eksik {qty}"
+      "missingAlert": "Aracınızda {count} malzeme eksik.",
+      "missing": "Eksik {qty}",
+      "request": "Eksikleri ofisten iste",
+      "requestTitle": "Eksikleri ofisten iste",
+      "requestText": "{count} eksik malzeme için ofise bildirim gider. Ofis eksikleri merkezden aracınıza gönderir.",
+      "noteLabel": "Not (isteğe bağlı)",
+      "notePlaceholder": "Örn. yarın sabah depoya uğrarım",
+      "send": "İste",
+      "sent": "İsteğiniz ofise iletildi."
     },
     "settings": {
       "title": "Stok",
@@ -9284,5 +9317,30 @@
       "payments": "{n} tahsilat",
       "accountEntries": "{n} cari hareket"
     }
+  },
+  "firstLocation": {
+    "title": "Asansörün konumunu kaydedin",
+    "text": "{building} binasının konumu henüz kayıtlı değil. Şu an bulunduğunuz yer binanın konumu olarak kaydedilecek; işleme bundan sonra başlayabilirsiniz. Bir kez kaydedilince bir daha sorulmaz.",
+    "improving": "Konum iyileştiriliyor…",
+    "waiting": "Konum alınıyor…",
+    "accuracy": "Doğruluk: yaklaşık {meters} m",
+    "good": "Konum yeterince net (en çok {max} m).",
+    "needBetter": "Kaydetmek için doğruluk {max} m veya daha iyi olmalı.",
+    "hint": "Bina kapısına ya da açık alana çıkıp tekrar deneyin.",
+    "denied": "Konum izni verilmedi. Telefonun ayarlarından bu uygulamaya konum izni verin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "unavailable": "Konum alınamıyor. Telefonun konumunu açın; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "openInMaps": "Haritada aç",
+    "coords": "{lat}, {lng}",
+    "save": "Konumu kaydet",
+    "saving": "Kaydediliyor…",
+    "cancel": "Vazgeç",
+    "saved": "Binanın konumu kaydedildi.",
+    "previous": "Son {count} dakikada alınmış konum kullanılıyor.",
+    "reset": "Konumu sıfırla",
+    "resetTitle": "Binanın konumu sıfırlansın mı?",
+    "resetText": "Kayıtlı konum silinir. Bu binada bir sonraki bakım, arıza ya da iş emri varışında personelden konumu yeniden kaydetmesi istenir.",
+    "resetConfirm": "Sıfırla",
+    "resetDone": "Binanın konumu sıfırlandı.",
+    "cancelled": "Konum kaydedilmedi; işlem başlamadı. Hazır olduğunuzda tekrar deneyin."
   }
 }

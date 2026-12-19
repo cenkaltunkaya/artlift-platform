@@ -21,6 +21,7 @@ import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { CustomersService } from './customers.service.js';
 import { BuildingsService } from './buildings.service.js';
+import { BuildingLocationService } from '../field/building-location.service.js';
 import { ElevatorsService } from './elevators.service.js';
 
 type ListQuery = z.output<typeof registryListSchema>;
@@ -106,7 +107,10 @@ export class CustomersController {
 
 @Controller('buildings')
 export class BuildingsController {
-  constructor(private readonly buildings: BuildingsService) {}
+  constructor(
+    private readonly buildings: BuildingsService,
+    private readonly buildingLocation: BuildingLocationService,
+  ) {}
 
   @Get()
   @RequirePermission('building.read')
@@ -141,6 +145,13 @@ export class BuildingsController {
     @Req() req: AppRequest,
   ) {
     return this.buildings.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** 19.12.2026: "Konumu sıfırla" — bir sonraki saha işleminde ilk konum penceresi yine çıkar. */
+  @Post(':id/location/reset')
+  @RequirePermission('building.update')
+  resetLocation(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.buildingLocation.reset(auth, id, requestMeta(req).ip);
   }
 
   @Post(':id/archive')

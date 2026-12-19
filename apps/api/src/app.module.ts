@@ -112,6 +112,7 @@ import { MobileDevicesController, PublicMobileController } from './mobile/mobile
 import { MobileDeviceService } from './mobile/mobile-device.service.js';
 import { FieldController } from './field/field.controller.js';
 import { FieldSyncService } from './field/sync.service.js';
+import { BuildingLocationService } from './field/building-location.service.js';
 import { FieldUnprocessedService } from './field/unprocessed.service.js';
 import { AccountDeletionRequestsController, MeAccountDeletionController } from './me/account-deletion.controller.js';
 import { AccountDeletionService } from './me/account-deletion.service.js';
@@ -278,6 +279,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     { provide: MOBILE_PUSH_PROVIDER, inject: [ENV], useFactory: (env: Env) => createMobilePushProvider(env) },
     MobileDeviceService,
     FieldSyncService,
+    BuildingLocationService,
     FieldUnprocessedService,
     AccountDeletionService,
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları

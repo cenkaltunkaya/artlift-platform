@@ -1,9 +1,10 @@
 'use client';
+import { useBrandColor } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheck, Database, LogIn, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { useBranding } from '@/components/auth-shell';
 import { DeleteAccountCard } from '@/components/delete-account';
 import { LocaleSwitcher } from '@/components/locale-switcher';
@@ -38,11 +39,11 @@ function AccountDeletionInfo() {
   const params = useSearchParams();
   const deleted = params.get('deleted') === '1';
   const me = useQuery({ queryKey: ['public-delete-me'], queryFn: whoAmI, retry: false, enabled: !deleted });
-  const style = brand ? ({ '--brand': brand.primaryColor } as CSSProperties) : undefined;
+  useBrandColor(brand?.primaryColor);
   const steps = ['1', '2', '3'] as const;
 
   return (
-    <main style={style} className="min-h-dvh bg-canvas px-4 py-6 sm:px-6">
+    <main className="min-h-dvh bg-canvas px-4 py-6 sm:px-6">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
         <div className="flex items-center justify-between">
           {/* eslint-disable-next-line @next/next/no-img-element */}

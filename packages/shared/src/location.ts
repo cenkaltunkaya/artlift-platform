@@ -56,3 +56,26 @@ export function acceptLocation(
   if (age > PREVIOUS_LOCATION_MAX_AGE_MINUTES * 60_000 || age < -FUTURE_TOLERANCE_MS) return null;
   return { ...base, source: 'PREVIOUS', capturedAt };
 }
+
+/**
+ * 19.12.2026 — ilk işlemde konum kaydı (gereksinimler "İlk işlemde konum kaydı"). Binada konum yoksa saha personeli
+ * QR/kod sonrası binanın konumunu kaydeder; doğruluk bu sınırdan iyi olmalıdır (metre).
+ */
+export const BUILDING_LOCATION_MAX_ACCURACY_M = 50;
+/** Pencerede bu kadar saniyede yeterli doğruluk gelmezse "açık alana çıkın" uyarısı. */
+export const BUILDING_LOCATION_HINT_AFTER_S = 30;
+export const BUILDING_LOCATION_REF_TYPES = ['maintenance', 'fault', 'workOrder'] as const;
+export type BuildingLocationRefType = (typeof BUILDING_LOCATION_REF_TYPES)[number];
+
+/** POST /field/buildings/:id/location */
+export const buildingLocationSchema = fieldLocationSchema.extend({
+  accuracy: z.number().min(0).max(100000),
+  /** İşlem anı (çevrimdışı kuyrukta telefonun anı); "önceki konum" 10 dk kuralı buna göre. */
+  at: z.iso.datetime({ offset: true }).optional(),
+  ref: z.object({ type: z.enum(BUILDING_LOCATION_REF_TYPES), id: z.uuid().optional() }),
+});
+export type BuildingLocationInput = z.input<typeof buildingLocationSchema>;
+
+/** Konum kaydı doğruluğu yeterli mi (istemci ve sunucu aynı kuralı kullanır). */
+export const accurateEnough = (accuracy: number | null | undefined) =>
+  typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy <= BUILDING_LOCATION_MAX_ACCURACY_M;

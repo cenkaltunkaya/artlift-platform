@@ -122,11 +122,16 @@ export type CreateMaterialInput = z.input<typeof createMaterialSchema>;
 export const updateMaterialSchema = z.object(materialFields).partial().extend({ version: z.number().int() });
 export type UpdateMaterialInput = z.input<typeof updateMaterialSchema>;
 
+export const MATERIAL_SORTS = ['name', '-name', 'code', '-code', 'quantity', '-quantity'] as const;
+export type MaterialSort = (typeof MATERIAL_SORTS)[number];
+
 export const materialListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(80).optional(),
   belowCritical: z.enum(['true']).optional(),
   archived: z.enum(['true', 'false', 'all']).default('false'),
+  /** Sıralama: ad (varsayılan), kod, toplam miktar; başta "-" azalan. */
+  sort: z.enum(MATERIAL_SORTS).default('name'),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
@@ -167,6 +172,9 @@ export const depotTargetsSchema = z.object({
       });
     }),
 });
+
+/** Teknisyen: aracındaki eksiklerin tamamlanmasını ister (stok sorumlularına bildirim). */
+export const restockRequestSchema = z.object({ note: text(300) });
 
 export const depotListSchema = z.object({
   archived: z.enum(['true', 'false', 'all']).default('false'),

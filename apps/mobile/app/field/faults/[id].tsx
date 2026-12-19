@@ -144,6 +144,8 @@ export default function FaultScreen() {
             qrRequired={rules.qrRequired}
             locationRequired={rules.locationRequired}
             canSkipQr={canSkipQr}
+            building={b}
+            locationRef={{ type: 'fault', id }}
             onStart={async (a) => {
               setStarting(true);
               try {

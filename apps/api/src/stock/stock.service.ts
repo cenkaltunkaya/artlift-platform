@@ -320,6 +320,40 @@ export class StockService {
   }
 
   /**
+   * Teknisyen aracındaki eksikleri (araç donanım listesine göre) ofisten ister: firma sahibine ve stok
+   * sorumlularına bildirim gider, dokununca aracın sayfası açılır. Aynı kişi 30 dakikada bir isteyebilir.
+   */
+  async requestRestock(auth: AuthContext, note: string | null | undefined, ip: string) {
+    if (!hasAny(auth, ['stock.read_own', 'stock.read'])) throw Errors.forbidden();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const depot = await vehicleDepotOf(tx, auth.userId);
+      if (!depot) throw Errors.badRequest('RESTOCK_NO_VEHICLE');
+      const missing = (await depotItems(tx, depot.id, false)).filter((i) => (i.missing ?? 0) > 0);
+      if (!missing.length) throw Errors.badRequest('RESTOCK_NOTHING_MISSING');
+      const since = new Date(Date.now() - 30 * 60_000);
+      if (await tx.auditLog.count({ where: { action: 'stock.restock_request', userId: auth.userId, createdAt: { gte: since } } })) {
+        throw Errors.conflict('RESTOCK_ALREADY_REQUESTED');
+      }
+      const me = await tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { firstName: true, lastName: true } });
+      const technician = `${me.firstName} ${me.lastName}`.trim();
+      const ids = (await stockManagerIds(tx)).filter((id) => id !== auth.userId);
+      const items = missing.map((i) => ({ materialId: i.material.id, code: i.material.code, name: i.material.name, unit: i.material.unit, missing: i.missing }));
+      if (ids.length) {
+        await notifyUsers(tx, auth.tenantId, ids, 'stock.restock_requested', {
+          depot: depot.name,
+          technician,
+          count: items.length,
+          note: note?.trim() || null,
+          items,
+          url: `/stock/depots/${depot.id}`,
+        });
+      }
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.restock_request', entityType: 'depot', entityId: depot.id, after: { items, note: note ?? null }, ip });
+      return { count: items.length, notified: ids.length };
+    });
+  }
+
+  /**
    * Saha parça seçici: önce teknisyenin araç stoğundakiler (miktarıyla), sonra "Arıza ve bakım listesinde göster"
    * işaretli malzemeler, sonra kalan katalog (her grup kendi içinde ada göre).
    * Bakım/arıza yapan herkes kullanır; fiyat dönmez.

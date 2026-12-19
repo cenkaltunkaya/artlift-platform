@@ -849,7 +849,8 @@
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
-      "below_critical": "Fell below critical level: {material}"
+      "below_critical": "Fell below critical level: {material}",
+      "restock_requested": "Restock request: {technician} asks to restock {count} short items ({depot})"
     },
     "quote": {
       "reminder": "Quote awaiting reply: {number} ({customer}), no answer for {days} days",
@@ -1327,7 +1328,8 @@
         "reversal": "Stock movement corrected with a reversal",
         "reverse": "Stock movement corrected with a reversal",
         "transfer": "Stock transferred between depots",
-        "usage": "Material used in the field"
+        "usage": "Material used in the field",
+        "restock_request": "Technician requested vehicle restock"
       },
       "workorder": {
         "ack": "Manager acknowledged delivery",
@@ -1726,7 +1728,10 @@
     "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
     "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
-    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
+    "restock_no_vehicle": "You have no vehicle depot. Ask the office to open one.",
+    "restock_nothing_missing": "Nothing is short in your vehicle.",
+    "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes."
   },
   "customers": {
     "title": "Customers",
@@ -3614,8 +3619,15 @@
       "search": "Search parts",
       "empty": "No parts in the vehicle",
       "emptySearch": "No matching parts",
-      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
-      "missing": "Short {qty}"
+      "missingAlert": "{count} items are short in your vehicle.",
+      "missing": "Short {qty}",
+      "request": "Ask office to restock",
+      "requestTitle": "Ask office to restock",
+      "requestText": "The office will be notified about {count} short items and send them from the central depot.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "E.g. I will stop by the depot tomorrow morning",
+      "send": "Send",
+      "sent": "Your request was sent to the office."
     },
     "settings": {
       "title": "Stock",

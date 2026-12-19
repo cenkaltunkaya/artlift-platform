@@ -849,7 +849,8 @@
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
-      "below_critical": "Kritik seviyenin altına indi: {material}"
+      "below_critical": "Kritik seviyenin altına indi: {material}",
+      "restock_requested": "Malzeme isteği: {technician}, aracındaki {count} eksik malzemenin tamamlanmasını istiyor ({depot})"
     },
     "quote": {
       "reminder": "Cevap bekleyen teklif: {number} ({customer}), {days} gündür yanıt yok",
@@ -1327,7 +1328,8 @@
         "reversal": "Stok hareketi ters kayıtla düzeltildi",
         "reverse": "Stok hareketi ters kayıtla düzeltildi",
         "transfer": "Depolar arası stok aktarıldı",
-        "usage": "Sahada malzeme kullanıldı"
+        "usage": "Sahada malzeme kullanıldı",
+        "restock_request": "Teknisyen araç eksiklerini istedi"
       },
       "workorder": {
         "ack": "Yönetici işi teslim aldı",
@@ -1726,7 +1728,10 @@
     "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
     "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
     "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın.",
-    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır."
+    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır.",
+    "restock_no_vehicle": "Size bağlı bir araç deposu yok. Ofisten araç deposu açılmasını isteyin.",
+    "restock_nothing_missing": "Aracınızda eksik malzeme görünmüyor.",
+    "restock_already_requested": "Eksikleri az önce istediniz. Ofis bildirimi aldı; 30 dakika sonra tekrar isteyebilirsiniz."
   },
   "customers": {
     "title": "Cariler",
@@ -3614,8 +3619,15 @@
       "search": "Parça ara",
       "empty": "Araçta parça yok",
       "emptySearch": "Aramaya uygun parça yok",
-      "missingAlert": "Aracınızda {count} malzeme eksik. Ofisten tamamlanmasını isteyin.",
-      "missing": "Eksik {qty}"
+      "missingAlert": "Aracınızda {count} malzeme eksik.",
+      "missing": "Eksik {qty}",
+      "request": "Eksikleri ofisten iste",
+      "requestTitle": "Eksikleri ofisten iste",
+      "requestText": "{count} eksik malzeme için ofise bildirim gider. Ofis eksikleri merkezden aracınıza gönderir.",
+      "noteLabel": "Not (isteğe bağlı)",
+      "notePlaceholder": "Örn. yarın sabah depoya uğrarım",
+      "send": "İste",
+      "sent": "İsteğiniz ofise iletildi."
     },
     "settings": {
       "title": "Stok",

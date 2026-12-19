@@ -237,6 +237,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Öncelik (tasarım 34. tur, 18.12.2026 onaylandı):** tek seçim Normal / Acil / İçeride mahsur var. "Acil" yalnızca sırayı değiştirir (ek SMS/bildirim yok); açık arızalar mahsur > acil > açılış sırasıyla listelenir, teknisyen listesinde de. Ofis (atama yetkisi) açık arızada Normal ↔ Acil değiştirebilir, değişiklik denetim kaydına yazılır; mahsur arızanın önceliği değiştirilemez. Arıza listesinde "Acil" sayısı ve süzgeci vardır.
 - **Mahsur kalma:** tüm teknisyenlere yüksek öncelikli bildirim + nöbetçi ve yetkililere bir kez SMS (5 dk içinde üstlenilmezse uygulama bildirimi tekrarı) + bina yöneticisine "ekip yolda" bilgisi.
 - Asansör durumu (çalışıyor/çalışmıyor/parça bekliyor) açık arıza kayıtlarından otomatik hesaplanır.
+- **İptalde asansör durumu (19.12.2026, canlı kontrol bulgusu):** arıza iptal edilirken iki hazır seçenek vardır: **Asansör çalıştı** ve **Hatalı ihbar** (altında isteğe bağlı açıklama; seçenek yoksa en az 3 harfli açıklama zorunlu). Arıza açılırken asansör "Çalışmıyor" yapıldıysa, iptalde asansör arızadan önceki durumuna döner; ancak aynı asansörde başka açık arıza varsa ya da durum arızadan sonra başka bir işlemle (ör. kırmızı etiket "kullanım dışı", ofisten "Servis dışı") değiştiyse dokunulmaz. Değişiklik işlem geçmişine yazılır.
 - Süreler ölçülür: bildirim → üstlenme → varış → çözüm; tekrar eden arıza tespiti.
 - Ücretli parça gerekiyorsa **önce teklif**, onaydan sonra takılır ve cariye borç yazılır.
 

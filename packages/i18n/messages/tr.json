@@ -1071,7 +1071,8 @@
         "match_technician": "Liftdesk personeli eşleştirildi",
         "activate": "Asansör aktif edildi",
         "drive_type": "Asansörün tahrik tipi seçildi",
-        "out_of_service": "Asansör kullanım dışı işaretlendi"
+        "out_of_service": "Asansör kullanım dışı işaretlendi",
+        "run_state_restored": "Arıza iptaliyle asansör durumu geri alındı"
       },
       "import": {
         "run": "Toplu veri aktarımı yapıldı"

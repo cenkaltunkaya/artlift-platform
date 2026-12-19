@@ -275,3 +275,36 @@ describe('Bakımda imzasız kayıt', () => {
     expect((await outbox()).filter((m) => m.phone === '+905329998877')).toHaveLength(0);
   });
 });
+
+describe('Arıza iptali: asansör durumu (19.12.2026)', () => {
+  it('"Hatalı ihbar" iptali asansörü önceki durumuna döndürür; başka açık arıza varsa dokunmaz', async () => {
+    const { elevator } = await setup();
+    const get = async () => (await owner.get(`/elevators/${elevator.id}`)).body.runState;
+    const a = await owner.post('/faults', { elevatorId: elevator.id, description: 'Asansör durdu', reporterName: 'Kapıcı' });
+    expect(await get()).toBe('NOT_WORKING');
+    const b = await owner.post('/faults', { elevatorId: elevator.id, description: 'Aynı arıza tekrar', reporterName: 'Sakin' });
+    // İkinci arıza açıkken ilki iptal: asansör çalışmıyor kalır.
+    expect((await owner.post(`/faults/${b.body.id}/cancel`, { reason: 'Hatalı ihbar' })).status).toBe(201);
+    expect(await get()).toBe('NOT_WORKING');
+    // Son açık arıza da iptal: asansör çalışıyor olur, işlem geçmişine yazılır.
+    expect((await owner.post(`/faults/${a.body.id}/cancel`, { reason: 'Asansör çalıştı' })).status).toBe(201);
+    expect(await get()).toBe('WORKING');
+    const log = await owner.get(`/audit-logs?entityType=elevator&entityId=${elevator.id}`);
+    expect(JSON.stringify(log.body)).toContain('elevator.run_state_restored');
+  });
+
+  it('"Çalışıyor" işaretlenmeden açılan arızanın iptali ve başka arızayla "Servis dışı" kalan asansör değişmez', async () => {
+    const { elevator } = await setup();
+    const get = async () => (await owner.get(`/elevators/${elevator.id}`)).body.runState;
+    const w = await owner.post('/faults', { elevatorId: elevator.id, description: 'Ses yapıyor', reporterName: 'Kapıcı', notWorking: false });
+    expect(await get()).toBe('WORKING');
+    await owner.post(`/faults/${w.body.id}/cancel`, { reason: 'Hatalı ihbar' });
+    expect(await get()).toBe('WORKING');
+
+    const a = await owner.post('/faults', { elevatorId: elevator.id, description: 'Durdu', reporterName: 'Kapıcı' });
+    const b = await owner.post('/faults', { elevatorId: elevator.id, description: 'Durdu (mükerrer)', reporterName: 'Sakin' });
+    await owner.post(`/faults/${b.body.id}/office-resolve`, { runState: 'NOT_WORKING', cause: 'ORDINARY', note: 'Motor yandı' });
+    await owner.post(`/faults/${a.body.id}/cancel`, { reason: 'Mükerrer kayıt' });
+    expect(await get()).toBe('NOT_WORKING');
+  });
+});

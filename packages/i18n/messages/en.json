@@ -1071,7 +1071,8 @@
         "match_technician": "Liftdesk staff matched",
         "activate": "Elevator activated",
         "drive_type": "Elevator drive type selected",
-        "out_of_service": "Elevator marked out of service"
+        "out_of_service": "Elevator marked out of service",
+        "run_state_restored": "Elevator status restored by fault cancellation"
       },
       "import": {
         "run": "Bulk data import completed"

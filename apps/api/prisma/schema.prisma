@@ -619,6 +619,8 @@ model Fault {
   checklist       Json?
   faultyItems     String[]    @default([]) @map("faulty_items")
   runState        RunState?   @map("run_state")
+  /// Arıza açılırken asansör "Çalışmıyor" yapıldıysa önceki durum; iptalde geri dönülür (19.12.2026).
+  priorRunState   RunState?   @map("prior_run_state")
   cause           String?
   parts           Json        @default("[]")
   note            String      @default("")

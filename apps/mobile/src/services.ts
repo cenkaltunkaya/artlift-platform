@@ -78,11 +78,19 @@ export async function initServices(): Promise<Services> {
     onSessionExpired: () => session.expired(),
     onUpdateRequired: (m) => listeners.onUpdateRequired(m),
   });
-  const location = new LocationService(async (ms) => {
-    if (web) return null;
-    const { expoLiveLocation } = await import('./location/expo-location');
-    return expoLiveLocation(ms);
-  });
+  const location = new LocationService(
+    async (ms) => {
+      if (web) return null;
+      const { expoLiveLocation } = await import('./location/expo-location');
+      return expoLiveLocation(ms);
+    },
+    undefined,
+    // İlk konum kaydı penceresi: sürekli konum (web önizlemesinde tarayıcının konumu).
+    async (onFix, onError) => {
+      const m = await import('./location/expo-location');
+      return (web ? m.browserWatchLocation : m.expoWatchLocation)(onFix, onError);
+    },
+  );
   const outbox = new Outbox({
     db,
     files,

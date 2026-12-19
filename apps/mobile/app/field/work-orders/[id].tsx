@@ -55,6 +55,9 @@ export default function WorkOrderScreen() {
           qrRequired={false}
           locationRequired={false}
           canSkipQr
+          building={b}
+          askLocation={v.pkg?.templates.maintenanceRules.locationRequired ?? true}
+          locationRef={{ type: 'workOrder', id }}
           onStart={async (a) => {
             await arriveWorkOrder(services.outbox, { workOrderId: id, label: `${w.number} · ${t('arrive')}`, method: a.method === 'QR' ? 'QR' : 'LOCATION', code: a.method === 'QR' ? (code ?? elevatorCode) : '', location: a.location, at: a.at });
             void flushNow();

@@ -752,6 +752,8 @@ model StockBalance {
   materialId String   @map("material_id") @db.Uuid
   material   Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
   quantity   Decimal  @default(0) @db.Decimal(18, 3)
+  /// Araçta bulunması gereken miktar (araç donanım listesi). Boşsa bu malzeme için hedef yok.
+  targetQuantity Decimal? @map("target_quantity") @db.Decimal(18, 3)
   updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
 
   @@unique([tenantId, depotId, materialId])

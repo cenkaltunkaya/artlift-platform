@@ -58,12 +58,18 @@ export type Depot = {
   user: StaffRef | null;
   itemCount: number;
   negativeCount: number;
+  /** Araçta bulunması gereken miktarın altında kalan malzeme sayısı. */
+  missingCount: number;
   stockValue?: number | null;
 };
 
 export type DepotItem = {
   material: { id: string; code: string; name: string; unit: StockUnit; category: string | null; brand: string | null; criticalLevel: number | null; archivedAt: string | null };
   quantity: number;
+  /** Araçta bulunması gereken miktar (araç donanım listesi); yoksa null. */
+  target: number | null;
+  /** Hedefe ulaşmak için gereken miktar; hedef yoksa null. */
+  missing: number | null;
   value?: number | null;
 };
 

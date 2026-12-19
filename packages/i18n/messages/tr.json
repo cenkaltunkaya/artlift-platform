@@ -1210,7 +1210,8 @@
         "archive": "Depo arşivlendi",
         "create": "Depo eklendi",
         "restore": "Depo arşivden çıkarıldı",
-        "update": "Depo güncellendi"
+        "update": "Depo güncellendi",
+        "targets": "Araçta bulunması gerekenler listesi değişti"
       },
       "expense": {
         "approve": "Harcama onaylandı",
@@ -1491,7 +1492,7 @@
     "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
     "fault_closed": "Bu arıza kapatılmış.",
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
-    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var: {number}. Yeni arızaya geçmeden önce o arızayı kapatın. Parça bekliyorsa o arızada parça talebi açıp \"Sonra döneceğim\"e basın; yanlış asansörde başlattıysanız \"Varışı geri al\"ı kullanın.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
     "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
     "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
@@ -1532,7 +1533,7 @@
     "quote_closed": "Teklif kapalı (işe dönüştü, iptal edildi veya yerine yenisi geldi).",
     "quote_not_draft": "Gönderilmiş teklif düzenlenemez. Değişiklik için yeni revizyon açın.",
     "quote_empty": "Teklifte kalem yok.",
-    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin. Asansör kaydı olmayan aday müşteride kalemler elle yazılabilir.",
+    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin.",
     "quote_not_sent": "Teklif gönderilmiş durumda değil.",
     "quote_not_revisable": "Bu teklif için revizyon açılamaz.",
     "quote_already_converted": "Teklif zaten işe dönüştürüldü.",
@@ -1710,12 +1711,13 @@
     "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
     "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
-    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı. Önceki aydan kalan bakıma bu aydan gün verilebilir.",
+    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
     "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
     "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
     "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
-    "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın."
+    "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın.",
+    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır."
   },
   "customers": {
     "title": "Cariler",
@@ -2153,7 +2155,8 @@
     "confirmCurrent": "Bu haftanın nöbetçisi değişiyor; mesai dışı arızalar hemen yeni kişiye gider.",
     "confirmPast": "Geçmiş bir haftayı değiştiriyorsunuz.",
     "discard": "Vazgeç",
-    "saveWeek": "Kaydet"
+    "saveWeek": "Kaydet",
+    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}"
   },
   "pdf": {
     "maintenance": {
@@ -3428,7 +3431,33 @@
       "sendHere": "Bu araca gönder",
       "returnToCentral": "Merkeze iade",
       "fieldStaff": "Saha personeli",
-      "otherStaff": "Diğer personel"
+      "otherStaff": "Diğer personel",
+      "kit": {
+        "title": "Araçta bulunması gerekenler",
+        "hint": "Bu araçta hep bulunması gereken parçalar ve miktarları",
+        "summaryMissing": "{count} malzeme · {missing} eksik",
+        "summaryOk": "{count} malzeme · hepsi tamam",
+        "edit": "Listeyi düzenle",
+        "haveOf": "{have} / {target}",
+        "missing": "Eksik {qty}",
+        "complete": "Tamam",
+        "fill": "Eksikleri tamamla ({count})",
+        "missingCount": "{count} eksik",
+        "emptyTitle": "Bu araç için liste yok",
+        "emptyText": "Her araçta hep bulunması gereken parçaları ve miktarlarını yazın. Eksik kalanları tek tuşla merkezden gönderirsiniz.",
+        "create": "Listeyi hazırla",
+        "dialogTitle": "Araçta bulunması gerekenler",
+        "dialogText": "{name} için malzeme ve miktar. Stok miktarı değişmez; yalnızca eksikleri görmek için kullanılır.",
+        "copyFrom": "Başka araçtan kopyala",
+        "copyPick": "Araç seçin",
+        "copyEmpty": "Seçilen aracın listesi boş.",
+        "copied": "{count} malzeme eklendi.",
+        "saved": "Liste kaydedildi.",
+        "targetOf": "{name} için miktar",
+        "remove": "{name} listeden çıkar",
+        "needTarget": "Her malzeme için sıfırdan büyük bir miktar yazın.",
+        "add": "Malzeme ekle"
+      }
     },
     "picker": {
       "loading": "Yükleniyor…",
@@ -3489,7 +3518,8 @@
       "totalVat": "KDV",
       "totalGross": "Genel toplam (KDV dahil)",
       "pickDepot": "Depo seçin",
-      "needTarget": "Giren depoyu seçin"
+      "needTarget": "Giren depoyu seçin",
+      "fillReason": "Araç eksiklerini tamamlama"
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -3575,7 +3605,9 @@
       "noDepotHint": "Ofisten araç deposu açılmasını isteyin.",
       "search": "Parça ara",
       "empty": "Araçta parça yok",
-      "emptySearch": "Aramaya uygun parça yok"
+      "emptySearch": "Aramaya uygun parça yok",
+      "missingAlert": "Aracınızda {count} malzeme eksik. Ofisten tamamlanmasını isteyin.",
+      "missing": "Eksik {qty}"
     },
     "settings": {
       "title": "Stok",
@@ -3841,7 +3873,7 @@
       }
     },
     "share": {
-      "title": "Teklifi müşteriye ilet",
+      "title": "Teklifi paylaş",
       "sentTitle": "{number} gönderildi",
       "description": "PDF'i indirin veya telefonun paylaş menüsüyle gönderin.",
       "message": "{customer} için {number} numaralı teklifimiz: {link}",
@@ -3880,7 +3912,7 @@
       "back": "Teklifler",
       "revised": "{number} açıldı",
       "fromFault": "Arıza {number}",
-      "share": "Müşteriye ilet",
+      "share": "Paylaş",
       "pdfPreview": "PDF önizleme",
       "pdf": "PDF",
       "cancel": "İptal et",
@@ -4196,7 +4228,7 @@
       "description": "Liftdesk aktarımında gelen sözleşme tarihleri ve bakım ücretleriyle her aktif asansör için sözleşme açılır.",
       "rule1": "Aynı carinin aynı başlangıç ve bitiş tarihli asansörleri tek sözleşmede toplanır.",
       "rule2": "Bitiş tarihi yoksa 1 yıl varsayılır; ücreti olmayanlar aşağıda listelenir.",
-      "rule3": "Önce ön izleme gösterilir; onaylamadan kayıt açılmaz. Tekrar çalıştırmak mükerrer sözleşme açmaz.",
+      "rule3": "Tekrar çalıştırmak mükerrer sözleşme açmaz.",
       "run": "Sözleşmeleri oluştur",
       "runAgain": "Tekrar çalıştır",
       "summary": "{created} sözleşme açıldı ({elevators} asansör). Daha önce oluşturulmuş: {already} asansör.",
@@ -5188,7 +5220,9 @@
       "districtsEmpty": "Önce yukarıya muayene kuruluşlarını yazın.",
       "noBody": "Seçilmedi",
       "save": "Kaydet",
-      "saved": "Denetim ayarları kaydedildi."
+      "saved": "Denetim ayarları kaydedildi.",
+      "fixDeadlineDays": "Kusur giderme süresi (gün)",
+      "fixDeadlineDaysHint": "Sarı/kırmızı etikette denetimden sonra."
     },
     "dashboard": {
       "title": "Etiket durumu",
@@ -5513,7 +5547,7 @@
     },
     "pending": {
       "title": "Borç yazılacaklar",
-      "description": "Ücreti eksik bakımlar, kırmızı etiketli asansörlerin onay bekleyen bakım borçları, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
+      "description": "Ücreti eksik bakımlar, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
       "tab": {
         "maintenance": "Ücreti eksik bakımlar",
         "redLabel": "Kırmızı etiket – onay bekleyen",

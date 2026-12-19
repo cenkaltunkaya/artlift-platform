@@ -150,6 +150,24 @@ export const updateDepotSchema = z
   .partial()
   .extend({ version: z.number().int() });
 
+/**
+ * Araç donanım listesi: araçta bulunması gereken malzemeler ve miktarları. Gönderilen liste tamdır;
+ * listede olmayan malzemelerin hedefi kalkar (stok miktarı değişmez).
+ */
+export const depotTargetsSchema = z.object({
+  version: z.number().int(),
+  items: z
+    .array(z.object({ materialId: z.uuid(), target: positiveQuantitySchema }))
+    .max(500, 'errors.too_long')
+    .superRefine((items, ctx) => {
+      const seen = new Set<string>();
+      items.forEach((l, i) => {
+        if (seen.has(l.materialId)) ctx.addIssue({ code: 'custom', message: 'errors.duplicate_item', path: [i, 'materialId'] });
+        seen.add(l.materialId);
+      });
+    }),
+});
+
 export const depotListSchema = z.object({
   archived: z.enum(['true', 'false', 'all']).default('false'),
   type: z.enum(DEPOT_TYPES).optional(),

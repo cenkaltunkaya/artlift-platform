@@ -24,6 +24,13 @@ export interface AuthContext {
   dataScope?: 'TENANT' | 'ASSIGNED';
   /** Yalnız müşteri tarafı rolü olan kişi (bina yöneticisi, görevli, sakin). */
   customer?: boolean;
+  /** 20.12.2026: kurucu (ana firma yetkilisi + kurucu telefonu); "Kullanıcı gözüyle bak" yalnız ona açık. */
+  founder?: boolean;
+  /**
+   * 20.12.2026: kurucu başka bir kişinin gözüyle bakıyor (salt okunur). userId/izinler/kapsam bakılan kişinindir;
+   * realUserId oturumun gerçek sahibidir (işlem geçmişi ve "Kendi hesabıma dön" için).
+   */
+  viewAs?: { realUserId: string };
 }
 
 export type AppRequest = Request & { tenant?: TenantContext; auth?: AuthContext };
@@ -43,6 +50,10 @@ export const CUSTOMER_ACCESS = 'customerAccess';
  * böylece yeni eklenen personel uçları varsayılan olarak kapalıdır.
  */
 export const CustomerAccess = () => SetMetadata(CUSTOMER_ACCESS, true);
+
+export const VIEW_AS_WRITE = 'viewAsWrite';
+/** "Kullanıcı gözüyle bak" kipinde de çağrılabilen yazma ucu (yalnız kipten çıkış). Diğer tüm yazmalar 403. */
+export const ViewAsWrite = () => SetMetadata(VIEW_AS_WRITE, true);
 
 export const ALLOW_PENDING_PASSWORD = 'allowPendingPassword';
 /** Geçici şifreyle giriş yapmış, şifresini henüz değiştirmemiş kullanıcının da erişebileceği uç nokta. */

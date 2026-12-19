@@ -77,6 +77,12 @@ const schema = z.object({
   BACKUP_REQUEST_DIR: z.string().default('./backup-requests'),
   BACKUP_REQUEST_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(32).optional()),
   BACKUP_TENANT_SLUG: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /**
+   * 20.12.2026 "Kullanıcı gözüyle bak": yalnız kurucu (ana firmada yetkili + bu telefon). Boşsa ilk yetkilinin
+   * kurulum telefonu (SEED_OWNER_PHONE) kullanılır; ikisi de boşsa özellik kimseye açılmaz.
+   */
+  FOUNDER_PHONE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  SEED_OWNER_PHONE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 })
   .refine((e) => e.SMS_PROVIDER !== 'verimor' || (e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD && e.VERIMOR_SOURCE_ADDR), {
     message: 'Verimor için VERIMOR_USERNAME, VERIMOR_PASSWORD ve VERIMOR_SOURCE_ADDR gerekli',

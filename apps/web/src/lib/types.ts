@@ -18,6 +18,10 @@ export type Me = {
   permissions: Permission[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
+  /** 20.12: yalnız kurucuda true ("Kullanıcı gözüyle bak"). */
+  canViewAs?: boolean;
+  /** Kurucu başka kişinin gözüyle bakıyorsa gerçek kişi; user/roles/permissions bakılan kişinindir. */
+  viewAs?: { realUser: { id: string; firstName: string; lastName: string } } | null;
   tenant: { name: string; primaryColor: string; logoUrl: string | null; /** Firma telefonu/e-postası (Ayarlar); müşteri tarafındaki "Firmayı ara" için. */ phone?: string | null; email?: string | null };
 };
 

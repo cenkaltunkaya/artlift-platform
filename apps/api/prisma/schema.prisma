@@ -201,6 +201,8 @@ model Session {
   /// Aşama 14: LOGOUT, PASSWORD_CHANGE, REUSE_DETECTED, ADMIN, USER_ARCHIVED, ACCOUNT_DELETED, MOBILE_ACCESS_OFF.
   /// ADMIN/USER_ARCHIVED/ACCOUNT_DELETED telefona "verini sil" sinyalidir (yenilemede 401 SESSION_WIPE).
   revokeReason    String?   @map("revoke_reason")
+  /// 20.12.2026: kurucu "kullanıcı gözüyle bak" kipinde bakılan kişi (salt okunur). Boş = kendi hesabı.
+  viewAsUserId    String?   @map("view_as_user_id") @db.Uuid
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 

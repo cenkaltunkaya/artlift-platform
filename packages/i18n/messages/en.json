@@ -3354,7 +3354,14 @@
       "orderList": "Order list",
       "noSupplier": "No supplier recorded",
       "neverPurchased": "No stock-in yet",
-      "shortageShort": "Short {qty}"
+      "shortageShort": "Short {qty}",
+      "sortLabel": "Sort",
+      "sort": {
+        "name": "By name",
+        "code": "By code",
+        "desc_quantity": "Most stock first",
+        "quantity": "Least stock first"
+      }
     },
     "movements": {
       "title": "Stock movements",

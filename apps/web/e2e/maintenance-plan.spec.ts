@@ -54,3 +54,19 @@ test('bakım listesinden toplu gün ve teknisyen verilir, teknisyen yükü gör�
   await expect(page).toHaveURL(/when=UNPLANNED/);
   await expect(page.getByText('Bu süzgece uyan bakım yok.')).toBeVisible();
 });
+
+/** Saha taraması 19.12 (hata 11): sonraki ay açılır (daha ilerisi kapalı); telefonda ay seçici ekranda görünür. */
+test('bakım listesinde sonraki aya geçilir; telefonda ay seçici görünür', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/maintenance');
+  const picker = page.getByTestId('month-picker');
+  await expect(picker).toBeInViewport();
+  const next = picker.getByRole('button', { name: 'Sonraki ay' });
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page).toHaveURL(/period=\d{4}-\d{2}/);
+  await expect(next).toBeDisabled();
+  await picker.getByRole('button', { name: 'Önceki ay' }).click();
+  await expect(next).toBeEnabled();
+});

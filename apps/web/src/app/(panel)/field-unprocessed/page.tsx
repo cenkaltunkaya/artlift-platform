@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { errorReason, UNPROCESSED_TONE, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
+import { LoadError } from '@/components/ui/load-error';
 
 const TABS = ['OPEN', 'LINKED', 'CLOSED', 'ALL'] as const;
 type Tab = (typeof TABS)[number];
@@ -75,12 +76,15 @@ function UnprocessedList() {
             ))}
           </div>
         </div>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<CloudOff />} title={t(`empty.${tab}`)} description={tab === 'OPEN' ? t('emptyHint') : undefined} />
         ) : (

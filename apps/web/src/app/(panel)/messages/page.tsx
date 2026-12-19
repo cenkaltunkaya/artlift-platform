@@ -16,6 +16,7 @@ import { useDate } from '@/lib/format';
 import { recipientText, type MessageRow, type MessageUsage } from '@/lib/messages';
 import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
+import { LoadError } from '@/components/ui/load-error';
 
 /** Bu ayın kullanım özeti: SMS (parça), sınır yüzdesi, e-posta ve anlık bildirim. */
 function UsageTiles() {
@@ -237,12 +238,15 @@ function MessagesList() {
             <Field label={t('filter.to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>
           </div>
         </FilterBar>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<MessagesSquare />} title={filtered ? t('emptyFiltered') : t('empty')} description={filtered ? undefined : t('emptyText')} />
         ) : (

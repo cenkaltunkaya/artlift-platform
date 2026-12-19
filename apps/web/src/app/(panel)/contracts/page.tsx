@@ -17,6 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
   DRAFT: { icon: <FilePen />, tone: 'neutral' },
@@ -122,7 +123,7 @@ export default function ContractsPage() {
               <Unlink className="size-4" aria-hidden />
               {t('uncovered')}
             </LinkButton>
-            {can('contract.manage') && (
+            {can('contract.manage') && can('contract.import') && (
               <LinkButton href="/contracts/liftdesk" variant="secondary">
                 <Upload className="size-4" aria-hidden />
                 {t('liftdesk')}
@@ -218,12 +219,15 @@ export default function ContractsPage() {
           </Field>
         </FilterBar>
         {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint')}</p>}
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<FileSignature className="size-8" />} title={query || status || source || expiring ? t('emptySearch') : t('empty')} description={query || status || source || expiring ? undefined : t('emptyHint')} />
         ) : (
@@ -273,7 +277,7 @@ export default function ContractsPage() {
       </Card>
 
       {selected.length > 0 && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center gap-3">
             <p className="me-auto text-sm">{t('selected', { count: selected.length })}</p>
             <Button variant="ghost" onClick={() => setSelected([])}>

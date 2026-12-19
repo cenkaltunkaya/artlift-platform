@@ -57,6 +57,19 @@ export function labelStatus(color: LabelColor | string, validUntil: string | nul
 export const defaultLabelValidUntil = (inspectedOn: string) => addYears(inspectedOn, 1);
 /** Varsayılan kusur giderme son tarihi: denetim + ayardaki gün. */
 export const defaultFixDeadline = (inspectedOn: string, days: number) => addDays(inspectedOn, days);
+/** Etiket rengine göre kusur giderme süresi (gün); sarı/kırmızı dışında null. */
+export function fixDaysFor(color: LabelColor | string | null, s: { yellowFixDays: number; redFixDays: number }): number | null {
+  return color === 'RED' ? s.redFixDays : color === 'YELLOW' ? s.yellowFixDays : null;
+}
+
+/**
+ * Kusurlu (sarı/kırmızı) etiketin görünümü: renk ve kusur giderme son tarihine kalan gün (geçtiyse eksi).
+ * Sarı/kırmızı dışında null; son tarih yoksa `daysLeft` null.
+ */
+export function defectLabel(color: LabelColor | string, fixDeadline: string | null, today: string): { color: 'RED' | 'YELLOW'; daysLeft: number | null } | null {
+  if (color !== 'RED' && color !== 'YELLOW') return null;
+  return { color, daysLeft: fixDeadline ? diffDays(today, fixDeadline) : null };
+}
 
 // ---------------------------------------------------------------- Ayarlar
 
@@ -70,8 +83,12 @@ export const inspectionSettingsSchema = z.object({
     .transform((l) => [...new Set(l)].sort((a, b) => b - a)),
   /** Bina yöneticisine SMS eşiği (gün); 0 ise SMS gönderilmez. */
   customerSmsDays: z.coerce.number().int().min(0).max(365).default(30),
-  /** Sarı/kırmızı etikette kusur giderme süresi (gün). */
-  fixDeadlineDays: z.coerce.number().int().min(1).max(365).default(60),
+  /**
+   * Kusur giderme süresi (gün), renge göre ayrı (Periyodik Kontrol Yön. md. 11; 19.12.2026): sarı 120, kırmızı 60.
+   * Yasal süre sahip/kuruluşla teyit edilene kadar ayardır.
+   */
+  yellowFixDays: z.coerce.number().int().min(1).max(365).default(120),
+  redFixDays: z.coerce.number().int().min(1).max(365).default(60),
   /** Kusur giderme son tarihine kaç gün kala ofise uyarı. */
   followUpWarnDays: z.coerce.number().int().min(1).max(180).default(15),
   /** Muayene kuruluşu adları (formda açılır listeden seçilir). */

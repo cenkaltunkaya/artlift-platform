@@ -26,7 +26,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
-import { mineOr, periodDate } from './scope.js';
+import { mineOr, periodDate, shiftPeriod } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { AccountService } from '../account/account.service.js';
@@ -48,6 +48,14 @@ type ViewCheck = { performedById: string | null; assignedTechnicianId: string | 
 /** "Bakımlarım": kartta benim olan (devredilmemiş), bana devredilen ve benim yaptığım bakımlar. */
 
 const periodText = (d: Date) => d.toISOString().slice(0, 7);
+/**
+ * Listesi açılabilen (kayıtları oluşturulan) aylar: içinde bulunulan ay ve bir sonraki ay. Sonraki ay önceden
+ * planlanabilsin diye (saha taraması 19.12, hata 11); daha ilerisi açılmaz.
+ */
+const plannablePeriod = (p: string) => {
+  const current = periodOf(new Date());
+  return p === current || p === shiftPeriod(current, 1);
+};
 const num = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
 
 const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
@@ -114,6 +122,15 @@ function responsible<U extends { id: string }>(m: { performedBy: U | null; reass
   return m.performedBy ?? (m.reassignedAt ? m.assignedTechnician : m.elevator.maintenanceTechnician);
 }
 
+/**
+ * Gecikti: bakım bitmedi ve planlanan günü geçti ya da kendi ayı geçti (önceki aydan kalan; saha taraması 19.12, hata 11).
+ * Önceki aydan kalan bakım günü verilmemiş olsa da gecikmiştir.
+ */
+function isOverdue(m: { status: string; period: Date }, planned: string | null, today: string) {
+  if (m.status === 'COMPLETED') return false;
+  return Boolean((planned && planned < today) || periodText(m.period) < today.slice(0, 7));
+}
+
 function listView(m: ListRow, today = istanbulDate()) {
   const b = m.elevator.building;
   const planned = dayText(m.plannedDate);
@@ -121,8 +138,9 @@ function listView(m: ListRow, today = istanbulDate()) {
     ...m,
     period: periodText(m.period),
     plannedDate: planned,
-    /** Planlanan günü geçti ve bakım bitmedi. */
-    overdue: Boolean(planned && planned < today && m.status !== 'COMPLETED'),
+    overdue: isOverdue(m, planned, today),
+    /** Önceki aydan kalan, yapılmamış bakım (içinde bulunulan ayın listesinde görünür). */
+    carriedOver: m.status !== 'COMPLETED' && periodText(m.period) < today.slice(0, 7),
     responsible: responsible(m),
     signed: Boolean(m.signatureFileId),
     signatureFileId: undefined,
@@ -173,7 +191,14 @@ export class MaintenanceService {
     });
   }
 
-  private where(q: ListQuery): Prisma.MaintenanceWhereInput {
+  /**
+   * Liste süzgeci. `carryOver`: içinde bulunulan ay seçiliyse önceki aylardan kalan yapılmamış bakımlar da listeye girer
+   * (ay dönümünde geciken bakım kaybolmasın; saha taraması 19.12, hata 11). Raporların ay sayıları bunu kullanmaz.
+   */
+  private where(q: ListQuery, opts: { carryOver?: boolean } = {}): Prisma.MaintenanceWhereInput {
+    const current = periodOf(new Date());
+    const period = q.period ?? current;
+    const carry = Boolean(opts.carryOver && !q.elevatorId && period === current);
     const elevator: Prisma.ElevatorWhereInput = {};
     const and: Prisma.MaintenanceWhereInput[] = [];
     // Teknisyen süzgeci listedeki "Teknisyen" sütunuyla aynı kuralı izler: devredilen bakım devralanda görünür.
@@ -192,14 +217,17 @@ export class MaintenanceService {
       const today = istanbulDate();
       const open: Prisma.MaintenanceWhereInput = { status: { not: 'COMPLETED' } };
       const day = (s: string) => new Date(`${s}T00:00:00Z`);
-      if (q.when === 'OVERDUE') and.push(open, { plannedDate: { lt: day(today) } });
+      const ownMonth: Prisma.MaintenanceWhereInput = { period: { gte: periodDate(current) } };
+      if (q.when === 'OVERDUE') and.push(open, { OR: [{ plannedDate: { lt: day(today) } }, { period: { lt: periodDate(current) } }] });
       if (q.when === 'TODAY') and.push({ plannedDate: day(today) });
       if (q.when === 'WEEK') and.push({ plannedDate: { gte: day(today), lt: new Date(day(today).getTime() + 7 * 86_400_000) } });
-      if (q.when === 'UNPLANNED') and.push(open, { plannedDate: null });
+      // Önceki aydan kalan, günü verilmemiş bakım "Gecikti"de sayılır; "Gün verilmemiş"te ikinci kez sayılmaz.
+      if (q.when === 'UNPLANNED') and.push(open, { plannedDate: null }, ...(carry ? [ownMonth] : []));
     }
     if (q.elevatorId) where.elevatorId = q.elevatorId;
     else {
-      where.period = periodDate(q.period ?? periodOf(new Date()));
+      if (carry) and.push({ OR: [{ period: periodDate(period) }, { period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } }] });
+      else where.period = periodDate(period);
       // Arşivlenen veya montaja alınan asansörün yapılmamış bakımı listede görünmez; yapılmış olan görünür.
       where.OR = [{ status: 'COMPLETED' }, { elevator: { archivedAt: null, lifecycle: 'ACTIVE' } }];
     }
@@ -234,9 +262,9 @@ export class MaintenanceService {
   /** Ofis listesi: ay, durum, teknisyen, bölge ve uyarı süzgeçleri; üstte sayılar. */
   async list(auth: AuthContext, q: ListQuery) {
     const period = q.period ?? periodOf(new Date());
-    if (!q.elevatorId && period === periodOf(new Date())) await this.ensurePeriod(auth.tenantId, period);
+    if (!q.elevatorId && plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const where = this.where(q);
+      const where = this.where(q, { carryOver: true });
       const rows = await tx.maintenance.findMany({
         where,
         select: listSelect,
@@ -250,11 +278,11 @@ export class MaintenanceService {
       const page = toPage(rows.map((r) => listView(r, today)), q.limit);
       if (q.elevatorId) return page;
       const { status: _s, flag: _f, when: _w, ...rest } = q;
-      const grouped = await tx.maintenance.groupBy({ by: ['status'], where: this.where({ ...rest }), _count: { _all: true } });
+      const grouped = await tx.maintenance.groupBy({ by: ['status'], where: this.where({ ...rest }, { carryOver: true }), _count: { _all: true } });
       const counts = { PLANNED: 0, IN_PROGRESS: 0, COMPLETED: 0 };
       for (const g of grouped) counts[g.status] = g._count._all;
       const when = Object.fromEntries(
-        await Promise.all(MAINTENANCE_WHEN.map(async (w) => [w, await tx.maintenance.count({ where: this.where({ ...rest, when: w }) })] as const)),
+        await Promise.all(MAINTENANCE_WHEN.map(async (w) => [w, await tx.maintenance.count({ where: this.where({ ...rest, when: w }, { carryOver: true }) })] as const)),
       ) as Record<MaintenanceWhen, number>;
       return { ...page, period, counts, when };
     });
@@ -265,7 +293,7 @@ export class MaintenanceService {
     const period = periodOf(new Date());
     await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const base = this.where({ period, region: q.region, q: q.q, limit: 500 });
+      const base = this.where({ period, region: q.region, q: q.q, limit: 500 }, { carryOver: true });
       const rows = await tx.maintenance.findMany({
         where: { AND: [base, { OR: mineOr(auth.userId) }] },
         select: listSelect,
@@ -316,7 +344,8 @@ export class MaintenanceService {
         ...m,
         period: periodText(m.period),
         plannedDate: planned,
-        overdue: Boolean(planned && planned < istanbulDate() && m.status !== 'COMPLETED'),
+        overdue: isOverdue(m, planned, istanbulDate()),
+        carriedOver: m.status !== 'COMPLETED' && periodText(m.period) < istanbulDate().slice(0, 7),
         responsible: responsible(m),
         latitude: num(m.latitude),
         longitude: num(m.longitude),
@@ -374,12 +403,13 @@ export class MaintenanceService {
    */
   async workload(auth: AuthContext, q: { period?: string; region?: string }) {
     const period = q.period ?? periodOf(new Date());
-    if (period === periodOf(new Date())) await this.ensurePeriod(auth.tenantId, period);
+    if (plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.maintenance.findMany({
-        where: this.where({ period, region: q.region, limit: 1 } as ListQuery),
+        where: this.where({ period, region: q.region, limit: 1 } as ListQuery, { carryOver: true }),
         select: {
           status: true,
+          period: true,
           plannedDate: true,
           reassignedAt: true,
           performedBy: userRef,
@@ -399,8 +429,8 @@ export class MaintenanceService {
         if (r.status === 'COMPLETED') row.done++;
         else {
           if (r.status === 'IN_PROGRESS') row.inProgress++;
-          if (!day) row.unplanned++;
-          else if (day < today) row.overdue++;
+          if (isOverdue(r, day, today)) row.overdue++;
+          else if (!day) row.unplanned++;
           else if (day === today) row.today++;
         }
         by.set(key, row);
@@ -429,8 +459,11 @@ export class MaintenanceService {
         select: { id: true, period: true, plannedDate: true, assignedTechnicianId: true, reassignedAt: true, elevator: { select: { code: true, maintenanceTechnicianId: true } } },
       });
       if (input.plannedDate) {
+        // Gün bakımın kendi ayında olmalı; önceki aydan kalan (gecikmiş) bakıma içinde bulunulan aydan gün de verilebilir.
         const month = input.plannedDate.slice(0, 7);
-        if (rows.some((r) => periodText(r.period) !== month)) throw Errors.badRequest('MAINTENANCE_DATE_OUTSIDE_PERIOD');
+        const current = periodOf(new Date());
+        const ok = (r: { period: Date }) => periodText(r.period) === month || (periodText(r.period) < current && month === current);
+        if (rows.some((r) => !ok(r))) throw Errors.badRequest('MAINTENANCE_DATE_OUTSIDE_PERIOD');
       }
       if (!rows.length) return { updated: 0, skipped: input.ids.length };
       const data: Prisma.MaintenanceUpdateManyMutationInput & { assignedTechnicianId?: string } = { version: { increment: 1 } };
@@ -472,10 +505,17 @@ export class MaintenanceService {
     await this.ensurePeriod(auth.tenantId, period);
 
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const m = await tx.maintenance.findUnique({
-        where: { tenantId_elevatorId_period: { tenantId: auth.tenantId, elevatorId: elevator.id, period: periodDate(period) } },
-        include: { elevator: elevatorRef, performedBy: userRef },
-      });
+      // Önceki aydan kalan yapılmamış bakım varsa önce o yapılır (kendi ayının bakımı olarak kapanır; saha 19.12, hata 11).
+      const m =
+        (await tx.maintenance.findFirst({
+          where: { elevatorId: elevator.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+          orderBy: { period: 'asc' },
+          include: { elevator: elevatorRef, performedBy: userRef },
+        })) ??
+        (await tx.maintenance.findUnique({
+          where: { tenantId_elevatorId_period: { tenantId: auth.tenantId, elevatorId: elevator.id, period: periodDate(period) } },
+          include: { elevator: elevatorRef, performedBy: userRef },
+        }));
       if (!m) throw Errors.notFound();
       if (m.status === 'COMPLETED') throw Errors.conflict('MAINTENANCE_ALREADY_DONE');
       if (m.status === 'IN_PROGRESS') {
@@ -555,11 +595,17 @@ export class MaintenanceService {
             take: 10,
           })
         : [];
+      const mSelect = { id: true, status: true, performedById: true, period: true } as const;
       const m = auth.permissions.has('maintenance.perform')
-        ? await tx.maintenance.findUnique({
+        ? ((await tx.maintenance.findFirst({
+            where: { elevatorId: e.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+            orderBy: { period: 'asc' },
+            select: mSelect,
+          })) ??
+          (await tx.maintenance.findUnique({
             where: { tenantId_elevatorId_period: { tenantId: auth.tenantId, elevatorId: e.id, period: periodDate(period) } },
-            select: { id: true, status: true, performedById: true },
-          })
+            select: mSelect,
+          })))
         : null;
       const mineM = m ? await tx.maintenance.count({ where: { id: m.id, OR: mineOr(auth.userId) } }) : 0;
       const assigned = faults.filter((f) => f.assigneeId === auth.userId);
@@ -575,7 +621,7 @@ export class MaintenanceService {
       return {
         elevator: { id: e.id, code: e.code, name: e.name, building: e.building },
         faults: faults.map(({ assigneeId, ...f }) => ({ ...f, assignedToMe: assigneeId === auth.userId })),
-        maintenance: m ? { id: m.id, status: m.status, mine: mineM > 0, inProgressByMe: m.status === 'IN_PROGRESS' && m.performedById === auth.userId } : null,
+        maintenance: m ? { id: m.id, status: m.status, period: periodText(m.period), mine: mineM > 0, inProgressByMe: m.status === 'IN_PROGRESS' && m.performedById === auth.userId } : null,
         suggestion,
       };
     });

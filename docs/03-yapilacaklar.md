@@ -24,10 +24,10 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Bitwarden'ı telefona kur** (ücretsiz şifre yöneticisi). İçinde "Artlift yedek parolası" kaydını oluştur, parolayı Bitwarden'ın "parola üret" düğmesiyle üret (en az 32 karakter). Aynı parolayı GitHub'da `BACKUP_PASSPHRASE` gizli ayarına yapıştır (adımları Claude telefon ekranına göre yazar). **Parola sohbete yazılmaz.**
 - [ ] 📱 **Yedek parolasının kâğıt çıktısını şirket kasasına koy** (el yazısıyla da olur). Bu parola kaybolursa yedekler hiçbir şekilde açılamaz.
 - [ ] 📱 **Turhost'a sor ve aç:** sunucu (VPS4) için **günlük otomatik sunucu yedeği** hizmeti var mı, ücreti ne, kaç gün saklıyor, yedek başka bir diskte/veri merkezinde mi duruyor, geri yükleme nasıl isteniyor. Varsa açtır; yanıtları Claude'a yaz (yedek saklama süresi aydınlatma metnine girecek).
-- [ ] 📱 **UptimeRobot'ta ücretsiz hesap aç**, uygulamasını telefona kur. Claude iki izleme adresini verecek (site ve sağlık kontrolü); uyarılar telefona bildirim + e-posta olarak gelecek.
+- [ ] 📱 **UptimeRobot'ta ücretsiz hesap aç**, uygulamasını telefona kur. Adımlar ve iki izleme adresi "Artlift acil durum el kitabı"nda (UptimeRobot kurulumu bölümü); uyarılar telefona bildirim + e-posta olarak gelecek.
 - [ ] 📱 (İsteğe bağlı, önerilir) **Healthchecks.io'da ücretsiz hesap aç**, "Artlift gece yedeği" adında bir kontrol oluştur (süre 1 gün, tolerans 2 saat), verdiği adresi GitHub'da `BACKUP_PING_URL` değişkenine yaz. Yedek bir gece alınmazsa sunucu çökmüş olsa bile uyarı gelir.
 - [ ] 📱 **GitHub'da yayın onayı:** Settings > Environments > `canli` > "Required reviewers" → kendini ekle; telefona GitHub uygulamasını kur ve hesabında iki adımlı doğrulamayı aç. Bunu yaptıktan sonra Settings > Variables'a `DEPLOY_MODE` = `nightly` ekle (yayınlar her gece 22:30'a geçer). O zamana kadar yayınlar bugünkü gibi hemen olur.
-- [ ] 💻 **Anahtarlı yayın (sunucu şifresi yerine):** Claude'un vereceği adımlarla bir SSH anahtarı üret, özel anahtarı GitHub'da `DEPLOY_SSH_KEY` gizli ayarına ekle. Bir yayın anahtarla başarılı olunca `SSH_SIFRE_KAPAT` = `true` değişkenini ekle; bir sonraki yayından sonra `SERVER_ROOT_PASSWORD` gizli ayarını sil ve Turhost'tan root şifresini değiştirip yalnız Bitwarden'a kaydet.
+- [ ] 💻 **Anahtarlı yayın (sunucu şifresi yerine):** "Artlift acil durum el kitabı"ndaki adımlarla (Anahtarlı yayın bölümü) bir SSH anahtarı üret, özel anahtarı GitHub'da `DEPLOY_SSH_KEY` gizli ayarına ekle. Bir yayın anahtarla başarılı olunca `SSH_SIFRE_KAPAT` = `true` değişkenini ekle; bir sonraki yayından sonra `SERVER_ROOT_PASSWORD` gizli ayarını sil ve Turhost'tan root şifresini değiştirip yalnız Bitwarden'a kaydet.
 - [ ] 📱 **Turhost web konsoluna girmeyi bir kez dene** (SSH kapalıyken tek acil giriş yolu).
 - [ ] 💻 **Serbest sistem yöneticisiyle anlaşma** (aylık sabit ücretli acil durum desteği; canlıya geçişten önce). El kitabı ve Bitwarden'da paylaşılan bir klasör ona da verilir.
 - [ ] 📱 **Canlıya geçişten bir hafta önce:** "Yedekler" sayfasından birlikte bir geri dönüş denemesi (test sırasında, 10 dakika).
@@ -65,7 +65,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Malzeme kartlarında **alış fiyatlarının** dolu olması (malzemeler zaten "program bitince elle girilecekler" listesinde): boş alış fiyatı kârlılıkta "maliyet eksik" olarak görünür.
 - [ ] 📱 Cariler girilirken bakım sözleşmelerinin (ücretleriyle) girilmesi: asansör başı gelir ve kârlılık buna dayanır.
 - [x] 💻 (Claude) Sunucu tarafı: panel, raporlar, Excel/PDF, indirme geçmişi, aylık özet, haftalık özet (17.12.2026).
-- [ ] 💻 (Claude) Web ekranları: Raporlar menüsü, panel, yeni rapor sayfaları, "Excel'e aktar" düğmeleri, indirme geçmişi, portal aylık özet.
+- [x] 💻 (Claude) Web ekranları: Raporlar menüsü, panel, yeni rapor sayfaları, "Excel'e aktar" düğmeleri, indirme geçmişi, portal aylık özet.
 
 ### Aşama 12 (personel: izin, mesai, avans, zimmet, performans) için
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
@@ -141,19 +141,19 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Aşama 11 sunucu (giden kutusu, e-posta, anlık bildirim, mesaj geçmişi, mesaj metinleri, bildirim tercihleri; WhatsApp kapalı yer tutucu)
 - [x] Aşama 11 web ekranları (mesaj geçmişi, mesaj ayarları ve metinleri, bildirim tercihleri, anlık bildirim izni, şifre sıfırlama ve abonelikten çıkış sayfaları); sahibin telefondan bakıp onaylaması bekleniyor
 - [x] 💻 Aşama 12 sunucu (izin, giriş-çıkış ve puantaj, avans ve personel hesabı, harcama, zimmet, personel belgeleri, performans; günlük taramalar)
-- [ ] 💻 Aşama 12 web ekranları (ofis personel menüsü, saha "Günü başlat/bitir", İzinlerim, Harcamalarım, Zimmetlerim, Performansım)
+- [x] 💻 Aşama 12 web ekranları (ofis personel menüsü, saha "Günü başlat/bitir", İzinlerim, Harcamalarım, Zimmetlerim, Performansım)
 - [x] 💻 Ek istekler 1 sunucu (acil parça talebi, müşteri adına onayda onay veren kişi, en çok arıza yapan asansörler; 17.12.2026)
 - [x] 💻 Ek istekler 1 web ekranları (17.12.2026): saha "Parça ekle / Onaya gönder / Sonra döneceğim" (çekimsiz kuyruk), ofis talep ekranı (`/part-requests/:id`) ve listesi, ana sayfa kırmızı şeridi + açık ekranda uyarı kutusu, "Müşteri kararını işle" penceresine onay veren ad/sıfat/numara, arıza ayarlarına iki süre, ana sayfa "En çok arıza yapan asansörler" kartı ve `/faults/stats` sayfası, arıza listesine tarih/sebep/parça onayı süzgeci, portalda "Parça onayı bekleniyor"
 - [ ] 📱 Ek istekler 1 ekranlarına telefondan bakıp onay ver (saha parça talebi, ofis talep ekranı, ana sayfa şeridi ve "En çok arıza" kartı, "Tümünü göster" sayfası)
 - [x] Web bildirimi VAPID anahtarları: GitHub'a eklenmesi gerekmiyor; yayın betiği sunucuda ilk yayında bir kez üretip `/opt/artlift/.env.secrets`'e yazıyor (düzeltildi 18.12.2026; önceki not yanlıştı). Kopyaları her gece yedeğin içinde.
 - [ ] Verimor dokümanından "ticari değil" alanının adını ve teslim raporu yöntemini doğrula
 - [ ] Satış öncesi destek hazırlığı: kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, arıza durumunda ne yapılacağını anlatan kısa el kitabı (telefondan okunur). (Yedek, geri yükleme ve izleme Aşama 15'e taşındı.)
-- [ ] 💻 Aşama 14 sunucu: cihaz kaydı, saha veri paketi, işlenemeyen saha kayıtları, uygulama bildirimi kanalı (Expo), müşteri bildirimleri, hesap silme, sürüm denetimi, teknisyen kapsamı (`ASSIGNED`), konum işareti
-- [ ] 💻 Aşama 14 mobil uygulama (`apps/mobile`): teknisyen, ofis ve müşteri ekranları, çevrimdışı paket ve gönderim kuyruğu, bildirimler, yüz/parmak iziyle açma
-- [ ] 💻 Aşama 14 web: hesap silme sayfası, uygulama bağlantı dosyaları, QR sayfasında "Uygulamayı indir", web saha ekranında "uygulamayı kullanın" uyarısı, ofis "Telefonlar" ve "İşlenemeyen saha kayıtları" ekranları
+- [x] 💻 Aşama 14 sunucu: cihaz kaydı, saha veri paketi, işlenemeyen saha kayıtları, uygulama bildirimi kanalı (Expo), müşteri bildirimleri, hesap silme, sürüm denetimi, teknisyen kapsamı (`ASSIGNED`), konum işareti
+- [x] 💻 Aşama 14 mobil uygulama (`apps/mobile`): teknisyen, ofis ve müşteri ekranları, çevrimdışı paket ve gönderim kuyruğu, bildirimler, yüz/parmak iziyle açma
+- [x] 💻 Aşama 14 web: hesap silme sayfası, uygulama bağlantı dosyaları, QR sayfasında "Uygulamayı indir", web saha ekranında "uygulamayı kullanın" uyarısı, ofis "Telefonlar" ve "İşlenemeyen saha kayıtları" ekranları
 - [ ] 💻 Aşama 14 mağaza hazırlığı: görseller ve açıklamalar (tasarım birimi), Apple/Google gizlilik formları taslağı, kritik uyarı başvuru metni, inceleme ekibi için deneme hesapları
 - [x] 💻 Aşama 15 kod (18.12.2026): şifreli gece yedeği + doğrulama, "Yedekler" sayfası ve tek tuşla geri dönüş, yedek uyarıları, yayın öncesi yedek ve başarısız yayında geri dönüş, anahtarlı yayına kilitlenmesiz geçiş, güvenlik duvarı/fail2ban/otomatik güncelleme/kayıt sınırları, güvenlik başlıkları, eksik ortam değişkenleri, 22:30 toplu yayın seçeneği
 - [ ] 💻 Aşama 15 sunucuda ilk çalıştırma sonrası kontrol: gece yedeği "Doğrulandı" mı, `systemctl list-timers` çıktısı, güvenlik başlıkları dış testi, disk durumu
-- [ ] 💻 Aşama 15: UptimeRobot izleme adreslerini sahibe ver; SSH anahtarı üretme adımlarını telefon/bilgisayar ekranına göre yaz
+- [x] 💻 Aşama 15: UptimeRobot izleme adreslerini sahibe ver; SSH anahtarı üretme adımlarını telefon/bilgisayar ekranına göre yaz (19.12.2026, el kitabında)
 - [ ] 💻 Aşama 15: test verisi tarama betiği (yalnız liste) ve sahibe onay tablosu; geçiş günü sıfırlama/temizlik
-- [ ] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede
+- [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)

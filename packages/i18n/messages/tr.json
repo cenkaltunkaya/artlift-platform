@@ -136,7 +136,8 @@
       "approvals": "Onaylar",
       "profile": "Profilim",
       "badge": "bekleyen",
-      "myWork": "İşlerim"
+      "myWork": "İşlerim",
+      "menuBadge": "{count} bekleyen onay"
     },
     "fieldInspections": "Denetimlerim",
     "inspections": "Denetim / Etiket takibi",
@@ -278,7 +279,8 @@
         "openFaults": "Açık arıza",
         "maintenance": "Bu ay yapılan bakım",
         "awaitingQuotes": "Cevap bekleyen teklif",
-        "activeContracts": "Aktif sözleşme"
+        "activeContracts": "Aktif sözleşme",
+        "overdueMaintenance": "Geciken bakım"
       },
       "attention": {
         "title": "Dikkat isteyenler",
@@ -292,7 +294,9 @@
         "contractsEnding": "30 gün içinde bitecek sözleşme",
         "labelDueSoon": "Muayenesi yaklaşan asansör",
         "stockCritical": "Kritik seviyenin altındaki malzeme",
-        "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif"
+        "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif",
+        "approvals": "Onay bekleyen iş",
+        "unprocessed": "İşlenemeyen saha kaydı"
       },
       "month": {
         "title": "Bu ayın bakımları",
@@ -1717,7 +1721,9 @@
     "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
     "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
     "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın.",
-    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır."
+    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır.",
+    "too_many": "Çok fazla kayıt seçildi.",
+    "leave_needs_review": "Bu izin talebinde uyarı var (bakiye, aynı gün izinliler veya nöbet). Talebi açıp karar verin."
   },
   "customers": {
     "title": "Cariler",
@@ -7388,7 +7394,7 @@
       }
     },
     "approvals": {
-      "title": "Onay bekleyenler",
+      "title": "Onaylar",
       "description": "Onayınızı veya işleminizi bekleyen her şey tek listede",
       "empty": "Onay bekleyen bir şey yok.",
       "days": "{days} gün",
@@ -7433,6 +7439,35 @@
         "INSTALLATION": "İş emri bekliyor",
         "REPAIR": "Teknisyen bekliyor",
         "PARTS": "Teknisyen bekliyor"
+      },
+      "approve": "Onayla",
+      "reject": "Reddet",
+      "approvedOne": "Onaylandı",
+      "rejected": "Reddedildi",
+      "rejectTitle": "Talebi reddet",
+      "rejectText": "Gerekçe talep sahibine bildirimle gider.",
+      "rejectReason": "Gerekçe",
+      "rejectReasonHint": "En az 3 harf.",
+      "selectAll": "Tümünü seç",
+      "selectRow": "Seç: {name}",
+      "selected": "{count} talep seçili",
+      "clearSelection": "Vazgeç",
+      "approveSelected": "Seçilenleri onayla",
+      "bulkDone": "{count} talep onaylandı.",
+      "bulkOwn": "{count} talep atlandı: kendi talebinizi başka bir yetkili onaylamalı.",
+      "bulkReview": "{count} izin talebi onaylanmadı: uyarı var, talebi açıp karar verin.",
+      "bulkFailed": "{count} talep onaylanamadı.",
+      "needsReview": "Bu izinde uyarı var (bakiye, aynı gün izinliler veya nöbet). Talebi açıp karar verin.",
+      "openRequest": "Talebi aç",
+      "reviewBadge": "Açıp karar verin",
+      "bulkError": {
+        "FORBIDDEN": "Bu türde onay yetkiniz yok.",
+        "NOT_FOUND": "Talep bulunamadı.",
+        "LEAVE_NOT_PENDING": "Bu izin talebi artık onay beklemiyor.",
+        "ADVANCE_NOT_PENDING": "Bu avans talebi artık onay beklemiyor.",
+        "EXPENSE_NOT_PENDING": "Bu harcama artık onay beklemiyor.",
+        "ATTENDANCE_NOT_PENDING": "Bu çıkış saati artık onay beklemiyor.",
+        "other": "Talep onaylanamadı."
       }
     },
     "settings": {

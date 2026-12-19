@@ -5,6 +5,7 @@ import { sendFile, sendPdf } from '../common/send-file.js';
 import { z } from 'zod';
 import {
   advanceApproveSchema,
+  approvalBulkSchema,
   advanceCreateSchema,
   advanceDeductionSchema,
   advanceListSchema,
@@ -59,6 +60,7 @@ import { StaffAccountService } from './staff-account.service.js';
 import { ExpenseService } from './expense.service.js';
 import { AssetService } from './asset.service.js';
 import { PerformanceService } from './performance.service.js';
+import { ApprovalBulkService } from './approval-bulk.service.js';
 
 /**
  * Aşama 12 — personel uç noktaları. Yetki: dekoratördeki izin anahtarı (hepsi gerekli) + serviste "kendisi veya
@@ -97,7 +99,10 @@ const optionalMonthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[
 
 @Controller('staff')
 export class StaffController {
-  constructor(private readonly staff: StaffService) {}
+  constructor(
+    private readonly staff: StaffService,
+    private readonly bulk: ApprovalBulkService,
+  ) {}
 
   @Get()
   @RequirePermission('staff.read')
@@ -110,6 +115,15 @@ export class StaffController {
   approvals(@CurrentAuth() auth: AuthContext) {
     assertCompanyUser(auth);
     return this.staff.approvals(auth);
+  }
+
+  /**
+   * Onaylar: satırdan veya seçip toplu onay (izin, avans, harcama, tahmini çıkış). Her kalem kendi türünün izniyle
+   * serviste denetlenir; hiçbir onay izni yoksa 403. Kendi talebi atlanır (SELF_APPROVAL_FORBIDDEN).
+   */
+  @Post('approvals/bulk')
+  approveBulk(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(approvalBulkSchema)) body: z.output<typeof approvalBulkSchema>, @Req() req: AppRequest) {
+    return this.bulk.approve(auth, body, requestMeta(req).ip);
   }
 
   /** Kendisi veya staff.read; başkası 404. */

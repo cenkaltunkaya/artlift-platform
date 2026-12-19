@@ -257,3 +257,52 @@ test('teknisyen başkasının kartını ve performansını göremez; performans 
   await expect(page.getByText(/otomatik karar için kullanılmaz/)).toBeVisible();
   await tech.ctx.close();
 });
+
+/**
+ * 19.12.2026 (ofisin günlük hızı): Onaylar'da satırdan Onayla / gerekçeli Reddet ve seçip toplu onay; liste sayfa
+ * yenilenmeden güncellenir. Teknisyen Onaylar adresini açınca yetki uyarısı görür.
+ */
+test('onaylar: satırdan onay, gerekçeli ret ve toplu onay; teknisyen sayfayı açamaz', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Avansci', `Tek${tag}`);
+  const t = tech.page;
+  const advance = async (amount: string) => {
+    const r = await t.request.post('/api/v1/advances', { headers: H, data: { amount, reason: `E2E ${tag}`, clientId: crypto.randomUUID() } });
+    expect(r.status(), await r.text()).toBe(201);
+    return (await r.json()) as { id: string; number: string };
+  };
+  const [a1, a2, a3, a4] = [await advance('101'), await advance('102'), await advance('103'), await advance('104')];
+
+  await page.goto('/staff/approvals');
+  const row = (n: string) => page.locator('li', { hasText: n });
+  // Satırdan onay: düğmeler kalkar, avans "Ödeme bekliyor" olur (sayfa yenilenmeden).
+  await row(a1.number).getByRole('button', { name: 'Onayla' }).click();
+  await expect(page.getByText('Onaylandı').first()).toBeVisible();
+  await expect(row(a1.number).getByRole('button', { name: 'Onayla' })).toHaveCount(0);
+  await expect(row(a1.number).getByText('Ödeme bekliyor')).toBeVisible();
+
+  // Ret gerekçesiz gönderilmez.
+  await row(a2.number).getByRole('button', { name: 'Reddet' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Talebi reddet' });
+  await expect(dialog.getByRole('button', { name: 'Reddet' })).toBeDisabled();
+  await dialog.getByLabel('Gerekçe').fill('Bu ay bütçe yok');
+  await dialog.getByRole('button', { name: 'Reddet' }).click();
+  await expect(page.getByText('Reddedildi').first()).toBeVisible();
+  await expect(row(a2.number)).toHaveCount(0);
+
+  // Toplu onay: iki satır seçilir, tek düğmeyle onaylanır.
+  await row(a3.number).getByRole('checkbox').check();
+  await row(a4.number).getByRole('checkbox').check();
+  await expect(page.getByText('2 talep seçili')).toBeVisible();
+  await page.getByRole('button', { name: 'Seçilenleri onayla' }).click();
+  await expect(page.getByText('2 talep onaylandı.')).toBeVisible();
+  await expect(row(a3.number).getByText('Ödeme bekliyor')).toBeVisible();
+  await expect(row(a4.number).getByText('Ödeme bekliyor')).toBeVisible();
+
+  // Teknisyen: adresle açınca yetki uyarısı (sunucu zaten boş dönüyordu; görünüm tutarlı).
+  await t.goto('/staff/approvals');
+  await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+  await tech.ctx.close();
+});

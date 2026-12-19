@@ -136,7 +136,8 @@
       "approvals": "Approvals",
       "profile": "Profile",
       "badge": "waiting",
-      "myWork": "My work"
+      "myWork": "My work",
+      "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",
@@ -278,7 +279,8 @@
         "openFaults": "Open faults",
         "maintenance": "Maintenance done this month",
         "awaitingQuotes": "Quotes awaiting reply",
-        "activeContracts": "Active contracts"
+        "activeContracts": "Active contracts",
+        "overdueMaintenance": "Overdue maintenance"
       },
       "attention": {
         "title": "Needs attention",
@@ -292,7 +294,9 @@
         "contractsEnding": "Contract ending within 30 days",
         "labelDueSoon": "Elevator with inspection due soon",
         "stockCritical": "Material below critical level",
-        "quotesNotStarted": "Approved quotes not turned into work"
+        "quotesNotStarted": "Approved quotes not turned into work",
+        "approvals": "Waiting for approval",
+        "unprocessed": "Unprocessed field record"
       },
       "month": {
         "title": "This month’s maintenance",
@@ -1717,7 +1721,9 @@
     "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
     "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
-    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
+    "too_many": "Too many records selected.",
+    "leave_needs_review": "This leave request has a warning (balance, others on leave that day or on-call). Open the request and decide."
   },
   "customers": {
     "title": "Customers",
@@ -7388,7 +7394,7 @@
       }
     },
     "approvals": {
-      "title": "Pending approvals",
+      "title": "Approvals",
       "description": "Everything waiting for your approval or action in one list",
       "empty": "Nothing awaiting approval.",
       "days": "{days} days",
@@ -7433,6 +7439,35 @@
         "INSTALLATION": "Awaiting work order",
         "REPAIR": "Awaiting technician",
         "PARTS": "Awaiting technician"
+      },
+      "approve": "Approve",
+      "reject": "Reject",
+      "approvedOne": "Approved",
+      "rejected": "Rejected",
+      "rejectTitle": "Reject request",
+      "rejectText": "The reason is sent to the requester as a notification.",
+      "rejectReason": "Reason",
+      "rejectReasonHint": "At least 3 characters.",
+      "selectAll": "Select all",
+      "selectRow": "Select: {name}",
+      "selected": "{count, plural, one {# request} other {# requests}} selected",
+      "clearSelection": "Cancel",
+      "approveSelected": "Approve selected",
+      "bulkDone": "{count, plural, one {# request} other {# requests}} approved.",
+      "bulkOwn": "{count, plural, one {# request was} other {# requests were}} skipped: another authorised person must approve your own request.",
+      "bulkReview": "{count, plural, one {# leave request was} other {# leave requests were}} not approved: there is a warning, open the request and decide.",
+      "bulkFailed": "{count, plural, one {# request} other {# requests}} could not be approved.",
+      "needsReview": "This leave has a warning (balance, others on leave that day or on-call). Open the request and decide.",
+      "openRequest": "Open request",
+      "reviewBadge": "Open and decide",
+      "bulkError": {
+        "FORBIDDEN": "You are not allowed to approve this type.",
+        "NOT_FOUND": "Request not found.",
+        "LEAVE_NOT_PENDING": "This leave request is no longer waiting for approval.",
+        "ADVANCE_NOT_PENDING": "This advance request is no longer waiting for approval.",
+        "EXPENSE_NOT_PENDING": "This expense is no longer waiting for approval.",
+        "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
+        "other": "The request could not be approved."
       }
     },
     "settings": {

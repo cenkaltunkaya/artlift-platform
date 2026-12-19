@@ -90,6 +90,7 @@ import {
 } from './staff/staff.controller.js';
 import { StaffService } from './staff/staff.service.js';
 import { LeaveService } from './staff/leave.service.js';
+import { ApprovalBulkService } from './staff/approval-bulk.service.js';
 import { AttendanceService } from './staff/attendance.service.js';
 import { StaffAccountService } from './staff/staff-account.service.js';
 import { ExpenseService } from './staff/expense.service.js';
@@ -258,6 +259,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     // Aşama 12: personel (izin, mesai, avans, harcama, zimmet, belgeler, performans) + günlük taramalar
     StaffService,
     LeaveService,
+    ApprovalBulkService,
     AttendanceService,
     StaffAccountService,
     ExpenseService,

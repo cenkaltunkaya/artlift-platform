@@ -197,7 +197,11 @@ function textOf(n: ReactNode): string {
  * Saha ekranının üstündeki giriş-çıkış kartı. Konum yalnızca dokunma anında bir kez alınır (alınamazsa "konumsuz").
  * Çekim yoksa kayıt telefonda bekler ve çekim gelince bir kez gönderilir.
  */
-export function AttendanceCard() {
+/**
+ * `compact` (ofis/yetkili ana sayfası, 19.12.2026): telefonda tek satırlık şerit (durum + düğme); bilgisayarda kart aynı.
+ * Saha personelinde büyük kart kalır.
+ */
+export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) {
   const t = useTranslations('hr.attendance');
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -256,10 +260,30 @@ export function AttendanceCard() {
       ? confirm({ title: t('endConfirm'), description: t('endConfirmText'), confirmLabel: t('end'), run: record })
       : void record();
   const dayDone = !checkedIn && !!firstIn && !!lastOut;
+  const status = checkedIn ? t('working') : dayDone ? t('dayDone') : t('notStarted');
+  const detail = dayDone ? t('range', { start: time(firstIn.at), end: time(lastOut.at) }) : firstIn ? t('startedAt', { time: time(firstIn.at) }) : null;
+
+  const strip = compact && (
+    <div className={cn('flex min-h-14 items-center gap-3 rounded-xl border bg-surface ps-3 pe-2 py-1.5 sm:hidden', checkedIn ? 'border-success/40' : 'border-line')}>
+      <Timer className={cn('size-5 shrink-0', checkedIn ? 'text-success' : 'text-brand')} aria-hidden />
+      <p className="min-w-0 flex-1 truncate text-sm">
+        <span className="font-semibold">{status}</span>
+        {detail && <span className="text-muted tabular-nums"> · {detail}</span>}
+        {queue.length > 0 && <span className="text-warning"> · {t('waiting', { count: queue.length })}</span>}
+      </p>
+      <Button size="sm" className="h-11 shrink-0 px-3" variant={checkedIn ? 'secondary' : 'primary'} loading={busy} onClick={tap}>
+        {checkedIn ? <LogOut className="size-4" aria-hidden /> : <LogIn className="size-4" aria-hidden />}
+        {checkedIn ? t('end') : t('start')}
+      </Button>
+    </div>
+  );
 
   return (
-    <Card className={cn('flex flex-col gap-3 p-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6', checkedIn && 'border-success/40')}>
-      {dialog}
+    <>
+    {strip}
+    {compact && dialog}
+    <Card className={cn('flex flex-col gap-3 p-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-6', checkedIn && 'border-success/40', compact && 'max-sm:hidden')}>
+      {!compact && dialog}
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -270,7 +294,7 @@ export function AttendanceCard() {
           <Timer className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{checkedIn ? t('working') : dayDone ? t('dayDone') : t('notStarted')}</p>
+          <p className="font-semibold">{status}</p>
           <p className="text-[13px] text-muted tabular-nums">
             {dayDone
               ? t('range', { start: time(firstIn.at), end: time(lastOut.at) })
@@ -306,6 +330,7 @@ export function AttendanceCard() {
         {checkedIn ? t('end') : t('start')}
       </Button>
     </Card>
+    </>
   );
 }
 

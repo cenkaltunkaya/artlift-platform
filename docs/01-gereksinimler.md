@@ -700,7 +700,7 @@ Kural: müşteri tarafında **SMS bugün gittiği yerden fazlasına gitmez** (ma
 
 #### B.11 Ekranlar
 - **Saha (teknisyenin telefonu), "Ben" sekmesi:** Günü başlat/bitir, İzin iste + kalan günüm, Harcama gir, Avans iste, Zimmetlerim, Belgelerim, Performansım, Hesabım (avans borcu, iade bekleyen harcama, kasamdaki para). Her biri tek ekran, büyük düğme.
-- **Ofis:** "Onay bekleyenler" (izin, avans, harcama, tahmini çıkışlar; telefonda tek liste), Personel kartı sekmeleri (Genel, İzin, Puantaj, Hesap, Zimmet, Belgeler, Performans), İzin listesi (ay), Aylık puantaj, Demirbaşlar, Harcamalar, Avanslar.
+- **Ofis:** "Onay bekleyenler" (izin, avans, harcama, tahmini çıkışlar; telefonda tek liste; satırdan Onayla/Reddet ve toplu onay, bkz. "Ofisin günlük hızı" 19.12.2026), Personel kartı sekmeleri (Genel, İzin, Puantaj, Hesap, Zimmet, Belgeler, Performans), İzin listesi (ay), Aylık puantaj, Demirbaşlar, Harcamalar, Avanslar.
 
 #### B.12 Yetkiler (öneri)
 | Yetki | Ne sağlar | Varsayılan |
@@ -1321,6 +1321,18 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **"Konum zorunlu / QR zorunlu" anahtarları:** 08.12 kararıyla bakım listesinde kalır, yalnız ayar yetkisi olana görünür (sunucu da ayar yetkisi ister); tıklayınca "Bu ayar tüm firmada geçerli" onay penceresi çıkar, Vazgeç değiştirmez.
 - **Asansör kartında teknisyen:** kart doğrudan açılınca veya yenilenince kayıtlı bakım/arıza teknisyeni doğru görünür ("Atanmadı" görünmez); kişi artık personel listesinde değilse "Kayıtlı kişi (personel listesinde yok)" yazar ve kaydet değeri bozmaz.
 - **Değişmeyenler (portal kuralları):** müşteri rolleri yalnız portal uçlarını kullanır; sakin binasındaki tüm arıza ve bakımları görür; iç not hiçbir müşteri rolüne gitmez.
+
+### Ofisin günlük hızı: ana sayfa ve Onaylar (19.12.2026, Ar-Ge "hızlı kazanımlar" 1-3)
+
+- **"Dikkat isteyenler" süzgeçli açılır:** her satır ilgili listeyi o satırın süzgeciyle açar (süzgeç adreste kalır): mahsur → arıza listesi yalnız mahsur arızalar (`/faults?trapped=true`), havuz → yalnız havuzda bekleyen (`status=OPEN`), süresi geçmiş iş emri → iş emirlerinde "Süresi geçen" sekmesi, etiket satırları → etiket durumuna göre süzülmüş denetim listesi, teklif satırları → ilgili teklif görünümü. Sözleşme bitişi ve kritik stok listeleri adresten süzgeç okumadığı için şimdilik süzgeçsiz açılır (o ekranların ekibine bırakıldı).
+- **Yeni satırlar (yetkiye göre; yetkisi olmayana görünmez, sunucu ayrıca denetler):** "Onay bekleyen iş" (Onaylar kutusundaki izin/avans/harcama/tahmini çıkış, parça fiyatı, portal kaydı, denetim kaydı ve hesap silme talepleri; işe dönüşmeyen teklifler ve işlenemeyen saha kayıtları kendi satırlarında ayrı sayılır) → Onaylar; "İşlenemeyen saha kaydı" (`field.unprocessed`) → açık kayıtlar listesi.
+- **Geciken bakım sayı kutusu:** ana sayfadaki dört sayı kutusundan "Aktif sözleşme" kalktı, yerine **"Geciken bakım"** geldi (`maintenance.read`; günü geçmiş ya da önceki aydan kalmış, yapılmamış bakım; bakım listesindeki "Gecikti" süzgeciyle aynı sayı). Kutuya basınca bakım listesi "Gecikti" süzgeciyle açılır. Sıfırdan büyükse kırmızı çerçeveli görünür.
+- **Telefonda ilk ekran sayılarla açılır:** karşılama kutusundaki "Arıza aç / Yeni cari" düğmeleri telefonda gizlenir (aynı işler alttaki "+" düğmesinde); "Günü başlat" kartı ofis ve yetkili ana sayfasında telefonda tek satırlık şerit olur (saha personelinde büyük kart kalır); "Yönetim paneli" bağlantısı sayı kutularının altına iner ve telefonda tek satırlık şerittir. Bilgisayarda görünüm değişmez.
+- **"Günü başlat" yalnız puantajı tutulanlara (Cenk'in 8. kararı, ekip önerisiyle):** kart ana sayfada yalnız `attendance.record` izni olan kişide çıkar; firma sahibi (Yetkili rolü bütün izinlere kendiliğinden sahip olduğu için) puantajı tutulmayan kişi sayılır ve ana sayfasında kart çıkmaz. Ofiste puantaj tutulmayacaksa rol veya kişi yetkilerinden `attendance.record` kaldırılır; kart kendiliğinden kalkar. "Benim işlerim" sayfasındaki düğme değişmedi.
+- **Onaylar satırdan onaylanır:** izin, avans (karar bekleyen) ve harcama satırında **Onayla** ve **Reddet** düğmeleri vardır. Reddet gerekçe ister (boş gönderilmez). Satırlar seçilip **"Seçilenleri onayla"** ile toplu onaylanır; işlem bitince liste sayfa yenilenmeden güncellenir. Kendi talebinin satırında Onayla/Reddet ve seçim kutusu yoktur (yerine "Kendi talebinizi başka bir yetkili onaylamalı."); toplu onay kendi talebini **atlar ve sonuçta kaç talebin bu yüzden atlandığını yazar** (firma sahibi dahil, sunucu da engeller).
+- **İnceleme isteyen izin satırdan onaylanmaz:** izin talebinde uyarı varsa (yıllık izin bakiyesi eksiye düşüyor, aynı gün izinli sınırı aşılıyor, nöbet haftasına denk geliyor) satırdan veya toplu onay yapılmaz; sonuçta "açıp karar verin" yazar ve talep listede kalır. Bu izinler talep sayfasındaki onay penceresinden (nöbet devri seçimiyle) onaylanır.
+- **Telefonda "Menü" sekmesinde onay rozeti:** alt çubuktaki "Menü" sekmesinin üstünde bekleyen onay sayısı (yan menüdeki "Onaylar" rozetiyle aynı sayı) görünür.
+- **Onaylar adresi yetkisiz kişide kapalı:** onay kaynağı izinlerinden hiçbiri olmayan kişi (ör. teknisyen) /staff/approvals adresini yazınca "Bu sayfayı görme yetkiniz yok" görür.
 
 ### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
 

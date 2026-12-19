@@ -835,4 +835,24 @@ describe('Araç donanım listesi (19.12 kullanıcı denemesi)', () => {
     const plain = await createStaff(app, owner, 'Sadece cari', '0533 666 66 66');
     expect((await plain.client.post('/stock/my/restock-request', {})).status).toBe(403);
   });
+
+  it('malzeme listesi sıralanır: ad, kod, toplam miktar (artan/azalan); miktar sıralamasında sayfalar kaymaz', async () => {
+    const central = await centralId();
+    const a = await material({ name: 'Buton', code: 'MZ-0300' });
+    const b = await material({ name: 'Aks', code: 'MZ-0100' });
+    const c = await material({ name: 'Conta', code: 'MZ-0200' });
+    await stockIn(central, [{ materialId: a.id, quantity: 5 }, { materialId: b.id, quantity: 9 }, { materialId: c.id, quantity: 1 }]);
+    const names = async (sort: string, extra = '') => (await owner.get(`/materials?sort=${sort}${extra}`)).body.items.map((m: { name: string }) => m.name);
+    expect(await names('name')).toEqual(['Aks', 'Buton', 'Conta']);
+    expect(await names('-name')).toEqual(['Conta', 'Buton', 'Aks']);
+    expect(await names('code')).toEqual(['Aks', 'Conta', 'Buton']);
+    expect(await names('quantity')).toEqual(['Conta', 'Buton', 'Aks']);
+    expect(await names('-quantity')).toEqual(['Aks', 'Buton', 'Conta']);
+    const p1 = (await owner.get('/materials?sort=-quantity&limit=2')).body;
+    expect(p1.items.map((m: { name: string }) => m.name)).toEqual(['Aks', 'Buton']);
+    const p2 = (await owner.get(`/materials?sort=-quantity&limit=2&cursor=${p1.nextCursor}`)).body;
+    expect(p2.items.map((m: { name: string }) => m.name)).toEqual(['Conta']);
+    expect(p2.nextCursor).toBeNull();
+    expect((await owner.get('/materials?sort=price')).status).toBe(422);
+  });
 });

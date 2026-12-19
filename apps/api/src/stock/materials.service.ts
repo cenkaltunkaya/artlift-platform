@@ -83,14 +83,33 @@ export class MaterialsService {
         AND: searchWords(q.q).map((w) => ({ search: { contains: w } })),
       };
       if (q.belowCritical) where.id = { in: await this.belowCriticalIds(tx) };
-      const rows = await tx.material.findMany({
-        where,
-        select: materialSelect,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        take: q.limit + 1,
-        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-      });
-      const page = toPage(rows, q.limit);
+      const desc = q.sort.startsWith('-');
+      const key = q.sort.replace('-', '') as 'name' | 'code' | 'quantity';
+      let page: { items: Prisma.MaterialGetPayload<{ select: typeof materialSelect }>[]; nextCursor: string | null };
+      if (key === 'quantity') {
+        // Toplam miktar hesaplanan bir değer: eşleşen tüm kayıtlar sıralanır, sayfa sırası imleçte (konum) taşınır.
+        const all = await tx.material.findMany({ where, select: { id: true, name: true } });
+        const totals = await materialTotals(tx, all.map((m) => m.id));
+        all.sort((a, b) => {
+          const d = (totals.get(a.id) ?? ZERO).comparedTo(totals.get(b.id) ?? ZERO);
+          return (desc ? -d : d) || a.name.localeCompare(b.name, 'tr') || a.id.localeCompare(b.id);
+        });
+        const offset = Math.max(0, Number.parseInt(q.cursor ?? '0', 10) || 0);
+        const slice = all.slice(offset, offset + q.limit).map((m) => m.id);
+        const rows = await tx.material.findMany({ where: { id: { in: slice } }, select: materialSelect });
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        page = { items: slice.map((id) => byId.get(id)!), nextCursor: offset + q.limit < all.length ? String(offset + q.limit) : null };
+      } else {
+        const dir = desc ? 'desc' : 'asc';
+        const rows = await tx.material.findMany({
+          where,
+          select: materialSelect,
+          orderBy: key === 'code' ? [{ code: dir }, { id: 'asc' }] : [{ name: dir }, { id: 'asc' }],
+          take: q.limit + 1,
+          ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+        });
+        page = toPage(rows, q.limit);
+      }
       const ids = page.items.map((m) => m.id);
       const totals = await materialTotals(tx, ids);
       const last = await lastPurchases(tx, ids);

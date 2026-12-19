@@ -3006,7 +3006,14 @@
       "orderList": "Sipariş listesi",
       "noSupplier": "Tedarikçi yazılmamış",
       "neverPurchased": "Henüz giriş yok",
-      "shortageShort": "Eksik {qty}"
+      "shortageShort": "Eksik {qty}",
+      "sortLabel": "Sırala",
+      "sort": {
+        "name": "Ada göre",
+        "code": "Koda göre",
+        "desc_quantity": "En çok stok önce",
+        "quantity": "En az stok önce"
+      }
     },
     "movements": {
       "title": "Stok hareketleri",

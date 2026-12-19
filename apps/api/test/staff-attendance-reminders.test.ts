@@ -76,8 +76,9 @@ describe('Mesai hatırlatmaları', () => {
 
     // 09:04 henüz erken
     expect(await svc.startReminders(tenantId, local(MON, '09:04'))).toBe(0);
-    // 09:05: t1, t4 ve sahip (yetkili; "Günü başlat" kartı onda da var)
-    expect(await svc.startReminders(tenantId, local(MON, '09:05'))).toBe(3);
+    // 09:05: t1 ve t4. Yetkiliye (firma sahibi) gitmez: yetkililerin mesaisi tutulmaz (19.12.2026 Cenk).
+    expect(await svc.startReminders(tenantId, local(MON, '09:05'))).toBe(2);
+    expect(await notes(owner, 'attendance.start_reminder')).toHaveLength(0);
     const n1 = await notes(t1.client, 'attendance.start_reminder');
     expect(n1).toHaveLength(1);
     expect(n1[0]!.data).toMatchObject({ date: MON, name: 'Test', url: '/me' });
@@ -114,7 +115,7 @@ describe('Mesai hatırlatmaları', () => {
     const settings = { ...DEFAULT_STAFF_SETTINGS, attendance: { ...DEFAULT_STAFF_SETTINGS.attendance, startReminderMinutes: 15 } };
     expect((await owner.put('/settings/staff', settings)).status).toBe(200);
     expect(await svc.startReminders(tenantId, local(MON, '09:10'))).toBe(0);
-    expect(await svc.startReminders(tenantId, local(MON, '09:15'))).toBe(2); // t2 + sahip
+    expect(await svc.startReminders(tenantId, local(MON, '09:15'))).toBe(1); // yalnız t2 (yetkiliye gitmez, 19.12.2026)
     expect(await notes(t1.client, 'attendance.start_reminder')).toHaveLength(0);
     const push = await sql(`SELECT body, data FROM message WHERE recipient_user_id = $1 AND channel = 'PUSH'`, [t2.id]);
     expect(push).toHaveLength(1);

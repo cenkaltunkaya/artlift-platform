@@ -385,7 +385,8 @@ export class AttendanceService {
     const today = w.local.date;
     let sent = 0;
     await this.prisma.tx(tenantId, async (tx) => {
-      const staff = await usersWithPermission(tx, 'attendance.record');
+      // 19.12.2026 Cenk: yetkililerin mesaisi tutulmaz; firma sahibine mesai hatırlatması gitmez (ofis ve sahada gider).
+      const staff = await usersWithPermission(tx, 'attendance.record', { explicitOnly: true });
       if (!staff.length) return;
       const checkedIn = new Set((await effective(tx, { kind: 'CHECK_IN', workDate: toDay(today) })).map((r) => r.userId));
       // Sabahı izinli: izin bugünü kapsıyor ve bugün "öğleden sonra başlayan" ilk yarım gün değil.
@@ -428,7 +429,7 @@ export class AttendanceService {
       }).map(([userId]) => userId);
       if (!open.length) return;
       // Yalnız hâlâ aktif ve "Günü başlat / bitir" yetkisi olan personel.
-      const allowed = new Set(await usersWithPermission(tx, 'attendance.record'));
+      const allowed = new Set(await usersWithPermission(tx, 'attendance.record', { explicitOnly: true }));
       const targets = await this.withoutOptedOut(tx, open.filter((id) => allowed.has(id)));
       const names = new Map((await tx.user.findMany({ where: { id: { in: targets } }, ...userRef })).map((u) => [u.id, u.firstName]));
       for (const userId of targets) {

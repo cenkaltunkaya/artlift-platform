@@ -14,12 +14,13 @@ export const today = () => istanbulDate(new Date());
 export const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
 
 /** İzni (rolü üzerinden) olan aktif personel + firma yetkilileri (bildirim alıcıları). */
-export async function usersWithPermission(tx: Tx, permission: string): Promise<string[]> {
+/** `explicitOnly`: firma sahibi (yetkili) rolü tüm izinleri kendiliğinden saydığı halde sayılmaz; yalnız izni rolünde açıkça olanlar. */
+export async function usersWithPermission(tx: Tx, permission: string, opts: { explicitOnly?: boolean } = {}): Promise<string[]> {
   const rows = await tx.user.findMany({
     where: {
       AND: [
         staffWhere,
-        { roleAssignments: { some: { role: { archivedAt: null, OR: [{ systemKey: 'owner' }, { permissions: { some: { permission } } }] } } } },
+        { roleAssignments: { some: { role: { archivedAt: null, OR: [...(opts.explicitOnly ? [] : [{ systemKey: 'owner' }]), { permissions: { some: { permission } } }] } } } },
       ],
     },
     select: { id: true },

@@ -250,18 +250,29 @@ describe('İş emri: planda izin uyarısı, ofisten "kalan adımları yapıldı 
   });
 });
 
-describe('Teklif listesi: iptaller varsayılanda gizli', () => {
-  it('hideCancelled ile iptal edilenler görünmez; "İptal" süzgeciyle görünür; kartlar (parametresiz) değişmez', async () => {
+describe('Teklif listesi: arşiv (19.12.2026 Cenk)', () => {
+  it('iptal, red ve 30 günü geçmiş süresi dolanlar arşivde; süresi yeni dolan listede kalır ve onay işlenebilir', async () => {
     const s = await setup();
     const mk = () => owner.post('/quotes', { type: 'REPAIR', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Tamir', lines: [{ name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '1000' }] });
-    const a = (await mk()).body;
-    const b = (await mk()).body;
-    expect((await owner.post(`/quotes/${b.id}/cancel`, { reason: 'Müşteri vazgeçti' })).status).toBe(201);
-    const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id);
-    const def = await owner.get('/quotes?hideCancelled=true');
-    expect(ids(def)).toContain(a.id);
-    expect(ids(def)).not.toContain(b.id);
-    expect(ids(await owner.get('/quotes?hideCancelled=true&status=CANCELLED'))).toEqual([b.id]);
-    expect(ids(await owner.get(`/quotes?customerId=${s.c.id}`))).toContain(b.id);
+    const open = (await mk()).body;
+    const cancelled = (await mk()).body;
+    const rejected = (await mk()).body;
+    const fresh = (await mk()).body;
+    const old = (await mk()).body;
+    expect((await owner.post(`/quotes/${cancelled.id}/cancel`, { reason: 'Müşteri vazgeçti' })).status).toBe(201);
+    for (const q of [rejected, fresh, old]) expect((await owner.post(`/quotes/${q.id}/send`)).status).toBe(201);
+    expect((await owner.post(`/quotes/${rejected.id}/decision`, { decision: 'REJECTED', channel: 'EMAIL' })).status).toBe(201);
+    await sql(`UPDATE quote SET status = 'EXPIRED', valid_until = CURRENT_DATE - 10 WHERE id = $1`, [fresh.id]);
+    await sql(`UPDATE quote SET status = 'EXPIRED', valid_until = CURRENT_DATE - 31 WHERE id = $1`, [old.id]);
+    const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id).sort();
+    const def = ids(await owner.get('/quotes?hideArchived=true'));
+    expect(def).toEqual([open.id, fresh.id].sort());
+    expect(ids(await owner.get('/quotes?view=archive'))).toEqual([cancelled.id, rejected.id, old.id].sort());
+    // Durum süzgeci seçilince arşivdekiler de görünür; parametresiz (kartlar) değişmez.
+    expect(ids(await owner.get('/quotes?hideArchived=true&status=CANCELLED'))).toEqual([cancelled.id]);
+    expect(ids(await owner.get(`/quotes?customerId=${s.c.id}`))).toHaveLength(5);
+    // Arşivdeki süresi dolmuş teklife geç gelen onay hâlâ işlenir (durum değişmez, yalnız görünüm).
+    expect((await owner.post(`/quotes/${old.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' })).status).toBe(201);
+    expect(ids(await owner.get('/quotes?view=archive'))).not.toContain(old.id);
   });
 });

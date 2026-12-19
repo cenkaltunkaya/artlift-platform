@@ -3900,14 +3900,16 @@
         "expiring": "Süresi yaklaşan",
         "work_order_pending": "İş emri bekleyen",
         "approved_work": "Onaylanan işler",
-        "not_started": "İşe dönüşmeyen"
+        "not_started": "İşe dönüşmeyen",
+        "archive": "Arşiv"
       },
       "viewHint": {
         "awaiting": "Gönderilmiş, müşteriden cevap bekleyen teklifler; en eski üstte.",
         "expiring": "Geçerliliği 7 gün içinde bitecek teklifler.",
         "work_order_pending": "Onaylanan revizyon ve montaj teklifleri; iş emri açılmayı bekliyor.",
         "approved_work": "Onaylanan tamirat ve yedek parça teklifleri: yapılacak işler.",
-        "not_started": "Onaylandı ama henüz işe dönüşmedi: sözleşme, iş emri ya da arıza kaydı açılmamış teklifler; en eski üstte."
+        "not_started": "Onaylandı ama henüz işe dönüşmedi: sözleşme, iş emri ya da arıza kaydı açılmamış teklifler; en eski üstte.",
+        "archive": "İptal edilen ve reddedilen teklifler ile geçerliliği 30 günden uzun süre önce dolmuş teklifler. Kayıtlar silinmez; arşivdeki teklif açılıp işlem yapılabilir."
       },
       "type": "Tip",
       "allTypes": "Tüm tipler",
@@ -3921,7 +3923,8 @@
         "expiring": "Süresi yaklaşan teklif yok",
         "work_order_pending": "İş emri bekleyen teklif yok",
         "approved_work": "Onaylanmış iş yok",
-        "not_started": "İşe dönüşmeyi bekleyen onaylı teklif yok"
+        "not_started": "İşe dönüşmeyi bekleyen onaylı teklif yok",
+        "archive": "Arşivde teklif yok"
       },
       "daysWaiting": "{days, plural, =0 {bugün gönderildi} other {# gündür bekliyor}}",
       "expired": "süresi geçti",
@@ -3936,8 +3939,8 @@
         "total": "Genel toplam",
         "profit": "Kâr"
       },
-      "cancelledHidden": "İptal edilen teklifler gizli.",
-      "showCancelled": "İptalleri göster"
+      "archiveHidden": "İptal, red ve süresi 30 günden uzun süre önce dolan teklifler arşivde.",
+      "showArchive": "Arşivi aç"
     },
     "share": {
       "title": "Teklifi paylaş",

@@ -91,7 +91,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeVisible();
 });
 
-test('telefonda soldan çekince bir üst sayfaya döner, sağdan çekince bir şey olmaz', async ({ browser }) => {
+test('telefonda soldan çekince bir üst sayfaya döner, menü sayfasında durur, sağdan çekince bir şey olmaz', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await loginOwner(page);
@@ -128,14 +128,17 @@ test('telefonda soldan çekince bir üst sayfaya döner, sağdan çekince bir ş
   await swipe(5, 300);
   await expect(page).toHaveURL(/\/faults\?tab=all$/);
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y0);
-  // Tarayıcı geçmişinde gezinmez, bir üst sayfaya çıkar (Cenk 19.12): listeden ana sayfaya, ana sayfada durur.
+  // Menü sayfasında (‹ Geri'si olmayan liste) çekmek bir şey yapmaz; menüler arasında geçilmez (Cenk 19.12, Garanti videosu).
   await page.waitForTimeout(300);
   await swipe(5, 300);
-  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/faults\?tab=all$/);
+  // Sekmeler arasında gezildikten sonra da: Teklifler'e geçip çekince Arıza listesine dönmez.
+  await page.goto('/quotes');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.waitForTimeout(300);
   await swipe(5, 300);
   await page.waitForTimeout(800);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/quotes$/);
   await ctx.close();
 });

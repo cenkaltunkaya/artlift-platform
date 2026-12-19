@@ -351,7 +351,7 @@ function Shell({ children }: { children: ReactNode }) {
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
   const allTabs = useMobileTabs();
   const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
-  useEdgeSwipeBack(allTabs?.[0]?.href ?? '/');
+  useEdgeSwipeBack();
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();

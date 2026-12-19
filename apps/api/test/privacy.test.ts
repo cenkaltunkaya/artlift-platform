@@ -282,7 +282,9 @@ describe('(4) Kendi talebini onaylama engeli', () => {
     const boss = await createStaff(app, owner, 'Yetkili', '0533 555 55 55');
     const me = (await owner.get('/me')).body.user.id as string;
     expect((await owner.put(`/staff/${me}/profile`, { hireDate: addDays(TODAY, -800) })).status).toBe(200);
-    const day = addDays(TODAY, 20);
+    // İzin günü hafta sonuna denk gelirse 0 iş günü olur ve talep açılmaz: ilk hafta içi güne kaydır.
+    let day = addDays(TODAY, 20);
+    while ([0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) day = addDays(day, 1);
 
     const leave = (await owner.post('/leave', { type: 'ANNUAL', startDate: day, endDate: day })).body;
     expect(leave.status).toBe('REQUESTED');

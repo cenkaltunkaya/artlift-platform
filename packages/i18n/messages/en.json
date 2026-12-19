@@ -1409,7 +1409,7 @@
     "backup_not_verified": "This backup is not verified; you cannot restore an unverified backup.",
     "restore_in_progress": "A restore is already in progress. Please wait for it to finish.",
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
-    "maintenance_date_outside_period": "The day must be within the maintenance month.",
+    "maintenance_date_outside_period": "The day must be within the maintenance month. A maintenance left over from a previous month can get a day in this month.",
     "money_scale": "Use at most 2 decimal places.",
     "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
   },
@@ -2195,7 +2195,8 @@
       "skipped": "{count} already started or done, left unchanged.",
       "edit": "Plan",
       "saveTech": "Assign",
-      "selectedShort": "{count} selected"
+      "selectedShort": "{count} selected",
+      "carriedOver": "{month} maintenance, not done"
     }
   },
   "field": {

@@ -1409,7 +1409,7 @@
     "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
     "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
-    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
+    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı. Önceki aydan kalan bakıma bu aydan gün verilebilir.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
     "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
   },
@@ -2195,7 +2195,8 @@
       "skipped": "{count} bakım başlamış veya bitmiş olduğu için değişmedi.",
       "edit": "Planla",
       "saveTech": "Teknisyene ver",
-      "selectedShort": "{count} seçili"
+      "selectedShort": "{count} seçili",
+      "carriedOver": "{month} bakımı, yapılmadı"
     }
   },
   "field": {

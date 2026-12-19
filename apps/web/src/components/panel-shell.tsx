@@ -298,10 +298,15 @@ function pageWidth(pathname: string) {
   return '80rem';
 }
 
-/** Yalnız personelin açtığı kişisel/saha sayfaları (müşteri tarafına kapalı). */
-const STAFF_ONLY_PREFIXES = ['/me', '/field', '/field-unprocessed', '/leave', '/advances', '/expenses', '/asset-assignments'];
+/**
+ * Müşteri tarafı kişinin (yönetici, görevli, sakin) açabileceği sayfalar: portal ve kendi profili. Diğer her adres
+ * (personel sayfası /me, saha, izin, ofis ekranları) müşteriye kapalıdır; yeni personel sayfası varsayılan olarak kapalı
+ * kalır (gizlilik turu, 19.12.2026). Ana sayfa (/) müşteriyi portala yönlendirir. Sunucu bu uçları zaten reddeder.
+ */
+const CUSTOMER_PREFIXES = ['/portal', '/profile'];
 function isStaffOnlyPath(pathname: string) {
-  return STAFF_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (pathname === '/') return false;
+  return !CUSTOMER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 export function PanelShell({ children }: { children: ReactNode }) {

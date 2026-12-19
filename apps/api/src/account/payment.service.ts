@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   CHEQUE_TRANSITIONS,
   FIELD_PAYMENT_METHODS,
+  accountFitsMethod,
   searchKey,
   type cashAccountCreateSchema,
   type cashAccountUpdateSchema,
@@ -408,6 +409,9 @@ export class PaymentService {
           if (account.archivedAt) throw Errors.conflict('CASH_ACCOUNT_ARCHIVED');
           if (account.type === 'ONLINE' || (account.type === 'STAFF' && account.userId !== auth.userId)) throw Errors.conflict('CASH_ACCOUNT_INVALID_TARGET');
         } else account = await this.ensureStaffAccount(tx, auth.tenantId, auth.userId);
+        // Havale/kart kasaya, nakit bankaya yazılmasın (bkz. PAYMENT_ACCOUNT_TYPES).
+        if (!accountFitsMethod(input.method, account.type))
+          throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'PAYMENT_ACCOUNT_MISMATCH', { fields: { cashAccountId: 'errors.payment_account_mismatch' } });
         if (input.maintenanceId && !(await tx.maintenance.count({ where: { id: input.maintenanceId, elevator: { building: { customerId: c.id } } } }))) throw Errors.notFound();
         if (input.faultId && !(await tx.fault.count({ where: { id: input.faultId, elevator: { building: { customerId: c.id } } } }))) throw Errors.notFound();
         await lockCustomer(tx, c.id);

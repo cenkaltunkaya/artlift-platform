@@ -298,6 +298,32 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     expect(again.body.id).toBe(res.body.id);
     expect((await sql(`SELECT count(*)::int AS n FROM quote WHERE fault_id = $1`, [f.id]))[0].n).toBe(1);
   });
+
+  it('carinin varsayılan tevkifatı yeni teklife, arızadan ve yenilemeden açılan teklife gelir; verilen değer (0 dahil) korunur', async () => {
+    const c = (await owner.post('/customers', { name: 'Özel Şifa Hastanesi', defaultWithholdingTenths: 5 })).body;
+    const b = (await owner.post('/buildings', { customerId: c.id, name: 'Ana Bina' })).body;
+    const e = (await owner.post('/elevators', { buildingId: b.id, name: 'Yatak Asansörü' })).body;
+    const line = { name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '1000', vatRate: '20' };
+    const plain = await owner.post('/quotes', { type: 'REPAIR', customerId: c.id, buildingId: b.id, lines: [line] });
+    expect(plain.status).toBe(201);
+    expect(plain.body.withholdingTenths).toBe(5);
+    expect(plain.body.totals).toMatchObject({ net: '1000.00', vat: '200.00', withholding: '100.00', grandTotal: '1100.00' });
+    expect((await owner.post('/quotes', { type: 'REPAIR', customerId: c.id, lines: [line], withholdingTenths: 0 })).body.withholdingTenths).toBe(0);
+    expect((await owner.post('/quotes', { type: 'REPAIR', customerId: c.id, lines: [line], withholdingTenths: 9 })).body.withholdingTenths).toBe(9);
+    // Para alanında kuruştan fazla hane yuvarlanmaz.
+    const bad = await owner.post('/quotes', { type: 'REPAIR', customerId: c.id, lines: [{ ...line, unitPrice: '10.555' }] });
+    expect(bad.status).toBe(422);
+    expect(Object.values(bad.body.fields)).toContain('errors.money_scale');
+
+    const f = (await owner.post('/faults', { elevatorId: e.id, description: 'Kapı kapanmıyor' })).body;
+    expect((await owner.post(`/quotes/from-fault/${f.id}`, {})).body.withholdingTenths).toBe(5);
+
+    const k = await owner.post('/contracts', { customerId: c.id, startDate: '2026-01-01', endDate: '2026-12-31', elevators: [{ elevatorId: e.id, monthlyPrice: '1000' }] });
+    await owner.post(`/contracts/${k.body.id}/activate`);
+    const r = await owner.post('/contracts/renewal-quotes', { contractIds: [k.body.id], increasePercent: '10' });
+    expect(r.body.created).toHaveLength(1);
+    expect((await owner.get(`/quotes/${r.body.created[0].quoteId}`)).body.withholdingTenths).toBe(5);
+  });
 });
 
 describe('Portal: bina yöneticisinin teklifleri', () => {

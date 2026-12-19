@@ -487,6 +487,67 @@ describe('Tahsilat', () => {
     expect((await owner.post('/payments', { customerId: s.c.id, amount: '10', method: 'TRANSFER', payerName: 'Ceren' })).status).toBe(422);
     expect((await owner.post('/payments', { customerId: s.c.id, amount: '10', method: 'TRANSFER', payerName: 'Ceren', cashAccountId: bank.id })).status).toBe(201);
   });
+
+  it('ödeme türü giriş hesabına uymalı: havale/kart kasaya, nakit bankaya yazılmaz; saha tahsilatı personel kasasına gider', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    const bank = (await owner.post('/cash-accounts', { type: 'BANK', name: 'Ziraat', iban: 'TR330006100519786457841326' })).body;
+    const central = (await owner.get('/cash-accounts')).body.find((a: { isDefault: boolean }) => a.isDefault);
+    const base = { customerId: s.c.id, amount: '100', payerName: 'Ceren' };
+    for (const method of ['TRANSFER', 'CARD']) {
+      const r = await owner.post('/payments', { ...base, method, cashAccountId: central.id });
+      expect(r.status).toBe(422);
+      expect(r.body).toMatchObject({ code: 'PAYMENT_ACCOUNT_MISMATCH', fields: { cashAccountId: 'errors.payment_account_mismatch' } });
+    }
+    const cashToBank = await owner.post('/payments', { ...base, method: 'CASH', cashAccountId: bank.id });
+    expect(cashToBank.body.code).toBe('PAYMENT_ACCOUNT_MISMATCH');
+    // Ofis teknisyenin personel kasasına yazamaz (eski kural korunur).
+    const staffCash = (await owner.get('/cash-accounts')).body.find((a: { type: string }) => a.type === 'STAFF');
+    if (staffCash) expect((await owner.post('/payments', { ...base, method: 'CASH', cashAccountId: staffCash.id })).body.code).toBe('CASH_ACCOUNT_INVALID_TARGET');
+    // Uygun eşleşmeler yazılır.
+    expect((await owner.post('/payments', { ...base, method: 'CARD', cashAccountId: bank.id })).status).toBe(201);
+    expect((await owner.post('/payments', { ...base, method: 'CASH', cashAccountId: central.id })).status).toBe(201);
+    expect((await owner.post('/payments', { ...base, method: 'CASH' })).body.cashAccount.id).toBe(central.id);
+    const cheque = { chequeNo: 'C-1', dueOn: addDays(TODAY, 30) };
+    expect((await owner.post('/payments', { ...base, method: 'CHEQUE', cheque, cashAccountId: bank.id })).status).toBe(201);
+    expect((await owner.post('/payments', { ...base, method: 'CHEQUE', cheque: { ...cheque, chequeNo: 'C-2' } })).body.cashAccount.id).toBe(central.id);
+    // Saha: nakit ve çek teknisyenin personel kasasına gider; kural sahayı bozmaz.
+    const field = await s.tech.client.post('/payments', { ...base, clientId: uuid(), method: 'CASH' });
+    expect(field.status).toBe(201);
+    const [fieldAcc] = await sql(`SELECT a.type FROM payment p JOIN cash_account a ON a.id = p.cash_account_id WHERE p.id = $1`, [field.body.id]);
+    expect(fieldAcc.type).toBe('STAFF');
+    const list = (await owner.get('/cash-accounts')).body;
+    expect(list.find((a: { id: string }) => a.id === bank.id).balance).toBe('200.00');
+    expect(list.find((a: { id: string }) => a.id === central.id).balance).toBe('300.00');
+  });
+
+  it('tutar kuruştan fazla hane alamaz: tahsilat ve elle borç yuvarlanmaz, alan hatası döner; hiçbir şey yazılmaz', async () => {
+    const s = await setup();
+    const pay = await owner.post('/payments', { customerId: s.c.id, amount: '10.555', method: 'CASH', payerName: 'Ceren' });
+    expect(pay.status).toBe(422);
+    expect(pay.body.fields.amount).toBe('errors.money_scale');
+    const field = await s.tech.client.post('/payments', { customerId: s.c.id, amount: '10,555', method: 'CASH', payerName: 'Ceren', clientId: uuid() });
+    expect(field.body.fields.amount).toBe('errors.money_scale');
+    const manual = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '1.000,005', description: 'Denetim', reason: 'Test' });
+    expect(manual.status).toBe(422);
+    expect(manual.body.fields.amount).toBe('errors.money_scale');
+    expect((await owner.post(`/account/customers/${s.c.id}/opening`, { date: TODAY, balance: '150.505' })).body.fields.balance).toBe('errors.money_scale');
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    // Sondaki sıfırlar hane sayılmaz.
+    expect((await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '1000.500', vatRate: '0', description: 'Denetim', reason: 'Test' })).body.totalAmount).toBe('1000.50');
+  });
+
+  it('elle borçta tevkifat verilmezse carinin varsayılanı uygulanır; verilen değer (0 dahil) korunur', async () => {
+    const s = await setup({ defaultWithholdingTenths: 5 });
+    const body = { customerId: s.c.id, direction: 'DEBIT', amount: '1000', vatRate: '20', description: 'Denetim ücreti', reason: 'Yıllık denetim' };
+    const d = await owner.post('/account/entries', body);
+    expect(d.body).toMatchObject({ netAmount: '1000.00', vatAmount: '200.00', withholdingAmount: '100.00', totalAmount: '1100.00', withholdingTenths: 5 });
+    const none = await owner.post('/account/entries', { ...body, withholdingTenths: 0 });
+    expect(none.body).toMatchObject({ withholdingAmount: '0.00', totalAmount: '1200.00', withholdingTenths: 0 });
+    const seven = await owner.post('/account/entries', { ...body, withholdingTenths: 7 });
+    expect(seven.body).toMatchObject({ withholdingAmount: '140.00', totalAmount: '1060.00' });
+  });
 });
 
 describe('Online ödeme (deneme modu, sahte sağlayıcı)', () => {

@@ -8,6 +8,13 @@ import { pdfMessages } from '../maintenance/maintenance.pdf.js';
 import { FaultService } from './fault.service.js';
 import { renderFaultPdf } from './fault.pdf.js';
 
+/** "Ayşe Nur Yılmaz" → "Ayşe N. Y." (ilk ad tam, diğerleri baş harf); portaldaki teknisyen adı kuralıyla aynı. */
+export function shortPersonName(full: string) {
+  const [first, ...rest] = full.trim().split(/\s+/).filter(Boolean);
+  if (!first) return '';
+  return [first, ...rest.map((w) => `${w.slice(0, 1).toLocaleUpperCase('tr')}.`)].join(' ');
+}
+
 @Injectable()
 export class FaultPdfService {
   constructor(
@@ -20,15 +27,17 @@ export class FaultPdfService {
     return this.renderRecord(auth.tenantId, await this.faults.get(auth, id));
   }
 
-  async renderInternal(tenantId: string, id: string) {
-    return this.renderRecord(tenantId, await this.faults.getInternal(tenantId, id));
+  /** `shortNames`: sakine giden formda kişi adları ekrandaki gibi kısaltılır ("Emre K."). */
+  async renderInternal(tenantId: string, id: string, opts: { shortNames?: boolean } = {}) {
+    return this.renderRecord(tenantId, await this.faults.getInternal(tenantId, id), opts);
   }
 
   async renderPublic(tenantId: string, token: string) {
     return this.renderRecord(tenantId, await this.faults.getByPublicToken(tenantId, token));
   }
 
-  private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['getInternal']>>) {
+  private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['getInternal']>>, opts: { shortNames?: boolean } = {}) {
+    const name = (full: string) => (opts.shortNames ? shortPersonName(full) : full);
     if (f.status !== 'RESOLVED') throw Errors.conflict('FAULT_NOT_RESOLVED');
     const s = await this.settings.get(tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(tenantId) : null;
@@ -46,7 +55,7 @@ export class FaultPdfService {
       building: b.name,
       address: [b.address, b.district, b.city].filter(Boolean).join(', '),
       elevator: { name: f.elevator.name, code: f.elevator.code, identityNo: f.elevator.identityNo, type: t[`type_${f.elevator.type}`] ?? f.elevator.type },
-      technician: f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : '—',
+      technician: f.assignee ? name(`${f.assignee.firstName} ${f.assignee.lastName}`) : '—',
       description: f.description,
       checklist: (f.checklist ?? []) as Checklist,
       faultyItems: f.faultyItems,
@@ -55,7 +64,7 @@ export class FaultPdfService {
       parts: (f.parts ?? []) as { name: string; quantity: number; unit?: string | null }[],
       note: f.note,
       signature: sig && (sig.mime === 'image/png' || sig.mime === 'image/jpeg') ? sig.buffer : null,
-      signerName: f.signerName,
+      signerName: name(f.signerName),
     });
     return { buffer, filename: `${f.number}.pdf` };
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDecimalInput, parseDecimalInput } from './decimal.js';
+import { formatDecimalInput, fractionDigits, moneyInputError, parseDecimalInput } from './decimal.js';
 
 describe('parseDecimalInput (form tutar/miktar okuma)', () => {
   it.each([
@@ -51,5 +51,30 @@ describe('formatDecimalInput (kayıtlı değeri forma yazma)', () => {
       expect(parseDecimalInput(formatDecimalInput(v, 'tr'))).toBe(v);
       expect(parseDecimalInput(formatDecimalInput(v, 'en'))).toBe(v);
     }
+  });
+});
+
+describe('moneyInputError (para girişi, yuvarlamadan denetim)', () => {
+  it.each([
+    ['10,555', 'errors.money_scale'],
+    ['1.000,005', 'errors.money_scale'],
+    ['10.555', null], // yalnız noktalı tam 3'lü grup Türkçe binliktir: 10555
+    ['10.5555', 'errors.money_scale'],
+    ['abc', 'errors.invalid_number'],
+    ['1,2,3', 'errors.invalid_number'],
+    ['10,55', null],
+    ['1.000,50', null],
+    ['1.500', null],
+    ['10,500', null],
+    ['', null],
+    ['  ', null],
+  ])('%s → %s', (input, expected) => {
+    expect(moneyInputError(input)).toBe(expected);
+  });
+
+  it('fractionDigits sondaki sıfırları saymaz', () => {
+    expect(fractionDigits('10.555')).toBe(3);
+    expect(fractionDigits('10.500')).toBe(1);
+    expect(fractionDigits('10')).toBe(0);
   });
 });

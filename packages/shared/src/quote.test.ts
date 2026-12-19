@@ -150,8 +150,29 @@ describe('teklif/sözleşme şemaları', () => {
 
   it('tevkifat yalnızca 0/2/5/7/9', () => {
     const base = { type: 'REPAIR', customerId: '01a24bec-774f-7419-837a-10b8daef5ef9' };
-    expect(createQuoteSchema.parse(base).withholdingTenths).toBe(0);
+    // Verilmezse boş kalır; sunucu carinin varsayılan tevkifatını uygular.
+    expect(createQuoteSchema.parse(base).withholdingTenths).toBeUndefined();
+    expect(createQuoteSchema.parse({ ...base, withholdingTenths: 5 }).withholdingTenths).toBe(5);
     expect(createQuoteSchema.safeParse({ ...base, withholdingTenths: 3 }).success).toBe(false);
+  });
+
+  it('para alanı kuruştan fazla haneyi yuvarlamaz, reddeder; miktar ve oran eskisi gibi', () => {
+    const err = (v: unknown) => {
+      const r = quoteLineSchema.safeParse({ name: 'x', unitPrice: v });
+      return r.success ? null : r.error.issues[0]!.message;
+    };
+    expect(err('10.555')).toBe('errors.money_scale');
+    expect(err('1.000,005')).toBe('errors.money_scale');
+    expect(err(10.555)).toBe('errors.money_scale');
+    expect(err('10.5')).toBeNull();
+    expect(err('10.500')).toBeNull(); // sondaki sıfır hane sayılmaz
+    expect(err(0.1 + 0.2)).toBeNull(); // kayan nokta gürültüsü (0.30000000000000004) hata değil
+    expect(quoteLineSchema.parse({ name: 'x', unitPrice: '10.50' }).unitPrice).toBe('10.50');
+    expect(quoteLineSchema.parse({ name: 'x', unitPrice: 0.1 + 0.2 }).unitPrice).toBe('0.30');
+    // Miktar 3 hane alır (fazlası yine yuvarlanır), KDV oranı 2 hane
+    expect(quoteLineSchema.parse({ name: 'x', quantity: '1.2345' }).quantity).toBe('1.235');
+    expect(quoteLineSchema.parse({ name: 'x', quantity: '2.125' }).quantity).toBe('2.125');
+    expect(quoteLineSchema.parse({ name: 'x', vatRate: '18.5' }).vatRate).toBe('18.50');
   });
 
   it('sözleşme: bitiş başlangıçtan önce olamaz, aynı asansör iki kez olmaz', () => {

@@ -393,6 +393,8 @@ export class AnalyticsService {
   /**
    * Dönemde gönderilen teklifler (son revizyon), bugünkü sonuçlarıyla: onaylanan, reddedilen, süresi dolan, cevap
    * bekleyen. Dönüşüm = onaylanan ÷ (onaylanan + reddedilen). Tipe, hazırlayana ve kaynağa göre kırılım.
+   * Gönderildikten sonra iptal edilen teklif (mükerrer/yanlış kayıt) "gönderilen"e ve tutara girmez, ayrıca sayılır
+   * (yönetim paneliyle aynı kural, QUOTE_NOT_COUNTED).
    */
   async quoteConversion(auth: AuthContext, q: ConversionQuery) {
     requireAll(auth, ['report.read', 'quote.read']);
@@ -438,6 +440,7 @@ export class AnalyticsService {
         pending: number;
         pendingAmount: Prisma.Decimal;
         cancelled: number;
+        cancelledAmount: Prisma.Decimal;
       };
       const empty = (): Bucket => ({
         sent: 0,
@@ -451,8 +454,14 @@ export class AnalyticsService {
         pending: 0,
         pendingAmount: ZERO,
         cancelled: 0,
+        cancelledAmount: ZERO,
       });
       const add = (b: Bucket, x: (typeof rows)[number]) => {
+        if (x.status === 'CANCELLED') {
+          b.cancelled++;
+          b.cancelledAmount = b.cancelledAmount.plus(x.netTotal);
+          return;
+        }
         b.sent++;
         b.sentAmount = b.sentAmount.plus(x.netTotal);
         if (x.status === 'APPROVED' || x.status === 'CONVERTED') {
@@ -467,7 +476,7 @@ export class AnalyticsService {
         } else if (x.status === 'SENT') {
           b.pending++;
           b.pendingAmount = b.pendingAmount.plus(x.netTotal);
-        } else if (x.status === 'CANCELLED') b.cancelled++;
+        }
       };
       const view = (b: Bucket) => ({
         sent: b.sent,
@@ -481,6 +490,7 @@ export class AnalyticsService {
         pending: b.pending,
         pendingAmount: b.pendingAmount.toFixed(2),
         cancelled: b.cancelled,
+        cancelledAmount: b.cancelledAmount.toFixed(2),
         conversion: pct(b.approved, b.approved + b.rejected),
       });
       const total = empty();

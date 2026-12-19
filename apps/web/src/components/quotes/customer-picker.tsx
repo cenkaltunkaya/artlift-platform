@@ -12,7 +12,8 @@ import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
 import type { Customer, Page } from '@/lib/types';
 
-export type PickedCustomer = Pick<Customer, 'id' | 'name' | 'status' | 'addVat'>;
+/** Seçilen cari; varsayılan tevkifat yeni teklife ön değer olarak gelir. */
+export type PickedCustomer = Pick<Customer, 'id' | 'name' | 'status' | 'addVat'> & { defaultWithholdingTenths?: number };
 
 /** Cari seçimi (müşteri ve aday cariler birlikte aranır) + hızlı "Aday müşteri" kaydı (ad + telefon). */
 export function CustomerPicker({ value, onChange, disabled }: { value: PickedCustomer | null; onChange: (c: PickedCustomer | null) => void; disabled?: boolean }) {
@@ -43,7 +44,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
     setFormError('');
     try {
       const c = await post<Customer>('/customers', { name: name.trim(), phone: phone.trim(), status: 'PROSPECT', smsEnabled: sms });
-      onChange({ id: c.id, name: c.name, status: c.status, addVat: c.addVat });
+      onChange({ id: c.id, name: c.name, status: c.status, addVat: c.addVat, defaultWithholdingTenths: c.defaultWithholdingTenths });
       setDialog(false);
       setName('');
       setPhone('');
@@ -113,7 +114,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
                   <button
                     type="button"
                     onClick={() => {
-                      onChange({ id: c.id, name: c.name, status: c.status, addVat: c.addVat });
+                      onChange({ id: c.id, name: c.name, status: c.status, addVat: c.addVat, defaultWithholdingTenths: c.defaultWithholdingTenths });
                       setQ('');
                       setOpen(false);
                     }}

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { createInviteSchema, INVITE_SCOPES, portalFaultSchema, registerSchema, rejectSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { limit } from '../common/throttle.js';
-import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { CurrentAuth, CurrentTenant, CustomerAccess, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
 import { FaultPdfService } from '../faults/fault-pdf.service.js';
 import { sendPdf } from '../faults/fault.controller.js';
 import { MaintenancePdfService } from '../maintenance/maintenance-pdf.service.js';
@@ -69,8 +69,8 @@ export class PortalController {
   @Get('faults/:id/pdf')
   @RequirePermission('portal.read')
   async faultFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
-    await this.portal.assertRecordInScope(auth, 'fault', id);
-    const r = await this.faultPdf.renderInternal(auth.tenantId, id);
+    const { shortNames } = await this.portal.assertRecordInScope(auth, 'fault', id);
+    const r = await this.faultPdf.renderInternal(auth.tenantId, id, { shortNames });
     sendPdf(res, r.buffer, r.filename);
   }
 
@@ -88,11 +88,13 @@ export class PortalController {
 
   /** Onay/ret: bina yöneticisi (portal.approve) veya ofis (portal.manage); yetki serviste. */
   @Post('approvals/:userId/approve')
+  @CustomerAccess()
   approve(@CurrentAuth() auth: AuthContext, @Param('userId', ParseUUIDPipe) userId: string, @Req() req: AppRequest) {
     return this.portal.decide(auth, userId, true, '', requestMeta(req).ip);
   }
 
   @Post('approvals/:userId/reject')
+  @CustomerAccess()
   reject(@CurrentAuth() auth: AuthContext, @Param('userId', ParseUUIDPipe) userId: string, @Body(new ZodPipe(rejectSchema)) body: { reason: string }, @Req() req: AppRequest) {
     return this.portal.decide(auth, userId, false, body.reason, requestMeta(req).ip);
   }

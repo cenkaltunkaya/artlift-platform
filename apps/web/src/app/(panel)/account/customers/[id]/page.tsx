@@ -219,7 +219,15 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
         </Link>
       </p>
 
-      <ManualEntryDialog customerId={id} open={manual} onOpenChange={setManual} onDone={() => { toast.success(t('manual.done')); refresh(); }} />
+      <ManualEntryDialog
+        customerId={id}
+        defaultWithholdingTenths={summary.data?.customer.defaultWithholdingTenths ?? 0}
+        open={manual}
+        onOpenChange={setManual}
+        onDone={() => { toast.success(t('manual.done')); refresh(); }}
+        hasOpening={!!s.opening}
+        onCarryover={() => setOpening(true)}
+      />
       <OpeningDialog customerId={id} open={opening} onOpenChange={setOpening} onDone={() => { toast.success(t('openingSingle.done')); refresh(); }} />
       <ReasonDialog
         open={!!reverse}

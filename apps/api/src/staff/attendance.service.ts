@@ -24,7 +24,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { assertSelfOr, assertStaffUser, dayText, fullName, monthDate, remember, toDay, todayIso, userRef } from './common.js';
+import { assertSelfOr, assertStaffUser, dayText, fullName, monthDate, remember, toDay, todayIso, userRef, assertNotOwnRequest } from './common.js';
 import { pushOptedOut } from '../messaging/app-push.js';
 import { fieldLocation } from '../field/site-check.js';
 
@@ -155,6 +155,8 @@ export class AttendanceService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const orig = await tx.attendanceEvent.findUnique({ where: { id } });
       if (!orig) throw Errors.notFound();
+      // Personel kendi kaydını sonradan değiştiremez (docs/01 B.4); "düzeltme iste" ile başkası düzeltir.
+      assertNotOwnRequest(auth, orig.userId);
       if (await tx.attendanceEvent.count({ where: { supersedesId: id } })) throw Errors.conflict('ATTENDANCE_ALREADY_CORRECTED');
       await this.assertUnlocked(tx, orig.userId, dayText(orig.workDate));
       const e = await tx.attendanceEvent.create({
@@ -180,6 +182,7 @@ export class AttendanceService {
   /** Eksik kaydı ofis ekler (attendance.manage), gerekçeli. */
   async manual(auth: AuthContext, input: z.output<typeof attendanceManualSchema>, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
+      assertNotOwnRequest(auth, input.userId);
       await assertStaffUser(tx, input.userId, { allowArchived: true });
       const at = new Date(input.at);
       const workDate = istanbulDate(at);
@@ -197,6 +200,7 @@ export class AttendanceService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.attendanceEvent.findUnique({ where: { id } });
       if (!e) throw Errors.notFound();
+      assertNotOwnRequest(auth, e.userId);
       if (!e.estimated || e.approvedAt) throw Errors.conflict('ATTENDANCE_NOT_PENDING');
       const after = await tx.attendanceEvent.update({ where: { id }, data: { approvedAt: new Date(), approvedById: auth.userId } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'attendance.approve', entityType: 'attendance_event', entityId: id, after: { at: e.at }, ip });

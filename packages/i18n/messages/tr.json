@@ -1339,6 +1339,7 @@
     "leave_oncall_decision_required": "İzin nöbet haftasına denk geliyor: her hafta için nöbeti kime devredeceğinizi seçin.",
     "leave_no_workdays": "Seçilen tarihlerde iş günü yok.",
     "leave_opening_exists": "Bu personelin açılış bakiyesi zaten girilmiş; düzeltme kullanın.",
+    "self_approval_forbidden": "Kendi talebinizi başka bir yetkili onaylamalı.",
     "leave_not_pending": "Bu izin talebi onay beklemiyor.",
     "oncall_same_user": "Nöbet izne çıkan kişiye devredilemez.",
     "leave_started": "Başlamış izin iptal edilemez; erken dönüş için kısaltın.",
@@ -1385,7 +1386,9 @@
     "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
     "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
-    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı."
+    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
+    "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
   },
   "customers": {
     "title": "Cariler",
@@ -1706,7 +1709,9 @@
       "CUSTOMER_FROM_ELEVATOR": "{name} ({code}) müşteri listesinde yok; asansör listesinden cari açılacak",
       "DUPLICATE_IDENTITY_NO": "{name}: kimlik no {value} başka asansörde de var (satır {firstRow})",
       "UNKNOWN_TYPE": "{name}: tip \"{value}\" tanınmadı, \"Diğer\" olarak aktarılacak",
-      "UNKNOWN_TECHNICIAN": "Personel \"{value}\" sistemde yok; asansöre atanmayacak (önce personel olarak ekleyin)"
+      "UNKNOWN_TECHNICIAN": "Personel \"{value}\" sistemde yok; asansöre atanmayacak (önce personel olarak ekleyin)",
+      "INVALID_PRICE": "{name}: bakım ücreti \"{value}\" okunamadı, boş bırakıldı",
+      "AMBIGUOUS_PRICE": "{name}: bakım ücreti \"{value}\" belirsiz (1,5 mi, 1.500 mü?), boş bırakıldı. Dosyada \"1.500\" ya da \"1.500,00\" yazın."
     },
     "field": {
       "labelDate": "etiket tarihi",
@@ -1718,7 +1723,8 @@
       "periodicInspectionDate": "periyodik kontrol tarihi",
       "installYear": "montaj yılı",
       "capacityKg": "kapasite",
-      "stopCount": "durak sayısı"
+      "stopCount": "durak sayısı",
+      "maintenancePrice": "bakım ücreti"
     },
     "match": {
       "title": "Liftdesk personelini eşleştirin",
@@ -2528,7 +2534,11 @@
         "URGENTHint": "Mahsur yok ama beklememeli; listede öne çıkar.",
         "TRAPPED": "İçeride mahsur var",
         "TRAPPEDHint": "Tüm teknisyenlere acil bildirim; mesai dışıysa SMS de gider."
-      }
+      },
+      "descriptionHint": "Bina yöneticisi ve görevli bu açıklamayı portalda ve arıza formunda görür.",
+      "internalNoteLabel": "İç not (müşteri görmez)",
+      "internalNoteHint": "Yalnız firma içinde görünür; portala, forma ve SMS'e girmez.",
+      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu"
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {
@@ -2602,7 +2612,16 @@
       },
       "closedBy": "Ofisten kapatan: {name}"
     },
-    "customerHistory": "Geçmiş arızalar"
+    "customerHistory": "Geçmiş arızalar",
+    "internalNote": {
+      "title": "İç not",
+      "hint": "Yalnız firma içinde görünür; müşteri (yönetici, görevli, sakin) görmez, forma ve SMS'e girmez.",
+      "empty": "İç not yok.",
+      "edit": "İç notu düzenle",
+      "add": "İç not ekle",
+      "save": "Kaydet",
+      "saved": "İç not kaydedildi."
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -4855,7 +4874,13 @@
       "maintenancePeriod": "Bakım dönemi (ay)",
       "maintenanceHint": "Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Aynı ay iki kez yazılmasın diye dönem kontrol edilir.",
       "duplicateTitle": "Bu ayın bakım borcu zaten yazılmış",
-      "confirmDuplicate": "Yine de yaz"
+      "confirmDuplicate": "Yine de yaz",
+      "withholdingDefault": "Carinin varsayılanı: {tenths}/10",
+      "previewTitle": "Yazılacak tutar",
+      "previewNet": "Net",
+      "previewVat": "KDV",
+      "previewWithholding": "Tevkifat",
+      "previewTotal": "Toplam"
     },
     "openingSingle": {
       "open": "Açılış Fişi gir",
@@ -4868,7 +4893,8 @@
       "date": "Açılış tarihi",
       "note": "Not",
       "save": "Açılış Fişini yaz",
-      "done": "Açılış Fişi yazıldı"
+      "done": "Açılış Fişi yazıldı",
+      "dateHint": "Bu tarihten önce tamamlanan bakımlar cariye borç yazılmaz. Açılış Fişi ciroya ve kârlılığa girmez."
     },
     "reverse": {
       "button": "{number} ters kaydet",
@@ -4930,7 +4956,9 @@
       "allocationsHint": "Tahsilatın eşleştiği borç satırları.",
       "noAllocations": "Eşleşen borç yok (carinin alacağı olarak duruyor).",
       "files": "Dekontlar",
-      "fileN": "Dosya {n}"
+      "fileN": "Dosya {n}",
+      "pickAccount": "Hesap seçin",
+      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)"
     },
     "cheque": {
       "title": "Çek",
@@ -5337,6 +5365,12 @@
       "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
       "bankName": "Banka",
       "accountHolder": "Hesap sahibi"
+    },
+    "carryover": {
+      "option": "Geçmiş dönemden devir (ciroya girmez)",
+      "hint": "Geçen yıllardan devreden borç bu ayın cirosu değildir; elle borç olarak değil Açılış Fişi olarak yazılır. Açılış Fişinde tutarı KDV dahil bakiye olarak girin; açılış tarihi olarak devrin ait olduğu dönemin son gününü seçin (ör. 31.12.2025).",
+      "hasOpening": "Bu carinin Açılış Fişi zaten var; ikinci Açılış Fişi yazılmaz. Devir tutarı değişecekse mevcut Açılış Fişini ters kaydedip doğru tutarla yeniden girin.",
+      "toOpening": "Açılış Fişi olarak gir"
     }
   },
   "messageTemplates": {
@@ -6906,7 +6940,8 @@
       "assetWarnDays": "Demirbaş uyarı günü",
       "shortMaintenance": "Çok kısa bakım (dk)",
       "endOfMonthDays": "Ay sonu sayılan gün"
-    }
+    },
+    "selfApproval": "Kendi talebinizi başka bir yetkili onaylamalı."
   },
   "notFound": {
     "title": "Bu sayfa bulunamadı",
@@ -7944,7 +7979,8 @@
       "pending": "Cevap bekleyen: {count} teklif, {amount}",
       "byType": "Tipe göre",
       "bySource": "Kaynağa göre",
-      "byCreator": "Hazırlayana göre"
+      "byCreator": "Hazırlayana göre",
+      "cancelled": "İptal edilen {count} teklif ({amount}) gönderilene ve orana sayılmadı."
     },
     "trend": {
       "title": "Bakım tamamlama (12 ay)",

@@ -70,8 +70,10 @@ export class PerformanceService {
       where: { assignedTechnicianId: ids, period: { in: r.months.map((m) => toDay(`${m}-01`)) } },
       select: { id: true, number: true, assignedTechnicianId: true, status: true, completedAt: true, period: true },
     });
+    // Yalnız teknisyenin sahada (saha formuyla) kapattığı arızalar: ofisten "Arızayı gider" ile kapatılanlar
+    // (officeClosedById dolu) teknisyenin çözülen arızasına ve arıza göstergelerine yazılmaz (19.12.2026, Cenk).
     const faults = await tx.fault.findMany({
-      where: { status: 'RESOLVED', assigneeId: ids, resolvedAt: { gte: from, lt: to } },
+      where: { status: 'RESOLVED', assigneeId: ids, resolvedAt: { gte: from, lt: to }, officeClosedById: null },
       select: { id: true, number: true, elevatorId: true, assigneeId: true, assignMethod: true, createdAt: true, assignedAt: true, arrivedAt: true, departedAt: true, resolvedAt: true, trapped: true, outOfHours: true, runState: true, signatureFileId: true, startMethod: true, locationStatus: true, parts: true },
     });
     const elevatorIds = [...new Set([...maint.map((m) => m.elevatorId), ...faults.map((f) => f.elevatorId)])];

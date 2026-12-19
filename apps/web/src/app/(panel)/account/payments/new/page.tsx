@@ -1,5 +1,5 @@
 'use client';
-import { PAYMENT_METHODS } from '@artlift/shared';
+import { accountFitsMethod, moneyInputError, PAYMENT_METHODS } from '@artlift/shared';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building2, Check, FileUp, Link2, ReceiptText, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -51,6 +51,7 @@ function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
 function NewPayment() {
   const t = useTranslations('account');
   const tc = useTranslations('common');
+  const tAll = useTranslations();
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -81,8 +82,11 @@ function NewPayment() {
   const [busy, setBusy] = useState(false);
 
   const accounts = useQuery({ queryKey: ['cash-accounts'], queryFn: () => api<CashAccount[]>('/cash-accounts'), enabled: can('payment.read') });
-  const targets = (accounts.data ?? []).filter((a) => !a.archivedAt && (a.type === 'CASH' || a.type === 'BANK' || (a.type === 'STAFF' && a.user?.id === me.user.id)));
-  const chosenAccount = accountId || targets.find((a) => a.isDefault)?.id || '';
+  const usable = (accounts.data ?? []).filter((a) => !a.archivedAt && (a.type === 'CASH' || a.type === 'BANK' || (a.type === 'STAFF' && a.user?.id === me.user.id)));
+  // Hesap ödeme türüne göre süzülür: nakit kasaya, havale/kart bankaya (sunucu da denetler). Tek uygun hesap kendiliğinden seçilir.
+  const targets = usable.filter((a) => accountFitsMethod(method, a.type));
+  const preferred = targets.length === 1 ? targets[0] : targets.find((a) => a.isDefault);
+  const chosenAccount = targets.some((a) => a.id === accountId) ? accountId : (preferred?.id ?? '');
 
   // Elle eşleştirme: carinin açık borçları (en eski önce).
   const entries = useQuery({
@@ -99,6 +103,16 @@ function NewPayment() {
 
   const save = async () => {
     if (!current) return setErrors({ customerId: 'errors.customer_required' });
+    const local: Record<string, string> = {};
+    const amountError = moneyInputError(amount);
+    if (amountError) local.amount = amountError;
+    // Nakit ve çekte hesap seçilmezse sunucu merkez kasaya yazar; havale/kartta banka seçimi zorunlu.
+    if (!chosenAccount && (method === 'TRANSFER' || method === 'CARD')) local.cashAccountId = targets.length ? 'errors.required' : 'errors.payment_account_mismatch';
+    for (const [entryId, v] of Object.entries(alloc)) {
+      const err = moneyInputError(v);
+      if (manual && err) local[`alloc_${entryId}`] = err;
+    }
+    if (Object.keys(local).length) return setErrors(local);
     setBusy(true);
     setErrors({});
     try {
@@ -186,7 +200,8 @@ function NewPayment() {
               </Field>
               <Field label={t('payments.account')} error={errors.cashAccountId}>
                 {(id, d) => (
-                  <Select id={id} aria-describedby={d} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
+                  <Select id={id} aria-describedby={d} aria-invalid={!!errors.cashAccountId} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
+                    {!chosenAccount && <option value="">{targets.length ? t('payments.pickAccount') : t('payments.noAccountForMethod')}</option>}
                     {targets.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -256,7 +271,14 @@ function NewPayment() {
                             {e.number} · {day(e.entryDate)} · {t('payments.openAmount', { amount: money(e.openAmount!) })}
                           </span>
                         </span>
-                        <MoneyInput aria-label={t('payments.allocFor', { number: e.number })} value={alloc[e.id] ?? ''} onChange={(ev) => setAlloc({ ...alloc, [e.id]: ev.target.value })} className="sm:w-36" />
+                        <span className="flex flex-col gap-1 sm:w-36">
+                          <MoneyInput aria-label={t('payments.allocFor', { number: e.number })} aria-invalid={!!errors[`alloc_${e.id}`]} value={alloc[e.id] ?? ''} onChange={(ev) => setAlloc({ ...alloc, [e.id]: ev.target.value })} />
+                          {errors[`alloc_${e.id}`] && (
+                            <span role="alert" className="text-[13px] text-danger">
+                              {tAll(errors[`alloc_${e.id}`]!)}
+                            </span>
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>

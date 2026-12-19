@@ -583,7 +583,7 @@ export const advanceListSchema = z.object({ status: z.enum(ADVANCE_STATUSES).opt
 export const staffLedgerEntrySchema = z.object({
   kind: z.enum(['ASSET_DAMAGE', 'ADJUSTMENT']),
   /** İşaretli: + personel borçlanır, − firma personele borçlanır */
-  amount: decimalText(2, -1_000_000_000, 1_000_000_000).refine((v) => !fxIsZero(fx(v)), 'errors.amount_zero'),
+  amount: decimalText(2, -1_000_000_000, 1_000_000_000, { strict: true }).refine((v) => !fxIsZero(fx(v)), 'errors.amount_zero'),
   reason,
   assetAssignmentId: z.uuid().optional(),
 });

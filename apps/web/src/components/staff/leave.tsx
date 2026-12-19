@@ -16,6 +16,7 @@ import { todayIso, useDay } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 import { newClientId, type LeaveEvaluation, type LeaveRequest } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
+import { SelfApprovalNote } from './parts';
 
 export function useStaffSettings() {
   return useQuery({
@@ -249,6 +250,8 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
   });
 
   const own = leave.user?.id === me.user.id || leave.requestedBy?.id === me.user.id;
+  // İç kontrol: kişi kendi talebini onaylayamaz/reddedemez (sunucu da engeller); başka bir yetkili karar verir.
+  const mine = leave.user?.id === me.user.id;
   const pending = leave.status === 'REQUESTED';
   const started = leave.startDate <= todayIso();
 
@@ -286,7 +289,8 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {approver && pending && (
+        {approver && pending && mine && <SelfApprovalNote />}
+        {approver && pending && !mine && (
           <>
             <Button className="h-11 flex-1 sm:flex-none" onClick={() => setMode('approve')}>
               <Check className="size-4" aria-hidden />
@@ -302,19 +306,19 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
             </Button>
           </>
         )}
-        {pending && own && !approver && (
+        {pending && own && (!approver || mine) && (
           <Button variant="secondary" onClick={() => setMode('cancel')}>
             <CalendarX className="size-4" aria-hidden />
             {t('withdraw')}
           </Button>
         )}
-        {approver && leave.status === 'APPROVED' && !started && (
+        {approver && !mine && leave.status === 'APPROVED' && !started && (
           <Button variant="secondary" onClick={() => setMode('cancel')}>
             <CalendarX className="size-4" aria-hidden />
             {t('cancel')}
           </Button>
         )}
-        {approver && leave.status === 'APPROVED' && started && leave.endDate > todayIso() && (
+        {approver && !mine && leave.status === 'APPROVED' && started && leave.endDate > todayIso() && (
           <Button variant="secondary" onClick={() => setMode('shorten')}>
             <Scissors className="size-4" aria-hidden />
             {t('shorten')}

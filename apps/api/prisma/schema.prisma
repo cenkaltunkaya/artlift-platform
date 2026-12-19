@@ -573,6 +573,8 @@ model Fault {
   /// Tasarım 34. tur: ofisin işaretlediği "Acil" öncelik (mahsur değil ama beklememeli). Sıra: mahsur > acil > normal.
   urgent          Boolean     @default(false)
   description     String      @default("")
+  /// Gizlilik turu (19.12.2026): ofisin iç notu. Müşteri yanıtına, PDF'e ve SMS'e asla girmez (açıklama müşteriye gider).
+  internalNote    String      @default("") @map("internal_note")
   reporterName    String      @default("") @map("reporter_name")
   reporterPhone   String?     @map("reporter_phone")
   /// OFFICE: ofiste/telefonla açıldı; FIELD: teknisyen sahada QR ile açtı

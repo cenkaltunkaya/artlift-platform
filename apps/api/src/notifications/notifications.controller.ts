@@ -1,9 +1,9 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { PrismaService } from '../db/prisma.service.js';
-import { CurrentAuth, type AuthContext } from '../common/request.js';
+import { CurrentAuth, CustomerAccess, type AuthContext } from '../common/request.js';
 
 /** Kişinin tüm izinleri müşteri tarafı (portal.*) mı? */
-const isCustomerSide = (a: AuthContext) => a.permissions.size > 0 && [...a.permissions].every((p) => p.startsWith('portal.'));
+const isCustomerSide = (a: AuthContext) => !!a.customer || (a.permissions.size > 0 && [...a.permissions].every((p) => p.startsWith('portal.')));
 
 /** Personel ekranına götüren kayıt kimlikleri (müşteri yanıtında yer almaz). */
 const STAFF_REF_KEYS = ['faultId', 'quoteId', 'workOrderId', 'maintenanceId', 'partRequestId', 'contractId', 'inspectionId'];
@@ -22,6 +22,7 @@ function customerItem<T extends { type: string; data: unknown }>(n: T): T {
 
 /** Uygulama içi bildirimler (zil). Bildirim üretimi sonraki aşamalarda modüllerden gelir. */
 @Controller('notifications')
+@CustomerAccess()
 export class NotificationsController {
   constructor(private readonly prisma: PrismaService) {}
 

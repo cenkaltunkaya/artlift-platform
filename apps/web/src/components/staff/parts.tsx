@@ -308,3 +308,9 @@ export function AttendanceCard() {
     </Card>
   );
 }
+
+/** İç kontrol (gizlilik turu, 19.12.2026): kişi kendi talebine karar veremez; Onayla/Reddet yerine bu açıklama görünür. */
+export function SelfApprovalNote() {
+  const t = useTranslations('hr');
+  return <p className="flex min-h-11 items-center text-sm text-muted">{t('selfApproval')}</p>;
+}

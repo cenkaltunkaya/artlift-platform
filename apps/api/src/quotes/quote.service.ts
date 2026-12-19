@@ -226,7 +226,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
 
   /** Cari/bina/asansör tutarlılığı: bina ve asansörler carinin olmalı (bina seçildiyse o binanın). */
   private async assertParties(tx: Tx, customerId: string, buildingId: string | null | undefined, elevatorIds: string[]) {
-    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { id: true, archivedAt: true, addVat: true, status: true } });
+    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { id: true, archivedAt: true, addVat: true, status: true, defaultWithholdingTenths: true } });
     if (!c || c.archivedAt) throw Errors.badRequest('CUSTOMER_NOT_FOUND');
     if (buildingId) {
       const b = await tx.building.findUnique({ where: { id: buildingId }, select: { customerId: true, archivedAt: true } });
@@ -319,7 +319,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         note: input.note,
         terms: input.terms ?? settings.terms[input.type],
         addVat: customer.addVat,
-        withholdingTenths: input.withholdingTenths,
+        // Verilmezse carinin varsayılan tevkifatı (arızadan, yenilemeden, denetimden, iş emrinden açılan teklifler dahil).
+        withholdingTenths: input.withholdingTenths ?? customer.defaultWithholdingTenths,
         discountType: input.discountType && input.discountValue ? input.discountType : null,
         discountValue: input.discountType && input.discountValue ? dec(input.discountValue) : null,
         validityDays: input.validityDays ?? settings.validityDays,
@@ -449,7 +450,6 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           elevatorIds: f.elevator.archivedAt ? [] : [f.elevator.id],
           title: `${f.number}${f.description ? ` – ${f.description.slice(0, 120)}` : ''}`,
           note: '',
-          withholdingTenths: 0,
           lines,
           en81Items: [],
           customerTasks: [],
@@ -867,7 +867,6 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
               elevatorIds: [],
               title: `${c.number} yenileme`,
               note: '',
-              withholdingTenths: 0,
               lines: basis.elevators.map((e) => ({
                 elevatorId: e.elevator.id,
                 description: null,

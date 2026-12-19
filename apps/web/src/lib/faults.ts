@@ -65,6 +65,8 @@ export type FaultRow = {
 
 export type FaultDetail = FaultRow & {
   version: number;
+  /** Ofisin iç notu (müşteri tarafına hiç gitmez). */
+  internalNote: string;
   /** 18.12: ofisten "Arızayı gider" ile kapatan */
   officeClosedBy?: { id: string; firstName: string; lastName: string } | null;
   checklist: Checklist | null;

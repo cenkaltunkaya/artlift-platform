@@ -1053,7 +1053,9 @@
         "restore": "Bina arşivden çıkarıldı",
         "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi",
         "location_from_fault": "Bina konumu arızadan kaydedildi",
-        "location_from_workOrder": "Bina konumu iş emrinden kaydedildi"
+        "location_from_workOrder": "Bina konumu iş emrinden kaydedildi",
+        "location_set": "Bina konumu kaydedildi",
+        "location_reset": "Bina konumu sıfırlandı"
       },
       "elevator": {
         "create": "Asansör eklendi",

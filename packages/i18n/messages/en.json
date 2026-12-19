@@ -1053,7 +1053,9 @@
         "restore": "Building restored",
         "location_from_maintenance": "Building location saved from first maintenance",
         "location_from_fault": "Building location saved from a fault",
-        "location_from_workOrder": "Building location saved from work order"
+        "location_from_workOrder": "Building location saved from work order",
+        "location_set": "Building location saved",
+        "location_reset": "Building location reset"
       },
       "elevator": {
         "create": "Elevator added",

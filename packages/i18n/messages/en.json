@@ -2055,6 +2055,35 @@
       "note": "Note",
       "returnerSignature": "Returner signature",
       "footer": "This document was generated electronically by Artlift."
+    },
+    "stockMovement": {
+      "title": {
+        "IN": "Stock Receipt Note",
+        "OUT": "Stock Issue Note",
+        "TRANSFER": "Delivery Note",
+        "COUNT": "Stock Count Note",
+        "USAGE": "Usage Note",
+        "REVERSAL": "Reversal Note"
+      },
+      "number": "Note no",
+      "date": "Date",
+      "reversed": "This movement has been reversed.",
+      "source": "From depot",
+      "target": "To depot",
+      "supplier": "Supplier",
+      "documentNo": "Invoice / waybill no",
+      "ref": "Linked record",
+      "reason": "Description",
+      "createdBy": "Recorded by",
+      "code": "Code",
+      "material": "Material",
+      "quantity": "Quantity",
+      "lineCount": "{count} items in total",
+      "deliveredBy": "Delivered by",
+      "receivedBy": "Received by",
+      "nameSurname": "Name",
+      "signDate": "Date",
+      "footer": "This document was generated electronically with Artlift."
     }
   },
   "maintenance": {
@@ -3165,6 +3194,11 @@
         "difference": "Difference",
         "quantity": "Quantity",
         "unitCost": "Unit cost"
+      },
+      "pdf": {
+        "IN": "Receipt note",
+        "OUT": "Issue note",
+        "TRANSFER": "Delivery note"
       }
     },
     "count": {

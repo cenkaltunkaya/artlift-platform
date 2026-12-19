@@ -710,6 +710,28 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect(await notes(office.client)).toHaveLength(0);
   });
 
+  it('hareket fişi PDF: transferde sevk fişi; stok okuma yetkisi olmayan teknisyen alamaz', async () => {
+    const central = await centralId();
+    const a = await material({ purchasePrice: 50 });
+    await stockIn(central, [{ materialId: a.id, quantity: 5, unitCost: 45 }]);
+    const { tech, vehicleId } = await techWithVehicle();
+    const tr = await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 2 }] });
+    const pdf = await owner.agent
+      .get(`/api/v1/stock/movements/${tr.body.id}/pdf`)
+      .set({ 'x-tenant': owner.tenant, 'x-requested-with': 'artlift' })
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (x: Buffer) => chunks.push(x));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain(`${tr.body.number}.pdf`);
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    expect((await tech.client.get(`/stock/movements/${tr.body.id}/pdf`)).status).toBe(403);
+  });
+
   it('arama Türkçe ünsüz yumuşamasını tanır: "kontak" → "Kapı kontağı", "kilit" → "Kapı kilidi"', async () => {
     const a = await material({ name: 'Kapı kontağı' });
     const b = await material({ name: 'Kapı kilidi' });

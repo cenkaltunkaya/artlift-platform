@@ -15,6 +15,7 @@ import {
   updateDepotSchema,
   updateMaterialSchema,
 } from '@artlift/shared';
+import { sendPdf } from '../common/send-file.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { MaterialsService } from './materials.service.js';
@@ -174,6 +175,14 @@ export class StockController {
   @RequirePermission('stock.read')
   get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.stock.get(auth, id);
+  }
+
+  /** Hareket fişi PDF (transferde sevk fişi; fiyat içermez). */
+  @Get('movements/:id/pdf')
+  @RequirePermission('stock.read')
+  async pdf(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { buffer, filename } = await this.stock.pdf(auth, id);
+    sendPdf(res, buffer, filename);
   }
 
   @Post('movements')

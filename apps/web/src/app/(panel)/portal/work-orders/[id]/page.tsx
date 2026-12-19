@@ -1,12 +1,12 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileText } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { StepProgress, WorkOrderStatusBadge, WorkOrderTypeBadge } from '@/components/work-orders/badges';
@@ -16,6 +16,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import type { PortalWorkOrder } from '@/lib/work-orders';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Bina yöneticisi iş emrini izler; teslimden sonra tutanağı indirir ve "Teslim aldım" der. */
 export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -141,10 +142,7 @@ export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: 
             title={t('delivery')}
             actions={
               w.hasDeliveryPdf && (
-                <a href={`/api/v1/portal/work-orders/${id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
-                  <FileText className="size-4" aria-hidden />
-                  {t('pdf')}
-                </a>
+                <PdfButton size="sm" url={`/api/v1/portal/work-orders/${id}/delivery-pdf`} filename={`${w.number}-teslim-tutanagi.pdf`} label={t('pdf')} />
               )
             }
           />

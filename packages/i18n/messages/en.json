@@ -44,7 +44,22 @@
     "archivedBanner": "This record is archived. Restore it to edit.",
     "extraInfo": "Additional information",
     "noAccessTitle": "You don't have access to this page",
-    "noAccessText": "Your role does not allow access to this page. Ask your administrator if you need it."
+    "noAccessText": "Your role does not allow access to this page. Ask your administrator if you need it.",
+    "pdf": {
+      "menu": "{label}: options",
+      "view": "View",
+      "share": "Share (WhatsApp, email…)",
+      "shareShort": "Share",
+      "download": "Download",
+      "print": "Print",
+      "openTab": "Open in new tab",
+      "close": "Close",
+      "preparing": "Preparing…",
+      "failed": "Couldn’t prepare the PDF. Check your connection and try again.",
+      "shareAgain": "The file is ready. Tap Share once more to send it.",
+      "viewerTitle": "{label} preview",
+      "viewerHint": "If the page doesn’t show, open it with Share or download it."
+    }
   },
   "locale": {
     "choose": "Choose language",

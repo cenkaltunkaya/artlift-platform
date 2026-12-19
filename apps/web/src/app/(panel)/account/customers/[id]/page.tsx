@@ -12,11 +12,11 @@ import { EmailSendButton } from '@/components/messages/email-send';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
-import { sharePdf, type AccountSummary, type Statement, type StatementRow } from '@/lib/account';
+import { type AccountSummary, type Statement, type StatementRow } from '@/lib/account';
 import { api, post } from '@/lib/api';
-import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Cari ekstresi: tarih aralığı, PDF indir/paylaş, elle borç/alacak, gerekçeli ters kayıt, tekil Açılış Fişi. */
 export default function StatementPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,13 +26,11 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
   const qc = useQueryClient();
   const money = useMoney();
   const day = useDay();
-  const errorText = useErrorText();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [manual, setManual] = useState(false);
   const [opening, setOpening] = useState(false);
   const [reverse, setReverse] = useState<StatementRow | null>(null);
-  const [pdfBusy, setPdfBusy] = useState(false);
 
   const summary = useQuery({ queryKey: ['account', 'summary', id], queryFn: () => api<AccountSummary>(`/account/customers/${id}`) });
   const range = new URLSearchParams();
@@ -47,18 +45,6 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
   if (!summary.data) return <EmptyState title={t('statement.notFound')} action={<Link href="/account" className="text-brand hover:underline">{t('balances.title')}</Link>} />;
   const s = summary.data;
   const manage = can('account.manage');
-
-  const pdf = async () => {
-    setPdfBusy(true);
-    try {
-      const r = await sharePdf(`/api/v1/account/customers/${id}/statement.pdf?${range}`, `${t('statement.fileName')}-${s.customer.code ?? s.customer.name}.pdf`);
-      if (r === 'downloaded') toast.success(t('statement.downloaded'));
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setPdfBusy(false);
-    }
-  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -136,10 +122,14 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                 title={t('statement.emailTitle')}
                 description={t('statement.emailText')}
               />
-              <Button size="sm" variant="secondary" loading={pdfBusy} onClick={pdf}>
-                <FileDown className="size-4" aria-hidden />
-                {t('statement.pdf')}
-              </Button>
+              <PdfButton
+                size="sm"
+                url={`/api/v1/account/customers/${id}/statement.pdf?${range}`}
+                filename={`${t('statement.fileName')}-${s.customer.code ?? s.customer.name}.pdf`}
+                label={t('statement.pdf')}
+                icon={<FileDown className="size-4" aria-hidden />}
+                downloadedMessage={t('statement.downloaded')}
+              />
             </>
           }
         />

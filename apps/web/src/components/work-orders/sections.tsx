@@ -33,7 +33,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { SignaturePad } from '@/components/maintenance/signature-pad';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
@@ -56,6 +56,7 @@ import {
   type WorkOrderStep,
 } from '@/lib/work-orders';
 import { En81Dot } from './badges';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** İş emrini sunucudan yeniden yükletir (ofis ve saha ekranı aynı anahtarı kullanır). */
 export function useRefreshWorkOrder(id: string) {
@@ -1215,10 +1216,7 @@ export function DeliveryCard({ w }: { w: WorkOrderDetail }) {
       <CardHeader
         title={t('title')}
         actions={
-          <a href={`/api/v1/work-orders/${w.id}/delivery-pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
-            <FileText className="size-4" aria-hidden />
-            {t('pdf')}
-          </a>
+          <PdfButton size="sm" url={`/api/v1/work-orders/${w.id}/delivery-pdf`} filename={`${w.number}-teslim-tutanagi.pdf`} label={t('pdf')} />
         }
       />
       <dl className="grid gap-3 p-5 text-sm sm:grid-cols-2">

@@ -3,21 +3,18 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, FileDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { toast } from 'sonner';
+import { Suspense } from 'react';
 import { MonthlySummaryView } from '@/components/reports/monthly-summary';
 import { NoAccess } from '@/components/reports/parts';
 import { MonthPicker } from '@/components/staff/parts';
-import { Button } from '@/components/ui/button';
 import { Field, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { sharePdf } from '@/lib/account';
 import { api } from '@/lib/api';
-import { useErrorText } from '@/lib/errors';
 import type { PortalHome } from '@/lib/portal';
 import { useMonthName, type MonthlySummary } from '@/lib/reports';
 import { useCan } from '@/lib/session';
 import { shiftMonth, thisMonth } from '@/lib/staff';
+import { PdfButton } from '@/components/pdf-actions';
 
 /**
  * Portal: bina yöneticisine aylık bakım özeti (B.8). Ay seçilir, PDF indirilir. Fiyat, borç, maliyet ve iç not yoktur.
@@ -28,9 +25,7 @@ function PortalMonthly() {
   const params = useSearchParams();
   const router = useRouter();
   const can = useCan();
-  const errorText = useErrorText();
   const monthName = useMonthName();
-  const [busy, setBusy] = useState(false);
   const allowed = can('portal.report_monthly');
   const home = useQuery({ queryKey: ['portal', 'home'], queryFn: () => api<PortalHome>('/portal/home'), enabled: allowed });
   const buildings = home.data?.buildings ?? [];
@@ -51,16 +46,6 @@ function PortalMonthly() {
     retry: false,
   });
   if (!allowed) return <NoAccess />;
-  const pdf = async () => {
-    setBusy(true);
-    try {
-      await sharePdf(`/api/v1/portal/reports/monthly/pdf?buildingId=${buildingId}&month=${month}`, `aylik-ozet_${month}.pdf`);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -68,10 +53,7 @@ function PortalMonthly() {
         title={t('title')}
         description={t('portalDescription')}
         actions={
-          <Button loading={busy} disabled={!q.data} onClick={pdf}>
-            <FileDown className="size-4" aria-hidden />
-            {t('pdf')}
-          </Button>
+          <PdfButton variant="primary" url={`/api/v1/portal/reports/monthly/pdf?buildingId=${buildingId}&month=${month}`} filename={`aylik-ozet_${month}.pdf`} label={t('pdf')} disabled={!q.data} icon={<FileDown className="size-4" aria-hidden />} />
         }
       />
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">

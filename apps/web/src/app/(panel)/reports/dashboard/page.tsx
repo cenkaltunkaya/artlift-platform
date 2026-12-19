@@ -23,18 +23,15 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Suspense, useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
 import { Bar, Comparisons, MonthBars, NoAccess, PeriodPicker } from '@/components/reports/parts';
-import { Button } from '@/components/ui/button';
 import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import { sharePdf } from '@/lib/account';
 import { cn } from '@/lib/cn';
-import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { drillHref, useReportFormat, useReportParams, type Compared, type Dashboard } from '@/lib/reports';
 import { useCan } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 type Tone = 'brand' | 'success' | 'warning' | 'danger' | 'neutral';
 const iconTone: Record<Tone, string> = {
@@ -130,11 +127,9 @@ function DashboardView() {
   const f = useReportFormat();
   const fmt = useFormatter();
   const day = useDay();
-  const errorText = useErrorText();
   const can = useCan();
   const { period, from, to, set, customReady, periodQuery } = useReportParams('/reports/dashboard', 'this_month');
   const [vat, setVat] = useState(false);
-  const [pdfBusy, setPdfBusy] = useState(false);
   const allowed = can('report.dashboard');
   const q = useQuery({
     queryKey: ['reports', 'dashboard', periodQuery().toString()],
@@ -150,16 +145,6 @@ function DashboardView() {
     d.comparison.previous.from.slice(0, 7) === d.comparison.previous.to.slice(0, 7);
   const money = d?.money;
   const rev = money ? (vat ? money.revenue.gross : money.revenue) : null;
-  const pdf = async () => {
-    setPdfBusy(true);
-    try {
-      await sharePdf(`/api/v1/reports/dashboard/pdf?${periodQuery()}`, `yonetim-paneli_${d?.period.from ?? ''}.pdf`);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setPdfBusy(false);
-    }
-  };
   const minutes = (v: number | null) => (v === null ? '—' : t('minutes', { n: v }));
   const durationLine = (label: string, x: { avg: number | null; median: number | null; count: number }) => (
     <Line label={label} value={x.count ? t('avgMedian', { avg: minutes(x.avg), median: minutes(x.median) }) : '—'} />
@@ -175,10 +160,7 @@ function DashboardView() {
         title={t('title')}
         description={t('description')}
         actions={
-          <Button variant="secondary" loading={pdfBusy} disabled={!d} onClick={pdf}>
-            <FileDown className="size-4" aria-hidden />
-            {t('pdf')}
-          </Button>
+          <PdfButton url={`/api/v1/reports/dashboard/pdf?${periodQuery()}`} filename={`yonetim-paneli_${d?.period.from ?? ''}.pdf`} label={t('pdf')} disabled={!d} icon={<FileDown className="size-4" aria-hidden />} />
         }
       />
       <Card className="flex flex-col gap-3 p-4 sm:p-5">

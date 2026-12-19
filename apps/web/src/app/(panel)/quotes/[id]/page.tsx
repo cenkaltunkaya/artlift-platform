@@ -13,7 +13,7 @@ import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { EmailSendButton } from '@/components/messages/email-send';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -22,6 +22,7 @@ import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | null;
 
@@ -158,10 +159,7 @@ function QuoteDetailView({ id }: { id: string }) {
             {!['DRAFT', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.send') && (
               <EmailSendButton path={`/quotes/${id}/email`} title={t('email.title', { number: x.displayNumber })} description={t('email.text')} />
             )}
-            <a href={`/api/v1/quotes/${id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
-              <FileText className="size-4" aria-hidden />
-              {x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')}
-            </a>
+            <PdfButton url={`/api/v1/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
             {canCancel && (
               <Button variant="ghost" onClick={() => setDialog('cancel')}>
                 <Ban className="size-4" aria-hidden />

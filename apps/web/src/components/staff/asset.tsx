@@ -1,12 +1,12 @@
 'use client';
 import { ASSET_RETURN_CONDITIONS, ASSET_TYPES } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, PackageCheck, PackagePlus, PenLine, Undo2 } from 'lucide-react';
+import { PackageCheck, PackagePlus, PenLine, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { SignaturePad } from '@/components/maintenance/signature-pad';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
@@ -17,6 +17,7 @@ import { normDecimal } from '@/lib/quotes';
 import { useMe } from '@/lib/session';
 import { newClientId, type Asset, type AssetType, type Assignment } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
+import { PdfButton } from '@/components/pdf-actions';
 
 const blob = async (dataUrl: string) => (await fetch(dataUrl)).blob();
 
@@ -25,15 +26,7 @@ export function AssignmentPdfLink({ a }: { a: Assignment }) {
   const t = useTranslations('hr.asset');
   if (!a.signed) return null;
   return (
-    <a
-      href={`/api/v1/asset-assignments/${a.id}/pdf`}
-      target="_blank"
-      rel="noreferrer"
-      className={buttonClass({ variant: 'secondary', size: 'sm' })}
-    >
-      <FileText className="size-4" aria-hidden />
-      {t('pdf')}
-    </a>
+    <PdfButton size="sm" url={`/api/v1/asset-assignments/${a.id}/pdf`} filename={`${a.number}-zimmet-tutanagi.pdf`} label={t('pdf')} />
   );
 }
 

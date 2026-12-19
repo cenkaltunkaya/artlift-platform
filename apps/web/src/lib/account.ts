@@ -2,7 +2,6 @@
 import type { AccountEntryKind, ChequeStatus, InvoiceStatus, OpeningRowStatus, PaymentMethod } from '@artlift/shared';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
-import { fileNameFromDisposition } from './content-disposition';
 import type { Page } from './types';
 
 /**
@@ -300,37 +299,6 @@ export function lastMonthRange(today: string): { from: string; to: string } {
   const last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
   const mm = String(pm).padStart(2, '0');
   return { from: `${py}-${mm}-01`, to: `${py}-${mm}-${String(last).padStart(2, '0')}` };
-}
-
-/** PDF'i indirir veya (telefonda destekleniyorsa) paylaş menüsüyle gönderir. */
-export async function sharePdf(url: string, fallbackName: string): Promise<'shared' | 'downloaded'> {
-  const res = await fetch(url, { credentials: 'include', headers: { 'x-requested-with': 'artlift' } });
-  if (!res.ok) {
-    const body = res.headers.get('content-type')?.includes('json') ? await res.json().catch(() => null) : null;
-    throw new ApiError(res.status, body?.code ? body : { code: 'INTERNAL', messageKey: 'errors.internal' });
-  }
-  // Dosya adı sunucudan (Content-Disposition; Türkçe karakterli ad `filename*` ile gelir), yoksa verilen ad.
-  const fileName = fileNameFromDisposition(res.headers.get('content-disposition'), fallbackName);
-  const blob = await res.blob();
-  const file = new File([blob], fileName, { type: 'application/pdf' });
-  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-  if (nav.canShare?.({ files: [file] }) && navigator.share) {
-    try {
-      await navigator.share({ files: [file], title: fileName });
-      return 'shared';
-    } catch {
-      // Kullanıcı paylaşımı kapattı: indirmeye düş.
-    }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = fileName;
-  // Belgeye eklenmeyen bağlantıda tarayıcı dosya adını yok sayabiliyor ("download" iniyordu).
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  return 'downloaded';
 }
 
 export const fetchPage = <T,>(path: string) => api<Page<T>>(path);

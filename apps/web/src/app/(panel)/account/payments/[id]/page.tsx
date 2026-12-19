@@ -9,12 +9,12 @@ import { ChequeStatusBadge, PaymentStatusBadge, ReasonDialog, useMoney } from '@
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
-import { sharePdf, type Payment } from '@/lib/account';
+import { type Payment } from '@/lib/account';
 import { api, post } from '@/lib/api';
-import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Tahsilat ayrıntısı: makbuz PDF'i, eşleştirmeler, dekontlar, gerekçeli ters kayıt. */
 export default function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,25 +25,12 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
   const money = useMoney();
   const day = useDay();
   const d = useDate();
-  const errorText = useErrorText();
   const [reverse, setReverse] = useState(false);
-  const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['account', 'payment', id], queryFn: () => api<Payment>(`/payments/${id}`) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('payments.notFound')} action={<Link href="/account/payments" className="text-brand hover:underline">{t('payments.title')}</Link>} />;
   const p = q.data;
   const reversed = p.status === 'REVERSED';
-
-  const receipt = async () => {
-    setBusy(true);
-    try {
-      await sharePdf(`/api/v1/payments/${id}/receipt.pdf`, `${p.number}.pdf`);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const rows: [string, React.ReactNode][] = [
     [t('payments.customer'), <Link key="c" href={`/account/customers/${p.customer.id}`} className="text-brand hover:underline">{p.customer.name}</Link>],
@@ -73,10 +60,7 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
             <p className={`mt-1 text-2xl font-semibold tabular-nums ${reversed ? 'text-muted line-through' : ''}`}>{money(p.amount)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" loading={busy} onClick={receipt}>
-              <FileDown className="size-4" aria-hidden />
-              {t('payments.receipt')}
-            </Button>
+            <PdfButton url={`/api/v1/payments/${id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('payments.receipt')} icon={<FileDown className="size-4" aria-hidden />} />
             {can('payment.manage') && !reversed && (
               <Button variant="secondary" onClick={() => setReverse(true)}>
                 <RotateCcw className="size-4" aria-hidden />

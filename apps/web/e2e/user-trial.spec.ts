@@ -224,7 +224,7 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     // Satırlar açılır-kapanır (tasarım 30. tur): ikisini de açınca yalnız kendi arızasının servis formu görünür.
     await r.getByRole('button', { name: new RegExp(ownFault.number) }).click();
     await r.getByRole('button', { name: new RegExp(officeFault.number) }).click();
-    await expect(r.getByRole('link', { name: 'Servis formu' })).toHaveCount(1);
+    await expect(r.getByRole('button', { name: 'Servis formu' })).toHaveCount(1);
     expect((await r.request.get(`/api/v1/portal/faults/${officeFault.id}/pdf`, { headers: H })).status()).toBe(404);
 
     // Yönetici hepsini görür.
@@ -232,7 +232,7 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     await expect(m.getByText(`Ofis iç notu ${tag}`)).toBeVisible();
     await m.getByRole('button', { name: new RegExp(ownFault.number) }).click();
     await m.getByRole('button', { name: new RegExp(officeFault.number) }).click();
-    await expect(m.getByRole('link', { name: 'Servis formu' })).toHaveCount(2);
+    await expect(m.getByRole('button', { name: 'Servis formu' })).toHaveCount(2);
   } finally {
     await manager.ctx.close();
     await resident.ctx.close();
@@ -492,7 +492,9 @@ test('cari ekstre PDF: Türkçe karakterli ad indirilir (dosya adı sunucudan, f
   const expected = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(cd)![1]!);
   expect(expected).toContain('Yeşilvadi-Şişli');
   const download = page.waitForEvent('download');
+  // PDF düğmesi menü açar; İndir seçilir.
   await page.getByRole('button', { name: 'PDF ekstre' }).click();
+  await page.getByRole('menuitem', { name: 'İndir' }).click();
   await download;
   expect(await page.evaluate(() => (window as unknown as { __names: string[] }).__names.at(-1))).toBe(expected);
 
@@ -501,6 +503,7 @@ test('cari ekstre PDF: Türkçe karakterli ad indirilir (dosya adı sunucudan, f
   const cd2 = (await page.request.get(`/api/v1/account/customers/${ascii.id}/statement.pdf`, { headers: H })).headers()['content-disposition'] ?? '';
   const d2 = page.waitForEvent('download');
   await page.getByRole('button', { name: 'PDF ekstre' }).click();
+  await page.getByRole('menuitem', { name: 'İndir' }).click();
   expect((await d2).suggestedFilename()).toBe(/filename="([^"]+)"/.exec(cd2)![1]);
 });
 

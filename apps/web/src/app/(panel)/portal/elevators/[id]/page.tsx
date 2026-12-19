@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, FileText, Siren } from 'lucide-react';
+import { ChevronDown, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -12,7 +12,7 @@ import { FaultStageText, FaultTimeline } from '@/components/portal/fault-progres
 import { BackLink } from '@/components/registry/back-link';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { PortalInspectionCard } from '@/components/inspections/portal';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -23,6 +23,7 @@ import { useDate } from '@/lib/format';
 import { elevatorLabel } from '@/lib/maintenance';
 import type { PortalElevatorDetail } from '@/lib/portal';
 import { useCan } from '@/lib/session';
+import { PdfButton } from '@/components/pdf-actions';
 
 const QUICK_PROBLEMS = ['door', 'level', 'noise', 'stopped', 'light', 'button'] as const;
 
@@ -148,10 +149,7 @@ function PortalFaultRow({ f, awaitingLabel, seesAll }: { f: PortalElevatorDetail
           <FaultTimeline fault={f} />
           {/* Sakin yalnız kendi bildirdiği arızanın formunu açar (sunucu da reddeder); yönetici/görevli hepsini. */}
           {f.status === 'RESOLVED' && (seesAll || f.mine !== false) && (
-            <a href={`/api/v1/portal/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-11 self-start' })}>
-              <FileText className="size-4" aria-hidden />
-              {t('serviceForm')}
-            </a>
+            <PdfButton className="h-11 self-start" url={`/api/v1/portal/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('serviceForm')} />
           )}
         </div>
       )}
@@ -216,9 +214,7 @@ function ElevatorPage({ id }: { id: string }) {
                       {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
                   </span>
-                  <a href={`/api/v1/portal/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer" aria-label={t('pdf', { number: m.number ?? '' })} className="text-brand">
-                    <FileText className="size-5" aria-hidden />
-                  </a>
+                  <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />
                 </li>
               ))}
             </ul>

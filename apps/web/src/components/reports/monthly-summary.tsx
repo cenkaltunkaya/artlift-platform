@@ -9,6 +9,19 @@ import { Badge, Card, CardHeader, EmptyState } from '@/components/ui/misc';
 import { useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import type { MonthlySummary } from '@/lib/reports';
+import { PdfButton } from '@/components/pdf-actions';
+
+/** Portalda numara PDF menüsünü açar (görüntüle / paylaş / indir); ofiste kayıt ekranına gider. Bileşen dışarıda
+ *  tanımlı: içeride tanımlansa her çizimde yeniden kurulur ve açık PDF menüsü kapanır. */
+function SummaryLink({ portal, href, file, children }: { portal: boolean; href: string; file: string; children: ReactNode }) {
+  return portal ? (
+    <PdfButton variant="link" url={href} filename={file} label={String(children)} />
+  ) : (
+    <Link href={href} className="font-medium text-brand hover:underline">
+      {children}
+    </Link>
+  );
+}
 
 /**
  * Müşteri aylık bakım özeti (B.8) gövdesi: ofis önizlemesi ve portal aynı görünümü kullanır. Fiyat, borç, maliyet,
@@ -21,16 +34,6 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
   const day = useDay();
   const maintHref = (id: string) => (portal ? `/api/v1/portal/maintenance/${id}/pdf` : `/maintenance/${id}`);
   const faultHref = (id: string) => (portal ? `/api/v1/portal/faults/${id}/pdf` : `/faults/${id}`);
-  const A = ({ href, children }: { href: string; children: ReactNode }) =>
-    portal ? (
-      <a href={href} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
-        {children}
-      </a>
-    ) : (
-      <Link href={href} className="font-medium text-brand hover:underline">
-        {children}
-      </Link>
-    );
   const done = data.elevators.filter((e) => e.maintenance).length;
   const faults = data.elevators.reduce((s, e) => s + e.faults.length, 0);
   const trapped = data.elevators.reduce((s, e) => s + e.trappedCount, 0);
@@ -77,7 +80,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
                 <p className="mb-1 text-[12px] font-medium tracking-wide text-muted uppercase">{t('maintenance')}</p>
                 {e.maintenance ? (
                   <p>
-                    <A href={maintHref(e.maintenance.id)}>{e.maintenance.number ?? t('form')}</A> · {d.dateTime(e.maintenance.completedAt)}
+                    <SummaryLink portal={portal} href={maintHref(e.maintenance.id)} file={`${e.maintenance.number ?? 'bakim'}-bakim-formu.pdf`}>{e.maintenance.number ?? t('form')}</SummaryLink> · {d.dateTime(e.maintenance.completedAt)}
                     <span className="block text-muted">
                       {t('technician', { name: e.maintenance.technician })}
                       {' · '}
@@ -98,7 +101,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
                   <ul className="flex flex-col gap-1.5">
                     {e.faults.map((f) => (
                       <li key={f.id}>
-                        <A href={faultHref(f.id)}>{f.number}</A> · {d.date(f.createdAt)}
+                        <SummaryLink portal={portal} href={faultHref(f.id)} file={`${f.number}-servis-formu.pdf`}>{f.number}</SummaryLink> · {d.date(f.createdAt)}
                         {f.trapped && (
                           <Badge tone="danger" className="ms-1.5 h-5 px-1.5">
                             {t('trappedBadge')}

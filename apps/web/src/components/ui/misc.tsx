@@ -64,7 +64,8 @@ export function CardHeader({
 type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
 const tones: Record<Tone, string> = {
   neutral: 'bg-canvas text-muted ring-line',
-  brand: 'bg-brand-soft text-brand-strong ring-brand/20',
+  // Rozetlerde "brand" tonu süreçteki durumdur: firma renginden bağımsız (bkz. --color-info).
+  brand: 'bg-info-soft text-info ring-info/20',
   success: 'bg-success-soft text-success ring-success/20',
   warning: 'bg-warning-soft text-warning ring-warning/20',
   danger: 'bg-danger-soft text-danger ring-danger/20',
@@ -101,7 +102,8 @@ const bandDot: Record<NonNullable<BandStat['tone']>, string> = {
   danger: 'bg-danger',
   warning: 'bg-warning',
   success: 'bg-success',
-  brand: 'bg-brand',
+  // Süreçteki durum (ör. "Devam eden"): firma renginden bağımsız; kırmızı firmada "acil" gibi okunmasın.
+  brand: 'bg-info-bright',
   neutral: 'bg-white/40',
 };
 

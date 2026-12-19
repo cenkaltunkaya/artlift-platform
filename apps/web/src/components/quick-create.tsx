@@ -212,15 +212,29 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
       </P.Root>
       <D.Root open={sheetOpen} onOpenChange={setSheetOpen}>
         <D.Portal>
-          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm lg:hidden" />
-          <D.Content className="dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 lg:hidden">
-            <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />
-            <div className="flex shrink-0 items-center justify-between px-5 pt-3 pb-3">
+          {/*
+           * Alt sekme çubuğu varken (Cenk 19.12): sayfa alt çubuğun hemen üstünden, "+" düğmesinin arkasından
+           * çıkar; alt çubuk ve "+" üstte ve görünür kalır, sayfanın altı ile çubuğun üstü tek çizgidir.
+           */}
+          <D.Overlay className={cn('dialog-overlay fixed inset-x-0 top-0 z-50 bg-night/55 backdrop-blur-sm lg:hidden', compact ? TAB_BOTTOM : 'bottom-0')} />
+          <D.Content
+            data-testid="quick-sheet"
+            onPointerDownOutside={(e) => {
+              // "+" düğmesine basmak sayfayı kapatır (düğmenin kendi tıklaması); burada ayrıca kapatıp yeniden açmasın.
+              if ((e.target as Element | null)?.closest?.('[data-quick-tab]')) e.preventDefault();
+            }}
+            className={cn(
+              'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 lg:hidden',
+              compact ? cn('quick-sheet max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-3rem)]', TAB_BOTTOM) : 'dialog-content bottom-0 max-h-[88dvh]',
+            )}
+          >
+            {!compact && <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />}
+            <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-3">
               <D.Title className="text-[17px] font-semibold tracking-tight text-ink">{t('title')}</D.Title>
               <D.Description className="sr-only">{t('description')}</D.Description>
               <D.Close className="rounded-lg px-2 py-1 text-sm font-medium text-muted hover:bg-canvas">{t('close')}</D.Close>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className={cn('min-h-0 flex-1 overflow-y-auto px-5', compact ? 'pb-4' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>
               <QuickCreatePanel data={data} onPick={() => setSheetOpen(false)} />
             </div>
           </D.Content>
@@ -230,13 +244,23 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
   );
 }
 
-/** Alt sekme çubuğunun ortasındaki yuvarlak "+" düğmesi. */
-export function QuickCreateTab({ onOpen }: { onOpen: () => void }) {
+/** Alt sekme çubuğunun yüksekliği (panel-shell --tabbar-h ile aynı); sayfa bu çizgiden açılır. */
+const TAB_BOTTOM = 'bottom-[calc(4rem+env(safe-area-inset-bottom))]';
+
+/** Alt sekme çubuğunun ortasındaki yuvarlak "+" düğmesi. Sayfa açıkken "×" olur ve kapatır. */
+export function QuickCreateTab({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const t = useTranslations('quickCreate');
   return (
-    <button type="button" onClick={onOpen} aria-label={t('open')} className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/80">
+    <button
+      type="button"
+      data-quick-tab
+      onClick={onToggle}
+      aria-label={open ? t('close') : t('open')}
+      aria-expanded={open}
+      className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/80"
+    >
       <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-white shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
-        <Plus className="size-6" strokeWidth={2.5} aria-hidden />
+        <Plus className={cn('size-6 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-45')} strokeWidth={2.5} aria-hidden />
       </span>
     </button>
   );

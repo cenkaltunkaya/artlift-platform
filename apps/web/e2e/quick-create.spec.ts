@@ -37,3 +37,34 @@ test('hızlı oluştur: telefonda alt çubuğun ortasındaki + alttan sayfa aça
   await expect(page).toHaveURL(/\/account\/payments\/new/);
   await expect(sheet).toHaveCount(0);
 });
+
+test('hızlı oluştur: telefonda sayfa alt çubuğa bitişik açılır, çubuk görünür kalır, + ile kapanır (Cenk 19.12)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginOwner(page);
+  const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
+  await tabs.getByRole('button', { name: /Hızlı oluştur/ }).click();
+  const sheet = page.getByTestId('quick-sheet');
+  await expect(sheet).toBeVisible();
+  await page.waitForTimeout(400); // açılış animasyonu
+  const nav = page.locator('nav').filter({ has: page.locator('[data-quick-tab]') });
+  const s = (await sheet.boundingBox())!;
+  const n = (await nav.boundingBox())!;
+  // Sayfanın altı ile alt çubuğun üstü aynı çizgi; alt çubuk ekranda.
+  expect(Math.abs(s.y + s.height - n.y)).toBeLessThanOrEqual(1);
+  expect(n.y + n.height).toBeLessThanOrEqual(844 + 1);
+  // "+" en üstte: noktasındaki öğe düğmenin kendisi; basınca sayfa kapanır.
+  const plus = page.locator('[data-quick-tab]');
+  await expect(plus).toHaveAttribute('aria-expanded', 'true');
+  const p = (await plus.boundingBox())!;
+  const top = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-quick-tab]'), [p.x + p.width / 2, p.y + p.height / 2]);
+  expect(top).toBe(true);
+  await plus.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(plus).toHaveAttribute('aria-expanded', 'false');
+  // Alt menüdeki başka sekme açıkken de çalışır: sayfa kapanır, sekmeye gidilir.
+  await plus.click();
+  await expect(sheet).toBeVisible();
+  await nav.locator('a', { hasText: 'Teklifler' }).click();
+  await expect(page).toHaveURL(/\/quotes/);
+  await expect(sheet).toHaveCount(0);
+});

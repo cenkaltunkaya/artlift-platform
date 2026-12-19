@@ -1352,7 +1352,7 @@ Bu karar 18.12 kullanıcı denemesindeki "sakin yalnız kendi arıza açıklamas
 
 ##### B.5 Test verisinin temizliği — "kayıt silinmez" kuralının tek istisnası
 - Proje kuralı "kayıt silinmez" **gerçek iş kayıtları** içindir. Test ve deneme kayıtları iş kaydı değildir; arşivlenirse raporları, belge numaralarını ve aramayı kirletmeye devam eder. Bu yüzden **canlıya geçişte bir kez**, sahibin onayladığı liste üzerinden **gerçekten silinir**.
-- Yöntem: önce yalnız okuyan bir tarama listesi çıkarılır (hiçbir şey silinmez) → sahip telefondan onaylar (şüpheli kayıt silinmez, sorulur) → tam yedek → tek işlemde bağımlılık sırasıyla silme → tutar özetleri (cari bakiyeleri, stok) önce/sonra karşılaştırılır → tek bir `audit_log` kaydı ("veri temizliği: N kayıt, liste dosyası").
+- Yöntem: önce yalnız okuyan bir tarama listesi çıkarılır (hiçbir şey silinmez; tarama listesi panelde **Yönetim > Veri temizliği** sayfasındadır, yalnız "Yedekleri yönetme" yetkisi olan görür) → sahip telefondan onaylar (şüpheli kayıt silinmez, sorulur) → tam yedek → tek işlemde bağımlılık sırasıyla silme → tutar özetleri (cari bakiyeleri, stok) önce/sonra karşılaştırılır → tek bir `audit_log` kaydı ("veri temizliği: N kayıt, liste dosyası").
 - Gerçek belge varsa belge numarası sayaçları geri alınmaz (numara boşlukları kabul edilir). Gerçek kayıt yoksa veritabanı sıfırlanır (Karar 6).
 - Apple/Google incelemesi ve sonraki denemeler **ayrı test firmasında** yapılır; canlı firmada test kaydı açılmaz.
 

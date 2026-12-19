@@ -7,6 +7,7 @@ import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDay, type PortalQuote } from '@/lib/quotes';
+import { LoadError } from '@/components/ui/load-error';
 
 type PortalQuoteItem = Omit<PortalQuote, 'lines' | 'terms'>;
 
@@ -21,12 +22,15 @@ export default function PortalQuotesPage() {
     <div>
       <PageHeader title={t('title')} description={t('description')} />
       <Card>
+        {q.isError && q.data && <LoadError compact error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />}
         {q.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : q.isError && !q.data ? (
+          <LoadError error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<FileText className="size-8" />} title={t('empty')} description={t('emptyText')} />
         ) : (

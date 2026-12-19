@@ -16,6 +16,7 @@ import { fullName } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 function Payments() {
   const t = useTranslations('account');
@@ -165,8 +166,11 @@ function Payments() {
             {t('payments.undeliveredOnly')}
           </label>
         </FilterBar>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <Skeleton className="m-4 h-40" />
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<ReceiptText />} title={t('payments.empty')} />
         ) : (

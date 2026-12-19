@@ -30,7 +30,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
     <ul className="divide-y divide-line">
       {items.map((m) => {
         const lines = materialId ? m.lines.filter((l) => l.material.id === materialId) : [];
-        // Transferde iki satır (−/+) birbirini götürür; taşınan miktar gösterilir.
+        // Transferde iki satır (−/+) birbirini götürür; taşınan miktar gösterilir. Kalem sayısı da malzeme başına bir.
         const sum = m.type === 'TRANSFER' ? Math.abs(lines[0]?.quantity ?? 0) : lines.reduce((a, l) => a + l.quantity, 0);
         return (
           <li key={m.id}>
@@ -47,7 +47,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
                   <MovementRoute m={m} />
                 </span>
                 <span className="block truncate text-xs text-muted">
-                  {[d.dateTime(m.createdAt), m.ref?.number, m.reason, m.supplier].filter(Boolean).join(' · ')}
+                  {[...new Set([d.dateTime(m.createdAt), m.ref?.number, m.reason, m.supplier].filter(Boolean))].join(' · ')}
                 </span>
               </span>
               {materialId ? (
@@ -55,7 +55,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
                   <Qty value={sum} unit={lines[0]!.material.unit} className="font-medium" />
                 )
               ) : (
-                <span className="text-sm text-muted">{t('lineCount', { count: m.lines.length })}</span>
+                <span className="text-sm text-muted">{t('lineCount', { count: new Set(m.lines.map((l) => l.material.id)).size })}</span>
               )}
               <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
             </Link>

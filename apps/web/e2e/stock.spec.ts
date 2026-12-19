@@ -31,6 +31,11 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.goto('/stock/materials/new');
     await page.getByLabel('Malzeme adı').fill(name);
     // Liftdesk'ten gelen alanlar: fiş kısa adı (kalan karakter), garanti, "bakım listesinde göster".
+    // Seyrek alanlar "Ek bilgiler" altında kapalı gelir.
+    const extra = page.getByRole('button', { name: /^Ek bilgiler/ });
+    await expect(extra).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByLabel('Fiş kısa adı')).toBeHidden();
+    await extra.click();
     await page.getByLabel('Fiş kısa adı').fill('Kapı kont.');
     await expect(page.getByText('20 karakter kaldı')).toBeVisible();
     await page.getByLabel('Garanti (yıl)').fill('2');
@@ -68,6 +73,8 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await expect(page.getByText('depoda: 10 adet').first()).toBeVisible();
+    // Seçimden sonra imleç doğrudan miktar kutusuna geçer.
+    await expect(page.getByLabel(`${name} miktarı`, { exact: true })).toBeFocused();
     // Aranan malzeme zaten eklendi: "henüz malzeme yok" değil, doğru mesaj görünür.
     await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
     await expect(page.getByText('Eşleşen malzemelerin hepsi zaten eklendi.')).toBeVisible();
@@ -181,5 +188,9 @@ test('stok listesi ve kritik altı süzgeci çalışır', async ({ page }) => {
   await expect(row.getByText('Kritik altında')).toBeVisible();
   // "Arıza ve bakım listesinde göster" etiketi ve garanti sütunu.
   await expect(row.getByText('Bakım', { exact: true })).toBeVisible();
+  // Kritik görünümünde eksik miktar ve son giriş; garanti sütunu normal listede.
+  await expect(row.getByTestId('shortage')).toHaveText(/5\s*adet/);
+  await expect(row.getByText('Henüz giriş yok')).toBeVisible();
+  await page.getByRole('button', { name: 'Kritik altında' }).click();
   await expect(row.getByRole('cell', { name: '2 yıl' })).toBeVisible();
 });

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { MovementTypeBadge, Qty } from '@/components/stock/badges';
 import { MovementRoute } from '@/components/stock/movement-list';
+import { PdfButton } from '@/components/pdf-actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
@@ -112,12 +113,18 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
             <MovementTypeBadge type={m.type} />
             {m.reversedById && <Badge>{t('reversedBadge')}</Badge>}
           </h1>
-          {reversible && (
-            <Button variant="secondary" onClick={() => setReversing(true)}>
-              <Undo2 className="size-4" aria-hidden />
-              {t('reverse')}
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {/* Sevk / çıkış / giriş fişi: teslim eden ve alan imzalar; fiyat yok. */}
+            {(m.type === 'TRANSFER' || m.type === 'OUT' || m.type === 'IN') && (
+              <PdfButton url={`/api/v1/stock/movements/${m.id}/pdf`} filename={`${m.number}.pdf`} label={t(`pdf.${m.type}`)} />
+            )}
+            {reversible && (
+              <Button variant="secondary" onClick={() => setReversing(true)}>
+                <Undo2 className="size-4" aria-hidden />
+                {t('reverse')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       {m.reversedById && (

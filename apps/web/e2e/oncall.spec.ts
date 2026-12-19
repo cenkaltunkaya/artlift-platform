@@ -34,8 +34,15 @@ test('mesai saatleri değiştirilir; nöbet haftasına kişi atanır ve liste s�
   await page.goto('/on-call');
   await expect(page.getByRole('heading', { level: 1, name: 'Nöbet takvimi' })).toBeVisible();
   const thisWeek = page.locator('li', { has: page.getByText('Bu hafta', { exact: true }) });
+  const before = await thisWeek.getByRole('combobox').inputValue();
   await thisWeek.getByRole('combobox').selectOption({ label: person });
-  await expect(page.getByText('Nöbet kaydedildi.').first()).toBeVisible();
+  // Saha 19.12 (hata 17): seçim kendiliğinden kaydedilmez; Vazgeç geri alır, Kaydet kaydeder.
+  await expect(thisWeek.getByText(/Bu haftanın nöbetçisi değişiyor/)).toBeVisible();
+  await thisWeek.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(thisWeek.getByRole('combobox')).toHaveValue(before);
+  await thisWeek.getByRole('combobox').selectOption({ label: person });
+  await thisWeek.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.getByText(new RegExp(`haftası nöbetçisi: ${person}`)).first()).toBeVisible();
   await expect(page.getByText(person).first()).toBeVisible();
   await expect(page.locator('a[href^="tel:"]')).toBeVisible();
 

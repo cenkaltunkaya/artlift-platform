@@ -32,7 +32,7 @@ export function DepotDialog({ open, onOpenChange, depot, onSaved }: { open: bool
   const [note, setNote] = useState(depot?.note ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<(StaffRef & { field?: boolean })[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open });
   const vehicle = type === 'VEHICLE';
   const tech = staff.data?.find((s) => s.id === userId);
   const suggested = vehicle && tech ? t('vehicleName', { name: fullName(tech) }) : '';
@@ -102,11 +102,19 @@ export function DepotDialog({ open, onOpenChange, depot, onSaved }: { open: bool
             {(id, d) => (
               <Select id={id} aria-describedby={d} aria-invalid={!!errors.userId} value={userId} onChange={(e) => setUserId(e.target.value)}>
                 <option value="">{t('chooseTechnician')}</option>
-                {(staff.data ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {fullName(s)}
-                  </option>
-                ))}
+                {/* Önce saha personeli (araç deposu teknisyenindir); diğerleri ayrı grupta. */}
+                {([true, false] as const).map((isField) => {
+                  const group = (staff.data ?? []).filter((s) => !!s.field === isField);
+                  return group.length ? (
+                    <optgroup key={String(isField)} label={t(isField ? 'fieldStaff' : 'otherStaff')}>
+                      {group.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {fullName(s)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null;
+                })}
               </Select>
             )}
           </Field>

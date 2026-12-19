@@ -24,7 +24,8 @@ function Editor({ initial }: { initial: InspectionSettings }) {
   const [days, setDays] = useState<number[]>(initial.reminderDays);
   const [newDay, setNewDay] = useState('');
   const [sms, setSms] = useState(String(initial.customerSmsDays));
-  const [fix, setFix] = useState(String(initial.fixDeadlineDays));
+  const [yellowFix, setYellowFix] = useState(String(initial.yellowFixDays));
+  const [redFix, setRedFix] = useState(String(initial.redFixDays));
   const [warn, setWarn] = useState(String(initial.followUpWarnDays));
   const [bodies, setBodies] = useState(initial.bodies.join('\n'));
   const [districtBodies, setDistrictBodies] = useState<Record<string, string>>(initial.districtBodies);
@@ -51,7 +52,8 @@ function Editor({ initial }: { initial: InspectionSettings }) {
       const saved = await put<InspectionSettings>('/settings/inspections', {
         reminderDays: days,
         customerSmsDays: Number(sms || 0),
-        fixDeadlineDays: Number(fix),
+        yellowFixDays: Number(yellowFix),
+        redFixDays: Number(redFix),
         followUpWarnDays: Number(warn),
         bodies: bodyList,
         districtBodies: Object.fromEntries(BURSA_DISTRICTS.map((d) => [d, mapped(d)]).filter(([, b]) => b)),
@@ -92,12 +94,15 @@ function Editor({ initial }: { initial: InspectionSettings }) {
             )}
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={t('customerSmsDays')} hint={t('customerSmsDaysHint')}>
             {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={sms} onChange={(e) => touch(setSms)(num(e.target.value))} className="w-24!" />}
           </Field>
-          <Field label={t('fixDeadlineDays')} hint={t('fixDeadlineDaysHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={fix} onChange={(e) => touch(setFix)(num(e.target.value))} className="w-24!" />}
+          <Field label={t('yellowFixDays')} hint={t('yellowFixDaysHint')}>
+            {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={yellowFix} onChange={(e) => touch(setYellowFix)(num(e.target.value))} className="w-24!" />}
+          </Field>
+          <Field label={t('redFixDays')} hint={t('redFixDaysHint')}>
+            {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={redFix} onChange={(e) => touch(setRedFix)(num(e.target.value))} className="w-24!" />}
           </Field>
           <Field label={t('followUpWarnDays')} hint={t('followUpWarnDaysHint')}>
             {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={warn} onChange={(e) => touch(setWarn)(num(e.target.value))} className="w-24!" />}
@@ -139,7 +144,7 @@ function Editor({ initial }: { initial: InspectionSettings }) {
       </fieldset>
       {editable && (
         <div className="flex justify-end border-t border-line px-5 py-3">
-          <Button loading={busy} disabled={!dirty || !fix || !warn} onClick={save}>
+          <Button loading={busy} disabled={!dirty || !yellowFix || !redFix || !warn} onClick={save}>
             {t('save')}
           </Button>
         </div>

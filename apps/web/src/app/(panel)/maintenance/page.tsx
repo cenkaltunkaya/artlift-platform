@@ -22,6 +22,7 @@ import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
 import type { Page, StaffRef } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 type ListResponse = Page<MaintenanceRow> & { period: string; counts: Record<MaintenanceStatus, number>; when: Record<MaintenanceWhen, number> };
 
@@ -44,13 +45,28 @@ const WHEN_TONE: Record<MaintenanceWhen, string> = {
 function PlannedDay({ m, inline }: { m: MaintenanceRow; inline?: boolean }) {
   const t = useTranslations('maintenance');
   const f = useFormatter();
-  if (!m.plannedDate) return m.status === 'COMPLETED' ? <span className="text-muted">—</span> : <span className="text-xs text-warning">{t('plan.none')}</span>;
+  // Önceki aydan kalan bakım: ayın adı yazılır ("Kasım bakımı"), her zaman "Gecikti" (saha 19.12, hata 11).
+  const carried = m.carriedOver ? (
+    <span className="text-xs text-danger">{t('plan.carriedOver', { month: f.dateTime(new Date(`${m.period}-01T00:00:00Z`), { month: 'long', timeZone: 'UTC' }) })}</span>
+  ) : null;
+  if (!m.plannedDate)
+    return m.status === 'COMPLETED' ? (
+      <span className="text-muted">—</span>
+    ) : m.carriedOver ? (
+      <span className={cn('flex items-start gap-1', inline ? 'flex-row items-center gap-2' : 'flex-col')}>
+        <Badge tone="danger">{t('plan.overdue')}</Badge>
+        {carried}
+      </span>
+    ) : (
+      <span className="text-xs text-warning">{t('plan.none')}</span>
+    );
   const label = f.dateTime(new Date(`${m.plannedDate}T00:00:00Z`), { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' });
   const today = m.status !== 'COMPLETED' && m.plannedDate === new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   return (
     <span className={cn('flex items-start gap-1', inline ? 'flex-row items-center gap-2' : 'flex-col')}>
       <span className={cn('tabular-nums', m.overdue && 'font-medium text-danger', today && 'font-medium text-brand')}>{today ? `${t('plan.when.TODAY')} · ${label}` : label}</span>
       {m.overdue && <Badge tone="danger">{t('plan.overdue')}</Badge>}
+      {carried}
     </span>
   );
 }
@@ -170,20 +186,22 @@ function MaintenanceList() {
           { key: 'all', label: t('all'), value: counts ? total : '–', tone: 'neutral', active: status === '', onClick: () => setStatus('') },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ExportButton reportKey="maintenance" query={exportQuery} />
-            <MaintenanceQuickToggles />
-            {planner && period >= current && <ReassignButton period={period} defaultFrom={tech && tech !== 'none' ? tech : undefined} />}
-            <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+          <>
+            {/* Ay seçici telefonda yana kayan düğme satırının başında durur; ekran dışında kalmaz (saha 19.12, hata 11). */}
+            <div data-testid="month-picker" className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1 max-sm:-order-2">
               <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))}>
                 <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
               </Button>
               <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
-              <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= current} onClick={() => setPeriod(shiftPeriod(period, 1))}>
+              {/* Sonraki ay önceden planlanabilir; daha ilerisi açılmaz. */}
+              <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= shiftPeriod(current, 1)} onClick={() => setPeriod(shiftPeriod(period, 1))}>
                 <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
               </Button>
             </div>
-          </div>
+            <ExportButton reportKey="maintenance" query={exportQuery} />
+            <MaintenanceQuickToggles />
+            {planner && period >= current && <ReassignButton period={period} defaultFrom={tech && tech !== 'none' ? tech : undefined} />}
+          </>
         }
       />
 
@@ -301,12 +319,15 @@ function MaintenanceList() {
           })}
         </div>
 
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Wrench className="size-8" />} title={t('empty')} />
         ) : (

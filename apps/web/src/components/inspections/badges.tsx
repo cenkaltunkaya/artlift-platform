@@ -18,9 +18,39 @@ export function ColorName({ color, className }: { color: LabelColor | En81Color;
   );
 }
 
-/** Etiket durumu (Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok) ve kalan/geçen gün. */
-export function LabelStatusBadge({ status, daysLeft }: { status: LabelStatus; daysLeft?: number | null }) {
+/**
+ * Etiket durumu (Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok) ve kalan/geçen gün.
+ * Renk verilirse sarı/kırmızı etiket "Geçerli" gösterilmez: kırmızı/sarı rozet ve kusur giderme son tarihine kalan
+ * (veya geçen) gün yazılır; etiket geçerliliği bitmişse "Süresi geçti" rozeti ayrıca görünür (mevzuat turu, 19.12.2026).
+ */
+export function LabelStatusBadge({
+  status,
+  daysLeft,
+  color,
+  fixDaysLeft,
+}: {
+  status: LabelStatus;
+  daysLeft?: number | null;
+  color?: LabelColor;
+  fixDaysLeft?: number | null;
+}) {
   const t = useTranslations('inspections');
+  if (color === 'RED' || color === 'YELLOW') {
+    const fix =
+      fixDaysLeft === null || fixDaysLeft === undefined
+        ? t('fixNoDate')
+        : fixDaysLeft < 0
+          ? t('fixOverdue', { days: -fixDaysLeft })
+          : t('fixLeft', { days: fixDaysLeft });
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        <Badge tone={color === 'RED' ? 'danger' : 'warning'}>
+          {t(`defectLabel.${color}`)} · {fix}
+        </Badge>
+        {status === 'EXPIRED' && <LabelStatusBadge status={status} daysLeft={daysLeft} />}
+      </span>
+    );
+  }
   const days =
     daysLeft === null || daysLeft === undefined || status === 'NONE'
       ? ''

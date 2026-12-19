@@ -255,7 +255,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         FROM account_entry e WHERE e.customer_id = ${customerId}::uuid GROUP BY e.direction`;
       const opening = await tx.accountEntry.findFirst({ where: { refType: REF.opening, refId: customerId, reversedById: null }, select: { id: true, number: true, entryDate: true, direction: true, totalAmount: true } });
       const lastPayment = await tx.payment.findFirst({ where: { customerId, reversedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], select: { id: true, number: true, paidOn: true, amount: true, method: true } });
-      const toInvoice = await tx.accountEntry.count({ where: { customerId, invoiceStatus: 'TO_INVOICE' } });
+      // Faturalanacaklar sayfasıyla aynı ölçüt (ters kaydı yapılmış satır sayılmaz).
+      const toInvoice = await tx.accountEntry.count({ where: { customerId, invoiceStatus: 'TO_INVOICE', reversedById: null } });
       return {
         customer: { id: c.id, name: c.name, code: c.code, addVat: c.addVat, defaultWithholdingTenths: c.defaultWithholdingTenths, paymentTermDays: c.paymentTermDays, openingDate: c.openingDate ? day(c.openingDate) : null },
         balance: money(balance),
@@ -503,8 +504,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     const m = await tx.maintenance.findUnique({
       where: { id: maintenanceId },
       select: {
-        id: true, status: true, price: true, completedAt: true, period: true, number: true,
-        elevator: { select: { id: true, code: true, name: true, lifecycle: true, buildingId: true, building: { select: { customerId: true } } } },
+        id: true, status: true, price: true, completedAt: true, period: true, number: true, redLabelDecision: true,
+        elevator: { select: { id: true, code: true, name: true, lifecycle: true, buildingId: true, building: { select: { customerId: true, name: true } } } },
       },
     });
     if (!m || m.status !== 'COMPLETED' || !m.completedAt) return { skipped: 'NOT_COMPLETED' as const };
@@ -519,6 +520,13 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     await lockCustomer(tx, c.id);
     // Ters kaydedilmiş bir borç varsa da yeniden yazılmaz (düzeltme ofisten bilinçli yapılır).
     if (await tx.accountEntry.count({ where: { refType: REF.maintenance, refId: m.id } })) return { skipped: 'ALREADY' as const };
+    // Kırmızı etiket (hata 6): yönetmelik kırmızı etiket sürerken bakım ücreti istenmesini yasaklıyor. Borç sessizce
+    // yazılmaz; ofis "yine de yaz" (CHARGE) demedikçe bakım "onay bekleyen" kalır, "yazma" (WAIVE) hiç yazmaz.
+    if (m.redLabelDecision === 'WAIVE') return { skipped: 'RED_LABEL_WAIVED' as const };
+    if (m.redLabelDecision !== 'CHARGE' && (await redLabelOn(tx, m.elevator.id, done))) {
+      await this.redLabelNotice(tx, tenantId, { id: m.id, number: m.number, elevator: `${m.elevator.name} (${m.elevator.code})`, building: m.elevator.building.name });
+      return { skipped: 'RED_LABEL' as const };
+    }
     const vatRate = (await this.settings.quoteSettings(tenantId)).defaultVatRate;
     const t = calculateCharge({ amount: m.price.toFixed(2), vatRate, addVat: c.addVat, withholdingTenths: c.defaultWithholdingTenths });
     const period = new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(m.period);
@@ -546,6 +554,93 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     await autoAllocate(tx, tenantId, c.id);
     await this.audit.log(tx, { tenantId, userId, action: 'account.charge_maintenance', entityType: 'maintenance', entityId: m.id, after: { entry: e.number, total: t.total } });
     return { entry: e };
+  }
+
+  /** Kırmızı etiket bekletmesi: ofise (cari yönetimi) bakım başına bir kez bildirim. */
+  private async redLabelNotice(tx: Tx, tenantId: string, m: { id: string; number: string | null; elevator: string; building: string }) {
+    if (await tx.accountReminder.count({ where: { kind: 'RED_LABEL_HOLD', refId: m.id } })) return;
+    await tx.accountReminder.create({ data: { tenantId, kind: 'RED_LABEL_HOLD', refId: m.id } });
+    await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'account.manage'), 'account.red_label_hold', {
+      maintenanceId: m.id,
+      number: m.number ?? '',
+      elevator: m.elevator,
+      building: m.building,
+      url: '/account/pending?tab=redLabel',
+    });
+  }
+
+  /**
+   * Kırmızı etiket – onay bekleyen bakımlar: tamamlanmış, ücreti olan, borcu yazılmamış, kararı verilmemiş ve tamamlandığı
+   * gün asansörün etiketi kırmızı (aday cari, montajdaki asansör ve başlangıçtan öncekiler hariç).
+   */
+  async redLabelHolds(auth: AuthContext) {
+    const s = await this.settings.accountSettings(auth.tenantId);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.$queryRaw<{ id: string; number: string | null; period: Date; completed_at: Date; elevator_id: string; elevator_code: string; elevator_name: string; building_name: string; customer_id: string; customer_name: string; inspection_id: string; inspection_number: string; fix_deadline: Date | null }[]>`
+        SELECT m.id, m.number, m.period, m.completed_at, e.id AS elevator_id, e.code AS elevator_code, e.name AS elevator_name,
+               b.name AS building_name, c.id AS customer_id, c.name AS customer_name,
+               li.id AS inspection_id, li.number AS inspection_number, li.fix_deadline
+        FROM maintenance m
+        JOIN elevator e ON e.id = m.elevator_id
+        JOIN building b ON b.id = e.building_id
+        JOIN customer c ON c.id = b.customer_id
+        CROSS JOIN LATERAL (
+          SELECT i.id, i.number, i.label_color, i.fix_deadline FROM inspection i
+          WHERE i.elevator_id = m.elevator_id AND i.status = 'APPROVED' AND i.archived_at IS NULL
+            AND (i.inspected_on IS NULL OR i.inspected_on <= (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date)
+          ORDER BY i.inspected_on DESC NULLS LAST, i.created_at DESC, i.id DESC
+          LIMIT 1
+        ) li
+        WHERE m.status = 'COMPLETED' AND m.price IS NOT NULL AND m.red_label_decision IS NULL
+          AND li.label_color = 'RED' AND c.status = 'ACTIVE' AND e.lifecycle = 'ACTIVE'
+          AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${s.startDate}::date, '-infinity'::date)
+          AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
+        ORDER BY m.completed_at
+        LIMIT 1000`;
+      return rows.map((r) => ({
+        id: r.id,
+        number: r.number,
+        period: r.period.toISOString().slice(0, 7),
+        completedAt: r.completed_at,
+        elevator: { id: r.elevator_id, code: r.elevator_code, name: r.elevator_name },
+        building: { name: r.building_name },
+        customer: { id: r.customer_id, name: r.customer_name },
+        inspection: { id: r.inspection_id, number: r.inspection_number, fixDeadline: r.fix_deadline ? r.fix_deadline.toISOString().slice(0, 10) : null },
+      }));
+    });
+  }
+
+  /**
+   * Ofis kararı: "yine de yaz" (CHARGE) aynı işlemde tek borç satırı yazar; "yazma" (WAIVE) borç yazmaz. Karar bir kez
+   * verilir (ikinci karar 409); işlem geçmişine yazılır.
+   */
+  async decideRedLabel(auth: AuthContext, id: string, input: { decision: 'CHARGE' | 'WAIVE'; note: string }, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const m = await tx.maintenance.findUnique({ where: { id }, select: { id: true, status: true, number: true, redLabelDecision: true, elevator: { select: { code: true } } } });
+      if (!m) throw Errors.notFound();
+      if (m.status !== 'COMPLETED') throw Errors.conflict('MAINTENANCE_NOT_COMPLETED');
+      if (m.redLabelDecision) throw Errors.conflict('RED_LABEL_DECIDED');
+      if (await tx.accountEntry.count({ where: { refType: REF.maintenance, refId: id } })) throw Errors.conflict('MAINTENANCE_ALREADY_CHARGED');
+      const { count } = await tx.maintenance.updateMany({
+        where: { id, redLabelDecision: null },
+        data: { redLabelDecision: input.decision, redLabelDecidedById: auth.userId, redLabelDecidedAt: new Date(), version: { increment: 1 } },
+      });
+      if (!count) throw Errors.conflict('RED_LABEL_DECIDED');
+      const r = input.decision === 'CHARGE' ? await this.chargeMaintenanceTx(tx, auth.tenantId, id, auth.userId, locale) : null;
+      const entry = r && 'entry' in r && r.entry ? r.entry : null;
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'account.red_label_decision',
+        entityType: 'maintenance',
+        entityId: id,
+        before: { decision: null },
+        after: { decision: input.decision, note: input.note, number: m.number, elevator: m.elevator.code, entry: entry?.number ?? null },
+        ip,
+      });
+      return { maintenanceId: id, decision: input.decision, entry: entry ? entryView(entry) : null, skipped: r && 'skipped' in r ? r.skipped : null };
+    });
   }
 
   /** Bakım tamamlandıktan sonra çağrılır. Bakım cari yüzünden asla reddedilmez: hata loglanır, tarama yeniden dener. */
@@ -899,6 +994,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
             WHERE m.status = 'COMPLETED' AND m.price IS NOT NULL AND e.lifecycle = 'ACTIVE' AND c.status = 'ACTIVE'
               AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${s.startDate}::date, '-infinity'::date)
               AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
+              -- Kırmızı etiket: "yazma" kararlılar ve ofis kararı bekleyenler taramada tekrar denenmez (kuyruğu tıkamasın).
+              AND m.red_label_decision IS DISTINCT FROM 'WAIVE'
+              AND NOT (m.red_label_decision IS NULL AND EXISTS (SELECT 1 FROM account_reminder r WHERE r.kind = 'RED_LABEL_HOLD' AND r.ref_id = m.id))
             ORDER BY m.completed_at LIMIT 500`;
           const ws = await tx.workOrder.findMany({ where: { status: 'DELIVERED', billingStatus: { in: ['PENDING', 'PARTIAL'] }, quoteId: { not: null } }, select: { id: true }, take: 200 });
           return { ms: ms.map((m) => m.id), ws: ws.map((w) => w.id) };
@@ -967,4 +1065,18 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     }
     return result;
   }
+}
+
+/**
+ * Bakımın tamamlandığı gün (Europe/Istanbul) asansörün etiketi kırmızı mıydı: o güne kadarki en son onaylı (arşivde
+ * olmayan) denetim kaydı. Tarihsiz başlangıç kaydı en eski sayılır.
+ */
+async function redLabelOn(tx: Tx, elevatorId: string, day: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ label_color: string }[]>`
+    SELECT i.label_color::text AS label_color FROM inspection i
+    WHERE i.elevator_id = ${elevatorId}::uuid AND i.status = 'APPROVED' AND i.archived_at IS NULL
+      AND (i.inspected_on IS NULL OR i.inspected_on <= ${day}::date)
+    ORDER BY i.inspected_on DESC NULLS LAST, i.created_at DESC, i.id DESC
+    LIMIT 1`;
+  return rows[0]?.label_color === 'RED';
 }

@@ -67,3 +67,42 @@ test('araç donanım listesi: hazırla, eksikleri tamamla, başka araca kopyala'
   await page.goto('/stock/depots');
   await expect(page.getByRole('link', { name: new RegExp(`E2E Araç B ${tag}`) })).toContainText('2 eksik');
 });
+
+test('teknisyen aracındaki eksikleri görür ve ofisten ister; yetkiliye bildirim gelir', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const roles = (await (await page.request.get('/api/v1/roles', { headers: H })).json()) as { id: string; name: string }[];
+  const phone = randomPhone();
+  const created = await mk(page, '/api/v1/users', { firstName: 'E2E İsteyen', lastName: `Tek${tag}`, phone, roleAssignments: [{ roleId: roles.find((r) => r.name === 'Teknisyen')!.id }] });
+  const v = await mk(page, '/api/v1/depots', { type: 'VEHICLE', name: `E2E Araç İ ${tag}`, userId: created.user?.id ?? created.id });
+  const a = await mk(page, '/api/v1/materials', { name: `E2E Fotosel ${tag}`, unit: 'PIECE' });
+  const put = await page.request.put(`/api/v1/depots/${v.id}/targets`, { headers: H, data: { version: v.version, items: [{ materialId: a.id, target: 2 }] } });
+  expect(put.status()).toBe(200);
+
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto('/login');
+  await p.getByLabel('Telefon numarası').fill(phone);
+  await p.getByLabel('Şifre', { exact: true }).fill(created.tempPassword);
+  await p.getByRole('button', { name: 'Giriş yap' }).click();
+  await p.waitForURL(/change-password/);
+  await p.getByLabel('Mevcut şifre').fill(created.tempPassword);
+  await p.getByLabel('Yeni şifre', { exact: true }).fill('Personel2026');
+  await p.getByLabel('Yeni şifre (tekrar)').fill('Personel2026');
+  await p.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith('/change-password'));
+
+  await p.goto('/stock/my');
+  await expect(p.getByText('Aracınızda 1 malzeme eksik')).toBeVisible();
+  await expect(p.getByText('Eksik 2 adet')).toBeVisible();
+  await p.getByRole('button', { name: 'Eksikleri ofisten iste' }).click();
+  await p.getByRole('dialog').getByLabel('Not (isteğe bağlı)').fill(`E2E not ${tag}`);
+  await p.getByRole('dialog').getByRole('button', { name: 'İste' }).click();
+  await expect(p.getByText('İsteğiniz ofise iletildi.')).toBeVisible();
+  await ctx.close();
+
+  const notes = (await (await page.request.get('/api/v1/notifications', { headers: H })).json()) as { items: { type: string; data: { note?: string; url?: string } }[] };
+  const n = notes.items.find((x) => x.type === 'stock.restock_requested' && x.data.note === `E2E not ${tag}`);
+  expect(n?.data.url).toBe(`/stock/depots/${v.id}`);
+});

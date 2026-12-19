@@ -835,7 +835,8 @@
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
-      "below_critical": "Fell below critical level: {material}"
+      "below_critical": "Fell below critical level: {material}",
+      "restock_requested": "Restock request: {technician} asks to restock {count} short items ({depot})"
     },
     "quote": {
       "reminder": "Quote awaiting reply: {number} ({customer}), no answer for {days} days",
@@ -1405,7 +1406,10 @@
     "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
     "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
-    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
+    "restock_no_vehicle": "You have no vehicle depot. Ask the office to open one.",
+    "restock_nothing_missing": "Nothing is short in your vehicle.",
+    "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes."
   },
   "customers": {
     "title": "Customers",
@@ -3273,8 +3277,15 @@
       "search": "Search parts",
       "empty": "No parts in the vehicle",
       "emptySearch": "No matching parts",
-      "missingAlert": "{count} items are short in your vehicle. Ask the office to restock.",
-      "missing": "Short {qty}"
+      "missingAlert": "{count} items are short in your vehicle.",
+      "missing": "Short {qty}",
+      "request": "Ask office to restock",
+      "requestTitle": "Ask office to restock",
+      "requestText": "The office will be notified about {count} short items and send them from the central depot.",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "E.g. I will stop by the depot tomorrow morning",
+      "send": "Send",
+      "sent": "Your request was sent to the office."
     },
     "settings": {
       "title": "Stock",

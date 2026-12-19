@@ -11,6 +11,7 @@ import {
   materialListSchema,
   movementListSchema,
   partPickerSchema,
+  restockRequestSchema,
   reverseMovementSchema,
   stockCountSchema,
   updateDepotSchema,
@@ -173,6 +174,12 @@ export class StockController {
   }
 
   /** Saha parça seçici. Yetki serviste: maintenance.perform, fault.claim, stock.read veya stock.read_own. */
+  /** Teknisyen: aracındaki eksiklerin tamamlanmasını ister. Yetki serviste: stock.read_own veya stock.read. */
+  @Post('my/restock-request')
+  requestRestock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(restockRequestSchema)) body: z.output<typeof restockRequestSchema>, @Req() req: AppRequest) {
+    return this.stock.requestRestock(auth, body.note, requestMeta(req).ip);
+  }
+
   @Get('parts')
   parts(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(partPickerSchema)) q: z.output<typeof partPickerSchema>) {
     return this.stock.parts(auth, q);

@@ -1404,7 +1404,11 @@
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
     "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
-    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
+    "building_location_required": "Bu binanın konumu henüz kayıtlı değil. İşleme başlamadan önce konumu kaydedin.",
+    "location_already_set": "Bu binanın konumu zaten kayıtlı. İşleme devam edebilirsiniz.",
+    "location_inaccurate": "Konum yeterince net değil (yaklaşık {accuracy} m; en çok {max} m olmalı). Bina kapısına ya da açık alana çıkıp tekrar deneyin.",
+    "location_ref_mismatch": "Seçilen iş bu binaya ait değil."
   },
   "customers": {
     "title": "Cariler",
@@ -2225,7 +2229,6 @@
       "title": "QR ile bakım başlat",
       "description": "Asansördeki QR etiketini çerçevenin içine tutun.",
       "far": "Binaya yaklaşık {distance} m uzaktasınız. Bakım başladı ama bu durum kayda geçti.",
-      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
       "cameraError": "Kamera açılamadı. Tarayıcıya kamera izni verin veya telefonun kamerasıyla QR etiketini okutun.",
       "locating": "Konum alınıyor…",
       "starting": "Bakım başlatılıyor…",
@@ -8687,5 +8690,30 @@
       "payments": "{n} tahsilat",
       "accountEntries": "{n} cari hareket"
     }
+  },
+  "firstLocation": {
+    "title": "Asansörün konumunu kaydedin",
+    "text": "{building} binasının konumu henüz kayıtlı değil. Şu an bulunduğunuz yer binanın konumu olarak kaydedilecek; işleme bundan sonra başlayabilirsiniz. Bir kez kaydedilince bir daha sorulmaz.",
+    "improving": "Konum iyileştiriliyor…",
+    "waiting": "Konum alınıyor…",
+    "accuracy": "Doğruluk: yaklaşık {meters} m",
+    "good": "Konum yeterince net (en çok {max} m).",
+    "needBetter": "Kaydetmek için doğruluk {max} m veya daha iyi olmalı.",
+    "hint": "Bina kapısına ya da açık alana çıkıp tekrar deneyin.",
+    "denied": "Konum izni verilmedi. Telefonun ayarlarından bu uygulamaya konum izni verin; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "unavailable": "Konum alınamıyor. Telefonun konumunu açın; düzelmezse ofisten \"Konum zorunlu\" ayarını geçici kapatmasını isteyin.",
+    "openInMaps": "Haritada aç",
+    "coords": "{lat}, {lng}",
+    "save": "Konumu kaydet",
+    "saving": "Kaydediliyor…",
+    "cancel": "Vazgeç",
+    "saved": "Binanın konumu kaydedildi.",
+    "previous": "Son {count} dakikada alınmış konum kullanılıyor.",
+    "reset": "Konumu sıfırla",
+    "resetTitle": "Binanın konumu sıfırlansın mı?",
+    "resetText": "Kayıtlı konum silinir. Bu binada bir sonraki bakım, arıza ya da iş emri varışında personelden konumu yeniden kaydetmesi istenir.",
+    "resetConfirm": "Sıfırla",
+    "resetDone": "Binanın konumu sıfırlandı.",
+    "cancelled": "Konum kaydedilmedi; işlem başlamadı. Hazır olduğunuzda tekrar deneyin."
   }
 }

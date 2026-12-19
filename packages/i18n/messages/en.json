@@ -1404,7 +1404,11 @@
     "restore_token_invalid": "The confirmation has expired. Close the window and try again.",
     "maintenance_date_outside_period": "The day must be within the maintenance month.",
     "money_scale": "Use at most 2 decimal places.",
-    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account."
+    "payment_account_mismatch": "This payment type cannot go to this account: cash goes to a cash box, transfer and card go to a bank account.",
+    "building_location_required": "This building has no saved location yet. Save the location before starting.",
+    "location_already_set": "This building already has a saved location. You can continue.",
+    "location_inaccurate": "The location is not precise enough (about {accuracy} m; must be {max} m or better). Step out to the building entrance or an open area and try again.",
+    "location_ref_mismatch": "The selected job does not belong to this building."
   },
   "customers": {
     "title": "Customers",
@@ -2225,7 +2229,6 @@
       "title": "Start maintenance with QR",
       "description": "Hold the QR label on the elevator inside the frame.",
       "far": "You are about {distance} m from the building. Maintenance started, but this was recorded.",
-      "referenceSet": "This building had no location; your current location was saved as the building location.",
       "cameraError": "Camera could not be opened. Allow camera access or scan the QR label with your phone's camera.",
       "locating": "Getting location…",
       "starting": "Starting maintenance…",
@@ -8687,5 +8690,30 @@
       "payments": "{n, plural, one {# payment} other {# payments}}",
       "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
     }
+  },
+  "firstLocation": {
+    "title": "Save the elevator location",
+    "text": "{building} has no saved location yet. Your current position will be saved as the building location; you can start after that. Once saved, nobody is asked again.",
+    "improving": "Improving location…",
+    "waiting": "Getting location…",
+    "accuracy": "Accuracy: about {meters} m",
+    "good": "Location is precise enough ({max} m or better).",
+    "needBetter": "Accuracy must be {max} m or better to save.",
+    "hint": "Step out to the building entrance or an open area and try again.",
+    "denied": "Location permission was not granted. Allow location for this app in the phone settings; if that does not help, ask the office to turn off \"Location required\" temporarily.",
+    "unavailable": "Location is unavailable. Turn on the phone location; if that does not help, ask the office to turn off \"Location required\" temporarily.",
+    "openInMaps": "Open in maps",
+    "coords": "{lat}, {lng}",
+    "save": "Save location",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": "Building location saved.",
+    "previous": "Using a location taken in the last {count} minutes.",
+    "reset": "Reset location",
+    "resetTitle": "Reset the building location?",
+    "resetText": "The saved location is deleted. Staff will be asked to save it again at the next maintenance, fault or work order arrival at this building.",
+    "resetConfirm": "Reset",
+    "resetDone": "Building location reset.",
+    "cancelled": "Location was not saved; nothing was started. Try again when you are ready."
   }
 }

@@ -2,8 +2,6 @@ import { HttpStatus } from '@nestjs/common';
 import { acceptLocation, distanceM, type AcceptedLocation, type FieldLocation, type MaintenanceSettings } from '@artlift/shared';
 import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
-import type { Tx } from '../db/prisma.service.js';
-import type { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export type SiteLocation = { latitude: number; longitude: number; accuracy?: number } | AcceptedLocation | null;
@@ -16,6 +14,7 @@ export function fieldLocation(loc: FieldLocation | null | undefined, at?: string
   const when = at ? new Date(at) : new Date();
   return acceptLocation(loc, Number.isNaN(when.getTime()) ? new Date() : when);
 }
+/** REFERENCE_SET: 19.12.2026'dan önceki kayıtlarda (konum sessizce binaya yazılırdı); artık üretilmez. */
 export type LocationStatus = 'VERIFIED' | 'FAR' | 'REFERENCE_SET' | 'MISSING';
 
 /**
@@ -31,34 +30,31 @@ export function assertStartAllowed(auth: AuthContext, cfg: MaintenanceSettings, 
 }
 
 /**
- * Binaya uzaklık. Konum zorunluyken binadan uzakta başlatılamaz; binanın konumu yoksa
- * bu konum binaya yazılır (proje sahibinin kararı) ve denetime kaydedilir.
+ * Binaya uzaklık. Konum zorunluyken binadan uzakta başlatılamaz. Binanın konumu yoksa (19.12.2026, "İlk işlemde konum
+ * kaydı") artık hiçbir şey yazılmaz: "Konum zorunlu" açıkken 400 BUILDING_LOCATION_REQUIRED (istemci konum kaydı
+ * penceresini açar, POST /field/buildings/:id/location sonrası aynı isteği yeniden gönderir); kapalıyken işlem konumsuz
+ * (MISSING) başlar ve bina konumu boş kalır.
  */
-export async function checkSite(
-  tx: Tx,
-  audit: AuditService,
-  ctx: { auth: AuthContext; ip: string; ref: { type: string; id: string } },
+export function checkSite(
+  ctx: { ref: { type: string; id?: string | null } },
   cfg: MaintenanceSettings,
-  building: { id: string; latitude: Prisma.Decimal | null; longitude: Prisma.Decimal | null },
+  building: { id: string; name?: string; latitude: Prisma.Decimal | null; longitude: Prisma.Decimal | null },
   loc: SiteLocation,
-): Promise<{ locationStatus: LocationStatus; distanceM: number | null }> {
-  if (!loc) return { locationStatus: 'MISSING', distanceM: null };
-  if (building.latitude !== null && building.longitude !== null) {
-    const dist = distanceM({ latitude: Number(building.latitude), longitude: Number(building.longitude) }, loc);
-    if (dist > cfg.radiusM && cfg.locationRequired) throw Errors.badRequest('LOCATION_TOO_FAR', { distance: dist, radius: cfg.radiusM });
-    return { locationStatus: dist <= cfg.radiusM ? 'VERIFIED' : 'FAR', distanceM: dist };
+): { locationStatus: LocationStatus; distanceM: number | null } {
+  if (building.latitude === null || building.longitude === null) {
+    if (cfg.locationRequired) {
+      throw Errors.badRequest('BUILDING_LOCATION_REQUIRED', {
+        buildingId: building.id,
+        buildingName: building.name ?? null,
+        ref: { type: ctx.ref.type, ...(ctx.ref.id ? { id: ctx.ref.id } : {}) },
+      });
+    }
+    return { locationStatus: 'MISSING', distanceM: null };
   }
-  await tx.building.update({ where: { id: building.id }, data: { latitude: loc.latitude, longitude: loc.longitude, version: { increment: 1 } } });
-  await audit.log(tx, {
-    tenantId: ctx.auth.tenantId,
-    userId: ctx.auth.userId,
-    action: `building.location_from_${ctx.ref.type}`,
-    entityType: 'building',
-    entityId: building.id,
-    after: { latitude: loc.latitude, longitude: loc.longitude, [`${ctx.ref.type}Id`]: ctx.ref.id },
-    ip: ctx.ip,
-  });
-  return { locationStatus: 'REFERENCE_SET', distanceM: null };
+  if (!loc) return { locationStatus: 'MISSING', distanceM: null };
+  const dist = distanceM({ latitude: Number(building.latitude), longitude: Number(building.longitude) }, loc);
+  if (dist > cfg.radiusM && cfg.locationRequired) throw Errors.badRequest('LOCATION_TOO_FAR', { distance: dist, radius: cfg.radiusM });
+  return { locationStatus: dist <= cfg.radiusM ? 'VERIFIED' : 'FAR', distanceM: dist };
 }
 
 export const locationData = (loc: SiteLocation) => ({

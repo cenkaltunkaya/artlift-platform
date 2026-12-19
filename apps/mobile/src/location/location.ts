@@ -8,6 +8,8 @@ import { PREVIOUS_LOCATION_MAX_AGE_MINUTES, type FieldLocation } from '@artlift/
  */
 export type Coords = { latitude: number; longitude: number; accuracy?: number | null };
 export type LiveLocationProvider = (timeoutMs: number) => Promise<Coords | null>;
+/** Sürekli konum (ilk konum kaydı penceresi). Döndürdüğü işlev izlemeyi durdurur. */
+export type LocationWatcher = (onFix: (c: Coords) => void, onError: (kind: 'denied' | 'unavailable') => void) => Promise<() => void>;
 
 export const LIVE_TIMEOUT_MS = 15_000;
 export const PREVIOUS_MAX_AGE_MS = PREVIOUS_LOCATION_MAX_AGE_MINUTES * 60_000;
@@ -39,7 +41,24 @@ export class LocationService {
   constructor(
     private readonly live: LiveLocationProvider,
     private readonly now: () => number = () => Date.now(),
+    private readonly watcher: LocationWatcher | null = null,
   ) {}
+
+  /**
+   * 19.12.2026 — ilk işlemde konum kaydı: pencere açıkken konum sürekli alınır; her okuma "son konum" olarak da
+   * hatırlanır. İzleyici yoksa (ör. desteklenmeyen platform) hemen "unavailable".
+   */
+  async watch(onFix: (c: Coords, at: number) => void, onError: (kind: 'denied' | 'unavailable') => void): Promise<() => void> {
+    if (!this.watcher) {
+      onError('unavailable');
+      return () => undefined;
+    }
+    return this.watcher((c) => {
+      const at = this.now();
+      this.remember(c, at);
+      onFix(c, at);
+    }, onError);
+  }
 
   /** Uygulama başka bir anda (ör. QR ekranı açılınca) konum aldıysa hatırlanır. */
   remember(coords: Coords, at = this.now()) {

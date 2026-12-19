@@ -16,6 +16,7 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
+  buildingLocationSchema,
   FIELD_UNPROCESSED_MAX_FILES,
   fieldUnprocessedCloseSchema,
   fieldUnprocessedLinkSchema,
@@ -33,6 +34,7 @@ import {
   type AppRequest,
   type AuthContext,
 } from '../common/request.js';
+import { BuildingLocationService } from './building-location.service.js';
 import { FieldSyncService } from './sync.service.js';
 import { FieldUnprocessedService, PAYLOAD_MAX_BYTES } from './unprocessed.service.js';
 import { FILE_MAX_BYTES } from './uploads.js';
@@ -72,7 +74,23 @@ export class FieldController {
   constructor(
     private readonly sync: FieldSyncService,
     private readonly unprocessed: FieldUnprocessedService,
+    private readonly buildingLocation: BuildingLocationService,
   ) {}
+
+  /**
+   * 19.12.2026 — ilk işlemde konum kaydı: binada konum yoksa saha personeli kaydeder (doğruluk ≤ 50 m). İzin ve kapsam
+   * serviste (ref.type'a göre maintenance.perform / fault.claim / workorder.perform|manage). Telefon kuyruğundan gelir.
+   */
+  @Post('buildings/:id/location')
+  @AllowOutdatedApp()
+  saveBuildingLocation(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(buildingLocationSchema)) body: z.output<typeof buildingLocationSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.buildingLocation.save(auth, id, body, requestMeta(req).ip);
+  }
 
   @Get('sync')
   async package(@CurrentAuth() auth: AuthContext, @Req() req: AppRequest, @Res() res: Response) {

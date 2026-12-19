@@ -106,7 +106,8 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
 
     // 7) Teknisyen bakımda parçayı listeden seçer (araçta: 4), miktarı 2 yapar ve tamamlar.
     const c = await mk(page, '/api/v1/customers', { name: `E2E Stok Sitesi ${tag}` });
-    const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Stok Blok ${tag}` });
+    // Bina konumu girilmiş (konumsuz binada önce "ilk konum kaydı" penceresi çıkar; ayrı test: location-first.spec).
+    const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Stok Blok ${tag}`, latitude: 40.2219, longitude: 28.9667 });
     const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: 'A Asansörü' });
     await tech.goto(`/field/scan?code=${e.code}`);
     await tech.waitForURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 30_000 });

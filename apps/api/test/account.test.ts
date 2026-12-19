@@ -68,7 +68,7 @@ async function setup(customer: object = {}) {
   const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
   const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
   const c = (await owner.post('/customers', { name: 'Gençsa Sitesi', code: '120.01.001', phone: '0532 111 00 00', ...customer })).body;
-  const b = (await owner.post('/buildings', { customerId: c.id, name: 'A Blok', managerName: 'Ceren', managerPhone: '0532 999 88 77' })).body;
+  const b = (await owner.post('/buildings', { customerId: c.id, name: 'A Blok', managerName: 'Ceren', managerPhone: '0532 999 88 77', latitude: HERE.latitude, longitude: HERE.longitude })).body;
   const e = (await owner.post('/elevators', { buildingId: b.id, name: 'A Asansör', maintenanceTechnicianId: tech.id })).body;
   return { tech, office, c, b, e };
 }

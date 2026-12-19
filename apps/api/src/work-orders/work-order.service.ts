@@ -728,7 +728,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Sahaya varış: QR (veya bakım ayarlarındaki kurallarla kodla) + konum. Montajda QR etiketi henüz yoksa
-   * yalnızca konum (LOCATION) yeterlidir. Binanın konumu yoksa bu konum binaya yazılır.
+   * yalnızca konum (LOCATION) yeterlidir. Binanın konumu yoksa "Konum zorunlu" açıkken önce konum kaydı istenir (checkSite).
    */
   async arrive(auth: AuthContext, id: string, input: ArrivalInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
@@ -751,9 +751,9 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
           if (!e) throw Errors.badRequest('WORK_ORDER_ELEVATOR_MISMATCH');
           elevatorId = e.id;
         }
-        const building = await tx.building.findUniqueOrThrow({ where: { id: w.building.id }, select: { id: true, latitude: true, longitude: true } });
+        const building = await tx.building.findUniqueOrThrow({ where: { id: w.building.id }, select: { id: true, name: true, latitude: true, longitude: true } });
         const entryId = uuidv7();
-        const site = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'workOrder', id } }, cfg, building, loc);
+        const site = checkSite({ ref: { type: 'workOrder', id } }, cfg, building, loc);
         await tx.workOrderEntry.create({
           data: {
             id: entryId,

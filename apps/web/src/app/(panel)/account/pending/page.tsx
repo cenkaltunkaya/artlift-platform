@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
 import { MoneyInput, useMoney } from '@/components/account/parts';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -207,7 +207,12 @@ function RepairQuotes() {
               </span>
             </Link>
             <span className="font-semibold tabular-nums">{money(r.grandTotal)}</span>
-            {can('account.manage') && (
+            {can('account.manage') && r.type === 'PARTS' && !r.faultId ? (
+              // Yedek parça satışı teklif ekranından teslim edilir: stoktan düşüş ve borç birlikte yazılır.
+              <LinkButton variant="secondary" href={`/quotes/${r.id}?deliver=1`}>
+                {t('deliver')}
+              </LinkButton>
+            ) : can('account.manage') && (
               <Button
                 variant="secondary"
                 onClick={() => {

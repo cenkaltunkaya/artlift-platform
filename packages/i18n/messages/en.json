@@ -1292,7 +1292,8 @@
         "schedule_fault": "Fault record opened and assigned for approved quote",
         "send": "Quote sent",
         "supersede": "Quote replaced by a newer revision",
-        "update": "Quote updated"
+        "update": "Quote updated",
+        "deliver": "Spare parts delivered (stock deducted, debited)"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -1717,7 +1718,9 @@
     "quote_has_fault": "A fault record has already been opened for this quote; follow the work from the fault record.",
     "quote_line_has_elevator": "This line is already linked to an elevator; the match cannot be changed.",
     "liftdesk_plan_changed": "The data changed after the preview. Check the new preview and confirm again.",
-    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level."
+    "depot_targets_vehicle_only": "This list is kept for vehicle depots only. The central depot uses the item critical level.",
+    "quote_not_parts": "Only a spare parts quote can be delivered.",
+    "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock."
   },
   "customers": {
     "title": "Customers",
@@ -3488,8 +3491,7 @@
       "reasons": {
         "scrap": "Scrap",
         "return": "Return to supplier",
-        "lost": "Lost",
-        "sale": "Sold to customer"
+        "lost": "Lost"
       },
       "lines": "Materials",
       "linesHint": "Search and add materials, then enter quantities.",
@@ -3535,7 +3537,8 @@
         "FAULT": "Fault form",
         "WORK_ORDER_DISPATCH": "Dispatch to work order",
         "WORK_ORDER_RETURN": "Return from work order",
-        "WORK_ORDER_USAGE": "Work order (used from vehicle)"
+        "WORK_ORDER_USAGE": "Work order (used from vehicle)",
+        "QUOTE": "Spare parts quote"
       },
       "openRef": "Open record",
       "reverse": "Reverse",
@@ -3946,7 +3949,9 @@
         "decision": "Customer decision",
         "cancelled": "Cancelled",
         "converted": "Converted to contract",
-        "workOrder": "Converted to work order"
+        "workOrder": "Converted to work order",
+        "delivered": "Delivered",
+        "workDone": "Work done, debited"
       },
       "until": "until {date}",
       "decisionTitle": "Decision details",
@@ -4059,7 +4064,25 @@
       "openElevators": "Open customer card",
       "mapText": "Match the lines without an elevator to the customer's elevator records. Unmatched lines are left out of the contract.",
       "mapNoElevator": "This customer has no elevator records. First open the building and elevator records from the customer card.",
-      "mapSkip": "Leave out of contract"
+      "mapSkip": "Leave out of contract",
+      "deliver": "Delivered: deduct stock, post debit",
+      "deliverTitle": "Parts delivered",
+      "deliverText": "Lines linked to a material are deducted from the depot you choose and the quote total is posted to the customer account. If this is a mistake, the stock movement and the debit can be reversed.",
+      "deliverTextNoStock": "This quote has no lines linked to a material; only the quote total is posted to the customer account.",
+      "deliverConfirm": "Mark as delivered",
+      "depot": "Deduct from depot",
+      "deliverMaterial": "Material",
+      "deliverQty": "Delivered",
+      "deliverInDepot": "In depot",
+      "deliverShort": "{count, plural, one {# material is} other {# materials are}} short in this depot. If negative stock is not allowed the save is refused; choose another depot or record a stock entry first.",
+      "deliverFreeLines": "{count, plural, one {# line} other {# lines}} not linked to a material (e.g. labour) only go to the debit.",
+      "deliverDate": "Debit date",
+      "deliverDateHint": "The due date is counted from this date.",
+      "deliverDebt": "Debit to {name}",
+      "partsNext": "Next step: when the parts are handed over, press \"Delivered\"; the material is deducted from stock and the customer is debited. If a technician will fit the part, assign the job to a technician.",
+      "delivered": "Parts delivered on {date}; deducted from stock and debited to the customer.",
+      "deliveredToast": "Delivery saved. Stock movement {movement}, debit {entry}.",
+      "deliveredToastNoStock": "Delivery saved. Debit {entry}."
     }
   },
   "contracts": {
@@ -5604,7 +5627,8 @@
       "partialDescription": "Description",
       "partialDescriptionHint": "e.g. 40% advance",
       "partialSave": "Charge",
-      "partialDone": "Partial charge recorded"
+      "partialDone": "Partial charge recorded",
+      "deliver": "Deliver"
     },
     "invoicing": {
       "title": "To invoice and BAYT export",

@@ -12,6 +12,7 @@ import {
   quoteDecisionSchema,
   quoteListSchema,
   quoteScheduleFaultSchema,
+  quoteDeliverSchema,
   quoteStatsSchema,
   sendQuoteSchema,
   updateQuoteSchema,
@@ -152,6 +153,13 @@ export class QuoteController {
   @RequirePermission('quote.read', 'fault.open')
   scheduleFault(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(quoteScheduleFaultSchema)) body: z.output<typeof quoteScheduleFaultSchema>, @Req() req: AppRequest) {
     return this.quotes.scheduleFault(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Onaylı yedek parça teklifi teslim edildi: stoktan çıkış + cariye borç. Stok çıkışı ve borç yazma izni gerekir. */
+  @Post(':id/deliver')
+  @RequirePermission('quote.read', 'stock.move', 'account.manage')
+  deliver(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(quoteDeliverSchema)) body: z.output<typeof quoteDeliverSchema>, @Req() req: AppRequest) {
+    return this.quotes.deliver(auth, id, body, requestMeta(req).ip);
   }
 
   @Get(':id/pdf')

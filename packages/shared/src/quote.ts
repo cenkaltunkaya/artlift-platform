@@ -439,6 +439,17 @@ export const quoteScheduleFaultSchema = z.object({
   note: z.string().trim().max(500, 'errors.too_long').default(''),
 });
 
+/**
+ * 19.12.2026 Cenk kararı: depodan müşteriye parça satışı yedek parça teklifiyle yapılır. Onaylı PARTS teklifi
+ * "Teslim edildi" denince malzemeli kalemler seçilen depodan tek çıkış hareketiyle düşer ve teklif toplamı cariye
+ * borç yazılır (vergiler teklifteki oranlarla; tevkifat teklif hazırlanırken cariden gelir).
+ */
+export const quoteDeliverSchema = z.object({
+  depotId: z.uuid('errors.required'),
+  entryDate: isoDate.optional(),
+  version: z.number().int().positive(),
+});
+
 export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 export const quoteListSchema = z.object({
   q: z.string().trim().max(100).optional(),

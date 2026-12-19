@@ -147,7 +147,7 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await page.goto('/quotes?view=not_started');
   await expect(page.getByText(`E2E Aday Site ${tag}`).first()).toBeVisible();
   await page.goto(quoteUrl);
-  await expect(page.getByText(/Sıradaki adım: işi bir teknisyene verin/)).toBeVisible();
+  await expect(page.getByText(/Sıradaki adım: parçaları müşteriye teslim edince/)).toBeVisible();
   await page.getByRole('button', { name: 'İşi teknisyene ver' }).click();
   const sch = page.getByRole('dialog');
   await sch.getByLabel('Asansör').selectOption({ index: 1 });

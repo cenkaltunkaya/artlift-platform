@@ -1292,7 +1292,8 @@
         "schedule_fault": "Onaylı teklif için arıza kaydı açılıp işe verildi",
         "send": "Teklif gönderildi",
         "supersede": "Teklifin yerine yenisi geldi",
-        "update": "Teklif güncellendi"
+        "update": "Teklif güncellendi",
+        "deliver": "Yedek parça teslim edildi (stoktan düşüldü, borç yazıldı)"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -1717,7 +1718,9 @@
     "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
     "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
     "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın.",
-    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır."
+    "depot_targets_vehicle_only": "Bu liste yalnızca araç depolarında tutulur. Merkez depoda malzemenin kritik seviyesi kullanılır.",
+    "quote_not_parts": "Yalnızca yedek parça teklifi teslim edilebilir.",
+    "quote_deliver_on_quote": "Malzemeli yedek parça teklifi, teklif ekranındaki \"Teslim edildi\" ile kaydedilir; böylece malzeme stoktan da düşer."
   },
   "customers": {
     "title": "Cariler",
@@ -3488,8 +3491,7 @@
       "reasons": {
         "scrap": "Fire",
         "return": "Tedarikçiye iade",
-        "lost": "Kayıp",
-        "sale": "Müşteriye satış"
+        "lost": "Kayıp"
       },
       "lines": "Malzemeler",
       "linesHint": "Malzemeyi arayıp ekleyin, miktarını yazın.",
@@ -3535,7 +3537,8 @@
         "FAULT": "Arıza formu",
         "WORK_ORDER_DISPATCH": "İş emrine sevk",
         "WORK_ORDER_RETURN": "İş emrinden iade",
-        "WORK_ORDER_USAGE": "İş emri (araçtan kullanım)"
+        "WORK_ORDER_USAGE": "İş emri (araçtan kullanım)",
+        "QUOTE": "Yedek parça teklifi"
       },
       "openRef": "Kaydı aç",
       "reverse": "İptal et",
@@ -3946,7 +3949,9 @@
         "decision": "Müşteri kararı",
         "cancelled": "İptal edildi",
         "converted": "Sözleşmeye dönüştü",
-        "workOrder": "İş emrine dönüştü"
+        "workOrder": "İş emrine dönüştü",
+        "delivered": "Teslim edildi",
+        "workDone": "İş yapıldı, borç yazıldı"
       },
       "until": "{date} tarihine kadar",
       "decisionTitle": "Karar bilgisi",
@@ -4059,7 +4064,25 @@
       "openElevators": "Cari kartını aç",
       "mapText": "Asansöre bağlı olmayan kalemleri carinin asansör kayıtlarıyla eşleştirin. Eşleştirilmeyen kalem sözleşmeye girmez.",
       "mapNoElevator": "Bu carinin asansör kaydı yok. Önce cari kartından bina ve asansör kayıtlarını açın.",
-      "mapSkip": "Sözleşmeye alma"
+      "mapSkip": "Sözleşmeye alma",
+      "deliver": "Teslim edildi: stoktan düş, borç yaz",
+      "deliverTitle": "Parçalar teslim edildi",
+      "deliverText": "Malzemeli kalemler seçtiğiniz depodan düşülür ve teklif toplamı cariye borç yazılır. Yanlışlık olursa stok hareketi ve borç kaydı ters kayıtla iptal edilebilir.",
+      "deliverTextNoStock": "Bu teklifte stok kartına bağlı kalem yok; yalnız teklif toplamı cariye borç yazılır.",
+      "deliverConfirm": "Teslim edildi, kaydet",
+      "depot": "Çıkış yapılacak depo",
+      "deliverMaterial": "Malzeme",
+      "deliverQty": "Teslim",
+      "deliverInDepot": "Depoda",
+      "deliverShort": "{count, plural, one {# malzeme} other {# malzeme}} bu depoda yetmiyor. Eksi stoğa izin yoksa kayıt reddedilir; başka depo seçin ya da önce stok girişi yapın.",
+      "deliverFreeLines": "Stok kartına bağlı olmayan {count, plural, one {# kalem} other {# kalem}} (ör. işçilik) yalnız borca girer.",
+      "deliverDate": "Borç tarihi",
+      "deliverDateHint": "Vade bu tarihten hesaplanır.",
+      "deliverDebt": "{name} carisine yazılacak borç",
+      "partsNext": "Sıradaki adım: parçaları müşteriye teslim edince \"Teslim edildi\"ye basın; malzeme stoktan düşer, cariye borç yazılır. Parçayı teknisyen takacaksa işi teknisyene verin.",
+      "delivered": "Parçalar {date} tarihinde teslim edildi; stoktan düşüldü ve cariye borç yazıldı.",
+      "deliveredToast": "Teslim kaydedildi. Stok hareketi {movement}, borç kaydı {entry}.",
+      "deliveredToastNoStock": "Teslim kaydedildi. Borç kaydı {entry}."
     }
   },
   "contracts": {
@@ -5604,7 +5627,8 @@
       "partialDescription": "Açıklama",
       "partialDescriptionHint": "Ör. %40 avans",
       "partialSave": "Borç yaz",
-      "partialDone": "Kısmi borç yazıldı"
+      "partialDone": "Kısmi borç yazıldı",
+      "deliver": "Teslim et"
     },
     "invoicing": {
       "title": "Faturalanacaklar ve BAYT aktarımı",

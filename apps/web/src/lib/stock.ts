@@ -94,7 +94,7 @@ export type Movement = {
   reason: string;
   supplier: string | null;
   documentNo: string | null;
-  ref: { type: StockRefType; id: string; number: string | null } | null;
+  ref: { type: StockRefType; id: string; number: string | null; workOrderId?: string } | null;
   reversedById: string | null;
   reversalOfId: string | null;
   createdBy: StaffRef | null;

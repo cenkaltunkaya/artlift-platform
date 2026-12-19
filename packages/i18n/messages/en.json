@@ -3431,7 +3431,7 @@
       }
     },
     "share": {
-      "title": "Share quote",
+      "title": "Send quote to customer",
       "sentTitle": "{number} sent",
       "description": "Download the PDF or send it with your phone's share menu.",
       "message": "Our quote {number} for {customer}: {link}",
@@ -3470,7 +3470,7 @@
       "back": "Quotes",
       "revised": "{number} opened",
       "fromFault": "Fault {number}",
-      "share": "Share",
+      "share": "Send to customer",
       "pdfPreview": "PDF preview",
       "pdf": "PDF",
       "cancel": "Cancel quote",

@@ -3431,7 +3431,7 @@
       }
     },
     "share": {
-      "title": "Teklifi paylaş",
+      "title": "Teklifi müşteriye ilet",
       "sentTitle": "{number} gönderildi",
       "description": "PDF'i indirin veya telefonun paylaş menüsüyle gönderin.",
       "message": "{customer} için {number} numaralı teklifimiz: {link}",
@@ -3470,7 +3470,7 @@
       "back": "Teklifler",
       "revised": "{number} açıldı",
       "fromFault": "Arıza {number}",
-      "share": "Paylaş",
+      "share": "Müşteriye ilet",
       "pdfPreview": "PDF önizleme",
       "pdf": "PDF",
       "cancel": "İptal et",

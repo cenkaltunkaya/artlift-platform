@@ -249,7 +249,7 @@ export function PartRequestComposer({ f, onClose }: { f: FaultDetail; onClose: (
         </Field>
       </Card>
       <PhotosCard draft={draft} update={update} storageFull={storageFull} />
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex flex-col gap-1.5">
           {!ready && <p className="text-center text-[13px] text-muted">{t('needPart')}</p>}
           <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={send}>

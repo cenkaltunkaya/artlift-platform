@@ -3329,7 +3329,8 @@
         "critical": "Critical level",
         "shortage": "Shortage",
         "lastSupplier": "Last supplier",
-        "lastPrice": "Last purchase price"
+        "lastPrice": "Last purchase price",
+        "inDepots": "In depots"
       },
       "notFound": "Material not found",
       "archiveTitle": "Archive this material?",
@@ -3361,7 +3362,9 @@
         "code": "By code",
         "desc_quantity": "Most stock first",
         "quantity": "Least stock first"
-      }
+      },
+      "withVehicles": "with vehicles {qty}",
+      "criticalBasis": "{qty} in depots (vehicles not counted)."
     },
     "movements": {
       "title": "Stock movements",

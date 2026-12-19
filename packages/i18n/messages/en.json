@@ -2940,7 +2940,11 @@
         "category": "Category",
         "quantity": "Total stock",
         "value": "Stock value",
-        "warranty": "Warranty"
+        "warranty": "Warranty",
+        "critical": "Critical level",
+        "shortage": "Shortage",
+        "lastSupplier": "Last supplier",
+        "lastPrice": "Last purchase price"
       },
       "notFound": "Material not found",
       "archiveTitle": "Archive this material?",
@@ -2961,7 +2965,11 @@
       "warrantyYears": "{years, plural, one {# year} other {# years}}",
       "belowCriticalBanner": "{count} materials are below their critical level.",
       "belowCriticalShow": "Show them",
-      "createdNext": "{code} saved ({name}). Enter the next one."
+      "createdNext": "{code} saved ({name}). Enter the next one.",
+      "orderList": "Order list",
+      "noSupplier": "No supplier recorded",
+      "neverPurchased": "No stock-in yet",
+      "shortageShort": "Short {qty}"
     },
     "movements": {
       "title": "Stock movements",
@@ -2977,7 +2985,8 @@
       "to": "To date",
       "clearMaterial": "Remove filter {name}",
       "empty": "No stock movements yet",
-      "emptyFiltered": "No movements match these filters"
+      "emptyFiltered": "No movements match these filters",
+      "filterMaterial": "Filter by material"
     },
     "import": {
       "back": "Materials",
@@ -3052,7 +3061,11 @@
       "itemsEmptySearch": "No matching materials",
       "recentMovements": "Recent movements",
       "allMovements": "All",
-      "noMovements": "No movements yet"
+      "noMovements": "No movements yet",
+      "sendHere": "Send to this vehicle",
+      "returnToCentral": "Return to central",
+      "fieldStaff": "Field staff",
+      "otherStaff": "Other staff"
     },
     "picker": {
       "loading": "Loading…",
@@ -3111,7 +3124,9 @@
       },
       "totalNet": "Total (excl. VAT)",
       "totalVat": "VAT",
-      "totalGross": "Grand total (incl. VAT)"
+      "totalGross": "Grand total (incl. VAT)",
+      "pickDepot": "Choose a depot",
+      "needTarget": "Choose the receiving depot"
     },
     "movement": {
       "back": "Stock movements",
@@ -7559,7 +7574,11 @@
       "vehicleInspectionUntil": "Vehicle inspection until",
       "warnings": "Warnings",
       "workOrder": "Work order",
-      "workedHours": "Worked (h)"
+      "workedHours": "Worked (h)",
+      "shortage": "Shortage",
+      "lastSupplier": "Last supplier",
+      "lastPurchaseAt": "Last purchase date",
+      "lastPurchaseCost": "Last purchase price"
     },
     "exports": {
       "faults": "Faults",

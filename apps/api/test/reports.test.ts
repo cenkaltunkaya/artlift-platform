@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from 'fflate';
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { readSheet } from 'read-excel-file/node';
@@ -423,7 +424,12 @@ describe('Excel dışa aktarma', () => {
     expect(Object.fromEntries(o.info.map((r) => [r[0], r[1]]))['Maliyet sütunları']).toBe('Hayır');
     // Dosya adı
     const res = await bin(owner, '/reports/exports/materials');
-    expect(res.headers['content-disposition']).toMatch(/materials_\d{4}-\d{2}-\d{2}\.xlsx/);
+    expect(res.headers['content-disposition']).toMatch(/malzemeler_\d{4}-\d{2}-\d{2}\.xlsx/);
+    // Başlık satırında Excel süzgeç okları açık gelir (veri sayfasında; bilgi sayfasında yok).
+    const files = unzipSync(new Uint8Array(res.body as Buffer));
+    expect(strFromU8(files['xl/worksheets/sheet1.xml']!)).toMatch(/<autoFilter ref="A1:[A-Z]+3"\/>/);
+    expect(strFromU8(files['xl/worksheets/sheet2.xml']!)).not.toContain('autoFilter');
+    expect(strFromU8(files['xl/workbook.xml']!)).toContain('_xlnm._FilterDatabase');
   });
 
   it('K7: ofisin cari bakiye dosyasında telefon ve e-posta sütunları yok (ekranda telefonu görmeye devam eder); yetkilide var', async () => {

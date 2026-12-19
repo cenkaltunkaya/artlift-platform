@@ -265,6 +265,10 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Açılış sayımıyla başlanır (Liftdesk stok verisi taşınmaz).
 - Eksi stoka izin ayarı.
 - **Ekran kolaylıkları (19.12.2026, kullanıcı denemesi):** stok girişinde birim fiyat malzemenin alış fiyatından gelir (maliyet yetkisi olana; değiştirilebilir, kuruştan fazla hane kabul edilmez), her satırda tutar, altta ara toplam + KDV + genel toplam görünür; malzeme seçilince imleç miktar kutusuna geçer. Sayımda arama ve "Sayılmamış / Farkı olan" süzgeçleri vardır; yarıda kalan sayım o cihazda taslak olarak tutulur, sayfa yeniden açılınca geri gelir ("Baştan başla" ile silinir, sayım kaydedilince kendiliğinden silinir). Yeni malzemede "Kaydet ve yenisini ekle": kategori, birim, KDV ve para birimi sonraki malzemede kalır.
+- **Kritik stok ve sipariş listesi (19.12.2026):** "Kritik altında" görünümünde her malzemenin kritik seviyesi, eksik miktarı (kritik seviye − toplam stok), son stok girişinin tedarikçisi ve tarihi görünür; son alış fiyatı yalnız maliyet yetkisi olana. Excel düğmesi bu görünümde "Sipariş listesi" olur (aynı sütunlar). İptal edilmiş giriş "son giriş" sayılmaz. Kritik seviye şimdilik tüm depoların toplamına göredir.
+- **Depo ve transfer (19.12.2026):** transfer merkez depodan açılınca giren depo boş gelir (yanlış araca gönderme riski); araçtan açılınca giren depo merkezdir. Araç deposu sayfasında "Bu araca gönder" ve "Merkeze iade" düğmeleri vardır. Araç deposu sorumlusu listesinde önce saha personeli gelir. Hareket listesinde malzemeye göre süzgeç vardır; transfer kalem sayısı malzeme başına birdir.
+- **Arama:** malzeme aramasında Türkçe ünsüz yumuşaması tanınır ("kontak" → "kontağı", "kilit" → "kilidi").
+- **Excel dosyaları (tüm listeler):** dosya adı raporun dilindeki başlıktan gelir (ör. `malzemeler_2026-12-19.xlsx`, `cari-bakiyeleri_…`); başlık satırında süzgeç okları açık gelir.
 
 ### 5.8 Cari ve Muhasebe
 - Cari hesap, borç/alacak, tahsilat, kasa/banka, ekstre, saha tahsilatı (personel üzerindeki tahsilat süresi aşılınca uyarı).

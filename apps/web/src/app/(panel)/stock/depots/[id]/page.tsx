@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ClipboardList, Package, Pencil, Search, Star } from 'lucide-react';
+import { ArrowLeftRight, ClipboardList, Package, PackagePlus, Pencil, Search, Star, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -74,7 +74,20 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
             <p className="mt-1 text-sm text-muted">{[ts(`depotType.${d.type}`), d.user && fullName(d.user), d.plate, d.note].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {can('stock.move') && !archived && (
+            {can('stock.move') && !archived && d.type !== 'CENTRAL' && (
+              <>
+                {/* Araç sayfasında en sık iş araca göndermek; ikinci sık iş merkeze iade. */}
+                <LinkButton href={`/stock/movements/new?type=TRANSFER&target=${id}`}>
+                  <PackagePlus className="size-4" aria-hidden />
+                  {t('sendHere')}
+                </LinkButton>
+                <LinkButton href={`/stock/movements/new?type=TRANSFER&source=${id}`} variant="secondary">
+                  <Undo2 className="size-4" aria-hidden />
+                  {t('returnToCentral')}
+                </LinkButton>
+              </>
+            )}
+            {can('stock.move') && !archived && d.type === 'CENTRAL' && (
               <LinkButton href={`/stock/movements/new?type=TRANSFER&source=${id}`} variant="secondary">
                 <ArrowLeftRight className="size-4" aria-hidden />
                 {t('transfer')}

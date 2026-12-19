@@ -6,7 +6,7 @@ import {
   movementListSchema,
   partPickerSchema,
   reverseMovementSchema,
-  searchKey,
+  searchWords,
   stockCountSchema,
   type FieldPart,
   type StockRefType,
@@ -291,7 +291,7 @@ export class StockService {
     if (!hasAny(auth, ['maintenance.perform', 'fault.claim', 'stock.read', 'stock.read_own'])) throw Errors.forbidden();
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const depot = await vehicleDepotOf(tx, auth.userId);
-      const words = searchKey(q.q ?? '').split(' ').filter(Boolean);
+      const words = searchWords(q.q);
       const where: Prisma.MaterialWhereInput = { archivedAt: null, AND: words.map((w) => ({ search: { contains: w } })) };
       const select = { id: true, code: true, name: true, unit: true, category: true, brand: true, showInField: true } as const;
       const own = depot

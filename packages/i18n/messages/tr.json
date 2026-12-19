@@ -2940,7 +2940,11 @@
         "category": "Kategori",
         "quantity": "Toplam stok",
         "value": "Stok değeri",
-        "warranty": "Garanti"
+        "warranty": "Garanti",
+        "critical": "Kritik seviye",
+        "shortage": "Eksik",
+        "lastSupplier": "Son tedarikçi",
+        "lastPrice": "Son alış fiyatı"
       },
       "notFound": "Malzeme bulunamadı",
       "archiveTitle": "Malzeme arşivlensin mi?",
@@ -2961,7 +2965,11 @@
       "warrantyYears": "{years} yıl",
       "belowCriticalBanner": "{count} malzeme kritik seviyenin altında.",
       "belowCriticalShow": "Listele",
-      "createdNext": "{code} kaydedildi ({name}). Sıradakini girebilirsiniz."
+      "createdNext": "{code} kaydedildi ({name}). Sıradakini girebilirsiniz.",
+      "orderList": "Sipariş listesi",
+      "noSupplier": "Tedarikçi yazılmamış",
+      "neverPurchased": "Henüz giriş yok",
+      "shortageShort": "Eksik {qty}"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -2977,7 +2985,8 @@
       "to": "Bitiş tarihi",
       "clearMaterial": "{name} süzgecini kaldır",
       "empty": "Henüz stok hareketi yok",
-      "emptyFiltered": "Bu süzgeçlere uygun hareket yok"
+      "emptyFiltered": "Bu süzgeçlere uygun hareket yok",
+      "filterMaterial": "Malzemeye göre süz"
     },
     "import": {
       "back": "Malzemeler",
@@ -3052,7 +3061,11 @@
       "itemsEmptySearch": "Aramaya uygun malzeme yok",
       "recentMovements": "Son hareketler",
       "allMovements": "Tümü",
-      "noMovements": "Henüz hareket yok"
+      "noMovements": "Henüz hareket yok",
+      "sendHere": "Bu araca gönder",
+      "returnToCentral": "Merkeze iade",
+      "fieldStaff": "Saha personeli",
+      "otherStaff": "Diğer personel"
     },
     "picker": {
       "loading": "Yükleniyor…",
@@ -3111,7 +3124,9 @@
       },
       "totalNet": "Toplam (KDV hariç)",
       "totalVat": "KDV",
-      "totalGross": "Genel toplam (KDV dahil)"
+      "totalGross": "Genel toplam (KDV dahil)",
+      "pickDepot": "Depo seçin",
+      "needTarget": "Giren depoyu seçin"
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -7559,7 +7574,11 @@
       "vehicleInspectionUntil": "Araç muayene bitişi",
       "warnings": "Uyarı",
       "workOrder": "İş emri",
-      "workedHours": "Çalışılan (saat)"
+      "workedHours": "Çalışılan (saat)",
+      "shortage": "Eksik miktar",
+      "lastSupplier": "Son tedarikçi",
+      "lastPurchaseAt": "Son alış tarihi",
+      "lastPurchaseCost": "Son alış fiyatı"
     },
     "exports": {
       "faults": "Arızalar",

@@ -183,5 +183,9 @@ test('stok listesi ve kritik altı süzgeci çalışır', async ({ page }) => {
   await expect(row.getByText('Kritik altında')).toBeVisible();
   // "Arıza ve bakım listesinde göster" etiketi ve garanti sütunu.
   await expect(row.getByText('Bakım', { exact: true })).toBeVisible();
+  // Kritik görünümünde eksik miktar ve son giriş; garanti sütunu normal listede.
+  await expect(row.getByTestId('shortage')).toHaveText(/5\s*adet/);
+  await expect(row.getByText('Henüz giriş yok')).toBeVisible();
+  await page.getByRole('button', { name: 'Kritik altında' }).click();
   await expect(row.getByRole('cell', { name: '2 yıl' })).toBeVisible();
 });

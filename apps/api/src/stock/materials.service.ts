@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createMaterialSchema, formatMaterialCode, materialListSchema, searchKey, updateMaterialSchema } from '@artlift/shared';
+import { createMaterialSchema, formatMaterialCode, materialListSchema, searchWords, updateMaterialSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -27,6 +27,23 @@ export async function materialTotals(tx: Tx, ids: string[]): Promise<Map<string,
     WHERE b.material_id = ANY(${ids}::uuid[]) AND d.archived_at IS NULL
     GROUP BY b.material_id`;
   for (const r of rows) map.set(r.material_id, dec(r.total));
+  return map;
+}
+
+/**
+ * Malzemelerin son (iptal edilmemiş) stok girişi: tedarikçi, tarih ve birim alış fiyatı.
+ * Kritik stok / sipariş listesi için. Fiyat iç bilgidir; yalnız maliyet yetkisiyle yanıta girer.
+ */
+export async function lastPurchases(tx: Tx, ids: string[]) {
+  const map = new Map<string, { supplier: string | null; at: Date; unitCost: Dec | null }>();
+  if (!ids.length) return map;
+  const rows = await tx.$queryRaw<{ material_id: string; supplier: string | null; at: Date; unit_cost: string | null }[]>`
+    SELECT DISTINCT ON (l.material_id) l.material_id, mv.supplier, mv.created_at AS at, l.unit_cost::text AS unit_cost
+    FROM stock_movement_line l JOIN stock_movement mv ON mv.id = l.movement_id
+    WHERE l.material_id = ANY(${ids}::uuid[]) AND mv.type = 'IN'
+      AND mv.reversed_by_id IS NULL AND mv.reversal_of_id IS NULL
+    ORDER BY l.material_id, mv.created_at DESC`;
+  for (const r of rows) map.set(r.material_id, { supplier: r.supplier, at: r.at, unitCost: r.unit_cost === null ? null : dec(r.unit_cost) });
   return map;
 }
 
@@ -63,10 +80,7 @@ export class MaterialsService {
       const where: Prisma.MaterialWhereInput = {
         ...(q.archived === 'all' ? {} : q.archived === 'true' ? { archivedAt: { not: null } } : { archivedAt: null }),
         ...(q.category ? { category: { equals: q.category, mode: 'insensitive' } } : {}),
-        AND: searchKey(q.q ?? '')
-          .split(' ')
-          .filter(Boolean)
-          .map((w) => ({ search: { contains: w } })),
+        AND: searchWords(q.q).map((w) => ({ search: { contains: w } })),
       };
       if (q.belowCritical) where.id = { in: await this.belowCriticalIds(tx) };
       const rows = await tx.material.findMany({
@@ -77,10 +91,19 @@ export class MaterialsService {
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });
       const page = toPage(rows, q.limit);
-      const totals = await materialTotals(tx, page.items.map((m) => m.id));
+      const ids = page.items.map((m) => m.id);
+      const totals = await materialTotals(tx, ids);
+      const last = await lastPurchases(tx, ids);
       const withCost = canViewCost(auth);
       const withPurchase = canViewPurchasePrice(auth);
-      return { ...page, items: page.items.map((m) => materialView(m, totals.get(m.id) ?? ZERO, withCost, withPurchase)) };
+      return {
+        ...page,
+        items: page.items.map((m) => {
+          const l = last.get(m.id);
+          const lastPurchase = l ? { supplier: l.supplier, at: l.at, ...(withCost ? { unitCost: money(l.unitCost) } : {}) } : null;
+          return { ...materialView(m, totals.get(m.id) ?? ZERO, withCost, withPurchase), lastPurchase };
+        }),
+      };
     });
   }
 

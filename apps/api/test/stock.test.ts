@@ -663,3 +663,33 @@ describe('Malzeme Excel aktarımı', () => {
     expect(list.find((m) => m.code === 'E-1')).toMatchObject({ showInField: false, warrantyYears: null });
   });
 });
+
+describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
+  it('kritik altı listede eksik miktar ve son giriş (tedarikçi); son alış fiyatı yalnız maliyet yetkisiyle', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const central = await centralId();
+    const a = await material({ name: 'Fotosel bariyer', criticalLevel: 10 });
+    const b = await material({ name: 'Halat', criticalLevel: 2 });
+    await stockIn(central, [{ materialId: a.id, quantity: 3, unitCost: 100 }, { materialId: b.id, quantity: 5 }]);
+    // Son giriş iptal edilmiş: tedarikçisi "son giriş" sayılmaz.
+    const later = await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'İptal Edilen Ltd', lines: [{ materialId: a.id, quantity: 1, unitCost: 999 }] });
+    expect((await owner.post(`/stock/movements/${later.body.id}/reverse`, { reason: 'Yanlış giriş' })).status).toBe(201);
+
+    const res = await owner.get('/materials?belowCritical=true');
+    expect(res.body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect(res.body.items[0]).toMatchObject({ shortage: 7, belowCritical: true, lastPurchase: { supplier: 'Tedarikçi A', unitCost: '100.00' } });
+    expect((await owner.get(`/materials?q=Halat`)).body.items[0]).toMatchObject({ shortage: null, lastPurchase: { supplier: 'Tedarikçi A' } });
+
+    const asOffice = (await office.client.get('/materials?belowCritical=true')).body.items[0];
+    expect(asOffice).toMatchObject({ shortage: 7, lastPurchase: { supplier: 'Tedarikçi A' } });
+    expect(asOffice.lastPurchase).not.toHaveProperty('unitCost');
+  });
+
+  it('arama Türkçe ünsüz yumuşamasını tanır: "kontak" → "Kapı kontağı", "kilit" → "Kapı kilidi"', async () => {
+    const a = await material({ name: 'Kapı kontağı' });
+    const b = await material({ name: 'Kapı kilidi' });
+    expect((await owner.get('/materials?q=kontak')).body.items.map((m: { id: string }) => m.id)).toEqual([a.id]);
+    expect((await owner.get('/materials?q=kilit')).body.items.map((m: { id: string }) => m.id)).toEqual([b.id]);
+    expect((await owner.get('/stock/parts?q=kontak')).body.items.map((m: { id: string }) => m.id)).toContain(a.id);
+  });
+});

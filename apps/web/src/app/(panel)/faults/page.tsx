@@ -12,6 +12,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -356,12 +357,15 @@ function FaultsList() {
             {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}
           </p>
         )}
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<TriangleAlert className="size-8" />} title={tab === 'open' ? t('emptyOpen') : t('empty')} />
         ) : (

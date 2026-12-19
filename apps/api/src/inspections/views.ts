@@ -1,4 +1,4 @@
-import { addDays, FOLLOW_UP_COLORS, labelStatus, type LabelColor, type LabelStatus } from '@artlift/shared';
+import { addDays, defectLabel, FOLLOW_UP_COLORS, labelStatus, type LabelColor, type LabelStatus } from '@artlift/shared';
 import { dayOrNull, toDay } from '../contracts/common.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -26,6 +26,7 @@ export const elevatorRefSelect = {
   name: true,
   labelColor: true,
   labelValidUntil: true,
+  labelFixDeadline: true,
   lifecycle: true,
   archivedAt: true,
   maintenanceTechnicianId: true,
@@ -35,6 +36,7 @@ type ElevatorRef = Prisma.ElevatorGetPayload<{ select: typeof elevatorRefSelect 
 
 export function elevatorRefView(e: ElevatorRef, today: string, dueSoonDays: number) {
   const s = labelStatus(e.labelColor, dayOrNull(e.labelValidUntil), today, dueSoonDays);
+  const fixDeadline = dayOrNull(e.labelFixDeadline);
   return {
     id: e.id,
     code: e.code,
@@ -43,6 +45,9 @@ export function elevatorRefView(e: ElevatorRef, today: string, dueSoonDays: numb
     labelValidUntil: dayOrNull(e.labelValidUntil),
     labelStatus: s.status,
     daysLeft: s.daysLeft,
+    /** Sarı/kırmızıda kusur giderme son tarihi ve kalan gün (geçtiyse eksi); "Geçerli" rozeti yerine gösterilir. */
+    labelFixDeadline: fixDeadline,
+    fixDaysLeft: defectLabel(e.labelColor, fixDeadline, today)?.daysLeft ?? null,
   };
 }
 

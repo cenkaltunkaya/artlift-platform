@@ -1,5 +1,5 @@
 'use client';
-import type { Checklist } from '@artlift/shared';
+import { periodOf, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, CalendarDays, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -90,7 +90,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
                   onOpenChange={(v) => !v && setPlan(null)}
                   mode={plan ?? 'date'}
                   ids={[m.id]}
-                  period={m.period}
+                  period={m.carriedOver ? periodOf(new Date()) : m.period}
                   initialDate={m.plannedDate}
                 />
               </>

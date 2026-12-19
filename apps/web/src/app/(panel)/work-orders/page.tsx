@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -400,6 +401,7 @@ function WorkOrdersList() {
             </>
           )}
         </FilterBar>
+        {tab !== 'quotes' && list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {tab === 'quotes' ? (
           <PendingQuotes />
         ) : list.isLoading ? (
@@ -408,6 +410,8 @@ function WorkOrdersList() {
               <Skeleton key={i} className="h-16" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<HardHat className="size-8" />}

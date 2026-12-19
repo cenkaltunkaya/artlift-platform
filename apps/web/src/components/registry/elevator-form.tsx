@@ -197,20 +197,35 @@ export function ElevatorForm({
       )}
     </Field>
   );
-  const staffSelect = (k: 'maintenanceTechnicianId' | 'faultTechnicianId', label: string, hint: string) => (
-    <Field label={label} hint={hint} error={e[k]?.message}>
-      {(id, d) => (
-        <Select id={id} aria-describedby={d} {...form.register(k, { setValueAs: (v: string) => v || null })}>
-          <option value="">{t('elevators.form.unassigned')}</option>
-          {staff.data?.map((s) => (
-            <option key={s.id} value={s.id}>
-              {fullName(s)}
-            </option>
-          ))}
-        </Select>
-      )}
-    </Field>
-  );
+  // Saha taraması 19.12 (hata 19): seçenekler sunucudan sonra gelir; `register` ile bağlı <select> o an seçeneği olmayan
+  // değeri gösteremiyor ve sayfa yenilenince atanmış teknisyen "Atanmadı" görünüyordu. Değer formdan okunur (kontrollü).
+  const staffSelect = (k: 'maintenanceTechnicianId' | 'faultTechnicianId', label: string, hint: string) => {
+    const value = form.watch(k) ?? '';
+    const known = !value || !staff.data || staff.data.some((s) => s.id === value);
+    return (
+      <Field label={label} hint={hint} error={e[k]?.message}>
+        {(id, d) => (
+          <Select
+            id={id}
+            aria-describedby={d}
+            name={k}
+            value={value}
+            onChange={(ev) => form.setValue(k, ev.target.value || null, { shouldDirty: true })}
+          >
+            <option value="">{t('elevators.form.unassigned')}</option>
+            {/* Seçenekler yüklenirken (veya kişi artık listede değilse) kayıttaki değer kaybolmasın. */}
+            {value && !staff.data && <option value={value}>{t('common.loading')}</option>}
+            {!known && <option value={value}>{t('elevators.form.staffNotListed')}</option>}
+            {staff.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {fullName(s)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    );
+  };
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate>

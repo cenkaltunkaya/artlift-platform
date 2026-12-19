@@ -2915,7 +2915,8 @@
       "receiptNameHint": "Used on receipts and narrow PDF lines. {left, plural, one {# character left} other {# characters left}}.",
       "warrantyYears": "Warranty (years)",
       "showInField": "Show in fault and maintenance list",
-      "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\"."
+      "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\".",
+      "saveAndNew": "Save and add another"
     },
     "materials": {
       "title": "Materials",
@@ -2959,7 +2960,8 @@
       "info": "Material card",
       "warrantyYears": "{years, plural, one {# year} other {# years}}",
       "belowCriticalBanner": "{count} materials are below their critical level.",
-      "belowCriticalShow": "Show them"
+      "belowCriticalShow": "Show them",
+      "createdNext": "{code} saved ({name}). Enter the next one."
     },
     "movements": {
       "title": "Stock movements",
@@ -3100,7 +3102,16 @@
         "OUT": "Save issue",
         "TRANSFER": "Save transfer"
       },
-      "saved": "Movement saved: {number}"
+      "saved": "Movement saved: {number}",
+      "col": {
+        "material": "Material",
+        "quantity": "Quantity",
+        "unitCost": "Unit price",
+        "lineTotal": "Amount"
+      },
+      "totalNet": "Total (excl. VAT)",
+      "totalVat": "VAT",
+      "totalGross": "Grand total (incl. VAT)"
     },
     "movement": {
       "back": "Stock movements",
@@ -3163,7 +3174,17 @@
       "fromTo": "{from} → {to}",
       "openMovement": "Open movement {number}",
       "noDifference": "No differences; stock unchanged.",
-      "again": "New count"
+      "again": "New count",
+      "filterSearch": "Search the list (name or code)",
+      "filterView": "Rows to show",
+      "view": {
+        "all": "All",
+        "uncounted": "Not counted",
+        "diff": "Different"
+      },
+      "filterEmpty": "No rows match this filter.",
+      "draftRestored": "Your unfinished count was restored.",
+      "draftClear": "Start over"
     },
     "my": {
       "title": "My vehicle stock",

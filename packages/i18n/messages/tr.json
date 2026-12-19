@@ -2915,7 +2915,8 @@
       "receiptNameHint": "Fişte ve dar PDF satırlarında kullanılır. {left} karakter kaldı.",
       "warrantyYears": "Garanti (yıl)",
       "showInField": "Arıza ve bakım listesinde göster",
-      "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür."
+      "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür.",
+      "saveAndNew": "Kaydet ve yenisini ekle"
     },
     "materials": {
       "title": "Malzemeler",
@@ -2959,7 +2960,8 @@
       "info": "Malzeme kartı",
       "warrantyYears": "{years} yıl",
       "belowCriticalBanner": "{count} malzeme kritik seviyenin altında.",
-      "belowCriticalShow": "Listele"
+      "belowCriticalShow": "Listele",
+      "createdNext": "{code} kaydedildi ({name}). Sıradakini girebilirsiniz."
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -3100,7 +3102,16 @@
         "OUT": "Çıkışı kaydet",
         "TRANSFER": "Transferi kaydet"
       },
-      "saved": "Hareket kaydedildi: {number}"
+      "saved": "Hareket kaydedildi: {number}",
+      "col": {
+        "material": "Malzeme",
+        "quantity": "Miktar",
+        "unitCost": "Birim fiyat",
+        "lineTotal": "Tutar"
+      },
+      "totalNet": "Toplam (KDV hariç)",
+      "totalVat": "KDV",
+      "totalGross": "Genel toplam (KDV dahil)"
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -3163,7 +3174,17 @@
       "fromTo": "{from} → {to}",
       "openMovement": "{number} hareketini aç",
       "noDifference": "Fark yok; stok değişmedi.",
-      "again": "Yeni sayım"
+      "again": "Yeni sayım",
+      "filterSearch": "Listede ara (ad veya kod)",
+      "filterView": "Gösterilecek satırlar",
+      "view": {
+        "all": "Tümü",
+        "uncounted": "Sayılmamış",
+        "diff": "Farklı"
+      },
+      "filterEmpty": "Bu süzgece uyan satır yok.",
+      "draftRestored": "Yarım kalan sayımınız geri yüklendi.",
+      "draftClear": "Baştan başla"
     },
     "my": {
       "title": "Aracımdaki stok",

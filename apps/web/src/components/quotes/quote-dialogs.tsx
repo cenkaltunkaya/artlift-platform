@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { QuoteAmountBox } from '@/components/quotes/quote-view';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, ApiError } from '@/lib/api';
@@ -138,6 +139,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
       }
     >
       <div className="flex flex-col gap-4">
+        <QuoteAmountBox quote={quote} label={`${t('total')} · ${quote.displayNumber} · ${quote.customer.name}`} />
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">{t('decision')}</legend>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">

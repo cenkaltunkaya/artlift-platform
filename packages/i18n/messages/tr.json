@@ -1325,7 +1325,8 @@
         "supersede": "Teklifin yerine yenisi geldi",
         "update": "Teklif güncellendi",
         "deliver": "Yedek parça teslim edildi (stoktan düşüldü, borç yazıldı)",
-        "ordered": "Yedek parça siparişi işaretlendi"
+        "ordered": "Yedek parça siparişi işaretlendi",
+        "copy": "Teklif kopyalanarak yeni taslak açıldı"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -2269,7 +2270,9 @@
       "en81_BLUE": "Mavi: hafif kusur",
       "en81_YELLOW": "Sarı: kusurlu",
       "en81_RED": "Kırmızı: güvensiz",
-      "customerTasks": "Müşteriye ait işler"
+      "customerTasks": "Müşteriye ait işler",
+      "draft": "TASLAK",
+      "draftBanner": "TASLAK: Bu teklif henüz gönderilmedi; fiyatlar kesin değildir."
     },
     "workOrder": {
       "title": "TESLİM TUTANAĞI",
@@ -3821,7 +3824,9 @@
       "grandTotal": "Genel toplam",
       "internal": "İç bilgi – müşteriye görünmez",
       "cost": "Maliyet",
-      "profit": "Kâr"
+      "profit": "Kâr",
+      "withVatShort": "KDV dahil toplam",
+      "noVatShort": "KDV eklenmez"
     },
     "customerPicker": {
       "change": "Değiştir",
@@ -3939,7 +3944,9 @@
       "sectionNotesHint": "PDF'te ve portalda görünür.",
       "needLinesToSend": "Göndermek için en az bir kalem ekleyin.",
       "needElevatorToSend": "Gönderilemez: bakım teklifinde en az bir asansör seçin (aylık ücret asansöre bağlanır).",
-      "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin."
+      "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin.",
+      "sendConfirmText": "Teklif müşteriye gönderilmiş sayılır; ardından PDF ve paylaşım bağlantısı açılır.",
+      "sendSummary": "{number} · {customer}"
     },
     "list": {
       "title": "Teklifler",
@@ -4033,7 +4040,8 @@
       "byRoleRequired": "Onay veren kişinin sıfatını seçin.",
       "phone": "Aranan numara (isteğe bağlı)",
       "phoneHint": "Telefonla aradığınız numara; kayda geçer.",
-      "personRequired": "Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunludur."
+      "personRequired": "Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunludur.",
+      "total": "Teklif tutarı"
     },
     "detail": {
       "notFound": "Teklif bulunamadı",
@@ -4111,7 +4119,13 @@
         "text": "Teklifin PDF'i ekli e-posta bina yöneticisinin, yoksa carinin e-posta adresine gider ve mesaj geçmişine yazılır."
       },
       "decisionPerson": "Onay veren",
-      "recordedBy": "Kaydeden, ne zaman"
+      "recordedBy": "Kaydeden, ne zaman",
+      "copy": "Kopyala",
+      "copyTitle": "Teklif kopyalansın mı?",
+      "copyText": "{number} teklifinin kalemleri, carisi, asansörleri, notları ve indirimi yeni bir taslağa kopyalanır. Yeni teklif kendi numarasını alır; tarih bugündür, geçerlilik süresi varsayılan olur. Durum, onay, gönderim ve arıza bağlantısı kopyalanmaz.",
+      "copyConfirm": "Kopyala ve düzenle",
+      "copied": "{number} taslağı açıldı; düzenleyip gönderebilirsiniz.",
+      "copyCancel": "Vazgeç"
     },
     "settings": {
       "title": "Teklif ayarları",

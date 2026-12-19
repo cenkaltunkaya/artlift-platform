@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarPlus, ClipboardCheck, Copy, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { EmailSendButton } from '@/components/messages/email-send';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -25,7 +26,7 @@ import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 
-type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
+type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'copy' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
 
 function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
   const d = useDate();
@@ -109,6 +110,18 @@ function QuoteDetailView({ id }: { id: string }) {
       router.push(`/quotes/${r.id}`);
     });
 
+  // Ar-Ge tur 7: her tekliften yeni taslak (yeni numara sunucuda); kopyanın düzenleme sayfası açılır.
+  const canCopy = can('quote.create');
+  const copyQuote = () =>
+    run(async () => {
+      const r = await post<QuoteDetail>(`/quotes/${id}/copy`);
+      qc.setQueryData(['quote', r.id], r);
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+      setDialog(null);
+      toast.success(t('copied', { number: r.displayNumber }));
+      router.push(`/quotes/${r.id}`);
+    });
+
   const canDecide = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.record_decision');
   const canExtend = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.send');
   const canRevise = ['SENT', 'REJECTED', 'EXPIRED'].includes(x.status) && can('quote.create');
@@ -184,6 +197,12 @@ function QuoteDetailView({ id }: { id: string }) {
             {!['DRAFT', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.send') && (
               <EmailSendButton path={`/quotes/${id}/email`} title={t('email.title', { number: x.displayNumber })} description={t('email.text')} />
             )}
+            {canCopy && (
+              <Button variant="secondary" onClick={() => setDialog('copy')}>
+                <Copy className="size-4" aria-hidden />
+                {t('copy')}
+              </Button>
+            )}
             <PdfButton url={`/api/v1/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
             {canCancel && (
               <Button variant="ghost" onClick={() => setDialog('cancel')}>
@@ -222,7 +241,7 @@ function QuoteDetailView({ id }: { id: string }) {
       {renewal && <Alert tone="brand">{t('renewalInfo', { number: x.contract!.number, date: day(x.renewalPeriodStart) })}</Alert>}
 
       {editable ? (
-        <QuoteEditor key={x.version} initial={x} />
+        <QuoteEditor key={`${x.id}-${x.version}`} initial={x} />
       ) : (
         <>
           {/* Sıradaki iş: duruma göre öne çıkan işlemler */}
@@ -459,6 +478,25 @@ function QuoteDetailView({ id }: { id: string }) {
           quote={{ id: x.id, displayNumber: x.displayNumber, type: x.type, title: x.title, customer: x.customer, building: x.building }}
           open={dialog === 'workOrder'}
           onOpenChange={(o) => setDialog(o ? 'workOrder' : null)}
+        />
+      )}
+      {canCopy && (
+        <Dialog
+          open={dialog === 'copy'}
+          onOpenChange={(o) => !busy && setDialog(o ? 'copy' : null)}
+          title={t('copyTitle')}
+          description={t('copyText', { number: x.displayNumber })}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setDialog(null)} disabled={busy}>
+                {t('copyCancel')}
+              </Button>
+              <Button loading={busy} onClick={copyQuote}>
+                <Copy className="size-4" aria-hidden />
+                {t('copyConfirm')}
+              </Button>
+            </>
+          }
         />
       )}
       <ShareDialog quote={x} open={dialog === 'share'} onOpenChange={(o) => setDialog(o ? 'share' : null)} justSent={justSent} />

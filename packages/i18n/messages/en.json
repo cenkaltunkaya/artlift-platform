@@ -1325,7 +1325,8 @@
         "supersede": "Quote replaced by a newer revision",
         "update": "Quote updated",
         "deliver": "Spare parts delivered (stock deducted, debited)",
-        "ordered": "Spare part order marked"
+        "ordered": "Spare part order marked",
+        "copy": "Quote copied into a new draft"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -2269,7 +2270,9 @@
       "en81_BLUE": "Blue: minor defect",
       "en81_YELLOW": "Yellow: defective",
       "en81_RED": "Red: unsafe",
-      "customerTasks": "Customer's responsibilities"
+      "customerTasks": "Customer's responsibilities",
+      "draft": "DRAFT",
+      "draftBanner": "DRAFT: This quotation has not been sent yet; prices are not final."
     },
     "workOrder": {
       "title": "HANDOVER REPORT",
@@ -3821,7 +3824,9 @@
       "grandTotal": "Grand total",
       "internal": "Internal – not visible to the customer",
       "cost": "Cost",
-      "profit": "Profit"
+      "profit": "Profit",
+      "withVatShort": "Total incl. VAT",
+      "noVatShort": "No VAT added"
     },
     "customerPicker": {
       "change": "Change",
@@ -3939,7 +3944,9 @@
       "sectionNotesHint": "Shown on the PDF and in the portal.",
       "needLinesToSend": "Add at least one line to send.",
       "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
-      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract."
+      "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract.",
+      "sendConfirmText": "The quote will be marked as sent to the customer; the PDF and share link open next.",
+      "sendSummary": "{number} · {customer}"
     },
     "list": {
       "title": "Quotes",
@@ -4033,7 +4040,8 @@
       "byRoleRequired": "Select the role of the person who decided.",
       "phone": "Number called (optional)",
       "phoneHint": "The number you called; it is recorded.",
-      "personRequired": "For decisions taken by phone or in person, the name and role of the person are required."
+      "personRequired": "For decisions taken by phone or in person, the name and role of the person are required.",
+      "total": "Quote amount"
     },
     "detail": {
       "notFound": "Quote not found",
@@ -4111,7 +4119,13 @@
         "text": "An email with the quote PDF goes to the building manager's address (or the customer's) and is recorded in the message log."
       },
       "decisionPerson": "Decided by",
-      "recordedBy": "Recorded by, when"
+      "recordedBy": "Recorded by, when",
+      "copy": "Copy",
+      "copyTitle": "Copy this quote?",
+      "copyText": "The lines, customer, elevators, notes and discount of {number} are copied into a new draft. The new quote gets its own number, is dated today and uses the default validity period. Status, decision, sending and fault link are not copied.",
+      "copyConfirm": "Copy and edit",
+      "copied": "Draft {number} opened; you can edit and send it.",
+      "copyCancel": "Cancel"
     },
     "settings": {
       "title": "Quote settings",

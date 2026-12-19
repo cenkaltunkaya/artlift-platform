@@ -25,6 +25,7 @@ export class QuotePdfService {
     const b = v.building;
     return {
       locale: s.defaultLocale,
+      draft: q.status === 'DRAFT',
       company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       displayNumber: q.displayNumber,
       type: q.type,

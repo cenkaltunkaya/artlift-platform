@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarPlus, ClipboardCheck, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,7 +11,7 @@ import { DecisionDialog, ShareDialog, SimpleDialog } from '@/components/quotes/q
 import { QuoteEditor } from '@/components/quotes/quote-editor';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
-import { ConvertDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
+import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 
-type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | 'schedule' | null;
+type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
 
 function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
   const d = useDate();
@@ -73,6 +73,14 @@ function QuoteDetailView({ id }: { id: string }) {
     }
   }, [params, q.data?.status, id, router]);
 
+  // Hesap > Faturalanacaklar'dan "Teslim et" ile gelince teslim penceresi açılır.
+  useEffect(() => {
+    if (params.get('deliver') === '1' && q.data?.status === 'APPROVED') {
+      setDialog('deliver');
+      router.replace(`/quotes/${id}`, { scroll: false });
+    }
+  }, [params, q.data?.status, id, router]);
+
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/quotes" className="text-brand hover:underline">{t('back')}</Link>} />;
   const x = q.data;
@@ -112,6 +120,15 @@ function QuoteDetailView({ id }: { id: string }) {
   // Ar-Ge 19.12.2026: onaylı tamirat/parça teklifinin sıradaki adımı (arıza kaydı açıp teknisyene verme).
   const repairType = x.type === 'REPAIR' || x.type === 'PARTS';
   const canSchedule = x.status === 'APPROVED' && repairType && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('fault.open');
+  // Cenk 19.12.2026: depodan müşteriye parça satışı yedek parça teklifiyle; teslimde stoktan düşer, cariye borç yazılır.
+  const canDeliver = x.status === 'APPROVED' && x.type === 'PARTS' && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('stock.move') && can('account.manage');
+  const delivered = x.status === 'CONVERTED' && x.type === 'PARTS' && !x.fault;
+  const canOrder = canDeliver && can('quote.create');
+  const markOrdered = (ordered: boolean) =>
+    run(async () => {
+      set(await post<QuoteDetail>(`/quotes/${id}/ordered`, { ordered, version: x.version }));
+      toast.success(ordered ? tn('orderedSaved') : tn('orderedUndone'));
+    });
   // Aday müşteriye asansörsüz gönderilmiş bakım teklifi: dönüştürmeden önce asansör kayıtları açılmalı.
   const freeMaintenanceLines = x.type === 'MAINTENANCE' && !renewal && x.lines.some((l) => !l.elevator);
   const elevatorNames = x.elevators.map((e) => `${e.name} (${e.code})`).join(', ');
@@ -241,7 +258,19 @@ function QuoteDetailView({ id }: { id: string }) {
                     </Alert>
                   ) : (
                     // Aday caride "önce müşteriye dönüştürün" uyarısı yukarıda zaten görünür.
-                    x.customer.status === 'ACTIVE' && <p className="text-sm text-muted">{tn('repairNext')}</p>
+                    x.customer.status === 'ACTIVE' &&
+                    (x.type === 'PARTS' && x.orderedAt ? (
+                      <Alert tone="brand">
+                        {tn('orderedOn', { date: d.date(x.orderedAt) })}{' '}
+                        {canOrder && (
+                          <button type="button" className="font-medium underline" disabled={busy} onClick={() => markOrdered(false)}>
+                            {tn('orderedUndo')}
+                          </button>
+                        )}
+                      </Alert>
+                    ) : (
+                      <p className="text-sm text-muted">{x.type === 'PARTS' ? tn('partsNext') : tn('repairNext')}</p>
+                    ))
                   )
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -257,8 +286,20 @@ function QuoteDetailView({ id }: { id: string }) {
                       {t('openWorkOrder')}
                     </Button>
                   )}
+                  {canDeliver && (
+                    <Button className="h-12 sm:h-10" onClick={() => setDialog('deliver')}>
+                      <PackageCheck className="size-4" aria-hidden />
+                      {tn('deliver')}
+                    </Button>
+                  )}
+                  {canOrder && !x.orderedAt && (
+                    <Button variant="secondary" className="h-12 sm:h-10" loading={busy} onClick={() => markOrdered(true)}>
+                      <Truck className="size-4" aria-hidden />
+                      {tn('ordered')}
+                    </Button>
+                  )}
                   {canSchedule && (
-                    <Button className="h-12 sm:h-10" onClick={() => setDialog('schedule')}>
+                    <Button variant={canDeliver ? 'secondary' : undefined} className="h-12 sm:h-10" onClick={() => setDialog('schedule')}>
                       <UserRoundCheck className="size-4" aria-hidden />
                       {tn('schedule')}
                     </Button>
@@ -301,6 +342,7 @@ function QuoteDetailView({ id }: { id: string }) {
               </Link>
             </Alert>
           )}
+          {delivered && <Alert tone="success">{tn('delivered', { date: x.convertedAt ? d.date(x.convertedAt) : '—' })}</Alert>}
           {x.status === 'CONVERTED' && x.contract && (
             <Alert tone="success">
               {t('convertedTo')}{' '}
@@ -353,7 +395,7 @@ function QuoteDetailView({ id }: { id: string }) {
                     time={x.decision?.decidedAt ?? null}
                     extra={x.decision ? [tsrc(x.decision.source), x.decision.channel ? tch(x.decision.channel) : null].filter(Boolean).join(' · ') : null}
                   />
-                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : (x.type === 'MAINTENANCE' || workType) && <Step label={workType ? t('step.workOrder') : t('step.converted')} time={x.convertedAt} />}
+                  {x.status === 'CANCELLED' ? <Step label={t('step.cancelled')} time={x.cancelledAt} /> : (x.type === 'MAINTENANCE' || workType) ? <Step label={workType ? t('step.workOrder') : t('step.converted')} time={x.convertedAt} /> : repairType && x.status === 'CONVERTED' && <Step label={x.type === 'PARTS' && !x.fault ? t('step.delivered') : t('step.workDone')} time={x.convertedAt} />}
                 </ol>
               </Card>
               {x.decision && (
@@ -468,6 +510,19 @@ function QuoteDetailView({ id }: { id: string }) {
             void qc.invalidateQueries({ queryKey: ['contracts'] });
             toast.success(t('converted', { number: r.contract.number }));
             router.push(`/contracts/${r.contract.id}`);
+          }}
+        />
+      )}
+      {canDeliver && (
+        <DeliverDialog
+          quote={x}
+          open={dialog === 'deliver'}
+          onOpenChange={(o) => setDialog(o ? 'deliver' : null)}
+          onDone={(r) => {
+            set(r.quote);
+            void qc.invalidateQueries({ queryKey: ['account'] });
+            void qc.invalidateQueries({ queryKey: ['depot'] });
+            toast.success(r.movement ? tn('deliveredToast', { movement: r.movement.number, entry: r.entry?.number ?? '' }) : tn('deliveredToastNoStock', { entry: r.entry?.number ?? '' }));
           }}
         />
       )}

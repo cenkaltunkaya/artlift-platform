@@ -775,6 +775,10 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   async quoteWorkDone(auth: AuthContext, quoteId: string, input: WorkDoneInput, ip: string) {
     const locale = await this.locale(auth.tenantId);
     return this.run(auth.tenantId, async (tx) => {
+      // Malzemeli yedek parça satışı teklif ekranındaki "Teslim edildi" ile yapılır (stoktan düşüş + borç birlikte);
+      // burada yalnız borç yazılırsa malzeme depoda görünmeye devam ederdi.
+      const parts = await tx.quote.findFirst({ where: { id: quoteId, type: 'PARTS', faultId: null, lines: { some: { materialId: { not: null } } } }, select: { id: true } });
+      if (parts) throw Errors.conflict('QUOTE_DELIVER_ON_QUOTE');
       const e = await this.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, quoteId, input);
       return entryView(e!);
     });

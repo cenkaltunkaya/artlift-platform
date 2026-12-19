@@ -2,15 +2,16 @@
 import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { todayIso, type QuoteDetail } from '@/lib/quotes';
+import { todayIso, useQuoteFormat, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { depotLabel, type Depot, type DepotDetail } from '@/lib/stock';
 import type { Elevator, Page } from '@/lib/types';
 
 /** Carinin (ve teklif binaya bağlıysa o binanın) aktif asansörleri. */
@@ -206,6 +207,145 @@ export function ConvertDialog({
             ))}
           </div>
         )}
+        {error && <Alert>{error}</Alert>}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Yedek parça satışı (Cenk 19.12.2026): onaylı PARTS teklifi müşteriye teslim edildi. Malzemeli kalemler seçilen
+ * depodan çıkış hareketiyle düşer ve teklif toplamı cariye borç yazılır (tek işlem; sunucu denetler).
+ */
+export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: QuoteDetail; open: boolean; onOpenChange: (o: boolean) => void; onDone: (r: { quote: QuoteDetail; movement: { id: string; number: string } | null; entry: { id: string; number: string } | null }) => void }) {
+  const t = useTranslations('quotes.nextStep');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const f = useQuoteFormat();
+  const withMaterial = quote.lines.filter((l) => l.materialId);
+  // Siparişi verilmiş parça çoğunlukla doğrudan tedarikçiden gelir; değilse depodan.
+  const [source, setSource] = useState<'DEPOT' | 'SUPPLIER'>(quote.orderedAt ? 'SUPPLIER' : 'DEPOT');
+  useEffect(() => {
+    if (open) setSource(quote.orderedAt ? 'SUPPLIER' : 'DEPOT');
+  }, [open, quote.orderedAt]);
+  const stocked = source === 'DEPOT' ? withMaterial : [];
+  const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false'), enabled: open && stocked.length > 0 });
+  const [picked, setPicked] = useState('');
+  const depotId = picked || (depots.data?.find((d) => d.isDefault) ?? depots.data?.find((d) => d.type !== 'VEHICLE'))?.id || '';
+  const depot = useQuery({ queryKey: ['depot', depotId], queryFn: () => api<DepotDetail>(`/depots/${depotId}`), enabled: open && !!depotId });
+  const [date, setDate] = useState(todayIso());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const have = new Map((depot.data?.items ?? []).map((i) => [i.material.id, i.quantity]));
+  const short = depot.data ? stocked.filter((l) => (have.get(l.materialId!) ?? 0) < l.quantity) : [];
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && (stocked.length === 0 || !!depotId);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await post(`/quotes/${quote.id}/deliver`, { source, depotId: stocked.length ? depotId : null, entryDate: date, version: quote.version }));
+      onOpenChange(false);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      title={t('deliverTitle')}
+      description={withMaterial.length ? t('deliverText') : t('deliverTextNoStock')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} disabled={!valid} onClick={submit}>
+            {t('deliverConfirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {withMaterial.length > 0 && (
+          <div>
+            <p id="part-source" className="mb-1.5 text-sm font-medium">
+              {t('source')}
+            </p>
+            <div role="radiogroup" aria-labelledby="part-source" className="grid gap-2 sm:grid-cols-2">
+              {(['DEPOT', 'SUPPLIER'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === k}
+                  onClick={() => setSource(k)}
+                  className={
+                    source === k
+                      ? 'rounded-lg border-2 border-brand bg-brand-soft px-3 py-2 text-start'
+                      : 'rounded-lg border-2 border-line px-3 py-2 text-start hover:bg-canvas'
+                  }
+                >
+                  <span className="block text-sm font-medium">{t(`sourceOption.${k}`)}</span>
+                  <span className="block text-xs text-muted">{t(`sourceHint.${k}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {stocked.length > 0 && (
+          <>
+            <Field label={t('depot')}>
+              {(id) => (
+                <Select id={id} value={depotId} onChange={(e) => setPicked(e.target.value)}>
+                  {(depots.data ?? []).map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {depotLabel(d)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <div className="overflow-hidden rounded-lg border border-line">
+              <table className="w-full text-sm">
+                <thead className="bg-canvas text-start text-xs text-muted">
+                  <tr>
+                    <th className="px-3 py-2 text-start font-medium">{t('deliverMaterial')}</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('deliverQty')}</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('deliverInDepot')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line" data-testid="deliver-lines">
+                  {stocked.map((l) => {
+                    const h = have.get(l.materialId!) ?? 0;
+                    const low = !!depot.data && h < l.quantity;
+                    return (
+                      <tr key={l.id}>
+                        <td className="px-3 py-2">{l.name}</td>
+                        <td className="px-3 py-2 text-end tabular-nums">{f.qty(l.quantity)}</td>
+                        <td className={low ? 'px-3 py-2 text-end font-medium tabular-nums text-danger' : 'px-3 py-2 text-end tabular-nums text-muted'}>{depot.data ? f.qty(h) : '…'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {short.length > 0 && <Alert tone="warning">{t('deliverShort', { count: short.length })}</Alert>}
+            {quote.lines.length > stocked.length && <p className="text-[13px] text-muted">{t('deliverFreeLines', { count: quote.lines.length - stocked.length })}</p>}
+          </>
+        )}
+        <Field label={t('deliverDate')} hint={t('deliverDateHint')}>
+          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start rtl:text-end" />}
+        </Field>
+        <p className="flex items-baseline justify-between gap-3 rounded-lg bg-canvas px-3 py-2 text-sm">
+          <span className="text-muted">{t('deliverDebt', { name: quote.customer.name })}</span>
+          <span className="font-semibold tabular-nums">{f.money(quote.totals.grandTotal, quote.currency)}</span>
+        </p>
         {error && <Alert>{error}</Alert>}
       </div>
     </Dialog>

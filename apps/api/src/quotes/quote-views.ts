@@ -67,6 +67,7 @@ export const quoteSelect = {
   cancelledAt: true,
   cancelReason: true,
   convertedAt: true,
+  orderedAt: true,
   contractId: true,
   renewalPeriodStart: true,
   version: true,
@@ -224,6 +225,8 @@ export function officeView(q: QuoteRow, withCost: boolean, day: string) {
     cancelledAt: q.cancelledAt,
     cancelReason: q.cancelReason,
     convertedAt: q.convertedAt,
+    /** Yedek parça: siparişi verildi (Cenk 19.12.2026) */
+    orderedAt: q.orderedAt,
     contract: q.contract,
     renewalPeriodStart: dayOrNull(q.renewalPeriodStart),
     /** Ek teklifin bağlı olduğu iş emri / teklifden açılan iş emri (Aşama 8) */
@@ -257,6 +260,7 @@ export const listSelect = {
   decidedAt: true,
   decisionSource: true,
   convertedAt: true,
+  orderedAt: true,
   urgent: true,
   createdAt: true,
   version: true,
@@ -294,6 +298,7 @@ export function listView(q: ListRow, withCost: boolean, day: string) {
     decidedAt: q.decidedAt,
     decisionSource: q.decisionSource,
     convertedAt: q.convertedAt,
+    orderedAt: q.orderedAt,
     urgent: q.urgent,
     contract: q.contract,
     workOrderId: q.workOrderId,

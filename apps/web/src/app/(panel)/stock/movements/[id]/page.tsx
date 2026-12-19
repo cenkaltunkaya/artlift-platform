@@ -80,7 +80,17 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
   const m = q.data;
   const withCost = can('stock.view_cost');
   const reversible = can('stock.move') && !m.reversedById && m.type !== 'REVERSAL';
-  const refHref = m.ref ? (m.ref.type === 'MAINTENANCE' ? `/maintenance/${m.ref.id}` : `/faults/${m.ref.id}`) : null;
+  const refHref = !m.ref
+    ? null
+    : m.ref.type === 'MAINTENANCE'
+      ? `/maintenance/${m.ref.id}`
+      : m.ref.type === 'FAULT'
+        ? `/faults/${m.ref.id}`
+        : m.ref.type === 'QUOTE'
+          ? `/quotes/${m.ref.id}`
+          : m.ref.workOrderId
+            ? `/work-orders/${m.ref.workOrderId}`
+            : null;
   const isCount = m.type === 'COUNT';
   const depotName = (depotId: string) => depotLabel([m.sourceDepot, m.targetDepot].find((x) => x?.id === depotId));
   const showDepotPerLine = m.type === 'TRANSFER' || (m.type === 'REVERSAL' && m.sourceDepot && m.targetDepot);

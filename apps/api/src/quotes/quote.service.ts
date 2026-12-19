@@ -11,6 +11,8 @@ import {
   quoteDecisionSchema,
   quoteListSchema,
   type quoteScheduleFaultSchema,
+  type quoteDeliverSchema,
+  type quoteOrderedSchema,
   type quoteStatsSchema,
   type QuoteSource,
   searchKey,
@@ -36,6 +38,8 @@ import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, ty
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
 import { FaultService } from '../faults/fault.service.js';
+import { AccountService } from '../account/account.service.js';
+import { postMovement, type LedgerLine } from '../stock/ledger.js';
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -122,6 +126,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     private readonly portal: PortalService,
     private readonly contracts: ContractService,
     private readonly faults: FaultService,
+    private readonly account: AccountService,
   ) {}
 
   /** Süre dolumu ve cevapsız teklif hatırlatması: saatte bir taranır (tekrar çalıştırmak güvenli; testte kapalı). */
@@ -914,6 +919,77 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (!count) throw Errors.conflict('QUOTE_HAS_FAULT');
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.schedule_fault', entityType: 'quote', entityId: id, after: { faultId: f.id, faultNumber: f.number, elevatorId: plan.elevatorId, assigneeId: f.assigneeId }, ip });
       return { quote: await this.detail(tx, auth, await this.load(tx, id)), fault: { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId } };
+    });
+  }
+
+  /**
+   * Yedek parça satışı (Cenk 19.12.2026): onaylı PARTS teklifi müşteriye teslim edildi. Tek işlemde malzemeli
+   * kalemler seçilen depodan çıkış hareketiyle düşer (eksi stok ayarı kapalıysa yetmeyen stok reddedilir) ve teklif
+   * toplamı cariye borç yazılır (hesap modülünün kuralları: teklifteki KDV/tevkifat, kuruş iki hane, vade).
+   * Arızaya bağlı teklifte iş arıza akışıyla yürür (parça teknisyenin aracından düşer); burada teslim edilmez.
+   */
+  async deliver(auth: AuthContext, id: string, input: z.output<typeof quoteDeliverSchema>, ip: string) {
+    const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
+    const locale = await this.account.locale(auth.tenantId);
+    return this.account.run(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM quote WHERE id = ${id}::uuid FOR UPDATE`;
+      const q = await this.load(tx, id);
+      if (q.type !== 'PARTS') throw Errors.conflict('QUOTE_NOT_PARTS');
+      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+      if (q.workOrderId) throw Errors.conflict('QUOTE_IS_EXTRA_WORK');
+      if (q.faultId) throw Errors.conflict('QUOTE_HAS_FAULT');
+      if (q.customer.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      if (q.version !== input.version) throw Errors.versionConflict();
+      const stocked = input.source === 'DEPOT' ? q.lines.filter((l) => l.materialId) : [];
+      const depot = stocked.length ? await tx.depot.findUnique({ where: { id: input.depotId! }, select: { id: true, name: true, archivedAt: true } }) : null;
+      if (stocked.length && !depot) throw Errors.badRequest('DEPOT_NOT_FOUND');
+      if (depot?.archivedAt) throw Errors.conflict('DEPOT_ARCHIVED');
+      const ids = [...new Set(stocked.map((l) => l.materialId!))];
+      const materials = new Map((await tx.material.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } })).map((m) => [m.id, m]));
+      const number = quoteNumber(q);
+      let movement: { id: string; number: string } | null = null;
+      if (depot && stocked.length) {
+        const lines: LedgerLine[] = stocked.map((l) => ({ materialId: l.materialId!, depotId: depot.id, quantity: l.quantity.negated() }));
+        const r = await postMovement(tx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          type: 'OUT',
+          sourceDepotId: depot.id,
+          reason: `${number} – ${q.customer.name}`.slice(0, 300),
+          refType: 'QUOTE',
+          refId: q.id,
+          lines,
+          enforceNonNegative: !allowNegative,
+          materialNames: materials,
+        });
+        movement = { id: r.movement.id, number: r.movement.number };
+        await this.audit.log(tx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          action: 'stock.out',
+          entityType: 'stock_movement',
+          entityId: r.movement.id,
+          after: { number: r.movement.number, type: 'OUT', sourceDepotId: depot.id, ref: { type: 'QUOTE', id: q.id, number }, lines: stocked.map((l) => ({ materialId: l.materialId, quantity: l.quantity.toString() })) },
+          ip,
+        });
+      }
+      const entry = await this.account.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, q.id, { reason: '', entryDate: input.entryDate });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null }, ip });
+      return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, entry: entry ? { id: entry.id, number: entry.number } : null };
+    });
+  }
+
+  /** Onaylı yedek parça teklifinde "Sipariş verildi" işareti (Cenk 19.12.2026); teslime kadar geri alınabilir. */
+  async markOrdered(auth: AuthContext, id: string, input: z.output<typeof quoteOrderedSchema>, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.type !== 'PARTS') throw Errors.conflict('QUOTE_NOT_PARTS');
+      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+      if (q.version !== input.version) throw Errors.versionConflict();
+      const orderedAt = input.ordered ? (q.orderedAt ?? new Date()) : null;
+      await tx.quote.update({ where: { id }, data: { orderedAt, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.ordered', entityType: 'quote', entityId: id, before: { orderedAt: q.orderedAt }, after: { orderedAt }, ip });
+      return this.detail(tx, auth, await this.load(tx, id));
     });
   }
 

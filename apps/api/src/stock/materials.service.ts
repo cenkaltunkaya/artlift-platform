@@ -17,18 +17,20 @@ type ListQuery = z.output<typeof materialListSchema>;
 
 export const MATERIAL_SEQUENCE = 'MATERIAL';
 
-/** Malzemelerin tüm aktif depolardaki toplam miktarı. */
-export async function materialTotals(tx: Tx, ids: string[]): Promise<Map<string, Dec>> {
-  const map = new Map<string, Dec>();
+/** Toplam ve depolardaki (araçlar hariç; kritik seviye bununla karşılaştırılır) miktar. */
+export async function materialStock(tx: Tx, ids: string[]): Promise<Map<string, { total: Dec; central: Dec }>> {
+  const map = new Map<string, { total: Dec; central: Dec }>();
   if (!ids.length) return map;
-  const rows = await tx.$queryRaw<{ material_id: string; total: string }[]>`
-    SELECT b.material_id, sum(b.quantity)::text AS total
+  const rows = await tx.$queryRaw<{ material_id: string; total: string; central: string }[]>`
+    SELECT b.material_id, sum(b.quantity)::text AS total, coalesce(sum(b.quantity) FILTER (WHERE d.type = 'CENTRAL'), 0)::text AS central
     FROM stock_balance b JOIN depot d ON d.id = b.depot_id
     WHERE b.material_id = ANY(${ids}::uuid[]) AND d.archived_at IS NULL
     GROUP BY b.material_id`;
-  for (const r of rows) map.set(r.material_id, dec(r.total));
+  for (const r of rows) map.set(r.material_id, { total: dec(r.total), central: dec(r.central) });
   return map;
 }
+
+const NO_STOCK = { total: ZERO, central: ZERO };
 
 /**
  * Malzemelerin son (iptal edilmemiş) stok girişi: tedarikçi, tarih ve birim alış fiyatı.
@@ -89,9 +91,11 @@ export class MaterialsService {
       if (key === 'quantity') {
         // Toplam miktar hesaplanan bir değer: eşleşen tüm kayıtlar sıralanır, sayfa sırası imleçte (konum) taşınır.
         const all = await tx.material.findMany({ where, select: { id: true, name: true } });
-        const totals = await materialTotals(tx, all.map((m) => m.id));
+        // Kritik görünümde sütun yalnız depolardaki miktarı gösterir; sıralama da ona göre.
+        const stock = await materialStock(tx, all.map((m) => m.id));
+        const amount = (id: string) => { const s = stock.get(id) ?? NO_STOCK; return q.belowCritical ? s.central : s.total; };
         all.sort((a, b) => {
-          const d = (totals.get(a.id) ?? ZERO).comparedTo(totals.get(b.id) ?? ZERO);
+          const d = amount(a.id).comparedTo(amount(b.id));
           return (desc ? -d : d) || a.name.localeCompare(b.name, 'tr') || a.id.localeCompare(b.id);
         });
         const offset = Math.max(0, Number.parseInt(q.cursor ?? '0', 10) || 0);
@@ -111,7 +115,7 @@ export class MaterialsService {
         page = toPage(rows, q.limit);
       }
       const ids = page.items.map((m) => m.id);
-      const totals = await materialTotals(tx, ids);
+      const totals = await materialStock(tx, ids);
       const last = await lastPurchases(tx, ids);
       const withCost = canViewCost(auth);
       const withPurchase = canViewPurchasePrice(auth);
@@ -120,7 +124,7 @@ export class MaterialsService {
         items: page.items.map((m) => {
           const l = last.get(m.id);
           const lastPurchase = l ? { supplier: l.supplier, at: l.at, ...(withCost ? { unitCost: money(l.unitCost) } : {}) } : null;
-          return { ...materialView(m, totals.get(m.id) ?? ZERO, withCost, withPurchase), lastPurchase };
+          return { ...materialView(m, totals.get(m.id) ?? NO_STOCK, withCost, withPurchase), lastPurchase };
         }),
       };
     });
@@ -132,7 +136,7 @@ export class MaterialsService {
       SELECT m.id FROM material m
       LEFT JOIN (
         SELECT b.material_id, sum(b.quantity) AS total
-        FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL
+        FROM stock_balance b JOIN depot d ON d.id = b.depot_id AND d.archived_at IS NULL AND d.type = 'CENTRAL'
         GROUP BY b.material_id
       ) t ON t.material_id = m.id
       WHERE m.critical_level IS NOT NULL AND coalesce(t.total, 0) < m.critical_level`;
@@ -157,9 +161,10 @@ export class MaterialsService {
       });
       balances.sort((a, b) => Number(b.depot.isDefault) - Number(a.depot.isDefault) || a.depot.type.localeCompare(b.depot.type) || a.depot.name.localeCompare(b.depot.name, 'tr'));
       const total = balances.reduce((s, b) => s.plus(b.quantity), ZERO);
+      const central = balances.filter((b) => b.depot.type === 'CENTRAL').reduce((s, b) => s.plus(b.quantity), ZERO);
       const withCost = canViewCost(auth);
       return {
-        ...materialView(m, total, withCost),
+        ...materialView(m, { total, central }, withCost),
         balances: balances.map((b) => {
           const row = { depot: b.depot, quantity: qty(b.quantity)! };
           return withCost ? { ...row, value: m.purchasePrice ? money(m.purchasePrice.times(b.quantity.isNegative() ? ZERO : b.quantity)) : null } : row;
@@ -181,7 +186,7 @@ export class MaterialsService {
         }),
       );
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'material.create', entityType: 'material', entityId: created.id, after: created, ip });
-      return materialView(created, ZERO, canViewCost(auth));
+      return materialView(created, NO_STOCK, canViewCost(auth));
     });
   }
 
@@ -204,8 +209,8 @@ export class MaterialsService {
         }),
       );
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'material.update', entityType: 'material', entityId: id, before, after, ip });
-      const totals = await materialTotals(tx, [id]);
-      return materialView(after, totals.get(id) ?? ZERO, canViewCost(auth));
+      const totals = await materialStock(tx, [id]);
+      return materialView(after, totals.get(id) ?? NO_STOCK, canViewCost(auth));
     });
   }
 
@@ -214,8 +219,8 @@ export class MaterialsService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.material.findUnique({ where: { id }, select: materialSelect });
       if (!before) throw Errors.notFound();
-      const totals = await materialTotals(tx, [id]);
-      if (Boolean(before.archivedAt) === archived) return materialView(before, totals.get(id) ?? ZERO, canViewCost(auth));
+      const totals = await materialStock(tx, [id]);
+      if (Boolean(before.archivedAt) === archived) return materialView(before, totals.get(id) ?? NO_STOCK, canViewCost(auth));
       const after = await tx.material.update({ where: { id }, data: { archivedAt: archived ? new Date() : null, version: { increment: 1 } }, select: materialSelect });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
@@ -227,7 +232,7 @@ export class MaterialsService {
         after: { archivedAt: after.archivedAt },
         ip,
       });
-      return materialView(after, totals.get(id) ?? ZERO, canViewCost(auth));
+      return materialView(after, totals.get(id) ?? NO_STOCK, canViewCost(auth));
     });
   }
 

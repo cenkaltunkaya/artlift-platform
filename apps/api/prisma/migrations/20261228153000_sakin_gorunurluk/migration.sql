@@ -1,6 +1,6 @@
--- Sakin görünürlüğü (19.12.2026, Cenk): sakin ve görevli, bina ayarı açıksa ve cari tek binalıysa hesap ekstresini görür.
+-- Sakin görünürlüğü (19.12.2026, Cenk): sakin, bina ayarı açıksa hesap ekstresini görür (görevli/kapıcı görmez).
 -- 1) Bina ayarı artık varsayılan açık; mevcut binalar da açılır (ofis bina kartından kapatabilir).
--- 2) Görevli ve Sakin şablon rollerine `portal.account` eklenir (ödeme izni `portal.pay` eklenmez).
+-- 2) Sakin şablon rolüne `portal.account` eklenir (ödeme izni `portal.pay` eklenmez).
 ALTER TABLE "building" ALTER COLUMN "residents_see_balance" SET DEFAULT true;
 
 DO $$
@@ -12,7 +12,7 @@ BEGIN
     INSERT INTO role_permission (tenant_id, role_id, permission)
       SELECT r.tenant_id, r.id, 'portal.account'
       FROM role r
-      WHERE r.tenant_id = t.id AND r.system_key IN ('resident', 'building_staff')
+      WHERE r.tenant_id = t.id AND r.system_key = 'resident'
     ON CONFLICT DO NOTHING;
   END LOOP;
   PERFORM set_config('app.tenant_id', '', true);

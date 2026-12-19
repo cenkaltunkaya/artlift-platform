@@ -11,16 +11,19 @@ import { balancesOf, day, money, ZERO } from './ledger.js';
 export type PortalAccountLevel = 'FULL';
 type Access = { level: PortalAccountLevel; pay: boolean };
 
-/** Ekstreyi bina ayarına bağlı gören müşteri rolleri (19.12.2026 Cenk): ödeme yapmazlar. */
-const BUILDING_USER_ROLES = new Set(['resident', 'building_staff']);
+/** Ekstreyi bina ayarına bağlı gören müşteri rolü (19.12.2026 Cenk): ödeme yapmaz. */
+const RESIDENT_ROLE = 'resident';
+/** Görevli (kapıcı) ekstreyi hiçbir durumda görmez (19.12.2026 Cenk: "hesap kitap işleri onu ilgilendirmiyor"). */
+const NO_ACCOUNT_ROLES = new Set(['building_staff']);
 
 /**
  * Portal cari erişimi (Aşama 10; sakin görünürlüğü 19.12.2026). Bakiye cari düzeyindedir, bina başına bölünmez:
  * - `portal.account` izni olan rolün **cari** ataması → o cari.
  * - **Bina** ataması → yalnızca carinin tek (etkin) binası varsa; çok binalı caride tek bina yöneticisi görmez.
- * - Sakin ve görevli: binasının ayarı (residents_see_balance, varsayılan açık) açıksa carinin ekstresini görür; çok
+ * - Sakin: binasının ayarı (residents_see_balance, varsayılan açık) açıksa carinin ekstresini görür; çok
  *   binalı caride (site) de tüm carinin ekstresini görür (19.12.2026 Cenk);
- *   yöneticiyle aynı ekstreyi görürler ama hiçbir zaman ödeme yapamazlar (rolde `portal.pay` olsa bile).
+ *   yöneticiyle aynı ekstreyi görür ama hiçbir zaman ödeme yapamaz (rolde `portal.pay` olsa bile).
+ * - Görevli (kapıcı): rolde `portal.account` olsa bile hiçbir cariye ekstre erişimi almaz.
  * - Kapsam dışı cari için 404 (varlığı sızmaz).
  * Ödeme (`portal.pay`) aynı kapsam kuralıyla.
  */
@@ -49,14 +52,14 @@ export class AccountPortalService {
       const perms = new Set(a.role.permissions.map((p) => p.permission));
       // Rolün izni ve kullanıcının etkin izni birlikte aranır (kişiye özel kısıtlama varsa o geçerli).
       const canAccount = perms.has('portal.account') && auth.permissions.has('portal.account');
-      if (!canAccount) continue;
-      const buildingUser = BUILDING_USER_ROLES.has(a.role.systemKey ?? '');
+      if (!canAccount || NO_ACCOUNT_ROLES.has(a.role.systemKey ?? '')) continue;
+      const buildingUser = a.role.systemKey === RESIDENT_ROLE;
       const canPay = !buildingUser && perms.has('portal.pay') && auth.permissions.has('portal.pay');
       if (a.scopeType === 'CUSTOMER' && !buildingUser) {
         grant(a.scopeId, { level: 'FULL', pay: canPay });
         continue;
       }
-      // Bina ataması: yönetici için cari tek etkin binalı olmalı. Sakin ve görevli çok binalı caride (site) de tüm
+      // Bina ataması: yönetici için cari tek etkin binalı olmalı. Sakin çok binalı caride (site) de tüm
       // carinin ekstresini görür (19.12.2026 Cenk), yeter ki kendi binasının ayarı açık olsun.
       const b =
         a.scopeType === 'BUILDING'

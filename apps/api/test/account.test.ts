@@ -616,7 +616,7 @@ describe('Online ödeme (deneme modu, sahte sağlayıcı)', () => {
 });
 
 describe('Portal kapsamı', () => {
-  it('K12: çok binalı caride tek bina yöneticisi bakiye/ekstre görmez, cari yöneticisi ile sakin ve görevli görür; iç alan yok', async () => {
+  it('K12: çok binalı caride tek bina yöneticisi bakiye/ekstre görmez, cari yöneticisi ile sakin görür, görevli görmez; iç alan yok', async () => {
     const s = await setup();
     const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
     const d = await manualDebit(s.c.id, '1000');
@@ -651,10 +651,10 @@ describe('Portal kapsamı', () => {
     expect(JSON.stringify(data)).not.toMatch(/Elle borç testi|GİZLİ/);
     expect(d.reason).toBe('Elle borç testi');
 
-    // Sakin ve görevli: çok binalı caride (site) de kendi binasının ayarı açıksa tüm carinin ekstresini görür
+    // Sakin: çok binalı caride (site) de kendi binasının ayarı açıksa tüm carinin ekstresini görür
     // (19.12.2026 Cenk); site yöneticisiyle aynı müşteri DTO'su, ödeme yok.
     expect((await owner.get(`/buildings/${b2.id}`)).body.residentsSeeBalance).toBe(true);
-    for (const c of [resident, staff]) {
+    for (const c of [resident]) {
       expect((await c.get('/portal/account')).body.customers).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', balance: '600.00', level: 'FULL', payer: false, canPay: false }]);
       expect((await c.get(`/portal/account/${s.c.id}/statement`)).body).toEqual(st);
       expect((await c.get(`/portal/account/${s.c.id}/payments`)).body).toEqual(pays);
@@ -662,14 +662,20 @@ describe('Portal kapsamı', () => {
       expect((await getBinary(c, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
       expect((await c.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(403);
     }
-    // Sakinin binasında ayar kapalıysa o sakin görmez; ayarı açık olan diğer binanın görevlisi görmeye devam eder.
+    // Görevli (kapıcı) ekstreyi hiç görmez (19.12.2026 Cenk), binasının ayarı açık olsa bile.
+    expect((await owner.get(`/buildings/${s.b.id}`)).body.residentsSeeBalance).toBe(true);
+    expect((await staff.get('/portal/account')).body.customers).toEqual([]);
+    for (const url of [`/portal/account/${s.c.id}/statement`, `/portal/account/${s.c.id}/payments`, `/portal/account/${s.c.id}/statement.pdf`, `/portal/account/payments/${pays[0].id}/receipt.pdf`])
+      expect([403, 404], url).toContain((await staff.get(url)).status);
+    expect((await staff.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(403);
+    // Sakinin binasında ayar kapalıysa o sakin görmez.
     await sql(`UPDATE building SET residents_see_balance = false WHERE id = $1`, [b2.id]);
     expect((await resident.get('/portal/account')).body.customers).toEqual([]);
     expect((await resident.get(`/portal/account/${s.c.id}/statement`)).status).toBe(404);
-    expect((await staff.get('/portal/account')).body.customers).toHaveLength(1);
+    expect((await site.get('/portal/account')).body.customers).toHaveLength(1);
   });
 
-  it('sakin görünürlüğü (19.12.2026): tek binalı caride sakin ve görevli yöneticinin ekstresini görür, ödeme yapamaz; ayar kapalıyken 404', async () => {
+  it('sakin görünürlüğü (19.12.2026): tek binalı caride sakin yöneticinin ekstresini görür, görevli görmez, ödeme yapamaz; ayar kapalıyken 404', async () => {
     const s = await setup();
     const one = (await owner.post('/customers', { name: 'Tek Apartman' })).body;
     // Yeni bina: ayar varsayılan açık.
@@ -689,7 +695,7 @@ describe('Portal kapsamı', () => {
     expect((await m1.get('/portal/account')).body.customers).toEqual([{ id: one.id, name: 'Tek Apartman', balance: '500.00', level: 'FULL', payer: true, canPay: false }]);
     const mgrStatement = (await m1.get(`/portal/account/${one.id}/statement`)).body;
     const mgrPayments = (await m1.get(`/portal/account/${one.id}/payments`)).body;
-    for (const c of [r1, g1]) {
+    for (const c of [r1]) {
       expect((await c.get('/portal/account')).body).toMatchObject({ customers: [{ id: one.id, name: 'Tek Apartman', balance: '500.00', level: 'FULL', payer: false, canPay: false }], bank: null });
       // Yöneticinin gördüğüyle aynı müşteri DTO'su: fatura numaralı borç ve tahsilat; iç gerekçe/not yok.
       const st = (await c.get(`/portal/account/${one.id}/statement`)).body;
@@ -711,12 +717,22 @@ describe('Portal kapsamı', () => {
     for (const url of [`/portal/account/${one.id}/statement`, `/portal/account/${one.id}/payments`, `/portal/account/${one.id}/statement.pdf`]) expect((await r2.get(url)).status, url).toBe(404);
     expect((await r2.get('/portal/account')).body.customers.map((c: { id: string }) => c.id)).not.toContain(one.id);
 
+    // Görevli (kapıcı) ekstreyi hiç görmez (19.12.2026 Cenk).
+    expect((await g1.get('/portal/account')).body.customers).toEqual([]);
+    for (const url of [`/portal/account/${one.id}/statement`, `/portal/account/${one.id}/payments`, `/portal/account/${one.id}/statement.pdf`, `/portal/account/payments/${mgrPayments[0].id}/receipt.pdf`])
+      expect([403, 404], url).toContain((await g1.get(url)).status);
+    // Ofis görevli rolüne ekstre iznini elle verse bile görevli göremez.
+    const gid = ((await owner.get('/roles')).body as { id: string; name: string }[]).find((r) => r.name === 'Görevli')!.id;
+    const grole = (await owner.get(`/roles/${gid}`)).body;
+    expect(grole.permissions).not.toContain('portal.account');
+    expect((await owner.patch(`/roles/${gid}`, { ...grole, permissions: [...grole.permissions, 'portal.account'] })).status).toBe(200);
+    expect((await g1.get('/portal/account')).body.customers).toEqual([]);
+    expect((await g1.get(`/portal/account/${one.id}/statement`)).status).toBe(404);
+
     // Online ödeme açık olsa da sakin ve görevli ödeme yapamaz ("Öde" yok); yönetici yapabilir.
     await owner.put('/payments/online-settings', { enabled: true, mode: 'SANDBOX' });
-    for (const c of [r1, g1]) {
-      expect((await c.post('/portal/account/pay', { customerId: one.id })).status).toBe(403);
-      expect((await c.get('/portal/account')).body.customers[0].canPay).toBe(false);
-    }
+    for (const c of [r1, g1]) expect((await c.post('/portal/account/pay', { customerId: one.id })).status).toBe(403);
+    expect((await r1.get('/portal/account')).body.customers[0].canPay).toBe(false);
     expect((await m1.get('/portal/account')).body.customers[0].canPay).toBe(true);
     expect((await m1.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(404);
     // Sakine ödeme izni yanlışlıkla verilse de ödeme yapamaz.
@@ -725,10 +741,10 @@ describe('Portal kapsamı', () => {
     expect((await owner.patch(`/roles/${rid}`, { ...role, permissions: [...role.permissions, 'portal.pay'] })).status).toBe(200);
     expect((await r1.post('/portal/account/pay', { customerId: one.id })).status).toBe(404);
 
-    // Ofis bina kartından kapatınca sakin ve görevli göremez; yönetici görmeye devam eder.
+    // Ofis bina kartından kapatınca sakin göremez; yönetici görmeye devam eder.
     const bb = (await owner.get(`/buildings/${ob.id}`)).body;
     expect((await owner.patch(`/buildings/${ob.id}`, { version: bb.version, residentsSeeBalance: false })).status).toBe(200);
-    for (const c of [r1, g1]) {
+    for (const c of [r1]) {
       expect((await c.get('/portal/account')).body.customers).toEqual([]);
       for (const url of [`/portal/account/${one.id}/statement`, `/portal/account/${one.id}/payments`, `/portal/account/${one.id}/statement.pdf`, `/portal/account/payments/${mgrPayments[0].id}/receipt.pdf`])
         expect((await c.get(url)).status, url).toBe(404);

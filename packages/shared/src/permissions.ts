@@ -206,6 +206,6 @@ export const SYSTEM_ROLE_TEMPLATES: {
   },
   { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay', 'portal.report_monthly'] },
   // 19.12.2026 Cenk: görevli ve sakin ekstreyi görür (bina ayarı açık ve cari tek binalıysa; ödeme yapmaz).
-  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.account'] },
+  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
   { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.account'] },
 ];

@@ -1508,8 +1508,8 @@
       "sectionManager": "Bina yöneticisi",
       "sectionManagerHint": "Arıza ve bakımda aranacak kişi.",
       "sectionLocationHint": "Teknisyenin yol tarifi alabilmesi için haritada işaretleyin.",
-      "residentsSeeBalance": "Sakinler ve görevliler hesap ekstresini görsün",
-      "residentsSeeBalanceHint": "Açıkken bu binanın sakinleri ve görevlisi portalda bakiyeyi, kesilen faturaları, yapılan ödemeleri ve ekstre PDF'ini görür; ödeme düğmesini görmez. Carinin birden çok binası varsa (site) tüm carinin ekstresini görürler.",
+      "residentsSeeBalance": "Sakinler hesap ekstresini görsün",
+      "residentsSeeBalanceHint": "Açıkken bu binanın sakinleri portalda bakiyeyi, kesilen faturaları, yapılan ödemeleri ve ekstre PDF'ini görür; ödeme düğmesini görmez. Carinin birden çok binası varsa (site) tüm carinin ekstresini görürler. Görevli (kapıcı) ekstreyi hiç görmez.",
       "managerEmail": "Yönetici e-postası",
       "managerEmailHint": "Bakım formu, teklif ve makbuz e-postaları önce bu adrese gider; boşsa carinin e-postasına."
     },

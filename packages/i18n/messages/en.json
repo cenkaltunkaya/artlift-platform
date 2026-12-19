@@ -4371,6 +4371,10 @@
       "SOON": "Deadline approaching",
       "OVERDUE": "Deadline passed"
     },
+    "defectLabel": {
+      "RED": "Red label",
+      "YELLOW": "Yellow label"
+    },
     "title": "Inspections / labels",
     "description": "Periodic inspection labels, inspection records and appointments of the elevators.",
     "new": "Add inspection record",
@@ -4384,6 +4388,9 @@
     "pendingBanner": "{count, plural, one {# inspection record} other {# inspection records}} sent from the field await your approval.",
     "daysLeft": "{days} days left",
     "daysAgo": "{days} days ago",
+    "fixLeft": "{days, plural, =0 {last day to fix} one {# day left} other {# days left}}",
+    "fixOverdue": "{days} days overdue",
+    "fixNoDate": "no deadline",
     "filter": {
       "color": "Label colour",
       "allColors": "All colours",
@@ -4408,6 +4415,7 @@
       "pending": "{count} record(s) awaiting approval",
       "validUntil": "Valid until: {date}",
       "noValidUntil": "No expiry date",
+      "fixDeadline": "Defect fix deadline: {date}",
       "openDefects": "{count} open defect(s)",
       "appointment": "Appointment: {date} {window}",
       "noAppointment": "No appointment",
@@ -4634,6 +4642,8 @@
       "status": "Status",
       "validUntil": "Valid until",
       "labelDate": "Label date",
+      "fixDeadline": "Defect fix deadline",
+      "fixDeadlineNone": "Not set",
       "nextAppointment": "Next appointment",
       "noAppointment": "None",
       "all": "All inspection records"
@@ -4718,8 +4728,10 @@
       "addDay": "Add reminder",
       "customerSmsDays": "SMS to building manager (days before)",
       "customerSmsDaysHint": "0 means no SMS.",
-      "fixDeadlineDays": "Defect fix period (days)",
-      "fixDeadlineDaysHint": "After inspection, for yellow/red labels.",
+      "yellowFixDays": "Yellow label: defect fix period (days)",
+      "yellowFixDaysHint": "After inspection. 120 days under the regulation.",
+      "redFixDays": "Red label: defect fix period (days)",
+      "redFixDaysHint": "After inspection. 60 days under the regulation.",
       "followUpWarnDays": "Deadline warning (days before)",
       "followUpWarnDaysHint": "To the office before the defect fix deadline.",
       "bodies": "Inspection bodies",

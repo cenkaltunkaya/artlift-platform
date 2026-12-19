@@ -1,11 +1,12 @@
 'use client';
-import { labelStatus } from '@artlift/shared';
+import { defectLabel, labelStatus } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardPen, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/misc';
+import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
 import { useInspectionSettings, type Appointment } from '@/lib/inspections';
 import { todayIso, useDay } from '@/lib/quotes';
@@ -27,6 +28,8 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
   const settings = useInspectionSettings();
   const due = settings.data ? Math.max(...settings.data.reminderDays) : 60;
   const s = labelStatus(elevator.labelColor, elevator.labelValidUntil, todayIso(), due);
+  // Sarı/kırmızıda kusur giderme son tarihi (en son onaylı kayıttan) ve kalan gün.
+  const defect = defectLabel(elevator.labelColor, elevator.labelFixDeadline ?? null, todayIso());
   const appts = useQuery({
     queryKey: ['inspections', 'appointments', 'active', elevator.id],
     queryFn: () => api<Appointment[]>(`/inspections/appointments?status=active&elevatorId=${elevator.id}`),
@@ -50,7 +53,7 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
           )
         }
       />
-      <dl className="grid gap-4 px-5 py-4 text-sm sm:grid-cols-4">
+      <dl className={cn('grid gap-4 px-5 py-4 text-sm sm:grid-cols-4', defect && 'sm:grid-cols-3 lg:grid-cols-5')}>
         <div>
           <dt className="text-muted">{t('color')}</dt>
           <dd className="mt-0.5 font-medium">
@@ -60,7 +63,7 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
         <div>
           <dt className="text-muted">{t('status')}</dt>
           <dd className="mt-0.5">
-            <LabelStatusBadge status={s.status} daysLeft={s.daysLeft} />
+            <LabelStatusBadge status={s.status} daysLeft={s.daysLeft} color={elevator.labelColor} fixDaysLeft={defect?.daysLeft} />
           </dd>
         </div>
         <div>
@@ -71,6 +74,14 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
           <dt className="text-muted">{t('labelDate')}</dt>
           <dd className="mt-0.5">{day(elevator.labelDate)}</dd>
         </div>
+        {defect && (
+          <div>
+            <dt className="text-muted">{t('fixDeadline')}</dt>
+            <dd className={cn('mt-0.5', defect.daysLeft !== null && defect.daysLeft < 0 && 'font-medium text-danger')}>
+              {elevator.labelFixDeadline ? day(elevator.labelFixDeadline) : t('fixDeadlineNone')}
+            </dd>
+          </div>
+        )}
       </dl>
       <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-sm">
         <span className="text-muted">{t('nextAppointment')}:</span>

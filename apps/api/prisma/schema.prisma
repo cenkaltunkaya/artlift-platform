@@ -413,6 +413,10 @@ model Elevator {
   labelColor              LabelColor         @default(NONE) @map("label_color")
   labelDate               DateTime?          @map("label_date") @db.Date
   labelValidUntil         DateTime?          @map("label_valid_until") @db.Date
+  /// Önbellek: en son onaylı kaydın kusur giderme son tarihi (yalnız sarı/kırmızıda dolu; tetikleyici).
+  labelFixDeadline        DateTime?          @map("label_fix_deadline") @db.Date
+  /// Veritabanında hesaplanan sıra (GENERATED ALWAYS): kırmızı 0, sarı 1, diğer 2. Uygulama yazmaz.
+  labelRank               Int                @default(dbgenerated()) @map("label_rank") @db.SmallInt
   detectionReportDone     Boolean            @default(false) @map("detection_report_done")
   warrantyStatus          String             @default("UNKNOWN") @map("warranty_status")
   warrantyUntil           DateTime?          @map("warranty_until") @db.Date
@@ -455,6 +459,7 @@ model Elevator {
   @@index([tenantId, buildingId])
   @@index([tenantId, identityNo])
   @@index([tenantId, lifecycle])
+  @@index([tenantId, labelRank, labelFixDeadline, labelValidUntil], map: "elevator_tenant_id_label_rank_idx")
   @@map("elevator")
 }
 

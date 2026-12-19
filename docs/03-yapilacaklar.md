@@ -17,6 +17,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Firma ayarları > Mesai saatleri: 2027 dini bayram tarihlerini ekle (her yıl tekrar)
 - [ ] 📱 Firma ayarları: telefon, adres, e-posta, vergi dairesi ve vergi no alanlarını doldur (şu an boş; teklif ve form PDF'lerinin başlığında yalnız firma adı çıkıyor)
 - [ ] 📱 GitHub'da `claude/teshis-sms` dalını sil (isteğe bağlı, zararsız)
+- [ ] 📱 **Muayene kuruluşuna (veya avukata) sor:** sarı etikette kusur giderme süresi 120 gün, kırmızıda 60 gün mü? (19.12.2026'dan beri Ayarlar > Yıllık denetim'de iki ayrı süre; varsayılan 120/60, farklıysa oradan değiştir.)
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.

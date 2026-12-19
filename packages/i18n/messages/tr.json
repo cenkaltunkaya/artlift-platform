@@ -4371,6 +4371,10 @@
       "SOON": "Son tarih yaklaşıyor",
       "OVERDUE": "Son tarih geçti"
     },
+    "defectLabel": {
+      "RED": "Kırmızı etiket",
+      "YELLOW": "Sarı etiket"
+    },
     "title": "Denetim / Etiket takibi",
     "description": "Asansörlerin periyodik kontrol etiketleri, denetim kayıtları ve randevular.",
     "new": "Denetim kaydı ekle",
@@ -4384,6 +4388,9 @@
     "pendingBanner": "{count, plural, one {# denetim kaydı} other {# denetim kaydı}} sahadan geldi, onayınızı bekliyor.",
     "daysLeft": "{days} gün kaldı",
     "daysAgo": "{days} gün geçti",
+    "fixLeft": "{days, plural, =0 {kusur için son gün} other {# gün kaldı}}",
+    "fixOverdue": "süresi {days} gün geçti",
+    "fixNoDate": "son tarih yok",
     "filter": {
       "color": "Etiket rengi",
       "allColors": "Tüm renkler",
@@ -4408,6 +4415,7 @@
       "pending": "{count} kayıt onay bekliyor",
       "validUntil": "Geçerlilik: {date}",
       "noValidUntil": "Geçerlilik tarihi yok",
+      "fixDeadline": "Kusur giderme son tarihi: {date}",
       "openDefects": "{count} açık kusur",
       "appointment": "Randevu: {date} {window}",
       "noAppointment": "Randevu yok",
@@ -4634,6 +4642,8 @@
       "status": "Durum",
       "validUntil": "Geçerlilik bitişi",
       "labelDate": "Etiket tarihi",
+      "fixDeadline": "Kusur giderme son tarihi",
+      "fixDeadlineNone": "Yazılmamış",
       "nextAppointment": "Sıradaki randevu",
       "noAppointment": "Yok",
       "all": "Tüm denetim kayıtları"
@@ -4718,8 +4728,10 @@
       "addDay": "Hatırlatma ekle",
       "customerSmsDays": "Bina yöneticisine SMS (gün kala)",
       "customerSmsDaysHint": "0 yazılırsa SMS gönderilmez.",
-      "fixDeadlineDays": "Kusur giderme süresi (gün)",
-      "fixDeadlineDaysHint": "Sarı/kırmızı etikette denetimden sonra.",
+      "yellowFixDays": "Sarı etiket: kusur giderme süresi (gün)",
+      "yellowFixDaysHint": "Denetimden sonra. Yönetmelikte 120 gün.",
+      "redFixDays": "Kırmızı etiket: kusur giderme süresi (gün)",
+      "redFixDaysHint": "Denetimden sonra. Yönetmelikte 60 gün.",
       "followUpWarnDays": "Son tarih uyarısı (gün kala)",
       "followUpWarnDaysHint": "Kusur giderme son tarihinden önce ofise.",
       "bodies": "Muayene kuruluşları",

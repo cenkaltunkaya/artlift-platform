@@ -32,6 +32,8 @@ export type SyncFault = {
   createdAt: string;
   assignedAt: string | null;
   departedAt: string | null;
+  /** 19.12.2026: "Gördüm" anı (eski sunucu göndermezse yok) */
+  seenAt?: string | null;
   arrivedAt: string | null;
   leftSiteAt: string | null;
   awaitingParts: boolean;

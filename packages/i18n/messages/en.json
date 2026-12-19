@@ -8904,7 +8904,9 @@
         "closing": "Closed",
         "partRequestSent": "Parts request saved.",
         "partsRequired": "Add at least one part.",
-        "notInPackage": "This fault is not on the phone. Refresh where you have signal."
+        "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
+        "seen": "Seen",
+        "seenAt": "Seen: {time}"
       },
       "workOrder": {
         "title": "Work order",

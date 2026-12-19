@@ -50,6 +50,11 @@ export function completeMaintenance(o: Outbox, id: string, label: string, d: Dra
   });
 }
 
+/** 19.12.2026: "Gördüm" — ofis, mahsur kalmada teknisyenin işi görüp görmediğini bilir. */
+export function seenFault(o: Outbox, id: string, label: string) {
+  return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/seen`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
+}
+
 export function departFault(o: Outbox, id: string, label: string) {
   return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/depart`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
 }

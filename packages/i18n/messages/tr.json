@@ -8904,7 +8904,9 @@
         "closing": "Kapatıldı",
         "partRequestSent": "Parça talebi kaydedildi.",
         "partsRequired": "En az bir parça ekleyin.",
-        "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin."
+        "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin.",
+        "seen": "Gördüm",
+        "seenAt": "Gördünüz: {time}"
       },
       "workOrder": {
         "title": "İş emri",

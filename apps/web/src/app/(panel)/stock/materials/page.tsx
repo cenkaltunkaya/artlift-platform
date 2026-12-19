@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, TriangleAlert, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -28,6 +28,10 @@ export default function MaterialsPage() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [critical, setCritical] = useState(false);
+  // Kritik stok bildiriminden gelindiyse (?belowCritical=true) kritik görünümü açık gelir.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('belowCritical') === 'true') setCritical(true);
+  }, []);
   const query = useDeferredValue(q.trim());
 
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000 });

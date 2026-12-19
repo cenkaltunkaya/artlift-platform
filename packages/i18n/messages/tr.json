@@ -834,7 +834,8 @@
       "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı"
     },
     "stock": {
-      "negative": "Stok eksiye düştü: {material} ({depot})"
+      "negative": "Stok eksiye düştü: {material} ({depot})",
+      "below_critical": "Kritik seviyenin altına indi: {material}"
     },
     "quote": {
       "reminder": "Cevap bekleyen teklif: {number} ({customer}), {days} gündür yanıt yok",

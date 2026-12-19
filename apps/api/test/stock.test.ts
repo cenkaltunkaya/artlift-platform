@@ -685,6 +685,31 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect(asOffice.lastPurchase).not.toHaveProperty('unitCost');
   });
 
+  it('kritik seviyenin altına inince stok sorumlusuna tek bildirim; transfer ve zaten kritik altındaki düşüş yeni bildirim açmaz; ofis almaz', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const central = await centralId();
+    const a = await material({ name: 'Fotosel', criticalLevel: 5 });
+    await stockIn(central, [{ materialId: a.id, quantity: 8 }]);
+    const notes = async (c: Client = owner) =>
+      (await c.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'stock.below_critical');
+    const out = (n: number) => owner.post('/stock/movements', { type: 'OUT', sourceDepotId: central, reason: 'Fire', lines: [{ materialId: a.id, quantity: n }] });
+
+    expect((await out(3)).status).toBe(201); // 8 → 5: kritik seviyede, altında değil
+    expect(await notes()).toHaveLength(0);
+    expect((await out(1)).status).toBe(201); // 5 → 4: altına indi
+    const first = await notes();
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({ title: 'notifications.stock.below_critical', data: { material: 'Fotosel', count: 1, url: '/stock/materials?belowCritical=true', items: [{ quantity: 4, criticalLevel: 5 }] } });
+    expect((await out(1)).status).toBe(201); // 4 → 3: zaten altında
+    expect(await notes()).toHaveLength(1);
+
+    // Araca transfer toplamı değiştirmez.
+    const { vehicleId } = await techWithVehicle();
+    expect((await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central, targetDepotId: vehicleId, lines: [{ materialId: a.id, quantity: 1 }] })).status).toBe(201);
+    expect(await notes()).toHaveLength(1);
+    expect(await notes(office.client)).toHaveLength(0);
+  });
+
   it('arama Türkçe ünsüz yumuşamasını tanır: "kontak" → "Kapı kontağı", "kilit" → "Kapı kilidi"', async () => {
     const a = await material({ name: 'Kapı kontağı' });
     const b = await material({ name: 'Kapı kilidi' });

@@ -18,9 +18,9 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { staffWhere } from '../oncall/oncall.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { balanceOf, dec, lockBalances, postMovement, qty, type Dec, type LedgerLine, type NegativeBalance } from './ledger.js';
+import { stockManagerIds } from './alerts.js';
 import { canViewCost, movementSelect, movementView, type MovementRow, type RefInfo } from './views.js';
 import { defaultDepot, depotItems, vehicleDepotOf } from './depots.service.js';
 
@@ -386,24 +386,7 @@ export class StockService {
     items: NegativeBalance[],
     materials: Map<string, { code: string; name: string }>,
   ) {
-    const users = await tx.user.findMany({
-      where: {
-        ...staffWhere,
-        OR: [
-          { roleAssignments: { some: { role: { archivedAt: null, systemKey: 'owner' } } } },
-          { roleAssignments: { some: { role: { archivedAt: null, permissions: { some: { permission: 'stock.manage' } } } } } },
-          { permissionOverrides: { some: { permission: 'stock.manage', effect: 'GRANT' } } },
-        ],
-      },
-      select: {
-        id: true,
-        roleAssignments: { select: { role: { select: { systemKey: true } } } },
-        permissionOverrides: { where: { permission: 'stock.manage' }, select: { effect: true } },
-      },
-    });
-    const ids = users
-      .filter((u) => u.roleAssignments.some((a) => a.role.systemKey === 'owner') || !u.permissionOverrides.some((o) => o.effect === 'REVOKE'))
-      .map((u) => u.id);
+    const ids = await stockManagerIds(tx);
     if (!ids.length) return;
     const list = items.map((i) => ({ materialId: i.materialId, code: materials.get(i.materialId)?.code, name: materials.get(i.materialId)?.name, quantity: qty(i.quantity) }));
     const data = {

@@ -156,7 +156,8 @@
     "reports": "Raporlar",
     "reportsDashboard": "Yönetim paneli",
     "portalMonthly": "Aylık bakım özeti",
-    "backups": "Yedekler"
+    "backups": "Yedekler",
+    "dataCleanup": "Veri temizliği"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -3431,7 +3432,7 @@
       }
     },
     "share": {
-      "title": "Teklifi paylaş",
+      "title": "Teklifi müşteriye ilet",
       "sentTitle": "{number} gönderildi",
       "description": "PDF'i indirin veya telefonun paylaş menüsüyle gönderin.",
       "message": "{customer} için {number} numaralı teklifimiz: {link}",
@@ -3470,7 +3471,7 @@
       "back": "Teklifler",
       "revised": "{number} açıldı",
       "fromFault": "Arıza {number}",
-      "share": "Paylaş",
+      "share": "Müşteriye ilet",
       "pdfPreview": "PDF önizleme",
       "pdf": "PDF",
       "cancel": "İptal et",
@@ -8614,6 +8615,77 @@
       "understood": "Okudum, anladım; bu yedeğe dönmek istiyorum.",
       "submit": "Evet, bu yedeğe dön",
       "started": "Geri dönüş başladı. İlerlemeyi bu sayfada görebilirsiniz."
+    }
+  },
+  "dataCleanup": {
+    "title": "Veri temizliği",
+    "description": "Test ve deneme kayıtlarının listesi (canlıya geçiş için).",
+    "notice": "Bu liste yalnız gösterir, hiçbir şey silinmez. Canlıya geçiş günü onayına sunulur.",
+    "loadError": "Liste yüklenemedi. Sayfayı yenileyin.",
+    "summary": {
+      "matchedTitle": "Test kaydı gibi görünenler",
+      "generatedAt": "Tarama zamanı: {at}",
+      "realTitle": "Gerçek görünen iş kayıtları",
+      "realText": "Test listesine girmeyen kayıtların sayısı.",
+      "noReal": "Gerçek iş kaydı görünmüyor: geçiş günü veritabanı tamamen sıfırlanabilir (belge numaraları 0001'den başlar).",
+      "hasReal": "Gerçek görünen kayıtlar var: geçiş günü yalnız sizin onayladığınız test kayıtları silinir, gerisi kalır."
+    },
+    "group": {
+      "customers": "Cariler",
+      "buildings": "Binalar (test carisine bağlı olmayan)",
+      "elevators": "Asansörler (test binasına bağlı olmayan)",
+      "users": "Kullanıcılar ve personel",
+      "materials": "Malzemeler",
+      "depots": "Depolar",
+      "faults": "Arızalar",
+      "quotes": "Teklifler",
+      "workOrders": "İş emirleri"
+    },
+    "real": {
+      "customers": "Cari",
+      "faults": "Arıza",
+      "maintenances": "Bakım",
+      "quotes": "Teklif",
+      "payments": "Tahsilat"
+    },
+    "groupCount": "{n, plural, =0 {Kayıt yok} other {# kayıt}}",
+    "groupEmpty": "Bu grupta test kaydı gibi görünen bir şey yok.",
+    "truncated": "İlk {shown} kayıt gösteriliyor (toplam {total}).",
+    "archived": "Arşivli",
+    "self": "Bu sizsiniz",
+    "balance": "Bakiye:",
+    "customerOf": "Cari: {name}",
+    "userStatus": {
+      "ACTIVE": "Etkin",
+      "PENDING": "Bekliyor",
+      "INACTIVE": "Pasif"
+    },
+    "reason": {
+      "TEXT_START": "{field} “{word}” ile başlıyor",
+      "TEXT_WORD": "{field} içinde “{word}” geçiyor",
+      "FAKE_PHONE": "Sahte telefon ({field})"
+    },
+    "field": {
+      "name": "Ad",
+      "code": "Kod",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "phone": "Telefon",
+      "managerPhone": "Yönetici telefonu"
+    },
+    "count": {
+      "none": "Bağlı kayıt yok",
+      "buildings": "{n} bina",
+      "elevators": "{n} asansör",
+      "faults": "{n} arıza",
+      "maintenances": "{n} bakım",
+      "quotes": "{n} teklif",
+      "contracts": "{n} sözleşme",
+      "workOrders": "{n} iş emri",
+      "payments": "{n} tahsilat",
+      "accountEntries": "{n} cari hareket"
     }
   }
 }

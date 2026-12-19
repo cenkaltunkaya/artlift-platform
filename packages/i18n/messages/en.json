@@ -156,7 +156,8 @@
     "reports": "Reports",
     "reportsDashboard": "Management dashboard",
     "portalMonthly": "Monthly summary",
-    "backups": "Backups"
+    "backups": "Backups",
+    "dataCleanup": "Data cleanup"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -3431,7 +3432,7 @@
       }
     },
     "share": {
-      "title": "Share quote",
+      "title": "Send quote to customer",
       "sentTitle": "{number} sent",
       "description": "Download the PDF or send it with your phone's share menu.",
       "message": "Our quote {number} for {customer}: {link}",
@@ -3470,7 +3471,7 @@
       "back": "Quotes",
       "revised": "{number} opened",
       "fromFault": "Fault {number}",
-      "share": "Share",
+      "share": "Send to customer",
       "pdfPreview": "PDF preview",
       "pdf": "PDF",
       "cancel": "Cancel quote",
@@ -8614,6 +8615,77 @@
       "understood": "I have read and understood this; I want to restore this backup.",
       "submit": "Yes, restore this backup",
       "started": "The restore has started. You can follow the progress on this page."
+    }
+  },
+  "dataCleanup": {
+    "title": "Data cleanup",
+    "description": "List of test and trial records (for go-live).",
+    "notice": "This list only shows records; nothing is deleted. It is presented for your approval on go-live day.",
+    "loadError": "The list could not be loaded. Refresh the page.",
+    "summary": {
+      "matchedTitle": "Records that look like tests",
+      "generatedAt": "Scanned at: {at}",
+      "realTitle": "Business records that look real",
+      "realText": "Number of records not in the test list.",
+      "noReal": "No real business records found: the database can be fully reset on go-live day (document numbers start from 0001).",
+      "hasReal": "There are records that look real: on go-live day only the test records you approve are deleted, the rest stays."
+    },
+    "group": {
+      "customers": "Customers",
+      "buildings": "Buildings (not under a test customer)",
+      "elevators": "Elevators (not under a test building)",
+      "users": "Users and staff",
+      "materials": "Materials",
+      "depots": "Depots",
+      "faults": "Faults",
+      "quotes": "Quotes",
+      "workOrders": "Work orders"
+    },
+    "real": {
+      "customers": "Customers",
+      "faults": "Faults",
+      "maintenances": "Maintenance",
+      "quotes": "Quotes",
+      "payments": "Payments"
+    },
+    "groupCount": "{n, plural, =0 {No records} one {# record} other {# records}}",
+    "groupEmpty": "Nothing in this group looks like a test record.",
+    "truncated": "Showing the first {shown} records ({total} in total).",
+    "archived": "Archived",
+    "self": "This is you",
+    "balance": "Balance:",
+    "customerOf": "Customer: {name}",
+    "userStatus": {
+      "ACTIVE": "Active",
+      "PENDING": "Pending",
+      "INACTIVE": "Inactive"
+    },
+    "reason": {
+      "TEXT_START": "{field} starts with “{word}”",
+      "TEXT_WORD": "{field} contains the word “{word}”",
+      "FAKE_PHONE": "Fake phone ({field})"
+    },
+    "field": {
+      "name": "Name",
+      "code": "Code",
+      "title": "Title",
+      "description": "Description",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phone": "Phone",
+      "managerPhone": "Manager phone"
+    },
+    "count": {
+      "none": "No linked records",
+      "buildings": "{n, plural, one {# building} other {# buildings}}",
+      "elevators": "{n, plural, one {# elevator} other {# elevators}}",
+      "faults": "{n, plural, one {# fault} other {# faults}}",
+      "maintenances": "{n, plural, one {# maintenance} other {# maintenances}}",
+      "quotes": "{n, plural, one {# quote} other {# quotes}}",
+      "contracts": "{n, plural, one {# contract} other {# contracts}}",
+      "workOrders": "{n, plural, one {# work order} other {# work orders}}",
+      "payments": "{n, plural, one {# payment} other {# payments}}",
+      "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
     }
   }
 }

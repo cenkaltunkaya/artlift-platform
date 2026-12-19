@@ -117,6 +117,8 @@ import { AccountDeletionService } from './me/account-deletion.service.js';
 import { BackupController } from './system/backup.controller.js';
 import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
+import { DataCleanupController } from './system/data-cleanup.controller.js';
+import { DataCleanupService } from './system/data-cleanup.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -189,6 +191,8 @@ import { BackupMonitorService } from './system/backup-monitor.service.js';
     AccountDeletionRequestsController,
     // Aşama 15: yedekler ve tek tuşla geri dönüş
     BackupController,
+    // Aşama 15: test verisi tarama listesi (yalnız okur)
+    DataCleanupController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -276,6 +280,7 @@ import { BackupMonitorService } from './system/backup-monitor.service.js';
     AccountDeletionService,
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,
+    DataCleanupService,
     BackupMonitorService,
   ],
 })

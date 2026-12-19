@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
+import { addDays, DEFAULT_CHECKLIST, istanbulDate, weekStartOf } from '@artlift/shared';
 import { FaultPdfService, shortPersonName } from '../src/faults/fault-pdf.service.js';
 import { FaultService } from '../src/faults/fault.service.js';
 import { MaintenancePdfService } from '../src/maintenance/maintenance-pdf.service.js';
@@ -282,7 +282,8 @@ describe('(4) Kendi talebini onaylama engeli', () => {
     const boss = await createStaff(app, owner, 'Yetkili', '0533 555 55 55');
     const me = (await owner.get('/me')).body.user.id as string;
     expect((await owner.put(`/staff/${me}/profile`, { hireDate: addDays(TODAY, -800) })).status).toBe(200);
-    const day = addDays(TODAY, 20);
+    // Hafta sonuna denk gelmesin (izin iş günü sayar): ~3 hafta sonraki haftanın salısı.
+    const day = addDays(weekStartOf(addDays(TODAY, 21)), 1);
 
     const leave = (await owner.post('/leave', { type: 'ANNUAL', startDate: day, endDate: day })).body;
     expect(leave.status).toBe('REQUESTED');

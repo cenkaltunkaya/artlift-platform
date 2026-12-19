@@ -865,6 +865,7 @@
     },
     "account": {
       "missing_price": "{count} maintenance records have no fee; a charge is posted once the fee is entered.",
+      "red_label_hold": "Maintenance on a red-labelled lift: {elevator} ({building}) {number}. No charge was posted; the office must decide.",
       "invoice_ready": "Items to invoice for {period} are ready ({count} lines).",
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
@@ -1299,6 +1300,7 @@
     "invalid_iban": "Invalid IBAN (26 characters starting with TR).",
     "invoice_columns_not_found": "Source number and invoice number columns were not found in the file.",
     "maintenance_price_set": "The fee for this maintenance has already been entered.",
+    "red_label_decided": "A red label decision has already been made for this maintenance.",
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
     "online_payment_disabled": "Online payment is currently disabled.",
@@ -5066,9 +5068,10 @@
     },
     "pending": {
       "title": "To be charged",
-      "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
+      "description": "Maintenance without a fee, maintenance charges on red-labelled lifts awaiting a decision, repair quotes awaiting work and work order billing.",
       "tab": {
         "maintenance": "Missing price",
+        "redLabel": "Red label – awaiting decision",
         "repair": "Repair quotes",
         "workOrders": "Work orders"
       },
@@ -5077,6 +5080,20 @@
       "priceFor": "Maintenance price for {name}",
       "savePrice": "Set price",
       "priceSaved": "Price set and charged",
+      "redLabelIntro": "The regulation forbids charging a maintenance fee while a red label is in force. On the day these maintenance visits were completed the lift had a red label, so no charge was posted. Decide for each one.",
+      "noRedLabel": "No maintenance is waiting because of a red label",
+      "redLabelBadge": "Red label",
+      "redLabelInspection": "Inspection {number}",
+      "redLabelFix": "fix deadline {date}",
+      "chargeAnyway": "Charge anyway",
+      "waive": "Do not charge",
+      "decisionTitle": "{elevator}: {decision}",
+      "chargeText": "The maintenance fee is charged to the account. The decision is recorded in the history and cannot be changed.",
+      "waiveText": "No charge is posted for this maintenance. The decision is recorded in the history and cannot be changed.",
+      "decisionNote": "Note (optional)",
+      "charged": "Charge posted",
+      "waived": "Recorded as not charged",
+      "priceSavedRedLabel": "Fee saved. The lift has a red label: the charge is waiting for your decision in the \"Red label – awaiting decision\" tab.",
       "noRepair": "No repair quotes waiting",
       "fromFault": "From fault",
       "approvedOn": "approved {date}",

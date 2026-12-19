@@ -196,6 +196,9 @@ export type MissingPrice = {
   customer: { id: string; name: string };
 };
 
+/** Kırmızı etiketli asansörün borç kararı bekleyen bakımı (hata 6). */
+export type RedLabelHold = MissingPrice & { inspection: { id: string; number: string; fixDeadline: string | null } };
+
 export type RepairQuote = {
   id: string;
   number: string;

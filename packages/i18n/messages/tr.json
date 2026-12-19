@@ -865,6 +865,7 @@
     },
     "account": {
       "missing_price": "Ücreti eksik {count} bakım var; ücret girilince borç yazılır.",
+      "red_label_hold": "Kırmızı etiketli asansörün bakımı: {elevator} ({building}) {number}. Borç yazılmadı; yazılsın mı, ofis karar vermeli.",
       "invoice_ready": "{period} dönemi faturalanacakları hazır ({count} satır).",
       "bayt_correction": "BAYT'a aktarılmış {number} satırı ters kaydedildi; BAYT'ta iade/düzeltme faturası gerekir."
     },
@@ -1299,6 +1300,7 @@
     "invalid_iban": "IBAN geçersiz (TR ile başlayan 26 karakter).",
     "invoice_columns_not_found": "Dosyada kaynak no ve fatura no sütunları bulunamadı.",
     "maintenance_price_set": "Bu bakımın ücreti zaten girilmiş.",
+    "red_label_decided": "Bu bakım için kırmızı etiket kararı zaten verildi.",
     "nothing_to_export": "Seçilen dönemde aktarılacak kayıt yok.",
     "nothing_to_pay": "Ödenecek bakiye yok.",
     "online_payment_disabled": "Online ödeme şu anda kapalı.",
@@ -5066,9 +5068,10 @@
     },
     "pending": {
       "title": "Borç yazılacaklar",
-      "description": "Ücreti eksik bakımlar, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
+      "description": "Ücreti eksik bakımlar, kırmızı etiketli asansörlerin onay bekleyen bakım borçları, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
       "tab": {
         "maintenance": "Ücreti eksik bakımlar",
+        "redLabel": "Kırmızı etiket – onay bekleyen",
         "repair": "Tamirat teklifleri",
         "workOrders": "İş emirleri"
       },
@@ -5077,6 +5080,20 @@
       "priceFor": "{name} bakım ücreti",
       "savePrice": "Ücreti yaz",
       "priceSaved": "Ücret girildi, borç yazıldı",
+      "redLabelIntro": "Yönetmelik, kırmızı etiket sürerken bakım ücreti istenmesini yasaklıyor. Bu bakımlar tamamlandığı gün asansörün etiketi kırmızıydı; borç kendiliğinden yazılmadı. Her biri için karar verin.",
+      "noRedLabel": "Kırmızı etiket nedeniyle bekleyen bakım yok",
+      "redLabelBadge": "Kırmızı etiket",
+      "redLabelInspection": "Denetim {number}",
+      "redLabelFix": "kusur son tarihi {date}",
+      "chargeAnyway": "Yine de borç yaz",
+      "waive": "Borç yazma",
+      "decisionTitle": "{elevator}: {decision}",
+      "chargeText": "Bakım ücreti cariye borç yazılır. Karar işlem geçmişine kaydedilir ve değiştirilemez.",
+      "waiveText": "Bu bakım için borç yazılmaz. Karar işlem geçmişine kaydedilir ve değiştirilemez.",
+      "decisionNote": "Not (isteğe bağlı)",
+      "charged": "Borç yazıldı",
+      "waived": "Borç yazılmadı olarak kaydedildi",
+      "priceSavedRedLabel": "Ücret girildi. Asansör kırmızı etiketli: borç \"Kırmızı etiket – onay bekleyen\" sekmesinde kararınızı bekliyor.",
       "noRepair": "İşi yapılmayı bekleyen tamirat teklifi yok",
       "fromFault": "Arızadan",
       "approvedOn": "onay {date}",

@@ -539,6 +539,10 @@ model Maintenance {
   /// O anki bakım ücreti (iç bilgi; müşteri PDF'ine girmez). Cariye borç Aşama 10'da yazılır.
   price                  Decimal?          @db.Decimal(18, 2)
   currency               String            @default("TRY")
+  /// Kırmızı etiketli asansörde borç kararı (19.12.2026): CHARGE "yine de yaz" / WAIVE "yazma"; boş = karar yok (bekler).
+  redLabelDecision       String?           @map("red_label_decision")
+  redLabelDecidedById    String?           @map("red_label_decided_by_id") @db.Uuid
+  redLabelDecidedAt      DateTime?         @map("red_label_decided_at") @db.Timestamptz(3)
   version                Int               @default(1)
   createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1878,7 +1882,7 @@ model ExportBatch {
 model AccountReminder {
   id          String    @id @default(uuid(7)) @db.Uuid
   tenantId    String    @map("tenant_id") @db.Uuid
-  /// HANDOVER_OVERDUE / CHEQUE_DUE / MISSING_PRICE / INVOICE_READY / SMS_REMINDER
+  /// HANDOVER_OVERDUE / CHEQUE_DUE / MISSING_PRICE / INVOICE_READY / SMS_REMINDER / RED_LABEL_HOLD (ref = bakım)
   kind        String
   refId       String?   @map("ref_id") @db.Uuid
   refDate     DateTime? @map("ref_date") @db.Date

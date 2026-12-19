@@ -1339,6 +1339,7 @@
     "leave_oncall_decision_required": "İzin nöbet haftasına denk geliyor: her hafta için nöbeti kime devredeceğinizi seçin.",
     "leave_no_workdays": "Seçilen tarihlerde iş günü yok.",
     "leave_opening_exists": "Bu personelin açılış bakiyesi zaten girilmiş; düzeltme kullanın.",
+    "self_approval_forbidden": "Kendi talebinizi başka bir yetkili onaylamalı.",
     "leave_not_pending": "Bu izin talebi onay beklemiyor.",
     "oncall_same_user": "Nöbet izne çıkan kişiye devredilemez.",
     "leave_started": "Başlamış izin iptal edilemez; erken dönüş için kısaltın.",
@@ -2533,7 +2534,11 @@
         "URGENTHint": "Mahsur yok ama beklememeli; listede öne çıkar.",
         "TRAPPED": "İçeride mahsur var",
         "TRAPPEDHint": "Tüm teknisyenlere acil bildirim; mesai dışıysa SMS de gider."
-      }
+      },
+      "descriptionHint": "Bina yöneticisi ve görevli bu açıklamayı portalda ve arıza formunda görür.",
+      "internalNoteLabel": "İç not (müşteri görmez)",
+      "internalNoteHint": "Yalnız firma içinde görünür; portala, forma ve SMS'e girmez.",
+      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu"
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {
@@ -2607,7 +2612,16 @@
       },
       "closedBy": "Ofisten kapatan: {name}"
     },
-    "customerHistory": "Geçmiş arızalar"
+    "customerHistory": "Geçmiş arızalar",
+    "internalNote": {
+      "title": "İç not",
+      "hint": "Yalnız firma içinde görünür; müşteri (yönetici, görevli, sakin) görmez, forma ve SMS'e girmez.",
+      "empty": "İç not yok.",
+      "edit": "İç notu düzenle",
+      "add": "İç not ekle",
+      "save": "Kaydet",
+      "saved": "İç not kaydedildi."
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -6926,7 +6940,8 @@
       "assetWarnDays": "Demirbaş uyarı günü",
       "shortMaintenance": "Çok kısa bakım (dk)",
       "endOfMonthDays": "Ay sonu sayılan gün"
-    }
+    },
+    "selfApproval": "Kendi talebinizi başka bir yetkili onaylamalı."
   },
   "notFound": {
     "title": "Bu sayfa bulunamadı",

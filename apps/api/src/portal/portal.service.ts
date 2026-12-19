@@ -551,7 +551,13 @@ export class PortalService {
     });
   }
 
-  /** PDF için kapsam denetimi: bakım/arıza kişinin binasındaki asansöre mi ait? */
+  /**
+   * PDF için kapsam denetimi: bakım/arıza kişinin binasındaki asansöre mi ait?
+   * Gizlilik turu (19.12.2026, docs/01 "Sakin gizliliği"): bakım formunda imzalayan yöneticinin ve teknisyenin tam adı ile
+   * teknisyen notu bulunur; sakin bakım formlarını açamaz (bakım geçmişini listede görmeye devam eder). Arıza formunu
+   * yalnız kendi bildirdiği arızada açar ve o formda kişi adları ekrandaki gibi kısaltılır (`shortNames`).
+   * Yönetici ve görevli hepsini tam haliyle açar. Kapsam dışı/yetkisiz kayıt 404 (varlığı sızmaz).
+   */
   async assertRecordInScope(auth: AuthContext, kind: 'maintenance' | 'fault', id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rec =
@@ -560,12 +566,12 @@ export class PortalService {
           : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true, openedById: true } });
       if (!rec) throw Errors.notFound();
       const e = await this.assertElevatorInScope(tx, auth, rec.elevatorId);
-      // Arıza formu açıklamayı içerir: sakin yalnız kendi bildirdiği arızanın formunu açar (yönetici ve görevli hepsini).
-      if (kind === 'fault' && 'openedById' in rec && rec.openedById !== auth.userId) {
-        const sc = await this.scope(tx, auth.userId);
-        if (!sc.managerBuildingIds.includes(e.buildingId) && !sc.staffBuildingIds.includes(e.buildingId)) throw Errors.notFound();
-      }
-      return rec;
+      const sc = await this.scope(tx, auth.userId);
+      const seesAll = sc.managerBuildingIds.includes(e.buildingId) || sc.staffBuildingIds.includes(e.buildingId);
+      if (seesAll) return { shortNames: false };
+      if (kind === 'maintenance') throw Errors.notFound();
+      if (!('openedById' in rec) || rec.openedById !== auth.userId) throw Errors.notFound();
+      return { shortNames: true };
     });
   }
 
@@ -580,6 +586,7 @@ export class PortalService {
       {
         elevatorId: input.elevatorId,
         description: input.description,
+        internalNote: '',
         trapped: input.trapped,
         urgent: false,
         reporterName: `${me.firstName} ${me.lastName}`,

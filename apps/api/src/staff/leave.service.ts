@@ -26,7 +26,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
-import { assertSelfOr, assertStaffUser, D, dayText, days1, fullName, leaveBalance, STAFF_SEQ, toDay, todayIso, userRef, ZERO } from './common.js';
+import { assertSelfOr, assertStaffUser, D, dayText, days1, fullName, leaveBalance, STAFF_SEQ, toDay, todayIso, userRef, ZERO, assertNotOwnRequest } from './common.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type RequestInput = z.output<typeof leaveRequestSchema>;
@@ -231,6 +231,7 @@ export class LeaveService {
     const r = await this.prisma.tx(auth.tenantId, async (tx) => {
       const l = await tx.leaveRequest.findUnique({ where: { id } });
       if (!l) throw Errors.notFound();
+      assertNotOwnRequest(auth, l.userId);
       if (l.status !== 'REQUESTED') throw Errors.conflict('LEAVE_NOT_PENDING');
       const ev = await this.evaluate(tx, auth.tenantId, l.userId, { type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), startHalf: l.startHalf, endHalf: l.endHalf }, l.id);
       const decisions = new Map(input.onCall.map((d) => [d.weekStart, d.userId]));
@@ -277,6 +278,7 @@ export class LeaveService {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const l = await tx.leaveRequest.findUnique({ where: { id } });
       if (!l) throw Errors.notFound();
+      assertNotOwnRequest(auth, l.userId);
       const { count } = await tx.leaveRequest.updateMany({ where: { id, status: 'REQUESTED' }, data: { status: 'REJECTED', decidedById: auth.userId, decidedAt: new Date(), decisionNote: note, version: { increment: 1 } } });
       if (!count) throw Errors.conflict('LEAVE_NOT_PENDING');
       if (l.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [l.userId], 'leave.rejected', { leaveId: l.id, number: l.number, startDate: dayText(l.startDate), endDate: dayText(l.endDate) });

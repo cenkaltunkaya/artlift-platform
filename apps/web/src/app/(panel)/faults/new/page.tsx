@@ -34,6 +34,7 @@ function NewFault() {
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
   const [description, setDescription] = useState('');
+  const [internalNote, setInternalNote] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterPhone, setReporterPhone] = useState('');
   // 34. tur: öncelik tek seçim (Normal / Acil / Mahsur); mahsur eski "trapped" işaretidir.
@@ -76,6 +77,7 @@ function NewFault() {
       const r = await post<{ id: string; number: string; status: string }>('/faults', {
         elevatorId,
         description,
+        internalNote,
         reporterName,
         reporterPhone,
         trapped,
@@ -199,8 +201,12 @@ function NewFault() {
         <div className="flex flex-col gap-4">
         <PriorityPicker value={priority} onChange={setPriority} />
 
-        <Field label={t('descriptionLabel')} error={fields.description}>
+        <Field label={t('descriptionLabel')} error={fields.description} hint={t('descriptionHint')}>
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />}
+        </Field>
+        {/* Gizlilik turu: ofisin iç notu ayrı alanda; müşteri tarafına ve forma hiç gitmez. */}
+        <Field label={t('internalNoteLabel')} error={fields.internalNote} hint={t('internalNoteHint')}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={internalNote} onChange={(e) => setInternalNote(e.target.value)} placeholder={t('internalNotePlaceholder')} />}
         </Field>
         <Checkbox label={t('notWorking')} checked={notWorking} onChange={(e) => setNotWorking(e.target.checked)} />
         {trapped && <Alert>{t('trappedWarning')}</Alert>}

@@ -261,11 +261,15 @@ export class StaffService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const names = async (ids: string[]) =>
         new Map((await tx.user.findMany({ where: { id: { in: [...new Set(ids)] } }, ...userRef })).map((u) => [u.id, u]));
-      const leaves = has('leave.approve') ? await tx.leaveRequest.findMany({ where: { status: 'REQUESTED' }, orderBy: { startDate: 'asc' }, take: 200 }) : [];
-      const advances = has('advance.manage') ? await tx.advance.findMany({ where: { status: { in: ['REQUESTED', 'APPROVED'] } }, orderBy: { createdAt: 'asc' }, take: 200 }) : [];
-      const expenses = has('expense.approve') ? await tx.expense.findMany({ where: { status: 'SUBMITTED' }, orderBy: { createdAt: 'asc' }, take: 200 }) : [];
+      // İç kontrol: kişi kendi talebine karar veremez; kendi bekleyen talepleri onay kutusunda görünmez (başka yetkiliye düşer).
+      const notMine = { userId: { not: auth.userId } };
+      const leaves = has('leave.approve') ? await tx.leaveRequest.findMany({ where: { status: 'REQUESTED', ...notMine }, orderBy: { startDate: 'asc' }, take: 200 }) : [];
+      const advances = has('advance.manage')
+        ? await tx.advance.findMany({ where: { OR: [{ status: 'REQUESTED', ...notMine }, { status: 'APPROVED' }] }, orderBy: { createdAt: 'asc' }, take: 200 })
+        : [];
+      const expenses = has('expense.approve') ? await tx.expense.findMany({ where: { status: 'SUBMITTED', ...notMine }, orderBy: { createdAt: 'asc' }, take: 200 }) : [];
       const estimated = has('attendance.manage')
-        ? await tx.attendanceEvent.findMany({ where: { estimated: true, approvedAt: null, source: 'AUTO' }, orderBy: { workDate: 'asc' }, take: 200 })
+        ? await tx.attendanceEvent.findMany({ where: { estimated: true, approvedAt: null, source: 'AUTO', ...notMine }, orderBy: { workDate: 'asc' }, take: 200 })
         : [];
       const superseded = new Set(
         estimated.length ? (await tx.attendanceEvent.findMany({ where: { supersedesId: { in: estimated.map((e) => e.id) } }, select: { supersedesId: true } })).map((e) => e.supersedesId) : [],

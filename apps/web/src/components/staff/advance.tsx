@@ -14,6 +14,7 @@ import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useQuoteFormat } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 import { newClientId, type Advance } from '@/lib/staff';
+import { SelfApprovalNote } from './parts';
 
 /** Avans talebi: tutar, sebep, önerilen kesinti (tek seferde / N ayda). Ofis personel adına da girebilir. */
 export function AdvanceForm({ userId, onDone }: { userId?: string; onDone: (a: Advance) => void }) {
@@ -109,6 +110,8 @@ export function AdvanceActions({ advance, onChanged }: { advance: Advance; onCha
   const errorText = useErrorText();
   const qc = useQueryClient();
   const manage = can('advance.manage');
+  // İç kontrol: kendi avans talebine karar verilemez (sunucu da engeller).
+  const mine = advance.user?.id === me.user.id;
   const [mode, setMode] = useState<'approve' | 'reject' | 'pay' | null>(null);
   const [note, setNote] = useState('');
   const [installments, setInstallments] = useState(String(advance.installments));
@@ -143,7 +146,8 @@ export function AdvanceActions({ advance, onChanged }: { advance: Advance; onCha
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {manage && advance.status === 'REQUESTED' && (
+        {manage && advance.status === 'REQUESTED' && mine && <SelfApprovalNote />}
+        {manage && advance.status === 'REQUESTED' && !mine && (
           <>
             <Button className="h-11" onClick={() => setMode('approve')}>
               <Check className="size-4" aria-hidden />
@@ -161,7 +165,7 @@ export function AdvanceActions({ advance, onChanged }: { advance: Advance; onCha
             {t('pay')}
           </Button>
         )}
-        {!manage && advance.status === 'REQUESTED' && advance.user?.id === me.user.id && (
+        {advance.status === 'REQUESTED' && mine && (
           <Button variant="secondary" onClick={() => run('cancel', {}, t('withdrawn'))} loading={busy}>
             {t('withdraw')}
           </Button>

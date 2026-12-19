@@ -14,11 +14,13 @@ import {
   requestMeta,
   type AppRequest,
   type AuthContext,
+  CustomerAccess,
 } from '../common/request.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 
 /** Aşama 14: kişinin kendi hesabını silmesi (müşteri: anonimleştirme; personel: talep). Giriş yapmış herkes. */
 @Controller('me/delete-account')
+@CustomerAccess()
 export class MeAccountDeletionController {
   constructor(private readonly deletion: AccountDeletionService) {}
 

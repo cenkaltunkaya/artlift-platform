@@ -7,6 +7,7 @@ import {
   AllowPendingPassword,
   CurrentAuth,
   CurrentTenant,
+  CustomerAccess,
   Public,
   requestMeta,
   type AppRequest,
@@ -34,6 +35,7 @@ export class PublicMobileController {
  */
 @Controller('mobile/devices')
 @AllowOutdatedApp()
+@CustomerAccess()
 export class MobileDevicesController {
   constructor(private readonly devices: MobileDeviceService) {}
 

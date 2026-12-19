@@ -1280,6 +1280,13 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 - **EN81-20 maddeleri** teklif kalemine kimlikle bağlıdır; kalem silinince bağlı maddeler düşer.
 - **Ofisin açtığı arızada müşteriye SMS (proje sahibi kararı, 18.12.2026 10:01):** ofisin telefonla alıp panelden açtığı arızada bina yöneticisine kısa "arızanız alındı" SMS'i gider; SMS sayısı artar. Yönetici telefonu yoksa, arıza portaldan bildirildiyse veya mahsur kalma arızasıysa gitmez; firma mesajı Mesaj metinleri ekranından kapatabilir. Ayrıntı: Aşama 11 B.2 istisnası.
 
+### Gizlilik ve iç kontrol turu (19.12.2026, Ar-Ge incelemesi; proje sahibi onayı)
+
+- **Müşteri tarafı yalnız portalı kullanır:** bina yöneticisi, görevli ve sakin web'de yalnız portal ve profil sayfalarını açar; personel sayfası (/me) ve diğer adresler "yetkiniz yok" ekranı gösterir. Sunucuda portal ve ortak uçlar (profil, oturumlar, bildirimler, cihaz kaydı, hesap silme) dışındaki her uç müşteri tarafına 403 döner; müşteri rolüne yanlışlıkla personel izni verilse de yok sayılır.
+- **Sakin ve formlar:** sakin bakım formlarını (PDF) açamaz; bakım geçmişini listede görmeye devam eder. Arıza formunu yalnız kendi bildirdiği arızada açar ve o formda teknisyen ile imzalayanın adı ekrandaki gibi kısaltılır ("Emre K."). Yönetici ve görevli formları tam haliyle açar. (Doküman bu konuda sessizdi; en kısıtlayıcı makul seçenek uygulandı.)
+- **Ofisin iç notu ayrı alandır:** arıza kaydında "İç not (müşteri görmez)" alanı açıklamadan ayrıdır; ofis yazar ve düzenler (işlem geçmişine yazılır). İç not portala, forma (PDF), aylık özete ve SMS'e hiç girmez. Arıza açıklaması müşteri tarafına görünmeye devam eder (yönetici ve görevli hepsini, sakin yalnız kendi bildirdiğini). Önceden açıklamaya yazılmış iç notlar kendiliğinden ayrılmaz.
+- **Kendi talebini onaylama yok:** kişi kendi izin, avans ve harcama talebini onaylayamaz/reddedemez; kendi mesai kaydını elle giremez, düzeltemez, tahmini çıkışını onaylayamaz. Bu kural firma sahibi (Yetkili) dahil herkese uygulanır; kendi talebi onay kutusunda görünmez, başka bir yetkili karar verir. Ekranda Onayla/Reddet yerine "Kendi talebinizi başka bir yetkili onaylamalı." yazar. Talep sahibi bekleyen talebini geri çekebilir.
+
 ### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
 
 > Proje sahibinin kararı (18.12.2026 14:07, kendi sözleriyle): "Yedeği Turhost'ta tutalım. Diğerlerini onaylıyorum. Yedek çok ama çok önemli; mümkünse her gün 01:00–05:00 arası 1 tam yedek alsın. Ben sistemi **tek tuşlama** ile 1 gün öncesine döndürebileyim, öyle bir yedekleme sistemi oluşturun."

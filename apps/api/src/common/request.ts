@@ -22,6 +22,8 @@ export interface AuthContext {
    * işleriyle sınırlanır. Boş = TENANT (firma geneli).
    */
   dataScope?: 'TENANT' | 'ASSIGNED';
+  /** Yalnız müşteri tarafı rolü olan kişi (bina yöneticisi, görevli, sakin). */
+  customer?: boolean;
 }
 
 export type AppRequest = Request & { tenant?: TenantContext; auth?: AuthContext };
@@ -33,6 +35,14 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 export const PERMISSIONS = 'permissions';
 /** Uç nokta için gereken izinler (hepsi gerekir). */
 export const RequirePermission = (...permissions: Permission[]) => SetMetadata(PERMISSIONS, permissions);
+
+export const CUSTOMER_ACCESS = 'customerAccess';
+/**
+ * Müşteri tarafı kişinin de kullanabileceği, portal izni istemeyen uçlar (profil, oturumlar, bildirimler, cihaz kaydı,
+ * hesap silme). Bu işaret olmayan ve yalnız müşteri izinleri (portal.*) istemeyen her uç müşteri tarafına 403 döner;
+ * böylece yeni eklenen personel uçları varsayılan olarak kapalıdır.
+ */
+export const CustomerAccess = () => SetMetadata(CUSTOMER_ACCESS, true);
 
 export const ALLOW_PENDING_PASSWORD = 'allowPendingPassword';
 /** Geçici şifreyle giriş yapmış, şifresini henüz değiştirmemiş kullanıcının da erişebileceği uç nokta. */

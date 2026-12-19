@@ -172,6 +172,8 @@ export type Elevator = {
   labelColor: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
   labelDate: string | null;
   labelValidUntil: string | null;
+  /** Sarı/kırmızıda kusur giderme son tarihi (en son onaylı denetim kaydından). */
+  labelFixDeadline?: string | null;
   detectionReportDone: boolean;
   warrantyStatus: 'UNKNOWN' | 'IN_WARRANTY' | 'OUT_OF_WARRANTY';
   warrantyUntil: string | null;

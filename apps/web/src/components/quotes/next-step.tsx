@@ -1,0 +1,221 @@
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Alert } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
+import { fullName } from '@/lib/format';
+import { todayIso, type QuoteDetail } from '@/lib/quotes';
+import { useCan } from '@/lib/session';
+import type { Elevator, Page, StaffRef } from '@/lib/types';
+
+/** Carinin (ve teklif binaya bağlıysa o binanın) aktif asansörleri. */
+function useCustomerElevators(quote: QuoteDetail, enabled: boolean) {
+  return useQuery({
+    queryKey: ['elevators', 'of', quote.customer.id, quote.building?.id ?? '', 'quote-next'],
+    queryFn: () => api<Page<Elevator>>(`/elevators?customerId=${quote.customer.id}${quote.building ? `&buildingId=${quote.building.id}` : ''}&limit=200`),
+    enabled,
+  });
+}
+
+/**
+ * Ar-Ge 19.12.2026: onaylı tamirat/yedek parça teklifinin işi mevcut arıza akışıyla yapılır. Teklife bağlı arıza
+ * kaydı açılır ve teknisyene verilir; arıza kapanınca teklif "iş yapıldı" olur ve borç yazılır.
+ */
+export function ScheduleFaultDialog({ quote, open, onOpenChange, onDone }: { quote: QuoteDetail; open: boolean; onOpenChange: (o: boolean) => void; onDone: (q: QuoteDetail, fault: { id: string; number: string }) => void }) {
+  const t = useTranslations('quotes.nextStep');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const errorText = useErrorText();
+  const canAssign = can('fault.assign');
+  const fixed = quote.elevators.length === 1 ? quote.elevators[0]! : null;
+  const elevators = useCustomerElevators(quote, open && !fixed);
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open && canAssign });
+  const choices = quote.elevators.length > 1 ? quote.elevators : (elevators.data?.items ?? []);
+  const [elevatorId, setElevatorId] = useState('');
+  const [assigneeId, setAssigneeId] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const chosen = fixed?.id ?? elevatorId;
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<{ quote: QuoteDetail; fault: { id: string; number: string } }>(`/quotes/${quote.id}/schedule-fault`, {
+        elevatorId: chosen || null,
+        assigneeId: assigneeId || null,
+        note: note.trim(),
+      });
+      onDone(r.quote, r.fault);
+      onOpenChange(false);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('scheduleTitle')}
+      description={t('scheduleText')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} disabled={!chosen} onClick={submit}>
+            {t('scheduleConfirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {fixed ? (
+          <p className="text-sm">
+            <span className="text-muted">{t('elevator')}: </span>
+            {fixed.name} <span className="font-mono text-xs text-muted">{fixed.code}</span>
+          </p>
+        ) : (
+          <Field label={t('elevator')} hint={choices.length === 0 && !elevators.isLoading ? t('noElevator') : undefined}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={elevatorId} onChange={(e) => setElevatorId(e.target.value)}>
+                <option value="">{t('chooseElevator')}</option>
+                {choices.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.building.name} – {e.name} ({e.code})
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        {canAssign && (
+          <Field label={t('assignee')} hint={t('assigneeHint')}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+                <option value="">{t('pool')}</option>
+                {(staff.data ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {fullName(s)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        <Field label={t('note')} hint={t('noteHint')}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}
+        </Field>
+        {error && <Alert>{error}</Alert>}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Bakım teklifi → sözleşme. Ar-Ge 19.12.2026: aday müşteriye asansör kaydı olmadan gönderilen teklifte kalemler
+ * elle yazılmıştır; dönüştürürken her kalem sonradan açılan asansör kaydıyla eşleştirilir.
+ */
+export function ConvertDialog({
+  quote,
+  renewal,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  quote: QuoteDetail;
+  renewal: boolean;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onDone: (r: { quote: QuoteDetail; contract: { id: string; number: string } }) => void;
+}) {
+  const t = useTranslations('quotes.detail');
+  const tn = useTranslations('quotes.nextStep');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const free = renewal ? [] : quote.lines.filter((l) => !l.elevator);
+  const needMap = free.length > 0;
+  const elevators = useCustomerElevators(quote, open && needMap);
+  const [date, setDate] = useState(todayIso());
+  const [map, setMap] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const used = new Set([...quote.lines.map((l) => l.elevator?.id).filter(Boolean), ...Object.values(map).filter(Boolean)]);
+  const mappedCount = Object.values(map).filter(Boolean).length;
+  const hasElevator = quote.lines.some((l) => l.elevator) || mappedCount > 0;
+  const valid = (renewal || /^\d{4}-\d{2}-\d{2}$/.test(date)) && hasElevator;
+  const list = elevators.data?.items ?? [];
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const lineElevators = Object.entries(map)
+        .filter(([, v]) => v)
+        .map(([lineId, elevatorId]) => ({ lineId, elevatorId }));
+      onDone(await post<{ quote: QuoteDetail; contract: { id: string; number: string } }>(`/quotes/${quote.id}/convert`, renewal ? {} : { startDate: date, lineElevators }));
+      onOpenChange(false);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size={needMap ? 'md' : 'sm'}
+      title={renewal ? t('applyRenewal') : t('convert')}
+      description={renewal ? t('applyRenewalText') : t('convertText')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} disabled={!valid} onClick={submit}>
+            {renewal ? t('applyRenewal') : t('convertConfirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {!renewal && (
+          <Field label={t('startDate')} hint={t('startDateHint')}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start rtl:text-end" />}
+          </Field>
+        )}
+        {needMap && (
+          <div className="flex flex-col gap-3">
+            <Alert tone="warning">{list.length || elevators.isLoading ? tn('mapText') : tn('mapNoElevator')}</Alert>
+            {free.map((l) => (
+              <Field key={l.id} label={l.name}>
+                {(id) => (
+                  <Select id={id} value={map[l.id] ?? ''} onChange={(e) => setMap((m) => ({ ...m, [l.id]: e.target.value }))}>
+                    <option value="">{tn('mapSkip')}</option>
+                    {list.map((e) => (
+                      <option key={e.id} value={e.id} disabled={used.has(e.id) && map[l.id] !== e.id}>
+                        {e.building.name} – {e.name} ({e.code})
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            ))}
+          </div>
+        )}
+        {error && <Alert>{error}</Alert>}
+      </div>
+    </Dialog>
+  );
+}

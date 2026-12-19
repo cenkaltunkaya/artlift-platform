@@ -7,6 +7,7 @@ import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
 import type { AuditRow, Page } from '@/lib/types';
+import { useAuditActionText } from '@/lib/audit-text';
 
 /** Önce/sonra farkını alan bazında listeler. */
 function Diff({ before, after }: { before: unknown; after: unknown }) {
@@ -33,6 +34,7 @@ function Diff({ before, after }: { before: unknown; after: unknown }) {
 
 export default function AuditPage() {
   const t = useTranslations('audit');
+  const actionText = useAuditActionText();
   const d = useDate();
   const list = useInfiniteQuery({
     queryKey: ['audit'],
@@ -58,7 +60,7 @@ export default function AuditPage() {
                 <details className="group">
                   <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-canvas/60 [&::-webkit-details-marker]:hidden">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{t.has(`actions.${r.action}`) ? t(`actions.${r.action}`) : r.action}</p>
+                      <p className="text-sm font-medium">{actionText(r.action)}</p>
                       <p className="text-[13px] text-muted">
                         {r.userName ?? t('system')} · {d.dateTime(r.createdAt)}
                         {r.ip && (

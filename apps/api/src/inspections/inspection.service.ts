@@ -12,6 +12,7 @@ import {
   createAppointmentSchema,
   createInspectionSchema,
   defaultFixDeadline,
+  fixDaysFor,
   defaultLabelValidUntil,
   defectQuoteSchema,
   FOLLOW_UP_COLORS,
@@ -293,7 +294,8 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       const rows = await tx.elevator.findMany({
         where,
         select: overviewSelect,
-        orderBy: [{ labelValidUntil: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        // Önce kırmızı, sonra sarı (kusur son tarihine göre), sonra etiket bitişine göre (mevzuat turu, 19.12.2026).
+        orderBy: [{ labelRank: 'asc' }, { labelFixDeadline: { sort: 'asc', nulls: 'last' } }, { labelValidUntil: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });
@@ -429,7 +431,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
     const validUntil = input.labelColor === 'NONE' ? null : (input.validUntil ?? defaultLabelValidUntil(input.inspectedOn));
     if (validUntil && validUntil < input.inspectedOn) throw validationError('validUntil', 'errors.invalid_date');
     let fixDeadline: string | null = null;
-    if (isFollowUpColor(input.labelColor)) fixDeadline = input.fixDeadline ?? (approved ? defaultFixDeadline(input.inspectedOn, s.fixDeadlineDays) : null);
+    if (isFollowUpColor(input.labelColor)) fixDeadline = input.fixDeadline ?? (approved ? defaultFixDeadline(input.inspectedOn, fixDaysFor(input.labelColor, s)!) : null);
     if (fixDeadline && fixDeadline < input.inspectedOn) throw validationError('fixDeadline', 'errors.invalid_date');
     return { validUntil, fixDeadline };
   }
@@ -564,7 +566,13 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
     const labelColor = input.labelColor ?? r.labelColor;
     const curValid = dayOrNull(r.validUntil);
     const validInput = input.validUntil !== undefined ? input.validUntil : input.inspectedOn && input.inspectedOn !== dayOrNull(r.inspectedOn) ? null : curValid;
-    const fixInput = input.fixDeadline !== undefined ? input.fixDeadline : dayOrNull(r.fixDeadline);
+    // Renk değişince (ör. sarı → kırmızı) son tarih elle verilmediyse yeni rengin süresiyle yeniden hesaplanır.
+    const fixInput =
+      input.fixDeadline !== undefined
+        ? input.fixDeadline
+        : (input.labelColor && input.labelColor !== r.labelColor) || (input.inspectedOn && input.inspectedOn !== dayOrNull(r.inspectedOn))
+          ? null
+          : dayOrNull(r.fixDeadline);
     const { validUntil, fixDeadline } = this.dates({ inspectedOn, labelColor, validUntil: validInput, fixDeadline: fixInput }, s, approved);
     if (input.accompaniedById && !(await tx.user.count({ where: { ...staffWhere, id: input.accompaniedById } }))) throw Errors.badRequest('TECHNICIAN_NOT_FOUND');
     const cur = {

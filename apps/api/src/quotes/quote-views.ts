@@ -77,7 +77,7 @@ export const quoteSelect = {
   createdBy: userRef,
   decidedBy: userRef,
   contract: { select: { id: true, number: true, status: true } },
-  fault: { select: { id: true, number: true } },
+  fault: { select: { id: true, number: true, status: true, assignee: userRef } },
   lines: { select: lineSelect, orderBy: { position: 'asc' } },
   workOrderId: true,
   workOrder: { select: { id: true, number: true, status: true } },

@@ -138,25 +138,33 @@ function WeekRow({
   const qc = useQueryClient();
   const errorText = useErrorText();
   const [note, setNote] = useState(week.note);
+  // Saha taraması 19.12 (hata 17): seçim anında kaydedilmez; değişiklik "Kaydet" ile kaydedilir, "Vazgeç" geri alır.
+  const [userId, setUserId] = useState(week.user?.id ?? '');
   const [busy, setBusy] = useState(false);
   const isCurrent = week.weekStart === current;
   const past = week.weekStart < current;
+  const dirty = userId !== (week.user?.id ?? '') || note.trim() !== week.note;
+  const picked = staff.find((s) => s.id === userId) ?? (week.user?.id === userId ? week.user : null);
 
-  const save = async (userId: string | null, nextNote = note) => {
+  const save = async () => {
     setBusy(true);
     try {
-      await put(`/on-call/${week.weekStart}`, { userId, note: nextNote });
+      await put(`/on-call/${week.weekStart}`, { userId: userId || null, note });
       void qc.invalidateQueries({ queryKey: ['on-call'] });
-      toast.success(t('saved'));
+      toast.success(picked ? t('savedPerson', { name: fullName(picked), week: day(week.weekStart, true) }) : t('saved'));
     } catch (e) {
       toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
   };
+  const reset = () => {
+    setUserId(week.user?.id ?? '');
+    setNote(week.note);
+  };
 
   return (
-    <li className={cn('flex flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-4', isCurrent && 'bg-brand-soft/40', past && 'opacity-70')}>
+    <li className={cn('flex flex-col gap-2 px-5 py-3 md:flex-row md:flex-wrap md:items-center md:gap-4', isCurrent && 'bg-brand-soft/40', past && 'opacity-70', dirty && 'bg-warning-soft/40')}>
       <div className="flex items-center gap-2 md:w-60 md:shrink-0">
         <span className="font-medium tabular-nums">
           {day(week.weekStart)} – {day(week.weekEnd, true)}
@@ -171,10 +179,10 @@ function WeekRow({
         <>
           <Select
             aria-label={t('person', { week: day(week.weekStart, true) })}
-            value={week.user?.id ?? ''}
+            value={userId}
             disabled={busy}
-            onChange={(e) => save(e.target.value || null)}
-            className={cn('h-9 text-sm md:w-60!', !week.user && 'text-warning')}
+            onChange={(e) => setUserId(e.target.value)}
+            className={cn('h-9 text-sm md:w-60!', !userId && 'text-warning')}
           >
             <option value="">{t('unassigned')}</option>
             {staff.map((s) => (
@@ -192,9 +200,20 @@ function WeekRow({
             maxLength={200}
             disabled={busy}
             onChange={(e) => setNote(e.target.value)}
-            onBlur={() => note !== week.note && save(week.user?.id ?? null, note)}
             className="h-9 text-sm md:flex-1"
           />
+          {dirty && (
+            <div className="flex items-center gap-2 md:basis-full md:justify-end">
+              {/* Bu hafta ve geçmiş haftalar için değişiklik açıkça söylenir (gece arızası bu kişiye gider). */}
+              {(isCurrent || past) && <span className="me-auto text-[13px] text-warning">{t(isCurrent ? 'confirmCurrent' : 'confirmPast')}</span>}
+              <Button size="sm" variant="ghost" disabled={busy} onClick={reset}>
+                {t('discard')}
+              </Button>
+              <Button size="sm" loading={busy} onClick={() => void save()}>
+                {t('saveWeek')}
+              </Button>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -226,7 +245,16 @@ export default function OnCallPage() {
     staleTime: 60_000,
   });
   const start = list.data?.weeks[0]?.weekStart;
-  const unassignedAhead = list.data?.weeks.filter((w) => w.weekStart >= list.data!.current && !w.user).length ?? 0;
+  // Saha taraması 19.12 (hata 17): uyarı "önümüzdeki N hafta" demez; ekrandaki boş haftaların tarihlerini yazar
+  // (bu hafta ve sonrası). Bu hafta veya gelecek hafta boşsa ayrıca kırmızı uyarı çıkar.
+  const day = useDay();
+  const emptyWeeks = list.data?.weeks.filter((w) => w.weekStart >= list.data!.current && !w.user) ?? [];
+  const soonEmpty = list.data ? emptyWeeks.filter((w) => w.weekStart <= addDays(list.data!.current, 7)) : [];
+  const SHOWN = 4;
+  const emptyText = emptyWeeks
+    .slice(0, SHOWN)
+    .map((w) => day(w.weekStart))
+    .join(', ');
 
   return (
     <div className="flex flex-col gap-6">
@@ -246,7 +274,11 @@ export default function OnCallPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
           <NowCard workHours={workHours.data} />
-          {unassignedAhead > 0 && <Alert tone="warning">{t('unassignedAhead', { count: unassignedAhead })}</Alert>}
+          {emptyWeeks.length > 0 && (
+            <Alert tone={soonEmpty.length ? 'danger' : 'warning'}>
+              {t('unassignedWeeks', { count: emptyWeeks.length, weeks: emptyText, more: Math.max(0, emptyWeeks.length - SHOWN) })}
+            </Alert>
+          )}
           <Card>
             <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3">
               <h2 className="text-sm font-semibold">{t('weeks')}</h2>

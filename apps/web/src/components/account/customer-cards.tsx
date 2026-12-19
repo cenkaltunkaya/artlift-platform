@@ -10,6 +10,7 @@ import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso } from '@/lib/quotes';
 import { ReceiptText, ScrollText, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import type { AccountSummary, WorkOrderBilling } from '@/lib/account';
@@ -71,7 +72,19 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
           </div>
           <div className="col-span-2 sm:col-span-4 text-[13px] text-muted">
             {s.opening ? t('summary.openingShort', { number: s.opening.number, date: day(s.opening.date) }) : t('summary.noOpeningShort')}
-            {s.toInvoiceCount > 0 && ` · ${t('summary.toInvoice', { count: s.toInvoiceCount })}`}
+            {/* Ar-Ge 19.12.2026: tıklanınca faturalanacaklar bu carinin bekleyen satırlarıyla açılır (aynı sayı). */}
+            {s.toInvoiceCount > 0 && (
+              <>
+                {' · '}
+                {can('account.read') ? (
+                  <Link href={`/account/invoicing?customer=${s.customer.id}`} className="text-brand hover:underline">
+                    {t('summary.toInvoice', { count: s.toInvoiceCount })}
+                  </Link>
+                ) : (
+                  t('summary.toInvoice', { count: s.toInvoiceCount })
+                )}
+              </>
+            )}
           </div>
         </dl>
       )}

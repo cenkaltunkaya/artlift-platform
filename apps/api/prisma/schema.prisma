@@ -375,8 +375,8 @@ model Building {
   /// Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya gider, yoksa carinin e-postasına)
   managerEmail String?   @map("manager_email")
   notes        String?
-  /// Aşama 10: sakinler cari bakiyesini portalda görür (varsayılan kapalı; yalnızca tek binalı caride)
-  residentsSeeBalance Boolean @default(false) @map("residents_see_balance")
+  /// Sakin ve görevli hesap ekstresini portalda görür (19.12.2026: varsayılan açık; yalnızca tek binalı caride)
+  residentsSeeBalance Boolean @default(true) @map("residents_see_balance")
   search       String    @default("")
   importRef    String?   @map("import_ref")
   archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)

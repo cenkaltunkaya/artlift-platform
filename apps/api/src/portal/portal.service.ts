@@ -449,12 +449,11 @@ export class PortalService {
             labelValidUntil: labelValidUntil ? labelValidUntil.toISOString().slice(0, 10) : null,
             labelStatus: status(e.labelColor, labelValidUntil),
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
-            // Sakin, başkasının bildirdiği arızanın açıklamasını (ofisin iç notu dahil) görmez; ayrıntı sayfasıyla aynı kural.
-            openFaults: faults.map(({ awaitingParts, openedById, description, ...f }) => {
-              const sees = seesParts.has(b.id);
-              const mine = openedById === auth.userId;
-              const row = { ...f, description: sees || mine ? description : null, mine };
-              return sees ? { ...row, awaitingParts } : row;
+            // Sakin görünürlüğü (19.12.2026): tüm müşteri rolleri açıklamayı görür (iç not ayrı alandadır, hiç seçilmez);
+            // bildirenin adı/telefonu hiçbir portal yanıtında yoktur. `mine`: kişinin kendi bildirimi.
+            openFaults: faults.map(({ awaitingParts, openedById, ...f }) => {
+              const row = { ...f, mine: openedById === auth.userId };
+              return seesParts.has(b.id) ? { ...row, awaitingParts } : row;
             }),
             ...(seesParts.has(b.id) ? { awaitingParts: faults.some((f) => f.awaitingParts) } : {}),
           })),
@@ -514,12 +513,11 @@ export class PortalService {
       const manager = sc.managerBuildingIds.includes(scoped.buildingId);
       // Ek istekler 1: "Parça onayı bekleniyor" yönetici ve görevliye; sakin yalnızca "Arızalı" görür (fiyat hiçbirinde yok).
       const seesParts = manager || sc.staffBuildingIds.includes(scoped.buildingId);
-      // Kullanıcı denemesi (kapici-sakin S2): sakin, başkalarının (ofisin elle yazdığı iç not dahil) arıza açıklamasını
-      // görüyordu. Sakin yalnız kendi bildirdiği arızanın açıklamasını görür; diğerlerinde açıklama boş döner.
-      // Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
-      const faults = e.faults.map(({ awaitingParts, openedById, description, assignee, ...f }) => {
-        const mine = openedById === auth.userId;
-        const row = { ...f, description: seesParts || mine ? description : null, mine, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
+      // Sakin görünürlüğü (19.12.2026 Cenk; 18.12 "sakin yalnız kendi açıklamasını görür" kuralının yerine): tüm müşteri
+      // rolleri binadaki tüm arızaların açıklamasını görür. Ofisin iç notu ayrı alandır ve seçilmez; bildirenin adı/telefonu
+      // hiç dönmez. Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
+      const faults = e.faults.map(({ awaitingParts, openedById, assignee, ...f }) => {
+        const row = { ...f, mine: openedById === auth.userId, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
         return seesParts ? { ...row, awaitingParts } : row;
       });
       const appointment = manager
@@ -553,25 +551,22 @@ export class PortalService {
 
   /**
    * PDF için kapsam denetimi: bakım/arıza kişinin binasındaki asansöre mi ait?
-   * Gizlilik turu (19.12.2026, docs/01 "Sakin gizliliği"): bakım formunda imzalayan yöneticinin ve teknisyenin tam adı ile
-   * teknisyen notu bulunur; sakin bakım formlarını açamaz (bakım geçmişini listede görmeye devam eder). Arıza formunu
-   * yalnız kendi bildirdiği arızada açar ve o formda kişi adları ekrandaki gibi kısaltılır (`shortNames`).
-   * Yönetici ve görevli hepsini tam haliyle açar. Kapsam dışı/yetkisiz kayıt 404 (varlığı sızmaz).
+   * Sakin görünürlüğü (19.12.2026 Cenk, docs/01 "Sakin görünürlüğü"): sakin binasındaki tüm bakım ve arıza formlarını açar;
+   * sakine giden formda teknisyen ve imzalayanın adı ekrandaki gibi kısaltılır (`shortNames`, "Emre K.").
+   * Yönetici ve görevli hepsini tam haliyle açar. Formda bildirenin adı/telefonu ve iç not yoktur.
+   * Kapsam dışı kayıt 404 (varlığı sızmaz).
    */
   async assertRecordInScope(auth: AuthContext, kind: 'maintenance' | 'fault', id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rec =
         kind === 'maintenance'
           ? await tx.maintenance.findUnique({ where: { id }, select: { elevatorId: true, status: true } })
-          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true, openedById: true } });
+          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true } });
       if (!rec) throw Errors.notFound();
       const e = await this.assertElevatorInScope(tx, auth, rec.elevatorId);
       const sc = await this.scope(tx, auth.userId);
-      const seesAll = sc.managerBuildingIds.includes(e.buildingId) || sc.staffBuildingIds.includes(e.buildingId);
-      if (seesAll) return { shortNames: false };
-      if (kind === 'maintenance') throw Errors.notFound();
-      if (!('openedById' in rec) || rec.openedById !== auth.userId) throw Errors.notFound();
-      return { shortNames: true };
+      const fullNames = sc.managerBuildingIds.includes(e.buildingId) || sc.staffBuildingIds.includes(e.buildingId);
+      return { shortNames: !fullNames };
     });
   }
 

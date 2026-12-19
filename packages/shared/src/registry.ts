@@ -193,10 +193,10 @@ const buildingFields = {
   /** Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya, yoksa carinin e-postasına gider) */
   managerEmail: email,
   notes: text(2000),
-  /** Aşama 10: sakinler cari bakiyesini portalda görsün (varsayılan kapalı; yalnızca tek binalı caride geçerli) */
+  /** Sakinler ve görevliler hesap ekstresini portalda görsün (19.12.2026'dan beri varsayılan açık; yalnızca tek binalı caride geçerli) */
   residentsSeeBalance: z.boolean(),
 };
-export const createBuildingSchema = z.object({ ...buildingFields, residentsSeeBalance: buildingFields.residentsSeeBalance.default(false) });
+export const createBuildingSchema = z.object({ ...buildingFields, residentsSeeBalance: buildingFields.residentsSeeBalance.default(true) });
 export type CreateBuildingInput = z.input<typeof createBuildingSchema>;
 export const updateBuildingSchema = z.object(buildingFields).partial().extend({ version: z.number().int() });
 export type UpdateBuildingInput = z.input<typeof updateBuildingSchema>;

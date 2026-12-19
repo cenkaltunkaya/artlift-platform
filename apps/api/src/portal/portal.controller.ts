@@ -61,8 +61,8 @@ export class PortalController {
   @Get('maintenance/:id/pdf')
   @RequirePermission('portal.read')
   async maintenanceFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
-    await this.portal.assertRecordInScope(auth, 'maintenance', id);
-    const r = await this.maintenancePdf.renderInternal(auth.tenantId, id);
+    const { shortNames } = await this.portal.assertRecordInScope(auth, 'maintenance', id);
+    const r = await this.maintenancePdf.renderInternal(auth.tenantId, id, { shortNames });
     sendPdf(res, r.buffer, r.filename);
   }
 

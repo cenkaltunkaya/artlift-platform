@@ -140,7 +140,7 @@ export const PART_REQUEST_TONE: Record<
   PartRequestStatus,
   'neutral' | 'brand' | 'success' | 'warning' | 'danger'
 > = {
-  AWAITING_PRICE: 'danger',
+  AWAITING_PRICE: 'warning',
   QUOTED: 'warning',
   APPROVED: 'success',
   REJECTED: 'danger',

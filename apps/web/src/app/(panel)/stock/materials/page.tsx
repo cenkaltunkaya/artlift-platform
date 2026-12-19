@@ -16,6 +16,8 @@ import { useCan } from '@/lib/session';
 import { useStockFormat, type Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { SortTh } from '@/components/ui/sort-th';
+import type { MaterialSort } from '@artlift/shared';
 
 export default function MaterialsPage() {
   const t = useTranslations('stock.materials');
@@ -28,6 +30,7 @@ export default function MaterialsPage() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [critical, setCritical] = useState(false);
+  const [sort, setSort] = useState<MaterialSort>('name');
   // Kritik stok bildiriminden gelindiyse (?belowCritical=true) kritik görünümü açık gelir.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('belowCritical') === 'true') setCritical(true);
@@ -36,9 +39,9 @@ export default function MaterialsPage() {
 
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['materials', archived, query, category, critical],
+    queryKey: ['materials', archived, query, category, critical, sort],
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ archived, limit: '50' });
+      const p = new URLSearchParams({ archived, limit: '50', sort });
       if (query) p.set('q', query);
       if (category) p.set('category', category);
       if (critical) p.set('belowCritical', 'true');
@@ -50,7 +53,7 @@ export default function MaterialsPage() {
   });
   /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
   const exportQuery = () => {
-    const p = new URLSearchParams({ archived, limit: '50' });
+    const p = new URLSearchParams({ archived, limit: '50', sort });
     if (query) p.set('q', query);
     if (category) p.set('category', category);
     if (critical) p.set('belowCritical', 'true');
@@ -119,6 +122,13 @@ export default function MaterialsPage() {
             setCritical(false);
           }}
         >
+          <Select aria-label={t('sortLabel')} value={sort} onChange={(e) => setSort(e.target.value as MaterialSort)} className="h-10 w-auto! min-w-44 md:hidden">
+            {(['name', 'code', '-quantity', 'quantity'] as const).map((k) => (
+              <option key={k} value={k}>
+                {t(`sort.${k.replace('-', 'desc_')}`)}
+              </option>
+            ))}
+          </Select>
           <Select aria-label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-auto! min-w-44">
             <option value="">{t('allCategories')}</option>
             {(categories.data ?? []).map((c) => (
@@ -176,11 +186,11 @@ export default function MaterialsPage() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
+                  <SortTh k="code" sort={sort} onSort={(s) => setSort(s as MaterialSort)}>{t('col.code')}</SortTh>
+                  <SortTh k="name" sort={sort} onSort={(s) => setSort(s as MaterialSort)}>{t('col.name')}</SortTh>
                   {critical ? (
                     <>
-                      <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                      <SortTh k="quantity" sort={sort} onSort={(s) => setSort(s as MaterialSort)} end>{t('col.quantity')}</SortTh>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.critical')}</th>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.shortage')}</th>
                       <th className="px-4 py-2.5 text-start font-medium">{t('col.lastSupplier')}</th>
@@ -189,7 +199,7 @@ export default function MaterialsPage() {
                   ) : (
                     <>
                       <th className="px-4 py-2.5 text-start font-medium">{t('col.category')}</th>
-                      <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                      <SortTh k="quantity" sort={sort} onSort={(s) => setSort(s as MaterialSort)} end firstDesc>{t('col.quantity')}</SortTh>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.warranty')}</th>
                       {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
                     </>

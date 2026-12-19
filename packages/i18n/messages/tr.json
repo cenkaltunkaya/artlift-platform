@@ -1191,7 +1191,7 @@
     "fault_not_assignable": "Sahada başlamış veya kapanmış arıza yeniden atanamaz.",
     "fault_closed": "Bu arıza kapatılmış.",
     "fault_elevator_mismatch": "Okutulan asansör bu arızanın asansörü değil.",
-    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var. Önce onu kapatın.",
+    "another_fault_in_progress": "Sahada devam eden başka bir arızanız var: {number}. Yeni arızaya geçmeden önce o arızayı kapatın. Parça bekliyorsa o arızada parça talebi açıp \"Sonra döneceğim\"e basın; yanlış asansörde başlattıysanız \"Varışı geri al\"ı kullanın.",
     "fault_not_in_progress": "Bu arızada sahaya varış yapılmamış.",
     "fault_not_resolved": "Arıza kapatılmadan PDF oluşturulamaz.",
     "account_pending": "Kaydınız henüz onaylanmadı. Onaylanınca SMS ile bilgilendirileceksiniz.",
@@ -2562,7 +2562,9 @@
       "descriptionHint": "Bina yöneticisi ve görevli bu açıklamayı portalda ve arıza formunda görür.",
       "internalNoteLabel": "İç not (müşteri görmez)",
       "internalNoteHint": "Yalnız firma içinde görünür; portala, forma ve SMS'e girmez.",
-      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu"
+      "internalNotePlaceholder": "Ör. Yönetici aradı, faturayı sordu",
+      "backField": "Arızalarım",
+      "selfAssigned": "Bu arıza size atanır; kaydedince arıza sayfanız açılır."
     },
     "partsQuote": "Parça teklifi hazırla",
     "strip": {

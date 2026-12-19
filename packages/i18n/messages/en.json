@@ -1191,7 +1191,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site: {number}. Close it before moving to a new fault. If it is waiting for parts, open a part request there and tap \"I will come back later\"; if you started on the wrong elevator, use \"Undo arrival\".",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -2562,7 +2562,9 @@
       "descriptionHint": "The building manager and caretaker see this description in the portal and on the fault form.",
       "internalNoteLabel": "Internal note (not shown to the customer)",
       "internalNoteHint": "Visible only inside the company; never shown in the portal, on the form or in SMS.",
-      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice"
+      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice",
+      "backField": "My faults",
+      "selfAssigned": "This fault is assigned to you; your fault page opens after saving."
     },
     "partsQuote": "Prepare parts quote",
     "strip": {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountFitsMethod,
   agingBucket,
   calculateCharge,
   firstWorkdayOfMonth,
+  manualEntrySchema,
   monthRange,
   openingMappingSchema,
   parseAmountCell,
@@ -72,5 +74,40 @@ describe('cari hesap hesapları', () => {
     expect(openingMappingSchema.safeParse({ balance: 'bakiye' }).success).toBe(false);
     expect(openingMappingSchema.safeParse({ code: 'cari kodu' }).success).toBe(false);
     expect(openingMappingSchema.safeParse({ code: 'cari kodu', debit: 'borc', credit: 'alacak' }).success).toBe(true);
+  });
+
+  it('tutar kuruştan fazla hane alamaz (tahsilat, elle borç, açılış): yuvarlanmaz, reddedilir', () => {
+    const base = { customerId: '0190b5d2-0000-7000-8000-000000000001', payerName: 'Ayşe', method: 'CASH' };
+    const pay = paymentCreateSchema.safeParse({ ...base, amount: '10.555' });
+    expect(pay.success).toBe(false);
+    expect(pay.error!.issues[0]).toMatchObject({ path: ['amount'], message: 'errors.money_scale' });
+    expect(paymentCreateSchema.parse({ ...base, amount: '10.55' }).amount).toBe('10.55');
+    const manual = { customerId: base.customerId, direction: 'DEBIT', description: 'Denetim', reason: 'Yıllık denetim' };
+    expect(manualEntrySchema.safeParse({ ...manual, amount: '1.000,005' }).error!.issues[0]!.message).toBe('errors.money_scale');
+    expect(manualEntrySchema.parse({ ...manual, amount: '1000.00' }).amount).toBe('1000.00');
+    // Tevkifat verilmezse boş kalır (sunucu carinin varsayılanını uygular).
+    expect(manualEntrySchema.parse({ ...manual, amount: '1000' }).withholdingTenths).toBeUndefined();
+    expect(singleOpeningSchema.safeParse({ date: '2027-02-01', balance: '-150.505' }).error!.issues[0]!.message).toBe('errors.money_scale');
+    // KDV oranı para değil: 2 haneye yuvarlanmaya devam eder.
+    expect(manualEntrySchema.parse({ ...manual, amount: '10', vatRate: '18.505' }).vatRate).toBe('18.51');
+  });
+
+  it('ödeme türü giriş hesabını belirler: nakit kasaya, havale/kart bankaya, çek kasa veya bankaya', () => {
+    expect(accountFitsMethod('CASH', 'CASH')).toBe(true);
+    expect(accountFitsMethod('CASH', 'STAFF')).toBe(true);
+    expect(accountFitsMethod('CASH', 'BANK')).toBe(false);
+    expect(accountFitsMethod('TRANSFER', 'CASH')).toBe(false);
+    expect(accountFitsMethod('TRANSFER', 'STAFF')).toBe(false);
+    expect(accountFitsMethod('TRANSFER', 'BANK')).toBe(true);
+    expect(accountFitsMethod('CARD', 'CASH')).toBe(false);
+    expect(accountFitsMethod('CARD', 'BANK')).toBe(true);
+    expect(accountFitsMethod('CHEQUE', 'CASH')).toBe(true);
+    expect(accountFitsMethod('CHEQUE', 'STAFF')).toBe(true);
+    expect(accountFitsMethod('CHEQUE', 'BANK')).toBe(true);
+    expect(accountFitsMethod('CHEQUE', 'ONLINE')).toBe(false);
+  });
+
+  it('elle borç ön izlemesi: net + KDV − tevkifat = toplam', () => {
+    expect(calculateCharge({ amount: '1000', vatRate: '20', addVat: true, withholdingTenths: 5 })).toMatchObject({ net: '1000.00', vat: '200.00', withholding: '100.00', total: '1100.00' });
   });
 });

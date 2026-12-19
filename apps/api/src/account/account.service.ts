@@ -360,7 +360,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         }
       }
       const ref = await this.manualMaintenanceGuard(tx, c.id, input, entryDate);
-      const t = calculateCharge({ amount: input.amount, vatRate: input.vatRate, addVat: true, withholdingTenths: input.withholdingTenths });
+      const t = calculateCharge({ amount: input.amount, vatRate: input.vatRate, addVat: true, withholdingTenths: input.withholdingTenths ?? c.defaultWithholdingTenths });
       const e = await postEntry(tx, {
         ...ref,
         tenantId: auth.tenantId,

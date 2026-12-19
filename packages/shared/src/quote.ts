@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FX_ZERO, fx, fxAdd, fxAllocate, fxCmp, fxDiv, fxIsZero, fxMin, fxMul, fxPercent, fxRound, fxSub, fxText, type Fixed } from './decimal.js';
+import { FX_ZERO, fx, fxAdd, fxAllocate, fxCmp, fxDiv, fxIsZero, fxMin, fxMul, fxPercent, fxRound, fxSub, fxText, fractionDigits, type Fixed } from './decimal.js';
 import { STOCK_UNITS } from './stock.js';
 import { addDays } from './workhours.js';
 import { optionalPhoneSchema } from './registry.js';
@@ -232,7 +232,12 @@ export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b
  * Ondalık metin alanı: sayı veya "1.234,50" / "1234.50" kabul edilir, "1234.50" biçiminde metne çevrilir.
  * Kayan nokta kullanılmaz; fazla hane `scale`'e yuvarlanır.
  */
-export const decimalText = (scale: number, min: number, max: number) =>
+/**
+ * Sayı metni şeması. Varsayılan: `scale`'den fazla hane yarım yukarı yuvarlanır (miktar, oran).
+ * `strict`: fazla hane yuvarlanmaz, "errors.money_scale" ile reddedilir (para; sondaki sıfırlar sayılmaz: "10.500" geçerli).
+ * Sayı (number) girişte kayan nokta gürültüsü en fazla 10 haneye çevrilerek ayıklanır (0.1 + 0.2 → "0.3").
+ */
+export const decimalText = (scale: number, min: number, max: number, opts: { strict?: boolean } = {}) =>
   z.union([z.number(), z.string()]).transform((v, ctx) => {
     let s = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'x') : v.replace(/\s/g, '').replace(/₺|TL$/i, '');
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
@@ -240,6 +245,13 @@ export const decimalText = (scale: number, min: number, max: number) =>
     if (!/^-?\d+(\.\d+)?$/.test(s)) {
       ctx.addIssue({ code: 'custom', message: 'errors.invalid_number' });
       return z.NEVER;
+    }
+    if (opts.strict) {
+      const exact = typeof v === 'number' ? fxText(fx(v), 10) : s;
+      if (fractionDigits(exact.replace(/^-/, '')) > scale) {
+        ctx.addIssue({ code: 'custom', message: 'errors.money_scale' });
+        return z.NEVER;
+      }
     }
     const f = fxRound(fx(s), scale);
     if (fxCmp(f, fx(min)) < 0 || fxCmp(f, fx(max)) > 0) {
@@ -249,7 +261,8 @@ export const decimalText = (scale: number, min: number, max: number) =>
     return fxText(f, scale);
   });
 
-export const moneyText = decimalText(2, 0, 1_000_000_000);
+/** Para: en fazla 2 kuruş hanesi; fazlası yuvarlanmaz, reddedilir. */
+export const moneyText = decimalText(2, 0, 1_000_000_000, { strict: true });
 const quantityText = decimalText(3, 0, 1_000_000).refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number');
 const rateField = decimalText(2, 0, 100);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
@@ -358,7 +371,8 @@ export const createQuoteSchema = z
     note: quoteFields.note.default(''),
     terms: quoteFields.terms.optional(),
     validityDays: quoteFields.validityDays.optional(),
-    withholdingTenths: quoteFields.withholdingTenths.default(0),
+    /** Verilmezse carinin varsayılan tevkifatı (cari kartı) uygulanır. */
+    withholdingTenths: quoteFields.withholdingTenths.optional(),
     discountType: quoteFields.discountType.optional(),
     discountValue: quoteFields.discountValue.optional(),
     lines: quoteFields.lines.default([]),

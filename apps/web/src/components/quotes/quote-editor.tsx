@@ -1,5 +1,5 @@
 'use client';
-import { calculateQuoteTotals, formatDecimalInput, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
+import { calculateQuoteTotals, formatDecimalInput, moneyInputError, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, Calculator, ChevronDown, Clock, Copy, FileText, ListOrdered, Lock, PenLine, Percent, ReceiptText, Send, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -55,6 +55,8 @@ const moneyIn = (v: string | number | null | undefined, locale: string) => forma
 /** Miktar ve oranlar: gereksiz ",00" eklenmez ("1", "2,5", "20"). */
 const plainIn = (v: string | number | null | undefined, locale: string) => formatDecimalInput(v, locale, 0);
 const invalid = (v: string, required = false) => (v.trim() === '' ? required : normDecimal(v) === null);
+/** Para alanı: okunamayan veya 2'den fazla kuruş haneli tutar geçersiz (sunucu yuvarlamaz, reddeder). */
+const invalidMoney = (v: string) => invalid(v) || moneyInputError(v) !== null;
 
 function fromDetail(q: QuoteDetail, locale: string): LineState[] {
   return q.lines.map((l) => ({
@@ -107,7 +109,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [note, setNote] = useState(initial?.note ?? '');
   const [terms, setTerms] = useState<string | null>(initial ? initial.terms : null);
   const [validity, setValidity] = useState(initial ? String(initial.validityDays) : '');
-  const [withholding, setWithholding] = useState<number>(initial?.withholdingTenths ?? 0);
+  // Yeni teklifte carinin kartındaki varsayılan tevkifat gelir (değiştirilebilir); kayıtlı taslakta kayıtlı değer.
+  const [withholding, setWithholding] = useState<number>(initial?.withholdingTenths ?? preset?.customer?.defaultWithholdingTenths ?? 0);
   const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? 'PERCENT');
   const [discountValue, setDiscountValue] = useState(initial?.discountType === 'AMOUNT' ? moneyIn(initial.discountValue, locale) : plainIn(initial?.discountValue, locale));
   const [lines, setLines] = useState<LineState[]>(() => (initial ? fromDetail(initial, locale) : []));
@@ -269,14 +272,14 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const lineInvalid = (l: LineState) =>
     invalid(l.quantity, true) ||
     (normDecimal(l.quantity) !== null && Number(normDecimal(l.quantity)) <= 0) ||
-    invalid(l.unitPrice) ||
-    invalid(l.discountValue) ||
+    invalidMoney(l.unitPrice) ||
+    invalidMoney(l.discountValue) ||
     (l.discountType === 'PERCENT' && Number(normDecimal(l.discountValue) ?? 0) > 100) ||
     invalid(l.vatRate) ||
     Number(normDecimal(l.vatRate) ?? 0) > 100 ||
-    (withCost && (invalid(l.unitCost) || invalid(l.laborCost))) ||
+    (withCost && (invalidMoney(l.unitCost) || invalidMoney(l.laborCost))) ||
     (!l.materialId && !l.elevatorId && !l.name.trim());
-  const generalInvalid = invalid(discountValue) || (discountType === 'PERCENT' && Number(normDecimal(discountValue) ?? 0) > 100);
+  const generalInvalid = invalidMoney(discountValue) || (discountType === 'PERCENT' && Number(normDecimal(discountValue) ?? 0) > 100);
   const validityInvalid = !/^\d{1,3}$/.test(validityValue) || Number(validityValue) < 1 || Number(validityValue) > 365;
   const itemsInvalid = workType && workItemsInvalid(type === 'REVISION' ? en81 : [], tasks);
   const ready = !!customer && !lines.some(lineInvalid) && !generalInvalid && !validityInvalid && !itemsInvalid;
@@ -400,14 +403,15 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   ));
 
   const money = (key: string, label: string, value: string, onChange: (v: string) => void, extra?: { className?: string; required?: boolean; placeholder?: string }) => (
-    <Field label={label} className={extra?.className}>
-      {(id) => (
+    <Field label={label} className={extra?.className} error={moneyInputError(value) ?? undefined}>
+      {(id, d) => (
         <Input
           id={id}
+          aria-describedby={d}
           inputMode="decimal"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-invalid={invalid(value, extra?.required)}
+          aria-invalid={invalid(value, extra?.required) || moneyInputError(value) !== null}
           placeholder={extra?.placeholder ?? '0,00'}
           className="h-11 text-end tabular-nums sm:h-10"
           dir="ltr"
@@ -451,6 +455,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                     onChange={(c) => {
                       touch();
                       setCustomer(c);
+                      if (c) setWithholding(c.defaultWithholdingTenths ?? 0);
                       setBuildingId('');
                       setElevatorIds([]);
                       setLines((ls) => ls.filter((l) => !l.elevatorId));
@@ -611,9 +616,9 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                   {lines.map((l, i) => {
                     const tot = preview?.lines[i];
                     const bad = lineInvalid(l);
-                    const costBad = withCost && (invalid(l.unitCost) || invalid(l.laborCost));
+                    const costBad = withCost && (invalidMoney(l.unitCost) || invalidMoney(l.laborCost));
                     const detailBad =
-                      invalid(l.discountValue) ||
+                      invalidMoney(l.discountValue) ||
                       (l.discountType === 'PERCENT' && Number(normDecimal(l.discountValue) ?? 0) > 100) ||
                       invalid(l.vatRate, true) ||
                       Number(normDecimal(l.vatRate) ?? 0) > 100 ||
@@ -673,7 +678,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                             )}
                             {label(
                               l.elevatorId ? t('monthlyPrice') : t('unitPrice'),
-                              <Input inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} aria-invalid={invalid(l.unitPrice)} placeholder="0,00" className={numCls} dir="ltr" />,
+                              <Input inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} aria-invalid={invalidMoney(l.unitPrice)} placeholder="0,00" className={numCls} dir="ltr" />,
                             )}
                           </div>
                           <p className="col-span-2 flex items-baseline justify-between ps-1 text-sm sm:col-span-1 sm:block sm:ps-0 sm:text-end">

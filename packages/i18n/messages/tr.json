@@ -1385,7 +1385,9 @@
     "backup_not_verified": "Bu yedek doğrulanmamış; doğrulanmamış yedeğe dönülemez.",
     "restore_in_progress": "Şu anda bir geri dönüş sürüyor. Bitmesini bekleyin.",
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
-    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı."
+    "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı.",
+    "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
   },
   "customers": {
     "title": "Cariler",
@@ -1706,7 +1708,9 @@
       "CUSTOMER_FROM_ELEVATOR": "{name} ({code}) müşteri listesinde yok; asansör listesinden cari açılacak",
       "DUPLICATE_IDENTITY_NO": "{name}: kimlik no {value} başka asansörde de var (satır {firstRow})",
       "UNKNOWN_TYPE": "{name}: tip \"{value}\" tanınmadı, \"Diğer\" olarak aktarılacak",
-      "UNKNOWN_TECHNICIAN": "Personel \"{value}\" sistemde yok; asansöre atanmayacak (önce personel olarak ekleyin)"
+      "UNKNOWN_TECHNICIAN": "Personel \"{value}\" sistemde yok; asansöre atanmayacak (önce personel olarak ekleyin)",
+      "INVALID_PRICE": "{name}: bakım ücreti \"{value}\" okunamadı, boş bırakıldı",
+      "AMBIGUOUS_PRICE": "{name}: bakım ücreti \"{value}\" belirsiz (1,5 mi, 1.500 mü?), boş bırakıldı. Dosyada \"1.500\" ya da \"1.500,00\" yazın."
     },
     "field": {
       "labelDate": "etiket tarihi",
@@ -1718,7 +1722,8 @@
       "periodicInspectionDate": "periyodik kontrol tarihi",
       "installYear": "montaj yılı",
       "capacityKg": "kapasite",
-      "stopCount": "durak sayısı"
+      "stopCount": "durak sayısı",
+      "maintenancePrice": "bakım ücreti"
     },
     "match": {
       "title": "Liftdesk personelini eşleştirin",
@@ -4855,7 +4860,13 @@
       "maintenancePeriod": "Bakım dönemi (ay)",
       "maintenanceHint": "Bakım borcu bakım tamamlanınca kendiliğinden yazılır. Aynı ay iki kez yazılmasın diye dönem kontrol edilir.",
       "duplicateTitle": "Bu ayın bakım borcu zaten yazılmış",
-      "confirmDuplicate": "Yine de yaz"
+      "confirmDuplicate": "Yine de yaz",
+      "withholdingDefault": "Carinin varsayılanı: {tenths}/10",
+      "previewTitle": "Yazılacak tutar",
+      "previewNet": "Net",
+      "previewVat": "KDV",
+      "previewWithholding": "Tevkifat",
+      "previewTotal": "Toplam"
     },
     "openingSingle": {
       "open": "Açılış Fişi gir",
@@ -4930,7 +4941,9 @@
       "allocationsHint": "Tahsilatın eşleştiği borç satırları.",
       "noAllocations": "Eşleşen borç yok (carinin alacağı olarak duruyor).",
       "files": "Dekontlar",
-      "fileN": "Dosya {n}"
+      "fileN": "Dosya {n}",
+      "pickAccount": "Hesap seçin",
+      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)"
     },
     "cheque": {
       "title": "Çek",

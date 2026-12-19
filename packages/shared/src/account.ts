@@ -39,6 +39,20 @@ export const CASH_ACCOUNT_TYPES = ['CASH', 'BANK', 'STAFF', 'ONLINE'] as const;
 export type CashAccountType = (typeof CASH_ACCOUNT_TYPES)[number];
 export const CASH_MOVEMENT_KINDS = ['PAYMENT', 'TRANSFER_OUT', 'TRANSFER_IN', 'HANDOVER_OUT', 'HANDOVER_IN', 'REVERSAL'] as const;
 
+/**
+ * Ödeme türüne göre tahsilatın girebileceği hesap türleri (para doğru hesaba girsin):
+ * nakit → kasa veya kişinin kendi personel kasası; havale/EFT ve kart (POS) → yalnız banka;
+ * çek → kasa/personel kasası (portföyde bekler) veya banka (doğrudan bankaya verildiyse); online → online ödeme hesabı.
+ */
+export const PAYMENT_ACCOUNT_TYPES: Record<PaymentMethod, readonly CashAccountType[]> = {
+  CASH: ['CASH', 'STAFF'],
+  TRANSFER: ['BANK'],
+  CARD: ['BANK'],
+  CHEQUE: ['CASH', 'STAFF', 'BANK'],
+  ONLINE: ['ONLINE'],
+};
+export const accountFitsMethod = (method: PaymentMethod, type: CashAccountType) => PAYMENT_ACCOUNT_TYPES[method].includes(type);
+
 export const CHEQUE_STATUSES = ['IN_PORTFOLIO', 'DEPOSITED', 'COLLECTED', 'BOUNCED'] as const;
 export type ChequeStatus = (typeof CHEQUE_STATUSES)[number];
 /** İzin verilen çek durum geçişleri. Karşılıksız çekte tahsilat ters kaydedilir. */
@@ -218,7 +232,8 @@ export const manualEntrySchema = z.object({
   /** KDV hariç tutar */
   amount: moneyGtZero,
   vatRate: decimalText(2, 0, 100).default('20.00'),
-  withholdingTenths: withholding.default(0),
+  /** Verilmezse carinin varsayılan tevkifatı uygulanır. */
+  withholdingTenths: withholding.optional(),
   description: z.string().trim().min(2, 'errors.required').max(300, 'errors.too_long'),
   reason,
   /** BAYT'ta faturalanacak mı (iade/iskonto için düzeltme faturası); varsayılan evet. */
@@ -247,7 +262,7 @@ export const reverseSchema = z.object({ reason });
 /** Tek cariye Açılış Fişi (cari kartından): bakiye işaretli (+ borçlu, − alacaklı). */
 export const singleOpeningSchema = z.object({
   date: isoDate,
-  balance: decimalText(2, -1_000_000_000, 1_000_000_000).refine((v) => !fxIsZero(fx(v)), 'errors.amount_zero'),
+  balance: decimalText(2, -1_000_000_000, 1_000_000_000, { strict: true }).refine((v) => !fxIsZero(fx(v)), 'errors.amount_zero'),
   note: z.string().trim().max(300, 'errors.too_long').default(''),
 });
 

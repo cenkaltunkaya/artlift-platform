@@ -149,6 +149,28 @@ export function parseDecimalInput(input: string | null | undefined): string | nu
   return frac ? `${int}.${frac}` : int;
 }
 
+/** Para tutarında izin verilen en fazla kuruş hanesi. */
+export const MONEY_SCALE = 2;
+
+/** Normalleştirilmiş sayı metnindeki anlamlı ondalık hane sayısı ("10.555" → 3, "10.500" → 1, "10" → 0). */
+export function fractionDigits(normalized: string): number {
+  const i = normalized.indexOf('.');
+  if (i < 0) return 0;
+  return normalized.slice(i + 1).replace(/0+$/, '').length;
+}
+
+/**
+ * Formdaki para girişini denetler (yuvarlamaz): boş → null (zorunluluk ayrıca denetlenir), okunamaz →
+ * "errors.invalid_number", kuruştan fazla hane ("10,555", "1.000,005") → "errors.money_scale". Geçerliyse null.
+ * Miktar, oran ve stok birim maliyeti gibi bilerek daha çok hane alan alanlarda kullanılmaz.
+ */
+export function moneyInputError(input: string | null | undefined): 'errors.invalid_number' | 'errors.money_scale' | null {
+  if (input === null || input === undefined || !input.trim()) return null;
+  const n = parseDecimalInput(input);
+  if (n === null) return 'errors.invalid_number';
+  return fractionDigits(n) > MONEY_SCALE ? 'errors.money_scale' : null;
+}
+
 /**
  * Kayıtlı "1500.5" değerini forma yazılacak metne çevirir: Türkçede "1.500,50", İngilizcede "1500.50".
  * Boş değer boş metin olur. En az `places` hane yazılır (para: 2, miktar: 0); fazlası korunur.

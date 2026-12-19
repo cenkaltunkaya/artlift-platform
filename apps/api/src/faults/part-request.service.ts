@@ -635,7 +635,6 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
         elevatorIds: [e.id],
         title: `${r.fault.number} – acil parça`,
         note: '',
-        withholdingTenths: 0,
         lines: lines ?? defaults,
         en81Items: [],
         customerTasks: [],

@@ -3429,7 +3429,7 @@
       "withVehicles": "araçlarla {qty}",
       "criticalBasis": "Depolarda {qty} var (araçlar sayılmaz).",
       "orderQty": "Sipariş: {qty}",
-      "lastFrom": "Son giriş: {supplier}, {date}",
+      "lastFrom": "Son giriş: {supplier}",
       "shelfAt": "Raf {shelf}",
       "reorderAt": "En az sipariş: {qty}"
     },

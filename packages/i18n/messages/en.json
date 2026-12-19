@@ -3429,7 +3429,7 @@
       "withVehicles": "with vehicles {qty}",
       "criticalBasis": "{qty} in depots (vehicles not counted).",
       "orderQty": "Order: {qty}",
-      "lastFrom": "Last receipt: {supplier}, {date}",
+      "lastFrom": "Last receipt: {supplier}",
       "shelfAt": "Shelf {shelf}",
       "reorderAt": "Minimum order: {qty}"
     },

@@ -210,7 +210,7 @@ export default function MaterialsPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((m) => (
                   <tr key={m.id} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3 font-mono text-[13px] text-muted">{m.code}</td>
+                    <td className="px-4 py-3 font-mono text-[13px] whitespace-nowrap text-muted">{m.code}</td>
                     <td className="px-4 py-3">
                       <Link href={`/stock/materials/${m.id}`} className="font-medium after:absolute after:inset-0">
                         {m.name}
@@ -230,7 +230,7 @@ export default function MaterialsPage() {
                         <td className="px-4 py-3 text-end font-semibold text-warning" data-testid="shortage">
                           {m.shortage == null ? '—' : <Qty value={m.shortage} unit={m.unit} />}
                           {m.orderQuantity != null && m.orderQuantity !== m.shortage && (
-                            <span className="block text-xs font-normal text-muted" data-testid="order-qty">{t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) })}</span>
+                            <span className="block text-xs font-normal whitespace-nowrap text-muted" data-testid="order-qty">{t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) })}</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-muted">
@@ -238,7 +238,7 @@ export default function MaterialsPage() {
                             <>
                               <span className="block text-ink">{m.defaultSupplier}</span>
                               {m.lastPurchase && m.lastPurchase.supplier !== m.defaultSupplier && (
-                                <span className="block text-xs">{t('lastFrom', { supplier: m.lastPurchase.supplier || t('noSupplier'), date: d.date(m.lastPurchase.at) })}</span>
+                                <span className="block max-w-56 truncate text-xs" title={d.date(m.lastPurchase.at)}>{t('lastFrom', { supplier: m.lastPurchase.supplier || t('noSupplier') })}</span>
                               )}
                             </>
                           ) : m.lastPurchase ? (

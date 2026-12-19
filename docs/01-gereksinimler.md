@@ -1360,6 +1360,21 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **Telefonda "Menü" sekmesinde onay rozeti:** alt çubuktaki "Menü" sekmesinin üstünde bekleyen onay sayısı (yan menüdeki "Onaylar" rozetiyle aynı sayı) görünür.
 - **Onaylar adresi yetkisiz kişide kapalı:** onay kaynağı izinlerinden hiçbiri olmayan kişi (ör. teknisyen) /staff/approvals adresini yazınca "Bu sayfayı görme yetkiniz yok" görür.
 
+### Menü sadeleştirme (19.12.2026, Cenk onayı)
+
+Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylandı ("Evet, uygula"). **Hiçbir sayfa ve adres kaldırılmadı, hiçbir yetki değişmedi**; yalnız menüdeki yerler ve adlar değişti. Menü her madde kendi izniyle süzülmeye devam eder.
+
+- **Gruplar ve sıra:** Genel · Saha işleri · Müşteriler · Satış · Finans · Stok · Personel · Raporlar · Ayarlar. Gruplar kapalı gelir, aynı anda tek grup açık kalır, bulunulan sayfanın grubu açık gelir. Genel grubu katlanmaz.
+- **Yetkili (bütün izinler) menüsü, 33 madde:** Genel (Ana sayfa, Onaylar, Benim işlerim) · Saha işleri (Arızalar, Bakım planı, İş emirleri, Denetim ve etiketler, Parça talepleri, Nöbet takvimi) · Müşteriler (Cariler, Asansörler, Portal kullanıcıları) · Satış (Teklifler, Sözleşmeler) · Finans (Cari bakiyeleri, Tahsilatlar, Kasa ve bankalar, Çekler, Ay sonu) · Stok (Malzemeler, Depolar, Stok hareketleri, Stok sayımı) · Personel (Personel, İzin takvimi, Puantaj, Avans ve harcamalar, Demirbaş ve zimmet, Performans) · Raporlar (Raporlar) · Ayarlar (Ayarlar, Mesaj geçmişi, İşlem geçmişi).
+- **Yeni adlar:** Arıza listesi → Arızalar, Bakım listesi → Bakım planı, Acil parça talepleri → Parça talepleri, Denetim / Etiket takibi → Denetim ve etiketler, Firma ayarları → Ayarlar (sayfa başlığı da), teknisyendeki İşlerim → İş emirlerim. Ctrl+K araması eski adları da bulur.
+- **Saha kopyaları:** Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Aracımdaki stok (ve Tahsilatlarım) yalnız ofis listesini görmeyen kişinin menüsünde durur. Ofis listesini de gören kişi (yetkili) bunlara **Benim işlerim → Saha işlerim** bölümünden gider (her bağlantı kendi izniyle).
+- **Onaylar'a taşınanlar:** İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden kalktı; Onaylar kutusundan açılır (Onaylar maddesi bu sayfalarda seçili görünür, rozet aynı).
+- **Birleşmeler (sayfa üstünde sekme):** Ay sonu = Borç yazılacaklar + Faturalanacaklar / BAYT; Personel = Personel kartları + Giriş ve rol (kullanıcılar); Avans ve harcamalar = Avanslar + Harcamalar (yalnız harcama izni olan ofiste madde "Harcamalar" adıyla görünür); Raporlar'ın ilk sekmesi Yönetim paneli (izni olana); Sözleşmeler içinde Sözleşmesiz asansörler sekmesi. Yetkisi olmayan sekme görünmez.
+- **Ayarlar içinde "Yönetim ve veri" bölümü:** Roller ve yetkiler, Veri aktarımı, Açılış Fişi yükle, Yedekler, Veri temizliği (her biri kendi izniyle). Ayarlar maddesi bu sayfalarda seçili görünür; Ayarlar'ı görme izni olmayan ama bunlardan birine izni olan kişide madde ilk izinli sayfaya gider.
+- **Teknisyen menüsü:** grup başlığı yok, tek düz liste: Ana sayfa, QR okut, Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Tahsilatlarım, Aracımdaki stok, Nöbet takvimi, Benim işlerim. Cariler ve Asansörler teknisyen menüsünde gösterilmez (taslaktaki öneri); yetkileri değişmedi, sayfalar QR, arama ve iş kayıtlarından açılır.
+- **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
+- **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
+
 ### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
 
 > Proje sahibinin kararı (18.12.2026 14:07, kendi sözleriyle): "Yedeği Turhost'ta tutalım. Diğerlerini onaylıyorum. Yedek çok ama çok önemli; mümkünse her gün 01:00–05:00 arası 1 tam yedek alsın. Ben sistemi **tek tuşlama** ile 1 gün öncesine döndürebileyim, öyle bir yedekleme sistemi oluşturun."

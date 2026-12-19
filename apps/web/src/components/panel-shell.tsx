@@ -16,7 +16,7 @@ import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { GlobalSearch } from './global-search';
 import { LocaleSwitcher } from './locale-switcher';
-import { APPROVAL_PERMS, NAV, type NavItem } from './nav';
+import { ALL_PAGES, APPROVAL_PERMS, buildMenu, type NavItem, type ResolvedItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
@@ -57,14 +57,19 @@ function CountBadge({ n, label }: { n: number; label: string }) {
   );
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout?: () => void }) {
   const t = useTranslations('nav');
+  const tAuth = useTranslations('auth');
   const me = useMe();
   const can = useCan();
   const isCustomer = useIsCustomer();
   const pathname = usePathname();
-  const current = activeHref(pathname, NAV.flatMap((g) => g.items.map((i) => i.href)));
-  const activeGroup = NAV.find((g) => g.items.some((i) => i.href === current))?.key;
+  const menu = buildMenu(can, isCustomer);
+  // Seçili madde: adresi (ya da birleşen sayfalarından biri) en uzun eşleşen madde (/field/faults açıkken /field seçili olmaz).
+  const current = activeHref(pathname, menu.groups.flatMap((g) => g.items.flatMap((i) => i.hrefs)));
+  const isActive = (i: ResolvedItem) => !!current && i.hrefs.includes(current);
+  const activeGroup = menu.flat ? undefined : menu.groups.find((g) => g.items.some(isActive))?.key;
+  const groupKeys = menu.groups.map((g) => g.key).join(',');
   // Gruplar açılıp kapanır; seçim tarayıcıda hatırlanır. Bulunulan sayfanın grubu her zaman açık gelir.
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -76,12 +81,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     }
     // 18.12 Cenk: bir grup açılınca diğerleri kapanır (akordeon). Aynı anda en çok bir grup açık kalır:
     // bulunulan sayfanın grubu, yoksa hatırlanan açık grup.
-    const keep = activeGroup ?? NAV.find((g) => saved[g.key])?.key;
-    setOpen(Object.fromEntries(NAV.map((g) => [g.key, g.key === keep])));
-  }, [activeGroup]);
+    const keys = groupKeys.split(',');
+    const keep = activeGroup ?? keys.find((k) => saved[k]);
+    setOpen(Object.fromEntries(keys.map((k) => [k, k === keep])));
+  }, [activeGroup, groupKeys]);
   const toggle = (key: string) =>
     setOpen((o) => {
-      const next = isOpen(o, key) ? { ...o, [key]: false } : Object.fromEntries(NAV.map((g) => [g.key, g.key === key]));
+      const next = isOpen(o, key) ? { ...o, [key]: false } : Object.fromEntries(menu.groups.map((g) => [g.key, g.key === key]));
       try {
         localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
       } catch {
@@ -91,7 +97,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     });
   const isOpen = (o: Record<string, boolean>, key: string) => o[key] ?? key === activeGroup;
   const counts = useNavCounts();
-  const countOf = (i: NavItem) => (i.count ? counts[i.count] : 0);
+  const countOf = (i: ResolvedItem) => (i.item.count ? counts[i.item.count] : 0);
+  const rowClass = (active: boolean) =>
+    cn(
+      'relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+      // Telefon çekmecesinde dokunma alanı büyük (tek elle kullanım).
+      onNavigate && 'h-11',
+      active ? 'bg-brand font-medium text-on-brand shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
+    );
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
@@ -99,29 +112,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <img src="/logo-white.svg" alt="Artlift" className="h-8 w-auto" />
       </div>
       <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
-        {NAV.map((g) => {
-          const items = g.items.filter((i) => (isCustomer ? i.audience === 'customer' : !i.audience) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)));
-          if (!items.length) return null;
-          // Genel grup (Ana sayfa, Onaylar, Benim işlerim) ve müşteri menüsü katlanmaz, hep açık durur.
-          const collapsible = items.length > 1 && g.key !== 'portal' && g.key !== 'general';
+        {menu.groups.map((g) => {
+          const items = g.items;
+          // Genel grup (Ana sayfa, Onaylar, Benim işlerim), müşteri menüsü ve teknisyenin düz listesi katlanmaz.
+          const collapsible = items.length > 1 && g.key !== 'portal' && g.key !== 'general' && g.key !== 'flat';
           const expanded = !collapsible || isOpen(open, g.key);
           const listId = `nav-group-${g.key}`;
           const list = (
             <ul className="flex flex-col gap-0.5 pb-3">
               {items.map((i) => {
-                const active = i.href === current;
+                const active = isActive(i);
                 return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      onClick={onNavigate}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                        active ? 'bg-brand font-medium text-on-brand shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
-                      )}
-                    >
-                      <i.icon className="size-4.5 shrink-0" aria-hidden />
+                  <li key={i.item.href}>
+                    <Link href={i.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
+                      <i.item.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
                       <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
                     </Link>
@@ -130,6 +134,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               })}
             </ul>
           );
+          if (g.key === 'flat') return <div key={g.key}>{list}</div>;
           if (!collapsible)
             return (
               <div key={g.key} className="mb-2">
@@ -146,6 +151,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 aria-controls={listId}
                 className={cn(
                   'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-[11px] font-semibold tracking-wider uppercase transition-colors hover:text-white/85',
+                  onNavigate && 'h-10',
                   g.key === activeGroup ? 'text-white/80' : 'text-white/50',
                 )}
               >
@@ -164,6 +170,29 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           );
         })}
+        {/* Telefon çekmecesi: Profilim, Bildirim tercihlerim ve Çıkış (masaüstünde sağ üstteki kişi menüsünde). */}
+        {onNavigate && onLogout && (
+          <ul className="mt-1 flex flex-col gap-0.5 border-t border-white/10 pt-3 pb-3">
+            <li>
+              <Link href="/profile" onClick={onNavigate} aria-current={pathname === '/profile' ? 'page' : undefined} className={rowClass(pathname === '/profile')}>
+                <UserRound className="size-4.5 shrink-0" aria-hidden />
+                {t('profile')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/profile/notifications" onClick={onNavigate} aria-current={pathname === '/profile/notifications' ? 'page' : undefined} className={rowClass(pathname === '/profile/notifications')}>
+                <Bell className="size-4.5 shrink-0" aria-hidden />
+                {t('notificationPrefs')}
+              </Link>
+            </li>
+            <li>
+              <button type="button" onClick={onLogout} className={rowClass(false)}>
+                <LogOut className="size-4.5 shrink-0 rtl:rotate-180" aria-hidden />
+                {tAuth('logout')}
+              </button>
+            </li>
+          </ul>
+        )}
       </nav>
       <div className="border-t border-white/10 px-5 py-4">
         <p className="truncate text-sm font-medium text-white/85">{me.tenant.name}</p>
@@ -244,7 +273,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
               active ? 'font-semibold text-white' : 'font-medium text-white/60',
             )}
           >
-            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
+            {active && !createOpen && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
             <span
               className={cn(
                 'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',
@@ -332,8 +361,9 @@ function Shell({ children }: { children: ReactNode }) {
   const can = useCan();
   // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
   // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
-  const navItems = NAV.flatMap((g) => g.items);
-  const currentItem = navItems.find((i) => i.href === activeHref(pathname, navItems.map((n) => n.href)));
+  // Menüden kalkan sayfalar da (Ayarlar içindekiler, saha kopyaları) bu listede durur; izinleri aynen denetlenir.
+  const currentHref = activeHref(pathname, ALL_PAGES.map((n) => n.href));
+  const currentItem = ALL_PAGES.find((i) => i.href === currentHref);
   // Bazı alt sayfaların izni listeninkinden farklıdır (teknisyen arıza listesini görmez ama arıza açabilir).
   const pagePermission = SUBPAGE_PERMISSIONS[pathname] ?? currentItem?.permission;
   const isCustomerUser = useIsCustomer();
@@ -384,7 +414,13 @@ function Shell({ children }: { children: ReactNode }) {
             <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>
               <X className="size-5" />
             </D.Close>
-            <SidebarContent onNavigate={() => setOpen(false)} />
+            <SidebarContent
+              onNavigate={() => setOpen(false)}
+              onLogout={() => {
+                setOpen(false);
+                void logout();
+              }}
+            />
           </D.Content>
         </D.Portal>
       </D.Root>

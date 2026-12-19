@@ -18,6 +18,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { MonthEndTabs } from '@/components/section-tabs';
 
 type Tab = 'maintenance' | 'redLabel' | 'repair' | 'workOrders';
 
@@ -293,6 +294,7 @@ function Pending() {
   const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'maintenance');
   return (
     <div className="flex flex-col gap-4">
+      <MonthEndTabs />
       <PageHeader icon={<BookOpenCheck />} title={t('title')} description={t('description')} />
       <div role="tablist" className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
         {(['maintenance', 'redLabel', 'repair', 'workOrders'] as const).map((k) => (

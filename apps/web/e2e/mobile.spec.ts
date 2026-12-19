@@ -70,8 +70,11 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   // Alt çubuktaki Menü her sayfada tam menüyü açar (alt sayfada üstte geri düğmesi olduğu için).
   const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
   await tabs.getByRole('button', { name: 'Menü' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Yönetim' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Roller ve yetkiler' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ayarlar', exact: true }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Ayarlar', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  // Roller ve yetkiler menüden Ayarlar'ın içine taşındı (menü sadeleştirme 19.12).
+  await page.getByRole('main').getByRole('link', { name: /Roller ve yetkiler/ }).click();
   await expect(page).toHaveURL(/\/roles$/);
 
   // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.

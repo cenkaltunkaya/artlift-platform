@@ -32,6 +32,7 @@ import { useDay } from '@/lib/quotes';
 import { drillHref, useReportFormat, useReportParams, type Compared, type Dashboard } from '@/lib/reports';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
+import { ReportsTabs } from '@/components/section-tabs';
 
 type Tone = 'brand' | 'success' | 'warning' | 'danger' | 'neutral';
 const iconTone: Record<Tone, string> = {
@@ -155,6 +156,7 @@ function DashboardView() {
 
   return (
     <div className="flex flex-col gap-6">
+      <ReportsTabs />
       <PageHeader
         icon={<Gauge />}
         title={t('title')}

@@ -79,24 +79,20 @@
     "openMenu": "Menüyü aç",
     "group": {
       "general": "Genel",
-      "admin": "Yönetim",
-      "registry": "Kayıtlar",
-      "staff": "Personel",
-      "maintenance": "Bakım ve arıza",
-      "portal": "Portal",
-      "stock": "Stok",
+      "field": "Saha işleri",
+      "customers": "Müşteriler",
       "sales": "Satış",
-      "projects": "Revizyon ve montaj",
-      "inspections": "Yıllık denetim",
-      "account": "Cari ve tahsilat",
-      "me": "Benim işlerim",
-      "hr": "İnsan kaynakları",
-      "reports": "Raporlar"
+      "finance": "Finans",
+      "stock": "Stok",
+      "staff": "Personel",
+      "reports": "Raporlar",
+      "settings": "Ayarlar",
+      "portal": "Portal"
     },
     "dashboard": "Ana sayfa",
     "users": "Personel",
     "roles": "Roller ve yetkiler",
-    "settings": "Firma ayarları",
+    "settings": "Ayarlar",
     "audit": "İşlem geçmişi",
     "profile": "Profilim",
     "customers": "Cariler",
@@ -104,9 +100,9 @@
     "import": "Veri aktarımı",
     "onCall": "Nöbet takvimi",
     "field": "Bakımlarım",
-    "maintenance": "Bakım listesi",
+    "maintenance": "Bakım planı",
     "fieldFaults": "Arızalarım",
-    "faults": "Arıza listesi",
+    "faults": "Arızalar",
     "portalHome": "Binalarım",
     "portalApprovals": "Onay bekleyenler",
     "portalUsers": "Portal kullanıcıları",
@@ -121,7 +117,7 @@
     "quotes": "Teklifler",
     "contracts": "Sözleşmeler",
     "portalQuotes": "Teklifler",
-    "fieldWorkOrders": "İşlerim",
+    "fieldWorkOrders": "İş emirlerim",
     "workOrders": "İş emirleri",
     "portalWorkOrders": "İşler",
     "tab": {
@@ -140,7 +136,7 @@
       "menuBadge": "{count} bekleyen onay"
     },
     "fieldInspections": "Denetimlerim",
-    "inspections": "Denetim / Etiket takibi",
+    "inspections": "Denetim ve etiketler",
     "accountBalances": "Cari bakiyeleri",
     "payments": "Tahsilatlar",
     "cashAccounts": "Kasa ve bankalar",
@@ -161,12 +157,26 @@
     "expenses": "Harcamalar",
     "assets": "Demirbaş ve zimmet",
     "performance": "Performans",
-    "partRequests": "Acil parça talepleri",
+    "partRequests": "Parça talepleri",
     "reports": "Raporlar",
     "reportsDashboard": "Yönetim paneli",
     "portalMonthly": "Aylık bakım özeti",
     "backups": "Yedekler",
-    "dataCleanup": "Veri temizliği"
+    "dataCleanup": "Veri temizliği",
+    "fieldScan": "QR okut",
+    "monthEnd": "Ay sonu",
+    "advancesExpenses": "Avans ve harcamalar",
+    "uncoveredElevators": "Sözleşmesiz asansörler",
+    "usersTab": "Giriş ve rol",
+    "alias": {
+      "faults": "Arıza listesi",
+      "maintenance": "Bakım listesi",
+      "partRequests": "Acil parça talepleri",
+      "inspections": "Denetim / Etiket takibi",
+      "settings": "Firma ayarları",
+      "fieldWorkOrders": "İşlerim"
+    },
+    "tabsLabel": "Bu bölümün sekmeleri"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -729,7 +739,7 @@
     }
   },
   "settings": {
-    "title": "Firma ayarları",
+    "title": "Ayarlar",
     "description": "Bu bilgiler giriş ekranında, belgelerde ve müşterilere giden mesajlarda kullanılır.",
     "companyTitle": "Firma bilgileri",
     "companyText": "Teklif ve servis formlarının üst bilgisinde görünür.",
@@ -764,6 +774,15 @@
       "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
       "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
       "colorPreview": "Örnek düğme"
+    },
+    "hub": {
+      "title": "Yönetim ve veri",
+      "text": "Seyrek kullanılan yönetim işleri: roller, veri aktarımı, yedekler.",
+      "roles": "Kim neyi görür ve yapar",
+      "import": "Cari, asansör ve sözleşme listelerini Excel’den yükleyin",
+      "opening": "Devir bakiyelerini tek seferde yazın",
+      "backups": "Günlük yedekler ve geri dönüş",
+      "dataCleanup": "Canlıya geçmeden önce test kayıtları"
     }
   },
   "profile": {
@@ -3056,7 +3075,7 @@
       "steps": {
         "request": "Talep",
         "preparing": "Teklif hazırlanıyor",
-          "prepared": "Teklif hazırlandı",
+        "prepared": "Teklif hazırlandı",
         "sent": "Müşteriye gönderildi",
         "decision": "Müşteri onayı",
         "approved": "Onaylandı",
@@ -6939,7 +6958,9 @@
       "timesheet": "Puantajım",
       "performance": "Performansım",
       "account": "Hesabım",
-      "accountText": "Avans borcu ve firmanın size borcu"
+      "accountText": "Avans borcu ve firmanın size borcu",
+      "fieldTitle": "Saha işlerim",
+      "fieldText": "Sahaya çıktığınızda kendi arıza, bakım, iş emri, denetim ve araç stoğu listeleriniz."
     },
     "attendance": {
       "start": "Günü başlat",
@@ -7601,7 +7622,8 @@
         "EXPENSE_NOT_PENDING": "Bu harcama artık onay beklemiyor.",
         "ATTENDANCE_NOT_PENDING": "Bu çıkış saati artık onay beklemiyor.",
         "other": "Talep onaylanamadı."
-      }
+      },
+      "allLists": "Tüm kayıtlar"
     },
     "settings": {
       "title": "Personel ayarları",

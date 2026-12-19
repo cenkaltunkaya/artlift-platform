@@ -1,28 +1,66 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { DatabaseBackup, Eraser, CloudOff, UserX, BarChart3, CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, IdCard, Inbox, UserRound, MessagesSquare, Banknote, BookOpenCheck, FileSpreadsheet, HandCoins, Landmark, ReceiptText, ScrollText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, ShieldCheck, BadgeCheck, ClipboardPen, Upload, Users, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, type LucideIcon } from 'lucide-react';
+
+type Can = (p: Permission) => boolean;
+
+/** Menü maddesinin açtığı tek sayfa (birleşen maddelerde her sekme/alt sayfa bir NavPage'dir). */
+export type NavPage = {
+  href: string;
+  /** Çeviri anahtarı (nav.*). */
+  key: string;
+  permission?: Permission;
+  /** İzne ek görünürlük kuralı (sunucu her isteği ayrıca denetler). */
+  when?: (can: Can) => boolean;
+  /** Birleşen maddede yalnız bu sayfa izinliyse madde bu adla görünür (ofiste "Avans ve harcamalar" yerine "Harcamalar"). */
+  solo?: boolean;
+};
 
 /** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
-export type NavItem = {
-  href: string;
-  key: string;
+export type NavItem = NavPage & {
   icon: LucideIcon;
-  permission?: Permission;
   audience?: 'customer';
-  /** İzne ek görünürlük kuralı (yalnızca menü içindir; sunucu her isteği ayrıca denetler). */
-  when?: (can: (p: Permission) => boolean) => boolean;
-  /** Menüde sayı rozeti (ör. açık işlenemeyen saha kaydı sayısı). */
+  /**
+   * Yalnız menüde gizleme kuralı. Sayfa adresle, QR ile ve Ctrl+K aramasıyla açılmaya devam eder
+   * (ör. yetkilinin menüsünde saha kopyaları yok; onlara "Benim işlerim"den gider).
+   */
+  inMenu?: (can: Can) => boolean;
+  /** false: menüde hiç durmaz (Onaylar ya da Ayarlar içinden açılır); arama ve sayfa izni için listede kalır. */
+  menu?: false;
+  /** menu:false sayfada aramada gösterilecek üst madde (ör. Onaylar). */
+  under?: string;
+  /** Yalnız teknisyenin düz menüsünde görünür (QR okut). */
+  flatOnly?: true;
+  /** Menüde sayı rozeti. */
   count?: 'fieldUnprocessed' | 'approvals';
+  /**
+   * Bu maddede birleşen sayfalar (sekme ya da alt bölüm). Madde ilk izinli sayfaya gider ve bunların hepsinde
+   * seçili görünür. Verilirse maddenin kendi href/permission'ı yerine bunlar geçerlidir.
+   */
+  pages?: NavPage[];
+  /** Menüde bu maddeyi seçili gösteren başka adresler (ör. Onaylar'a taşınan sayfalar). */
+  also?: string[];
+  /** Ctrl+K araması için eski adlar (nav.alias.*); eski ad yazılınca da bulunur. */
+  alias?: string[];
 };
 export type NavGroup = { key: string; items: NavItem[] };
 
-/**
- * Yan menü. Yeni modüller (bakım, arıza...) kendi aşamalarında buraya eklenir.
- * Kullanıcının izni olmayan öğe gösterilmez; sunucu yine de her isteği ayrıca denetler.
- */
 /** Onaylar kutusuna iş düşüren izinler (lib/approval-inbox.ts ile aynı liste). */
 export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'quote.read', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive'];
 
+/** Benim işlerim sayfasındaki saha bağlantılarının izinleri (yetkilinin menüsünden kalkan saha listeleri buradan açılır). */
+export const FIELD_SHORTCUT_PERMS: Permission[] = ['fault.claim', 'maintenance.perform', 'workorder.perform', 'inspection.record', 'stock.read_own'];
+
+const reportsAllowed = (can: Can) => REPORT_MENU_PERMS.some((p) => can(p));
+/** Ofis denetim listesi: denetim yöneten veya yalnızca okuyan (sahadan kayıt girmeyen) personel. */
+const officeInspections = (can: Can) => can('inspection.read') && (can('inspection.manage') || !can('inspection.record'));
+
+/**
+ * Yan menü (menü sadeleştirme, 19.12.2026 Cenk onayı; docs/01 ve docs/02'deki bölüm).
+ * Gruplar: Genel, Saha işleri, Müşteriler, Satış, Finans, Stok, Personel, Raporlar, Ayarlar.
+ * Kullanıcının izni olmayan madde gösterilmez; sunucu yine de her isteği ayrıca denetler.
+ * Menüden kalkan hiçbir sayfa silinmez: adresi, araması ve sayfa izni bu listede durur.
+ */
 export const NAV: NavGroup[] = [
   {
     key: 'portal',
@@ -40,81 +78,66 @@ export const NAV: NavGroup[] = [
     key: 'general',
     items: [
       { href: '/', key: 'dashboard', icon: LayoutDashboard },
-      // 32. tur: tek Onaylar kutusu (izin/avans/harcama + parça fiyatı, portal kaydı, denetim, saha kaydı, hesap silme).
-      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals' },
-      // 18.12 Cenk: "Benim işlerim" en üstte, Ana sayfa ve Onaylar'ın altında (Aşama 12: kişinin kendi izin, mesai, harcama, avans, zimmet ve performans ekranları).
-      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') },
+      // Tek Onaylar kutusu. İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden buraya taşındı (sayfaları duruyor).
+      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals', also: ['/field-unprocessed', '/account-deletion-requests'] },
+      // 18.12 Cenk: "Benim işlerim" Ana sayfa ve Onaylar'ın altında. Yetkili saha listelerine buradan gider.
+      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
+      // Menüde yok: Onaylar kutusundan açılır.
+      { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
+      { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
     ],
   },
   {
-    // Aşama 13: raporlar menüsü ve yönetim paneli (rapor sayfaları kendi izinlerini ayrıca denetler)
-    key: 'reports',
+    key: 'field',
     items: [
-      { href: '/reports/dashboard', key: 'reportsDashboard', icon: Gauge, permission: 'report.dashboard' },
-      { href: '/reports', key: 'reports', icon: PieChart, when: (can) => REPORT_MENU_PERMS.some((p) => can(p)) },
-    ],
-  },
-  {
-    key: 'maintenance',
-    items: [
-      { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim' },
-      { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform' },
-      { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read' },
-      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
-      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create' },
-      { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read' },
-      // Aşama 14: telefondan gelip sunucunun kabul etmediği saha kayıtları (ofis bağlar veya kapatır)
-      { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', count: 'fieldUnprocessed' },
-    ],
-  },
-  {
-    key: 'projects',
-    items: [
-      { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform' },
+      // Saha kopyaları yalnız ofis listesini görmeyen kişide (teknisyen) menüde durur.
+      { href: '/field/scan', key: 'fieldScan', icon: QrCode, permission: 'maintenance.perform', flatOnly: true },
+      { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim', inMenu: (can) => !can('fault.read') },
+      { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform', inMenu: (can) => !can('maintenance.read') },
+      { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform', inMenu: (can) => !can('workorder.read'), alias: ['fieldWorkOrders'] },
+      { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record', inMenu: (can) => !officeInspections(can) },
+      { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read', alias: ['faults'] },
+      { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read', alias: ['maintenance'] },
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
+      { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: officeInspections, alias: ['inspections'] },
+      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
+      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
+      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
     ],
   },
   {
-    key: 'inspections',
-    items: [
-      { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record' },
-      // Ofis listesi: denetim yöneten veya yalnızca okuyan (sahadan kayıt girmeyen) personel; teknisyen saha ekranını kullanır.
-      { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: (can) => can('inspection.manage') || !can('inspection.record') },
-    ],
-  },
-  {
-    key: 'account',
-    items: [
-      // Teknisyen: kendi kasası ve aldığı tahsilatlar (ofis tahsilat listesini kullanır).
-      { href: '/field/payments', key: 'fieldPayments', icon: HandCoins, permission: 'payment.collect', when: (can) => !can('payment.read') },
-      { href: '/account', key: 'accountBalances', icon: Wallet, permission: 'account.read' },
-      { href: '/account/payments', key: 'payments', icon: ReceiptText, permission: 'payment.read' },
-      { href: '/account/cash', key: 'cashAccounts', icon: Landmark, permission: 'payment.read' },
-      { href: '/account/cheques', key: 'cheques', icon: Banknote, permission: 'payment.read' },
-      { href: '/account/pending', key: 'pendingCharges', icon: BookOpenCheck, permission: 'account.read' },
-      { href: '/account/invoicing', key: 'invoicing', icon: FileSpreadsheet, permission: 'account.read' },
-      { href: '/account/opening', key: 'opening', icon: ScrollText, permission: 'account.manage' },
-    ],
-  },
-  {
-    key: 'registry',
+    key: 'customers',
     items: [
       { href: '/customers', key: 'customers', icon: Building, permission: 'customer.read' },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
-      { href: '/import', key: 'import', icon: Upload, permission: 'customer.import' },
+      { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
     ],
   },
   {
     key: 'sales',
     items: [
       { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
-      { href: '/contracts', key: 'contracts', icon: FileSignature, permission: 'contract.read' },
+      // Sözleşmesiz asansörler Sözleşmeler'in ikinci sekmesi.
+      { href: '/contracts', key: 'contracts', icon: FileSignature, pages: [{ href: '/contracts', key: 'contracts', permission: 'contract.read' }, { href: '/contracts/uncovered', key: 'uncoveredElevators', permission: 'contract.read' }] },
+    ],
+  },
+  {
+    key: 'finance',
+    items: [
+      // Teknisyen: kendi kasası ve aldığı tahsilatlar (ofis tahsilat listesini kullanır).
+      { href: '/field/payments', key: 'fieldPayments', icon: HandCoins, permission: 'payment.collect', inMenu: (can) => !can('payment.read') },
+      { href: '/account', key: 'accountBalances', icon: Wallet, permission: 'account.read' },
+      { href: '/account/payments', key: 'payments', icon: ReceiptText, permission: 'payment.read' },
+      { href: '/account/cash', key: 'cashAccounts', icon: Landmark, permission: 'payment.read' },
+      { href: '/account/cheques', key: 'cheques', icon: Banknote, permission: 'payment.read' },
+      // Ay sonu: Borç yazılacaklar + Faturalanacaklar iki sekme.
+      { href: '/account/pending', key: 'monthEnd', icon: CalendarRange, pages: [{ href: '/account/pending', key: 'pendingCharges', permission: 'account.read' }, { href: '/account/invoicing', key: 'invoicing', permission: 'account.read' }] },
     ],
   },
   {
     key: 'stock',
     items: [
-      { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own' },
+      { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own', inMenu: (can) => !can('stock.read') },
       { href: '/stock/materials', key: 'materials', icon: Package, permission: 'stock.read' },
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
@@ -122,38 +145,106 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    key: 'hr',
+    key: 'staff',
     items: [
-      { href: '/staff', key: 'staffCards', icon: IdCard, permission: 'staff.read' },
+      // Personel: Kart sekmesi (personel kartları) + Giriş ve rol sekmesi (kullanıcılar).
+      { href: '/staff', key: 'users', icon: Users, pages: [{ href: '/staff', key: 'staffCards', permission: 'staff.read' }, { href: '/users', key: 'users', permission: 'user.read' }] },
       { href: '/staff/leave', key: 'leaveList', icon: CalendarDays, permission: 'leave.read' },
       { href: '/staff/timesheets', key: 'timesheets', icon: Clock, permission: 'attendance.read' },
-      { href: '/staff/advances', key: 'advances', icon: HandCoins, permission: 'advance.manage' },
-      { href: '/staff/expenses', key: 'expenses', icon: ReceiptText, permission: 'expense.approve' },
+      // Avans ve harcamalar iki sekme; ofiste yalnız harcama izni olduğundan "Harcamalar" görünür.
+      { href: '/staff/advances', key: 'advancesExpenses', icon: HandCoins, pages: [{ href: '/staff/advances', key: 'advances', permission: 'advance.manage', solo: true }, { href: '/staff/expenses', key: 'expenses', permission: 'expense.approve', solo: true }] },
       { href: '/staff/assets', key: 'assets', icon: Package, permission: 'asset.read' },
       { href: '/staff/performance', key: 'performance', icon: BarChart3, permission: 'performance.read' },
     ],
   },
   {
-    key: 'staff',
+    key: 'reports',
     items: [
-      { href: '/users', key: 'users', icon: Users, permission: 'user.read' },
-      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
-      { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
-      // Aşama 14: personelin "hesabımı sil" talepleri
-      { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive' },
+      // Raporlar'ın ilk sekmesi Yönetim paneli (izni olana).
+      { href: '/reports', key: 'reports', icon: PieChart, pages: [{ href: '/reports/dashboard', key: 'reportsDashboard', permission: 'report.dashboard' }, { href: '/reports', key: 'reports', when: reportsAllowed }] },
     ],
   },
   {
-    key: 'admin',
+    key: 'settings',
     items: [
-      { href: '/roles', key: 'roles', icon: ShieldCheck, permission: 'role.read' },
-      { href: '/settings', key: 'settings', icon: Settings, permission: 'settings.read' },
+      // Ayarlar (eski "Firma ayarları"). Roller ve yetkiler, Veri aktarımı, Açılış Fişi, Yedekler ve Veri temizliği Ayarlar içinden açılır.
+      {
+        href: '/settings',
+        key: 'settings',
+        icon: Settings,
+        alias: ['settings'],
+        pages: [
+          { href: '/settings', key: 'settings', permission: 'settings.read' },
+          { href: '/roles', key: 'roles', permission: 'role.read' },
+          { href: '/import', key: 'import', permission: 'customer.import' },
+          { href: '/account/opening', key: 'opening', permission: 'account.manage' },
+          // Aşama 15: yedekler ve test verisi tarama listesi (yalnız ana firmada; sunucu izni etkin izinlere orada ekler)
+          { href: '/system/backups', key: 'backups', permission: 'system.backup' },
+          { href: '/system/data-cleanup', key: 'dataCleanup', permission: 'system.backup' },
+        ],
+      },
       { href: '/messages', key: 'messages', icon: MessagesSquare, permission: 'message.read' },
       { href: '/audit', key: 'audit', icon: History, permission: 'audit.read' },
-      // Aşama 15: yedekler ve tek tuşla geri dönüş (yalnız ana firmada; sunucu izni etkin izinlere orada ekler)
-      { href: '/system/backups', key: 'backups', icon: DatabaseBackup, permission: 'system.backup' },
-      // Aşama 15: test verisi tarama listesi (yalnız gösterir; canlıya geçiş günü onaya sunulur)
-      { href: '/system/data-cleanup', key: 'dataCleanup', icon: Eraser, permission: 'system.backup' },
     ],
   },
 ];
+
+/** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/on-call', '/me'];
+/** Teknisyen menüsünde durmayan ama sayfası açık kalan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). */
+const FLAT_HIDDEN = ['/customers', '/elevators'];
+
+const allowed = (p: NavPage, can: Can) => (!p.permission || can(p.permission)) && (!p.when || p.when(can));
+
+/** Menüde gösterilecek hali: izinli sayfalar, gideceği adres ve görünen ad. */
+export type ResolvedItem = { item: NavItem; href: string; key: string; hrefs: string[] };
+
+export function resolveItem(item: NavItem, can: Can): ResolvedItem | null {
+  if (item.pages) {
+    const ok = item.pages.filter((p) => allowed(p, can));
+    if (!ok.length) return null;
+    const key = ok.length === 1 && ok[0]!.solo ? ok[0]!.key : item.key;
+    return { item, href: ok[0]!.href, key, hrefs: [...ok.map((p) => p.href), ...(item.also ?? [])] };
+  }
+  if (!allowed(item, can)) return null;
+  return { item, href: item.href, key: item.key, hrefs: [item.href, ...(item.also ?? [])] };
+}
+
+/**
+ * Teknisyen (saha kişisi) mi: ofis listelerini görmeyen, sahada iş yapan kişi. Telefondaki alt çubuk da aynı ayrımı yapar.
+ * Teknisyenin menüsü grup başlığı olmayan tek düz listedir.
+ */
+export function isFieldPerson(can: Can) {
+  const office = can('fault.read') || can('quote.read');
+  return !office && (can('fault.claim') || can('maintenance.perform'));
+}
+
+/** Kişinin göreceği menü: gruplar (flat=false) ya da teknisyen için tek grup (flat=true). */
+export function buildMenu(can: Can, isCustomer: boolean): { flat: boolean; groups: { key: string; items: ResolvedItem[] }[] } {
+  const visible = (i: NavItem) => (isCustomer ? i.audience === 'customer' : !i.audience) && i.menu !== false && (!i.inMenu || i.inMenu(can));
+  const flat = !isCustomer && isFieldPerson(can);
+  const groups = NAV.map((g) => ({
+    key: g.key,
+    items: g.items
+      .filter((i) => visible(i) && (flat || !i.flatOnly))
+      .map((i) => resolveItem(i, can))
+      .filter((x): x is ResolvedItem => !!x),
+  })).filter((g) => g.items.length);
+  if (!flat) return { flat, groups };
+  const all = groups.flatMap((g) => g.items).filter((x) => !FLAT_HIDDEN.includes(x.item.href));
+  const rank = (x: ResolvedItem) => {
+    const i = FLAT_ORDER.indexOf(x.item.href);
+    return i < 0 ? FLAT_ORDER.length : i;
+  };
+  return { flat, groups: [{ key: 'flat', items: all.map((x, i) => [x, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x) }] };
+}
+
+/** Tüm sayfalar düz liste (menüde olmayanlar dahil): sayfa izni denetimi ve Ctrl+K araması için. */
+export type FlatPage = NavPage & { icon: LucideIcon; audience?: 'customer'; group: string; parent?: string; alias?: string[] };
+export const ALL_PAGES: FlatPage[] = NAV.flatMap((g) =>
+  g.items.flatMap((i): FlatPage[] =>
+    i.pages
+      ? i.pages.map((p) => ({ ...p, icon: i.icon, audience: i.audience, group: g.key, parent: p.key === i.key ? undefined : i.key, alias: p.href === i.pages![0]!.href ? i.alias : undefined }))
+      : [{ href: i.href, key: i.key, permission: i.permission, when: i.when, icon: i.icon, audience: i.audience, group: g.key, parent: i.under, alias: i.alias }],
+  ),
+);

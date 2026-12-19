@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { useQuoteFormat } from '@/lib/quotes';
 import type { Expense, ExpenseStatus, PaymentSource } from '@/lib/staff';
 import { ExportButton } from '@/components/reports/parts';
+import { AdvanceExpenseTabs } from '@/components/section-tabs';
 
 const STATUSES: (ExpenseStatus | '')[] = ['SUBMITTED', 'APPROVED', 'REJECTED', ''];
 
@@ -38,6 +39,7 @@ export default function ExpensesPage() {
   });
   return (
     <div className="flex flex-col gap-6">
+      <AdvanceExpenseTabs />
       <PageHeader
         icon={<ReceiptText />}
         title={t('listTitle')}

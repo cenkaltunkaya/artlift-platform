@@ -85,18 +85,28 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   expect(pdf.headers()['content-type']).toBe('application/pdf');
 });
 
-/** Ofis "QR zorunlu" anahtarını kapatınca teknisyen listede "Başlat" görür; tekrar açılınca kaybolur. */
-test('QR zorunlu anahtarı bakım listesinden tek tıkla kapatılıp açılır', async ({ page }) => {
+/**
+ * Ofis "QR zorunlu" anahtarını kapatınca teknisyen listede "Başlat" görür; tekrar açılınca kaybolur.
+ * Saha 19.12 (hata 18): tüm firmayı etkilediği için önce "Bu ayar tüm firmada geçerli" onayı sorulur; Vazgeç değiştirmez.
+ */
+test('QR zorunlu anahtarı bakım listesinden onayla kapatılıp açılır', async ({ page }) => {
   await loginOwner(page);
   await page.goto('/maintenance');
   const qr = page.getByRole('switch', { name: /QR zorunlu/ });
   await expect(qr).toHaveAttribute('aria-checked', 'true');
   await qr.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/Bu ayar tüm firmada geçerli/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(qr).toHaveAttribute('aria-checked', 'true');
+  await qr.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Evet, tüm firmada kapat' }).click();
   await expect(page.getByText('QR zorunlu: kapatıldı.', { exact: false })).toBeVisible();
   await expect(qr).toHaveAttribute('aria-checked', 'false');
   await page.goto('/settings#maintenance');
   await expect(page.getByLabel('QR zorunlu')).not.toBeChecked();
   await page.goto('/maintenance');
   await page.getByRole('switch', { name: /QR zorunlu/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Evet, tüm firmada aç' }).click();
   await expect(page.getByRole('switch', { name: /QR zorunlu/ })).toHaveAttribute('aria-checked', 'true');
 });

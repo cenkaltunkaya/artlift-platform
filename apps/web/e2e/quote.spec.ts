@@ -139,6 +139,21 @@ test('aday müşteriye malzeme + serbest kalemli parça teklifi: toplamlar, gön
   await page.getByRole('dialog').getByRole('button', { name: 'Müşteriye dönüştür' }).click();
   await expect(page.getByText('Cari artık müşteri')).toBeVisible();
   await expect(page.getByText(/Bu cari aday/)).toHaveCount(0);
+
+  // Ar-Ge 19.12: onaylı parça teklifinin sıradaki adımı: arıza kaydı açılıp teknisyene verilir; işe dönüşmeyenlerden düşer.
+  const customerId = page.url().split('/customers/')[1]!.split(/[?#]/)[0]!;
+  const b = await mk(page, '/api/v1/buildings', { customerId, name: `E2E Aday Blok ${tag}` });
+  await mk(page, '/api/v1/elevators', { buildingId: b.id, name: `E2E Aday Asansör ${tag}` });
+  await page.goto('/quotes?view=not_started');
+  await expect(page.getByText(`E2E Aday Site ${tag}`).first()).toBeVisible();
+  await page.goto(quoteUrl);
+  await expect(page.getByText(/Sıradaki adım: işi bir teknisyene verin/)).toBeVisible();
+  await page.getByRole('button', { name: 'İşi teknisyene ver' }).click();
+  const sch = page.getByRole('dialog');
+  await sch.getByLabel('Asansör').selectOption({ index: 1 });
+  await sch.getByRole('button', { name: 'Arıza kaydını aç' }).click();
+  await expect(page.getByText(/arıza kaydıyla yürüyor/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'İşi teknisyene ver' })).toHaveCount(0);
 });
 
 test('bakım teklifi → portalda yönetici onayı → sözleşme → fiyat değişikliği → yüzdeli yenileme teklifi', async ({ page, browser }) => {

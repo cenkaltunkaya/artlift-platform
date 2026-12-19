@@ -1,4 +1,5 @@
 'use client';
+import { useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -67,12 +68,18 @@ export function MaterialForm({
   onSubmit,
   submitLabel,
   disabled,
+  onSaveAndNew,
 }: {
   isNew?: boolean;
   defaultValues: MaterialFormValues;
   onSubmit: (v: MaterialFormOutput) => Promise<void>;
   submitLabel: string;
   disabled?: boolean;
+  /**
+   * Verilirse "Kaydet ve yenisini ekle" düğmesi çıkar: kaydeder, formu boşaltır; kategori, birim, KDV, para birimi ve
+   * "sahada göster" bir önceki kayıttan kalır (10 malzemeyi art arda girmek için).
+   */
+  onSaveAndNew?: (v: MaterialFormOutput) => Promise<void>;
 }) {
   const t = useTranslations('stock.materialForm');
   const tu = useTranslations('stock.unit');
@@ -83,14 +90,25 @@ export function MaterialForm({
   const e = form.formState.errors;
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000, enabled: !disabled });
 
+  const again = useRef(false);
   const submit = form.handleSubmit(async (v) => {
     try {
       const body = { ...v };
       if (!withCost) delete body.purchasePrice;
+      if (again.current && onSaveAndNew) {
+        await onSaveAndNew(body);
+        const keep = form.getValues();
+        form.reset({ ...defaultValues, category: keep.category, unit: keep.unit, vatRate: keep.vatRate, currency: keep.currency, showInField: keep.showInField });
+        // Kaydet düğmesi yeniden etkinleşip odak kaybolmasın diye bir sonraki turda odaklanır.
+        setTimeout(() => form.setFocus('name'), 0);
+        return;
+      }
       await onSubmit(body);
       form.reset(form.getValues());
     } catch (err) {
       apply(err);
+    } finally {
+      again.current = false;
     }
   });
 
@@ -188,7 +206,12 @@ export function MaterialForm({
       </fieldset>
 
       {!disabled && (
-        <div className="flex justify-end">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {onSaveAndNew && (
+            <Button type="submit" variant="secondary" disabled={form.formState.isSubmitting} onClick={() => (again.current = true)} className="w-full sm:w-auto">
+              {t('saveAndNew')}
+            </Button>
+          )}
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty} className="w-full sm:w-auto">
             {submitLabel}
           </Button>

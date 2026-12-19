@@ -1,11 +1,11 @@
 'use client';
 import { formatDecimalInput } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckCircle2, Trash2, ClipboardList } from 'lucide-react';
+import { Check, CheckCircle2, Trash2, ClipboardList, Search, RotateCcw } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { Qty } from '@/components/stock/badges';
@@ -20,6 +20,19 @@ import { depotOption, toNumber, useStockFormat, type Depot, type DepotDetail, ty
 
 type Row = PickedMaterial & { current: number; counted: string };
 type Result = { counted: number; differences: number; movement: Movement | null };
+type View = 'all' | 'uncounted' | 'diff';
+
+/** Yarım kalan sayım telefonda saklanır (çağrı gelse, sayfa kapansa da kaybolmaz). Depo başına bir taslak. */
+const draftKey = (depotId: string) => `artlift.stockCount.${depotId}`;
+type Draft = { counted: Record<string, string>; extra: PickedMaterial[]; savedAt: string };
+function readDraft(depotId: string): Draft | null {
+  try {
+    const raw = localStorage.getItem(draftKey(depotId));
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Sayım: depo seçilir, sayılan miktarlar girilir. Boş bırakılan satır sayılmamış sayılır ve değişmez;
@@ -36,19 +49,60 @@ function CountForm() {
   const [depotId, setDepotId] = useState(params.get('depot') ?? '');
   const [rows, setRows] = useState<Row[]>([]);
   const [result, setResult] = useState<Result | null>(null);
+  const [q, setQ] = useState('');
+  const [view, setView] = useState<View>('all');
+  const [restored, setRestored] = useState(false);
   const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false') });
   useEffect(() => {
     if (!depotId && depots.data?.length) setDepotId((depots.data.find((d) => d.isDefault) ?? depots.data[0]!).id);
   }, [depots.data, depotId]);
   const depot = useQuery({ queryKey: ['depot', depotId], queryFn: () => api<DepotDetail>(`/depots/${depotId}`), enabled: !!depotId });
   useEffect(() => {
-    if (depot.data) setRows(depot.data.items.map((i) => ({ id: i.material.id, code: i.material.code, name: i.material.name, unit: i.material.unit, current: i.quantity, counted: '' })));
-  }, [depot.data]);
+    if (!depot.data) return;
+    const base: Row[] = depot.data.items.map((i) => ({ id: i.material.id, code: i.material.code, name: i.material.name, unit: i.material.unit, current: i.quantity, counted: '' }));
+    const draft = readDraft(depotId);
+    if (draft) {
+      for (const m of draft.extra) if (!base.some((r) => r.id === m.id)) base.push({ ...m, current: 0, counted: '' });
+      for (const r of base) r.counted = draft.counted[r.id] ?? '';
+    }
+    setRestored(!!draft && Object.values(draft.counted).some((v) => v.trim() !== ''));
+    setRows(base);
+  }, [depot.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Her değişiklikte taslak saklanır; hiçbir şey girilmemişse taslak silinir.
+  useEffect(() => {
+    if (!depotId || !depot.data) return;
+    const counted = Object.fromEntries(rows.filter((r) => r.counted.trim() !== '').map((r) => [r.id, r.counted]));
+    const known = new Set(depot.data.items.map((i) => i.material.id));
+    const extra = rows.filter((r) => !known.has(r.id)).map(({ id, code, name, unit }) => ({ id, code, name, unit }));
+    if (!Object.keys(counted).length && !extra.length) localStorage.removeItem(draftKey(depotId));
+    else localStorage.setItem(draftKey(depotId), JSON.stringify({ counted, extra, savedAt: new Date().toISOString() } satisfies Draft));
+  }, [rows, depotId, depot.data]);
+
+  const clearDraft = () => {
+    localStorage.removeItem(draftKey(depotId));
+    setRestored(false);
+    setRows((rs) => rs.filter((r) => depot.data?.items.some((i) => i.material.id === r.id)).map((r) => ({ ...r, counted: '' })));
+  };
 
   const set = (i: number, counted: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, counted } : r)));
   const entered = rows.filter((r) => r.counted.trim() !== '');
   const invalid = entered.some((r) => !(toNumber(r.counted) >= 0));
   const diffs = entered.filter((r) => toNumber(r.counted) !== r.current);
+  // Listede arama ve süzgeç: rafın önünde "fotosel" yazınca yalnız o satır kalır.
+  const needle = q.trim().toLocaleLowerCase('tr');
+  const shown = useMemo(
+    () =>
+      rows
+        .map((r, i) => ({ r, i }))
+        .filter(({ r }) => {
+          const has = r.counted.trim() !== '';
+          if (view === 'uncounted' && has) return false;
+          if (view === 'diff' && !(has && toNumber(r.counted) !== r.current)) return false;
+          return !needle || `${r.name} ${r.code}`.toLocaleLowerCase('tr').includes(needle);
+        }),
+    [rows, view, needle],
+  );
 
   const submit = async () => {
     try {
@@ -58,6 +112,8 @@ function CountForm() {
       void qc.invalidateQueries({ queryKey: ['material'] });
       void qc.invalidateQueries({ queryKey: ['depots'] });
       void qc.invalidateQueries({ queryKey: ['stock-movements'] });
+      localStorage.removeItem(draftKey(depotId));
+      setRestored(false);
       await qc.invalidateQueries({ queryKey: ['depot'] });
     } catch (e) {
       toast.error(errorText(e));
@@ -131,11 +187,46 @@ function CountForm() {
           <Skeleton className="m-4 h-32" />
         ) : (
           <div className="flex flex-col gap-3 p-4 sm:p-5">
+            {restored && (
+              <div className="flex items-center gap-3 rounded-lg bg-brand-soft/60 px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1">{t('draftRestored')}</span>
+                <Button size="sm" variant="ghost" onClick={clearDraft}>
+                  <RotateCcw className="size-4" aria-hidden />
+                  {t('draftClear')}
+                </Button>
+              </div>
+            )}
+            {rows.length > 0 && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('filterSearch')} aria-label={t('filterSearch')} className="h-11 ps-9 sm:h-10" />
+                </div>
+                <div role="group" aria-label={t('filterView')} className="grid grid-cols-3 gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset">
+                  {(['all', 'uncounted', 'diff'] as const).map((v) => {
+                    const n = v === 'all' ? rows.length : v === 'uncounted' ? rows.length - entered.length : diffs.length;
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={view === v}
+                        onClick={() => setView(v)}
+                        className={cn('h-9 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors', view === v ? 'bg-surface font-medium shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}
+                      >
+                        {t(`view.${v}`)} <span className="tabular-nums">{n}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {rows.length === 0 ? (
               <EmptyState title={t('emptyDepot')} description={t('emptyDepotHint')} />
+            ) : shown.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-sm text-muted">{t('filterEmpty')}</p>
             ) : (
               <ul className="divide-y divide-line rounded-lg border border-line">
-                {rows.map((r, i) => {
+                {shown.map(({ r, i }) => {
                   const n = toNumber(r.counted);
                   const has = r.counted.trim() !== '';
                   const diff = has && n >= 0 ? n - r.current : null;
@@ -157,7 +248,7 @@ function CountForm() {
                           <Check className="size-4" aria-hidden />
                         </Button>
                         <span className="flex items-center gap-2">
-                          <Input id={`counted-${r.id}`} name={`counted-${r.id}`} aria-label={t('countedOf', { name: r.name })} inputMode="decimal" value={r.counted} onChange={(e) => set(i, e.target.value)} className="h-11 w-24! text-end tabular-nums" placeholder={f.qty(r.current)} aria-invalid={has && !(n >= 0)} />
+                          <Input id={`counted-${r.id}`} name={`counted-${r.id}`} aria-label={t('countedOf', { name: r.name })} inputMode="decimal" value={r.counted} onChange={(e) => set(i, e.target.value)} className="h-11 w-24! text-end tabular-nums" aria-invalid={has && !(n >= 0)} />
                           <span className="w-12 text-sm text-muted">{f.unit(r.unit)}</span>
                         </span>
                         {r.current === 0 && (

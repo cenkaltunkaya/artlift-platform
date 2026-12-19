@@ -115,6 +115,16 @@ describe('Teklif → sözleşme', () => {
     for (const url of ['/contracts', `/contracts/${k.id}`, '/contracts/uncovered-elevators']) expect((await tech.client.get(url)).status, url).toBe(403);
     expect((await tech.client.post('/contracts/generate-liftdesk')).status).toBe(403);
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    // Liftdesk'ten toplu sözleşme üretimi ayrı izinle (contract.import): ofiste açık (19.12.2026 Cenk), teknisyende yok.
+    expect((await office.client.get('/contracts/generate-liftdesk/preview')).status).toBe(200);
+    // Rolden izin kaldırılınca ofis ön izleyemez de.
+    const rid = ((await owner.get('/roles')).body as { id: string; name: string }[]).find((r) => r.name === 'Ofis Personeli')!.id;
+    const role = (await owner.get(`/roles/${rid}`)).body;
+    expect((await owner.patch(`/roles/${rid}`, { ...role, permissions: role.permissions.filter((p: string) => p !== 'contract.import') })).status).toBe(200);
+    const office2 = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 45');
+    expect((await office2.client.get('/contracts/generate-liftdesk/preview')).status).toBe(403);
+    expect((await office2.client.post('/contracts/generate-liftdesk', { token: '0'.repeat(32) })).status).toBe(403);
+    expect((await tech.client.get('/contracts/generate-liftdesk/preview')).status).toBe(403);
     expect((await office.client.get(`/contracts/${k.id}`)).status).toBe(200);
     expect((await office.client.post(`/contracts/${k.id}/prices`, { validFrom: '2026-07-01', prices: [{ contractElevatorId: k.elevators[0].id, monthlyPrice: '1100' }] })).status).toBe(201);
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
@@ -312,7 +322,24 @@ describe("Liftdesk'ten sözleşme üretimi", () => {
     await set(e4.id, { contractStart: null, contractEnd: '2027-01-01', maintenancePrice: '500.00' });
     await set(e5.id, { contractStart: '2026-03-01', contractEnd: '2027-02-28', maintenancePrice: '700.00' });
 
-    const r = await owner.post('/contracts/generate-liftdesk');
+    // Önce ön izleme: kayıt açmaz; kaç sözleşme, hangi cariler, aylık tutarlar.
+    const pre = await owner.get('/contracts/generate-liftdesk/preview');
+    expect(pre.status).toBe(200);
+    expect(pre.body).toMatchObject({ contractCount: 3, elevatorCount: 4, customerCount: 2, monthlyTotal: '2850.00', missingPriceCount: 1, alreadyGenerated: 0 });
+    expect(pre.body.token).toMatch(/^[a-f0-9]{32}$/);
+    expect(pre.body.contracts.find((x: { customer: string; elevatorCount: number }) => x.customer === c.name && x.elevatorCount === 2)).toMatchObject({ monthlyTotal: '2150.00', startDate: '2026-03-01' });
+    expect(pre.body.missingData).toEqual([expect.objectContaining({ elevatorId: e4.id, reason: 'MISSING_START' })]);
+    expect((await owner.get('/contracts')).body.items).toHaveLength(0);
+    // Onaysız (imzasız) istek reddedilir; ön izlemeden sonra veri değiştiyse yeniden ön izleme istenir.
+    expect((await owner.post('/contracts/generate-liftdesk')).status).toBe(422);
+    await set(e5.id, { contractStart: '2026-03-01', contractEnd: '2027-02-28', maintenancePrice: '750.00' });
+    const stale = await owner.post('/contracts/generate-liftdesk', { token: pre.body.token });
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe('LIFTDESK_PLAN_CHANGED');
+    expect((await owner.get('/contracts')).body.items).toHaveLength(0);
+    await set(e5.id, { contractStart: '2026-03-01', contractEnd: '2027-02-28', maintenancePrice: '700.00' });
+
+    const r = await owner.post('/contracts/generate-liftdesk', { token: pre.body.token });
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ created: 3, elevatorCount: 4, alreadyGenerated: 0, hasActiveContract: [] });
     expect(r.body.missingData).toEqual([expect.objectContaining({ elevatorId: e4.id, code: e4.code, reason: 'MISSING_START', customer: c.name })]);
@@ -326,7 +353,9 @@ describe("Liftdesk'ten sözleşme üretimi", () => {
     expect(await priceOn(e3.id, '2026-06-01')).toBeNull();
     expect((await owner.get('/contracts?source=LIFTDESK')).body.items).toHaveLength(3);
 
-    const again = await owner.post('/contracts/generate-liftdesk');
+    const pre2 = (await owner.get('/contracts/generate-liftdesk/preview')).body;
+    expect(pre2).toMatchObject({ contractCount: 0, alreadyGenerated: 4 });
+    const again = await owner.post('/contracts/generate-liftdesk', { token: pre2.token });
     expect(again.body).toMatchObject({ created: 0, elevatorCount: 0, alreadyGenerated: 4 });
     expect((await owner.get('/contracts')).body.items).toHaveLength(3);
   });

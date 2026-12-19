@@ -223,7 +223,7 @@ export function useMobileTabs(): Tab[] | null {
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }
 
-function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void }) {
+function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = activeHref(pathname, tabs.map((x) => x.href));
@@ -232,14 +232,15 @@ function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => v
   return (
     <nav
       aria-label={t('label')}
-      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
+      // Hızlı oluştur açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa "+" düğmesinin arkasından çıkar.
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden', createOpen ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
         const active = x.href === current;
         return (
           <Fragment key={x.href}>
           {/* Hızlı oluştur ortada (Cenk 18.12): sekmelerin yarısından sonra. */}
-          {onCreate && i === Math.ceil(tabs.length / 2) && <QuickCreateTab onOpen={onCreate} />}
+          {onCreate && i === Math.ceil(tabs.length / 2) && <QuickCreateTab open={createOpen} onToggle={onCreate} />}
           <Link
             href={x.href}
             aria-current={active ? 'page' : undefined}
@@ -339,6 +340,13 @@ function Shell({ children }: { children: ReactNode }) {
   const blocked = (!!pagePermission && !can(pagePermission)) || (isCustomerUser && isStaffOnlyPath(pathname));
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
+  // Kapanırken sayfa çubuğun arkasına insin diye çubuk kapanış animasyonu bitene kadar üstte kalır.
+  const [quickRaised, setQuickRaised] = useState(false);
+  useEffect(() => {
+    if (quickSheet) return setQuickRaised(true);
+    const id = setTimeout(() => setQuickRaised(false), 220);
+    return () => clearTimeout(id);
+  }, [quickSheet]);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
   const allTabs = useMobileTabs();
   const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
@@ -456,7 +464,7 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet(true) : undefined} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} />}
     </div>
   );
 }

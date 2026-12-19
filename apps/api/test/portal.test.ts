@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import pg from 'pg';
 import { client, createStaff, loginAs, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
 
 const PASS = 'Portal2026x';
@@ -145,5 +146,33 @@ describe('Müşteri portalı: kayıt ve onay', () => {
     expect((await owner.post(`/customer-users/${id}/deactivate`)).status).toBe(201);
     expect((await resident.get('/portal/home')).status).toBe(401);
     expect((await login('0532 700 00 01')).body.code).toBe('ACCOUNT_INACTIVE');
+  });
+
+  it('saha 19.12 (hata 13): "Asansör çalışıyor mu?" Evet → durum değişmez; Hayır → çalışmıyor; mahsurda her zaman çalışmıyor', async () => {
+    const { e1 } = await setup();
+    await register({ code: e1.code, phone: '0532 700 00 01', roleKey: 'resident' });
+    await owner.post(`/portal/approvals/${await userIdByPhone('0532 700 00 01')}/approve`);
+    const resident = client(app);
+    await resident.post('/auth/login', { phone: '0532 700 00 01', password: PASS });
+    const state = async () => (await owner.get(`/elevators/${e1.id}`)).body.runState;
+    expect(await state()).toBe('WORKING');
+
+    // Evet: ışık titriyor ama asansör çalışıyor → "Çalışıyor" kalır.
+    expect((await resident.post('/portal/faults', { elevatorId: e1.id, description: 'Kabin ışığı titriyor', working: true })).status).toBe(201);
+    expect(await state()).toBe('WORKING');
+    expect((await resident.get(`/portal/elevators/${e1.id}`)).body.runState).toBe('WORKING');
+    // Mahsur kalmada "çalışıyor" gelse bile çalışmıyor sayılır.
+    expect((await resident.post('/portal/faults', { elevatorId: e1.id, trapped: true, working: true })).status).toBe(201);
+    expect(await state()).toBe('NOT_WORKING');
+
+    const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+    await db.connect();
+    await db.query(`UPDATE elevator SET run_state = 'WORKING' WHERE id = $1`, [e1.id]);
+    await db.end();
+    // Hayır → çalışmıyor.
+    expect((await resident.post('/portal/faults', { elevatorId: e1.id, description: 'Asansör durdu', working: false })).status).toBe(201);
+    expect(await state()).toBe('NOT_WORKING');
+    // Geçersiz cevap doğrulamadan geçmez.
+    expect((await resident.post('/portal/faults', { elevatorId: e1.id, description: 'Deneme', working: 'evet' })).status).toBe(422);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, ClipboardCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarPlus, ClipboardCheck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,6 +11,7 @@ import { DecisionDialog, ShareDialog, SimpleDialog } from '@/components/quotes/q
 import { QuoteEditor } from '@/components/quotes/quote-editor';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
+import { ConvertDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 
-type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | null;
+type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'convert' | 'workOrder' | 'schedule' | null;
 
 function Step({ label, time, extra, done }: { label: string; time: string | null; extra?: string | null; done?: boolean }) {
   const d = useDate();
@@ -46,6 +47,8 @@ function QuoteDetailView({ id }: { id: string }) {
   const t = useTranslations('quotes.detail');
   const tt = useTranslations('quotes.type');
   const tch = useTranslations('quotes.channel');
+  const tn = useTranslations('quotes.nextStep');
+  const tfs = useTranslations('faults.status');
   const tsrc = useTranslations('quotes.decisionSource');
   const trole = useTranslations('quotes.decisionByRole');
   const can = useCan();
@@ -106,6 +109,11 @@ function QuoteDetailView({ id }: { id: string }) {
   const workType = x.type === 'REVISION' || x.type === 'INSTALLATION';
   const canOpenWorkOrder = x.status === 'APPROVED' && workType && !x.workOrder && can('workorder.manage');
   const renewal = !!(x.contract && x.renewalPeriodStart);
+  // Ar-Ge 19.12.2026: onaylı tamirat/parça teklifinin sıradaki adımı (arıza kaydı açıp teknisyene verme).
+  const repairType = x.type === 'REPAIR' || x.type === 'PARTS';
+  const canSchedule = x.status === 'APPROVED' && repairType && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('fault.open');
+  // Aday müşteriye asansörsüz gönderilmiş bakım teklifi: dönüştürmeden önce asansör kayıtları açılmalı.
+  const freeMaintenanceLines = x.type === 'MAINTENANCE' && !renewal && x.lines.some((l) => !l.elevator);
   const elevatorNames = x.elevators.map((e) => `${e.name} (${e.code})`).join(', ');
 
   return (
@@ -215,7 +223,27 @@ function QuoteDetailView({ id }: { id: string }) {
                   </Alert>
                 )}
                 {x.status === 'APPROVED' && (x.type === 'REVISION' || x.type === 'INSTALLATION') && <p className="text-sm text-muted">{t('workOrderLater')}</p>}
-                {x.status === 'APPROVED' && (x.type === 'REPAIR' || x.type === 'PARTS') && <p className="text-sm text-muted">{t('approvedWork')}</p>}
+                {x.status === 'APPROVED' && x.type === 'MAINTENANCE' && freeMaintenanceLines && (
+                  <Alert tone="warning">
+                    {x.lines.some((l) => l.elevator) ? tn('freeLinesSome') : tn('freeLinesAll')}{' '}
+                    <Link href={`/customers/${x.customer.id}`} className="font-medium underline">
+                      {tn('openElevators')}
+                    </Link>
+                  </Alert>
+                )}
+                {x.status === 'APPROVED' && repairType && !x.workOrder && (
+                  x.fault ? (
+                    <Alert tone="brand">
+                      {tn('faultLinked', { number: x.fault.number, status: tfs(x.fault.status), name: x.fault.assignee ? fullName(x.fault.assignee) : tn('noAssignee') })}{' '}
+                      <Link href={`/faults/${x.fault.id}`} className="font-medium underline">
+                        {tn('openFault')}
+                      </Link>
+                    </Alert>
+                  ) : (
+                    // Aday caride "önce müşteriye dönüştürün" uyarısı yukarıda zaten görünür.
+                    x.customer.status === 'ACTIVE' && <p className="text-sm text-muted">{tn('repairNext')}</p>
+                  )
+                )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   {canDecide && (
                     <Button className="h-12 sm:h-10" onClick={() => setDialog('decision')}>
@@ -227,6 +255,12 @@ function QuoteDetailView({ id }: { id: string }) {
                     <Button className="h-12 sm:h-10" onClick={() => setDialog('workOrder')}>
                       <ClipboardCheck className="size-4" aria-hidden />
                       {t('openWorkOrder')}
+                    </Button>
+                  )}
+                  {canSchedule && (
+                    <Button className="h-12 sm:h-10" onClick={() => setDialog('schedule')}>
+                      <UserRoundCheck className="size-4" aria-hidden />
+                      {tn('schedule')}
                     </Button>
                   )}
                   {canConvert && (
@@ -423,23 +457,32 @@ function QuoteDetailView({ id }: { id: string }) {
           toast.success(t('cancelledToast'));
         }}
       />
-      <SimpleDialog
-        open={dialog === 'convert'}
-        onOpenChange={(o) => setDialog(o ? 'convert' : null)}
-        title={renewal ? t('applyRenewal') : t('convert')}
-        description={renewal ? t('applyRenewalText') : t('convertText')}
-        label={t('startDate')}
-        kind="date"
-        hint={renewal ? t('startDateRenewalHint') : t('startDateHint')}
-        confirmLabel={renewal ? t('applyRenewal') : t('convertConfirm')}
-        onSubmit={async (v) => {
-          const r = await post<{ quote: QuoteDetail; contract: { id: string; number: string } }>(`/quotes/${id}/convert`, renewal ? {} : { startDate: v });
-          set(r.quote);
-          void qc.invalidateQueries({ queryKey: ['contracts'] });
-          toast.success(t('converted', { number: r.contract.number }));
-          router.push(`/contracts/${r.contract.id}`);
-        }}
-      />
+      {canConvert && (
+        <ConvertDialog
+          quote={x}
+          renewal={renewal}
+          open={dialog === 'convert'}
+          onOpenChange={(o) => setDialog(o ? 'convert' : null)}
+          onDone={(r) => {
+            set(r.quote);
+            void qc.invalidateQueries({ queryKey: ['contracts'] });
+            toast.success(t('converted', { number: r.contract.number }));
+            router.push(`/contracts/${r.contract.id}`);
+          }}
+        />
+      )}
+      {canSchedule && (
+        <ScheduleFaultDialog
+          quote={x}
+          open={dialog === 'schedule'}
+          onOpenChange={(o) => setDialog(o ? 'schedule' : null)}
+          onDone={(n, f) => {
+            set(n);
+            void qc.invalidateQueries({ queryKey: ['faults'] });
+            toast.success(tn('scheduled', { number: f.number }));
+          }}
+        />
+      )}
     </div>
   );
 }

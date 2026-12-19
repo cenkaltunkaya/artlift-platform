@@ -24,6 +24,12 @@ export default function NewMaterialPage() {
           isNew
           defaultValues={emptyMaterial}
           submitLabel={t('create')}
+          onSaveAndNew={async (v) => {
+            const m = await post<Material>('/materials', v);
+            void qc.invalidateQueries({ queryKey: ['materials'] });
+            void qc.invalidateQueries({ queryKey: ['material-categories'] });
+            toast.success(t('createdNext', { code: m.code, name: m.name }));
+          }}
           onSubmit={async (v) => {
             const m = await post<Material>('/materials', v);
             await qc.invalidateQueries({ queryKey: ['materials'] });

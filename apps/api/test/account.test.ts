@@ -794,6 +794,31 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1', description: 'Geç' })).body.code).toBe('WORK_ORDER_DELIVERED');
   });
 
+  it('Ar-Ge 19.12: faturalanacaklar dönem verilmezse tüm bekleyenleri gösterir; sayı cari kartıyla aynıdır', async () => {
+    const s = await setup();
+    const old = addDays(MONTH_START, -40);
+    await manualDebit(s.c.id, '700', old, 'Geçen ayların işi');
+    await manualDebit(s.c.id, '300');
+    const rev = await manualDebit(s.c.id, '50');
+    expect((await owner.post(`/account/entries/${rev.id}/reverse`, { reason: 'Yanlış kayıt' })).status).toBe(201);
+    const card = (await owner.get(`/account/customers/${s.c.id}`)).body;
+    const all = (await owner.get('/account/to-invoice')).body;
+    expect(all).toMatchObject({ all: true, from: old, to: TODAY });
+    const mine = all.customers.find((g: { customer: { id: string } }) => g.customer.id === s.c.id);
+    expect(mine.entries).toHaveLength(card.toInvoiceCount);
+    expect(card.toInvoiceCount).toBe(all.count);
+    // Geçen ay boş görünse bile "tüm bekleyenler" eski satırı da getirir.
+    expect(all.customers[0].entries.map((e: { description: string }) => e.description)).toContain('Geçen ayların işi');
+    const thisMonth = (await owner.get(`/account/to-invoice?from=${MONTH_START}&to=${TODAY}`)).body;
+    expect(thisMonth).toMatchObject({ all: false, from: MONTH_START, to: TODAY });
+    expect(thisMonth.count).toBeLessThan(all.count);
+    // Dönen aralıkla aktarım, sayfada görünen satırların hepsini alır.
+    const ex = await owner.post('/account/exports', { from: all.from, to: all.to });
+    expect(ex.body.entryCount).toBe(all.count);
+    expect((await owner.get(`/account/customers/${s.c.id}`)).body.toInvoiceCount).toBe(0);
+    expect((await s.tech.client.get('/account/to-invoice')).status).toBe(403);
+  });
+
   it('K11: faturalanacaklar Excel\'e aktarılır, "Aktarıldı" olur ve tekrar gelmez; cari kodu boşsa uyarı; fatura no yazılır; geri alınabilir', async () => {
     const s = await setup();
     const nocode = (await owner.post('/customers', { name: 'Kodsuz Ltd' })).body;
@@ -906,5 +931,99 @@ describe('Cari arşiv kuralı, hatırlatma ve firma yalıtımı', () => {
     expect((await other.get('/account/entries')).body.items).toHaveLength(0);
     expect((await other.get('/cash-accounts')).body.map((a: { type: string }) => a.type).sort()).toEqual(['CASH', 'ONLINE']);
     expect((await other.post('/payments', { customerId: s.c.id, amount: '10', method: 'CASH', payerName: 'Xavier' })).status).toBe(404);
+  });
+});
+
+describe('Hata 6 — kırmızı etiketli asansörde bakım borcu sessizce yazılmaz', () => {
+  /** Ofis denetim kaydı (onaylı); etiket asansör kartına yansır. */
+  async function inspection(elevatorId: string, labelColor: string, inspectedOn: string) {
+    const r = await owner.agent
+      .post('/api/v1/inspections')
+      .set({ 'x-tenant': owner.tenant, 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ elevatorId, inspectedOn, labelColor }))
+      .attach('files', PNG, { filename: 'rapor.png', contentType: 'image/png' });
+    if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+    return r.body as { id: string; number: string; fixDeadline: string | null };
+  }
+  const entries = async (customerId: string) => (await owner.get(`/account/entries?customerId=${customerId}`)).body.items as { refId?: string; kind: string }[];
+
+  it('kırmızıda borç "onay bekleyen" olur, ofise bir kez bildirim; tarama yazmaz; "yine de yaz" tek borç yazar, karar bir kez verilir', async () => {
+    const s = await setup();
+    await contract(s.c.id, s.e.id, '1500');
+    const red = await inspection(s.e.id, 'RED', addDays(TODAY, -3));
+    const id = await doMaintenance(s.tech.client, s.e.code);
+    expect(await entries(s.c.id)).toHaveLength(0);
+
+    const holds = (await s.office.client.get('/account/red-label-holds')).body;
+    expect(holds).toHaveLength(1);
+    expect(holds[0]).toMatchObject({ id, elevator: { id: s.e.id }, customer: { id: s.c.id }, inspection: { id: red.id, number: red.number, fixDeadline: red.fixDeadline } });
+    expect(await notes(s.office.client, 'account.red_label_hold')).toHaveLength(1);
+
+    // Günlük tarama sessizce yazmaz ve ikinci bildirim göndermez.
+    const svc = app.get(AccountService);
+    await svc.scan();
+    expect(await entries(s.c.id)).toHaveLength(0);
+    const [{ tenant_id: tenantId }] = await sql(`SELECT tenant_id FROM maintenance WHERE id = $1`, [id]);
+    expect(await svc.chargeMaintenanceSafe(tenantId, id, null)).toEqual({ skipped: 'RED_LABEL' });
+    expect(await notes(s.office.client, 'account.red_label_hold')).toHaveLength(1);
+    expect((await owner.get('/account/missing-price')).body).toHaveLength(0);
+
+    // Yetki: teknisyen listeyi göremez, karar veremez; başka firma kaydı bulamaz; geçersiz karar 422.
+    expect((await s.tech.client.get('/account/red-label-holds')).status).toBe(403);
+    expect((await s.tech.client.post(`/account/maintenance/${id}/red-label`, { decision: 'CHARGE' })).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.post(`/account/maintenance/${id}/red-label`, { decision: 'CHARGE' })).status).toBe(404);
+    expect((await other.get('/account/red-label-holds')).body).toHaveLength(0);
+    expect((await s.office.client.post(`/account/maintenance/${id}/red-label`, { decision: 'MAYBE' })).status).toBe(422);
+    const portal = await portalUser('BUILDING', s.b.id, 'building_manager', '0532 700 00 11');
+    expect((await portal.get('/account/red-label-holds')).status).toBe(403);
+
+    const ok = await s.office.client.post(`/account/maintenance/${id}/red-label`, { decision: 'CHARGE', note: 'Müşteriyle konuşuldu' });
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ decision: 'CHARGE', entry: { kind: 'MAINTENANCE', netAmount: '1500.00' } });
+    expect(await entries(s.c.id)).toHaveLength(1);
+    expect((await s.office.client.post(`/account/maintenance/${id}/red-label`, { decision: 'WAIVE' })).body.code).toBe('RED_LABEL_DECIDED');
+    expect((await s.office.client.get('/account/red-label-holds')).body).toHaveLength(0);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'account.red_label_decision' AND entity_id = $1`, [id]);
+    expect(audit).toHaveLength(1);
+    expect(audit[0].after).toMatchObject({ decision: 'CHARGE', note: 'Müşteriyle konuşuldu' });
+    await svc.scan();
+    expect(await entries(s.c.id)).toHaveLength(1);
+  });
+
+  it('"borç yazma" kararı borç yazmaz, tarama da yazmaz; yeşil/sarı etikette ve takip denetimiyle yeşile dönmüşte borç kendiliğinden yazılır', async () => {
+    const s = await setup();
+    const e2 = (await owner.post('/elevators', { buildingId: s.b.id, name: 'B Asansör', maintenanceTechnicianId: s.tech.id })).body;
+    const e3 = (await owner.post('/elevators', { buildingId: s.b.id, name: 'C Asansör', maintenanceTechnicianId: s.tech.id })).body;
+    for (const e of [s.e, e2, e3]) await contract(s.c.id, e.id, '1000');
+    await inspection(s.e.id, 'RED', addDays(TODAY, -5));
+    await inspection(e2.id, 'YELLOW', addDays(TODAY, -5));
+    await inspection(e3.id, 'RED', addDays(TODAY, -40));
+    await inspection(e3.id, 'GREEN', addDays(TODAY, -2));
+    const id = await doMaintenance(s.tech.client, s.e.code);
+    await doMaintenance(s.tech.client, e2.code);
+    await doMaintenance(s.tech.client, e3.code);
+    expect((await entries(s.c.id)).length).toBe(2);
+    expect((await s.office.client.get('/account/red-label-holds')).body.map((m: { id: string }) => m.id)).toEqual([id]);
+
+    const w = await s.office.client.post(`/account/maintenance/${id}/red-label`, { decision: 'WAIVE' });
+    expect(w.status).toBe(201);
+    expect(w.body).toMatchObject({ decision: 'WAIVE', entry: null });
+    await app.get(AccountService).scan();
+    expect((await entries(s.c.id)).length).toBe(2);
+    expect((await s.office.client.get('/account/red-label-holds')).body).toHaveLength(0);
+    expect((await sql(`SELECT red_label_decision, red_label_decided_by_id FROM maintenance WHERE id = $1`, [id]))[0]).toMatchObject({ red_label_decision: 'WAIVE', red_label_decided_by_id: s.office.id });
+  });
+
+  it('ücreti eksik kırmızı bakım: ücret girilince borç yazılmaz, onay bekleyene düşer', async () => {
+    const s = await setup();
+    await inspection(s.e.id, 'RED', TODAY);
+    const id = await doMaintenance(s.tech.client, s.e.code);
+    expect((await owner.get('/account/missing-price')).body.map((m: { id: string }) => m.id)).toEqual([id]);
+    expect((await s.office.client.get('/account/red-label-holds')).body).toHaveLength(0);
+    const set = await s.office.client.post(`/account/maintenance/${id}/price`, { price: '900' });
+    expect(set.body).toMatchObject({ entry: null, skipped: 'RED_LABEL' });
+    expect((await s.office.client.get('/account/red-label-holds')).body.map((m: { id: string }) => m.id)).toEqual([id]);
+    expect(await entries(s.c.id)).toHaveLength(0);
   });
 });

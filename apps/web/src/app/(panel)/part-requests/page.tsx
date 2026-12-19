@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { PART_REQUEST_TONE, waitingText, type PartRequestPage } from '@/lib/part-requests';
 import { useQuoteFormat } from '@/lib/quotes';
+import { LoadError } from '@/components/ui/load-error';
 
 const TABS = ['open', 'AWAITING_PRICE', 'QUOTED', 'APPROVED', 'all'] as const;
 type Tab = (typeof TABS)[number];
@@ -102,12 +103,15 @@ function PartRequestsList() {
             tabs={TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: count(k), tone: k === 'AWAITING_PRICE' ? ('danger' as const) : undefined }))}
           />
         </div>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<PackageSearch />} title={t('empty')} description={t('emptyHint')} />
         ) : (

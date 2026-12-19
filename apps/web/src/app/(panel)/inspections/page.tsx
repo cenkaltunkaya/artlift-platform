@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState, type ReactNode } from 'react';
 import { NewAppointmentButton } from '@/components/inspections/appointment-dialogs';
 import { AppointmentList, elevatorText, RecordsList, SearchBox } from '@/components/inspections/lists';
-import { ColorName, FixStateBadge, LabelStatusBadge } from '@/components/inspections/badges';
+import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Select } from '@/components/ui/field';
@@ -59,9 +59,8 @@ function OverviewItem({ r }: { r: OverviewRow }) {
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {/* Etiketsizde "Yok" ile "Etiket yok" yan yana tekrar etmesin. */}
           {e.labelColor !== 'NONE' && <ColorName color={e.labelColor} className="text-sm font-medium" />}
-          <LabelStatusBadge status={e.labelStatus} daysLeft={e.daysLeft} />
+          <LabelStatusBadge status={e.labelStatus} daysLeft={e.daysLeft} color={e.labelColor} fixDaysLeft={e.fixDaysLeft} />
           {r.pendingApproval > 0 && <Badge tone="warning">{t('overview.pending', { count: r.pendingApproval })}</Badge>}
-          {r.fixState && r.fixDeadline && <FixStateBadge state={r.fixState} deadline={day(r.fixDeadline)} />}
         </span>
         <Link href={`/elevators/${e.id}`} className="mt-1 block truncate font-medium hover:underline">
           {r.building.name} – {e.name} <span className="font-mono text-xs font-normal text-muted">{e.code}</span>
@@ -72,6 +71,11 @@ function OverviewItem({ r }: { r: OverviewRow }) {
         </span>
         <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
           <span>{e.labelValidUntil ? t('overview.validUntil', { date: day(e.labelValidUntil) }) : t('overview.noValidUntil')}</span>
+          {r.fixDeadline && (
+            <span className={cn(r.fixState === 'OVERDUE' ? 'font-medium text-danger' : r.fixState === 'SOON' && 'font-medium text-warning')}>
+              {t('overview.fixDeadline', { date: day(r.fixDeadline) })}
+            </span>
+          )}
           {r.lastInspection && (
             <Link href={`/inspections/${r.lastInspection.id}`} className="font-mono hover:underline">
               {r.lastInspection.number}

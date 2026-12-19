@@ -343,6 +343,10 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   async create(auth: AuthContext, input: CreateInput, ip: string, source: 'OFFICE' | 'PORTAL' = 'OFFICE') {
     if (input.assigneeId && !auth.permissions.has('fault.assign')) throw Errors.forbidden();
+    // Saha taraması 19.12 (hata 12): atama yetkisi olmayan ama arıza üstlenebilen kişi (teknisyen) açtığı arızada
+    // kendine atanır; havuza düşüp kendi arızasını yeniden üstlenmek zorunda kalmaz. Portal bildirimi bu kurala girmez.
+    const self = source === 'OFFICE' && !input.assigneeId && !auth.permissions.has('fault.assign') && auth.permissions.has('fault.claim');
+    if (self) input = { ...input, assigneeId: auth.userId };
     const now = new Date();
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
     const onCall = outOfHours && !input.assigneeId ? await this.onCallUser(auth.tenantId, now) : null;
@@ -376,7 +380,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           outOfHours,
           openedById: auth.userId,
           assigneeId,
-          assignMethod: input.assigneeId ? 'ASSIGN' : onCall ? 'ON_CALL' : null,
+          assignMethod: self ? 'CLAIM' : input.assigneeId ? 'ASSIGN' : onCall ? 'ON_CALL' : null,
           assignedAt: assigneeId ? now : null,
           alertCount: input.trapped ? 1 : 0,
           lastAlertAt: input.trapped ? now : null,
@@ -384,7 +388,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       });
       if (input.notWorking) await tx.elevator.update({ where: { id: e.id }, data: { runState: 'NOT_WORKING' } });
       const data = { faultId: f.id, number, building: e.building.name, elevator: e.name, trapped: input.trapped };
-      if (assigneeId) await this.notifyUsers(tx, auth.tenantId, [assigneeId], input.trapped ? 'fault.trapped' : 'fault.assigned', data);
+      // Kendine açtığı arıza için kişiye bildirim gitmez.
+      if (assigneeId && !self) await this.notifyUsers(tx, auth.tenantId, [assigneeId], input.trapped ? 'fault.trapped' : 'fault.assigned', data);
       let notified: string[] = [];
       if (!assigneeId || input.trapped) {
         notified = (await this.claimers(tx, auth.tenantId, now)).map((u) => u.id).filter((id) => id !== assigneeId);
@@ -401,7 +406,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye (Google servisi olmayan telefon, web aboneliği yok) mahsur
       // kalmada ve kendisine atanan arızada mesai içinde de SMS.
       if (!outOfHours) {
-        const urgentTo = input.trapped ? [...(assigneeId ? [assigneeId] : []), ...notified] : assigneeId ? [assigneeId] : [];
+        const urgentTo = (input.trapped ? [...(assigneeId ? [assigneeId] : []), ...notified] : assigneeId ? [assigneeId] : []).filter((id) => id !== auth.userId);
         const noPush = await usersWithoutPush(tx, urgentTo);
         if (noPush.length) {
           const kind = input.trapped ? 'FAULT_TRAPPED' : 'FAULT_ON_CALL';
@@ -648,8 +653,24 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         if (f.assigneeId && f.assigneeId !== auth.userId) throw Errors.conflict('FAULT_ALREADY_TAKEN');
       }
       if (f?.status === 'IN_PROGRESS' && f.assigneeId === auth.userId) return { id: f.id, number: f.number, resumed: true, created: false, locationStatus: f.locationStatus, distanceM: f.distanceM };
-      const other = await tx.fault.findFirst({ where: { assigneeId: auth.userId, status: 'IN_PROGRESS' }, select: { id: true } });
-      if (other) throw Errors.conflict('ANOTHER_FAULT_IN_PROGRESS');
+      const other = await tx.fault.findFirst({ where: { assigneeId: auth.userId, status: 'IN_PROGRESS', id: { not: f?.id } }, select: { id: true, number: true } });
+      if (other) {
+        // Saha taraması 19.12 (hata 14): parça onayı bekleyen arıza ustanın "aktif" işi sayılmaz. Yeni arızaya varınca
+        // o arıza "Sonra döneceğim" ile aynı şekilde sahadan ayrılmış olur (kendisine atanmış kalır, onaydan sonra döner).
+        const waiting = await tx.faultPartRequest.count({ where: { faultId: other.id, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } });
+        if (!waiting) throw new AppError(HttpStatus.CONFLICT, 'ANOTHER_FAULT_IN_PROGRESS', { meta: { number: other.number, faultId: other.id } });
+        const leftSiteAt = new Date();
+        await tx.fault.update({ where: { id: other.id }, data: { status: 'ASSIGNED', leftSiteAt, version: { increment: 1 } } });
+        await this.audit.log(tx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          action: 'fault.leave_site',
+          entityType: 'fault',
+          entityId: other.id,
+          after: { number: other.number, leftSiteAt, openPartRequests: waiting, auto: true, forFault: f?.number ?? null },
+          ip,
+        });
+      }
 
       let created = false;
       if (!f) {

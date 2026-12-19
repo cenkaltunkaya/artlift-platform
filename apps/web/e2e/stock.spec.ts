@@ -68,6 +68,8 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await expect(page.getByText('depoda: 10 adet').first()).toBeVisible();
+    // Seçimden sonra imleç doğrudan miktar kutusuna geçer.
+    await expect(page.getByLabel(`${name} miktarı`, { exact: true })).toBeFocused();
     // Aranan malzeme zaten eklendi: "henüz malzeme yok" değil, doğru mesaj görünür.
     await page.getByPlaceholder('Malzeme ara ve ekle').fill(name);
     await expect(page.getByText('Eşleşen malzemelerin hepsi zaten eklendi.')).toBeVisible();

@@ -10,6 +10,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
+import { useDate } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useCan } from '@/lib/session';
 import { useStockFormat, type Material } from '@/lib/stock';
@@ -21,6 +22,7 @@ export default function MaterialsPage() {
   const tc = useTranslations('common');
   const can = useCan();
   const f = useStockFormat();
+  const d = useDate();
   const withCost = can('stock.view_cost');
   const [archived, setArchived] = useState<ArchiveFilter>('false');
   const [q, setQ] = useState('');
@@ -69,7 +71,7 @@ export default function MaterialsPage() {
         description={t('description')}
         actions={
           <>
-            <ExportButton reportKey="materials" query={exportQuery} />
+            <ExportButton reportKey="materials" query={exportQuery} label={critical ? t('orderList') : undefined} />
             {can('stock.move') && (
               <LinkButton href="/stock/movements/new" variant="secondary">
                 <ArrowLeftRight className="size-4" aria-hidden />
@@ -172,10 +174,22 @@ export default function MaterialsPage() {
                 <tr className="border-b border-line text-xs text-muted">
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.category')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.warranty')}</th>
-                  {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
+                  {critical ? (
+                    <>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.critical')}</th>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.shortage')}</th>
+                      <th className="px-4 py-2.5 text-start font-medium">{t('col.lastSupplier')}</th>
+                      {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.lastPrice')}</th>}
+                    </>
+                  ) : (
+                    <>
+                      <th className="px-4 py-2.5 text-start font-medium">{t('col.category')}</th>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.quantity')}</th>
+                      <th className="px-4 py-2.5 text-end font-medium">{t('col.warranty')}</th>
+                      {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
+                    </>
+                  )}
                   <th className="w-8" />
                 </tr>
               </thead>
@@ -192,12 +206,41 @@ export default function MaterialsPage() {
                       <StockFlags belowCritical={m.belowCritical} negative={m.negative} className="ms-2 align-middle" />
                       {m.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
                     </td>
-                    <td className="px-4 py-3 text-muted">{m.category ?? '—'}</td>
-                    <td className="px-4 py-3 text-end">
-                      <Qty value={m.totalQuantity} unit={m.unit} />
-                    </td>
-                    <td className="px-4 py-3 text-end whitespace-nowrap text-muted">{m.warrantyYears === null ? '—' : t('warrantyYears', { years: m.warrantyYears })}</td>
-                    {withCost && <td className="px-4 py-3 text-end tabular-nums text-muted">{f.money(m.stockValue, m.currency)}</td>}
+                    {critical ? (
+                      <>
+                        <td className="px-4 py-3 text-end">
+                          <Qty value={m.totalQuantity} unit={m.unit} />
+                        </td>
+                        <td className="px-4 py-3 text-end text-muted">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</td>
+                        <td className="px-4 py-3 text-end font-semibold text-warning" data-testid="shortage">
+                          {m.shortage == null ? '—' : <Qty value={m.shortage} unit={m.unit} />}
+                        </td>
+                        <td className="px-4 py-3 text-muted">
+                          {m.lastPurchase ? (
+                            <>
+                              <span className="block text-ink">{m.lastPurchase.supplier || t('noSupplier')}</span>
+                              <span className="block text-xs">{d.date(m.lastPurchase.at)}</span>
+                            </>
+                          ) : (
+                            t('neverPurchased')
+                          )}
+                        </td>
+                        {withCost && (
+                          <td className="px-4 py-3 text-end tabular-nums text-muted">
+                            {m.lastPurchase?.unitCost == null ? '—' : f.money(m.lastPurchase.unitCost, m.currency)}
+                          </td>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <td className="px-4 py-3 text-muted">{m.category ?? '—'}</td>
+                        <td className="px-4 py-3 text-end">
+                          <Qty value={m.totalQuantity} unit={m.unit} />
+                        </td>
+                        <td className="px-4 py-3 text-end whitespace-nowrap text-muted">{m.warrantyYears === null ? '—' : t('warrantyYears', { years: m.warrantyYears })}</td>
+                        {withCost && <td className="px-4 py-3 text-end tabular-nums text-muted">{f.money(m.stockValue, m.currency)}</td>}
+                      </>
+                    )}
                     <td className="pe-3 text-muted">
                       <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                     </td>
@@ -211,7 +254,11 @@ export default function MaterialsPage() {
                   <Link href={`/stock/materials/${m.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{m.name}</span>
-                      <span className="block truncate text-sm text-muted">{[m.code, m.category, m.brand].filter(Boolean).join(' · ')}</span>
+                      <span className="block truncate text-sm text-muted">
+                        {critical
+                          ? [m.code, m.lastPurchase?.supplier].filter(Boolean).join(' · ')
+                          : [m.code, m.category, m.brand].filter(Boolean).join(' · ')}
+                      </span>
                       <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
                         {m.showInField && <FieldListTag />}
                         <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
@@ -220,7 +267,11 @@ export default function MaterialsPage() {
                     </span>
                     <span className="flex flex-col items-end text-end">
                       <Qty value={m.totalQuantity} unit={m.unit} className="font-medium" />
-                      {withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>}
+                      {critical && m.shortage != null ? (
+                        <span className="text-xs font-semibold text-warning">{t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
+                      ) : (
+                        withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>
+                      )}
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                   </Link>

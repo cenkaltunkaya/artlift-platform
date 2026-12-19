@@ -69,6 +69,8 @@ export function materialPublic(m: MaterialRow, total: Dec) {
     createdAt: m.createdAt,
     totalQuantity: qty(total)!,
     belowCritical: critical !== null && total.lessThan(critical),
+    /** Kritik seviyeye ulaşmak için eksik miktar (kritik altında değilse null). */
+    shortage: critical !== null && total.lessThan(critical) ? qty(critical.minus(total.isNegative() ? ZERO : total)) : null,
     negative: total.isNegative(),
   };
 }

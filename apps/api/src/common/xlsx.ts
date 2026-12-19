@@ -27,6 +27,8 @@ export interface XlsxSheet {
   widths?: number[];
   /** İlk satır başlık mı (kalın, sabit). Varsayılan: evet. */
   header?: boolean;
+  /** Başlık satırında Excel süzgeç okları açık gelsin (rapor dışa aktarımı). */
+  filter?: boolean;
 }
 
 /** Stil sırası styles.xml'deki cellXfs ile aynı. */
@@ -88,7 +90,24 @@ const STYLES =
  * Metin hücreleri satır içi metindir (formül çalışmaz); formüle benzeyen metinler ayrıca "metin" olarak işaretlenir.
  * Şablonlar, BAYT aktarım dosyası ve Aşama 13 rapor dışa aktarımı bu yazıcıyı kullanır.
  */
+function filterRange(sh: XlsxSheet): string | null {
+  const width = sh.rows[0]?.length ?? 0;
+  if (!sh.filter || sh.header === false || !width) return null;
+  return `A1:${col(width - 1)}${Math.max(sh.rows.length, 1)}`;
+}
+const sheetTitle = (name: string) => name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
+
 export function buildWorkbook(sheets: XlsxSheet[]): Buffer {
+  // Süzgeç aralığı Excel'in beklediği gizli adla da yazılır (bazı sürümler okları ancak böyle gösterir).
+  const names = sheets
+    .map((sh, i) => {
+      const range = filterRange(sh);
+      if (!range) return '';
+      const abs = range.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
+      return `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(sheetTitle(sh.name).replace(/'/g, "''"))}'!${abs}</definedName>`;
+    })
+    .join('');
+  const defined = names ? `<definedNames>${names}</definedNames>` : '';
   const sheetXml = (sh: XlsxSheet) => {
     const header = sh.header !== false;
     const rows = sh.rows
@@ -101,13 +120,15 @@ export function buildWorkbook(sheets: XlsxSheet[]): Buffer {
       ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
       : '';
     const pane = header ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : '';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData></worksheet>`;
+    const range = filterRange(sh);
+    const filter = range ? `<autoFilter ref="${range}"/>` : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData>${filter}</worksheet>`;
   };
   const files: Record<string, string> = {
     '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${esc(sh.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
+    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${esc(sheetTitle(sh.name))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${defined}</workbook>`,
     'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': STYLES,
   };

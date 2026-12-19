@@ -7,6 +7,7 @@ import {
   REPORT_EXPORT_SYNC_LIMIT,
   istanbulDate,
   istanbulDayStart,
+  searchKey,
   type ExportHistoryQuery,
   type ReportExportKey,
 } from '@artlift/shared';
@@ -50,6 +51,11 @@ import { fullName, requireAll, t } from './report-common.js';
 export const EXPORT_AUDIT_ACTIONS = ['report.export', 'report.pdf', 'report.download'] as const;
 /** Sayfalama alanları Excel'de yok sayılır ("dosya ekranda gördüğünüzün tamamıdır"). */
 const PAGING_KEYS = ['cursor', 'limit', 'offset'];
+/** Dosya adı raporun dilindeki başlıktan: "Cari bakiyeleri" → cari-bakiyeleri (Türkçe harfsiz, boşluksuz). */
+export const fileSlug = (title: string) =>
+  searchKey(title)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 export interface ExportFile {
   kind: 'file';
@@ -308,12 +314,12 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
       ...(personal ? [[t(L, 'reports.info.personalNote'), ''] as XlsxCell[]] : []),
     ];
     const buffer = buildWorkbook([
-      { name: title, rows: [header, ...data], widths: cols.map((c) => c.width ?? 14) },
+      { name: title, rows: [header, ...data], widths: cols.map((c) => c.width ?? 14), filter: true },
       { name: t(L, 'reports.info.sheet'), rows: info, widths: [28, 60], header: false },
     ]);
     return {
       buffer,
-      fileName: `${d.key}_${istanbulDate(at)}.xlsx`,
+      fileName: `${fileSlug(title) || d.key}_${istanbulDate(at)}.xlsx`,
       rows: rows.length,
       hasCost,
       hasContact,

@@ -60,13 +60,14 @@ function NewMovement() {
 
   const depots = useQuery({ queryKey: ['depots', 'false'], queryFn: () => api<Depot[]>('/depots?archived=false') });
   const def = depots.data?.find((d) => d.isDefault) ?? depots.data?.[0];
+  const transferTarget = (src: string) => (def && src !== def.id ? def.id : '');
   // Varsayılan merkez depo ön seçili gelir (en kısa yol).
   useEffect(() => {
     if (!def) return;
     const src = source || def.id;
     if (!source) setSource(src);
-    // Transferde hedef, kaynaktan farklı ilk depo (genelde merkez → araç veya araç → merkez).
-    if (!target) setTarget(initialKind === 'TRANSFER' ? (depots.data!.find((d) => d.id !== src)?.id ?? '') : def.id);
+    // Transferde hedef: araçtan çıkıyorsa merkez depo; merkezden çıkıyorsa BOŞ gelir ki yanlış araca gitmesin.
+    if (!target) setTarget(initialKind === 'TRANSFER' ? transferTarget(src) : def.id);
   }, [def]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Malzeme sayfasından gelindiyse ilk satır hazır.
@@ -143,6 +144,11 @@ function NewMovement() {
     <Field label={label} error={err}>
       {(id, d) => (
         <Select id={id} aria-describedby={d} aria-invalid={!!err} value={value} onChange={(e) => onChange(e.target.value)}>
+          {!value && (
+            <option value="" disabled>
+              {t('pickDepot')}
+            </option>
+          )}
           {(depots.data ?? []).map((dp) => (
             <option key={dp.id} value={dp.id}>
               {depotOption(dp)}
@@ -169,7 +175,7 @@ function NewMovement() {
                 setKind(k);
                 setError(null);
                 // Transfere geçince hedef kaynakla aynıysa başka bir depo önerilir.
-                if (k === 'TRANSFER' && target === source) setTarget(depots.data?.find((d) => d.id !== source)?.id ?? target);
+                if (k === 'TRANSFER' && target === source) setTarget(transferTarget(source));
                 if (k === 'IN' && def && !target) setTarget(def.id);
               }}
               className={cn(
@@ -320,7 +326,7 @@ function NewMovement() {
         {error && <Alert>{error.text}</Alert>}
         <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-3">
-            {!ready && <p className="me-auto text-[13px] text-muted">{!lines.length ? t('needLines') : lines.some(costErr) ? te(lines.map(costErr).find(Boolean)!) : kind === 'OUT' && reason.trim().length < 3 ? t('needReason') : t('needQuantity')}</p>}
+            {!ready && <p className="me-auto text-[13px] text-muted">{!lines.length ? t('needLines') : lines.some(costErr) ? te(lines.map(costErr).find(Boolean)!) : kind === 'OUT' && reason.trim().length < 3 ? t('needReason') : usesTarget && !target ? t('needTarget') : t('needQuantity')}</p>}
             <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>
               {t(`submit.${kind}`)}
             </Button>

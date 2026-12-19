@@ -197,7 +197,10 @@ export function ExportButton({
   query,
   disabled,
   size = 'md',
+  label,
 }: {
+  /** Düğme yazısı (varsayılan "Excel"); ör. kritik stokta "Sipariş listesi". */
+  label?: string;
   reportKey: ReportExportKey;
   query: URLSearchParams | string | (() => URLSearchParams | string);
   disabled?: boolean;
@@ -237,7 +240,7 @@ export function ExportButton({
         }}
       >
         <FileSpreadsheet className="size-4" aria-hidden />
-        {t('button')}
+        {label ?? t('button')}
       </Button>
       <Dialog
         open={open}

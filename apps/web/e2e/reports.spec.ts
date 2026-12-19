@@ -188,7 +188,7 @@ test('ofis yönetim paneli ve kârlılığı açamaz; Excel dosyasında maliyet 
 
     // Malzeme listesi: alış fiyatı ve stok değeri sütunu yok
     const mat = await exportFrom(o, '/stock/materials');
-    expect(mat.name).toMatch(/^materials_\d{4}-\d{2}-\d{2}\.xlsx$/);
+    expect(mat.name).toMatch(/^malzemeler_\d{4}-\d{2}-\d{2}\.xlsx$/);
     const matHeader = headerOf(mat.file);
     expect(matHeader).toContain('Malzeme');
     expect(matHeader).not.toContain('Alış fiyatı');

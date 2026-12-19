@@ -33,6 +33,10 @@ export type Material = {
   negative: boolean;
   purchasePrice?: number | null;
   stockValue?: number | null;
+  /** Kritik seviyeye ulaşmak için eksik miktar (kritik altında değilse null). */
+  shortage?: number | null;
+  /** Son stok girişi (yalnız listede). Fiyat yalnız maliyet yetkisiyle gelir. */
+  lastPurchase?: { supplier: string | null; at: string; unitCost?: number | null } | null;
 };
 
 export type DepotRef = { id: string; name: string; type: DepotType; plate: string | null; user: StaffRef | null };

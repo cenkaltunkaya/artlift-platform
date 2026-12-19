@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Car,
   CheckCircle2,
+  Eye,
   Hand,
   HandCoins,
   Navigation,
@@ -256,19 +257,30 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           {t('claim')}
         </Button>
       )}
+      {/* 19.12.2026: "Gördüm" ve "Yola çıktım" — ofis, teknisyenin işi görüp görmediğini buradan bilir. */}
       {f.status === 'ASSIGNED' && mine && !f.departedAt && (
-        <Button
-          variant="secondary"
-          className="h-12 w-full text-base"
-          onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}
-        >
-          <Car className="size-5" aria-hidden />
-          {t('depart')}
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          {f.seenAt ? (
+            <p className="flex items-center gap-2 self-center text-sm text-muted">
+              <Eye className="size-4" aria-hidden />
+              {t('seenAt', { time: d.time(f.seenAt) })}
+            </p>
+          ) : (
+            <Button variant="secondary" className="h-12 w-full text-base" onClick={() => void act(`/faults/${id}/seen`, () => toast.success(t('seenDone')))}>
+              <Eye className="size-5" aria-hidden />
+              {t('seen')}
+            </Button>
+          )}
+          <Button variant="secondary" className="h-12 w-full text-base" onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}>
+            <Car className="size-5" aria-hidden />
+            {t('depart')}
+          </Button>
+        </div>
       )}
       {f.status === 'ASSIGNED' && mine && f.departedAt && (
-        <p className="flex items-center gap-2 text-sm text-muted">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <Car className="size-4" aria-hidden />
+          {f.seenAt ? `${t('seenAt', { time: d.time(f.seenAt) })} · ` : ''}
           {t('departedAt', { time: d.dateTime(f.departedAt) })}
         </p>
       )}

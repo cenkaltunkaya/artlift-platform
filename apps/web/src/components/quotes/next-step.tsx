@@ -1,4 +1,5 @@
 'use client';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -8,10 +9,9 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { fullName } from '@/lib/format';
 import { todayIso, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
-import type { Elevator, Page, StaffRef } from '@/lib/types';
+import type { Elevator, Page } from '@/lib/types';
 
 /** Carinin (ve teklif binaya bağlıysa o binanın) aktif asansörleri. */
 function useCustomerElevators(quote: QuoteDetail, enabled: boolean) {
@@ -34,7 +34,6 @@ export function ScheduleFaultDialog({ quote, open, onOpenChange, onDone }: { quo
   const canAssign = can('fault.assign');
   const fixed = quote.elevators.length === 1 ? quote.elevators[0]! : null;
   const elevators = useCustomerElevators(quote, open && !fixed);
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open && canAssign });
   const choices = quote.elevators.length > 1 ? quote.elevators : (elevators.data?.items ?? []);
   const [elevatorId, setElevatorId] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
@@ -101,14 +100,7 @@ export function ScheduleFaultDialog({ quote, open, onOpenChange, onDone }: { quo
         {canAssign && (
           <Field label={t('assignee')} hint={t('assigneeHint')}>
             {(id, d) => (
-              <Select id={id} aria-describedby={d} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                <option value="">{t('pool')}</option>
-                {(staff.data ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {fullName(s)}
-                  </option>
-                ))}
-              </Select>
+              <TechnicianSelect id={id} describedBy={d} value={assigneeId} onChange={setAssigneeId} emptyLabel={t('pool')} withOnCall title={t('assignee')} />
             )}
           </Field>
         )}

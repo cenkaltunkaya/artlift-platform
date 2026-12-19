@@ -1,17 +1,16 @@
 'use client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, UserRoundCog } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input, Select } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { Alert } from '@/components/ui/misc';
-import { api, post } from '@/lib/api';
+import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { fullName } from '@/lib/format';
-import type { StaffRef } from '@/lib/types';
 
 export type PlanMode = 'date' | 'tech';
 
@@ -56,12 +55,6 @@ export function PlanDialog({
       setTech('');
     }
   }, [open, initialDate]);
-  const staff = useQuery({
-    queryKey: ['on-call', 'staff'],
-    queryFn: () => api<(StaffRef & { onLeave: boolean })[]>('/on-call/staff'),
-    enabled: open && mode === 'tech',
-    staleTime: 60_000,
-  });
   const min = `${period}-01`;
   const max = monthEnd(period);
   const dateOk = date >= min && date <= max;
@@ -128,17 +121,7 @@ export function PlanDialog({
       ) : (
         <div className="flex flex-col gap-3">
           <Field label={t('technician')}>
-            {(id) => (
-              <Select id={id} value={tech} onChange={(e) => setTech(e.target.value)}>
-                <option value="">—</option>
-                {(staff.data ?? []).map((s) => (
-                  <option key={s.id} value={s.id} disabled={s.onLeave}>
-                    {fullName(s)}
-                    {s.onLeave ? ` (${t('onLeave')})` : ''}
-                  </option>
-                ))}
-              </Select>
-            )}
+            {(id) => <TechnicianSelect id={id} value={tech} onChange={setTech} from={initialDate ?? null} title={t('technician')} />}
           </Field>
           <Alert tone="brand">{t('techNote')}</Alert>
         </div>

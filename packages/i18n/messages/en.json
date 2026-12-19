@@ -2822,7 +2822,9 @@
         "FIELD": "Opened on site by {name}"
       },
       "arrived": "Arrived on site",
-      "resolved": "Resolved"
+      "resolved": "Resolved",
+      "seen": "Technician saw it",
+      "departed": "On the way"
     },
     "total": "total {d}",
     "duration": {
@@ -2936,7 +2938,7 @@
       "elevatorsWaitingParts": "Elevators waiting for parts"
     },
     "assignPicker": {
-      "description": "Suggestions and field staff first; people on leave last.",
+      "description": "Field staff only. Suggestions first; people on leave can be picked but are listed last.",
       "search": "Search by name",
       "suggested": "Suggested",
       "field": "Field staff ({count})",
@@ -2948,6 +2950,19 @@
         "fault": "Elevator's fault technician",
         "maintenance": "Maintenance technician",
         "onCall": "On call this week"
+      },
+      "onLeaveRange": "On leave: {from} – {to}",
+      "onLeaveDays": "on leave on these days",
+      "current": "current",
+      "choose": "Choose a technician",
+      "chooseTitle": "Choose a technician",
+      "noneSelected": "None selected",
+      "done": "Done",
+      "load": {
+        "faults": "{count, plural, one {# open fault} other {# open faults}}",
+        "workOrders": "{count, plural, one {# work order} other {# work orders}}",
+        "maintenance": "{count, plural, one {# maintenance today} other {# maintenance visits today}}",
+        "free": "No open work"
       }
     },
     "priority": {
@@ -2998,6 +3013,12 @@
       "add": "Add internal note",
       "save": "Save",
       "saved": "Internal note saved."
+    },
+    "callTechnician": "Call technician",
+    "seen": {
+      "seenAt": "Technician saw it {time}",
+      "departedAt": "on the way {time}",
+      "notYet": "Technician has not seen it yet ({minutes} min)"
     }
   },
   "fieldFaults": {
@@ -3043,7 +3064,10 @@
     "collectPayment": "Collect payment",
     "depart": "I am on my way",
     "departed": "Departure recorded",
-    "departedAt": "Departed: {time}"
+    "departedAt": "Departed: {time}",
+    "seen": "Seen",
+    "seenDone": "The office knows you have seen it",
+    "seenAt": "Seen: {time}"
   },
   "faultSettings": {
     "title": "Fault settings",
@@ -3872,7 +3896,9 @@
         "date": "Date",
         "total": "Grand total",
         "profit": "Profit"
-      }
+      },
+      "cancelledHidden": "Cancelled quotes are hidden.",
+      "showCancelled": "Show cancelled"
     },
     "share": {
       "title": "Share quote",
@@ -4499,7 +4525,13 @@
       "warrantyUntil": "Warranty until",
       "team": "Team",
       "noTeam": "No team. Use \"Plan\" to choose a responsible technician and helpers.",
-      "manager": "Building manager"
+      "manager": "Building manager",
+      "officeComplete": {
+        "text": "You are closing this from the office. Remaining required steps are marked \"done\" in your name with the current time; this is recorded in the history. Delivery comes next.",
+        "mark": "Mark the remaining {count, plural, one {# required step} other {# required steps}} as done",
+        "more": "and {count} more",
+        "unmarked": "The job cannot be completed until the steps are done. You can mark steps one by one on the Steps tab."
+      }
     },
     "plan": {
       "title": "Team and dates",
@@ -4512,7 +4544,9 @@
       "end": "Planned end",
       "endHint": "The office is warned if it passes.",
       "confirm": "Save",
-      "saved": "Plan saved"
+      "saved": "Plan saved",
+      "savedOnLeave": "Plan saved. {count, plural, one {# team member is} other {# team members are}} on leave on these days.",
+      "onLeaveWarning": "On leave on these days: {names}. You can still save."
     },
     "holdDialog": {
       "title": "Put on hold",

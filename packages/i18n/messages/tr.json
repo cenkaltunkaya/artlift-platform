@@ -2822,7 +2822,9 @@
         "FIELD": "{name} sahada açtı"
       },
       "arrived": "Sahaya varış",
-      "resolved": "Çözüm"
+      "resolved": "Çözüm",
+      "seen": "Teknisyen gördü",
+      "departed": "Yola çıktı"
     },
     "total": "toplam {d}",
     "duration": {
@@ -2936,7 +2938,7 @@
       "elevatorsWaitingParts": "Parça bekleyen asansör"
     },
     "assignPicker": {
-      "description": "Önerilenler ve sahadaki personel üstte; izindekiler en sonda.",
+      "description": "Yalnız saha personeli. Önerilenler üstte; izindekiler seçilebilir ama en sonda.",
       "search": "İsimle ara",
       "suggested": "Önerilen",
       "field": "Sahadaki personel ({count})",
@@ -2948,6 +2950,19 @@
         "fault": "Asansörün arıza teknisyeni",
         "maintenance": "Bakım teknisyeni",
         "onCall": "Bu haftanın nöbetçisi"
+      },
+      "onLeaveRange": "İzinde: {from} – {to}",
+      "onLeaveDays": "bu günlerde izinde",
+      "current": "şu anki",
+      "choose": "Teknisyen seçin",
+      "chooseTitle": "Teknisyen seçin",
+      "noneSelected": "Seçilmedi",
+      "done": "Tamam",
+      "load": {
+        "faults": "{count} açık arıza",
+        "workOrders": "{count} iş emri",
+        "maintenance": "bugün {count} bakım",
+        "free": "Açık işi yok"
       }
     },
     "priority": {
@@ -2998,6 +3013,12 @@
       "add": "İç not ekle",
       "save": "Kaydet",
       "saved": "İç not kaydedildi."
+    },
+    "callTechnician": "Teknisyeni ara",
+    "seen": {
+      "seenAt": "Teknisyen gördü {time}",
+      "departedAt": "yola çıktı {time}",
+      "notYet": "Teknisyen henüz görmedi ({minutes} dk)"
     }
   },
   "fieldFaults": {
@@ -3043,7 +3064,10 @@
     "collectPayment": "Tahsilat al",
     "depart": "Yola çıktım",
     "departed": "Yola çıktığınız kaydedildi",
-    "departedAt": "Yola çıkış: {time}"
+    "departedAt": "Yola çıkış: {time}",
+    "seen": "Gördüm",
+    "seenDone": "Gördüğünüz ofise iletildi",
+    "seenAt": "Gördünüz: {time}"
   },
   "faultSettings": {
     "title": "Arıza ayarları",
@@ -3872,7 +3896,9 @@
         "date": "Tarih",
         "total": "Genel toplam",
         "profit": "Kâr"
-      }
+      },
+      "cancelledHidden": "İptal edilen teklifler gizli.",
+      "showCancelled": "İptalleri göster"
     },
     "share": {
       "title": "Teklifi paylaş",
@@ -4499,7 +4525,13 @@
       "warrantyUntil": "Garanti bitişi",
       "team": "Ekip",
       "noTeam": "Ekip atanmadı. \"Planla\" ile sorumlu ve yardımcıları seçin.",
-      "manager": "Bina yöneticisi"
+      "manager": "Bina yöneticisi",
+      "officeComplete": {
+        "text": "Ofisten kapatıyorsunuz. Kalan zorunlu adımlar sizin adınıza ve şu anki saatle \"yapıldı\" olarak işaretlenir; işlem geçmişine yazılır. Sonraki adım teslimdir.",
+        "mark": "Kalan {count} zorunlu adımı yapıldı say",
+        "more": "ve {count} adım daha",
+        "unmarked": "Adımlar yapıldı sayılmadan iş tamamlanamaz. Adımları Adımlar sekmesinden tek tek işaretleyebilirsiniz."
+      }
     },
     "plan": {
       "title": "Ekip ve tarihler",
@@ -4512,7 +4544,9 @@
       "end": "Planlanan bitiş",
       "endHint": "Geçerse ofise uyarı gider.",
       "confirm": "Kaydet",
-      "saved": "Plan kaydedildi"
+      "saved": "Plan kaydedildi",
+      "savedOnLeave": "Plan kaydedildi. Ekipten {count} kişi bu günlerde izinde.",
+      "onLeaveWarning": "Bu günlerde izinde: {names}. Yine de kaydedebilirsiniz."
     },
     "holdDialog": {
       "title": "Beklemeye al",

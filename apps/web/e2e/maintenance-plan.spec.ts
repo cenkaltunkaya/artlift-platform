@@ -41,11 +41,13 @@ test('bakım listesinden toplu gün ve teknisyen verilir, teknisyen yükü gör�
   // Teknisyene ver: ilk satırı seç, listedeki ilk personele ver.
   await table.locator('tbody tr').first().locator('input[type=checkbox]').check();
   await bar.getByRole('button', { name: 'Teknisyene ver' }).click();
-  const select = page.getByRole('dialog').getByLabel('Teknisyen');
-  await expect(select.locator('option')).not.toHaveCount(1);
-  const value = await select.locator('option:not([disabled])').nth(1).getAttribute('value');
-  await select.selectOption(value!);
-  await page.getByRole('dialog').getByRole('button', { name: 'Teknisyene ver' }).click();
+  // 19.12.2026: ortak teknisyen seçici (yalnız saha personeli, açık iş sayısı, izin uyarısı).
+  const planDlg = page.getByRole('dialog');
+  await planDlg.getByLabel('Teknisyen').click();
+  const picker = page.getByRole('dialog').last();
+  await picker.getByRole('region').getByRole('button').first().click();
+  await expect(picker).toBeHidden();
+  await planDlg.getByRole('button', { name: 'Teknisyene ver' }).click();
   await expect(page.getByText('1 bakım teknisyene verildi.')).toBeVisible();
   await expect(table.getByText('Teknisyen atanmamış')).toHaveCount(1);
 

@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { RotationDialog } from '@/components/staff/rotation-dialog';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/field';
+import { Input } from '@/components/ui/field';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { Alert, Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -177,22 +178,18 @@ function WeekRow({
       </div>
       {editable ? (
         <>
-          <Select
-            aria-label={t('person', { week: day(week.weekStart, true) })}
+          <TechnicianSelect
+            ariaLabel={t('person', { week: day(week.weekStart, true) })}
             value={userId}
             disabled={busy}
-            onChange={(e) => setUserId(e.target.value)}
-            className={cn('h-9 text-sm md:w-60!', !userId && 'text-warning')}
-          >
-            <option value="">{t('unassigned')}</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {fullName(s)}
-                {s.onLeave ? ` (${t('onLeave')})` : ''}
-              </option>
-            ))}
-            {week.user && !staff.some((s) => s.id === week.user!.id) && <option value={week.user.id}>{fullName(week.user)}</option>}
-          </Select>
+            onChange={setUserId}
+            emptyLabel={t('unassigned')}
+            selectedName={picked ? fullName(picked) : null}
+            from={week.weekStart}
+            to={week.weekEnd}
+            title={t('person', { week: day(week.weekStart, true) })}
+            className={cn('md:w-60', !userId && '[&_button]:text-warning')}
+          />
           <Input
             aria-label={t('note', { week: day(week.weekStart, true) })}
             placeholder={t('notePlaceholder')}

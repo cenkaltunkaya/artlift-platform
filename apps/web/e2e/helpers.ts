@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const OWNER_PHONE = process.env.E2E_OWNER_PHONE ?? '0500 000 00 00';
 const SEED_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? 'Degistir123';
@@ -48,4 +48,15 @@ export async function withOpenHours<T>(page: Page, run: () => Promise<T>): Promi
   } finally {
     await page.request.put('/api/v1/settings/work-hours', { headers: H, data: hours });
   }
+}
+
+/**
+ * 19.12.2026 tek teknisyen seçici: alan bir düğmedir; basınca seçici penceresi açılır, kişiye basınca seçilir.
+ * `field` alanın etiketi veya düğmenin kendisi. En üstteki (son açılan) pencereden seçilir.
+ */
+export async function pickTechnician(page: Page, field: Locator, name: string | RegExp) {
+  await field.click();
+  const dlg = page.getByRole('dialog').last();
+  await dlg.getByRole('button', { name: typeof name === 'string' ? new RegExp(name) : name }).first().click();
+  await expect(field).toContainText(name);
 }

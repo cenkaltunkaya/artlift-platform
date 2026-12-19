@@ -16,7 +16,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { useInspectionSettings, type Appointment } from '@/lib/inspections';
 import { todayIso } from '@/lib/quotes';
-import type { StaffRef } from '@/lib/types';
+import { TechnicianSelect } from '@/components/faults/assign-picker';
 
 /** Denetimle ilgili listelerin hepsi yenilensin (genel görünüm, kayıtlar, randevular, asansör kartı). */
 export function useRefreshInspections() {
@@ -124,7 +124,6 @@ export function AppointmentDialog({
   const tc = useTranslations('common');
   const errorText = useErrorText();
   const refresh = useRefreshInspections();
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: open });
   const [plannedOn, setPlannedOn] = useState(mode === 'postpone' ? '' : (appointment?.plannedOn ?? ''));
   const [timeWindow, setTimeWindow] = useState(appointment?.timeWindow ?? '');
   const [bodyName, setBodyName] = useState(appointment?.bodyName ?? '');
@@ -201,14 +200,16 @@ export function AppointmentDialog({
             </Field>
             <Field label={t('technician')} hint={t('technicianHint')}>
               {(id, d) => (
-                <Select id={id} aria-describedby={d} value={technicianId} onChange={(e) => setTechnicianId(e.target.value)}>
-                  <option value="">{t('noTechnician')}</option>
-                  {staff.data?.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {fullName(s)}
-                    </option>
-                  ))}
-                </Select>
+                <TechnicianSelect
+                  id={id}
+                  describedBy={d}
+                  value={technicianId}
+                  onChange={setTechnicianId}
+                  emptyLabel={t('noTechnician')}
+                  selectedName={appointment?.technician && technicianId === appointment.technician.id ? fullName(appointment.technician) : null}
+                  from={plannedOn || appointment?.plannedOn || null}
+                  title={t('technician')}
+                />
               )}
             </Field>
             <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />}</Field>

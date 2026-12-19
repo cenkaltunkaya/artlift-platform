@@ -1,6 +1,6 @@
 'use client';
 import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
-import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, ReceiptText, Siren, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, QrCode, ReceiptText, Siren, Wrench, type LucideIcon } from 'lucide-react';
 import { Dialog as D, Popover as P } from 'radix-ui';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useCan, useIsCustomer } from '@/lib/session';
+import { isFieldPerson } from './nav';
 
 export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger' };
 export type QuickCreate = { main: QuickAction[]; quotes: QuickAction[]; personal: QuickAction[] };
@@ -32,7 +33,7 @@ function useContext() {
 
 /**
  * Hızlı oluştur menüsünün içeriği (Cenk 18.12, kullanıcı denemesi): giren kişinin yetkisine göre değişir.
- * Ofis/yetkili: arıza, cari, tahsilat, stok, teklif türleri. Teknisyen: arıza, tahsilat, izin, harcama.
+ * Ofis/yetkili: arıza, cari, tahsilat, stok, teklif türleri. Teknisyen: bakım başlat (QR, en üstte; Ar-Ge tur 7), arıza, tahsilat, izin, harcama.
  * Müşteri tarafına gösterilmez (portalda tek büyük "Arıza bildir" düğmesi var).
  */
 export function useQuickCreate(): QuickCreate | null {
@@ -44,6 +45,8 @@ export function useQuickCreate(): QuickCreate | null {
   if (isCustomer) return null;
   const q = (k: string, v?: string) => (v ? `?${k}=${v}` : '');
   const main: (QuickAction | false)[] = [
+    // Ar-Ge tur 7: teknisyenin en sık işi en üstte.
+    isFieldPerson(can) && can('maintenance.perform') && { key: 'maintenance', href: '/field/scan', icon: QrCode, label: t('maintenance') },
     can('fault.open') && { key: 'fault', href: `/faults/new${q('elevator', ctx.elevator)}`, icon: Siren, label: t('fault'), tone: 'danger' },
     can('customer.create') && { key: 'customer', href: '/customers/new', icon: Building, label: t('customer') },
     can('payment.collect') &&

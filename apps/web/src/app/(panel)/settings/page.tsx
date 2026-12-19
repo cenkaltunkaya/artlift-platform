@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
-import { Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
@@ -60,8 +60,8 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
     }
   });
 
-  const text = (name: 'companyName' | 'phone' | 'email' | 'taxOffice' | 'taxNumber', extra?: object) => (
-    <Field label={t(`form.${name}`)} error={e[name]?.message}>
+  const text = (name: 'companyName' | 'phone' | 'nightPhone' | 'email' | 'taxOffice' | 'taxNumber', extra?: object, hint?: string) => (
+    <Field label={t(`form.${name}`)} error={e[name]?.message} hint={hint}>
       {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[name]} {...extra} {...form.register(name)} />}
     </Field>
   );
@@ -71,9 +71,16 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
       <AccordionItem id="company">
         <Card>
           <CardHeader icon={<Building2 />} title={t('companyTitle')} description={t('companyText')} />
+          {/* Ar-Ge tur 7: telefon boşsa portaldaki "Firmayı ara" görünmez (mahsur anında arama yolu kalmaz). */}
+          {!initial.phone.trim() && (
+            <div className="px-5 pt-5" data-testid="company-phone-missing">
+              <Alert tone="warning">{t('phoneMissing')}</Alert>
+            </div>
+          )}
           <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
             {text('companyName')}
             {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            {text('nightPhone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' }, t('form.nightPhoneHint'))}
             {text('email', { type: 'email', dir: 'ltr', className: 'text-start rtl:text-end' })}
             {text('taxOffice')}
             {text('taxNumber', { inputMode: 'numeric', dir: 'ltr', className: 'text-start rtl:text-end' })}

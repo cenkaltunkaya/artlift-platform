@@ -4,6 +4,8 @@ import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenan
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
 export type QuotePdfData = {
   locale: string;
+  /** Ar-Ge tur 7: gönderilmemiş (taslak) teklif. Her sayfada "TASLAK" şeridi ve filigranı basılır. */
+  draft: boolean;
   company: { name: string; phone: string; address: string; email: string; taxOffice: string; taxNumber: string; logo: Buffer | null; color: string };
   displayNumber: string;
   type: string;
@@ -277,7 +279,20 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
-    doc.rect(0, 0, doc.page.width, 4).fill(brand);
+    if (d.draft) {
+      // Taslak: çapraz soluk filigran + üstte kırmızı şerit (fiyat onaylanmadan müşteriye gitmesin).
+      const cx = doc.page.width / 2;
+      const cy = doc.page.height / 2;
+      doc.save();
+      doc.rotate(-35, { origin: [cx, cy] });
+      doc.font('bold').fontSize(110).fillColor('#DC2626').fillOpacity(0.1);
+      doc.text(pdfUpper(t.q_draft!, loc), cx - 400, cy - 60, { width: 800, align: 'center', lineBreak: false });
+      doc.restore();
+      doc.save();
+      doc.rect(0, 0, doc.page.width, 16).fill('#DC2626');
+      doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t.q_draftBanner!, 40, 4.5, { width: W, align: 'center', lineBreak: false });
+      doc.restore();
+    } else doc.rect(0, 0, doc.page.width, 4).fill(brand);
     doc.page.margins.bottom = 0;
     doc.font('regular').fontSize(7).fillColor(muted).text(`${t.footer}  ·  ${d.displayNumber}  ·  ${i + 1}/${range.count}`, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
   }

@@ -135,3 +135,29 @@ export function QuoteTotals({ totals, currency, addVat = true, withCost, classNa
     </div>
   );
 }
+
+/**
+ * Ar-Ge tur 7: gönderim ve karar pencerelerinde teklifin numarası/carisi ve sunucunun hesapladığı genel toplamı
+ * (para birimiyle) gösterir; yanlış teklif gitmesin. Tevkifat varsa KDV dahil toplam da yazar. İç maliyet yoktur.
+ */
+export function QuoteAmountBox({ quote, label }: { quote: { currency: string; addVat: boolean; totals: QuoteTotalsView }; label: string }) {
+  const t = useTranslations('quotes.totals');
+  const f = useQuoteFormat();
+  const { totals, currency } = quote;
+  return (
+    <div className="rounded-lg border border-line bg-canvas p-3 text-sm" data-testid="quote-amount">
+      <p className="truncate text-muted">{label}</p>
+      <div className="mt-1 flex items-baseline justify-between gap-4">
+        <span className="font-medium">{t('grandTotal')}</span>
+        <span className="text-lg font-semibold tabular-nums">{f.money(totals.grandTotal, currency)}</span>
+      </div>
+      {totals.withholdingTenths > 0 && (
+        <p className="flex justify-between gap-4 text-[13px] text-muted">
+          <span>{t('withVatShort')}</span>
+          <span className="tabular-nums">{f.money(totals.totalWithVat, currency)}</span>
+        </p>
+      )}
+      {!quote.addVat && <p className="text-[13px] text-muted">{t('noVatShort')}</p>}
+    </div>
+  );
+}

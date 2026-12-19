@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { changePasswordSchema, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, isWorkingTime, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -43,6 +43,9 @@ export class MeController {
       }),
     );
     const s = await this.settings.get(a.tenantId);
+    // Ar-Ge tur 7: mesai dışında (Ayarlar > Mesai saatleri) nöbet hattı girilmişse "Firmayı ara" onu arar.
+    const outOfHours = !isWorkingTime(new Date(), await this.settings.workHours(a.tenantId));
+    const callPhone = (outOfHours && s.nightPhone) || s.phone || s.nightPhone || null;
     const { roleAssignments, ...rest } = user;
     // 20.12: kurucu başka kişinin gözüyle bakıyorsa bant için gerçek kişinin adı.
     const real = a.viewAs
@@ -62,6 +65,9 @@ export class MeController {
         primaryColor: s.primaryColor,
         // Müşteri tarafındaki "Firmayı ara" düğmesi için ofis iletişim bilgisi (herkese açık firma bilgisi).
         phone: s.phone || null,
+        /** Şu an aranacak numara: mesai dışında nöbet hattı (varsa), yoksa firma telefonu. */
+        callPhone,
+        outOfHours,
         email: s.email || null,
         logoUrl: s.logoFileId ? `/api/v1/public/logo?v=${s.logoFileId}` : null,
       },

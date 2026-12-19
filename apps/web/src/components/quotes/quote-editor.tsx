@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CustomerPicker, type PickedCustomer } from '@/components/quotes/customer-picker';
-import { QuoteTotals } from '@/components/quotes/quote-view';
+import { QuoteAmountBox, QuoteTotals } from '@/components/quotes/quote-view';
 import { en81FromDetail, tasksFromDetail, WorkItemsEditor, workItemsBody, workItemsInvalid, type En81State, type TaskState } from '@/components/quotes/work-items';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
@@ -120,7 +120,9 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [presetApplied, setPresetApplied] = useState(false);
-  const [smsConfirm, setSmsConfirm] = useState<{ id: string; phone: string } | null>(null);
+  // Ar-Ge tur 7: "Gönder" her zaman onay penceresi açar; pencerede numara, cari ve sunucunun hesapladığı toplam görünür
+  // (yanlış belge gitmesin). SMS gidecekse numarası da yazar.
+  const [smsConfirm, setSmsConfirm] = useState<{ id: string; phone: string | null; quote: QuoteDetail } | null>(null);
   // Bölümler: yeni teklifte üst bölümler açık, kayıtlı taslakta kapalı gelir (Cenk 18.12: "aç kapa menü").
   const [fold, setFold] = useState<Record<string, boolean>>(() => ({ main: !initial, elevators: !initial }));
   const isOpen = (k: string) => fold[k] ?? false;
@@ -381,17 +383,12 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       if (!saved) return;
       id = saved.id;
       const pre = await api<{ sms: boolean; phone: string | null }>(`/quotes/${id}/send-preview`);
-      if (pre.sms) {
-        setSmsConfirm({ id, phone: pre.phone ?? '' });
-        return;
-      }
+      setSmsConfirm({ id, phone: pre.sms ? (pre.phone ?? '') : null, quote: saved });
     } catch (e) {
       setError(errorText(e));
-      return;
     } finally {
       setBusy(null);
     }
-    await doSend(id);
   };
 
   const cancelSmsConfirm = () => {
@@ -946,7 +943,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
         open={!!smsConfirm}
         onOpenChange={(o) => !o && busy !== 'send' && cancelSmsConfirm()}
         title={t('smsConfirmTitle')}
-        description={t('smsConfirmText', { phone: smsConfirm?.phone ?? '' })}
+        description={smsConfirm?.phone !== null && smsConfirm?.phone !== undefined ? t('smsConfirmText', { phone: smsConfirm.phone }) : t('sendConfirmText')}
         footer={
           <>
             <Button variant="secondary" onClick={cancelSmsConfirm} disabled={busy === 'send'}>
@@ -957,7 +954,9 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             </Button>
           </>
         }
-      />
+      >
+        {smsConfirm && <QuoteAmountBox quote={smsConfirm.quote} label={t('sendSummary', { number: smsConfirm.quote.displayNumber, customer: smsConfirm.quote.customer.name })} />}
+      </Dialog>
       {removing &&
         (() => {
           const linked = en81.filter((x) => x.lineKey === removing.key);

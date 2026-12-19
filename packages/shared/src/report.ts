@@ -395,6 +395,8 @@ export const REPORT_EXPORT_KEYS = [
   'maintenance-revenue',
   'quote-conversion',
   'profit',
+  // Ar-Ge tur 7: işlem geçmişi (audit.read + report.export)
+  'audit',
 ] as const;
 export type ReportExportKey = (typeof REPORT_EXPORT_KEYS)[number];
 

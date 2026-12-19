@@ -1,5 +1,8 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { z } from 'zod';
 import { PrismaService } from '../db/prisma.service.js';
+import { ZodPipe } from '../common/zod.pipe.js';
+import { toPage } from '../common/pagination.js';
 import { CurrentAuth, CustomerAccess, type AuthContext } from '../common/request.js';
 
 /** Kişinin tüm izinleri müşteri tarafı (portal.*) mı? */
@@ -20,6 +23,13 @@ function customerItem<T extends { type: string; data: unknown }>(n: T): T {
   return { ...n, data: d };
 }
 
+/** Zil son 20'yi ister; "Tüm bildirimler" sayfası imleçle eskilere iner, isterse yalnız okunmamışları (Ar-Ge tur 7). */
+const listQuery = z.object({
+  cursor: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  unread: z.enum(['true', 'false']).optional(),
+});
+
 /** Uygulama içi bildirimler (zil). Bildirim üretimi sonraki aşamalarda modüllerden gelir. */
 @Controller('notifications')
 @CustomerAccess()
@@ -27,13 +37,19 @@ export class NotificationsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  list(@CurrentAuth() a: AuthContext) {
+  list(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(listQuery)) q: z.output<typeof listQuery>) {
     return this.prisma.tx(a.tenantId, async (tx) => {
-      const [items, unread] = await Promise.all([
-        tx.notification.findMany({ where: { userId: a.userId }, orderBy: { id: 'desc' }, take: 20 }),
+      const [rows, unread] = await Promise.all([
+        tx.notification.findMany({
+          where: { userId: a.userId, ...(q.unread === 'true' ? { readAt: null } : {}) },
+          orderBy: { id: 'desc' },
+          take: q.limit + 1,
+          ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+        }),
         tx.notification.count({ where: { userId: a.userId, readAt: null } }),
       ]);
-      return { items: isCustomerSide(a) ? items.map(customerItem) : items, unread };
+      const page = toPage(rows, q.limit);
+      return { items: isCustomerSide(a) ? page.items.map(customerItem) : page.items, nextCursor: page.nextCursor, unread };
     });
   }
 

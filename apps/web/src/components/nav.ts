@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -16,10 +16,11 @@ export type NavPage = {
   solo?: boolean;
 };
 
-/** audience 'customer': yalnızca müşteri tarafı kişilere görünür (diğerleri yalnızca şirket tarafına). */
+/** audience 'customer': yalnızca müşteri tarafı kişilere görünür; 'all': her iki tarafa (diğerleri yalnızca şirket tarafına). */
+export type Audience = 'customer' | 'all';
 export type NavItem = NavPage & {
   icon: LucideIcon;
-  audience?: 'customer';
+  audience?: Audience;
   /**
    * Yalnız menüde gizleme kuralı. Sayfa adresle, QR ile ve Ctrl+K aramasıyla açılmaya devam eder
    * (ör. yetkilinin menüsünde saha kopyaları yok; onlara "Benim işlerim"den gider).
@@ -85,6 +86,11 @@ export const NAV: NavGroup[] = [
       // Menüde yok: Onaylar kutusundan açılır.
       { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
       { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
+      // Ar-Ge tur 7 (aşağıdaki ek kayıtlar): izin `when` ile verilir; yalnız aramayı süzer, sayfanın kendi yetki ekranı değişmez.
+      // Menüde durmayan kişisel sayfalar Ctrl+K ile de bulunur (zil ve profil menüsünden açılırlar).
+      { href: '/notifications', key: 'notifications', icon: Bell, audience: 'all', menu: false },
+      { href: '/profile', key: 'profile', icon: UserCog, audience: 'all', menu: false },
+      { href: '/profile/notifications', key: 'notificationPrefs', icon: BellRing, audience: 'all', menu: false, under: 'profile' },
     ],
   },
   {
@@ -111,6 +117,8 @@ export const NAV: NavGroup[] = [
       { href: '/customers', key: 'customers', icon: Building, permission: 'customer.read' },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
       { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
+      // Ar-Ge tur 7: QR etiketi asansör listesinden seçilerek yazdırılır; aramada "etiket yazdır" buraya götürür.
+      { href: '/elevators', key: 'labelPrint', icon: Tags, when: (can) => can('elevator.print_label'), menu: false, under: 'elevators' },
     ],
   },
   {
@@ -162,6 +170,8 @@ export const NAV: NavGroup[] = [
     items: [
       // Raporlar'ın ilk sekmesi Yönetim paneli (izni olana).
       { href: '/reports', key: 'reports', icon: PieChart, pages: [{ href: '/reports/dashboard', key: 'reportsDashboard', permission: 'report.dashboard' }, { href: '/reports', key: 'reports', when: reportsAllowed }] },
+      // Ar-Ge tur 7: arka planda hazırlanan Excel dosyaları (Excel penceresinden de açılır).
+      { href: '/reports/exports', key: 'myExports', icon: FolderDown, when: (can) => can('report.export'), menu: false, under: 'reports' },
     ],
   },
   {
@@ -184,6 +194,8 @@ export const NAV: NavGroup[] = [
         ],
       },
       { href: '/messages', key: 'messages', icon: MessagesSquare, permission: 'message.read' },
+      // Ar-Ge tur 7: Mesaj geçmişi ve Ayarlar'dan açılır; aramada "şablon" ile bulunur.
+      { href: '/settings/message-templates', key: 'messageTemplates', icon: MessageSquareText, when: (can) => can('message.settings'), menu: false, under: 'settings' },
       { href: '/audit', key: 'audit', icon: History, permission: 'audit.read' },
     ],
   },
@@ -221,7 +233,7 @@ export function isFieldPerson(can: Can) {
 
 /** Kişinin göreceği menü: gruplar (flat=false) ya da teknisyen için tek grup (flat=true). */
 export function buildMenu(can: Can, isCustomer: boolean): { flat: boolean; groups: { key: string; items: ResolvedItem[] }[] } {
-  const visible = (i: NavItem) => (isCustomer ? i.audience === 'customer' : !i.audience) && i.menu !== false && (!i.inMenu || i.inMenu(can));
+  const visible = (i: NavItem) => audienceFits(i.audience, isCustomer) && i.menu !== false && (!i.inMenu || i.inMenu(can));
   const flat = !isCustomer && isFieldPerson(can);
   const groups = NAV.map((g) => ({
     key: g.key,
@@ -239,8 +251,11 @@ export function buildMenu(can: Can, isCustomer: boolean): { flat: boolean; group
   return { flat, groups: [{ key: 'flat', items: all.map((x, i) => [x, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x) }] };
 }
 
+/** Sayfa kişinin tarafına uygun mu (müşteri tarafı / şirket tarafı / ikisi). */
+export const audienceFits = (audience: Audience | undefined, isCustomer: boolean) => audience === 'all' || (isCustomer ? audience === 'customer' : !audience);
+
 /** Tüm sayfalar düz liste (menüde olmayanlar dahil): sayfa izni denetimi ve Ctrl+K araması için. */
-export type FlatPage = NavPage & { icon: LucideIcon; audience?: 'customer'; group: string; parent?: string; alias?: string[] };
+export type FlatPage = NavPage & { icon: LucideIcon; audience?: Audience; group: string; parent?: string; alias?: string[] };
 export const ALL_PAGES: FlatPage[] = NAV.flatMap((g) =>
   g.items.flatMap((i): FlatPage[] =>
     i.pages

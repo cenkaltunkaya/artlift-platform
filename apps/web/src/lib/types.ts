@@ -22,7 +22,7 @@ export type Me = {
   canViewAs?: boolean;
   /** Kurucu başka kişinin gözüyle bakıyorsa gerçek kişi; user/roles/permissions bakılan kişinindir. */
   viewAs?: { realUser: { id: string; firstName: string; lastName: string } } | null;
-  tenant: { name: string; primaryColor: string; logoUrl: string | null; /** Firma telefonu/e-postası (Ayarlar); müşteri tarafındaki "Firmayı ara" için. */ phone?: string | null; email?: string | null };
+  tenant: { name: string; primaryColor: string; logoUrl: string | null; /** Firma telefonu/e-postası (Ayarlar); müşteri tarafındaki "Firmayı ara" için. */ phone?: string | null; /** Ar-Ge tur 7: şu an aranacak numara (mesai dışında nöbet hattı). */ callPhone?: string | null; outOfHours?: boolean; email?: string | null };
 };
 
 export type UserStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE';
@@ -89,6 +89,7 @@ export type Branding = { name: string; primaryColor: string; logoUrl: string | n
 export type TenantSettingsView = {
   companyName: string;
   phone: string;
+  nightPhone: string;
   email: string;
   address: string;
   taxOffice: string;

@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/confirm';
 import { EMPLOYMENT_TYPES } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, CalendarPlus, CircleCheck, PencilLine, ShieldAlert, TriangleAlert } from 'lucide-react';
@@ -353,6 +354,7 @@ export function LeaveTab({ userId }: { userId: string }) {
 export function OffboardingTab({ userId, archived }: { userId: string; archived: boolean }) {
   const t = useTranslations('hr.offboarding');
   const tk = useTranslations('staff.offboarding');
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const can = useCan();
   const f = useQuoteFormat();
   const day = useDay();
@@ -457,11 +459,17 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
             )}
           </Field>
           <div>
-            <Button variant="danger" loading={busy} disabled={reason.trim().length < 3} onClick={archive}>
+            <Button
+              variant="dangerOutline"
+              loading={busy}
+              disabled={reason.trim().length < 3}
+              onClick={() => confirm({ title: t('confirmTitle'), description: t('confirmText'), confirmLabel: t('archive'), danger: true, run: archive })}
+            >
               <Archive className="size-4" aria-hidden />
               {t('archive')}
             </Button>
           </div>
+          {confirmDialog}
         </Card>
       )}
     </div>

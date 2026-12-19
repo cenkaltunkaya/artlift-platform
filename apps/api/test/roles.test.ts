@@ -16,10 +16,10 @@ afterAll(async () => {
 });
 
 describe('Rol yönetimi', () => {
-  it('6 hazır rol şablonu gelir; Yetkili rolü kilitlidir ve tüm izinlere sahiptir', async () => {
+  it('7 hazır rol şablonu gelir; Yetkili rolü kilitlidir ve tüm izinlere sahiptir', async () => {
     const roles = (await owner.get('/roles')).body;
     expect(roles.map((r: { name: string }) => r.name)).toEqual([
-      'Yetkili', 'Ofis Personeli', 'Teknisyen', 'Bina Yöneticisi', 'Görevli', 'Sakin',
+      'Yetkili', 'Ofis Personeli', 'Teknisyen', 'Depo / Satın alma', 'Bina Yöneticisi', 'Görevli', 'Sakin',
     ]);
     const ownerRole = roles[0];
     expect(ownerRole.locked).toBe(true);
@@ -55,5 +55,22 @@ describe('Rol yönetimi', () => {
   it('bilinmeyen izin anahtarı kabul edilmez', async () => {
     const res = await owner.post('/roles', { name: 'X', side: 'COMPANY', permissions: ['root.everything'] });
     expect(res.status).toBe(422);
+  });
+});
+
+describe('Depo / Satın alma hazır rolü (19.12 kullanıcı denemesi)', () => {
+  it('malzeme tanımlar, stok girer, sayar, alış fiyatını görür; cari, teklif, hesap ve personel listesini göremez', async () => {
+    const w = await createStaff(app, owner, 'Depo / Satın alma', '0533 200 00 02');
+    const created = await w.client.post('/materials', { name: 'Kapı kontağı', unit: 'PIECE', purchasePrice: 120 });
+    expect(created.status).toBe(201);
+    expect(created.body.purchasePrice).toBe('120.00');
+    const depots = (await w.client.get('/depots')).body as { id: string; isDefault: boolean }[];
+    const central = depots.find((d) => d.isDefault)!.id;
+    expect((await w.client.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'Tedarikçi A', lines: [{ materialId: created.body.id, quantity: 5, unitCost: 120 }] })).status).toBe(201);
+    expect((await w.client.get('/materials?belowCritical=true')).status).toBe(200);
+    expect((await w.client.get('/reports/exports/materials?belowCritical=true')).status).toBe(200);
+    for (const path of ['/customers', '/quotes', '/account/customers', '/payments', '/users', '/faults']) {
+      expect((await w.client.get(path)).status, path).toBe(403);
+    }
   });
 });

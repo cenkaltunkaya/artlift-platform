@@ -1,11 +1,12 @@
 'use client';
 import { DECISION_BY_ROLES, DECISION_CHANNELS, type DecisionByRole, type DecisionChannel } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Download, MessageCircle, Paperclip, Share2, X } from 'lucide-react';
+import { Check, Download, MessageCircle, Paperclip, Share2, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { QuoteAmountBox } from '@/components/quotes/quote-view';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, ApiError } from '@/lib/api';
@@ -138,6 +139,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
       }
     >
       <div className="flex flex-col gap-4">
+        <QuoteAmountBox quote={quote} label={`${t('total')} · ${quote.displayNumber} · ${quote.customer.name}`} />
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">{t('decision')}</legend>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
@@ -255,6 +257,9 @@ export function SimpleDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      // Ar-Ge tur 7: tehlikeli işlem (teklif iptali, sözleşmeden çıkarma) ortak onay kalıbıyla aynı görünür: uyarı ikonu, kırmızı.
+      icon={danger ? <TriangleAlert /> : undefined}
+      tone={danger ? 'danger' : 'brand'}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

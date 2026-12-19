@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
   addDays,
+  quoteDisplayNumber,
   QUOTE_ARCHIVE_EXPIRED_DAYS,
   createQuoteSchema,
   increaseByPercent,
@@ -756,6 +757,112 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.revise', entityType: 'quote', entityId: rev.id, after: { number: q.number, revision: rev.revision, from: id }, ip });
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'REVISED', newQuoteId: rev.id });
       return this.detail(tx, auth, await this.load(tx, rev.id));
+    });
+  }
+
+  /**
+   * Ar-Ge tur 7 "Teklifi kopyala": herhangi bir tekliften yeni TASLAK (yeni numara, revizyon 0). Kalemler (fiyat ve iç
+   * maliyet dahil, olduğu gibi), tür, cari/bina/asansörler, konu, not, şartlar, indirim ve tevkifat kopyalanır; geçerlilik
+   * süresi firma varsayılanıdır, tarih bugündür. Durum, gönderim, karar/imza belgesi, sipariş/teslim, arıza, sözleşme,
+   * yenileme ve iş emri bağlantıları kopyalanmaz. Arşivlenmiş asansör/bina/malzeme bağlantısı düşer (kalem adı kalır).
+   * Kaynak teklif değişmez.
+   */
+  copy(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      const customer = await tx.customer.findUnique({ where: { id: q.customerId }, select: { archivedAt: true, addVat: true } });
+      if (!customer || customer.archivedAt) throw Errors.badRequest('CUSTOMER_NOT_FOUND');
+      const building = q.buildingId ? await tx.building.findUnique({ where: { id: q.buildingId }, select: { customerId: true, archivedAt: true } }) : null;
+      const buildingId = building && !building.archivedAt && building.customerId === q.customerId ? q.buildingId : null;
+      const wantedElevators = [...new Set([...q.elevatorIds, ...q.lines.map((l) => l.elevatorId).filter((v): v is string => Boolean(v))])];
+      const liveElevators = new Set(
+        wantedElevators.length
+          ? (
+              await tx.elevator.findMany({
+                where: { id: { in: wantedElevators }, archivedAt: null, building: { customerId: q.customerId, ...(buildingId ? { id: buildingId } : {}) } },
+                select: { id: true },
+              })
+            ).map((e) => e.id)
+          : [],
+      );
+      const materialIds = [...new Set(q.lines.map((l) => l.materialId).filter((v): v is string => Boolean(v)))];
+      const liveMaterials = new Set(materialIds.length ? (await tx.material.findMany({ where: { id: { in: materialIds }, archivedAt: null }, select: { id: true } })).map((m) => m.id) : []);
+      const settings = await this.settings.quoteSettings(auth.tenantId);
+      const number = await nextDocumentNumber(tx, auth.tenantId, QUOTE_SEQUENCE, QUOTE_PREFIX);
+      const copy = await tx.quote.create({
+        data: {
+          tenantId: auth.tenantId,
+          number,
+          type: q.type,
+          customerId: q.customerId,
+          buildingId,
+          elevatorIds: q.elevatorIds.filter((e) => liveElevators.has(e)),
+          title: q.title,
+          note: q.note,
+          terms: q.terms,
+          currency: q.currency,
+          addVat: customer.addVat,
+          withholdingTenths: q.withholdingTenths,
+          discountType: q.discountType,
+          discountValue: q.discountValue,
+          validityDays: settings.validityDays,
+          createdById: auth.userId,
+        },
+      });
+      if (q.lines.length)
+        await tx.quoteLine.createMany({
+          data: q.lines.map((l) => ({
+            id: uuidv7(),
+            tenantId: auth.tenantId,
+            quoteId: copy.id,
+            position: l.position,
+            materialId: l.materialId && liveMaterials.has(l.materialId) ? l.materialId : null,
+            elevatorId: l.elevatorId && liveElevators.has(l.elevatorId) ? l.elevatorId : null,
+            name: l.name,
+            description: l.description,
+            quantity: l.quantity,
+            unit: l.unit,
+            unitPrice: l.unitPrice,
+            discountType: l.discountType,
+            discountValue: l.discountValue,
+            vatRate: l.vatRate,
+            unitCost: l.unitCost,
+            laborCost: l.laborCost,
+            currency: l.currency,
+          })),
+        });
+      if (q.en81Items.length)
+        await tx.quoteEn81Item.createMany({
+          data: q.en81Items.map((i) => ({
+            id: uuidv7(),
+            tenantId: auth.tenantId,
+            quoteId: copy.id,
+            position: i.position,
+            itemId: i.itemId,
+            elevatorId: i.elevator && liveElevators.has(i.elevator.id) ? i.elevator.id : null,
+            groupTitle: i.groupTitle,
+            title: i.title,
+            description: i.description,
+            color: i.color,
+            note: i.note,
+            linePosition: i.linePosition,
+          })),
+        });
+      if (q.customerTasks.length)
+        await tx.quoteCustomerTask.createMany({
+          data: q.customerTasks.map((t) => ({ id: uuidv7(), tenantId: auth.tenantId, quoteId: copy.id, position: t.position, templateId: t.templateId, title: t.title })),
+        });
+      const after = await this.refreshTotals(tx, copy.id);
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'quote.copy',
+        entityType: 'quote',
+        entityId: copy.id,
+        after: { number, type: q.type, customerId: q.customerId, from: id, fromNumber: quoteDisplayNumber(q.number, q.revision), lines: q.lines.length, netTotal: after.netTotal.toFixed(2) },
+        ip,
+      });
+      return this.detail(tx, auth, await this.load(tx, copy.id));
     });
   }
 

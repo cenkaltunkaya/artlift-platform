@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { loginOwner, randomPhone } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
@@ -109,4 +109,49 @@ test('stok girişinde varsayılan tedarikçi ve öneri listesi', async ({ page }
   await page.getByRole('button', { name: new RegExp(`E2E Buton ${tag}`) }).click();
   await expect(supplier).toHaveValue(`E2E Buton Ltd ${tag}`);
   await expect(page.locator(`#stock-suppliers option[value="E2E Buton Ltd ${tag}"]`)).toHaveCount(1);
+});
+
+async function staffPage(owner: Page, browser: Browser, roleName: string, lastName: string) {
+  const roles = (await (await owner.request.get('/api/v1/roles', { headers: H })).json()) as { id: string; name: string }[];
+  const phone = randomPhone();
+  const created = await mk(owner, '/api/v1/users', { firstName: 'E2E Depo', lastName, phone, roleAssignments: [{ roleId: roles.find((r) => r.name === roleName)!.id }] });
+  const ctx = await browser.newContext({ locale: 'tr-TR' });
+  const p = await ctx.newPage();
+  await p.goto('/login');
+  await p.getByLabel('Telefon numarası').fill(phone);
+  await p.getByLabel('Şifre', { exact: true }).fill(created.tempPassword);
+  await p.getByRole('button', { name: 'Giriş yap' }).click();
+  await p.waitForURL(/change-password/);
+  await p.getByLabel('Mevcut şifre').fill(created.tempPassword);
+  await p.getByLabel('Yeni şifre', { exact: true }).fill('Personel2026');
+  await p.getByLabel('Yeni şifre (tekrar)').fill('Personel2026');
+  await p.getByRole('button', { name: /Şifreyi kaydet/ }).click();
+  await p.waitForURL((u) => !u.pathname.startsWith('/change-password'));
+  return { page: p, ctx };
+}
+
+/** Yetkisi olmayan stok formunu açarken uyarı görür (doldurduktan sonra değil); hazır "Depo / Satın alma" rolü açar. */
+test('stok formları yetkiye göre: ofis malzeme tanımlayamaz, Depo / Satın alma tanımlar', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const office = await staffPage(page, browser, 'Ofis Personeli', `Ofis${tag}`);
+  for (const path of ['/stock/materials/new', '/stock/materials/import']) {
+    await office.page.goto(path);
+    await expect(office.page.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+    await expect(office.page.getByLabel('Malzeme adı')).toHaveCount(0);
+  }
+  await office.page.goto('/stock/movements/new');
+  await expect(office.page.getByLabel('Tedarikçi')).toBeVisible();
+  await office.ctx.close();
+
+  const w = await staffPage(page, browser, 'Depo / Satın alma', `Depo${tag}`);
+  await w.page.goto('/stock/materials');
+  await w.page.getByRole('link', { name: 'Yeni malzeme' }).click();
+  await w.page.getByLabel('Malzeme adı').fill(`E2E Depo rolü ${tag}`);
+  await w.page.getByRole('button', { name: 'Malzemeyi kaydet' }).click();
+  await w.page.waitForURL(/\/stock\/materials\/[0-9a-f-]{36}$/);
+  await w.page.goto('/customers');
+  await expect(w.page.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+  await w.ctx.close();
 });

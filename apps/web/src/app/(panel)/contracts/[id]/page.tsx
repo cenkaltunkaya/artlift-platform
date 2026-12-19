@@ -1,4 +1,5 @@
 'use client';
+import { ConfirmDialog } from '@/components/confirm';
 import { increaseByPercent } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArrowUpDown, Ban, ChevronDown, CirclePlay, FileSignature, FileText, Info, Pencil, Plus, Tags, X } from 'lucide-react';
@@ -9,7 +10,7 @@ import { toast } from 'sonner';
 import { ContractStatusBadge, ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button } from '@/components/ui/button';
+import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -100,12 +101,14 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
                   {t('priceChange')}
                 </Button>
               )}
-              {(x.status === 'ACTIVE' || x.status === 'EXPIRED') && (
-                <Button variant="ghost" onClick={() => setDialog('terminate')}>
-                  <Ban className="size-4" aria-hidden />
-                  {t('terminate')}
-                </Button>
-              )}
+              <DangerActions>
+                {(x.status === 'ACTIVE' || x.status === 'EXPIRED') && (
+                  <Button variant="dangerOutline" onClick={() => setDialog('terminate')}>
+                    <Ban className="size-4" aria-hidden />
+                    {t('terminate')}
+                  </Button>
+                )}
+              </DangerActions>
             </div>
           )}
         </div>
@@ -293,44 +296,33 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
 
 function TerminateDialog({ id, open, onClose, onDone }: { id: string; open: boolean; onClose: () => void; onDone: (c: ContractDetail, suggest: string[]) => void }) {
   const t = useTranslations('contracts.detail');
-  const tc = useTranslations('common');
   const errorText = useErrorText();
   const [date, setDate] = useState(todayIso());
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Dialog
+    <ConfirmDialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={t('terminateTitle')}
       description={t('terminateText')}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {tc('cancel')}
-          </Button>
-          <Button
-            variant="danger"
-            loading={busy}
-            disabled={reason.trim().length < 3 || !date}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              try {
-                const r = await post<ContractDetail & { suggestArchiveElevatorIds: string[] }>(`/contracts/${id}/terminate`, { date, reason: reason.trim() });
-                onDone(r, r.suggestArchiveElevatorIds);
-              } catch (e) {
-                setError(errorText(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {t('terminateConfirm')}
-          </Button>
-        </>
-      }
+      confirmLabel={t('terminateConfirm')}
+      danger
+      busy={busy}
+      confirmDisabled={reason.trim().length < 3 || !date}
+      onConfirm={async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          const r = await post<ContractDetail & { suggestArchiveElevatorIds: string[] }>(`/contracts/${id}/terminate`, { date, reason: reason.trim() });
+          onDone(r, r.suggestArchiveElevatorIds);
+        } catch (e) {
+          setError(errorText(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
     >
       <div className="flex flex-col gap-4">
         <Field label={t('terminateDate')} hint={t('terminateDateHint')}>
@@ -339,7 +331,7 @@ function TerminateDialog({ id, open, onClose, onDone }: { id: string; open: bool
         <Field label={t('terminateReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         {error && <Alert>{error}</Alert>}
       </div>
-    </Dialog>
+    </ConfirmDialog>
   );
 }
 

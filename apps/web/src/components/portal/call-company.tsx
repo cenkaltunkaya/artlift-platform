@@ -7,12 +7,13 @@ import { useMe } from '@/lib/session';
 
 /**
  * "Firmayı ara": tek dokunuşla firmanın telefonunu açar (kullanıcı denemesi 18.12: kapıcı mahsur kalmada numarayı aradı, bulamadı).
- * Firma telefonu Ayarlar'dan gelir; girilmemişse düğme görünmez.
+ * Firma telefonu Ayarlar'dan gelir; girilmemişse düğme görünmez. Ar-Ge tur 7: mesai dışında Ayarlar'daki gece / nöbet hattı
+ * aranır (sunucu `callPhone` olarak seçip verir), o da yoksa firma telefonu.
  */
 export function CallCompany({ urgent, className, label }: { urgent?: boolean; className?: string; label?: string }) {
   const t = useTranslations('portal.call');
   const me = useMe();
-  const phone = me.tenant.phone;
+  const phone = me.tenant.callPhone ?? me.tenant.phone;
   if (!phone) return null;
   const tel = `tel:${phone.replace(/[^\d+]/g, '')}`;
   if (urgent)
@@ -27,7 +28,9 @@ export function CallCompany({ urgent, className, label }: { urgent?: boolean; cl
         <Phone className="size-5 shrink-0" aria-hidden />
         <span>
           {label ?? t('urgent')}
-          <span className="block text-[13px] font-normal text-white/85 tabular-nums">{phone}</span>
+          <span className="block text-[13px] font-normal text-white/85 tabular-nums">
+            {me.tenant.outOfHours && me.tenant.callPhone && me.tenant.callPhone !== me.tenant.phone ? `${t('nightLine')} · ${phone}` : phone}
+          </span>
         </span>
       </a>
     );

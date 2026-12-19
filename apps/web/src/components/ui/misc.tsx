@@ -162,7 +162,7 @@ export function PageHeader({
       <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           {icon && (
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-black/30 sm:size-12 [&>svg]:size-5 sm:[&>svg]:size-6">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 [&>svg]:size-5 sm:[&>svg]:size-6">
               {icon}
             </span>
           )}
@@ -408,7 +408,7 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
         <circle cx="122" cy="52" r="3" className="fill-brand/60" />
         <path d="M14 106h116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/30 ring-4 ring-surface rtl:translate-x-1/2 [&>svg]:size-7">
+      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30 ring-4 ring-surface rtl:translate-x-1/2 [&>svg]:size-7">
         {icon}
       </span>
     </div>

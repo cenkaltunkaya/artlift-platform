@@ -63,7 +63,7 @@ export function FaultTimeline({
               aria-hidden
               className={cn(
                 'relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2',
-                done ? 'border-brand bg-brand text-white' : 'border-line bg-surface',
+                done ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface',
                 now && 'ring-4 ring-brand/20',
                 s === 'RESOLVED' && done && 'border-success bg-success',
               )}

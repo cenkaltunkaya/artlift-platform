@@ -76,7 +76,7 @@ export function UseAppNotice() {
   return (
     <section aria-labelledby="app-notice-title" data-testid="use-app-notice" className="rounded-2xl border border-brand/25 bg-brand-soft p-4">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
           <Smartphone className="size-5" />
         </span>
         <div className="min-w-0 flex-1">

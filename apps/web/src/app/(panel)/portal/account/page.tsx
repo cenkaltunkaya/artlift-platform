@@ -117,7 +117,7 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
           <Wallet className="size-6" />
         </span>
         <div className="min-w-0 flex-1">

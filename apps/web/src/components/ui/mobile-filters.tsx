@@ -198,7 +198,7 @@ export function FilterBar({
             {count > 0 && (
               <span
                 aria-hidden
-                className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-semibold text-white tabular-nums"
+                className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-semibold text-on-brand tabular-nums"
               >
                 {count}
               </span>

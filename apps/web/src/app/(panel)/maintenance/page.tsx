@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Search, SlidersHorizontal, UserRoundCog, Wrench, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -74,6 +74,8 @@ function MaintenanceList() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<PlanMode | null>(null);
   const planner = can('maintenance.manage');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = [tech, region, flag].filter(Boolean).length;
 
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
@@ -145,7 +147,7 @@ function MaintenanceList() {
     ) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={cn('flex flex-col gap-6', planner && selected.size > 0 && 'pb-24 md:pb-20')}>
       <PageHeader
         icon={<ClipboardCheck />}
         title={t('title')}
@@ -184,11 +186,24 @@ function MaintenanceList() {
 
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 flex-1 md:min-w-56">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
           </div>
-          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+          {/* Telefonda süzgeçler bir düğmenin arkasında: liste ekranın üstüne yakın başlasın. */}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-9 md:hidden"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {t('filter.toggle')}
+            {activeFilters > 0 && <span className="rounded-full bg-brand px-1.5 text-xs leading-5 text-white tabular-nums">{activeFilters}</span>}
+          </Button>
+          <div className={cn('flex flex-wrap gap-2 max-md:grid max-md:basis-full max-md:grid-cols-1', !filtersOpen && 'max-md:hidden')}>
+          <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 text-sm md:w-auto! md:max-w-56">
             <option value="">
               {t('filter.technician')}: {tc('all')}
             </option>
@@ -199,7 +214,7 @@ function MaintenanceList() {
               </option>
             ))}
           </Select>
-          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 w-auto! max-w-56 text-sm">
+          <Select aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)} className="h-9 text-sm md:w-auto! md:max-w-56">
             <option value="">
               {t('filter.region')}: {tc('all')}
             </option>
@@ -209,7 +224,7 @@ function MaintenanceList() {
               </option>
             ))}
           </Select>
-          <Select aria-label={t('filter.flag')} value={flag} onChange={(e) => setFlag(e.target.value as typeof flag)} className="h-9 w-auto! max-w-56 text-sm">
+          <Select aria-label={t('filter.flag')} value={flag} onChange={(e) => setFlag(e.target.value as typeof flag)} className="h-9 text-sm md:w-auto! md:max-w-56">
             <option value="">
               {t('filter.flag')}: {tc('all')}
             </option>
@@ -219,6 +234,7 @@ function MaintenanceList() {
               </option>
             ))}
           </Select>
+          </div>
         </div>
 
         {/* Planlama süzgeçleri: kaç bakım gecikti, bugüne/bu haftaya planlı, günü verilmemiş. */}
@@ -338,9 +354,12 @@ function MaintenanceList() {
       {planner && selected.size > 0 && (
         <div
           data-testid="plan-bar"
-          className="sticky bottom-[calc(var(--tabbar-h,0px)+0.75rem)] z-20 mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-xl bg-night px-4 py-3 text-white shadow-xl shadow-black/20"
+          className="sticky bottom-[calc(var(--tabbar-h,0px)+0.75rem)] z-20 mx-auto flex w-full max-w-2xl items-center gap-2 rounded-xl bg-night px-3 py-2.5 sm:px-4 sm:py-3 text-white shadow-xl shadow-black/20"
         >
-          <span className="me-auto text-sm font-medium">{t('plan.selected', { count: selected.size })}</span>
+          <span className="me-auto text-sm font-medium whitespace-nowrap">
+            <span className="sm:hidden">{t('plan.selectedShort', { count: selected.size })}</span>
+            <span className="max-sm:hidden">{t('plan.selected', { count: selected.size })}</span>
+          </span>
           <Button size="sm" onClick={() => setDialog('date')}>
             <CalendarDays className="size-4" aria-hidden />
             {t('plan.giveDate')}

@@ -283,7 +283,12 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const validityInvalid = !/^\d{1,3}$/.test(validityValue) || Number(validityValue) < 1 || Number(validityValue) > 365;
   const itemsInvalid = workType && workItemsInvalid(type === 'REVISION' ? en81 : [], tasks);
   const ready = !!customer && !lines.some(lineInvalid) && !generalInvalid && !validityInvalid && !itemsInvalid;
-  const reason = !customer ? t('needCustomer') : lines.some(lineInvalid) ? t('needLineFix') : generalInvalid || validityInvalid || itemsInvalid ? t('needFix') : null;
+  // Ar-Ge 19.12.2026: gönderilemeyecek teklifte "Gönder" baştan kapalı ve nedeni yazılı. Aday müşteride asansör kaydı
+  // olmadan (kalemlere asansör ve durak bilgisi elle yazılarak) bakım teklifi gönderilebilir.
+  const freeMaintenance = maintenance && lines.length > 0 && lineElevators.size === 0;
+  const prospect = customer?.status === 'PROSPECT';
+  const sendBlock = lines.length === 0 ? t('needLinesToSend') : freeMaintenance && !prospect ? t('needElevatorToSend') : null;
+  const reason = !customer ? t('needCustomer') : lines.some(lineInvalid) ? t('needLineFix') : generalInvalid || validityInvalid || itemsInvalid ? t('needFix') : can('quote.send') ? sendBlock : null;
 
   // Bina seçilmediyse ve seçilen asansörlerin hepsi tek binadaysa teklif o binaya bağlanır
   // (bina yöneticisi portalda yalnızca kendi binasının tekliflerini görür).
@@ -914,6 +919,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
         </Card>
       </div>
 
+      {freeMaintenance && prospect && <Alert tone="brand">{t('prospectFreeLines')}</Alert>}
       {error && <Alert>{error}</Alert>}
 
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
@@ -929,7 +935,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             {t('save')}
           </Button>
           {can('quote.send') && (
-            <Button className="h-12 px-5 text-base" disabled={!ready || lines.length === 0} loading={busy === 'send'} onClick={onSend}>
+            <Button className="h-12 px-5 text-base" disabled={!ready || !!sendBlock} title={sendBlock ?? undefined} loading={busy === 'send'} onClick={onSend}>
               <Send className="size-4 rtl:-scale-x-100" aria-hidden />
               {t('send')}
             </Button>

@@ -255,7 +255,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         FROM account_entry e WHERE e.customer_id = ${customerId}::uuid GROUP BY e.direction`;
       const opening = await tx.accountEntry.findFirst({ where: { refType: REF.opening, refId: customerId, reversedById: null }, select: { id: true, number: true, entryDate: true, direction: true, totalAmount: true } });
       const lastPayment = await tx.payment.findFirst({ where: { customerId, reversedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], select: { id: true, number: true, paidOn: true, amount: true, method: true } });
-      const toInvoice = await tx.accountEntry.count({ where: { customerId, invoiceStatus: 'TO_INVOICE' } });
+      // Faturalanacaklar sayfasıyla aynı ölçüt (ters kaydı yapılmış satır sayılmaz).
+      const toInvoice = await tx.accountEntry.count({ where: { customerId, invoiceStatus: 'TO_INVOICE', reversedById: null } });
       return {
         customer: { id: c.id, name: c.name, code: c.code, addVat: c.addVat, defaultWithholdingTenths: c.defaultWithholdingTenths, paymentTermDays: c.paymentTermDays, openingDate: c.openingDate ? day(c.openingDate) : null },
         balance: money(balance),

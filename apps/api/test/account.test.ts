@@ -794,6 +794,31 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1', description: 'Geç' })).body.code).toBe('WORK_ORDER_DELIVERED');
   });
 
+  it('Ar-Ge 19.12: faturalanacaklar dönem verilmezse tüm bekleyenleri gösterir; sayı cari kartıyla aynıdır', async () => {
+    const s = await setup();
+    const old = addDays(MONTH_START, -40);
+    await manualDebit(s.c.id, '700', old, 'Geçen ayların işi');
+    await manualDebit(s.c.id, '300');
+    const rev = await manualDebit(s.c.id, '50');
+    expect((await owner.post(`/account/entries/${rev.id}/reverse`, { reason: 'Yanlış kayıt' })).status).toBe(201);
+    const card = (await owner.get(`/account/customers/${s.c.id}`)).body;
+    const all = (await owner.get('/account/to-invoice')).body;
+    expect(all).toMatchObject({ all: true, from: old, to: TODAY });
+    const mine = all.customers.find((g: { customer: { id: string } }) => g.customer.id === s.c.id);
+    expect(mine.entries).toHaveLength(card.toInvoiceCount);
+    expect(card.toInvoiceCount).toBe(all.count);
+    // Geçen ay boş görünse bile "tüm bekleyenler" eski satırı da getirir.
+    expect(all.customers[0].entries.map((e: { description: string }) => e.description)).toContain('Geçen ayların işi');
+    const thisMonth = (await owner.get(`/account/to-invoice?from=${MONTH_START}&to=${TODAY}`)).body;
+    expect(thisMonth).toMatchObject({ all: false, from: MONTH_START, to: TODAY });
+    expect(thisMonth.count).toBeLessThan(all.count);
+    // Dönen aralıkla aktarım, sayfada görünen satırların hepsini alır.
+    const ex = await owner.post('/account/exports', { from: all.from, to: all.to });
+    expect(ex.body.entryCount).toBe(all.count);
+    expect((await owner.get(`/account/customers/${s.c.id}`)).body.toInvoiceCount).toBe(0);
+    expect((await s.tech.client.get('/account/to-invoice')).status).toBe(403);
+  });
+
   it('K11: faturalanacaklar Excel\'e aktarılır, "Aktarıldı" olur ve tekrar gelmez; cari kodu boşsa uyarı; fatura no yazılır; geri alınabilir', async () => {
     const s = await setup();
     const nocode = (await owner.post('/customers', { name: 'Kodsuz Ltd' })).body;

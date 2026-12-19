@@ -10,6 +10,7 @@ import {
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
+  type quoteScheduleFaultSchema,
   type quoteStatsSchema,
   type QuoteSource,
   searchKey,
@@ -34,6 +35,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
+import { FaultService } from '../faults/fault.service.js';
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -82,6 +84,16 @@ const PORTAL_STATUSES = ['SENT', 'APPROVED', 'REJECTED', 'EXPIRED', 'CONVERTED']
 const DECISION_FILE_MAX = 10 * 1024 * 1024;
 
 export const canViewCost = (auth: AuthContext) => auth.permissions.has('quote.view_cost');
+
+/**
+ * Onaylanmış ama işe dönüşmemiş teklif (Ar-Ge 19.12.2026). İş emrine bağlı ek teklifler hariç (onayda iş emrine
+ * kendiliğinden eklenir). Tamirat/parça teklifi bağlı bir arıza kaydı varsa işe verilmiş sayılır.
+ */
+export const NOT_STARTED_WHERE: Prisma.QuoteWhereInput = {
+  status: 'APPROVED',
+  workOrderId: null,
+  OR: [{ type: { in: ['MAINTENANCE', 'REVISION', 'INSTALLATION'] } }, { type: { in: ['REPAIR', 'PARTS'] }, faultId: null }],
+};
 /** Teklif gönderilince SMS gidecek numara: carinin SMS ayarı açık ve müşteri (aday değil) ise bina yöneticisi, yoksa cari telefonu. */
 export const sendSmsPhone = (q: { customer: { smsEnabled: boolean; status: string; phone: string | null }; building: { managerPhone: string | null } | null }) =>
   q.customer.smsEnabled && q.customer.status === 'ACTIVE' ? (q.building?.managerPhone ?? q.customer.phone ?? null) : null;
@@ -109,6 +121,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     private readonly messages: MessageService,
     private readonly portal: PortalService,
     private readonly contracts: ContractService,
+    private readonly faults: FaultService,
   ) {}
 
   /** Süre dolumu ve cevapsız teklif hatırlatması: saatte bir taranır (tekrar çalıştırmak güvenli; testte kapalı). */
@@ -146,6 +159,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
       if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null });
       if (q.view === 'approved_work') Object.assign(where, { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] } });
+      if (q.view === 'not_started') Object.assign(where, NOT_STARTED_WHERE);
       if (q.q) {
         const words = searchKey(q.q).split(' ').filter(Boolean);
         where.AND = words.map((w) => ({
@@ -191,6 +205,22 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const approved = (byStatus.APPROVED ?? 0) + (byStatus.CONVERTED ?? 0);
       const decided = approved + (byStatus.REJECTED ?? 0);
       return { byStatus, byType, approved, decided, acceptanceRate: decided ? Math.round((approved / decided) * 1000) / 10 : null };
+    });
+  }
+
+  /**
+   * Ar-Ge 19.12.2026: işe dönüşmemiş onaylı teklifler (ana sayfa ve Onaylar). Bakım: sözleşme açılmamış; revizyon/montaj:
+   * iş emri açılmamış; tamirat/parça: arıza kaydı açılmamış (iş kimseye verilmemiş). En eski onay önce.
+   */
+  notStarted(auth: AuthContext, limit = 5) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const day = today();
+      const [count, rows] = await Promise.all([
+        tx.quote.count({ where: NOT_STARTED_WHERE }),
+        tx.quote.findMany({ where: NOT_STARTED_WHERE, select: listSelect, orderBy: [{ decidedAt: 'asc' }, { id: 'asc' }], take: limit }),
+      ]);
+      const withCost = canViewCost(auth);
+      return { count, items: rows.map((r) => listView(r, withCost, day)) };
     });
   }
 
@@ -567,7 +597,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     const q = await this.load(tx, id);
     if (q.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
     if (!q.lines.length) throw Errors.conflict('QUOTE_EMPTY');
-    if (q.type === 'MAINTENANCE' && !q.lines.some((l) => l.elevatorId)) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
+    // Ar-Ge 19.12.2026: aday müşterinin henüz asansör kaydı olmayabilir; kalemler elle yazılır (durak, asansör bilgisi),
+    // onaylanınca ofis asansör kayıtlarını açıp sözleşmeye dönüştürürken kalemleri eşleştirir.
+    if (q.type === 'MAINTENANCE' && !q.lines.some((l) => l.elevatorId) && q.customer.status !== 'PROSPECT') throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
     const days = validityDays ?? q.validityDays;
     const validUntil = addDays(today(), days);
     const { count } = await tx.quote.updateMany({
@@ -792,7 +824,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
    * Onaylı teklifi işe dönüştürür (bir kez). Bakım → aktif sözleşme (yenileme teklifiyse mevcut sözleşmeye
    * yeni dönem fiyatları). Revizyon/montaj iş emri Aşama 8'de; tamirat/parça dönüştürülmez (onaylı iş listesinde görünür).
    */
-  convert(auth: AuthContext, id: string, startDate: string | undefined, ip: string) {
+  convert(auth: AuthContext, id: string, startDate: string | undefined, ip: string, lineElevators: { lineId: string; elevatorId: string }[] = []) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const q = await this.load(tx, id);
       if (q.status === 'CONVERTED') throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
@@ -800,11 +832,26 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (q.type === 'REVISION' || q.type === 'INSTALLATION') throw Errors.conflict('QUOTE_USE_WORK_ORDER');
       if (q.type !== 'MAINTENANCE') throw Errors.conflict('QUOTE_NOT_CONVERTIBLE');
       if (!auth.permissions.has('contract.manage')) throw Errors.forbidden();
+      // Önce müşteriye dönüştürme istenir (asansör eşleştirmesinden önce; aday carinin asansör kaydı olmayabilir).
+      if (q.customer.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
       const t = totalsOf(q);
+      // Asansörsüz (aday müşteriye elle yazılmış) kalemler, sonradan açılan asansör kayıtlarıyla eşleştirilir.
+      const mapped = new Map<string, string>();
+      for (const m of lineElevators) {
+        const line = q.lines.find((l) => l.id === m.lineId);
+        if (!line) throw Errors.badRequest('QUOTE_LINE_NOT_FOUND');
+        if (line.elevatorId) throw Errors.conflict('QUOTE_LINE_HAS_ELEVATOR');
+        mapped.set(m.lineId, m.elevatorId);
+      }
+      if (mapped.size) {
+        const ids = [...new Set(mapped.values())];
+        const n = await tx.elevator.count({ where: { id: { in: ids }, archivedAt: null, building: { customerId: q.customerId, ...(q.buildingId ? { id: q.buildingId } : {}) } } });
+        if (n !== ids.length) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
+      }
       const elevators = q.lines
-        .map((l, i) => ({ l, net: t.lines[i]!.net }))
-        .filter((x) => x.l.elevatorId)
-        .map((x) => ({ elevatorId: x.l.elevatorId!, monthlyPrice: monthlyPriceOf(x.net, x.l.quantity.toString()) }));
+        .map((l, i) => ({ l, net: t.lines[i]!.net, elevatorId: l.elevatorId ?? mapped.get(l.id) ?? null }))
+        .filter((x) => x.elevatorId)
+        .map((x) => ({ elevatorId: x.elevatorId!, monthlyPrice: monthlyPriceOf(x.net, x.l.quantity.toString()) }));
       if (!elevators.length) throw Errors.conflict('QUOTE_MAINTENANCE_NEEDS_ELEVATOR');
       if (new Set(elevators.map((e) => e.elevatorId)).size !== elevators.length) throw Errors.conflict('QUOTE_DUPLICATE_ELEVATOR');
       // Önce durumu kilitle: aynı anda iki dönüştürme isteğinden yalnızca biri geçer.
@@ -821,9 +868,50 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         contractId = c.id;
         await tx.quote.update({ where: { id }, data: { contractId } });
       }
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.convert', entityType: 'quote', entityId: id, after: { contractId, renewal, elevators }, ip });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'quote.convert',
+        entityType: 'quote',
+        entityId: id,
+        after: { contractId, renewal, elevators, ...(mapped.size ? { lineElevators: [...mapped].map(([lineId, elevatorId]) => ({ lineId, elevatorId })) } : {}) },
+        ip,
+      });
       const contract = await tx.contract.findUniqueOrThrow({ where: { id: contractId }, select: { id: true, number: true, status: true } });
       return { quote: await this.detail(tx, auth, await this.load(tx, id)), contract, renewal };
+    });
+  }
+
+  /**
+   * Ar-Ge 19.12.2026: onaylı tamirat/yedek parça teklifinin işi sahipsiz kalıyordu. Yeni kavram yerine mevcut arıza
+   * akışı kullanılır: teklife bağlı arıza kaydı açılır, seçilen teknisyene verilir (boşsa havuza / mesai dışında
+   * nöbetçiye düşer). Teknisyen işi "Arızalarım"da görür; arıza kapanınca teklif "iş yapıldı" olur ve cariye borç
+   * yazılır (mevcut kural). Arıza açıklamasında fiyat yoktur (teknisyen fiyat görmez).
+   */
+  async scheduleFault(auth: AuthContext, id: string, input: z.output<typeof quoteScheduleFaultSchema>, ip: string) {
+    const plan = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (q.type !== 'REPAIR' && q.type !== 'PARTS') throw Errors.conflict('QUOTE_NOT_REPAIR');
+      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+      if (q.workOrderId) throw Errors.conflict('QUOTE_IS_EXTRA_WORK');
+      if (q.faultId) throw Errors.conflict('QUOTE_HAS_FAULT');
+      if (q.customer.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      const elevatorId = input.elevatorId ?? (q.elevatorIds.length === 1 ? q.elevatorIds[0]! : null);
+      if (!elevatorId) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { elevatorId: 'errors.required' } });
+      const ok = await tx.elevator.count({ where: { id: elevatorId, archivedAt: null, building: { customerId: q.customerId, ...(q.buildingId ? { id: q.buildingId } : {}) } } });
+      if (!ok) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
+      const items = q.lines.map((l) => `${l.name} × ${Number(l.quantity.toFixed(3)).toLocaleString('tr-TR')}`).join(', ');
+      const description = [`${quoteNumber(q)}${q.title ? ` – ${q.title}` : ''}`, items, input.note].filter(Boolean).join('\n').slice(0, 1000);
+      return { elevatorId, description: description.length >= 3 ? description : quoteNumber(q), number: quoteNumber(q) };
+    });
+    // Arıza açma kendi işlemindedir (atama, bildirim, SMS kuralları arıza modülünde). Ardından teklif bağlanır;
+    // aynı anda iki istekte ikinci bağlama yapılmaz (faultId boşken koşullu güncelleme).
+    const f = await this.faults.create(auth, { elevatorId: plan.elevatorId, description: plan.description, internalNote: '', reporterName: '', reporterPhone: null, trapped: false, urgent: false, notWorking: false, assigneeId: input.assigneeId ?? null }, ip);
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const { count } = await tx.quote.updateMany({ where: { id, faultId: null, status: 'APPROVED' }, data: { faultId: f.id, version: { increment: 1 } } });
+      if (!count) throw Errors.conflict('QUOTE_HAS_FAULT');
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.schedule_fault', entityType: 'quote', entityId: id, after: { faultId: f.id, faultNumber: f.number, elevatorId: plan.elevatorId, assigneeId: f.assigneeId }, ip });
+      return { quote: await this.detail(tx, auth, await this.load(tx, id)), fault: { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId } };
     });
   }
 

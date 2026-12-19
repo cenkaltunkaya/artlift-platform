@@ -162,8 +162,11 @@ export type ChequeRow = Cheque & {
 export type FieldCustomer = { id: string; name: string; balance: Money };
 
 export type ToInvoice = {
-  from: string | null;
-  to: string | null;
+  /** Etkin aralık: dönem verilmezse bekleyen en eski satırdan bugüne (aktarım bu aralıkla yapılır). */
+  from: string;
+  to: string;
+  /** Dönem verilmedi: tüm bekleyenler. */
+  all: boolean;
   customers: { customer: { id: string; name: string; code: string | null }; missingCode: boolean; net: Money; total: Money; entries: Entry[] }[];
   warnings: { code: 'CUSTOMER_CODE_MISSING'; customer: { id: string; name: string } }[];
   count: number;

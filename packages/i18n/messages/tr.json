@@ -290,7 +290,8 @@
         "quotesExpiring": "7 gün içinde süresi dolacak teklif",
         "contractsEnding": "30 gün içinde bitecek sözleşme",
         "labelDueSoon": "Muayenesi yaklaşan asansör",
-        "stockCritical": "Kritik seviyenin altındaki malzeme"
+        "stockCritical": "Kritik seviyenin altındaki malzeme",
+        "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif"
       },
       "month": {
         "title": "Bu ayın bakımları",
@@ -993,10 +994,12 @@
         "password_reset": "Şifre SMS ile yenilendi",
         "refresh_reuse_detected": "Şüpheli oturum kullanımı: oturum kapatıldı",
         "2fa_enabled": "İki adımlı doğrulama açıldı",
-        "2fa_disabled": "İki adımlı doğrulama kapatıldı"
+        "2fa_disabled": "İki adımlı doğrulama kapatıldı",
+        "password_reset_email": "Şifre e-postayla yenilendi"
       },
       "me": {
-        "update": "Profil bilgileri güncellendi"
+        "update": "Profil bilgileri güncellendi",
+        "notification_preferences": "Bildirim tercihleri değişti"
       },
       "user": {
         "create": "Personel eklendi",
@@ -1004,7 +1007,10 @@
         "archive": "Personel pasife alındı",
         "restore": "Personel yeniden aktif edildi",
         "reset_password": "Personel şifresi sıfırlandı",
-        "revoke_sessions": "Personelin oturumları kapatıldı"
+        "revoke_sessions": "Personelin oturumları kapatıldı",
+        "deletion_request_resolve": "Hesap silme talebi sonuçlandırıldı",
+        "deletion_requested": "Hesap silme talep edildi",
+        "self_deleted": "Kullanıcı kendi hesabını sildi"
       },
       "role": {
         "create": "Rol oluşturuldu",
@@ -1018,13 +1024,25 @@
         "work_hours": "Mesai saatleri değiştirildi",
         "maintenance": "Bakım ayarları değiştirildi",
         "fault": "Arıza ayarları değiştirildi",
-        "messaging": "Mesaj ayarları değiştirildi"
+        "messaging": "Mesaj ayarları değiştirildi",
+        "account": "Cari hesap ayarları değiştirildi",
+        "contract": "Sözleşme ayarları değiştirildi",
+        "inspection": "Periyodik kontrol ayarları değiştirildi",
+        "quote": "Teklif ayarları değiştirildi",
+        "reports": "Rapor ayarları değiştirildi",
+        "sms_test": "Deneme SMS'i gönderildi",
+        "staff": "Personel ayarları değiştirildi",
+        "stock": "Stok ayarları değiştirildi",
+        "workorder": "İş emri ayarları değiştirildi"
       },
       "customer": {
         "create": "Cari eklendi",
         "update": "Cari güncellendi",
         "archive": "Cari arşivlendi",
-        "restore": "Cari arşivden çıkarıldı"
+        "restore": "Cari arşivden çıkarıldı",
+        "convert": "Aday cari müşteriye dönüştürüldü",
+        "deactivate": "Cari pasife alındı",
+        "reactivate": "Cari yeniden aktif edildi"
       },
       "building": {
         "create": "Bina eklendi",
@@ -1032,7 +1050,8 @@
         "archive": "Bina arşivlendi",
         "restore": "Bina arşivden çıkarıldı",
         "location_from_maintenance": "Bina konumu ilk bakımdan kaydedildi",
-        "location_from_fault": "Bina konumu arızadan kaydedildi"
+        "location_from_fault": "Bina konumu arızadan kaydedildi",
+        "location_from_workOrder": "Bina konumu iş emrinden kaydedildi"
       },
       "elevator": {
         "create": "Asansör eklendi",
@@ -1040,7 +1059,10 @@
         "archive": "Asansör arşivlendi",
         "restore": "Asansör arşivden çıkarıldı",
         "assign_technician": "Asansörlere toplu teknisyen atandı",
-        "match_technician": "Liftdesk personeli eşleştirildi"
+        "match_technician": "Liftdesk personeli eşleştirildi",
+        "activate": "Asansör aktif edildi",
+        "drive_type": "Asansörün tahrik tipi seçildi",
+        "out_of_service": "Asansör kullanım dışı işaretlendi"
       },
       "import": {
         "run": "Toplu veri aktarımı yapıldı"
@@ -1053,7 +1075,10 @@
         "start": "Bakım başlatıldı",
         "cancel": "Başlatılan bakım iptal edildi",
         "complete": "Bakım tamamlandı",
-        "manager_sms": "Yöneticiye bakım formu SMS ile gönderildi"
+        "manager_sms": "Yöneticiye bakım formu SMS ile gönderildi",
+        "plan": "Aylık bakım planı oluşturuldu",
+        "price": "Bakım ücreti girildi",
+        "reassign": "Bakım başka teknisyene verildi"
       },
       "fault": {
         "create": "Arıza açıldı",
@@ -1063,7 +1088,13 @@
         "arrive": "Arızaya sahada varıldı",
         "undo_arrive": "Sahaya varış geri alındı",
         "resolve": "Arıza kapatıldı",
-        "manager_sms": "Yöneticiye arıza formu SMS ile gönderildi"
+        "manager_sms": "Yöneticiye arıza formu SMS ile gönderildi",
+        "depart": "Teknisyen arızaya yola çıktı",
+        "internal_note": "Arızanın iç notu değişti",
+        "leave_site": "Teknisyen arıza yerinden ayrıldı",
+        "office_resolve": "Arıza ofisten kapatıldı",
+        "priority": "Arıza önceliği değişti",
+        "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1074,13 +1105,19 @@
         "invite_archive": "Portal davet kodu kaldırıldı"
       },
       "material": {
-        "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu"
+        "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu",
+        "archive": "Malzeme arşivlendi",
+        "create": "Malzeme eklendi",
+        "import": "Malzemeler toplu aktarıldı",
+        "restore": "Malzeme arşivden çıkarıldı",
+        "update": "Malzeme güncellendi"
       },
       "message": {
         "resend": "Mesaj yeniden gönderildi",
         "template_update": "Mesaj metni değiştirildi",
         "template_reset": "Mesaj metni varsayılana döndü",
-        "template_test": "Deneme mesajı gönderildi"
+        "template_test": "Deneme mesajı gönderildi",
+        "kind_toggle": "Bir mesaj türü açıldı/kapatıldı"
       },
       "push": {
         "subscribe": "Anlık bildirim açıldı",
@@ -1097,7 +1134,265 @@
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
         "backup_restore_rejected": "Yedeğe dönüş isteği reddedildi",
         "backup_alert": "Yedek veya disk uyarısı gönderildi"
+      },
+      "account": {
+        "charge_maintenance": "Bakım ücreti cariye borç yazıldı",
+        "charge_quote": "Tamirat/parça teklifi cariye borç yazıldı",
+        "charge_work_order": "İş emri tutarı cariye borç yazıldı",
+        "export": "Faturalanacaklar muhasebeye aktarıldı",
+        "export_revert": "Muhasebe aktarımı geri alındı",
+        "invoice_no": "Fatura numarası yazıldı",
+        "manual_entry": "Elle borç/alacak kaydı girildi",
+        "opening": "Açılış bakiyesi girildi",
+        "opening_commit": "Açılış fişi kaydedildi",
+        "opening_preview": "Açılış fişi ön izlendi",
+        "opening_row": "Açılış fişi satırı düzeltildi",
+        "opening_upload": "Açılış fişi dosyası yüklendi",
+        "reminder_sms": "Borç hatırlatma SMS'i gönderildi",
+        "reverse": "Cari hareketi ters kayıtla düzeltildi",
+        "statement_email": "Hesap ekstresi e-postayla gönderildi",
+        "work_order_partial": "İş emri için kısmi borç (avans) yazıldı"
+      },
+      "advance": {
+        "approve": "Avans talebi onaylandı",
+        "cancel": "Avans talebi iptal edildi",
+        "deduct": "Avans maaştan düşüldü",
+        "pay": "Avans ödendi",
+        "reject": "Avans talebi reddedildi",
+        "request": "Avans talep edildi"
+      },
+      "asset": {
+        "assign": "Demirbaş zimmetlendi",
+        "create": "Demirbaş eklendi",
+        "photo": "Demirbaş fotoğrafı eklendi",
+        "return": "Zimmet iade alındı",
+        "sign": "Zimmet tutanağı imzalandı",
+        "update": "Demirbaş güncellendi"
+      },
+      "attendance": {
+        "approve": "Tahmini çıkış saati onaylandı",
+        "auto_check_out": "Çıkış kendiliğinden kaydedildi",
+        "check_in": "İşe giriş kaydedildi",
+        "check_out": "İşten çıkış kaydedildi",
+        "correct": "Giriş-çıkış kaydı düzeltildi",
+        "correction_request": "Giriş-çıkış düzeltmesi istendi",
+        "lock": "Puantaj ayı kilitlendi",
+        "manual": "Giriş-çıkış elle girildi"
+      },
+      "cash": {
+        "transfer": "Kasalar arası virman yapıldı"
+      },
+      "cash_account": {
+        "create": "Kasa/banka hesabı eklendi",
+        "update": "Kasa/banka hesabı güncellendi"
+      },
+      "cheque": {
+        "status": "Çek durumu değişti"
+      },
+      "contract": {
+        "activate": "Sözleşme aktif edildi",
+        "add_elevator": "Sözleşmeye asansör eklendi",
+        "auto_renew": "Sözleşme kendiliğinden uzadı",
+        "create": "Sözleşme oluşturuldu",
+        "expire": "Sözleşmenin süresi doldu",
+        "generate_liftdesk": "Liftdesk verisinden toplu sözleşme açıldı",
+        "price_change": "Sözleşmede bakım ücreti değişti",
+        "remove_elevator": "Sözleşmeden asansör çıkarıldı",
+        "renew": "Sözleşme yenilendi",
+        "terminate": "Sözleşme feshedildi",
+        "update": "Sözleşme güncellendi"
+      },
+      "depot": {
+        "archive": "Depo arşivlendi",
+        "create": "Depo eklendi",
+        "restore": "Depo arşivden çıkarıldı",
+        "update": "Depo güncellendi"
+      },
+      "expense": {
+        "approve": "Harcama onaylandı",
+        "create": "Harcama girildi",
+        "reject": "Harcama reddedildi"
+      },
+      "fault_part_request": {
+        "cancel": "Acil parça talebi iptal edildi",
+        "claim": "Acil parça talebi fiyatlamaya alındı",
+        "create": "Acil parça talebi açıldı",
+        "customer_silent": "Müşteri parça teklifine cevap vermedi",
+        "escalate": "Acil parça talebi yetkiliye iletildi",
+        "quote": "Acil parça talebi için teklif hazırlandı",
+        "status": "Acil parça talebinin durumu değişti",
+        "withdraw": "Acil parça talebi geri çekildi"
+      },
+      "field": {
+        "unprocessed_attached": "İşlenemeyen saha kaydı bir kayda eklendi",
+        "unprocessed_close": "İşlenemeyen saha kaydı kapatıldı",
+        "unprocessed_create": "Saha kaydı işlenemedi, ofise düştü",
+        "unprocessed_link": "İşlenemeyen saha kaydı bir kayda bağlandı"
+      },
+      "inspection": {
+        "appointment_cancel": "Periyodik kontrol randevusu iptal edildi",
+        "appointment_create": "Periyodik kontrol randevusu oluşturuldu",
+        "appointment_postpone": "Periyodik kontrol randevusu ertelendi",
+        "appointment_sms": "Periyodik kontrol randevusu SMS ile bildirildi",
+        "appointment_update": "Periyodik kontrol randevusu güncellendi",
+        "approve": "Periyodik kontrol kaydı onaylandı",
+        "correct": "Periyodik kontrol kaydı düzeltildi",
+        "create": "Periyodik kontrol kaydı girildi",
+        "defect_photo": "Kusura fotoğraf eklendi",
+        "defect_quote": "Kusurlardan teklif hazırlandı",
+        "defect_update": "Kusur güncellendi",
+        "defects_add": "Kusurlar eklendi",
+        "defects_fixed": "Kusurlar giderildi olarak işaretlendi",
+        "files": "Periyodik kontrol kaydına dosya eklendi",
+        "label_sms": "Etiket durumu SMS ile bildirildi",
+        "update": "Periyodik kontrol kaydı güncellendi"
+      },
+      "leave": {
+        "accrual": "Yıllık izin hakkı eklendi",
+        "adjustment": "İzin bakiyesi düzeltildi",
+        "approve": "İzin onaylandı",
+        "cancel": "İzin iptal edildi",
+        "opening": "İzin açılış bakiyesi girildi",
+        "reject": "İzin reddedildi",
+        "request": "İzin talep edildi",
+        "shorten": "İzin kısaltıldı"
+      },
+      "mobile": {
+        "device_register": "Telefon kaydedildi",
+        "device_transfer": "Telefon başka kişiye geçti",
+        "device_unregister": "Telefon kaydı kaldırıldı",
+        "device_update": "Telefon kaydı güncellendi"
+      },
+      "payment": {
+        "create": "Tahsilat girildi",
+        "file": "Tahsilata belge eklendi",
+        "handover": "Personel kasası teslim alındı",
+        "online_failed": "Online ödeme başarısız oldu",
+        "online_settings": "Online ödeme ayarları değişti",
+        "online_start": "Online ödeme başlatıldı",
+        "online_succeeded": "Online ödeme alındı",
+        "receipt_sms": "Makbuz SMS ile gönderildi",
+        "reverse": "Tahsilat ters kayıtla iptal edildi"
+      },
+      "quote": {
+        "approve": "Teklif onaylandı",
+        "cancel": "Teklif iptal edildi",
+        "convert": "Teklif sözleşmeye dönüştürüldü",
+        "create": "Teklif hazırlandı",
+        "email": "Teklif e-postayla gönderildi",
+        "expire": "Teklifin süresi doldu",
+        "extend": "Teklifin süresi uzatıldı",
+        "reject": "Teklif reddedildi",
+        "revise": "Teklifin yeni revizyonu açıldı",
+        "schedule_fault": "Onaylı teklif için arıza kaydı açılıp işe verildi",
+        "send": "Teklif gönderildi",
+        "supersede": "Teklifin yerine yenisi geldi",
+        "update": "Teklif güncellendi"
+      },
+      "report": {
+        "export": "Rapor Excel'e aktarıldı",
+        "export_alert": "Çok sayıda rapor indirme uyarısı verildi",
+        "monthly_summary_email": "Aylık bakım özeti e-postayla gönderildi",
+        "pdf": "Rapor PDF olarak indirildi"
+      },
+      "staff": {
+        "archive": "Personel kartı kapatıldı (ayrılış)",
+        "create": "Personel kartı açıldı",
+        "document_create": "Personel belgesi eklendi",
+        "document_update": "Personel belgesi güncellendi",
+        "update": "Personel kartı güncellendi"
+      },
+      "staff_account": {
+        "entry": "Personel hesabına borç/alacak yazıldı",
+        "offset": "Avans personel hesabından mahsup edildi",
+        "reimburse": "Personele harcama ödemesi yapıldı",
+        "repay": "Personel borcunu ödedi",
+        "reverse": "Personel hesabı hareketi ters kayıtla düzeltildi"
+      },
+      "stock": {
+        "count": "Stok sayımı kaydedildi",
+        "in": "Stok girişi yapıldı",
+        "opening": "Açılış stoku girildi",
+        "out": "Stok çıkışı yapıldı",
+        "reversal": "Stok hareketi ters kayıtla düzeltildi",
+        "reverse": "Stok hareketi ters kayıtla düzeltildi",
+        "transfer": "Depolar arası stok aktarıldı",
+        "usage": "Sahada malzeme kullanıldı"
+      },
+      "workorder": {
+        "ack": "Yönetici işi teslim aldı",
+        "addendum": "Teslimden sonra ek kayıt girildi",
+        "arrive": "İş emrinde sahaya varıldı",
+        "cancel": "İş emri iptal edildi",
+        "complete": "İş emri tamamlandı",
+        "create": "İş emri açıldı",
+        "customer_task": "Müşteriye ait iş işaretlendi",
+        "customer_task_add": "Müşteriye ait iş eklendi",
+        "customer_wait_sms": "Müşteri bekleniyor SMS'i gönderildi",
+        "deliver": "İş emri teslim edildi",
+        "dispatch": "İş emrine malzeme sevk edildi",
+        "extra_quote": "İş emri için ek teklif hazırlandı",
+        "extra_quote_applied": "Onaylı ek teklif iş emrine eklendi",
+        "extra_work": "Sahadan ek iş gerekiyor bildirildi",
+        "hold": "İş emri beklemeye alındı",
+        "inspection_answer": "Son muayene maddesi işaretlendi",
+        "inspection_override": "Son muayene ofis onayıyla geçildi",
+        "inspection_start": "Son muayene formu başlatıldı",
+        "manager_sms": "Yöneticiye teslim SMS'i gönderildi",
+        "note": "İş emrine not eklendi",
+        "notified_body": "Onaylanmış kuruluş muayenesi girildi",
+        "plan": "İş emri planlandı",
+        "resume": "İş emri yeniden başladı",
+        "return": "İş emrinden depoya malzeme iade edildi",
+        "start": "İş emri başladı",
+        "step": "İş emri adımı işaretlendi",
+        "step_add": "İş emrine adım eklendi",
+        "usage": "İş emrinde malzeme kullanıldı"
       }
+    },
+    "generic": "{module}: diğer işlem",
+    "modules": {
+      "account": "Cari hesap",
+      "advance": "Avans",
+      "asset": "Demirbaş",
+      "attendance": "Giriş-çıkış",
+      "auth": "Oturum",
+      "building": "Bina",
+      "cash": "Kasa",
+      "cash_account": "Kasa ve banka",
+      "cheque": "Çek",
+      "contract": "Sözleşme",
+      "customer": "Cari",
+      "depot": "Depo",
+      "elevator": "Asansör",
+      "email": "E-posta",
+      "expense": "Harcama",
+      "fault": "Arıza",
+      "fault_part_request": "Acil parça talebi",
+      "field": "Saha kaydı",
+      "import": "Veri aktarımı",
+      "inspection": "Periyodik kontrol",
+      "leave": "İzin",
+      "maintenance": "Bakım",
+      "material": "Malzeme",
+      "me": "Profil",
+      "message": "Mesaj",
+      "mobile": "Telefon uygulaması",
+      "oncall": "Nöbet",
+      "payment": "Tahsilat",
+      "portal": "Müşteri portalı",
+      "push": "Anlık bildirim",
+      "quote": "Teklif",
+      "report": "Rapor",
+      "role": "Rol",
+      "settings": "Ayarlar",
+      "staff": "Personel kartı",
+      "staff_account": "Personel hesabı",
+      "stock": "Stok",
+      "system": "Sistem",
+      "user": "Kullanıcı",
+      "workorder": "İş emri",
+      "other": "Diğer"
     }
   },
   "errors": {
@@ -1233,7 +1528,7 @@
     "quote_closed": "Teklif kapalı (işe dönüştü, iptal edildi veya yerine yenisi geldi).",
     "quote_not_draft": "Gönderilmiş teklif düzenlenemez. Değişiklik için yeni revizyon açın.",
     "quote_empty": "Teklifte kalem yok.",
-    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin.",
+    "quote_maintenance_needs_elevator": "Bakım teklifinde her aylık ücret bir asansöre bağlı olmalı; en az bir asansör kalemi ekleyin. Asansör kaydı olmayan aday müşteride kalemler elle yazılabilir.",
     "quote_not_sent": "Teklif gönderilmiş durumda değil.",
     "quote_not_revisable": "Bu teklif için revizyon açılamaz.",
     "quote_already_converted": "Teklif zaten işe dönüştürüldü.",
@@ -1413,7 +1708,10 @@
     "restore_token_invalid": "Onayın süresi doldu. Pencereyi kapatıp yeniden deneyin.",
     "maintenance_date_outside_period": "Gün, bakımın kendi ayı içinde olmalı. Önceki aydan kalan bakıma bu aydan gün verilebilir.",
     "money_scale": "En fazla 2 kuruş hanesi yazılabilir.",
-    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer."
+    "payment_account_mismatch": "Bu ödeme türü bu hesaba yazılamaz: nakit kasaya, havale/EFT ve kart bankaya girer.",
+    "quote_has_fault": "Bu teklif için zaten bir arıza kaydı açılmış; işi arıza kaydından takip edin.",
+    "quote_line_has_elevator": "Bu kalem zaten bir asansöre bağlı; eşleştirme değiştirilemez.",
+    "liftdesk_plan_changed": "Ön izlemeden sonra veriler değişti. Yeni ön izlemeye bakıp yeniden onaylayın."
   },
   "customers": {
     "title": "Cariler",
@@ -3407,7 +3705,10 @@
       "sectionDiscount": "İndirim, tevkifat ve geçerlilik",
       "sectionDiscountHint": "Çoğu teklifte değişmez; gerekirse açıp düzenleyin.",
       "sectionNotes": "Müşteriye not ve şartlar",
-      "sectionNotesHint": "PDF'te ve portalda görünür."
+      "sectionNotesHint": "PDF'te ve portalda görünür.",
+      "needLinesToSend": "Göndermek için en az bir kalem ekleyin.",
+      "needElevatorToSend": "Gönderilemez: bakım teklifinde en az bir asansör seçin (aylık ücret asansöre bağlanır).",
+      "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin."
     },
     "list": {
       "title": "Teklifler",
@@ -3425,13 +3726,15 @@
         "awaiting": "Cevap bekleyen",
         "expiring": "Süresi yaklaşan",
         "work_order_pending": "İş emri bekleyen",
-        "approved_work": "Onaylanan işler"
+        "approved_work": "Onaylanan işler",
+        "not_started": "İşe dönüşmeyen"
       },
       "viewHint": {
         "awaiting": "Gönderilmiş, müşteriden cevap bekleyen teklifler; en eski üstte.",
         "expiring": "Geçerliliği 7 gün içinde bitecek teklifler.",
         "work_order_pending": "Onaylanan revizyon ve montaj teklifleri; iş emri açılmayı bekliyor.",
-        "approved_work": "Onaylanan tamirat ve yedek parça teklifleri: yapılacak işler."
+        "approved_work": "Onaylanan tamirat ve yedek parça teklifleri: yapılacak işler.",
+        "not_started": "Onaylandı ama henüz işe dönüşmedi: sözleşme, iş emri ya da arıza kaydı açılmamış teklifler; en eski üstte."
       },
       "type": "Tip",
       "allTypes": "Tüm tipler",
@@ -3444,7 +3747,8 @@
         "awaiting": "Cevap bekleyen teklif yok",
         "expiring": "Süresi yaklaşan teklif yok",
         "work_order_pending": "İş emri bekleyen teklif yok",
-        "approved_work": "Onaylanmış iş yok"
+        "approved_work": "Onaylanmış iş yok",
+        "not_started": "İşe dönüşmeyi bekleyen onaylı teklif yok"
       },
       "daysWaiting": "{days, plural, =0 {bugün gönderildi} other {# gündür bekliyor}}",
       "expired": "süresi geçti",
@@ -3623,6 +3927,31 @@
       "CARETAKER": "Görevli",
       "CUSTOMER_CONTACT": "Cari yetkilisi",
       "OTHER": "Diğer"
+    },
+    "nextStep": {
+      "schedule": "İşi teknisyene ver",
+      "scheduleTitle": "İşi teknisyene ver",
+      "scheduleText": "Bu teklif için arıza kaydı açılır ve seçtiğiniz teknisyene verilir. Teknisyen işi Arızalarım listesinde görür (fiyat görmez). Arıza kapatılınca iş yapıldı sayılır ve cariye borç yazılır.",
+      "scheduleConfirm": "Arıza kaydını aç",
+      "scheduled": "{number} numaralı arıza kaydı açıldı.",
+      "elevator": "Asansör",
+      "chooseElevator": "Asansör seçin",
+      "noElevator": "Bu carinin asansör kaydı yok; önce asansör kaydı açın.",
+      "assignee": "Teknisyen",
+      "assigneeHint": "Boş bırakılırsa iş havuza düşer, uygun teknisyen üstlenir.",
+      "pool": "Havuza bırak",
+      "note": "Not (isteğe bağlı)",
+      "noteHint": "Teknisyene gidecek kısa not; ör. gidilecek gün. Fiyat yazmayın.",
+      "repairNext": "Sıradaki adım: işi bir teknisyene verin. Arıza kaydı açılır; arıza kapanınca cariye borç yazılır.",
+      "faultLinked": "İş {number} arıza kaydıyla yürüyor · {status} · {name}. Arıza kapanınca cariye borç yazılır.",
+      "noAssignee": "henüz kimse üstlenmedi",
+      "openFault": "Arızayı aç",
+      "freeLinesAll": "Bu teklifin kalemleri asansöre bağlı değil (aday müşteriye asansör kaydı olmadan verildi). Sözleşmeye dönüştürmeden önce cariyi müşteriye dönüştürün ve asansör kayıtlarını açın; dönüştürürken her kalemi bir asansörle eşleştirirsiniz.",
+      "freeLinesSome": "Bazı kalemler asansöre bağlı değil. Sözleşmeye dönüştürürken bu kalemleri asansör kayıtlarıyla eşleştirebilirsiniz.",
+      "openElevators": "Cari kartını aç",
+      "mapText": "Asansöre bağlı olmayan kalemleri carinin asansör kayıtlarıyla eşleştirin. Eşleştirilmeyen kalem sözleşmeye girmez.",
+      "mapNoElevator": "Bu carinin asansör kaydı yok. Önce cari kartından bina ve asansör kayıtlarını açın.",
+      "mapSkip": "Sözleşmeye alma"
     }
   },
   "contracts": {
@@ -3791,7 +4120,7 @@
       "description": "Liftdesk aktarımında gelen sözleşme tarihleri ve bakım ücretleriyle her aktif asansör için sözleşme açılır.",
       "rule1": "Aynı carinin aynı başlangıç ve bitiş tarihli asansörleri tek sözleşmede toplanır.",
       "rule2": "Bitiş tarihi yoksa 1 yıl varsayılır; ücreti olmayanlar aşağıda listelenir.",
-      "rule3": "Tekrar çalıştırmak mükerrer sözleşme açmaz.",
+      "rule3": "Önce ön izleme gösterilir; onaylamadan kayıt açılmaz. Tekrar çalıştırmak mükerrer sözleşme açmaz.",
       "run": "Sözleşmeleri oluştur",
       "runAgain": "Tekrar çalıştır",
       "summary": "{created} sözleşme açıldı ({elevators} asansör). Daha önce oluşturulmuş: {already} asansör.",
@@ -3806,7 +4135,19 @@
       "reason": {
         "MISSING_START": "başlangıç tarihi yok",
         "END_BEFORE_START": "bitiş başlangıçtan önce"
-      }
+      },
+      "noPermission": "Bu toplu işlemi yalnız veri aktarımı yetkisi olan kişi (firma yetkilisi) yapabilir.",
+      "preview": "Ön izle",
+      "previewAgain": "Yeniden ön izle",
+      "previewSummary": "{contracts} sözleşme açılacak: {customers} cari, {elevators} asansör, aylık toplam {total}.",
+      "previewNothing": "Açılacak yeni sözleşme yok.",
+      "previewMissingPrice": "{count} asansörün aylık ücreti yok; sözleşme açılır, ücreti sonra girersiniz.",
+      "previewSkipped": "Atlanacak: daha önce oluşturulmuş {already}, başka aktif sözleşmesi olan {active}, tarih bilgisi eksik {missing} asansör.",
+      "confirm": "Onayla, {count} sözleşmeyi aç",
+      "previewCancel": "Vazgeç",
+      "willCreate": "Açılacak sözleşmeler",
+      "missingPriceShort": "{count} ücretsiz",
+      "monthly": "{total} / ay"
     },
     "uncovered": {
       "back": "Sözleşmeler",
@@ -5201,7 +5542,11 @@
       "invoiceNo": "Fatura no",
       "invoiceNoFor": "{number} fatura numarası",
       "saveNumber": "Yaz",
-      "numberSaved": "Fatura numarası yazıldı"
+      "numberSaved": "Fatura numarası yazıldı",
+      "allPending": "Tüm bekleyenler",
+      "lastMonth": "Geçen ay",
+      "onlyCustomer": "Yalnız {name} carisinin bekleyen satırları gösteriliyor.",
+      "showAll": "Tüm carileri göster"
     },
     "opening": {
       "title": "Açılış Fişi yükleme",
@@ -6961,7 +7306,8 @@
         "portal": "Portal kaydı",
         "inspections": "Denetim kaydı",
         "unprocessed": "İşlenemeyen saha kaydı",
-        "deletion": "Hesap silme talebi"
+        "deletion": "Hesap silme talebi",
+        "quotes": "İşe dönüşmeyen onaylı teklifler"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -6969,7 +7315,15 @@
       "partsText": "{fault} · {name} · {lines} kalem · {wait} bekliyor",
       "waitMin": "{n} dk",
       "waitHour": "{n} saat",
-      "waitDay": "{n} gün"
+      "waitDay": "{n} gün",
+      "quotesApproved": "{date} onaylandı",
+      "quoteNext": {
+        "MAINTENANCE": "Sözleşme bekliyor",
+        "REVISION": "İş emri bekliyor",
+        "INSTALLATION": "İş emri bekliyor",
+        "REPAIR": "Teknisyen bekliyor",
+        "PARTS": "Teknisyen bekliyor"
+      }
     },
     "settings": {
       "title": "Personel ayarları",

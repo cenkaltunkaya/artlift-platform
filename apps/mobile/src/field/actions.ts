@@ -50,7 +50,8 @@ export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: st
   });
 }
 
-export function completeMaintenance(o: Outbox, id: string, label: string, d: Draft) {
+/** `extra`: imza dosyası (`signatureFile`) gibi taslak dışında üretilen dosyalar. */
+export function completeMaintenance(o: Outbox, id: string, label: string, d: Draft, extra: OutboxFile[] = []) {
   return o.enqueue({
     clientId: d.clientId,
     action: 'MAINTENANCE_COMPLETE',
@@ -66,7 +67,7 @@ export function completeMaintenance(o: Outbox, id: string, label: string, d: Dra
       completedAt: at(),
     },
     multipart: true,
-    files: d.photos,
+    files: [...d.photos, ...extra],
     label,
     refType: 'MAINTENANCE',
     refId: id,
@@ -97,7 +98,7 @@ export function arriveFault(o: Outbox, a: { faultId: string; code: string; label
   });
 }
 
-export function completeFault(o: Outbox, id: string, label: string, d: Draft) {
+export function completeFault(o: Outbox, id: string, label: string, d: Draft, extra: OutboxFile[] = []) {
   return o.enqueue({
     clientId: d.clientId,
     action: 'FAULT_COMPLETE',
@@ -115,7 +116,7 @@ export function completeFault(o: Outbox, id: string, label: string, d: Draft) {
       closeWithPendingParts: d.closeWithPendingParts,
     },
     multipart: true,
-    files: d.photos,
+    files: [...d.photos, ...extra],
     label,
     refType: 'FAULT',
     refId: id,

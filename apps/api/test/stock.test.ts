@@ -806,4 +806,33 @@ describe('Araç donanım listesi (19.12 kullanıcı denemesi)', () => {
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     expect((await other.put(`/depots/${vehicleId}/targets`, { version: 2, items: [] })).status).toBe(404);
   });
+
+  it('teknisyen eksikleri ofisten ister: stok sorumlusuna bildirim (araç sayfası bağlantısı), ofis almaz; 30 dk içinde tekrar edilemez; eksik yoksa/araç yoksa istenemez', async () => {
+    const { tech, vehicleId } = await techWithVehicle();
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const a = await material({ name: 'Kapı kontağı' });
+    const req = (body: object = {}) => tech.client.post('/stock/my/restock-request', body);
+
+    expect((await req()).body.code).toBe('RESTOCK_NOTHING_MISSING');
+    const vd = (await owner.get(`/depots/${vehicleId}`)).body;
+    await owner.put(`/depots/${vehicleId}/targets`, { version: vd.version, items: [{ materialId: a.id, target: 2 }] });
+
+    const ok = await req({ note: 'Yarın sabah depoya uğrarım' });
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ count: 1 });
+    const notes = async (c: Client) => (await c.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'stock.restock_requested');
+    const got = await notes(owner);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ data: { count: 1, note: 'Yarın sabah depoya uğrarım', url: `/stock/depots/${vehicleId}`, items: [{ materialId: a.id, missing: 2 }] } });
+    expect(await notes(office.client)).toHaveLength(0);
+    expect(await notes(tech.client)).toHaveLength(0);
+
+    expect((await req()).body.code).toBe('RESTOCK_ALREADY_REQUESTED');
+
+    // Aracı olmayan personel ve stok izni olmayan kişi.
+    expect((await office.client.post('/stock/my/restock-request', {})).body.code).toBe('RESTOCK_NO_VEHICLE');
+    await owner.post('/roles', { name: 'Sadece cari', side: 'COMPANY', permissions: ['customer.read'] });
+    const plain = await createStaff(app, owner, 'Sadece cari', '0533 666 66 66');
+    expect((await plain.client.post('/stock/my/restock-request', {})).status).toBe(403);
+  });
 });

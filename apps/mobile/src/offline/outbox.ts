@@ -38,6 +38,11 @@ export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOu
  * kayıt gönderilmiş sayılır (ofise boşuna "işlenemedi" düşmesin). Yalnız `ambiguous` kayıtta uygulanır.
  */
 export const ALREADY_APPLIED_CODES = new Set(['MAINTENANCE_ALREADY_DONE', 'FAULT_CLOSED']);
+/**
+ * 19.12.2026: binanın konumu kuyruktaki kayıt gidene kadar başkası tarafından kaydedilmişse (409 LOCATION_ALREADY_SET)
+ * amaç zaten gerçekleşmiştir: kayıt gönderilmiş sayılır (ofise "işlenemedi" düşmez), sıradaki başlatma normal sürer.
+ */
+export const SATISFIED_CODES = new Set(['LOCATION_ALREADY_SET']);
 
 /**
  * Aynı kayıt için iki deneme arasındaki en kısa süre. "Şimdi gönder", ekran yenileme veya bir döngü kuyruğu üst üste
@@ -137,6 +142,7 @@ export class Outbox {
       const res = await this.d.transport.send(item);
       let outcome = classifyOutboxResponse(res);
       if (outcome === 'UNPROCESSED' && item.ambiguous && res.code && ALREADY_APPLIED_CODES.has(res.code)) outcome = 'SENT';
+      if (outcome === 'UNPROCESSED' && res.code && SATISFIED_CODES.has(res.code)) outcome = 'SENT';
       const attempts = item.attempts + 1;
 
       if (outcome === 'SENT') {

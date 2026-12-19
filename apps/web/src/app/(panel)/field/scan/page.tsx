@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
+import { FirstLocationDialog, firstLocationFromError, type FirstLocationRequest } from '@/components/field/first-location-dialog';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -23,7 +24,7 @@ type StartResult = { id: string; resumed: boolean; created?: boolean; locationSt
 /** GET /maintenance/scan/:code — QR okutulunca yapılacak iş önerisi (sunucu karar verir). */
 type ScanFault = { id: string; number: string; status: string; trapped: boolean; assignedToMe: boolean };
 type ScanContext = {
-  elevator: { id: string; code: string; name: string; building: { id: string; name: string } };
+  elevator: { id: string; code: string; name: string; building: { id: string; name: string; hasLocation: boolean } };
   faults: ScanFault[];
   maintenance: { id: string; status: string; mine: boolean; inProgressByMe: boolean } | null;
   suggestion:
@@ -39,6 +40,7 @@ type Busy = null | 'checking' | 'location' | 'starting';
 function Scanner() {
   const t = useTranslations('field.scan');
   const tw = useTranslations('workOrders');
+  const tl = useTranslations('firstLocation');
   const router = useRouter();
   const params = useSearchParams();
   const can = useCan();
@@ -64,12 +66,25 @@ function Scanner() {
   // mode=workorder&wo=<id>: revizyon/montaj iş emrine varış (çevrimdışı kuyruktan, tekil kayıt kimliğiyle).
   const woId = params.get('mode') === 'workorder' ? params.get('wo') : null;
   const cfg = useMaintenanceSettings().data;
+  // İlk işlemde konum kaydı: binada konum yoksa (ve "Konum zorunlu" açıksa) işlemden önce kapatılamayan pencere.
+  // Kaydedilince `resume` aynı işlemi kaldığı yerden yeniden gönderir; "Vazgeç" işlemi başlatmaz.
+  const [locate, setLocate] = useState<{ request: FirstLocationRequest; resume: () => void } | null>(null);
 
   // İşlevler her çizimde yeniden kurulur; etkiler bunlara bağımlı değildir (ref üzerinden en güncel hâli çağrılır).
-  const fail = (e: unknown) => {
+  const fail = (e: unknown, resume?: () => void) => {
     setBusy(null);
+    const req = resume ? firstLocationFromError(e) : null;
+    if (req && resume) {
+      setLocate({ request: req, resume });
+      return;
+    }
     setError(errorText(e));
   };
+  /**
+   * QR çözümlemesinden binanın konumu yok biliniyorsa pencere işlemden ÖNCE açılır (sunucuya boşuna istek gitmez).
+   * Ayar henüz yüklenmediyse ön denetim yapılmaz: karar sunucudadır (BUILDING_LOCATION_REQUIRED gelirse pencere açılır).
+   */
+  const needsLocation = (c: ScanContext | null) => !!c && !c.elevator.building.hasLocation && cfg?.locationRequired === true;
 
   const arriveWorkOrder = async (s: Scan, location: Awaited<ReturnType<typeof currentPosition>>) => {
     try {
@@ -78,12 +93,16 @@ function Scanner() {
       else toast.success(tw('field.arrived'));
       router.replace(`/field/work-orders/${woId}`);
     } catch (e) {
-      fail(e);
+      fail(e, () => void handle(s));
     }
   };
 
-  const arriveFault = async (s: Scan, fid: string | undefined) => {
+  const arriveFault = async (s: Scan, fid: string | undefined, check = true) => {
     setError(null);
+    if (check && needsLocation(ctx)) {
+      setLocate({ request: { building: ctx!.elevator.building, ref: { type: 'fault', ...(fid ? { id: fid } : {}) } }, resume: () => void arriveFault(s, fid, false) });
+      return;
+    }
     setBusy('location');
     const location = await currentPosition();
     setBusy('starting');
@@ -93,13 +112,18 @@ function Scanner() {
       if (r.created) toast.info(t('faultCreated'));
       router.replace(`/field/faults/${r.id}`);
     } catch (e) {
-      fail(e);
+      fail(e, () => void arriveFault(s, fid, false));
     }
   };
 
-  const startMaintenance = async (s: Scan, confirmOpenFault: boolean) => {
+  const startMaintenance = async (s: Scan, confirmOpenFault: boolean, c: ScanContext | null = ctx) => {
     setError(null);
     setConfirm(null);
+    if (needsLocation(c)) {
+      const mId = c!.maintenance?.id;
+      setLocate({ request: { building: c!.elevator.building, ref: { type: 'maintenance', ...(mId ? { id: mId } : {}) } }, resume: () => void startMaintenance(s, confirmOpenFault, null) });
+      return;
+    }
     setBusy('location');
     // Konum alınamazsa da istek gider: konum zorunluysa sunucu reddeder, değilse "konumsuz" işaretlenir.
     const location = await currentPosition();
@@ -107,7 +131,6 @@ function Scanner() {
     try {
       const r = await post<StartResult>('/maintenance/start', { code: s.code, method: s.method, qrSkipReason: s.reason, location, ...(confirmOpenFault ? { confirmOpenFault: true } : {}) });
       if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
-      if (r.locationStatus === 'REFERENCE_SET' && !r.resumed) toast.info(t('referenceSet'));
       router.replace(`/field/${r.id}`);
     } catch (e) {
       // Bu asansörde kişiye atanmış açık arıza var: önce sorulur, onaylanırsa confirmOpenFault ile yeniden gönderilir.
@@ -116,7 +139,7 @@ function Scanner() {
         setConfirm({ number: String(e.body.meta.number ?? ''), text: errorText(e), faultId: e.body.meta.faultId });
         return;
       }
-      fail(e);
+      fail(e, () => void startMaintenance(s, confirmOpenFault, null));
     }
   };
 
@@ -150,7 +173,7 @@ function Scanner() {
         router.replace(`/field/${c.suggestion.maintenanceId}`);
         return;
       case 'MAINTENANCE_START':
-        return startMaintenance(s, false);
+        return startMaintenance(s, false, c);
       default:
         setCtx(c);
         setNone(true);
@@ -345,6 +368,22 @@ function Scanner() {
           )}
         </div>
       </Dialog>
+
+      <FirstLocationDialog
+        request={locate?.request ?? null}
+        onSaved={() => {
+          const resume = locate?.resume;
+          setLocate(null);
+          // Bina konumu artık var: QR çözümlemesindeki bilgi de güncellenir (aynı işlem tekrar sormaz).
+          setCtx((c) => (c ? { ...c, elevator: { ...c.elevator, building: { ...c.elevator.building, hasLocation: true } } } : c));
+          resume?.();
+        }}
+        onCancel={() => {
+          setLocate(null);
+          setBusy(null);
+          setError(tl('cancelled'));
+        }}
+      />
 
       <Dialog
         open={!!confirm}

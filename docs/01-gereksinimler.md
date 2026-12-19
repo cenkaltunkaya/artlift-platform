@@ -91,7 +91,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 
 ### Aşama 3 kararları (08.12.2026, proje sahibiyle)
 - **Aylık bakım listesi otomatik açılır:** her ayın 1'inde aktif (arşivde olmayan) her asansör için o ayın bakım kaydı oluşur ve asansörün bakım teknisyenine düşer. Teknisyen telefonunda "bu ay yapılacaklar" listesini görür.
-- **Konum doğrulama:** teknisyen binaya **150 metreden** yakınsa "binada" sayılır; mesafe ayardan değişir. Konumu olmayan binada teknisyenin **ilk bakımdaki konumu binanın konumu olarak kaydedilir**, sonraki bakımlar buna göre kontrol edilir.
+- **Konum doğrulama:** teknisyen binaya **150 metreden** yakınsa "binada" sayılır; mesafe ayardan değişir. Konumu olmayan binada teknisyenin **ilk bakımdaki konumu binanın konumu olarak kaydedilir**, sonraki bakımlar buna göre kontrol edilir. (19.12.2026: kayıt artık sessiz değil, onaylı pencereyle yapılır; bkz. "İlk işlemde konum kaydı".)
 - **"Konum zorunlu" anahtarı (08.12.2026, proje sahibinin Liftdesk'teki "Bakım Konumu" alışkanlığı):** açıkken konumu alınamayan veya binadan uzak teknisyen bakım başlatamaz. Teknisyenin telefonunda konum sorunu olduğunda ofis tek tıkla geçici kapatır, iş bitince açar. Kapalıyken başlatılan bakımlar "binadan uzak" veya "konumsuz" olarak işaretlenir. Anahtar Firma ayarları > Bakım ayarları'nda ve Bakım listesi ekranının üstündedir; her değişiklik işlem geçmişine yazılır.
 - **"QR zorunlu" anahtarı:** açıkken bakım yalnızca QR okutularak başlar (kodla başlatma `QR okutmadan başlatma` yetkisi ve gerekçe ister). Kapalıyken her teknisyen asansör kodunu yazarak veya listeden "Başlat" ile başlatır; bu bakımlar "QR okutulmadı" olarak işaretlenir.
 - Kontrol listesindeki "—" (bu asansörde yok) seçeneği kalır; grup başındaki düğmeyle tek dokunuşta geçilir.
@@ -270,6 +270,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Depo ve transfer (19.12.2026):** transfer merkez depodan açılınca giren depo boş gelir (yanlış araca gönderme riski); araçtan açılınca giren depo merkezdir. Araç deposu sayfasında "Bu araca gönder" ve "Merkeze iade" düğmeleri vardır. Araç deposu sorumlusu listesinde önce saha personeli gelir. Hareket listesinde malzemeye göre süzgeç vardır; transfer kalem sayısı malzeme başına birdir.
 - **Malzeme formu (19.12.2026):** marka, model, barkod, muhasebe kodu, fiş kısa adı ve garanti "Ek bilgiler" bölümünde kapalı gelir (dolu alan varsa ya da hata varsa açık); ad, kod, kategori, birim, kritik seviye, fiyatlar ve not her zaman görünür.
 - **Hareket fişi (19.12.2026):** transfer, çıkış ve giriş hareketinin sayfasında PDF fiş alınır ("Sevk fişi" / "Çıkış fişi" / "Giriş fişi"): firma başlığı, fiş no, tarih, depolar ve sorumluları, kalemler (kod, ad, miktar), teslim eden ve teslim alan için ıslak imza alanı. Fiyat ve maliyet fişe hiç girmez. Stok okuma yetkisi gerekir.
+- **Araçta bulunması gerekenler (19.12.2026):** her araç deposu için "araçta hep bulunması gereken" malzemeler ve miktarları tutulur (stok yönetimi yetkisi; merkez depoda tutulmaz, orada malzemenin kritik seviyesi kullanılır). Liste stok miktarını değiştirmez. Araç sayfasında her malzeme için "var / gereken" ve eksik miktar görünür; eksik varsa sayfa başında "Eksikleri tamamla (N)" düğmesi merkezden bu araca, eksik miktarlarla dolu transfer formu açar (kaydetmeden önce değiştirilebilir). Liste başka bir araçtan kopyalanabilir. Depolar listesinde aracın eksik sayısı görünür. Teknisyen "Aracımdaki stok" ekranında eksiklerini görür ama listeyi değiştiremez. Liste değişikliği denetim kaydına yazılır. Teknisyen "Eksikleri ofisten iste" ile (isteğe bağlı notla) firma sahibine ve stok yönetimi yetkisi olanlara bildirim gönderir; bildirime dokununca aracın sayfası açılır. Aynı kişi 30 dakikada bir isteyebilir; eksik yoksa istenemez.
 - **Arama:** malzeme aramasında Türkçe ünsüz yumuşaması tanınır ("kontak" → "kontağı", "kilit" → "kilidi").
 - **Excel dosyaları (tüm listeler):** dosya adı raporun dilindeki başlıktan gelir (ör. `malzemeler_2026-12-19.xlsx`, `cari-bakiyeleri_…`); başlık satırında süzgeç okları açık gelir.
 
@@ -1307,6 +1308,18 @@ Bu karar 18.12 kullanıcı denemesindeki "sakin yalnız kendi arıza açıklamas
 - **Görevli (kapıcı):** binadaki arızaları ve bakımları görür, arıza bildirir; arıza ve bakım formlarını önceki gibi tam haliyle açar. Ekstreyi, bakiyeyi ve makbuzları hiç görmez (19.12.2026 Cenk: "hesap kitap işleri onu ilgilendirmiyor").
 - **Değişmeyenler:** maliyet, kâr, iç not, teklif fiyatları ve personel bilgisi hiçbir müşteri rolüne gitmez. Sakin ve görevli teklif görmez. Aylık özet yalnız yöneticiye yöneliktir; sakin ve görevli görmez (B.8). "Parça onayı bekleniyor" sakinde "Arızalı" görünmeye devam eder. Makbuz bildirimi (uygulama içi) yalnız ödeme yapan yöneticiye gider; sakine her tahsilatta bildirim gitmez.
 
+### İlk işlemde konum kaydı (19.12.2026, proje sahibi isteği)
+
+> Sahibin isteği: asansöre ilk kez işlem için gidildiğinde (bakım, arıza, iş emri varışı) QR okutulduktan veya kod girildikten sonra küçük bir pencere çıkar, o anki konumu "asansörün konumu" olarak kaydettirir; kaydedilmeden işleme başlanamaz. Konum bir kez kaydedildikten sonra hiçbir personele bir daha sorulmaz; herkes konuma dokunup yol tarifi alabilir. Bu karar 08.12'deki "konumu olmayan binada ilk konum sessizce binaya yazılır" kuralının yerine geçer.
+
+- **Konum nereye yazılır:** binaya. Aynı binadaki bütün asansörler bu konumu kullanır, yani aynı binanın ikinci asansöründe pencere çıkmaz. Asansör ekranında "Konum" ve "Yol tarifi" bu konumu gösterir.
+- **Ne zaman çıkar:** saha ekranında QR okutulduktan ya da kod girildikten hemen sonra, binada konum yoksa. Bakım, arıza ve iş emri varışı için aynıdır. Pencere kapatılamaz: iki seçenek vardır, "Konumu kaydet" ve "Vazgeç". Vazgeç denirse işlem başlamaz.
+- **Doğruluk:** konum otomatik alınır ve pencerede haritada gösterilir. Telefonun bildirdiği doğruluk **50 metreden iyi** olana kadar "Konumu kaydet" düğmesi kapalı kalır, ekranda "konum iyileştiriliyor" yazar. 30 saniyede 50 metreye inmezse "Bina kapısına ya da açık alana çıkıp tekrar deneyin" uyarısı çıkar. Makine dairesinde son 10 dakikada alınmış iyi konum kullanılabilir (Aşama 14 "önceki konum" kuralı).
+- **Kaçış:** telefonun konumu hiç çalışmıyorsa ofis mevcut "Konum zorunlu" anahtarını geçici kapatır. Anahtar kapalıyken pencere çıkmaz, işlem konumsuz başlar ve binanın konumu boş kalır; bir sonraki gidişte yine sorulur.
+- **Ofisten düzeltme:** bina ekranında (kayıt düzenleme yetkisiyle) konum elle düzeltilebilir ya da "Konumu sıfırla" ile silinebilir. Sıfırlanırsa bir sonraki saha işleminde pencere yine çıkar. Her konum kaydı, düzeltme ve sıfırlama işlem geçmişine kimin, ne zaman, hangi iş sırasında yaptığıyla yazılır.
+- **Mesafe denetimi:** değişmez. Konumu olan binada "binada / binadan uzak" kontrolü (150 m ayarı ve "Konum zorunlu") eskisi gibi çalışır.
+- **Telefon uygulaması:** aynı kural uygulamada da geçerlidir (Aşama 14 "uygulama yeni kural icat etmez").
+
 ### Saha işleyiş düzeltmeleri (19.12.2026, Ar-Ge saha taraması)
 
 Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) bulunan hatalar düzeltilirken netleşen kurallar:
@@ -1440,7 +1453,7 @@ Her modül başlamadan önce ilgili Liftdesk ekran görüntüleri istenir.
 - Ana renk: `#3E6CBD` (mavi) · Yazı rengi: `#231F20` (antrasit)
 - Logo: Artlift (açık zemin ve mavi zemin üzerinde beyaz sürüm)
 - Ürün adı şimdilik "Artlift"; firma bazında logo/renk değiştirilebilir altyapı.
-- **Firma rengi (19.12.2026):** Ayarlar > Görünüm ve dil'de seçilen ana renk panelde, giriş ekranında, QR sayfasında ve hesap silme sayfasında tüm düğmelere, seçili menüye ve vurgulara uygulanır. Açık renklerde (ör. sarı) düğme yazısı kendiliğinden koyu olur; ne beyaz ne koyu yazıyla okunmayan tonlarda ayar ekranı uyarır ve örnek düğme gösterir. 
+- **Firma rengi (19.12.2026):** Ayarlar > Görünüm ve dil'de seçilen ana renk panelde, giriş ekranında, QR sayfasında ve hesap silme sayfasında tüm düğmelere, seçili menüye ve vurgulara uygulanır. Açık renklerde (ör. sarı) düğme yazısı kendiliğinden koyu olur; ne beyaz ne koyu yazıyla okunmayan tonlarda ayar ekranı uyarır ve örnek düğme gösterir. Durum rozetlerinin firma renginden bağımsız olması ayrı iştir.
 - **Durum renkleri (19.12.2026):** renk yalnız durum anlatır ve firma renginden bağımsızdır: bekliyor = turuncu, sorun = kırmızı, bitti = yeşil, süreçte (Planlandı, Sahada, Gönderildi, Devam eden, Transfer) = sabit mavi-gri, iptal/pasif = gri. Tür etiketleri (Onaylar'da Parça/İzin/Harcama/Portal, stokta Giriş/Çıkış/Transfer) renksiz gridir. "Fiyat bekliyor" turuncudur.
 
 ## 10. Bekleyen Konular

@@ -75,9 +75,12 @@ test('teknisyen parça ister → ofis fiyatlayıp gönderir → telefonla onay i
   });
   const c = await mk(page, '/api/v1/customers', { name: `E2E Parça Sitesi ${tag}` });
   const building = `E2E Parça Blok ${tag}`;
+  // 19.12.2026: binanın konumu ofiste girilmiş (konumsuz binada önce "ilk konum kaydı" penceresi çıkar; ayrı test: location-first.spec).
   const b = await mk(page, '/api/v1/buildings', {
     customerId: c.id,
     name: building,
+    latitude: 40.2219,
+    longitude: 28.9667,
     managerName: 'Mehmet Yılmaz',
     managerPhone: '0532 111 22 12',
   });
@@ -317,7 +320,7 @@ test('çekimsiz talep kuyrukta bekler ve bir kez gönderilir; portalda "Parça o
   await mk(page, '/api/v1/materials', { name: material, unit: 'PIECE', salePrice: 1500, vatRate: 20 });
   const c = await mk(page, '/api/v1/customers', { name: `E2E Çekimsiz Sitesi ${tag}` });
   const building = `E2E Çekimsiz Blok ${tag}`;
-  const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: building });
+  const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: building, latitude: 40.2219, longitude: 28.9667 });
   const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
   const tech = await technicianPage(page, browser, `Cekim${tag.slice(2)}`);
   const fault = await mk(page, '/api/v1/faults', {

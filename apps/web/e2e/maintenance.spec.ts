@@ -27,13 +27,19 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
 
   // Telefonun kamerasıyla okutulan QR bağlantısı /field/scan?code=... ile aynı akışa düşer.
   await page.goto(`/field/scan?code=${e.code}`);
+  // Binanın konumu yok: bakım başlamadan önce kapatılamayan "konumu kaydet" penceresi (19.12.2026). Doğruluk 10 m.
+  const locate = page.getByRole('dialog', { name: 'Asansörün konumunu kaydedin' });
+  await expect(locate).toBeVisible({ timeout: 20_000 });
+  await expect(locate.getByTestId('first-location-accuracy')).toHaveText('Doğruluk: yaklaşık 10 m');
+  await locate.getByRole('button', { name: 'Konumu kaydet' }).click();
   // Başlatma takılır veya hata verirse ekrandaki metin test çıktısına yazılır.
   try {
     await page.waitForURL(/\/field\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   } catch {
     throw new Error(`Bakım başlamadı. Ekran: ${await page.locator('main').innerText().catch(() => '?')}`);
   }
-  await expect(page.getByText(/Bu binanın konumu yoktu/)).toBeVisible();
+  await expect(page.getByText('Binanın konumu kaydedildi.')).toBeVisible();
+  expect((await (await page.request.get(`/api/v1/buildings/${b.id}`, { headers: H })).json()).latitude).toBeCloseTo(40.2219);
 
   const complete = page.getByRole('button', { name: 'Bakımı tamamla' });
   await expect(complete).toBeDisabled();

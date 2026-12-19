@@ -46,6 +46,10 @@ test('arıza ofiste açılır, havuzdan üstlenilir, sahada kapatılır', async 
 
     // QR okutma (telefon kamerasından gelen bağlantıyla aynı akış)
     await page.goto(`/field/scan?mode=fault&fault=${faultId}&code=${e.code}`);
+    // Binanın konumu yok: varıştan önce "konumu kaydet" penceresi çıkar; kaydedince varış kaldığı yerden sürer.
+    const locate = page.getByRole('dialog', { name: 'Asansörün konumunu kaydedin' });
+    await expect(locate).toBeVisible({ timeout: 20_000 });
+    await locate.getByRole('button', { name: 'Konumu kaydet' }).click();
     await expect(page).toHaveURL(new RegExp(`/field/faults/${faultId}$`), { timeout: 30_000 });
     await page.getByRole('button', { name: 'Kat kapısı ve kilitleri' }).click();
     await page.getByRole('radio', { name: 'Çalışıyor' }).click();

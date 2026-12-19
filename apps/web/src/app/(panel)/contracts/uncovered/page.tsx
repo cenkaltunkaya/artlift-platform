@@ -12,6 +12,7 @@ import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDay, type UncoveredElevator } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
+import { LoadError } from '@/components/ui/load-error';
 
 /** Sözleşmesi olmayan veya sözleşmesi bitmiş aktif asansörler (bakım yine açılır; burada işaretlenir). */
 export default function UncoveredElevatorsPage() {
@@ -36,12 +37,15 @@ export default function UncoveredElevatorsPage() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
           </div>
         </div>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Unlink className="size-8" />} title={query ? t('emptySearch') : t('empty')} />
         ) : (

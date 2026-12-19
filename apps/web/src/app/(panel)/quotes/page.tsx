@@ -18,6 +18,7 @@ import { useDay, useQuoteFormat, type QuoteListItem, type QuoteStats } from '@/l
 import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work'] as const;
 type View = (typeof VIEWS)[number];
@@ -200,12 +201,15 @@ function QuotesList() {
             </Field>
           )}
         </FilterBar>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<FileText className="size-8" />} title={query || type || status ? t('emptySearch') : t(`empty.${view}`)} />
         ) : (

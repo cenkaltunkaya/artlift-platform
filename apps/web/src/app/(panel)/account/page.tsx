@@ -17,6 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { ExportButton } from '@/components/reports/parts';
+import { LoadError } from '@/components/ui/load-error';
 
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
@@ -122,12 +123,15 @@ function AccountBalances() {
             ))}
           </Select>
         </div>
+        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
           </div>
+        ) : list.isError && !list.data ? (
+          <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Wallet />} title={t('balances.empty')} description={t('balances.emptyText')} />
         ) : (

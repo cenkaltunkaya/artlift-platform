@@ -59,6 +59,14 @@
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun.",
       "viewerTitle": "{label} önizleme",
       "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin."
+    },
+    "loadError": {
+      "title": "Liste yüklenemedi",
+      "network": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",
+      "hint": "Bu bir hata; kayıtlarınız silinmedi. Biraz sonra tekrar deneyin, sorun sürerse firmanızın yöneticisine haber verin.",
+      "stale": "Liste yenilenemedi; ekrandaki bilgiler güncel olmayabilir.",
+      "retry": "Tekrar dene",
+      "detailTitle": "Kayıt yüklenemedi"
     }
   },
   "locale": {

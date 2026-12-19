@@ -18,7 +18,7 @@ import {
 import { limit } from '../common/throttle.js';
 import { Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext, CustomerAccess } from '../common/request.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from './message.service.js';
 
@@ -169,6 +169,7 @@ export class MessagesController {
 
 /** Kişinin kendi bildirim tercihleri ve anlık bildirim abonelikleri. */
 @Controller('me')
+@CustomerAccess()
 export class MeNotificationsController {
   constructor(private readonly messages: MessageService) {}
 

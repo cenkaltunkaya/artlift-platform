@@ -5,6 +5,8 @@ import { z } from 'zod';
 import {
   arriveFaultSchema,
   assignFaultSchema,
+  faultInternalNoteSchema,
+  type FaultInternalNoteInput,
   faultPrioritySchema,
   officeResolveFaultSchema,
   type OfficeResolveFaultInput,
@@ -127,6 +129,13 @@ export class FaultController {
   @RequirePermission('fault.assign')
   priority(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultPrioritySchema)) body: { urgent: boolean }, @Req() req: AppRequest) {
     return this.faults.setPriority(auth, id, body.urgent, requestMeta(req).ip);
+  }
+
+  /** Gizlilik turu: ofisin iç notu (müşteri görmez). Ofis (atama yetkisi) yazar. */
+  @Post(':id/internal-note')
+  @RequirePermission('fault.assign')
+  internalNote(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultInternalNoteSchema)) body: FaultInternalNoteInput, @Req() req: AppRequest) {
+    return this.faults.setInternalNote(auth, id, body.internalNote, requestMeta(req).ip);
   }
 
   /** 18.12 (Cenk): ofisten "Arızayı gider" — asansör çalışıyor / servis dışı / parça bekleniyor. */

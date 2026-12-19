@@ -264,20 +264,23 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  /** Portal ve PDF için iç okuma (kapsam denetimi çağırandadır). */
+  /** Portal ve PDF için iç okuma (kapsam denetimi çağırandadır). Ofisin iç notu bu yoldan hiç çıkmaz. */
   async getInternal(tenantId: string, id: string) {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
-      return this.detail(f);
+      const { internalNote: _internal, ...rest } = this.detail(f);
+      return rest;
     });
   }
 
+  /** Yöneticiye SMS ile giden form bağlantısı (müşteri yolu: iç not yok). */
   async getByPublicToken(tenantId: string, token: string) {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.status !== 'RESOLVED') throw Errors.notFound();
-      return this.detail(f);
+      const { internalNote: _internal, ...rest } = this.detail(f);
+      return rest;
     });
   }
 
@@ -365,6 +368,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           // Mahsur zaten en üst öncelik; ikisi birlikte işaretlenmez.
           urgent: !input.trapped && !!input.urgent,
           description: input.description,
+          // Müşteri portalından gelen bildirimde iç not olmaz.
+          internalNote: source === 'PORTAL' ? '' : input.internalNote,
           reporterName: input.reporterName,
           reporterPhone: input.reporterPhone ?? null,
           source,
@@ -533,6 +538,21 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { urgent, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.priority', entityType: 'fault', entityId: id, before: { urgent: f.urgent }, after: { number: f.number, urgent }, ip });
       return { ok: true, urgent };
+    });
+  }
+
+  /**
+   * Gizlilik turu (19.12.2026): ofisin iç notu. Açıklamadan ayrı tutulur; müşteri tarafına (portal, PDF, SMS) gitmez.
+   * Kapanmış arızada da yazılabilir (ör. "yönetici aradı, faturayı sordu"). Eski değer denetim kaydında kalır.
+   */
+  async setInternalNote(auth: AuthContext, id: string, internalNote: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { number: true, internalNote: true } });
+      if (!f) throw Errors.notFound();
+      if (f.internalNote === internalNote) return { ok: true, internalNote };
+      await tx.fault.update({ where: { id }, data: { internalNote, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.internal_note', entityType: 'fault', entityId: id, before: { internalNote: f.internalNote }, after: { number: f.number, internalNote }, ip });
+      return { ok: true, internalNote };
     });
   }
 

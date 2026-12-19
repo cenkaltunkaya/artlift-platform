@@ -102,6 +102,16 @@ export const ALL_PERMISSIONS: Permission[] = (Object.keys(PERMISSION_CATALOG) as
 export const PLATFORM_PERMISSIONS: Permission[] = ['system.backup'];
 export const isPlatformPermission = (p: string) => (PLATFORM_PERMISSIONS as string[]).includes(p);
 
+/**
+ * Müşteri tarafı (bina yöneticisi, görevli, sakin) kişilerin sahip olabileceği izinler: portal.* (ofisin
+ * `portal.manage` izni hariç). Yalnız müşteri tarafı rolü olan kişide sunucu diğer izinleri yok sayar; rol ekranında
+ * müşteri rolüne yanlışlıkla personel izni verilse bile personel uçları açılmaz (gizlilik turu, 19.12.2026).
+ */
+export const CUSTOMER_SIDE_PERMISSIONS: Permission[] = PERMISSION_CATALOG.portal
+  .filter((a) => a !== 'manage')
+  .map((a) => `portal.${a}` as Permission);
+export const isCustomerSidePermission = (p: string) => (CUSTOMER_SIDE_PERMISSIONS as string[]).includes(p);
+
 export function isPermission(value: string): value is Permission {
   return (ALL_PERMISSIONS as string[]).includes(value);
 }

@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
+import { useMe } from '@/lib/session';
 import { compressImage } from '@/lib/maintenance';
 import { normDecimal, todayIso, useQuoteFormat } from '@/lib/quotes';
 import {
@@ -26,7 +27,7 @@ import {
   type ExpenseDraft,
   type PaymentSource,
 } from '@/lib/staff';
-import { useCategoryText } from './parts';
+import { SelfApprovalNote, useCategoryText } from './parts';
 import { useStaffSettings } from './leave';
 
 const PHOTO_MAX = 3;
@@ -325,6 +326,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
 /** Ofis: harcamayı onayla / reddet (ret gerekçesini teknisyen görür). */
 export function ExpenseDecision({ expense, onChanged }: { expense: Expense; onChanged: () => void }) {
   const t = useTranslations('hr.expense');
+  const me = useMe();
   const tc = useTranslations('common');
   const errorText = useErrorText();
   const qc = useQueryClient();
@@ -348,6 +350,8 @@ export function ExpenseDecision({ expense, onChanged }: { expense: Expense; onCh
     }
   };
   if (expense.status !== 'SUBMITTED') return null;
+  // İç kontrol: kendi harcamasına karar verilemez (sunucu da engeller); başka bir yetkili onaylar.
+  if (expense.user?.id === me.user.id) return <SelfApprovalNote />;
   return (
     <>
       <div className="flex gap-2">

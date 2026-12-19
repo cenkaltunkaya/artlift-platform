@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
 import { OfficeResolveButton } from '@/components/faults/office-resolve';
+import { FaultInternalNote } from '@/components/faults/internal-note';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
@@ -232,6 +233,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           <CardHeader icon={<Info />} title={t('info')} />
           <div className="flex flex-col gap-3 p-5 text-sm">
             <p className="text-base">{f.description || '—'}</p>
+            <FaultInternalNote key={f.version} faultId={f.id} note={f.internalNote ?? ''} canEdit={can('fault.assign')} />
             <p className="text-muted">
               {t('reporter')}: {f.reporterName || '—'}
               {f.reporterPhone && (

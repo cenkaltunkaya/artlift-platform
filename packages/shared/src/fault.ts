@@ -67,6 +67,8 @@ export const DEFAULT_FAULT_SETTINGS: FaultSettings = {
 export const createFaultSchema = z.object({
   elevatorId: z.uuid(),
   description: z.string().trim().min(3, 'errors.required').max(1000, 'errors.too_long'),
+  /** Gizlilik turu (19.12.2026): ofisin iç notu; müşteri tarafına ve forma hiç gitmez. */
+  internalNote: z.string().trim().max(1000, 'errors.too_long').default(''),
   reporterName: z.string().trim().max(120, 'errors.too_long').default(''),
   reporterPhone: optionalPhoneSchema,
   trapped: z.boolean().default(false),
@@ -80,6 +82,9 @@ export const createFaultSchema = z.object({
 
 export const assignFaultSchema = z.object({ userId: z.uuid() });
 export const faultPrioritySchema = z.object({ urgent: z.boolean() });
+/** Ofisin iç notu (müşteri görmez); kapanmış arızada da güncellenebilir. */
+export const faultInternalNoteSchema = z.object({ internalNote: z.string().trim().max(1000, 'errors.too_long') });
+export type FaultInternalNoteInput = z.output<typeof faultInternalNoteSchema>;
 
 /**
  * 18.12.2026 (Cenk): ofisten "Arızayı gider". Asansörün son durumu seçilir: çalışıyor (arıza geçmişe düşer),

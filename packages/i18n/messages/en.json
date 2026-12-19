@@ -1339,6 +1339,7 @@
     "leave_oncall_decision_required": "The leave overlaps on-call weeks: choose who takes over each week.",
     "leave_no_workdays": "There are no working days in the selected dates.",
     "leave_opening_exists": "An opening balance already exists for this person; use an adjustment.",
+    "self_approval_forbidden": "Another authorised person must approve your own request.",
     "leave_not_pending": "This leave request is not awaiting approval.",
     "oncall_same_user": "On-call duty cannot be handed to the person going on leave.",
     "leave_started": "A leave that has started cannot be cancelled; shorten it for an early return.",
@@ -2528,7 +2529,11 @@
         "URGENTHint": "No one trapped, but it should not wait; moves up the list.",
         "TRAPPED": "Someone is trapped",
         "TRAPPEDHint": "Urgent alert to all technicians; SMS too outside working hours."
-      }
+      },
+      "descriptionHint": "The building manager and caretaker see this description in the portal and on the fault form.",
+      "internalNoteLabel": "Internal note (not shown to the customer)",
+      "internalNoteHint": "Visible only inside the company; never shown in the portal, on the form or in SMS.",
+      "internalNotePlaceholder": "E.g. Manager called, asked about the invoice"
     },
     "partsQuote": "Prepare parts quote",
     "strip": {
@@ -2602,7 +2607,16 @@
       },
       "closedBy": "Closed from the office by {name}"
     },
-    "customerHistory": "Past faults"
+    "customerHistory": "Past faults",
+    "internalNote": {
+      "title": "Internal note",
+      "hint": "Visible only inside the company; the customer (manager, caretaker, resident) never sees it, and it is not on the form or in SMS.",
+      "empty": "No internal note.",
+      "edit": "Edit internal note",
+      "add": "Add internal note",
+      "save": "Save",
+      "saved": "Internal note saved."
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -6906,7 +6920,8 @@
       "assetWarnDays": "Asset warning days",
       "shortMaintenance": "Very short maintenance (min)",
       "endOfMonthDays": "Days counted as month end"
-    }
+    },
+    "selfApproval": "Another authorised person must approve your own request."
   },
   "notFound": {
     "title": "Page not found",

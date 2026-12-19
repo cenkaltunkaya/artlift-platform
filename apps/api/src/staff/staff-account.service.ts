@@ -26,7 +26,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, fullName, money, monthDate, remember, STAFF_SEQ, staffCash, toDay, todayIso, userRef, ZERO } from './common.js';
+import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, fullName, money, monthDate, remember, STAFF_SEQ, staffCash, toDay, todayIso, userRef, ZERO, assertNotOwnRequest } from './common.js';
 
 type AdvanceRow = Prisma.AdvanceGetPayload<object>;
 type User = { id: string; firstName: string; lastName: string };
@@ -149,6 +149,7 @@ export class StaffAccountService {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const a = await tx.advance.findUnique({ where: { id } });
       if (!a) throw Errors.notFound();
+      assertNotOwnRequest(auth, a.userId);
       const { count } = await tx.advance.updateMany({
         where: { id, status: 'REQUESTED' },
         data: { status: 'APPROVED', decidedById: auth.userId, decidedAt: new Date(), decisionNote: input.note, ...(input.installments ? { installments: input.installments } : {}), version: { increment: 1 } },
@@ -164,6 +165,7 @@ export class StaffAccountService {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const a = await tx.advance.findUnique({ where: { id } });
       if (!a) throw Errors.notFound();
+      assertNotOwnRequest(auth, a.userId);
       const { count } = await tx.advance.updateMany({ where: { id, status: { in: ['REQUESTED', 'APPROVED'] } }, data: { status: 'REJECTED', decidedById: auth.userId, decidedAt: new Date(), decisionNote: note, version: { increment: 1 } } });
       if (!count) throw Errors.conflict('ADVANCE_NOT_PENDING');
       if (a.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [a.userId], 'advance.rejected', { advanceId: id, number: a.number });

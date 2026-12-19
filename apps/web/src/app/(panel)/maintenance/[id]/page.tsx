@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CalendarDays, FileText, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
+import { Building2, CalendarDays, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -12,7 +12,7 @@ import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog'
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -20,6 +20,7 @@ import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceDetail } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import { FieldPartsList } from '@/components/stock/parts-list';
+import { PdfButton } from '@/components/pdf-actions';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -118,10 +119,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               </Button>
             )}
             {m.status === 'COMPLETED' && (
-              <a href={`/api/v1/maintenance/${m.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({  })}>
-                <FileText className="size-4" aria-hidden />
-                {t('pdf')}
-              </a>
+              <PdfButton variant="primary" url={`/api/v1/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf')} />
             )}
           </div>
         </div>

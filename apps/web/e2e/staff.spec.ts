@@ -204,11 +204,12 @@ test('ofis demirbaş zimmetler, teknisyen imzalar, tutanak PDF açılır', async
   await expect(t.getByText('Zimmet imzalandı')).toBeVisible();
   await expect(t.getByText('İmzalı').first()).toBeVisible();
 
-  const link = t.getByRole('link', { name: 'Zimmet tutanağı (PDF)' }).first();
-  const href = (await link.getAttribute('href'))!;
-  const pdf = await t.request.get(href);
-  expect(pdf.status()).toBe(200);
-  expect(pdf.headers()['content-type']).toContain('application/pdf');
+  // Tutanak düğmesi PDF menüsünü açar; İndir dosyayı indirir.
+  await t.getByRole('button', { name: 'Zimmet tutanağı (PDF)' }).first().click();
+  const dl = t.waitForEvent('download');
+  await t.getByRole('menuitem', { name: 'İndir' }).or(t.getByRole('dialog').getByRole('button', { name: 'İndir' })).click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/\.pdf$/);
   // Ofis de değerini görür; teknisyenin yanıtında değer alanı yoktur
   const mine = await (await t.request.get('/api/v1/me/assets', { headers: H })).json();
   expect(JSON.stringify(mine)).not.toContain('"value"');

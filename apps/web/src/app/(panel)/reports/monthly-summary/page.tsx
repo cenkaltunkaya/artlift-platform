@@ -12,13 +12,13 @@ import { MonthPicker } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
 import { Field, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { sharePdf } from '@/lib/account';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useMonthName, type MonthlySummary } from '@/lib/reports';
 import { useCan } from '@/lib/session';
 import { thisMonth } from '@/lib/staff';
 import type { Page } from '@/lib/types';
+import { PdfButton } from '@/components/pdf-actions';
 
 /**
  * Ofis: binanın aylık bakım özeti önizlemesi (bina kartından açılır), PDF ve "E-postayla gönder" (bina yöneticisine,
@@ -35,7 +35,7 @@ function OfficeMonthly() {
   const buildingId = params.get('buildingId') ?? '';
   const raw = params.get('month') ?? '';
   const month = /^\d{4}-\d{2}$/.test(raw) ? raw : thisMonth();
-  const [busy, setBusy] = useState<'pdf' | 'email' | null>(null);
+  const [busy, setBusy] = useState<'email' | null>(null);
   const allowed = can('report.read') && can('building.read') && can('maintenance.read');
   const setParam = (patch: Record<string, string>) => {
     const p = new URLSearchParams(params.toString());
@@ -55,16 +55,6 @@ function OfficeMonthly() {
   });
   if (!allowed) return <NoAccess />;
   const query = `buildingId=${buildingId}&month=${month}`;
-  const pdf = async () => {
-    setBusy('pdf');
-    try {
-      await sharePdf(`/api/v1/reports/monthly-summary/pdf?${query}`, `aylik-ozet_${month}.pdf`);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(null);
-    }
-  };
   const email = async () => {
     setBusy('email');
     try {
@@ -89,10 +79,7 @@ function OfficeMonthly() {
           actions={
             buildingId ? (
               <>
-                <Button variant="secondary" loading={busy === 'pdf'} disabled={!q.data} onClick={pdf}>
-                  <FileDown className="size-4" aria-hidden />
-                  {t('pdf')}
-                </Button>
+                <PdfButton url={`/api/v1/reports/monthly-summary/pdf?${query}`} filename={`aylik-ozet_${month}.pdf`} label={t('pdf')} disabled={!q.data} icon={<FileDown className="size-4" aria-hidden />} />
                 <Button loading={busy === 'email'} disabled={!q.data} onClick={email}>
                   <Mail className="size-4" aria-hidden />
                   {t('email')}

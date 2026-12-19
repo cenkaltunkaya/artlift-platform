@@ -158,3 +158,21 @@ html[data-theme='dark'] {
     break-after: auto;
   }
 }
+
+/*
+ * iPhone, yazı boyutu 16px'ten küçük bir kutuya dokununca sayfayı büyütür ve öyle bırakır;
+ * o zaman alttaki sabit çubuklar (Kaydet/Gönder, alt menü) ekranın köşelerine taşar.
+ * Dokunmatik ekranlarda form kutuları 16px: büyütme olmaz. Masaüstü görünümü değişmez.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
+html {
+  touch-action: manipulation;
+}

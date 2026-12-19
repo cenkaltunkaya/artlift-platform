@@ -4,17 +4,17 @@ import { CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { toast } from 'sonner';
 import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { sharePdf, type OnlineStatus, type PortalAccountHome, type PortalPayment, type Statement } from '@/lib/account';
+import { type OnlineStatus, type PortalAccountHome, type PortalPayment, type Statement } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay } from '@/lib/quotes';
+import { PdfButton } from '@/components/pdf-actions';
 
 /** Online ödeme dönüşü: sonuç sunucudan sorulur (adres satırındaki "başarılı" bilgisine güvenilmez). */
 function PaymentResult({ id }: { id: string }) {
@@ -104,29 +104,16 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
   const ta = useTranslations('account');
   const money = useMoney();
   const day = useDay();
-  const errorText = useErrorText();
   const [tab, setTab] = useState<'movements' | 'receipts'>('movements');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [paying, setPaying] = useState(false);
-  const [pdfBusy, setPdfBusy] = useState(false);
   const full = c.level === 'FULL';
   const range = new URLSearchParams();
   if (from) range.set('from', from);
   if (to) range.set('to', to);
   const statement = useQuery({ queryKey: ['portal', 'statement', c.id, from, to], queryFn: () => api<Statement>(`/portal/account/${c.id}/statement?${range}`), enabled: full && tab === 'movements' });
   const receipts = useQuery({ queryKey: ['portal', 'receipts', c.id], queryFn: () => api<PortalPayment[]>(`/portal/account/${c.id}/payments`), enabled: full && tab === 'receipts' });
-  const pdf = async (url: string, name: string) => {
-    setPdfBusy(true);
-    try {
-      await sharePdf(url, name);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setPdfBusy(false);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
@@ -155,10 +142,7 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
                 </button>
               ))}
             </div>
-            <Button size="sm" variant="secondary" loading={pdfBusy} onClick={() => pdf(`/api/v1/portal/account/${c.id}/statement.pdf?${range}`, `${t('statementFile')}.pdf`)}>
-              <FileDown className="size-4" aria-hidden />
-              {t('statementPdf')}
-            </Button>
+            <PdfButton size="sm" url={`/api/v1/portal/account/${c.id}/statement.pdf?${range}`} filename={`${t('statementFile')}.pdf`} label={t('statementPdf')} icon={<FileDown className="size-4" aria-hidden />} />
           </div>
           {tab === 'movements' ? (
             <>
@@ -205,9 +189,7 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums">{money(p.amount)}</span>
-                  <Button size="sm" variant="ghost" aria-label={t('receiptPdf', { number: p.number })} onClick={() => pdf(`/api/v1/portal/account/payments/${p.id}/receipt.pdf`, `${p.number}.pdf`)}>
-                    <FileDown className="size-4" aria-hidden />
-                  </Button>
+                  <PdfButton iconOnly url={`/api/v1/portal/account/payments/${p.id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('receiptPdf', { number: p.number })} icon={<FileDown className="size-5" aria-hidden />} />
                 </li>
               ))}
             </ul>

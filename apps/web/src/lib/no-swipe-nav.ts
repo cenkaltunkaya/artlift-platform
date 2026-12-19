@@ -5,25 +5,36 @@ import { useBackNav } from './back-nav';
 
 /**
  * Telefonda kenardan yana çekme (Cenk 17.12):
- * - Soldan çekince iPhone uygulamalarındaki gibi sayfa parmakla birlikte sağa kayar; yeterince çekilince bir önceki
- *   sayfaya, kalınan yere döner (tarayıcı geçmişi; geçmiş yoksa sayfanın "‹ Geri" hedefine ya da ana sayfaya).
+ * - Soldan çekince iPhone uygulamalarındaki gibi sayfa parmakla birlikte sağa kayar; yeterince çekilince BİR ÜST
+ *   sayfaya gider (Cenk 19.12: tarayıcı geçmişinde geri gitmek "hiç bitmiyordu"). Üst sayfa: sayfanın "‹ Geri"
+ *   hedefi, yoksa ana sayfa; ana sayfada çekmek hiçbir şey yapmaz. Bir önceki sayfa zaten üst sayfaysa
+ *   geçmişte geri gidilir ki kalınan yere (kaydırma konumu) dönülsün.
  * - Sağdan çekince hiçbir şey olmaz (tarayıcının "ileri" hareketi kapalı).
  * Tarayıcının kendi kenar hareketi kapatılır ki iki geri dönüş üst üste binmesin. Dokunma ve dikey kaydırma etkilenmez.
  */
 const EDGE = 28;
-const DEPTH_KEY = 'artlift.navDepth';
+const PREV_KEY = 'artlift.prevPath';
+const CUR_KEY = 'artlift.curPath';
+const pathOf = (href: string) => href.split(/[?#]/)[0] || '/';
 
-export function useEdgeSwipeBack(targetSelector = '#main') {
+export function useEdgeSwipeBack(home = '/', targetSelector = '#main') {
   const router = useRouter();
   const pathname = usePathname();
   const back = useBackNav()?.back;
   const backRef = useRef(back);
   backRef.current = back;
+  const homeRef = useRef(home);
+  homeRef.current = home;
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
 
-  // Uygulama içinde kaç sayfa ilerlendiğini sayar: geçmiş yoksa (bağlantıdan açıldıysa) geri yerine üst sayfaya gidilir.
+  // Bir önceki sayfayı hatırlar: üst sayfa oysa geçmişte geri gidilir (kaydırma konumu korunur).
   useEffect(() => {
-    const n = Number(sessionStorage.getItem(DEPTH_KEY) ?? '0');
-    sessionStorage.setItem(DEPTH_KEY, String(n + 1));
+    const cur = sessionStorage.getItem(CUR_KEY);
+    if (cur !== pathname) {
+      if (cur) sessionStorage.setItem(PREV_KEY, cur);
+      sessionStorage.setItem(CUR_KEY, pathname);
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -48,7 +59,8 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
       mode = null;
       start = null;
       if (!t || e.touches.length > 1) return;
-      if (t.clientX < EDGE) mode = 'undecided';
+      // Ana sayfada üst sayfa yok: soldan çekme yalnız tarayıcı hareketini engeller.
+      if (t.clientX < EDGE) mode = !backRef.current && pathRef.current === homeRef.current ? 'block' : 'undecided';
       else if (t.clientX > width() - EDGE) mode = 'block';
       else return;
       start = { x: t.clientX, y: t.clientY, t: Date.now() };
@@ -85,12 +97,11 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
           const node = el;
           node.style.transition = 'transform 160ms ease-out';
           node.style.transform = `translateX(${width()}px)`;
-          const depth = Number(sessionStorage.getItem(DEPTH_KEY) ?? '0');
+          const target = backRef.current?.href ?? homeRef.current;
+          const prev = sessionStorage.getItem(PREV_KEY);
           window.setTimeout(() => {
-            if (depth > 1 && window.history.length > 1) {
-              sessionStorage.setItem(DEPTH_KEY, String(Math.max(0, depth - 2)));
-              router.back();
-            } else router.push(backRef.current?.href ?? '/');
+            if (prev && prev === pathOf(target) && window.history.length > 1) router.back();
+            else router.push(target);
             window.setTimeout(() => {
               node.style.transition = '';
               node.style.transform = '';
@@ -103,11 +114,15 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
       mode = null;
     };
 
+    // iPhone viewport ayarına rağmen iki parmakla büyütmeye izin verir; uygulama gibi dursun diye engellenir.
+    const noPinch = (e: Event) => e.preventDefault();
+    document.addEventListener('gesturestart', noPinch);
     document.addEventListener('touchstart', onStart, { passive: true });
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', () => reset(true), { passive: true });
     return () => {
+      document.removeEventListener('gesturestart', noPinch);
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);

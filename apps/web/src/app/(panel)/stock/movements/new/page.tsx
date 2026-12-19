@@ -245,7 +245,7 @@ function NewMovement() {
         </Card>
 
         {error && <Alert>{error.text}</Alert>}
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 p-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-3">
             {!ready && <p className="me-auto text-[13px] text-muted">{lines.length ? (kind === 'OUT' && reason.trim().length < 3 ? t('needReason') : t('needQuantity')) : t('needLines')}</p>}
             <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>

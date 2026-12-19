@@ -232,7 +232,7 @@ function MobileTabBar({ tabs, onMenu, onCreate }: { tabs: Tab[]; onMenu: () => v
   return (
     <nav
       aria-label={t('label')}
-      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden"
     >
       {tabs.map((x, i) => {
         const active = x.href === current;
@@ -320,7 +320,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const back = useBackNav()?.back;
-  useEdgeSwipeBack();
   useScrollRestore();
   const me = useMe();
   const router = useRouter();
@@ -341,7 +340,9 @@ function Shell({ children }: { children: ReactNode }) {
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
-  const mobileTabs = useMobileTabs()?.slice(0, quick ? 4 : 5) ?? null;
+  const allTabs = useMobileTabs();
+  const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
+  useEdgeSwipeBack(allTabs?.[0]?.href ?? '/');
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();

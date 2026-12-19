@@ -1,7 +1,7 @@
 'use client';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, FileText, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Building2, ChevronRight, ClipboardCheck, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker, type StaffOption } from '@/components/faults/assign-picker';
@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -26,6 +26,7 @@ import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
 import { FieldPartsList } from '@/components/stock/parts-list';
+import { PdfButton } from '@/components/pdf-actions';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
   const d = useDate();
@@ -190,10 +191,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               </Button>
             )}
             {f.status === 'RESOLVED' && (
-              <a href={`/api/v1/faults/${f.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass({  })}>
-                <FileText className="size-4" aria-hidden />
-                {t('pdf')}
-              </a>
+              <PdfButton variant="primary" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
             )}
           </div>
         </div>

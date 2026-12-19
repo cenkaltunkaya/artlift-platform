@@ -63,7 +63,8 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   await complete.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bakımı tamamla' }).click();
   await expect(page.getByText(/Bakım tamamlandı: BK-\d{4}-\d{4}/).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /Bakım formunu aç/ })).toBeVisible();
+  // PDF düğmesi menü açar (görüntüle / paylaş / indir).
+  await expect(page.getByRole('button', { name: /Bakım formunu aç/ })).toBeVisible();
 
   // Ofis listesi
   await page.goto('/maintenance');

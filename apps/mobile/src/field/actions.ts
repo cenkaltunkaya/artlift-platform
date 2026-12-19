@@ -1,4 +1,4 @@
-import type { FieldLocation } from '@artlift/shared';
+import type { BuildingLocationRefType, FieldLocation } from '@artlift/shared';
 import { newClientId } from '../lib/ids';
 import type { Outbox } from '../offline/outbox';
 import type { OutboxFile } from '../offline/types';
@@ -11,6 +11,29 @@ import type { Draft, DraftPart } from './drafts';
 const at = () => new Date().toISOString();
 const parts = (p: DraftPart[]) =>
   p.filter((x) => x.name.trim() && x.quantity > 0).map((x) => ({ materialId: x.materialId ?? null, name: x.name.trim(), quantity: x.quantity, unit: x.unit ?? null }));
+
+const REF_TYPES = { maintenance: 'MAINTENANCE', fault: 'FAULT', workOrder: 'WORK_ORDER' } as const;
+/** Kuyruktaki konum kaydının adresi (aynı bina için ikinci kez sorulmasın diye yerelde de bakılır). */
+export const buildingLocationPath = (buildingId: string) => `/field/buildings/${buildingId}/location`;
+
+/**
+ * 19.12.2026 — ilk işlemde konum kaydı: başlatmadan ÖNCE kuyruğa girer (kuyruk sırayla gider; çekimsizde de çalışır).
+ * Sunucu doğruluğu (≤ 50 m) ve "önceki konum" 10 dk kuralını `at` (işlem anı) ile yeniden denetler.
+ */
+export function saveBuildingLocation(o: Outbox, a: { buildingId: string; label: string; location: FieldLocation & { accuracy: number }; at: string; ref: { type: BuildingLocationRefType; id?: string } }) {
+  return o.enqueue({
+    clientId: newClientId(),
+    action: 'OTHER',
+    method: 'POST',
+    path: buildingLocationPath(a.buildingId),
+    body: { ...a.location, at: a.at, ref: a.ref },
+    multipart: false,
+    files: [],
+    label: a.label,
+    refType: REF_TYPES[a.ref.type],
+    refId: a.ref.id ?? null,
+  });
+}
 
 export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
   return o.enqueue({

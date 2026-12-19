@@ -224,3 +224,52 @@ export function LocationPicker({
     </div>
   );
 }
+
+/**
+ * Salt okunur küçük harita (ilk konum kaydı penceresi): işaret + doğruluk dairesi. Google anahtarı yoksa ya da harita
+ * yüklenemezse hiçbir şey çizmez (`onUnavailable`); çağıran koordinat + "Haritada aç" gösterir.
+ */
+export function MapPreview({ latitude, longitude, accuracy, locale, onUnavailable }: { latitude: number; longitude: number; accuracy: number; locale: string; onUnavailable?: () => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  const parts = useRef<{ map: google.maps.Map; marker: google.maps.Marker; circle: google.maps.Circle } | null>(null);
+  const [failed, setFailed] = useState(!KEY);
+  const unavailable = useRef(onUnavailable);
+  unavailable.current = onUnavailable;
+
+  useEffect(() => {
+    if (failed) unavailable.current?.();
+  }, [failed]);
+
+  useEffect(() => {
+    if (!KEY || !el.current) return;
+    let cancelled = false;
+    loadMaps(locale)
+      .then((maps) => {
+        if (cancelled || !el.current) return;
+        const center = { lat: latitude, lng: longitude };
+        const map = new maps.Map(el.current, { center, zoom: 18, disableDefaultUI: true, gestureHandling: 'none', clickableIcons: false, keyboardShortcuts: false });
+        const marker = new maps.Marker({ map, position: center });
+        const circle = new maps.Circle({ map, center, radius: accuracy, strokeWeight: 1, strokeOpacity: 0.6, fillOpacity: 0.15 });
+        parts.current = { map, marker, circle };
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+    // Harita bir kez kurulur; konum değiştikçe aşağıdaki etki günceller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
+
+  useEffect(() => {
+    const p = parts.current;
+    if (!p) return;
+    const center = { lat: latitude, lng: longitude };
+    p.marker.setPosition(center);
+    p.circle.setCenter(center);
+    p.circle.setRadius(accuracy);
+    p.map.panTo(center);
+  }, [latitude, longitude, accuracy]);
+
+  if (failed) return null;
+  return <div ref={el} className="h-40 w-full overflow-hidden rounded-xl bg-canvas" aria-hidden />;
+}

@@ -84,7 +84,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       <div>
         <BackLink href="/users">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white">{initials(u)}</span>
+          <span className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-on-brand">{initials(u)}</span>
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {fullName(u)}

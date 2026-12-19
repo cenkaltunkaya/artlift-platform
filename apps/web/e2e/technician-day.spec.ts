@@ -42,7 +42,8 @@ test('teknisyen günü: bugünkü işlerim, açılır kontrol listesi, sıradaki
   const t = tech.page;
 
   const c = await mk(page, '/api/v1/customers', { name: `E2E Gün Sitesi ${tag}` });
-  const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Gün Blok ${tag}`, managerName: 'Gül Yönetici', managerPhone: '05321234567' });
+  // 19.12.2026: binanın konumu ofiste girilmiş (konumsuz binada önce "ilk konum kaydı" penceresi çıkar; ayrı test: location-first.spec).
+  const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Gün Blok ${tag}`, latitude: 41.0082, longitude: 28.9784, managerName: 'Gül Yönetici', managerPhone: '05321234567' });
   const e1 = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: 'Sol', maintenanceTechnicianId: tech.id });
   await mk(page, '/api/v1/elevators', { buildingId: b.id, name: 'Sağ', maintenanceTechnicianId: tech.id });
   const fault = await mk(page, '/api/v1/faults', { elevatorId: e1.id, description: `E2E kapı arızası ${tag}`, reporterName: 'Kapıcı Ali', reporterPhone: '05329876543' });

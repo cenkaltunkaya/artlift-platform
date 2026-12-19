@@ -23,10 +23,11 @@ afterAll(async () => {
   await app.close();
 });
 
-async function setup() {
+/** located: bina konumu ofiste girilmiş (19.12.2026'dan beri konumsuz binada önce "ilk konum kaydı" istenir). */
+async function setup(opts: { located?: boolean } = {}) {
   const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
   const c = await owner.post('/customers', { name: 'Gençsa Sitesi' });
-  const b = await owner.post('/buildings', { customerId: c.body.id, name: 'B Blok', region: 'Nilüfer' });
+  const b = await owner.post('/buildings', { customerId: c.body.id, name: 'B Blok', region: 'Nilüfer', ...(opts.located ? { latitude: HERE.latitude, longitude: HERE.longitude } : {}) });
   const e1 = await owner.post('/elevators', { buildingId: b.body.id, name: 'B Blok Asansör', maintenanceTechnicianId: tech.id });
   const e2 = await owner.post('/elevators', { buildingId: b.body.id, name: 'B Blok Yük', maintenanceTechnicianId: tech.id });
   return { tech, building: b.body, e1: e1.body, e2: e2.body };
@@ -58,10 +59,16 @@ describe('Aylık bakım', () => {
     expect(noLoc.body.code).toBe('LOCATION_REQUIRED');
     expect((await tech.client.post('/maintenance/start', { code: 'AL-99999', method: 'QR', location: HERE })).body.code).toBe('ELEVATOR_CODE_NOT_FOUND');
 
-    // Binanın konumu yoktu: ilk bakımın konumu binaya yazılır.
+    // Binanın konumu yoktu: bakım başlamaz, önce "ilk konum kaydı" istenir (19.12.2026); konum sessizce yazılmaz.
+    const need = await tech.client.post('/maintenance/start', { code: e1.code.toLowerCase(), method: 'QR', location: HERE });
+    expect(need.status).toBe(400);
+    expect(need.body).toMatchObject({ code: 'BUILDING_LOCATION_REQUIRED', meta: { buildingId: building.id, ref: { type: 'maintenance' } } });
+    expect((await owner.get(`/buildings/${building.id}`)).body.latitude).toBeNull();
+    const saved = await tech.client.post(`/field/buildings/${building.id}/location`, { ...HERE, ref: need.body.meta.ref });
+    expect(saved.status).toBe(201);
     const start = await tech.client.post('/maintenance/start', { code: e1.code.toLowerCase(), method: 'QR', location: HERE });
     expect(start.status).toBe(201);
-    expect(start.body).toMatchObject({ resumed: false, locationStatus: 'REFERENCE_SET' });
+    expect(start.body).toMatchObject({ resumed: false, locationStatus: 'VERIFIED' });
     const b = await owner.get(`/buildings/${building.id}`);
     expect(b.body.latitude).toBeCloseTo(40.2219);
     // Aynı kişi tekrar okutursa kaldığı yerden devam eder.
@@ -120,7 +127,7 @@ describe('Aylık bakım', () => {
   });
 
   it('uzak konum işaretlenir; iptal edilen bakım beklemeye döner; aynı anda tek bakım', async () => {
-    const { tech, e1, e2 } = await setup();
+    const { tech, e1, e2 } = await setup({ located: true });
     const first = await tech.client.post('/maintenance/start', { code: e1.code, method: 'QR', location: HERE });
     expect((await tech.client.post('/maintenance/start', { code: e2.code, method: 'QR', location: HERE })).body.code).toBe('ANOTHER_MAINTENANCE_IN_PROGRESS');
     expect((await tech.client.post(`/maintenance/${first.body.id}/cancel`)).status).toBe(201);
@@ -143,7 +150,7 @@ describe('Aylık bakım', () => {
   });
 
   it('yetki ile QR atlanabilir (gerekçe zorunlu); ofis listesi süzgeçleri ve asansör geçmişi', async () => {
-    const { tech, e1 } = await setup();
+    const { tech, e1 } = await setup({ located: true });
     const noReason = await owner.post('/maintenance/start', { code: e1.code, method: 'MANUAL', location: HERE });
     expect(noReason.status).toBe(422);
     const s = await owner.post('/maintenance/start', { code: e1.code, method: 'MANUAL', qrSkipReason: 'QR etiketi sökülmüş', location: HERE });

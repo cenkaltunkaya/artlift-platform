@@ -40,7 +40,7 @@ function PillLink({ href, children, external, strong }: { href: string; children
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
       className={cn(
         'inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors active:scale-95 [&>svg]:size-4',
-        strong ? 'bg-brand text-white hover:bg-brand-strong' : 'border border-line bg-surface text-brand hover:bg-canvas',
+        strong ? 'bg-brand text-on-brand hover:bg-brand-strong' : 'border border-line bg-surface text-brand hover:bg-canvas',
       )}
     >
       {children}
@@ -111,7 +111,7 @@ export function TodayWork() {
               href={activeFault ? `/field/faults/${activeFault.id}` : `/field/${activeMaint!.id}`}
               className="flex items-center gap-3 border-b border-line bg-brand-soft px-4 py-3 sm:px-5"
             >
-              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
                 <Play className="size-4.5" />
               </span>
               <span className="min-w-0 flex-1">
@@ -237,7 +237,7 @@ export function TodayWork() {
             <div className="border-t border-line p-3 sm:px-5">
               <Link
                 href="/field/scan"
-                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-strong"
+                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-on-brand shadow-sm transition-colors hover:bg-brand-strong"
               >
                 <QrCode className="size-5" aria-hidden />
                 {t('scan')}

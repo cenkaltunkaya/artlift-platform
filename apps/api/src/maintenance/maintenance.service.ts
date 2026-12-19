@@ -535,7 +535,7 @@ export class MaintenanceService {
         if (fault) throw new AppError(HttpStatus.CONFLICT, 'FAULT_ASSIGNED_ON_ELEVATOR', { meta: { faultId: fault.id, number: fault.number, trapped: fault.trapped } });
       }
 
-      const { locationStatus, distanceM: dist } = await checkSite(tx, this.audit, { auth, ip, ref: { type: 'maintenance', id: m.id } }, cfg, m.elevator.building, loc);
+      const { locationStatus, distanceM: dist } = checkSite({ ref: { type: 'maintenance', id: m.id } }, cfg, m.elevator.building, loc);
       const updated = await tx.maintenance.update({
         where: { id: m.id },
         data: {
@@ -584,7 +584,7 @@ export class MaintenanceService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.elevator.findFirst({
         where: { code: { equals: code.trim().toUpperCase(), mode: 'insensitive' } },
-        select: { id: true, code: true, name: true, archivedAt: true, lifecycle: true, building: { select: { id: true, name: true } } },
+        select: { id: true, code: true, name: true, archivedAt: true, lifecycle: true, building: { select: { id: true, name: true, latitude: true, longitude: true } } },
       });
       if (!e || e.archivedAt) throw Errors.notFound();
       const faults = auth.permissions.has('fault.claim')
@@ -619,7 +619,13 @@ export class MaintenanceService {
               ? { action: 'MAINTENANCE_START' as const, maintenanceId: m.id }
               : { action: 'NONE' as const };
       return {
-        elevator: { id: e.id, code: e.code, name: e.name, building: e.building },
+        // hasLocation: binanın konumu yoksa istemci "ilk konum kaydı" penceresini açar (koordinat burada dönmez).
+        elevator: {
+          id: e.id,
+          code: e.code,
+          name: e.name,
+          building: { id: e.building.id, name: e.building.name, hasLocation: e.building.latitude !== null && e.building.longitude !== null },
+        },
         faults: faults.map(({ assigneeId, ...f }) => ({ ...f, assignedToMe: assigneeId === auth.userId })),
         maintenance: m ? { id: m.id, status: m.status, period: periodText(m.period), mine: mineM > 0, inProgressByMe: m.status === 'IN_PROGRESS' && m.performedById === auth.userId } : null,
         suggestion,

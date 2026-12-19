@@ -252,7 +252,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   onClick={() => go(h)}
                   className={cn('flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2', on ? 'bg-brand-soft' : 'hover:bg-canvas')}
                 >
-                  <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4', on ? 'bg-brand text-white' : 'bg-canvas text-muted')}>
+                  <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4', on ? 'bg-brand text-on-brand' : 'bg-canvas text-muted')}>
                     <h.icon />
                   </span>
                   <span className="min-w-0 flex-1">

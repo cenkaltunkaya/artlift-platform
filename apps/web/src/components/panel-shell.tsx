@@ -5,7 +5,8 @@ import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
@@ -123,7 +124,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                        active ? 'bg-brand font-medium text-white shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
+                        active ? 'bg-brand font-medium text-on-brand shadow-sm shadow-black/20' : 'text-white/65 hover:bg-white/5 hover:text-white',
                       )}
                     >
                       <i.icon className="size-4.5 shrink-0" aria-hidden />
@@ -350,10 +351,11 @@ function Shell({ children }: { children: ReactNode }) {
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
   const allTabs = useMobileTabs();
   const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
-  useEdgeSwipeBack(allTabs?.[0]?.href ?? '/');
+  useEdgeSwipeBack();
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
+  useBrandColor(me.tenant.primaryColor);
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
     qc.clear();
@@ -361,7 +363,7 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div style={{ '--brand': me.tenant.primaryColor } as CSSProperties} className={cn('min-h-dvh lg:ps-64 print:ps-0', showTabs && 'max-lg:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
+    <div className={cn('min-h-dvh lg:ps-64 print:ps-0', showTabs && 'max-lg:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
@@ -409,7 +411,7 @@ function Shell({ children }: { children: ReactNode }) {
         <NotificationBell />
         <Menu>
           <MenuTrigger className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
-            <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">{initials(me.user)}</span>
+            <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-brand">{initials(me.user)}</span>
             <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{fullName(me.user)}</span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden />
           </MenuTrigger>
@@ -454,7 +456,7 @@ function Shell({ children }: { children: ReactNode }) {
             title={t('common.noAccessTitle')}
             description={t('common.noAccessText')}
             action={
-              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-strong">
+              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
                 {t('nav.dashboard')}
               </Link>
             }

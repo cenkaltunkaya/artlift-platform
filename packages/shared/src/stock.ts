@@ -168,6 +168,9 @@ export const depotTargetsSchema = z.object({
     }),
 });
 
+/** Teknisyen: aracındaki eksiklerin tamamlanmasını ister (stok sorumlularına bildirim). */
+export const restockRequestSchema = z.object({ note: text(300) });
+
 export const depotListSchema = z.object({
   archived: z.enum(['true', 'false', 'all']).default('false'),
   type: z.enum(DEPOT_TYPES).optional(),

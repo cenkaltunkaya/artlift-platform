@@ -28,3 +28,5 @@ process.env.BACKUP_STATE_DIR = './.test-backup-state';
 process.env.BACKUP_REQUEST_DIR = './.test-backup-requests';
 process.env.BACKUP_REQUEST_SECRET = 'test-backup-request-secret-0123456789abcdef';
 delete process.env.BACKUP_TENANT_SLUG;
+// 20.12: kurucu = testlerin ilk yetkilisi (OWNER).
+process.env.FOUNDER_PHONE = '+905321111111';

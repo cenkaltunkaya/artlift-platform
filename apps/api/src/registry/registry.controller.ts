@@ -16,7 +16,7 @@ import {
   updateElevatorSchema,
 } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, ViewAsWrite, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { CustomersService } from './customers.service.js';
@@ -214,6 +214,8 @@ export class ElevatorsController {
   }
 
   @Post('labels')
+  // Yalnız okur (seçili asansörlerin etiket bilgisi); "Kullanıcı gözüyle bak" kipinde de açılır.
+  @ViewAsWrite()
   @RequirePermission('elevator.print_label')
   labels(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(labelPrintSchema)) body: z.output<typeof labelPrintSchema>) {
     return this.elevators.labels(auth, body.ids);

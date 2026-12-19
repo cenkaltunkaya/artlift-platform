@@ -1041,7 +1041,9 @@
         "refresh_reuse_detected": "Suspicious session use: session closed",
         "2fa_enabled": "Two-step verification turned on",
         "2fa_disabled": "Two-step verification turned off",
-        "password_reset_email": "Password reset by email"
+        "password_reset_email": "Password reset by email",
+        "view_as_start": "Started viewing as user",
+        "view_as_stop": "Stopped viewing as user"
       },
       "me": {
         "update": "Profile updated",
@@ -1792,7 +1794,10 @@
     "restock_nothing_missing": "Nothing is short in your vehicle.",
     "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes.",
     "quote_not_parts": "Only a spare parts quote can be delivered.",
-    "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock."
+    "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock.",
+    "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
+    "view_as_self": "You cannot pick your own account.",
+    "view_as_user_inactive": "This person is inactive and cannot be viewed."
   },
   "customers": {
     "title": "Customers",
@@ -9609,5 +9614,27 @@
     "resetConfirm": "Reset",
     "resetDone": "Building location reset.",
     "cancelled": "Location was not saved; nothing was started. Try again when you are ready."
+  },
+  "viewAs": {
+    "menu": "View as user",
+    "title": "View as user",
+    "text": "Pick a role, then a person. The app opens with their menu and permissions. Only you can see this option.",
+    "pickUser": "{role}: pick a person",
+    "side": {
+      "COMPANY": "Company side",
+      "CUSTOMER": "Customer side"
+    },
+    "count": "{count} people",
+    "none": "Nobody",
+    "backToRoles": "Back to roles",
+    "search": "Search by name",
+    "opening": "Opening…",
+    "loading": "Loading…",
+    "readOnlyNote": "Nothing is saved or sent while viewing, and the person is not notified. The view is recorded in the audit log.",
+    "banner": "Viewing as {name} ({roles})",
+    "readOnly": "Read only",
+    "stop": "Back to my account",
+    "bannerSub": "You are viewing as this person · Read only",
+    "stopShort": "Back"
   }
 }

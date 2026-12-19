@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
 import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -21,6 +21,7 @@ import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
+import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
 import { BackNavProvider, useBackNav } from '@/lib/back-nav';
@@ -396,6 +397,7 @@ function Shell({ children }: { children: ReactNode }) {
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
+  const [viewAsOpen, setViewAsOpen] = useState(false);
   useBrandColor(me.tenant.primaryColor);
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
@@ -457,7 +459,7 @@ function Shell({ children }: { children: ReactNode }) {
         <LocaleSwitcher persist />
         <NotificationBell />
         <Menu>
-          <MenuTrigger className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
+          <MenuTrigger data-testid="user-menu" className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
             <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-brand">{initials(me.user)}</span>
             <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{fullName(me.user)}</span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden />
@@ -474,6 +476,16 @@ function Shell({ children }: { children: ReactNode }) {
             <MenuItem icon={<Bell />} onSelect={() => router.push('/profile/notifications')}>
               {t('nav.notificationPrefs')}
             </MenuItem>
+            {me.canViewAs && (
+              <MenuItem icon={<Eye />} onSelect={() => setViewAsOpen(true)}>
+                {t('viewAs.menu')}
+              </MenuItem>
+            )}
+            {me.viewAs && (
+              <MenuItem icon={<Eye />} onSelect={() => void stopViewAs()}>
+                {t('viewAs.stop')}
+              </MenuItem>
+            )}
             <MenuSeparator />
             <MenuLabel>{t('theme.label')}</MenuLabel>
             <MenuRadioGroup value={theme.pref} onValueChange={(v) => theme.set(v as ThemePref)}>
@@ -494,6 +506,8 @@ function Shell({ children }: { children: ReactNode }) {
           </MenuContent>
         </Menu>
       </header>
+      <ViewAsBanner me={me} />
+      {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
       <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {!isCustomerUser && <PartRequestAlert />}

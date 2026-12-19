@@ -43,6 +43,13 @@ Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve 
 
 Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil yetkileri ayrı tanımlanabilir.
 
+### Kullanıcı gözüyle bakma (20.12.2026, kurucu isteği)
+- Programın kurucusu (Cenk Altunkaya; ana firmada yetkili rolündeki, sunucu ayarındaki kurucu telefonuyla eşleşen tek hesap) sağ üstteki profil menüsünden **"Kullanıcı gözüyle bak"** der, önce rolü (Yönetici, Teknisyen, Bina yöneticisi, Görevli, Sakin, İdari işler…), sonra o roldeki kişiyi seçer. Program o kişinin menüsü, yetkisi ve veri kapsamıyla açılır (ana sayfa, menü, listeler, portal).
+- Ekranın en üstünde sabit turuncu bant: "{Kişi} ({rol}) gözüyle bakıyorsunuz · Salt okunur · Kendi hesabıma dön".
+- **Salt okunur:** bu kipte hiçbir kayıt oluşturulamaz, değiştirilemez, gönderilemez (sunucu her yazma isteğini reddeder; ekranda "Kullanıcı gözüyle bakarken değişiklik yapılamaz" yazar). Böylece o kişi adına SMS, bildirim, onay ya da borç oluşmaz.
+- Başka hiç kimse (diğer yetkililer dahil) bu seçeneği görmez ve kullanamaz; sunucu da reddeder. Başlatma ve bitirme işlem geçmişine kurucunun adıyla yazılır. Kişinin şifresi ve oturumları etkilenmez, kişi haberdar edilmez.
+- Kurucu kendi hesabına dönmek için banttaki düğmeye basar; çıkış yaparsa kip de biter.
+
 ### Müşteri tarafı kayıt
 - Asansördeki QR veya binaya özel davet kodu ile kayıt; kullanıcı otomatik o binaya bağlanır.
 - Bina yöneticisini Artlift onaylar; görevli ve sakinleri bina yöneticisi onaylar.

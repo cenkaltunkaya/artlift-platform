@@ -17,19 +17,6 @@ type ListQuery = z.output<typeof materialListSchema>;
 
 export const MATERIAL_SEQUENCE = 'MATERIAL';
 
-/** Malzemelerin tüm aktif depolardaki toplam miktarı. */
-export async function materialTotals(tx: Tx, ids: string[]): Promise<Map<string, Dec>> {
-  const map = new Map<string, Dec>();
-  if (!ids.length) return map;
-  const rows = await tx.$queryRaw<{ material_id: string; total: string }[]>`
-    SELECT b.material_id, sum(b.quantity)::text AS total
-    FROM stock_balance b JOIN depot d ON d.id = b.depot_id
-    WHERE b.material_id = ANY(${ids}::uuid[]) AND d.archived_at IS NULL
-    GROUP BY b.material_id`;
-  for (const r of rows) map.set(r.material_id, dec(r.total));
-  return map;
-}
-
 /** Toplam ve depolardaki (araçlar hariç; kritik seviye bununla karşılaştırılır) miktar. */
 export async function materialStock(tx: Tx, ids: string[]): Promise<Map<string, { total: Dec; central: Dec }>> {
   const map = new Map<string, { total: Dec; central: Dec }>();
@@ -104,9 +91,11 @@ export class MaterialsService {
       if (key === 'quantity') {
         // Toplam miktar hesaplanan bir değer: eşleşen tüm kayıtlar sıralanır, sayfa sırası imleçte (konum) taşınır.
         const all = await tx.material.findMany({ where, select: { id: true, name: true } });
-        const totals = await materialTotals(tx, all.map((m) => m.id));
+        // Kritik görünümde sütun yalnız depolardaki miktarı gösterir; sıralama da ona göre.
+        const stock = await materialStock(tx, all.map((m) => m.id));
+        const amount = (id: string) => { const s = stock.get(id) ?? NO_STOCK; return q.belowCritical ? s.central : s.total; };
         all.sort((a, b) => {
-          const d = (totals.get(a.id) ?? ZERO).comparedTo(totals.get(b.id) ?? ZERO);
+          const d = amount(a.id).comparedTo(amount(b.id));
           return (desc ? -d : d) || a.name.localeCompare(b.name, 'tr') || a.id.localeCompare(b.id);
         });
         const offset = Math.max(0, Number.parseInt(q.cursor ?? '0', 10) || 0);

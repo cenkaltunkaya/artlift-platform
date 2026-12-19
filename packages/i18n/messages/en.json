@@ -3009,7 +3009,13 @@
       "add": "Add internal note",
       "save": "Save",
       "saved": "Internal note saved."
-    }
+    },
+    "cancelKind": {
+      "label": "Cancellation reason",
+      "working": "Elevator was working",
+      "falseAlarm": "False report"
+    },
+    "cancelNote": "Note (optional)"
   },
   "fieldFaults": {
     "title": "My faults",

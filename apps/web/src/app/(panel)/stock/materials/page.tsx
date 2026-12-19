@@ -190,7 +190,7 @@ export default function MaterialsPage() {
                   <SortTh k="name" sort={sort} onSort={(s) => setSort(s as MaterialSort)}>{t('col.name')}</SortTh>
                   {critical ? (
                     <>
-                      <th className="px-4 py-2.5 text-end font-medium">{t('col.inDepots')}</th>
+                      <SortTh k="quantity" sort={sort} onSort={(s) => setSort(s as MaterialSort)} end>{t('col.inDepots')}</SortTh>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.critical')}</th>
                       <th className="px-4 py-2.5 text-end font-medium">{t('col.shortage')}</th>
                       <th className="px-4 py-2.5 text-start font-medium">{t('col.lastSupplier')}</th>

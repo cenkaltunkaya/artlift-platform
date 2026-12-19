@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
 import { PartRequestService } from '../src/faults/part-request.service.js';
 import { AccountService } from '../src/account/account.service.js';
+import { findForbiddenKey } from '../src/field/sync.views.js';
 import {
   client,
   createStaff,
@@ -937,6 +938,50 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({ code: 'ANOTHER_FAULT_IN_PROGRESS', meta: { number: f.number, faultId: f.id } });
     expect((await owner.get(`/faults/${f.id}`)).body.status).toBe('IN_PROGRESS');
+  });
+
+  it('tur 6: telefon paketinde arızanın bildireni ve parça talepleri var (durum, kalemler); fiyat ve talep notu yok', async () => {
+    const s = await setup();
+    const f = (
+      await owner.post('/faults', {
+        elevatorId: s.e.id,
+        description: 'Kapı kapanmıyor',
+        assigneeId: s.tech.id,
+        reporterName: 'Kemal Öztürk',
+        reporterPhone: '0532 410 30 01',
+      })
+    ).body;
+    expect(
+      (await s.tech.client.post('/faults/arrive', { code: s.e.code, method: 'QR', location: HERE, faultId: f.id })).status,
+    ).toBe(201);
+    const req = await requestParts(s.tech.client, f.id, {
+      note: 'gizli kalsın',
+      lines: [
+        { materialId: s.detector.id, name: 'Kapı dedektörü', quantity: 1 },
+        { name: 'Kabin fan rölesi', quantity: 2 },
+      ],
+    });
+    expect(req.status).toBe(201);
+
+    const pkg = await s.tech.client.get('/field/sync');
+    expect(pkg.status).toBe(200);
+    const pf = pkg.body.faults.find((x: { id: string }) => x.id === f.id);
+    expect(pf).toMatchObject({ reporterName: 'Kemal Öztürk', reporterPhone: '+905324103001' });
+    expect(pf.partRequests).toEqual([
+      {
+        id: req.body.id,
+        status: 'AWAITING_PRICE',
+        requestedAt: expect.any(String),
+        requestedByMe: true,
+        lines: [
+          { name: 'Kapı dedektörü', quantity: 1, unit: 'PIECE' },
+          { name: 'Kabin fan rölesi', quantity: 2, unit: null },
+        ],
+      },
+    ]);
+    expect(findForbiddenKey(pkg.body)).toBeNull();
+    expect(hasKey(pkg.body, PRICE_KEYS)).toBeNull();
+    expect(JSON.stringify(pkg.body)).not.toContain('gizli kalsın');
   });
 
   it('K14: portalda yönetici ve görevli "Parça onayı bekleniyor" görür; sakin yalnızca arızalı; maliyet/iç not yok', async () => {

@@ -19,3 +19,12 @@ export function normalizePhone(input: string): string | null {
 
 /** Ekranda gösterim için numarayı gizler: +905321234567 → "+90 532 *** ** 67". */
 export const maskPhone = (e164: string) => e164.replace(/^(\+\d{2})(\d{3})\d+(\d{2})$/, '$1 $2 *** ** $3');
+
+/**
+ * Ekranda okunaklı gösterim (web ve telefon aynı): +905324103001 → "+90 532 410 30 01".
+ * Türkiye dışı veya biçimi tanınmayan numara olduğu gibi döner.
+ */
+export function formatPhone(e164: string) {
+  const m = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(e164);
+  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : e164;
+}

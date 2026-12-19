@@ -1508,7 +1508,7 @@
     "fault_not_assignable": "A fault that is on site or closed cannot be reassigned.",
     "fault_closed": "This fault is closed.",
     "fault_elevator_mismatch": "The scanned elevator is not this fault's elevator.",
-    "another_fault_in_progress": "You have another fault in progress on site. Close it first.",
+    "another_fault_in_progress": "You have another fault in progress on site. If it needs parts, send a part request there and tap \"I'll come back later\"; otherwise close it first.",
     "fault_not_in_progress": "No site arrival has been recorded for this fault.",
     "fault_not_resolved": "A PDF is available only after the fault is closed.",
     "account_pending": "Your registration has not been approved yet. You will be notified by SMS.",
@@ -3108,6 +3108,7 @@
       "done": "Fault closed: {number}",
       "needChoices": "Select the elevator status and the cause"
     },
+    "onTheWay": "On the way",
     "collectPayment": "Collect payment",
     "depart": "I am on my way",
     "departed": "Departure recorded",
@@ -9039,6 +9040,26 @@
         "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
         "seen": "Seen",
         "seenAt": "Seen: {time}"
+      },
+      "mobileFault": {
+        "reporter": "Reported by",
+        "manager": "Building manager",
+        "onSiteElsewhere": "You are on site at fault {number}.",
+        "switchHint": "If you switch, {number} stays assigned to you and waits for part approval.",
+        "switchHere": "Come back later to {number}, switch to this one",
+        "leftOther": "\"I'll come back later\" saved for {number}. You can switch to this fault.",
+        "mustCloseOther": "Fault {number} has no part request. Close that fault first; if it needs parts, send a part request there and tap \"I'll come back later\".",
+        "gotoOther": "Go to fault {number}",
+        "faultyItems": "Items found faulty ({count})",
+        "show": "Show",
+        "hide": "Hide",
+        "signerFirst": "Write the signer's name first, then let them sign with a finger.",
+        "needSignerName": "If you took a signature, write the signer's name (at least 2 letters).",
+        "closedTitle": "{number} closed",
+        "closedSent": "The closing reached the office.",
+        "closedQueued": "The closing is saved on the phone and will be sent when there is signal.",
+        "backToday": "Back to Today",
+        "withdrawQueued": "Withdrawal will be sent"
       },
       "workOrder": {
         "title": "Work order",

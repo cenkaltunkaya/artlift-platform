@@ -1,8 +1,9 @@
 'use client';
+import { bodyForDistrict } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarClock, CalendarPlus, MoreHorizontal, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { Button } from '@/components/ui/button';
@@ -27,19 +28,57 @@ export function useRefreshInspections() {
   };
 }
 
-/** Kuruluş adı: ayarlardaki listeden seçilir veya serbest yazılır. */
-export function BodyInput({ value, onChange, id, describedBy }: { value: string; onChange: (v: string) => void; id: string; describedBy?: string }) {
+/**
+ * Binanın ilçesine bağlı muayene kuruluşu (ayarlardaki ilçe eşlemesi): alan boşsa bir kez kendiliğinden doldurulur.
+ * Kullanıcı sonradan "—" seçerse aynı ilçe için yeniden doldurulmaz.
+ */
+export function useDistrictBody(district: string | null | undefined, value: string | null, onChange: (v: string) => void) {
   const settings = useInspectionSettings();
-  const listId = useId();
+  const applied = useRef<string | null>(null);
+  const suggested = bodyForDistrict(settings.data, district);
+  useEffect(() => {
+    if (value === null || !suggested || applied.current === district) return;
+    applied.current = district ?? null;
+    if (!value) onChange(suggested);
+    // onChange her çizimde yeni olabilir; yalnızca öneri/değer değişince bakılır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggested, district, value === null]);
+  return suggested;
+}
+
+/**
+ * Muayene kuruluşu: ayarlardaki listeden açılır menüyle seçilir. Kayıtlı ad listede yoksa (eski kayıt) seçenek
+ * olarak korunur. `district` verilirse binanın ilçesine bağlı kuruluş boş alana kendiliğinden gelir.
+ */
+export function BodySelect({
+  value,
+  onChange,
+  id,
+  describedBy,
+  district,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  id: string;
+  describedBy?: string;
+  district?: string | null;
+  className?: string;
+}) {
+  const t = useTranslations('inspections.settings');
+  const settings = useInspectionSettings();
+  useDistrictBody(district, district === undefined ? null : value, onChange);
+  const bodies = settings.data?.bodies ?? [];
+  const options = value && !bodies.includes(value) ? [value, ...bodies] : bodies;
   return (
-    <>
-      <Input id={id} aria-describedby={describedBy} list={listId} value={value} maxLength={200} autoComplete="off" onChange={(e) => onChange(e.target.value)} />
-      <datalist id={listId}>
-        {settings.data?.bodies.map((b) => (
-          <option key={b} value={b} />
-        ))}
-      </datalist>
-    </>
+    <Select id={id} aria-describedby={describedBy} value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+      <option value="">{t('noBody')}</option>
+      {options.map((b) => (
+        <option key={b} value={b}>
+          {b}
+        </option>
+      ))}
+    </Select>
   );
 }
 
@@ -78,7 +117,7 @@ export function AppointmentDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
   mode: Mode;
-  elevator: { id: string; label: string };
+  elevator: { id: string; label: string; district?: string | null };
   appointment?: Appointment | null;
 }) {
   const t = useTranslations('inspections.appointment');
@@ -158,7 +197,7 @@ export function AppointmentDialog({
         {mode !== 'postpone' && (
           <>
             <Field label={t('body')} hint={t('bodyHint')}>
-              {(id, d) => <BodyInput id={id} describedBy={d} value={bodyName} onChange={setBodyName} />}
+              {(id, d) => <BodySelect id={id} describedBy={d} value={bodyName} onChange={setBodyName} district={mode === 'create' ? (elevator.district ?? null) : undefined} />}
             </Field>
             <Field label={t('technician')} hint={t('technicianHint')}>
               {(id, d) => (
@@ -234,7 +273,7 @@ export function AppointmentActions({ appointment, elevatorLabel }: { appointment
 }
 
 /** "Randevu ver" düğmesi + penceresi (asansör belli). */
-export function NewAppointmentButton({ elevator, variant = 'secondary', className }: { elevator: { id: string; label: string }; variant?: 'primary' | 'secondary'; className?: string }) {
+export function NewAppointmentButton({ elevator, variant = 'secondary', className }: { elevator: { id: string; label: string; district?: string | null }; variant?: 'primary' | 'secondary'; className?: string }) {
   const t = useTranslations('inspections.appointment');
   const [open, setOpen] = useState(false);
   return (

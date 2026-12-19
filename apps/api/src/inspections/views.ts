@@ -201,6 +201,8 @@ export function appointmentView(a: AppointmentRow, users: Map<string, UserRef>) 
 /** Etiket genel görünümü satırı (aktif asansör başına bir satır). */
 export const overviewSelect = {
   ...elevatorRefSelect,
+  /** İlçe: randevu penceresinde muayene kuruluşu ilçeye göre kendiliğinden seçilir. */
+  building: { select: { ...elevatorRefSelect.building.select, district: true } },
   labelDate: true,
   maintenanceTechnician: userRef,
   inspections: {
@@ -234,7 +236,7 @@ export function overviewView(e: OverviewRow, today: string, cfg: { dueSoonDays: 
   return {
     elevator: elevatorRefView(e, today, cfg.dueSoonDays),
     labelDate: dayOrNull(e.labelDate),
-    building: { id: e.building.id, name: e.building.name },
+    building: { id: e.building.id, name: e.building.name, district: e.building.district },
     customer: { id: e.building.customer.id, name: e.building.customer.name },
     maintenanceTechnician: e.maintenanceTechnician,
     lastInspection: last

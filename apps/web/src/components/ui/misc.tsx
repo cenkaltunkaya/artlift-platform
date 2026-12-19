@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import type { HTMLAttributes, ReactNode } from 'react';
+import { useId, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ChevronDown } from 'lucide-react';
-import { useAccordionItem } from './accordion';
+import { useAccordionItem, useAccordionSection } from './accordion';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -13,38 +13,44 @@ export function CardHeader({
   description,
   actions,
   icon,
+  summary,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   /** Başlığın önündeki küçük marka renkli ikon; kartın konusunu bir bakışta anlatır. */
   icon?: ReactNode;
+  /** Akordeonda kart kapalıyken açıklamanın yerinde gösterilen kısa özet (ör. "3 bina", bakiye). */
+  summary?: ReactNode;
 }) {
   const acc = useAccordionItem();
+  const desc = acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none' : 'flex-wrap')}>
+    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
       {acc && (
         <button
           type="button"
           aria-expanded={acc.open}
+          aria-controls={acc.controls}
           onClick={acc.toggle}
           className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <span className="sr-only">{title}</span>
         </button>
       )}
-      <div className="flex min-w-0 items-start gap-3">
+      <div className={cn('flex min-w-0 items-start gap-3', acc && 'flex-1')}>
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
             {icon}
           </span>
         )}
-        <div className={cn('min-w-0', icon && !description && 'self-center')}>
+        <div className={cn('min-w-0', icon && !desc && 'self-center')}>
           <h2 className="text-[15px] font-semibold">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+          {desc && <div className="mt-0.5 text-sm text-muted">{desc}</div>}
         </div>
       </div>
-      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10')}>{actions}</div>}
+      {/* Akordeonda telefonda düğmeler ikinci satıra iner; başlık sıkışmaz, ok başlığın yanında kalır. */}
+      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:order-last max-sm:basis-full max-sm:flex-wrap', acc && icon && 'max-sm:ps-11')}>{actions}</div>}
       {acc && (
         <ChevronDown
           aria-hidden
@@ -320,15 +326,57 @@ export function StatTile({
 }
 
 /** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
-export function FormSection({ icon, title, description, children }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; children: ReactNode }) {
+export function FormSection({
+  icon,
+  title,
+  description,
+  children,
+  id,
+}: {
+  icon?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  /** Bir AccordionGroup içinde katlanır bölüm anahtarı; kapalıyken alanlar yerinde kalır (form durumu kaybolmaz). */
+  id?: string;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const bodyId = useId();
+  const fold = useAccordionSection(id, ref);
+  const iconBox = icon && (
+    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
+      {icon}
+    </span>
+  );
+  if (fold) {
+    return (
+      <section ref={ref} data-accordion-section={id} data-open={fold.open || undefined} className="scroll-mt-20 border-b border-line last:border-b-0">
+        <h2>
+          <button
+            type="button"
+            aria-expanded={fold.open}
+            aria-controls={bodyId}
+            onClick={fold.toggle}
+            className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
+          >
+            {iconBox}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">{title}</span>
+              {description && fold.open && <span className="mt-0.5 block text-[13px] font-normal leading-relaxed text-muted">{description}</span>}
+            </span>
+            <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted transition-transform', fold.open && 'rotate-180 text-brand')} />
+          </button>
+        </h2>
+        <div id={bodyId} className={cn('min-w-0 px-5 pb-6 pt-2 sm:px-6', !fold.open && 'hidden')}>
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className="grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
+    <section ref={ref} data-accordion-section={id} className="grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
       <div className="flex items-start gap-3">
-        {icon && (
-          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
-            {icon}
-          </span>
-        )}
+        {iconBox}
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}

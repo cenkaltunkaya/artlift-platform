@@ -18,6 +18,8 @@ export type StaffScanResult = {
   documents: number;
   assets: number;
   forgot: number;
+  startReminders: number;
+  endReminders: number;
   autoClosed: number;
   lockReminders: number;
   deductionReminders: number;
@@ -33,6 +35,7 @@ export type StaffScanResult = {
 export class StaffScanService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Personel');
   private timer: NodeJS.Timeout | null = null;
+  private reminderTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,10 +53,31 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
     const run = () => void this.scan().catch((e) => this.logger.error(e));
     setTimeout(run, 50_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
+    // Mesai başlat/bitir hatırlatmaları hedef saatten en geç ~5 dakika sonra gitsin diye ayrı, hafif tarama.
+    this.reminderTimer = setInterval(() => void this.attendanceReminders().catch((e) => this.logger.error(e)), 5 * 60_000);
   }
 
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
+    if (this.reminderTimer) clearInterval(this.reminderTimer);
+  }
+
+  /**
+   * 5 dakikada bir: sabah "mesaini başlatmayı unutma" ve akşam "mesaini bitirmeyi unutma" (19.12.2026). İdempotent
+   * (staff_reminder): aynı kişiye aynı gün ikinci kez gitmez. Saatlik ana tarama da aynısını çağırır.
+   */
+  async attendanceReminders(now = new Date()) {
+    const r = { startReminders: 0, endReminders: 0 };
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      try {
+        r.startReminders += await this.attendance.startReminders(t.id, now);
+        r.endReminders += await this.attendance.endReminders(t.id, now);
+      } catch (e) {
+        this.logger.error(`Firma ${t.id}: ${(e as Error).message}`);
+      }
+    }
+    return r;
   }
 
   /**
@@ -61,7 +85,7 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
    * (belge/demirbaş bitişi, yarın izne çıkacaklar, harcama özeti, ay sonu) Türkiye saatiyle 08:00'den sonra.
    */
   async scan(now = new Date()): Promise<StaffScanResult> {
-    const r: StaffScanResult = { accruals: 0, leaveTomorrow: 0, onCallUnresolved: 0, documents: 0, assets: 0, forgot: 0, autoClosed: 0, lockReminders: 0, deductionReminders: 0, expenseDigests: 0 };
+    const r: StaffScanResult = { accruals: 0, leaveTomorrow: 0, onCallUnresolved: 0, documents: 0, assets: 0, forgot: 0, startReminders: 0, endReminders: 0, autoClosed: 0, lockReminders: 0, deductionReminders: 0, expenseDigests: 0 };
     const daytime = localParts(now).minutes >= 8 * 60;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     for (const t of tenants) {
@@ -70,6 +94,8 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
         await this.maintenance.ensurePeriod(t.id, periodOf(now));
         r.accruals += await this.leave.accrue(t.id, now);
         r.autoClosed += await this.attendance.autoClose(t.id, now);
+        r.startReminders += await this.attendance.startReminders(t.id, now);
+        r.endReminders += await this.attendance.endReminders(t.id, now);
         r.forgot += await this.attendance.forgotReminders(t.id, now);
         if (!daytime) continue;
         r.leaveTomorrow += await this.leaveTomorrow(t.id, now);

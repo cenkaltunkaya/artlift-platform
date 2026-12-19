@@ -178,7 +178,7 @@ function NewInspection() {
           </div>
         </FormSection>
         <FormSection icon={<ShieldCheck />} title={t('form.sectionResult')} description={t('form.sectionResultHint')}>
-          <InspectionFields value={values} onChange={setValues} errors={errors} />
+          <InspectionFields value={values} onChange={setValues} errors={errors} district={picked?.building.district ?? null} />
         </FormSection>
         <FormSection icon={<FileText />} title={t('form.sectionFiles')} description={t('form.sectionFilesHint', { max: INSPECTION_FILE_MAX })}>
           <FilePicker files={files} onChange={setFiles} max={INSPECTION_FILE_MAX} />

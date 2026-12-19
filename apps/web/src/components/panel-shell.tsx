@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, Building, ChevronDown, ChevronLeft, FileText, HandCoins, Inbox, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, ChevronDown, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
 import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -9,7 +9,7 @@ import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
-import { useApprovalInbox, useCanSeeApprovals } from '@/lib/approval-inbox';
+import { useApprovalInbox } from '@/lib/approval-inbox';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -186,7 +186,7 @@ type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[]; 
  * - bina yöneticisi / sakin: binaları, teklifleri, onayları, hesabı.
  * Son sekme her zaman Menü'dür; geri kalan her şey oradadır.
  */
-export function useMobileTabs(approvalCount = 0): Tab[] | null {
+export function useMobileTabs(): Tab[] | null {
   const t = useTranslations('nav');
   const can = useCan();
   const isCustomer = useIsCustomer();
@@ -201,15 +201,12 @@ export function useMobileTabs(approvalCount = 0): Tab[] | null {
     return tabs.filter((x): x is Tab => !!x).slice(0, 4);
   }
   const office = can('fault.read') || can('quote.read');
-  const approvals = useCanSeeApprovals();
   if (office) {
+    // Cenk 19.12: Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar alt çubuktan kalktı (menüde duruyor).
     const tabs: (Tab | false)[] = [
       { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-      can('fault.read') && { href: '/faults', label: t('tab.faults'), icon: Siren, also: ['/field/faults'] },
+      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), icon: UserRound },
       can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
-      approvals
-        ? { href: '/staff/approvals', label: t('tab.approvals'), icon: Inbox, badge: approvalCount }
-        : can('customer.read') && { href: '/customers', label: t('customers'), icon: Building },
     ];
     return tabs.filter((x): x is Tab => !!x);
   }
@@ -339,8 +336,7 @@ function Shell({ children }: { children: ReactNode }) {
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
-  const approvalCount = useApprovalInbox().total;
-  const mobileTabs = useMobileTabs(approvalCount)?.slice(0, quick ? 4 : 5) ?? null;
+  const mobileTabs = useMobileTabs()?.slice(0, quick ? 4 : 5) ?? null;
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();

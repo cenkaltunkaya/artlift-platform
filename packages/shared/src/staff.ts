@@ -81,6 +81,12 @@ export const staffSettingsSchema = z.object({
       yearlyOvertimeWarnPercent: z.coerce.number().int().min(1).max(100).default(90),
       /** "Günü bitirmeyi unuttun" hatırlatması: mesai bitişinden bu kadar saat sonra */
       reminderHoursAfterEnd: z.coerce.number().min(0).max(8).default(2),
+      /** Sabah "Mesaini başlatmayı unutma" hatırlatması (19.12.2026, sahip isteği): mesai başlangıcından bu kadar dakika sonra */
+      startReminder: z.boolean().default(true),
+      startReminderMinutes: z.coerce.number().int().min(0).max(120).default(5),
+      /** Akşam "Mesaini bitirmeyi unutma" hatırlatması: mesai bitişinden bu kadar dakika sonra */
+      endReminder: z.boolean().default(true),
+      endReminderMinutes: z.coerce.number().int().min(0).max(120).default(0),
       /** Telefon saati sunucudan bu kadar dakika farklıysa kayıt işaretlenir */
       clockSkewMinutes: z.coerce.number().int().min(1).max(120).default(10),
       /** Nöbet çağrısında "Yola çıktım" denmemişse varıştan geri sayılan yol süresi (dakika) */
@@ -88,7 +94,7 @@ export const staffSettingsSchema = z.object({
       /** Ayın bu gününden sonra önceki ay kilitlenmemişse ofise uyarı */
       lockReminderDay: z.coerce.number().int().min(1).max(28).default(5),
     })
-    .default({ weeklyHours: 45, dailyBreakMinutes: 60, dailyMaxHours: 11, yearlyOvertimeLimitHours: 270, yearlyOvertimeWarnPercent: 90, reminderHoursAfterEnd: 2, clockSkewMinutes: 10, calloutTravelMinutes: 30, lockReminderDay: 5 }),
+    .default({ weeklyHours: 45, dailyBreakMinutes: 60, dailyMaxHours: 11, yearlyOvertimeLimitHours: 270, yearlyOvertimeWarnPercent: 90, reminderHoursAfterEnd: 2, startReminder: true, startReminderMinutes: 5, endReminder: true, endReminderMinutes: 0, clockSkewMinutes: 10, calloutTravelMinutes: 30, lockReminderDay: 5 }),
   expense: z
     .object({
       categories: z.array(z.string().trim().min(1).max(60)).min(1).max(40).default(['FUEL', 'TOLL_PARKING', 'MATERIAL', 'MEAL', 'CARGO', 'OTHER']),

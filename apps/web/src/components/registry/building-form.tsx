@@ -5,11 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Building2, Check, MapPin, StickyNote, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { useRevealInvalid } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
@@ -80,6 +81,9 @@ export function BuildingForm({
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const [latitude, longitude, address, district, city] = form.watch(['latitude', 'longitude', 'address', 'district', 'city']);
 
+  // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
+  const formRef = useRef<HTMLFormElement>(null);
+  const reveal = useRevealInvalid(formRef);
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);
@@ -87,7 +91,7 @@ export function BuildingForm({
     } catch (err) {
       apply(err);
     }
-  });
+  }, reveal);
 
   const text = (k: 'name' | 'region' | 'city' | 'district' | 'managerName' | 'managerPhone' | 'managerEmail', label: string, opts: { hint?: string; type?: string; list?: string; className?: string; ltr?: boolean } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
@@ -96,9 +100,9 @@ export function BuildingForm({
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset disabled={disabled}>
-        <FormSection icon={<Building2 />} title={t('buildings.form.sectionIdentity')} description={t('buildings.form.sectionIdentityHint')}>
+        <FormSection icon={<Building2 />} id="bu-identity" title={t('buildings.form.sectionIdentity')} description={t('buildings.form.sectionIdentityHint')}>
           <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               {text('name', t('buildings.form.name'))}
@@ -117,7 +121,7 @@ export function BuildingForm({
           </div>
         </FormSection>
 
-        <FormSection icon={<UserRound />} title={t('buildings.form.sectionManager')} description={t('buildings.form.sectionManagerHint')}>
+        <FormSection icon={<UserRound />} id="bu-manager" title={t('buildings.form.sectionManager')} description={t('buildings.form.sectionManagerHint')}>
           <div className="grid gap-4 sm:grid-cols-2">
             {text('managerName', t('buildings.form.managerName'))}
             {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
@@ -130,7 +134,7 @@ export function BuildingForm({
         </FormSection>
       </fieldset>
 
-      <FormSection icon={<MapPin />} title={t('buildings.form.location')} description={t('buildings.form.sectionLocationHint')}>
+      <FormSection icon={<MapPin />} id="bu-location" title={t('buildings.form.location')} description={t('buildings.form.sectionLocationHint')}>
         <LocationPicker
           locale={locale}
           disabled={disabled}
@@ -149,7 +153,7 @@ export function BuildingForm({
       </FormSection>
 
       <fieldset disabled={disabled}>
-        <FormSection icon={<StickyNote />} title={t('common.extraInfo')}>
+        <FormSection icon={<StickyNote />} id="bu-notes" title={t('common.extraInfo')}>
           <Field label={t('common.notes')} error={e.notes?.message}>
             {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} {...form.register('notes')} />}
           </Field>

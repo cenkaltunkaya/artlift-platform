@@ -474,7 +474,7 @@ describe('Aşama 9 — portal, başlangıç kaydı, iş emri, firma ayrımı', (
     }
 
     const def = (await s.tech.client.get('/settings/inspections')).body;
-    expect(def).toEqual({ reminderDays: [60, 30, 7], customerSmsDays: 30, fixDeadlineDays: 60, followUpWarnDays: 15, bodies: [] });
+    expect(def).toEqual({ reminderDays: [60, 30, 7], customerSmsDays: 30, fixDeadlineDays: 60, followUpWarnDays: 15, bodies: [], districtBodies: {} });
     expect((await s.tech.client.put('/settings/inspections', def)).status).toBe(403);
     const upd = await s.office.client.put('/settings/inspections', { ...def, reminderDays: [7, 90, 30], bodies: ['Örnek Muayene A.Ş.'] });
     expect(upd.status).toBe(200);
@@ -482,5 +482,30 @@ describe('Aşama 9 — portal, başlangıç kaydı, iş emri, firma ayrımı', (
     expect((await s.office.client.put('/settings/inspections', { ...def, fixDeadlineDays: 0 })).status).toBe(422);
     const portal = await portalUser('BUILDING', s.b.id, 'resident', '0532 700 00 09');
     expect((await portal.get('/settings/inspections')).status).toBe(403);
+  });
+
+  it('ilçe → muayene kuruluşu eşlemesi kaydedilir; listeden çıkan kuruluşun eşlemesi temizlenir; teknisyen değiştiremez', async () => {
+    const s = await setup();
+    const def = (await s.office.client.get('/settings/inspections')).body;
+    const body = { ...def, bodies: ['Netaş Belgelendirme', 'RoyalCert Belgelendirme'], districtBodies: { Nilüfer: 'Netaş Belgelendirme', Kestel: 'RoyalCert Belgelendirme', Gemlik: '' } };
+    // Teknisyende settings.manage / inspection.manage yok: kaydedemez, ayar değişmez.
+    expect((await s.tech.client.put('/settings/inspections', body)).status).toBe(403);
+    expect((await s.tech.client.get('/settings/inspections')).body.districtBodies).toEqual({});
+
+    const upd = await s.office.client.put('/settings/inspections', body);
+    expect(upd.status).toBe(200);
+    expect(upd.body.districtBodies).toEqual({ Nilüfer: 'Netaş Belgelendirme', Kestel: 'RoyalCert Belgelendirme' });
+    // Teknisyen okur (saha formunda kuruluş ilçeye göre gelir).
+    expect((await s.tech.client.get('/settings/inspections')).body.districtBodies).toEqual({ Nilüfer: 'Netaş Belgelendirme', Kestel: 'RoyalCert Belgelendirme' });
+
+    const removed = await s.office.client.put('/settings/inspections', { ...upd.body, bodies: ['Netaş Belgelendirme'] });
+    expect(removed.status).toBe(200);
+    expect(removed.body.districtBodies).toEqual({ Nilüfer: 'Netaş Belgelendirme' });
+    expect((await s.office.client.put('/settings/inspections', { ...upd.body, districtBodies: { ['x'.repeat(61)]: 'Netaş Belgelendirme' } })).status).toBe(422);
+
+    // Genel görünümde binanın ilçesi döner (randevu penceresinde kuruluş ilçeye göre seçilir).
+    await sql(`UPDATE building SET district = 'Nilüfer' WHERE id = $1`, [s.b.id]);
+    const ov = (await s.office.client.get('/inspections/overview')).body;
+    expect(ov.items.find((r: { elevator: { id: string } }) => r.elevator.id === s.e.id).building.district).toBe('Nilüfer');
   });
 });

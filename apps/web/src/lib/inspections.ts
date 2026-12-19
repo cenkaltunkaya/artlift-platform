@@ -34,7 +34,7 @@ export type FixState = 'OPEN' | 'SOON' | 'OVERDUE' | null;
 export type OverviewRow = {
   elevator: ElevatorLabelRef;
   labelDate: string | null;
-  building: { id: string; name: string };
+  building: { id: string; name: string; district?: string | null };
   customer: { id: string; name: string };
   maintenanceTechnician: StaffRef | null;
   lastInspection: { id: string; number: string; kind: InspectionKind; inspectedOn: string | null; labelColor: LabelColor; openDefects: number } | null;

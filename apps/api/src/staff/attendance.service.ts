@@ -25,6 +25,7 @@ import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { assertSelfOr, assertStaffUser, dayText, fullName, monthDate, remember, toDay, todayIso, userRef } from './common.js';
+import { pushOptedOut } from '../messaging/app-push.js';
 import { fieldLocation } from '../field/site-check.js';
 
 type EventRow = Prisma.AttendanceEventGetPayload<object>;
@@ -348,6 +349,92 @@ export class AttendanceService {
   }
 
   // ---------- Taramalar (testte zamanlayıcı kapalı; elle çağrılır) ----------
+
+  /**
+   * Bugün hatırlatma gidecek iş günü mü? Kapalı gün (hafta sonu) ve tatil listesindeki günde hiçbir şey gitmez.
+   * Dönen: o günün mesai başlangıcı/bitişi (dakika) veya null.
+   */
+  private async workday(tenantId: string, now: Date) {
+    const wh = await this.settings.workHours(tenantId);
+    const local = localParts(now);
+    const day = wh.days[local.weekday];
+    if (!day?.open || wh.holidays.some((h) => h.date === local.date)) return null;
+    return { local, start: minutesOf(day.start), end: minutesOf(day.end) };
+  }
+
+  /** Hatırlatmaları kapatmış kişiler (Profilim > Bildirimler > Mesai hatırlatmaları): onlara zil kaydı da yazılmaz. */
+  private async withoutOptedOut(tx: Tx, userIds: string[]) {
+    const off = await pushOptedOut(tx, userIds, 'ATTENDANCE_REMINDERS');
+    return userIds.filter((id) => !off.has(id));
+  }
+
+  /**
+   * Sabah "Günaydın, mesaini başlatmayı unutma" (19.12.2026, sahip isteği): iş gününde mesai başlangıcı + ayardaki
+   * dakika (varsayılan 5) geçince, "Günü başlat" demiş olmayan ve sabahı izinli olmayan personele kişi başı günde bir
+   * kez. Mesai bitişinden sonra (ör. sunucu gün içinde geç açıldıysa) artık gönderilmez. Dönen: gönderilen sayı.
+   */
+  async startReminders(tenantId: string, now = new Date()) {
+    const s = (await this.settings.staffSettings(tenantId)).attendance;
+    if (!s.startReminder) return 0;
+    const w = await this.workday(tenantId, now);
+    if (!w || w.local.minutes < w.start + s.startReminderMinutes || w.local.minutes >= w.end) return 0;
+    const today = w.local.date;
+    let sent = 0;
+    await this.prisma.tx(tenantId, async (tx) => {
+      const staff = await usersWithPermission(tx, 'attendance.record');
+      if (!staff.length) return;
+      const checkedIn = new Set((await effective(tx, { kind: 'CHECK_IN', workDate: toDay(today) })).map((r) => r.userId));
+      // Sabahı izinli: izin bugünü kapsıyor ve bugün "öğleden sonra başlayan" ilk yarım gün değil.
+      const leaves = await tx.leaveRequest.findMany({ where: { status: 'APPROVED', userId: { in: staff }, startDate: { lte: toDay(today) }, endDate: { gte: toDay(today) } }, select: { userId: true, startDate: true, startHalf: true } });
+      const onLeave = new Set(leaves.filter((l) => !(l.startHalf && dayText(l.startDate) === today)).map((l) => l.userId));
+      const targets = await this.withoutOptedOut(tx, staff.filter((id) => !checkedIn.has(id) && !onLeave.has(id)));
+      const names = new Map((await tx.user.findMany({ where: { id: { in: targets } }, ...userRef })).map((u) => [u.id, u.firstName]));
+      for (const userId of targets) {
+        if (!(await this.remember(tx, tenantId, 'ATT_START', userId, today))) continue;
+        await notifyUsers(tx, tenantId, [userId], 'attendance.start_reminder', { date: today, name: names.get(userId) ?? '', url: '/me' }, { now });
+        sent++;
+      }
+    });
+    return sent;
+  }
+
+  /**
+   * Akşam "İyi akşamlar, mesaini bitirmeyi unutma": iş gününde mesai bitişi + ayardaki dakika (varsayılan 0) geçince,
+   * bugün "Günü başlat" deyip henüz "Günü bitir" demeyenlere kişi başı günde bir kez. Daha geç gelen "Günü bitirmeyi
+   * unuttun" (mesai bitişi + saat) son hatırlatma olarak kalır; o saat geldiyse/aynıysa bu hatırlatma gönderilmez
+   * (aynı kişiye arka arkaya iki bildirim gitmesin). Dönen: gönderilen sayı.
+   */
+  async endReminders(tenantId: string, now = new Date()) {
+    const s = (await this.settings.staffSettings(tenantId)).attendance;
+    if (!s.endReminder) return 0;
+    const w = await this.workday(tenantId, now);
+    if (!w) return 0;
+    const at = w.end + s.endReminderMinutes;
+    const forgotAt = w.end + Math.round(s.reminderHoursAfterEnd * 60);
+    if (w.local.minutes < at || w.local.minutes >= forgotAt) return 0;
+    const today = w.local.date;
+    let sent = 0;
+    await this.prisma.tx(tenantId, async (tx) => {
+      const rows = await effective(tx, { workDate: toDay(today) });
+      const byUser = new Map<string, EventRow[]>();
+      for (const r of rows) byUser.set(r.userId, [...(byUser.get(r.userId) ?? []), r]);
+      const open = [...byUser].filter(([, list]) => {
+        const lastIn = [...list].reverse().find((r) => r.kind === 'CHECK_IN');
+        return lastIn && !list.some((r) => r.kind === 'CHECK_OUT' && r.at >= lastIn.at);
+      }).map(([userId]) => userId);
+      if (!open.length) return;
+      // Yalnız hâlâ aktif ve "Günü başlat / bitir" yetkisi olan personel.
+      const allowed = new Set(await usersWithPermission(tx, 'attendance.record'));
+      const targets = await this.withoutOptedOut(tx, open.filter((id) => allowed.has(id)));
+      const names = new Map((await tx.user.findMany({ where: { id: { in: targets } }, ...userRef })).map((u) => [u.id, u.firstName]));
+      for (const userId of targets) {
+        if (!(await this.remember(tx, tenantId, 'ATT_END', userId, today))) continue;
+        await notifyUsers(tx, tenantId, [userId], 'attendance.end_reminder', { date: today, name: names.get(userId) ?? '', url: '/me' }, { now });
+        sent++;
+      }
+    });
+    return sent;
+  }
 
   /** Akşam bir kez "Günü bitirmeyi unuttun" (mesai bitişi + ayardaki saat). Dönen: gönderilen hatırlatma sayısı. */
   async forgotReminders(tenantId: string, now = new Date()) {

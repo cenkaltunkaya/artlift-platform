@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -193,6 +193,38 @@ function Editor({ initial }: { initial: StaffSettings }) {
               value={s.attendance.lockReminderDay}
               onChange={(n) => att({ lockReminderDay: n })}
             />
+          </div>
+          {/* Mesai hatırlatmaları (19.12.2026, sahip isteği) */}
+          <p className="text-[13px] text-muted">{t('remindersHint')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Checkbox
+                label={t('startReminder')}
+                checked={s.attendance.startReminder}
+                onChange={(e) => att({ startReminder: e.target.checked })}
+              />
+              {s.attendance.startReminder && (
+                <NumberField
+                  label={t('startReminderMinutes')}
+                  value={s.attendance.startReminderMinutes}
+                  onChange={(n) => att({ startReminderMinutes: n })}
+                />
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <Checkbox
+                label={t('endReminder')}
+                checked={s.attendance.endReminder}
+                onChange={(e) => att({ endReminder: e.target.checked })}
+              />
+              {s.attendance.endReminder && (
+                <NumberField
+                  label={t('endReminderMinutes')}
+                  value={s.attendance.endReminderMinutes}
+                  onChange={(n) => att({ endReminderMinutes: n })}
+                />
+              )}
+            </div>
           </div>
         </section>
         <section className="grid gap-4 sm:grid-cols-2">

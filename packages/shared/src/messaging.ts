@@ -304,6 +304,11 @@ export const NOTIFICATION_CATEGORIES = {
   CUSTOMER_UPDATES: { side: 'CUSTOMER', channel: 'PUSH', locked: false },
   /** Aşama 14: müşteriye acil uygulama bildirimi (yalnız "ekip yolda"). Kapatılamaz. */
   CUSTOMER_URGENT: { side: 'CUSTOMER', channel: 'PUSH', locked: true },
+  /**
+   * 19.12.2026 (sahip isteği): "Mesaini başlat / bitir" hatırlatmaları. Her iş günü iki kez geldiği için "Bana atanan
+   * işler"den ayrı tutulur: kişi yalnız bunları kapatabilir (kapatan kişiye sabah/akşam hatırlatması hiç yazılmaz).
+   */
+  ATTENDANCE_REMINDERS: { side: 'COMPANY', channel: 'PUSH', locked: false },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -320,7 +325,6 @@ const STAFF_OWN_NOTIFICATIONS = [
   'expense.approved',
   'expense.rejected',
   'asset.signature_pending',
-  'attendance.forgot_checkout',
   'maintenance.reassigned',
   // Aşama 13: arka planda hazırlanan Excel dosyası hazır
   'report.export_ready',
@@ -346,6 +350,9 @@ export const CUSTOMER_NOTIFICATION_TYPES = [
 export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
 export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);
 
+/** Mesai hatırlatmaları (sabah başlat, akşam bitir, geç "unuttun"). */
+export const ATTENDANCE_REMINDER_NOTIFICATIONS = ['attendance.start_reminder', 'attendance.end_reminder', 'attendance.forgot_checkout'] as const;
+
 export function notificationCategory(type: string): NotificationCategory {
   if (type === 'portal.fault_on_the_way') return 'CUSTOMER_URGENT';
   if (isCustomerNotification(type)) return 'CUSTOMER_UPDATES';
@@ -354,8 +361,9 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.parts_rejected') return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
-  // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, mesai hatırlatması, bakım devri)
+  // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)
   if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
+  if ((ATTENDANCE_REMINDER_NOTIFICATIONS as readonly string[]).includes(type)) return 'ATTENDANCE_REMINDERS';
   return 'OFFICE_ALERTS';
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */
@@ -375,6 +383,7 @@ export function androidChannelFor(category: NotificationCategory): AndroidChanne
     case 'NEW_FAULTS':
       return 'new_faults';
     case 'MY_WORK':
+    case 'ATTENDANCE_REMINDERS':
       return 'my_work';
     case 'CUSTOMER_UPDATES':
     case 'PORTAL_EMAILS':

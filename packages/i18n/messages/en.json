@@ -100,7 +100,8 @@
       "me": "Me",
       "approvals": "Approvals",
       "profile": "Profile",
-      "badge": "waiting"
+      "badge": "waiting",
+      "myWork": "My work"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections / labels",
@@ -866,6 +867,8 @@
       "leave_starts_tomorrow": "Someone goes on leave tomorrow; hand over their pending maintenance",
       "leave_oncall_unresolved": "On-call duty of a person on leave was not handed over ({weekStart})",
       "attendance_correction_requested": "New timesheet correction request ({workDate})",
+      "attendance_start_reminder": "Good morning, don't forget to start your day.",
+      "attendance_end_reminder": "Good evening, don't forget to end your day.",
       "advance_requested": "New advance request ({number})",
       "expense_over_cash": "An expense exceeded the staff cash ({number})",
       "asset_returned_damaged": "An assignment was returned damaged or missing ({number})",
@@ -887,6 +890,8 @@
     "attendance": {
       "correction_requested": "Timesheet correction request: {name}, {workDate} — {note}",
       "forgot_checkout": "You forgot to end your day ({date})",
+      "start_reminder": "Good morning {name}, don't forget to start your day.",
+      "end_reminder": "Good evening {name}, don't forget to end your day.",
       "estimated_pending": "{count, plural, one {# check-out time was} other {# check-out times were}} estimated; awaiting your approval",
       "month_unlocked": "The {month} timesheet has not been locked yet"
     },
@@ -1428,6 +1433,7 @@
     },
     "buildings": "Buildings",
     "buildingsEmpty": "This customer has no buildings",
+    "buildingsSummary": "{count, plural, =0 {No buildings} one {# building} other {# buildings}}",
     "addBuilding": "Add building",
     "info": "Customer details",
     "archiveTitle": "Archive this customer?",
@@ -2452,6 +2458,8 @@
     "cancelReason": "Cancellation reason",
     "history": "Fault history",
     "historyEmpty": "No faults recorded for this elevator.",
+    "historyCount": "{count, plural, =0 {No records} one {# record} other {# records}}",
+    "historyCountMore": "{count}+ records",
     "form": {
       "back": "Fault list",
       "title": "New fault",
@@ -4396,7 +4404,7 @@
       "timeWindow": "Time window",
       "timeWindowHint": "Optional, e.g. 10:00–12:00",
       "body": "Inspection body",
-      "bodyHint": "Pick from the list or type.",
+      "bodyHint": "Pick from the list. The body linked to the building's district is filled in for you.",
       "technician": "Accompanying technician",
       "technicianHint": "The technician is notified and sees the appointment.",
       "noTechnician": "No technician",
@@ -4435,7 +4443,7 @@
       "fixDeadline": "Defect fix deadline",
       "fixDeadlineHint": "Default: inspection + {days} days",
       "body": "Inspection body",
-      "bodyHint": "Pick from the list or type.",
+      "bodyHint": "Pick from the list. The body linked to the building's district is filled in for you.",
       "inspector": "Inspector name",
       "reportNo": "Report number",
       "accompanied": "Accompanied by",
@@ -4669,7 +4677,11 @@
       "followUpWarnDays": "Deadline warning (days before)",
       "followUpWarnDaysHint": "To the office before the defect fix deadline.",
       "bodies": "Inspection bodies",
-      "bodiesHint": "One per line; picked from the list in forms.",
+      "bodiesHint": "One per line; picked from a drop-down list in forms.",
+      "districts": "Inspection body by district",
+      "districtsHint": "Pick the body responsible for each district. Inspection forms then pick the body from the building's district.",
+      "districtsEmpty": "First enter the inspection bodies above.",
+      "noBody": "Not set",
       "save": "Save",
       "saved": "Inspection settings saved."
     },
@@ -5739,6 +5751,10 @@
     "CUSTOMER_URGENT": {
       "title": "Team on the way",
       "description": "When a team sets off for your fault. Cannot be turned off."
+    },
+    "ATTENDANCE_REMINDERS": {
+      "title": "Working hours reminders",
+      "description": "Morning \"start your day\" and evening \"end your day\" reminders."
     }
   },
   "unsubscribe": {
@@ -6865,6 +6881,11 @@
       "calloutTravel": "On-call travel time (min)",
       "clockSkew": "Clock difference tolerance (min)",
       "reminderAfter": "End-day reminder (hours)",
+      "startReminder": "Send a morning \"start your day\" reminder",
+      "startReminderMinutes": "Minutes after work starts",
+      "endReminder": "Send an evening \"end your day\" reminder",
+      "endReminderMinutes": "Minutes after work ends",
+      "remindersHint": "Reminders are sent on workdays only (not on weekends or holidays). The morning reminder goes to staff who have not started their day and are not on leave; the evening reminder goes to staff who started but have not ended their day.",
       "lockReminderDay": "Month lock reminder day",
       "categories": "Expense categories",
       "categoriesHint": "One category per line.",

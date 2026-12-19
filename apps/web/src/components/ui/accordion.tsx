@@ -1,35 +1,46 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 
 /**
  * Uzun ayar sayfaları için tek açık bölümlü akordeon. Her bölüm bir `Card`; kartın ilk çocuğu `CardHeader`
  * başlık satırı olur ve tıklanınca kart açılır, diğer açık kart kapanır. Adres çubuğundaki #bölüm açılışta açılır.
+ * `mobileOnly`: yalnız telefonda/tablette akordeon; geniş ekranda (lg+) her şey açık ve başlıklar düz kalır
+ * (Cenk 19.12: cari ve asansör detayı telefonda çok uzuyor). `FormSection` de `id` verilince aynı grupta katlanır.
  */
-type GroupCtx = { open: string | null; toggle: (key: string) => void };
+type GroupCtx = { open: string | null; toggle: (key: string) => void; show: (key: string) => void; off: boolean };
 const Group = createContext<GroupCtx | null>(null);
-type ItemCtx = { open: boolean; toggle: () => void };
+type ItemCtx = { open: boolean; toggle: () => void; controls?: string };
 const Item = createContext<ItemCtx | null>(null);
 
 /** CardHeader bu bilgiyle başlığı düğmeye çevirir. */
 export const useAccordionItem = () => useContext(Item);
 
-export function AccordionGroup({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState<string | null>(null);
+const WIDE = '(min-width: 64rem)';
+const subscribeWide = (cb: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** Geniş ekran (Tailwind `lg`) mı? Sunucuda ve ilk çizimde telefon varsayılır. */
+export function useWideScreen() {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+}
+
+export function AccordionGroup({ children, defaultOpen = null, mobileOnly = false }: { children: ReactNode; defaultOpen?: string | null; mobileOnly?: boolean }) {
+  const [open, setOpen] = useState<string | null>(defaultOpen);
+  const wide = useWideScreen();
   useEffect(() => {
     const key = decodeURIComponent(window.location.hash.slice(1));
     if (key) setOpen(key);
   }, []);
   const toggle = useCallback((key: string) => setOpen((cur) => (cur === key ? null : key)), []);
-  return <Group.Provider value={{ open, toggle }}>{children}</Group.Provider>;
+  return <Group.Provider value={{ open, toggle, show: setOpen, off: mobileOnly && wide }}>{children}</Group.Provider>;
 }
 
-export function AccordionItem({ id, children }: { id: string; children: ReactNode }) {
-  const group = useContext(Group);
-  const ref = useRef<HTMLDivElement>(null);
-  const open = group?.open === id;
+/** Açılan bölümün başlığı ekranın üstüne gelsin (üstteki bölüm kapanınca sayfa kaymasın diye). */
+function useScrollOnOpen(ref: RefObject<HTMLElement | null>, open: boolean) {
   const wasOpen = useRef(open);
   useEffect(() => {
-    // Açılan bölümün başlığı ekranın üstüne gelsin (üstteki bölüm kapanınca sayfa kaymasın diye).
     if (open && !wasOpen.current && ref.current) {
       const el = ref.current;
       requestAnimationFrame(() => {
@@ -37,12 +48,22 @@ export function AccordionItem({ id, children }: { id: string; children: ReactNod
       });
     }
     wasOpen.current = open;
-  }, [open]);
+  }, [open, ref]);
+}
+
+export function AccordionItem({ id, children }: { id: string; children: ReactNode }) {
+  const group = useContext(Group);
+  const ref = useRef<HTMLDivElement>(null);
+  const domId = useId();
+  const open = group?.open === id;
+  useScrollOnOpen(ref, open);
   const toggle = useCallback(() => group?.toggle(id), [group, id]);
+  if (group?.off) return <div className="empty:hidden">{children}</div>;
   return (
-    <Item.Provider value={{ open, toggle }}>
+    <Item.Provider value={{ open, toggle, controls: domId }}>
       <div
         ref={ref}
+        id={domId}
         data-open={open || undefined}
         className={ITEM_CLASS}
       >
@@ -52,8 +73,42 @@ export function AccordionItem({ id, children }: { id: string; children: ReactNod
   );
 }
 
+/**
+ * Form bölümünün (FormSection) gruptaki açık/kapalı durumu. Grup yoksa, geniş ekransa veya `id` verilmemişse null
+ * döner ve bölüm her zaman açık çizilir.
+ */
+export function useAccordionSection(id: string | undefined, ref: RefObject<HTMLElement | null>) {
+  const g = useContext(Group);
+  const open = !!id && g?.open === id;
+  useScrollOnOpen(ref, open && !g?.off);
+  if (!id || !g || g.off) return null;
+  return { open, toggle: () => g.toggle(id) };
+}
+
+/**
+ * Kaydet'e basıldığında hatalı alan kapalı bir bölümdeyse o bölümü açar ve alana odaklanır.
+ * `handleSubmit(onValid, reveal)` biçiminde kullanılır; grup yoksa bir şey yapmaz.
+ */
+export function useRevealInvalid(formRef: RefObject<HTMLFormElement | null>) {
+  const g = useContext(Group);
+  return useCallback(
+    (errors: Record<string, unknown>) => {
+      const form = formRef.current;
+      if (!form || !g || g.off) return;
+      const names = new Set(Object.keys(errors));
+      const target = [...form.querySelectorAll<HTMLElement>('[name]')].find((el) => names.has(el.getAttribute('name') ?? '')) ?? null;
+      const section = (target ?? form.querySelector('[data-accordion-section]'))?.closest('[data-accordion-section]');
+      const key = section?.getAttribute('data-accordion-section');
+      if (!key) return;
+      g.show(key);
+      requestAnimationFrame(() => requestAnimationFrame(() => target?.focus()));
+    },
+    [g, formRef],
+  );
+}
+
 const ITEM_CLASS =
-  'scroll-mt-20 [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
+  'empty:hidden scroll-mt-20 [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
 
 /**
  * Bağımsız açılır-kapanır kart (birden çok bölüm aynı anda açık olabilir; uzun formlar için).
@@ -61,7 +116,7 @@ const ITEM_CLASS =
  */
 export function FoldItem({ open, onToggle, children, id }: { open: boolean; onToggle: () => void; children: ReactNode; id?: string }) {
   return (
-    <Item.Provider value={{ open, toggle: onToggle }}>
+    <Item.Provider value={{ open, toggle: onToggle, controls: id }}>
       <div id={id} data-open={open || undefined} className={ITEM_CLASS}>
         {children}
       </div>

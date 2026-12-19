@@ -12,6 +12,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { BuildingForm, buildingToForm } from '@/components/registry/building-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
@@ -100,9 +101,13 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       </div>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
 
+      {/* Telefonda tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen="elevators">
+      <AccordionItem id="elevators">
       <Card>
         <CardHeader
           title={t('elevators')}
+          summary={elevators.data ? t('elevatorCount', { count: elevators.data.items.length }) : undefined}
           actions={
             <>
               {can('elevator.print_label') && active.length > 0 && (
@@ -152,6 +157,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
           <EmptyState title={t('elevatorsEmpty')} />
         )}
       </Card>
+      </AccordionItem>
 
       <Card>
         <div>
@@ -178,7 +184,10 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
-      <InviteCard scopeType="BUILDING" scopeId={id} />
+      <AccordionItem id="invite">
+        <InviteCard scopeType="BUILDING" scopeId={id} />
+      </AccordionItem>
+      </AccordionGroup>
     </div>
   );
 }

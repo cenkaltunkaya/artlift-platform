@@ -15,6 +15,7 @@ import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
@@ -62,6 +63,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     void qc.invalidateQueries({ queryKey: ['elevators'] });
   };
   const prospect = c.status === 'PROSPECT';
+  const showBalance = !prospect && !archived && can('account.read');
   const inactive = !!c.deactivatedAt;
   const setActive = async (active: boolean) => {
     try {
@@ -176,13 +178,21 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {inactive && !archived && <Alert tone="warning">{ta('customer.inactiveBanner')}</Alert>}
       {!archived && <EmailStatusAlert customerId={id} />}
-      {!prospect && !archived && can('account.read') && <BalanceSummaryCard customerId={id} />}
+      {/* Telefonda bölümler tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen={showBalance ? 'balance' : 'buildings'}>
+      {showBalance && (
+        <AccordionItem id="balance">
+          <BalanceSummaryCard customerId={id} />
+        </AccordionItem>
+      )}
       {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
       <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
 
+      <AccordionItem id="buildings">
       <Card>
         <CardHeader
           title={t('buildings')}
+          summary={buildings.data ? t('buildingsSummary', { count: buildings.data.items.length }) : undefined}
           actions={
             can('building.create') &&
             !archived && (
@@ -217,8 +227,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           <EmptyState title={t('buildingsEmpty')} />
         )}
       </Card>
+      </AccordionItem>
 
-      {!prospect && can('fault.read') && <FaultHistoryCard customerId={id} />}
+      {!prospect && can('fault.read') && (
+        <AccordionItem id="faults">
+          <FaultHistoryCard customerId={id} />
+        </AccordionItem>
+      )}
 
       <Card>
         <div>
@@ -246,9 +261,20 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
-      {can('quote.read') && <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />}
-      <CustomerMessagesCard customerId={id} customerName={c.name} />
-      {!prospect && <InviteCard scopeType="CUSTOMER" scopeId={id} />}
+      {can('quote.read') && (
+        <AccordionItem id="quotes">
+          <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />
+        </AccordionItem>
+      )}
+      <AccordionItem id="messages">
+        <CustomerMessagesCard customerId={id} customerName={c.name} />
+      </AccordionItem>
+      {!prospect && (
+        <AccordionItem id="invite">
+          <InviteCard scopeType="CUSTOMER" scopeId={id} />
+        </AccordionItem>
+      )}
+      </AccordionGroup>
     </div>
   );
 }

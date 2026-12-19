@@ -84,7 +84,7 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
         ) : (
           <>
             <span>{t('noAppointment')}</span>
-            {manage && !archived && <NewAppointmentButton elevator={{ id: elevator.id, label }} className="ms-auto h-9" />}
+            {manage && !archived && <NewAppointmentButton elevator={{ id: elevator.id, label, district: elevator.building.district }} className="ms-auto h-9" />}
           </>
         )}
       </div>

@@ -35,13 +35,14 @@ export function saveBuildingLocation(o: Outbox, a: { buildingId: string; label: 
   });
 }
 
-export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
+/** `confirmOpenFault`: asansör kartında açık arıza önce gösterildi, usta yine de bakımı seçti (web QR akışındaki "Yine de bakımı başlat"). */
+export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; confirmOpenFault?: boolean }) {
   return o.enqueue({
     clientId: newClientId(),
     action: 'MAINTENANCE_START',
     method: 'POST',
     path: '/maintenance/start',
-    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at },
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at, ...(a.confirmOpenFault ? { confirmOpenFault: true } : {}) },
     multipart: false,
     files: [],
     label: a.label,

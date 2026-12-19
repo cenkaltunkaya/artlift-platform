@@ -9101,6 +9101,16 @@
         "version": "Version {version}",
         "web": "Other tasks (web)",
         "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Torch: on",
+        "torchOff": "Torch: off",
+        "qrWrong": "This QR belongs to elevator {code}. This maintenance is for {expected}; scan the right label.",
+        "vehicleParts": "Parts in my vehicle",
+        "vehicleEmpty": "No parts in your vehicle. Type the part name above.",
+        "signerNeeded": "You took a signature: enter the signer's name (at least 2 letters).",
+        "reasonHint": "Optional. Shown in the office report.",
+        "managerCall": "Call: {who}"
       }
     },
     "office": {

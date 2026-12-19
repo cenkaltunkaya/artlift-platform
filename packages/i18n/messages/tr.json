@@ -9101,6 +9101,16 @@
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
         "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+      },
+      "mobileMaintenance": {
+        "torchOn": "Fener: açık",
+        "torchOff": "Fener: kapalı",
+        "qrWrong": "Bu QR {code} asansörüne ait. Bu bakım {expected} için; doğru etiketi okutun.",
+        "vehicleParts": "Aracımdaki parçalar",
+        "vehicleEmpty": "Aracınızda parça görünmüyor. Parça adını yukarıya yazın.",
+        "signerNeeded": "İmza attırdınız: imzalayanın adını yazın (en az 2 harf).",
+        "reasonHint": "İsteğe bağlı. Ofis raporunda görünür.",
+        "managerCall": "Ara: {who}"
       }
     },
     "office": {

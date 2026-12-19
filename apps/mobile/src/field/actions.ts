@@ -143,6 +143,22 @@ export function leaveSite(o: Outbox, id: string, label: string) {
   return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/leave-site`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
 }
 
+/** Tur 6: fiyatlanmamış parça talebini geri çekme (web "Geri çek" ile aynı uç; kural sunucuda). */
+export function withdrawPartRequest(o: Outbox, faultId: string, requestId: string, label: string) {
+  return o.enqueue({
+    clientId: newClientId(),
+    action: 'OTHER',
+    method: 'POST',
+    path: `/fault-part-requests/${requestId}/withdraw`,
+    body: { reason: '' },
+    multipart: false,
+    files: [],
+    label,
+    refType: 'FAULT',
+    refId: faultId,
+  });
+}
+
 export function arriveWorkOrder(o: Outbox, a: { workOrderId: string; label: string; method: 'QR' | 'MANUAL' | 'LOCATION'; code: string; location: FieldLocation | null; at: string }) {
   const clientId = newClientId();
   return o.enqueue({

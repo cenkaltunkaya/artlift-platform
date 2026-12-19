@@ -40,6 +40,6 @@ test.describe('telefon (390 px)', () => {
     await expect(main.getByRole('link', { name: /Onay bekleyen iş/ })).toHaveAttribute('href', '/staff/approvals');
     // Menü sekmesinde bekleyen onay rozeti.
     const tabs = page.getByRole('navigation', { name: 'Hızlı geçiş' });
-    await expect(tabs.getByRole('button', { name: /Menü,\s*\d+ bekleyen onay/ })).toBeVisible();
+    await expect(tabs.getByRole('button', { name: /Menü\s*,\s*\d+ bekleyen onay/ })).toBeVisible();
   });
 });

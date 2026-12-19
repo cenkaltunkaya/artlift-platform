@@ -273,7 +273,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
               active ? 'font-semibold text-white' : 'font-medium text-white/60',
             )}
           >
-            {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
+            {active && !createOpen && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
             <span
               className={cn(
                 'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',

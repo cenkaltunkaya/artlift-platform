@@ -125,7 +125,7 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
       for (const l of leaves) {
         if (!(await remember(tx, tenantId, 'LEAVE_TOMORROW', l.id, tomorrow))) continue;
         const u = await tx.user.findUniqueOrThrow({ where: { id: l.userId }, ...userRef });
-        const pending = await tx.maintenance.count({ where: { period: toDay(`${period}-01`), status: { not: 'COMPLETED' }, OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: l.userId } }, { reassignedAt: { not: null }, assignedTechnicianId: l.userId }] } });
+        const pending = await tx.maintenance.count({ where: { period: toDay(`${period}-01`), status: { not: 'COMPLETED' }, deletedAt: null, OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: l.userId } }, { reassignedAt: { not: null }, assignedTechnicianId: l.userId }] } });
         const office = [...new Set([...(await usersWithPermission(tx, 'leave.approve')), ...(await usersWithPermission(tx, 'maintenance.manage'))])].filter((id) => id !== l.userId);
         await notifyUsers(tx, tenantId, office, 'leave.starts_tomorrow', { leaveId: l.id, userId: l.userId, name: fullName(u), endDate: dayText(l.endDate), pendingMaintenance: pending, period });
         n++;

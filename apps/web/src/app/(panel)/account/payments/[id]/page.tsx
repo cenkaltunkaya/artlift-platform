@@ -7,6 +7,7 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { ChequeStatusBadge, PaymentStatusBadge, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { type Payment } from '@/lib/account';
@@ -29,7 +30,8 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
   const q = useQuery({ queryKey: ['account', 'payment', id], queryFn: () => api<Payment>(`/payments/${id}`) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('payments.notFound')} action={<Link href="/account/payments" className="text-brand hover:underline">{t('payments.title')}</Link>} />;
-  const p = q.data;
+  const p = q.data as Payment & DeletedFields;
+  const deleted = Boolean(p.deletedAt);
   const reversed = p.status === 'REVERSED';
 
   const rows: [string, React.ReactNode][] = [
@@ -61,15 +63,17 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
           </div>
           <div className="flex flex-wrap gap-2">
             <PdfButton url={`/api/v1/payments/${id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('payments.receipt')} icon={<FileDown className="size-4" aria-hidden />} />
-            {can('payment.manage') && !reversed && (
+            {can('payment.manage') && !reversed && !deleted && (
               <Button variant="secondary" onClick={() => setReverse(true)}>
                 <RotateCcw className="size-4" aria-hidden />
                 {t('payments.reverse')}
               </Button>
             )}
+            {can('payment.manage') && !deleted && <DeleteButton path={`/payments/${id}`} listHref="/account/payments" />}
           </div>
         </div>
       </div>
+      <DeletedBanner record={p} path={`/payments/${id}`} canRestore={can('payment.manage')} />
       {reversed && <Alert tone="danger">{t('payments.reversedText', { date: d.dateTime(p.reversedAt), reason: p.reverseReason ?? '' })}</Alert>}
       {p.undelivered && <Alert tone="warning">{t('payments.atStaffText', { days: p.daysAtStaff ?? 0 })}</Alert>}
 

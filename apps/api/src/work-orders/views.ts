@@ -181,7 +181,7 @@ export const detailSelect = {
       files: { where: { defectId: null }, select: { fileId: true }, orderBy: { createdAt: 'asc' } },
     },
   },
-  extraQuotes: { select: { id: true, number: true, revision: true, status: true, type: true, netTotal: true }, orderBy: { createdAt: 'asc' } },
+  extraQuotes: { where: { deletedAt: null }, select: { id: true, number: true, revision: true, status: true, type: true, netTotal: true }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.WorkOrderSelect;
 export type DetailRow = Prisma.WorkOrderGetPayload<{ select: typeof detailSelect }>;
 export type MaterialRow = DetailRow['materials'][number];

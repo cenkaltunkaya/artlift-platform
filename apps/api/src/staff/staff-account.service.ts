@@ -135,7 +135,7 @@ export class StaffAccountService {
     const manage = auth.permissions.has('advance.manage');
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.advance.findMany({
-        where: { ...(manage ? (q.userId ? { userId: q.userId } : {}) : { userId: auth.userId }), ...(q.status ? { status: q.status } : {}) },
+        where: { deletedAt: null, ...(manage ? (q.userId ? { userId: q.userId } : {}) : { userId: auth.userId }), ...(q.status ? { status: q.status } : {}) },
         orderBy: [{ createdAt: 'desc' }],
         take: q.limit,
       });

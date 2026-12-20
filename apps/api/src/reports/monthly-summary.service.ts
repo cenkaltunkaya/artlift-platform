@@ -66,7 +66,7 @@ export class MonthlySummaryService {
         labelColor: true,
         labelValidUntil: true,
         maintenances: {
-          where: { period: toDay(`${month}-01`) },
+          where: { period: toDay(`${month}-01`), deletedAt: null },
           select: {
             id: true,
             number: true,

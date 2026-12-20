@@ -50,6 +50,7 @@ export const syncFaultSelect = {
   reporterName: true,
   reporterPhone: true,
   partRequests: {
+    where: { deletedAt: null },
     select: {
       id: true,
       status: true,

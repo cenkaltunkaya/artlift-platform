@@ -169,6 +169,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.FaultWhereInput = {
+        deletedAt: null,
         ...(q.tab === 'open' ? { status: { in: [...OPEN_FAULT_STATUSES] } } : q.tab === 'resolved' ? { status: 'RESOLVED' } : {}),
         ...(q.status ? { status: q.status } : {}),
         ...(q.assigneeId ? { assigneeId: q.assigneeId } : {}),
@@ -250,7 +251,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * talepte kayıtsız kalıp teklife aynı adla giren kalemlerden gelir; işçilik kalemleri girmez. Fiyat yok.
    */
   private async partsInfo(tx: Tx, faultId: string) {
-    const rows = await tx.faultPartRequest.findMany({ where: { faultId }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
+    const rows = await tx.faultPartRequest.findMany({ where: { faultId, deletedAt: null }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
     const approved = rows.filter((r) => r.status === 'APPROVED' && r.quoteId);
     const approvedParts: { materialId: string | null; name: string; quantity: number; unit: string | null; partRequestId: string }[] = [];
     for (const r of approved) {
@@ -264,7 +265,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     // Fiyat yok; onaylı teklifin malzeme kalemleri kapatma formuna hazır gelir (borç arıza kapanınca yazılır).
     const requestQuoteIds = rows.map((r) => r.quoteId).filter((v): v is string => Boolean(v));
     const quotes = await tx.quote.findMany({
-      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' } },
+      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' }, deletedAt: null },
       select: {
         id: true,
         number: true,

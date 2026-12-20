@@ -4,6 +4,7 @@ import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use } from 'react';
 import { BackLink } from '@/components/registry/back-link';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { ExpenseDecision } from '@/components/staff/expense';
 import { ExpenseStatusBadge, InfoRow, useCategoryText } from '@/components/staff/parts';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -32,7 +33,8 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
   const office = can('expense.approve');
   if (q.isLoading) return <Skeleton className="h-64" />;
   if (!q.data) return <EmptyState title={t('notFound')} />;
-  const e = q.data;
+  const e = q.data as Expense & DeletedFields;
+  const deleted = Boolean(e.deletedAt);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -53,6 +55,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
           </p>
         </div>
       </div>
+      <DeletedBanner record={e} path={`/expenses/${e.id}`} canRestore={office} />
       {e.status === 'REJECTED' && (
         <Alert tone="danger">
           {e.decisionNote ? t('rejectedWith', { note: e.decisionNote }) : t('rejectedPlain')}
@@ -100,7 +103,13 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </Card>
       )}
-      {office && <ExpenseDecision expense={e} onChanged={() => void q.refetch()} />}
+      {office && !deleted && <ExpenseDecision expense={e} onChanged={() => void q.refetch()} />}
+      {/* "Sil": bekleyen (reddedilerek) veya reddedilmiş harcama; onaylanan harcama silinmez. */}
+      {office && !deleted && e.status !== 'APPROVED' && (
+        <div className="flex justify-end">
+          <DeleteButton path={`/expenses/${e.id}`} listHref="/staff/expenses" />
+        </div>
+      )}
     </div>
   );
 }

@@ -184,7 +184,8 @@
     "messageTemplates": "Mesaj şablonları",
     "purchaseOrders": "Satın alma",
     "purchaseOrdersTab": "Siparişler",
-    "suppliersTab": "Tedarikçiler"
+    "suppliersTab": "Tedarikçiler",
+    "deleted": "Silinenler"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1138,7 +1139,9 @@
         "manager_sms": "Yöneticiye bakım formu SMS ile gönderildi",
         "plan": "Aylık bakım planı oluşturuldu",
         "price": "Bakım ücreti girildi",
-        "reassign": "Bakım başka teknisyene verildi"
+        "reassign": "Bakım başka teknisyene verildi",
+        "delete": "Bakım silindi",
+        "restore": "Bakım geri getirildi"
       },
       "fault": {
         "create": "Arıza açıldı",
@@ -1155,7 +1158,9 @@
         "office_resolve": "Arıza ofisten kapatıldı",
         "priority": "Arıza önceliği değişti",
         "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi",
-        "seen": "Teknisyen arızayı gördü"
+        "seen": "Teknisyen arızayı gördü",
+        "delete": "Arıza silindi",
+        "restore": "Arıza geri getirildi"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1214,7 +1219,9 @@
         "reminder_sms": "Borç hatırlatma SMS'i gönderildi",
         "reverse": "Cari hareketi ters kayıtla düzeltildi",
         "statement_email": "Hesap ekstresi e-postayla gönderildi",
-        "work_order_partial": "İş emri için kısmi borç (avans) yazıldı"
+        "work_order_partial": "İş emri için kısmi borç (avans) yazıldı",
+        "delete": "Cari hareketi silindi",
+        "restore": "Cari hareketi geri getirildi"
       },
       "advance": {
         "approve": "Avans talebi onaylandı",
@@ -1222,7 +1229,9 @@
         "deduct": "Avans maaştan düşüldü",
         "pay": "Avans ödendi",
         "reject": "Avans talebi reddedildi",
-        "request": "Avans talep edildi"
+        "request": "Avans talep edildi",
+        "delete": "Avans silindi",
+        "restore": "Avans geri getirildi"
       },
       "asset": {
         "assign": "Demirbaş zimmetlendi",
@@ -1275,7 +1284,9 @@
       "expense": {
         "approve": "Harcama onaylandı",
         "create": "Harcama girildi",
-        "reject": "Harcama reddedildi"
+        "reject": "Harcama reddedildi",
+        "delete": "Harcama silindi",
+        "restore": "Harcama geri getirildi"
       },
       "fault_part_request": {
         "cancel": "Acil parça talebi iptal edildi",
@@ -1285,7 +1296,9 @@
         "escalate": "Acil parça talebi yetkiliye iletildi",
         "quote": "Acil parça talebi için teklif hazırlandı",
         "status": "Acil parça talebinin durumu değişti",
-        "withdraw": "Acil parça talebi geri çekildi"
+        "withdraw": "Acil parça talebi geri çekildi",
+        "delete": "Parça talebi silindi",
+        "restore": "Parça talebi geri getirildi"
       },
       "field": {
         "unprocessed_attached": "İşlenemeyen saha kaydı bir kayda eklendi",
@@ -1309,7 +1322,9 @@
         "defects_fixed": "Kusurlar giderildi olarak işaretlendi",
         "files": "Periyodik kontrol kaydına dosya eklendi",
         "label_sms": "Etiket durumu SMS ile bildirildi",
-        "update": "Periyodik kontrol kaydı güncellendi"
+        "update": "Periyodik kontrol kaydı güncellendi",
+        "appointment_delete": "Denetim randevusu silindi",
+        "appointment_restore": "Denetim randevusu geri getirildi"
       },
       "leave": {
         "accrual": "Yıllık izin hakkı eklendi",
@@ -1336,7 +1351,9 @@
         "online_start": "Online ödeme başlatıldı",
         "online_succeeded": "Online ödeme alındı",
         "receipt_sms": "Makbuz SMS ile gönderildi",
-        "reverse": "Tahsilat ters kayıtla iptal edildi"
+        "reverse": "Tahsilat ters kayıtla iptal edildi",
+        "delete": "Tahsilat silindi",
+        "restore": "Tahsilat geri getirildi"
       },
       "quote": {
         "approve": "Teklif onaylandı",
@@ -1354,7 +1371,9 @@
         "update": "Teklif güncellendi",
         "deliver": "Yedek parça teslim edildi (stoktan düşüldü, borç yazıldı)",
         "ordered": "Yedek parça siparişi işaretlendi",
-        "copy": "Teklif kopyalanarak yeni taslak açıldı"
+        "copy": "Teklif kopyalanarak yeni taslak açıldı",
+        "delete": "Teklif silindi",
+        "restore": "Teklif geri getirildi"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -1385,7 +1404,9 @@
         "reverse": "Stok hareketi ters kayıtla düzeltildi",
         "transfer": "Depolar arası stok aktarıldı",
         "usage": "Sahada malzeme kullanıldı",
-        "restock_request": "Teknisyen araç eksiklerini istedi"
+        "restock_request": "Teknisyen araç eksiklerini istedi",
+        "delete": "Stok hareketi silindi",
+        "restore": "Stok hareketi geri getirildi"
       },
       "workorder": {
         "ack": "Yönetici işi teslim aldı",
@@ -1416,7 +1437,9 @@
         "step": "İş emri adımı işaretlendi",
         "step_add": "İş emrine adım eklendi",
         "usage": "İş emrinde malzeme kullanıldı",
-        "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı"
+        "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı",
+        "delete": "İş emri silindi",
+        "restore": "İş emri geri getirildi"
       },
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
@@ -1834,7 +1857,12 @@
     "contact_not_found": "Seçilen kişi rehberde bulunamadı ya da arşivde.",
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
-    "already_in_portal": "Bu kişi bu yerde zaten portalda."
+    "already_in_portal": "Bu kişi bu yerde zaten portalda.",
+    "record_not_deletable": "Bu kayıt bu durumda silinemez (iptal edilemeyen kayıt silinmez).",
+    "record_already_deleted": "Bu kayıt zaten silinmiş.",
+    "record_not_deleted": "Bu kayıt silinmemiş.",
+    "maintenance_deleted": "Bu ayın bakımı ofiste silindi. Yeniden açılması için ofise haber verin.",
+    "invalid_cursor": "Sayfa bilgisi geçersiz. Sayfayı yenileyin."
   },
   "customers": {
     "title": "Cariler",
@@ -6454,7 +6482,8 @@
       "hint": "Geçen yıllardan devreden borç bu ayın cirosu değildir; elle borç olarak değil Açılış Fişi olarak yazılır. Açılış Fişinde tutarı KDV dahil bakiye olarak girin; açılış tarihi olarak devrin ait olduğu dönemin son gününü seçin (ör. 31.12.2025).",
       "hasOpening": "Bu carinin Açılış Fişi zaten var; ikinci Açılış Fişi yazılmaz. Devir tutarı değişecekse mevcut Açılış Fişini ters kaydedip doğru tutarla yeniden girin.",
       "toOpening": "Açılış Fişi olarak gir"
-    }
+    },
+    "deleteEntry": "{number} hareketini sil"
   },
   "messageTemplates": {
     "sms": {
@@ -9972,5 +10001,42 @@
     "stop": "Kendi hesabıma dön",
     "bannerSub": "Bu kişinin gözüyle bakıyorsunuz · Salt okunur",
     "stopShort": "Dön"
+  },
+  "deleted": {
+    "title": "Silinenler",
+    "description": "Silinen kayıtlar burada saklanır. \"Geri getir\" kaydı listelere döndürür (iptal edilmiş haliyle).",
+    "empty": "Silinen kayıt yok.",
+    "emptyFiltered": "Bu türde silinen kayıt yok.",
+    "type": "Tür",
+    "allTypes": "Tüm türler",
+    "types": {
+      "quote": "Teklif",
+      "work_order": "İş emri",
+      "fault": "Arıza",
+      "maintenance": "Bakım",
+      "part_request": "Parça talebi",
+      "stock_movement": "Stok hareketi",
+      "payment": "Tahsilat",
+      "account_entry": "Cari hareketi",
+      "advance": "Personel avansı",
+      "expense": "Personel harcaması",
+      "inspection_appointment": "Denetim randevusu"
+    },
+    "deletedBy": "{who} · {when}",
+    "reasonLabel": "Gerekçe",
+    "open": "Aç",
+    "delete": "Sil",
+    "confirmTitle": "Silinsin mi?",
+    "confirmDraft": "Taslak tamamen silinir.",
+    "confirmText": "Listelerden kalkar. Stok/para etkisi varsa geri alınır. Yönetim > Silinenler'den geri getirebilirsiniz.",
+    "reason": "Gerekçe (isteğe bağlı)",
+    "reasonHint": "İşlem geçmişine yazılır.",
+    "deletedToast": "Kayıt silindi.",
+    "draftDeletedToast": "Taslak silindi.",
+    "banner": "Bu kayıt silindi · {who} · {when}",
+    "someone": "bilinmeyen kişi",
+    "restore": "Geri getir",
+    "restoredToast": "Kayıt geri getirildi.",
+    "loadMore": "Daha fazla göster"
   }
 }

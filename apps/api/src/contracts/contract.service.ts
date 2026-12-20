@@ -212,7 +212,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       const c = await tx.contract.findUnique({ where: { id }, select: contractSelect });
       if (!c) throw Errors.notFound();
       const quotes = await tx.quote.findMany({
-        where: { contractId: id },
+        where: { contractId: id, deletedAt: null },
         select: { id: true, number: true, revision: true, status: true, type: true, renewalPeriodStart: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       });

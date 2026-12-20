@@ -41,6 +41,7 @@ export class SearchController {
         const office = has(a, 'workorder.read') || has(a, 'workorder.manage');
         if (!office && !has(a, 'workorder.perform')) return [];
         const where: Prisma.WorkOrderWhereInput = {
+          deletedAt: null,
           // Teknisyen yalnızca ekibinde olduğu iş emirlerini görür (liste ucuyla aynı kural).
           ...(office ? {} : { members: { some: { userId: a.userId, removedAt: null } } }),
           AND: wordsWhere(q.q, (w) => [

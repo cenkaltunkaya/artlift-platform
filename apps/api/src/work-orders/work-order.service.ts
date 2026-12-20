@@ -219,7 +219,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     const office = has(auth, 'workorder.read') || has(auth, 'workorder.manage');
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const day = today();
-      const where: Prisma.WorkOrderWhereInput = {};
+      const where: Prisma.WorkOrderWhereInput = { deletedAt: null };
       if (q.status) where.status = q.status;
       else if (q.view === 'open') where.status = { in: [...OPEN_STATUSES, 'COMPLETED'] };
       if (q.type) where.type = q.type;
@@ -249,7 +249,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const withCost = has(auth, 'workorder.view_cost');
       const counts: Record<string, number> = {};
       if (office) {
-        const g = await tx.workOrder.groupBy({ by: ['status'], _count: { _all: true } });
+        const g = await tx.workOrder.groupBy({ by: ['status'], where: { deletedAt: null }, _count: { _all: true } });
         for (const r of g) counts[r.status] = r._count._all;
         counts.OVERDUE = await tx.workOrder.count({ where: { status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
       }
@@ -388,7 +388,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     const extra = w.extraQuotes.filter((q) => q.status === 'CONVERTED' || q.status === 'APPROVED').reduce((s, q) => s.plus(q.netTotal), new Prisma.Decimal(0));
     // Aşama 12: iş emrine bağlanan onaylı harcamalar (malzeme alımı vb.) ve işçilik günü (varış kaydı olan her personel
     // için o gün 1 adam-gün; saat ücreti girilmez).
-    const expenses = await tx.expense.aggregate({ where: { refType: 'WORK_ORDER', refId: w.id, status: 'APPROVED' }, _sum: { amount: true } });
+    const expenses = await tx.expense.aggregate({ where: { refType: 'WORK_ORDER', refId: w.id, status: 'APPROVED', deletedAt: null }, _sum: { amount: true } });
     const labor = await tx.$queryRaw<{ n: number }[]>`
       SELECT count(DISTINCT (created_by_id, (occurred_at AT TIME ZONE 'Europe/Istanbul')::date))::int AS n
       FROM work_order_entry WHERE work_order_id = ${w.id}::uuid AND kind = 'ARRIVAL'`;
@@ -1504,7 +1504,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
 
   private async portalWhere(tx: Tx, auth: AuthContext): Promise<Prisma.WorkOrderWhereInput> {
     const { managerBuildingIds } = await this.portal.scope(tx, auth.userId);
-    return { buildingId: { in: managerBuildingIds }, status: { not: 'CANCELLED' } };
+    return { buildingId: { in: managerBuildingIds }, status: { not: 'CANCELLED' }, deletedAt: null };
   }
 
   /**

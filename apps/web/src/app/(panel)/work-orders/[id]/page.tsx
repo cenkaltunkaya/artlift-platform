@@ -19,6 +19,7 @@ import { useConfirm } from '@/components/confirm';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
@@ -116,7 +117,8 @@ function Detail({ w }: { w: WorkOrderDetail }) {
   const [busy, setBusy] = useState(false);
   const open = FIELD_OPEN.includes(w.status);
   const delivered = w.status === 'DELIVERED';
-  const manage = w.permissions.manage;
+  const deleted = Boolean((w as typeof w & DeletedFields).deletedAt);
+  const manage = w.permissions.manage && !deleted;
   const can = useCan();
   const pendingTasks = w.customerTasks.filter((x) => x.status === 'PENDING').length;
   const extraEntries = w.entries.filter((e) => e.kind === 'EXTRA_WORK').length;
@@ -201,7 +203,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               ))}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {!deleted && <div className="flex flex-wrap gap-2">
             {manage && open && (
               <Button
                 variant={w.status === 'TO_PLAN' ? 'primary' : 'secondary'}
@@ -271,10 +273,12 @@ function Detail({ w }: { w: WorkOrderDetail }) {
                   {t('cancel')}
                 </Button>
               )}
+              {manage && !delivered && <DeleteButton path={`/work-orders/${w.id}`} listHref="/work-orders" />}
             </DangerActions>
-          </div>
+          </div>}
         </div>
       </div>
+      <DeletedBanner record={w as typeof w & DeletedFields} path={`/work-orders/${w.id}`} canRestore={w.permissions.manage} />
 
       {w.status === 'ON_HOLD' && (
         <Alert tone="warning">

@@ -155,7 +155,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const day = today();
-      const where: Prisma.QuoteWhereInput = {};
+      const where: Prisma.QuoteWhereInput = { deletedAt: null };
       if (q.status) where.status = q.status;
       else if (!q.superseded) where.status = { not: 'SUPERSEDED' };
       // 19.12.2026 Cenk: iptal ve reddedilenler ile geçerliliği 30 günden uzun süre önce dolmuş teklifler "Arşiv"de
@@ -204,6 +204,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.QuoteWhereInput = {
         status: { not: 'SUPERSEDED' },
+        deletedAt: null,
         ...(q.type ? { type: q.type } : {}),
         ...(q.createdById ? { createdById: q.createdById } : {}),
         ...(q.source ? quoteSourceWhere(q.source) : {}),

@@ -275,10 +275,11 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     const before = from
       ? await tx.$queryRaw<{ b: string | null }[]>`
           SELECT SUM(CASE WHEN direction = 'DEBIT' THEN total_amount ELSE -total_amount END)::text AS b
-          FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date`
+          FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date AND deleted_at IS NULL`
       : [{ b: '0' }];
     const rows = await tx.accountEntry.findMany({
-      where: { customerId, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
+      // Silinen hareket ve ters kaydı birlikte gizlenir (açılış bakiyesinden de): toplamları sıfır olduğundan bakiye değişmez.
+      where: { customerId, deletedAt: null, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
       orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       take: 5000,
     });
@@ -311,6 +312,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.accountEntry.findMany({
         where: {
+          deletedAt: null,
           ...(q.customerId ? { customerId: q.customerId } : {}),
           ...(q.kind ? { kind: q.kind } : {}),
           ...(q.invoiceStatus ? { invoiceStatus: q.invoiceStatus } : {}),

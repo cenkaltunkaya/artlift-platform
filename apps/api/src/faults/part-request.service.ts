@@ -311,7 +311,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       if (!auth.permissions.has('fault.read') && f.assigneeId !== auth.userId && f.openedById !== auth.userId)
         throw Errors.notFound();
       const rows = await tx.faultPartRequest.findMany({
-        where: { faultId },
+        where: { faultId, deletedAt: null },
         select: requestSelect,
         orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
       });
@@ -380,6 +380,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
   list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.FaultPartRequestWhereInput = {
+        deletedAt: null,
+        fault: { deletedAt: null },
         ...(q.status
           ? { status: q.status }
           : q.view === 'open'

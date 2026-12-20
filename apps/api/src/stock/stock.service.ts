@@ -59,6 +59,7 @@ export class StockService {
       if (q.to) createdAt.lt = new Date(dayStart(q.to).getTime() + 86_400_000);
       const rows = await tx.stockMovement.findMany({
         where: {
+          deletedAt: null,
           ...(q.type ? { type: q.type } : {}),
           ...(q.depotId || q.materialId ? { lines: { some: lineFilter } } : {}),
           ...(q.from || q.to ? { createdAt } : {}),

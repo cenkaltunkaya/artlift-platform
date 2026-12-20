@@ -213,7 +213,7 @@ export class MaintenanceService {
         OR: [{ search: { contains: w } }, { building: { search: { contains: w } } }, { building: { customer: { search: { contains: w } } } }],
       }));
     }
-    const where: Prisma.MaintenanceWhereInput = { elevator, AND: and };
+    const where: Prisma.MaintenanceWhereInput = { elevator, AND: and, deletedAt: null };
     if (q.when) {
       const today = istanbulDate();
       const open: Prisma.MaintenanceWhereInput = { status: { not: 'COMPLETED' } };
@@ -382,6 +382,7 @@ export class MaintenanceService {
       const where: Prisma.MaintenanceWhereInput = {
         period: periodDate(period),
         status: 'PLANNED',
+        deletedAt: null,
         OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: input.fromUserId } }, { reassignedAt: { not: null }, assignedTechnicianId: input.fromUserId }],
         ...(input.elevatorIds ? { elevatorId: { in: input.elevatorIds } } : {}),
       };
@@ -459,7 +460,7 @@ export class MaintenanceService {
         if (!ok) throw Errors.badRequest('STAFF_NOT_FOUND');
       }
       const rows = await tx.maintenance.findMany({
-        where: { id: { in: input.ids }, status: 'PLANNED' },
+        where: { id: { in: input.ids }, status: 'PLANNED', deletedAt: null },
         select: { id: true, period: true, plannedDate: true, assignedTechnicianId: true, reassignedAt: true, elevator: { select: { code: true, maintenanceTechnicianId: true } } },
       });
       if (input.plannedDate) {
@@ -512,7 +513,7 @@ export class MaintenanceService {
       // Önceki aydan kalan yapılmamış bakım varsa önce o yapılır (kendi ayının bakımı olarak kapanır; saha 19.12, hata 11).
       const m =
         (await tx.maintenance.findFirst({
-          where: { elevatorId: elevator.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+          where: { elevatorId: elevator.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' }, deletedAt: null },
           orderBy: { period: 'asc' },
           include: { elevator: elevatorRef, performedBy: userRef },
         })) ??
@@ -521,6 +522,8 @@ export class MaintenanceService {
           include: { elevator: elevatorRef, performedBy: userRef },
         }));
       if (!m) throw Errors.notFound();
+      // "Sil" (docs/01 §3): ofisin sildiği ayın bakımı sahada başlatılmaz (Yönetim > Silinenler'den geri getirilir).
+      if (m.deletedAt) throw Errors.conflict('MAINTENANCE_DELETED');
       if (m.status === 'COMPLETED') throw Errors.conflict('MAINTENANCE_ALREADY_DONE');
       if (m.status === 'IN_PROGRESS') {
         if (m.performedById === auth.userId) return { id: m.id, resumed: true, locationStatus: m.locationStatus, distanceM: m.distanceM };
@@ -599,10 +602,10 @@ export class MaintenanceService {
             take: 10,
           })
         : [];
-      const mSelect = { id: true, status: true, performedById: true, period: true } as const;
-      const m = auth.permissions.has('maintenance.perform')
+      const mSelect = { id: true, status: true, performedById: true, period: true, deletedAt: true } as const;
+      const found = auth.permissions.has('maintenance.perform')
         ? ((await tx.maintenance.findFirst({
-            where: { elevatorId: e.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+            where: { elevatorId: e.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' }, deletedAt: null },
             orderBy: { period: 'asc' },
             select: mSelect,
           })) ??
@@ -611,6 +614,7 @@ export class MaintenanceService {
             select: mSelect,
           })))
         : null;
+      const m = found && !found.deletedAt ? found : null;
       const mineM = m ? await tx.maintenance.count({ where: { id: m.id, OR: mineOr(auth.userId) } }) : 0;
       const assigned = faults.filter((f) => f.assigneeId === auth.userId);
       const suggestion = assigned.length

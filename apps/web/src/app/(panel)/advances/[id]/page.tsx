@@ -4,6 +4,7 @@ import { HandCoins } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use } from 'react';
 import { BackLink } from '@/components/registry/back-link';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { AdvanceActions } from '@/components/staff/advance';
 import { AdvanceStatusBadge, InfoRow, useMonthLabel } from '@/components/staff/parts';
 import { Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -30,7 +31,9 @@ export default function AdvanceDetailPage({ params }: { params: Promise<{ id: st
   const office = can('advance.manage');
   if (q.isLoading) return <Skeleton className="h-64" />;
   if (!q.data) return <EmptyState title={t('notFound')} />;
-  const a = q.data;
+  const a = q.data as Advance & DeletedFields;
+  const deleted = Boolean(a.deletedAt);
+  const list = office ? '/staff/advances' : '/me/advances';
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -51,6 +54,7 @@ export default function AdvanceDetailPage({ params }: { params: Promise<{ id: st
           </p>
         </div>
       </div>
+      <DeletedBanner record={a} path={`/advances/${a.id}`} canRestore={office} />
       <Card className="divide-y divide-line px-4">
         <InfoRow label={t('reason')}>{a.reason}</InfoRow>
         <InfoRow label={t('installments')}>
@@ -84,7 +88,13 @@ export default function AdvanceDetailPage({ params }: { params: Promise<{ id: st
           </ul>
         </Card>
       )}
-      <AdvanceActions advance={a} onChanged={() => void q.refetch()} />
+      {!deleted && <AdvanceActions advance={a} onChanged={() => void q.refetch()} />}
+      {/* "Sil": bekleyen, iptal veya reddedilmiş talep (onaylanan/ödenen avans silinmez). */}
+      {!deleted && ['REQUESTED', 'CANCELLED', 'REJECTED'].includes(a.status) && (
+        <div className="flex justify-end">
+          <DeleteButton path={`/advances/${a.id}`} listHref={list} />
+        </div>
+      )}
     </div>
   );
 }

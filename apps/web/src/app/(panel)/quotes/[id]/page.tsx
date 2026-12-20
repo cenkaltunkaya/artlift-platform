@@ -14,6 +14,7 @@ import { WorkItemsView } from '@/components/quotes/work-items';
 import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmailSendButton } from '@/components/messages/email-send';
@@ -84,9 +85,10 @@ function QuoteDetailView({ id }: { id: string }) {
 
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/quotes" className="text-brand hover:underline">{t('back')}</Link>} />;
-  const x = q.data;
+  const x = q.data as QuoteDetail & DeletedFields;
+  const deleted = Boolean(x.deletedAt);
   const withCost = can('quote.view_cost');
-  const editable = x.status === 'DRAFT' && can('quote.create');
+  const editable = x.status === 'DRAFT' && can('quote.create') && !deleted;
   const set = (next: QuoteDetail) => {
     qc.setQueryData(['quote', next.id], next);
     void qc.invalidateQueries({ queryKey: ['quotes'] });
@@ -111,7 +113,7 @@ function QuoteDetailView({ id }: { id: string }) {
     });
 
   // Ar-Ge tur 7: her tekliften yeni taslak (yeni numara sunucuda); kopyanın düzenleme sayfası açılır.
-  const canCopy = can('quote.create');
+  const canCopy = can('quote.create') && !deleted;
   const copyQuote = () =>
     run(async () => {
       const r = await post<QuoteDetail>(`/quotes/${id}/copy`);
@@ -122,19 +124,20 @@ function QuoteDetailView({ id }: { id: string }) {
       router.push(`/quotes/${r.id}`);
     });
 
-  const canDecide = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.record_decision');
-  const canExtend = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.send');
-  const canRevise = ['SENT', 'REJECTED', 'EXPIRED'].includes(x.status) && can('quote.create');
-  const canCancel = !['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.create');
-  const canConvert = x.status === 'APPROVED' && x.type === 'MAINTENANCE' && can('contract.manage');
+  const canDecide = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.record_decision') && !deleted;
+  const canExtend = (x.status === 'SENT' || x.status === 'EXPIRED') && can('quote.send') && !deleted;
+  const canRevise = ['SENT', 'REJECTED', 'EXPIRED'].includes(x.status) && can('quote.create') && !deleted;
+  const canCancel = !['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.create') && !deleted;
+  const canDelete = !['CONVERTED', 'SUPERSEDED'].includes(x.status) && can('quote.create');
+  const canConvert = x.status === 'APPROVED' && x.type === 'MAINTENANCE' && can('contract.manage') && !deleted;
   const workType = x.type === 'REVISION' || x.type === 'INSTALLATION';
-  const canOpenWorkOrder = x.status === 'APPROVED' && workType && !x.workOrder && can('workorder.manage');
+  const canOpenWorkOrder = x.status === 'APPROVED' && workType && !x.workOrder && can('workorder.manage') && !deleted;
   const renewal = !!(x.contract && x.renewalPeriodStart);
   // Ar-Ge 19.12.2026: onaylı tamirat/parça teklifinin sıradaki adımı (arıza kaydı açıp teknisyene verme).
   const repairType = x.type === 'REPAIR' || x.type === 'PARTS';
-  const canSchedule = x.status === 'APPROVED' && repairType && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('fault.open');
+  const canSchedule = x.status === 'APPROVED' && repairType && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('fault.open') && !deleted;
   // Cenk 19.12.2026: depodan müşteriye parça satışı yedek parça teklifiyle; teslimde stoktan düşer, cariye borç yazılır.
-  const canDeliver = x.status === 'APPROVED' && x.type === 'PARTS' && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('stock.move') && can('account.manage');
+  const canDeliver = x.status === 'APPROVED' && x.type === 'PARTS' && !x.fault && !x.workOrder && x.customer.status === 'ACTIVE' && can('stock.move') && can('account.manage') && !deleted;
   const delivered = x.status === 'CONVERTED' && x.type === 'PARTS' && !x.fault;
   const canOrder = canDeliver && can('quote.create');
   const markOrdered = (ordered: boolean) =>
@@ -187,7 +190,7 @@ function QuoteDetailView({ id }: { id: string }) {
             {x.title && <p className="mt-1 text-sm">{x.title}</p>}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {!deleted && <div className="flex flex-wrap gap-2">
             {x.status === 'SENT' && (
               <Button variant="secondary" onClick={() => setDialog('share')}>
                 <Share2 className="size-4" aria-hidden />
@@ -212,7 +215,8 @@ function QuoteDetailView({ id }: { id: string }) {
                 </Button>
               </DangerActions>
             )}
-          </div>
+            {canDelete && <DeleteButton path={`/quotes/${id}`} listHref="/quotes" draft={x.status === 'DRAFT' && x.revision === 0 && !x.fault && !x.workOrder} />}
+          </div>}
         </div>
         {x.revisions.length > 1 && (
           <nav aria-label={t('revisions')} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -231,6 +235,7 @@ function QuoteDetailView({ id }: { id: string }) {
         )}
       </div>
 
+      <DeletedBanner record={x} path={`/quotes/${id}`} canRestore={can('quote.create')} />
       {x.status === 'SUPERSEDED' && (
         <Alert tone="warning">
           {t('superseded')}{' '}

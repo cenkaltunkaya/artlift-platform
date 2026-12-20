@@ -912,7 +912,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   listAppointments(auth: AuthContext, q: AppointmentList) {
     const access = this.access(auth);
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const where: Prisma.InspectionAppointmentWhereInput = {};
+      const where: Prisma.InspectionAppointmentWhereInput = { deletedAt: null };
       if (q.status === 'active') where.status = { in: ACTIVE };
       else if (q.status) where.status = q.status;
       if (q.elevatorId) where.elevatorId = q.elevatorId;

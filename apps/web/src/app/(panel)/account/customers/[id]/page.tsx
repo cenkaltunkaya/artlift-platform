@@ -9,6 +9,7 @@ import { ManualEntryDialog, OpeningDialog } from '@/components/account/entry-dia
 import { BalanceText, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { EmailSendButton } from '@/components/messages/email-send';
+import { DeleteButton } from '@/components/delete-record';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
@@ -177,11 +178,14 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                         <BalanceText value={r.balance} />
                       </span>
                     </div>
-                    <div className="w-10 shrink-0 sm:text-end">
+                    <div className="flex w-20 shrink-0 justify-end gap-1">
                       {manage && !r.reversed && !r.isReversal && r.kind !== 'PAYMENT' && (
                         <Button size="sm" variant="ghost" aria-label={t('reverse.button', { number: r.number })} title={t('reverse.button', { number: r.number })} onClick={() => setReverse(r)}>
                           <RotateCcw className="size-4" aria-hidden />
                         </Button>
+                      )}
+                      {manage && !r.isReversal && r.kind !== 'PAYMENT' && (
+                        <DeleteButton path={`/account/entries/${r.id}`} listHref={`/account/customers/${id}`} iconOnly={t('deleteEntry', { number: r.number })} />
                       )}
                     </div>
                   </li>

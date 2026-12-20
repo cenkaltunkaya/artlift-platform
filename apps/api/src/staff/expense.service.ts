@@ -140,6 +140,7 @@ export class ExpenseService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.expense.findMany({
         where: {
+          deletedAt: null,
           ...(all ? (q.userId ? { userId: q.userId } : {}) : { userId: auth.userId }),
           ...(q.status ? { status: q.status } : {}),
           ...(q.category ? { category: q.category } : {}),

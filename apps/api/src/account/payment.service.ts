@@ -301,8 +301,10 @@ export class PaymentService {
   movements(auth: AuthContext, accountId: string, q: { from?: string; to?: string; limit: number; cursor?: string }) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if (!(await tx.cashAccount.count({ where: { id: accountId } }))) throw Errors.notFound();
+      // Silinen tahsilatın giriş ve ters kayıt hareketleri birlikte gizlenir (toplamları sıfır; kasa bakiyesi değişmez).
+      const hidden = (await tx.payment.findMany({ where: { deletedAt: { not: null }, OR: [{ cashAccountId: accountId }, { handoverAccountId: accountId }] }, select: { id: true } })).map((p) => p.id);
       const rows = await tx.cashMovement.findMany({
-        where: { cashAccountId: accountId, movedOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) } },
+        where: { cashAccountId: accountId, ...(hidden.length ? { OR: [{ paymentId: null }, { paymentId: { notIn: hidden } }] } : {}), movedOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
@@ -556,6 +558,7 @@ export class PaymentService {
         paidOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) },
         // Teknisyen yalnızca kendi aldığı tahsilatları görür.
         ...(office ? {} : { collectedById: auth.userId }),
+        deletedAt: null,
       };
       const rows = await tx.payment.findMany({ where, include: paymentInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
       const hasMore = rows.length > q.limit;
@@ -595,7 +598,7 @@ export class PaymentService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const a = await this.ensureStaffAccount(tx, auth.tenantId, auth.userId);
       const sum = await tx.cashMovement.aggregate({ where: { cashAccountId: a.id }, _sum: { amount: true } });
-      const rows = await tx.payment.findMany({ where: { collectedById: auth.userId }, include: paymentInclude, orderBy: [{ createdAt: 'desc' }], take: 100 });
+      const rows = await tx.payment.findMany({ where: { collectedById: auth.userId, deletedAt: null }, include: paymentInclude, orderBy: [{ createdAt: 'desc' }], take: 100 });
       const und = rows.filter((p) => p.cashAccount.type === 'STAFF' && !p.handedOverAt && !p.reversedAt);
       return {
         account: { id: a.id, name: a.name, balance: money(sum._sum.amount ?? ZERO) },

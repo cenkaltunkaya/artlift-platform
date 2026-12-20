@@ -8476,6 +8476,10 @@
         "dashboard": {
           "name": "Management dashboard",
           "description": "Revenue, payments, maintenance, faults and quotes at a glance"
+        },
+        "daySummary": {
+          "name": "End-of-day summary",
+          "description": "Faults opened/closed today, maintenance, quotes, collections; copy and print"
         }
       },
       "maintenance": {
@@ -9437,6 +9441,50 @@
       "save": "Save",
       "title": "Report settings",
       "description": "Fault target times and the weekly summary email."
+    },
+    "daySummary": {
+      "title": "End-of-day summary",
+      "description": "Fault, maintenance, quote, collection and stock figures for the day",
+      "date": "Day",
+      "copyButton": "Copy",
+      "print": "Print",
+      "copied": "Summary copied. You can paste it into WhatsApp.",
+      "copyFailed": "Could not copy.",
+      "faults": "Faults",
+      "opened": "Opened",
+      "openedTrapped": "Opened ({count} trapped)",
+      "resolved": "Resolved",
+      "resolvedOffice": "Resolved ({count} by office)",
+      "cancelled": "Cancelled",
+      "openNow": "Open now",
+      "listTitle": "Faults opened today",
+      "listMore": "Showing the first {shown} faults ({count} in total).",
+      "noFaults": "No faults were opened on this day.",
+      "trapped": "Trapped",
+      "urgent": "Urgent",
+      "maintenance": "Maintenance",
+      "completed": "Done",
+      "plannedLeft": "Planned for today, not done",
+      "monthOpen": "Not done this month",
+      "quotes": "Quotes",
+      "sent": "Sent",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "payments": "Collections",
+      "paymentCount": "{count} collections",
+      "stock": "Stock",
+      "movements": "Stock movements",
+      "received": "Stock receipts",
+      "copy": {
+        "title": "{company} · {day} end of day",
+        "faults": "Faults: {opened} opened ({trapped} trapped), {resolved} resolved, {cancelled} cancelled.",
+        "openNow": "Open now: {open} ({unassigned} in pool, {trapped} trapped).",
+        "maintenance": "Maintenance: {completed} done; {left} planned for today left; {month} not done this month.",
+        "quotes": "Quotes: {sent} sent, {approved} approved, {rejected} rejected.",
+        "payments": "Collections: {count}, {total}.",
+        "stock": "Stock: {movements} movements ({received} receipts)."
+      },
+      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool"
     }
   },
   "mobile": {

@@ -168,7 +168,10 @@ describe('dışa aktarma tanımları ve menü', () => {
 
   it('menü: yetkisi olmayan başlık hiç çıkmaz', () => {
     const has = (set: string[]) => (p: string) => set.includes(p);
-    expect(visibleReportCatalog(has(['report.read', 'fault.read'])).map((g) => g.key)).toEqual(['fault']);
+    const office = visibleReportCatalog(has(['report.read', 'fault.read']));
+    expect(office.map((g) => g.key)).toEqual(['dashboard', 'fault']);
+    // Yönetim paneli başlığında yalnız gün sonu özeti kalır (panelin kendisi report.dashboard ister).
+    expect(office[0]!.items.map((i) => i.key)).toEqual(['daySummary']);
     expect(visibleReportCatalog(has([]))).toEqual([]);
     expect(visibleReportCatalog(() => true)).toHaveLength(REPORT_CATALOG.length);
   });

@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, Truck, Warehouse } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, QrCode, Truck, Warehouse } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
@@ -66,6 +66,12 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
               <LinkButton href={`/stock/movements/new?material=${id}`} variant="secondary">
                 <ArrowLeftRight className="size-4" aria-hidden />
                 {t('newMovement')}
+              </LinkButton>
+            )}
+            {can('stock.manage') && !archived && (
+              <LinkButton href={`/stock/materials/labels?ids=${id}`} variant="secondary">
+                <QrCode className="size-4" aria-hidden />
+                {t('label')}
               </LinkButton>
             )}
             {can('stock.manage') && (

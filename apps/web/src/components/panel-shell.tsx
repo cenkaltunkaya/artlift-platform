@@ -46,6 +46,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
   '/stock/materials/import': 'stock.manage',
   '/stock/movements/new': 'stock.move',
   '/stock/purchase-orders/new': 'stock.manage',
+  '/stock/materials/labels': 'stock.manage',
 };
 
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */

@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState } from 'react';
+import { toast } from 'sonner';
+import { ScanButton } from '@/components/stock/scan-dialog';
 import { Input } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { useStockFormat, type Material } from '@/lib/stock';
@@ -21,6 +23,8 @@ export function MaterialSearch({
   label,
   allowRepeat,
   closeOnPick,
+  scan,
+  onScanExisting,
 }: {
   /** İkinci değer: listedeki tam kart (satış fiyatı, KDV; yetkiliyse alış fiyatı). */
   onPick: (m: PickedMaterial, full: Material) => void;
@@ -31,6 +35,10 @@ export function MaterialSearch({
   allowRepeat?: boolean;
   /** Seçince sonuç listesi kapansın (çağıran imleci miktar kutusuna götürür; liste formun altına taşmasın). */
   closeOnPick?: boolean;
+  /** Arama kutusunun yanında "Okut" düğmesi (QR etiketi / barkod). */
+  scan?: boolean;
+  /** Okutulan malzeme zaten formdaysa (ör. o satırın miktar kutusuna gitmek için). */
+  onScanExisting?: (id: string) => void;
 }) {
   const t = useTranslations('stock.picker');
   const f = useStockFormat();
@@ -59,7 +67,8 @@ export function MaterialSearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative">
+      <div className="flex gap-2">
+      <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <Input
           type="search"
@@ -74,6 +83,21 @@ export function MaterialSearch({
           className="h-12 ps-9 sm:h-10"
           autoComplete="off"
         />
+      </div>
+      {scan && (
+        <ScanButton
+          className="h-12 shrink-0 sm:h-10"
+          onFound={(m) => {
+            if (!allowRepeat && exclude.includes(m.id)) {
+              toast.info(t('alreadyAdded', { name: m.name }));
+              onScanExisting?.(m.id);
+              return;
+            }
+            onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit }, m);
+            if (closeOnPick) setOpen(false);
+          }}
+        />
+      )}
       </div>
       {open && (
         <div className="rounded-lg border border-line">

@@ -3530,7 +3530,10 @@
       "shelfAt": "Shelf {shelf}",
       "reorderAt": "Minimum order: {qty}",
       "createOrder": "Create order",
-      "onOrder": "On order: {qty}"
+      "onOrder": "On order: {qty}",
+      "labels": "QR labels",
+      "label": "QR label",
+      "scan": "Scan"
     },
     "movements": {
       "title": "Stock movements",
@@ -3661,7 +3664,8 @@
       "total": "total {qty}",
       "allAdded": "All materials have been added.",
       "allMatchesAdded": "All matching materials are already added.",
-      "shownAdded": "All listed materials are added; search to find others."
+      "shownAdded": "All listed materials are added; search to find others.",
+      "alreadyAdded": "{name} is already in the list."
     },
     "newMovement": {
       "back": "Stock movements",
@@ -3975,6 +3979,28 @@
         "address": "Address",
         "note": "Note"
       }
+    },
+    "scan": {
+      "title": "Scan material",
+      "description": "Hold the QR code on the shelf label up to the camera. Box barcodes are read on supported phones.",
+      "cameraError": "Could not open the camera. You can type the code below.",
+      "checking": "Searching…",
+      "notFound": "No material with code or barcode \"{code}\".",
+      "manual": "Material code or barcode",
+      "find": "Find",
+      "button": "Scan",
+      "toList": "Back to materials"
+    },
+    "labels": {
+      "title": "Material shelf labels",
+      "description": "Sorted by shelf location. Scanning with the phone camera opens the material; in counts and stock movements \"Scan\" finds the line.",
+      "print": "Print",
+      "skip": "Labels to skip",
+      "skipHint": "Number of used labels on a partly used sheet.",
+      "count": "{count} labels, {sheets} sheets",
+      "filter": "Filter: {filter}",
+      "none": "No materials to print labels for.",
+      "shelf": "Shelf {shelf}"
     }
   },
   "smsTest": {

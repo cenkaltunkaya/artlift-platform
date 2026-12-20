@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createMaterialSchema, formatMaterialCode, materialListSchema, searchWords, updateMaterialSchema } from '@artlift/shared';
+import { createMaterialSchema, formatMaterialCode, MATERIAL_LABELS_MAX, materialLabelsSchema, materialListSchema, searchWords, updateMaterialSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -15,6 +15,7 @@ import { onOrderQuantities } from './purchase-orders.service.js';
 type CreateInput = z.output<typeof createMaterialSchema>;
 type UpdateInput = z.output<typeof updateMaterialSchema>;
 type ListQuery = z.output<typeof materialListSchema>;
+type LabelsQuery = z.output<typeof materialLabelsSchema>;
 
 export const MATERIAL_SEQUENCE = 'MATERIAL';
 
@@ -186,6 +187,41 @@ export class MaterialsService {
         return true;
       });
     });
+  }
+
+  /**
+   * QR etiketi ya da barkod okutulunca: önce malzeme kodu (büyük-küçük harf farkı yok), sonra barkod (aynen).
+   * Arşivdeki malzeme de bulunur (sayımda rafta duruyor olabilir); yanıt listedeki satırla aynı biçimdedir.
+   */
+  byCode(auth: AuthContext, raw: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const code = raw.trim();
+      if (!code || code.length > 100) throw Errors.notFound();
+      const order: Prisma.MaterialOrderByWithRelationInput[] = [{ archivedAt: { sort: 'desc', nulls: 'first' } }, { code: 'asc' }];
+      const m =
+        (await tx.material.findFirst({ where: { code: { equals: code, mode: 'insensitive' } }, select: materialSelect, orderBy: order })) ??
+        (await tx.material.findFirst({ where: { barcode: code }, select: materialSelect, orderBy: order }));
+      if (!m) throw Errors.notFound();
+      const totals = await materialStock(tx, [m.id]);
+      return materialView(m, totals.get(m.id) ?? NO_STOCK, canViewCost(auth), canViewPurchasePrice(auth));
+    });
+  }
+
+  /** Raf etiketi (QR) için kod, ad, birim ve raf yeri: seçilen malzemeler ya da arama/kategori süzgeci; yalnız etkin olanlar. */
+  labels(auth: AuthContext, q: LabelsQuery) {
+    return this.prisma.tx(auth.tenantId, (tx) =>
+      tx.material.findMany({
+        where: {
+          archivedAt: null,
+          ...(q.ids ? { id: { in: q.ids } } : {}),
+          ...(q.category ? { category: { equals: q.category, mode: 'insensitive' } } : {}),
+          AND: searchWords(q.q).map((w) => ({ search: { contains: w } })),
+        },
+        select: { id: true, code: true, name: true, unit: true, shelfLocation: true, category: true },
+        orderBy: [{ shelfLocation: { sort: 'asc', nulls: 'last' } }, { name: 'asc' }],
+        take: MATERIAL_LABELS_MAX,
+      }),
+    );
   }
 
   /** Ayrıntı: depo bazında bakiyeler. */

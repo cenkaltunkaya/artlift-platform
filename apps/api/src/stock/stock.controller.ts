@@ -11,6 +11,7 @@ import {
   createSupplierSchema,
   depotListSchema,
   depotTargetsSchema,
+  materialLabelsSchema,
   materialListSchema,
   movementListSchema,
   partPickerSchema,
@@ -81,6 +82,20 @@ export class MaterialsController {
   @UseInterceptors(upload)
   commit(@CurrentAuth() auth: AuthContext, @UploadedFile() file: ImportFile | undefined, @Req() req: AppRequest) {
     return this.imports.commit(auth, file, requestMeta(req).ip);
+  }
+
+  /** QR etiketi / barkod okutma: kod ya da barkodla malzeme. */
+  @Get('by-code/:code')
+  @RequirePermission('stock.read')
+  byCode(@CurrentAuth() auth: AuthContext, @Param('code') code: string) {
+    return this.materials.byCode(auth, code);
+  }
+
+  /** Raf etiketleri (QR): depoyu yöneten basar (yazdırma tarayıcıda; kayıt değişmez). */
+  @Post('labels')
+  @RequirePermission('stock.manage')
+  labels(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(materialLabelsSchema)) body: z.output<typeof materialLabelsSchema>) {
+    return this.materials.labels(auth, body);
   }
 
   @Get(':id')

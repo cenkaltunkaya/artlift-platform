@@ -3530,7 +3530,10 @@
       "shelfAt": "Raf {shelf}",
       "reorderAt": "En az sipariş: {qty}",
       "createOrder": "Sipariş oluştur",
-      "onOrder": "Siparişte: {qty}"
+      "onOrder": "Siparişte: {qty}",
+      "labels": "QR etiketleri",
+      "label": "QR etiketi",
+      "scan": "Okut"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -3661,7 +3664,8 @@
       "total": "toplam {qty}",
       "allAdded": "Tüm malzemeler eklendi.",
       "allMatchesAdded": "Eşleşen malzemelerin hepsi zaten eklendi.",
-      "shownAdded": "Listelenen malzemelerin hepsi eklendi; diğerleri için arayın."
+      "shownAdded": "Listelenen malzemelerin hepsi eklendi; diğerleri için arayın.",
+      "alreadyAdded": "{name} zaten listede."
     },
     "newMovement": {
       "back": "Stok hareketleri",
@@ -3975,6 +3979,28 @@
         "address": "Adres",
         "note": "Not"
       }
+    },
+    "scan": {
+      "title": "Malzeme okut",
+      "description": "Raf etiketindeki QR kodu kameraya gösterin. Kutu barkodu, destekleyen telefonlarda okunur.",
+      "cameraError": "Kamera açılamadı. Kodu aşağıya yazabilirsiniz.",
+      "checking": "Aranıyor…",
+      "notFound": "\"{code}\" koduna veya barkoduna sahip malzeme yok.",
+      "manual": "Malzeme kodu veya barkod",
+      "find": "Bul",
+      "button": "Okut",
+      "toList": "Malzeme listesine dön"
+    },
+    "labels": {
+      "title": "Malzeme raf etiketleri",
+      "description": "Raf yerine göre dizilir. Telefon kamerasıyla okutulunca malzeme kartı açılır; sayımda ve stok hareketinde \"Okut\" ile satır bulunur.",
+      "print": "Yazdır",
+      "skip": "Baştan atlanacak etiket",
+      "skipHint": "Yarım kullanılmış yaprakta dolu etiket sayısı.",
+      "count": "{count} etiket, {sheets} yaprak",
+      "filter": "Süzgeç: {filter}",
+      "none": "Etiket basılacak malzeme yok.",
+      "shelf": "Raf {shelf}"
     }
   },
   "smsTest": {

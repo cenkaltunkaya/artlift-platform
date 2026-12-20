@@ -259,6 +259,7 @@ function NewPurchaseOrder() {
               label={t('addMaterial')}
               exclude={lines.map((l) => l.id)}
               closeOnPick
+              scan
               onPick={(m, full) => {
                 setLines((ls) => [...ls, { ...m, quantity: '', unitPrice: priceText(full?.purchasePrice) }]);
                 if (full?.defaultSupplier) setSupplier((cur) => (cur.trim() ? cur : full.defaultSupplier!));

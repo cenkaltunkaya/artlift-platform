@@ -22,6 +22,7 @@ export function ListToolbar({
   children,
   chips = [],
   onClear,
+  leading,
 }: {
   archived: ArchiveFilter;
   onArchived: (v: ArchiveFilter) => void;
@@ -31,6 +32,8 @@ export function ListToolbar({
   children?: ReactNode;
   chips?: FilterChip[];
   onClear?: () => void;
+  /** Yalnız telefon/tablette arama kutusunun önünde (ör. "Okut"); geniş ekranda çizilmez. */
+  leading?: ReactNode;
 }) {
   const t = useTranslations('common');
   const desktop = (
@@ -64,6 +67,7 @@ export function ListToolbar({
   return (
     <FilterBar
       desktop={desktop}
+      leading={leading}
       search={{ value: q, onChange: onQ, placeholder }}
       chips={all}
       onClear={() => {

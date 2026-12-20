@@ -7,6 +7,7 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AccountService } from '../account/account.service.js';
+import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
 import { customerScopeWhere } from '../field/assigned-scope.js';
@@ -26,6 +27,7 @@ export class CustomersService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly account: AccountService,
+    private readonly portal: PortalService,
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
@@ -111,6 +113,9 @@ export class CustomersService {
         after: { status: 'ACTIVE', ...sms },
         ip,
       });
+      // 20.12.2026 Cenk: onaylı bakım/revizyon/montaj teklifi olan aday müşteri olunca yetkilisi portala kendiliğinden eklenir.
+      const approved = await tx.quote.findFirst({ where: { customerId: id, status: { in: ['APPROVED', 'CONVERTED'] }, type: { in: [...PORTAL_AUTO_TYPES] } }, orderBy: { decidedAt: 'desc' }, select: { buildingId: true } });
+      if (approved) await this.portal.autoAdd(tx, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, approved.buildingId, 'convert');
       const or: Prisma.CustomerWhereInput[] = [];
       if (after.taxNumber) or.push({ taxNumber: after.taxNumber });
       if (after.phone) or.push({ phone: after.phone });

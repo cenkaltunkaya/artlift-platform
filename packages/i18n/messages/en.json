@@ -1163,7 +1163,8 @@
         "reject": "Portal registration rejected",
         "deactivate": "Portal user deactivated",
         "invite_create": "Portal invitation code created",
-        "invite_archive": "Portal invitation code removed"
+        "invite_archive": "Portal invitation code removed",
+        "add": "Added to portal"
       },
       "material": {
         "purchase_price_from_stock_in": "Purchase price filled from stock receipt",
@@ -1830,7 +1831,10 @@
     "view_as_self": "You cannot pick your own account.",
     "view_as_user_inactive": "This person is inactive and cannot be viewed.",
     "supplier_name_taken": "A supplier card with this name already exists.",
-    "contact_not_found": "The selected contact was not found or is archived."
+    "contact_not_found": "The selected contact was not found or is archived.",
+    "contact_no_phone": "This contact has no phone number. Add one first.",
+    "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
+    "already_in_portal": "This contact is already in the portal for this place."
   },
   "customers": {
     "title": "Customers",
@@ -1978,6 +1982,33 @@
       "newHint": "Added to contacts as a new person on save.",
       "role": "Role",
       "openCard": "Contact card"
+    },
+    "portal": {
+      "title": "Customer portal",
+      "add": "Add to portal",
+      "addMore": "Add to another place",
+      "dialogTitle": "Add to portal",
+      "dialogDescription": "{name} is added to the portal without approval. They get an SMS and set their own password with an SMS code.",
+      "place": "Where",
+      "placeCustomer": "{name} · all buildings",
+      "placeBuilding": "{name} · single building",
+      "prospect": "{name} (prospect, cannot be added)",
+      "role": "Access",
+      "roleStaffHint": "Staff can only be added to a single building.",
+      "done": "{name} was added to the portal",
+      "doneSms": "{name} was added to the portal and got a set-password SMS",
+      "noPhone": "Enter a phone number for this contact before adding them to the portal.",
+      "noLinks": "To add this contact to the portal, first pick them as a customer contact or a building manager.",
+      "staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
+      "notIn": "Not in the portal.",
+      "status": {
+        "ACTIVE": "In the portal",
+        "PENDING": "Registration awaiting approval",
+        "INACTIVE": "Portal account inactive"
+      },
+      "placeLine": "{role} · {place}",
+      "allBuildings": "all buildings",
+      "autoHint": "When a maintenance, revision or installation quote is approved and the customer has nobody in the portal, the customer contact is added automatically."
     }
   },
   "buildings": {
@@ -6433,6 +6464,7 @@
       "FAULT_OFFICE_RECEIVED": "{company}: your fault report for {building} {elevator} has been received ({number}). Our team will attend to it as soon as possible.",
       "PORTAL_APPROVED": "{company}: your customer portal registration was approved. Sign in with your phone number and password: {link}",
       "PORTAL_REJECTED": "{company}: your customer portal registration was not approved. Please call us for details.",
+      "PORTAL_ADDED": "{company}: you have been added to the customer portal. Set your password and sign in: {link}",
       "QUOTE_SENT": "{company}: our quote {number} for {building} is ready. Review and approve: {link}",
       "WORK_ORDER_CUSTOMER_WAIT": "{company}: for job {number} at {building} we are waiting for: {tasks}. Please let us know when done. {link}",
       "WORK_ORDER_DELIVERED": "{company}: job {number} at {building} was handed over on {date}. Handover report: {link}",
@@ -6541,6 +6573,7 @@
       "FAULT_OFFICE_RECEIVED": "Fault received SMS (fault opened by the office)",
       "PORTAL_APPROVED": "Portal registration approved",
       "PORTAL_REJECTED": "Portal registration not approved",
+      "PORTAL_ADDED": "Added to portal",
       "QUOTE_SENT": "Quote sent",
       "WORK_ORDER_CUSTOMER_WAIT": "Work order: waiting for customer",
       "WORK_ORDER_DELIVERED": "Work order handover (signed)",

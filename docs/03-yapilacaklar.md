@@ -130,7 +130,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] GitHub gizli ayarları (5 adet)
 
 ## Claude'un yapacakları
-- [ ] 💻 Kişi rehberi (20.12.2026, Cenk isteği): Rehber sayfası (kişi ekle; Ara / WhatsApp / E-posta düğmeleri), cari ve bina formunda rehberden seç / yeni kişi oluştur, cari açılınca yetkilinin rehbere kendiliğinden girmesi, mevcut yetkililerin rehbere aktarılması
+- [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
+- [ ] 💻 Portala ekleme (20.12.2026, Cenk onayı): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
 - [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)

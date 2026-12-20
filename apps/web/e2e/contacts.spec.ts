@@ -81,3 +81,29 @@ test('cari yetkilisi rehbere girer; rehberden seçilen kişi cariye ve binaya ba
   await expect(links).toContainText('Görevli');
   await expect(links).toContainText('Bina yöneticisi');
 });
+
+/** Kişi kartından "Portala ekle" (20.12.2026, Cenk onayı): onaysız eklenir, kart portal durumunu gösterir. */
+test('kişi kartından portala ekle', async ({ page }) => {
+  test.setTimeout(90_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  const cari = `E2E Portal Sitesi ${tag}`;
+  await page.getByLabel('Firma / bina adı').fill(cari);
+  await page.getByLabel('Yetkili / muhatap').fill(`E2E Portal Kişi ${tag}`);
+  await page.getByLabel('Telefon', { exact: true }).fill(randomPhone());
+  await page.getByRole('button', { name: 'Cariyi kaydet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: cari })).toBeVisible();
+  await page.getByTestId('customer-contact').getByRole('link', { name: `E2E Portal Kişi ${tag}`, exact: true }).click();
+
+  const card = page.getByTestId('contact-portal');
+  await expect(card).toContainText('Portalda değil.');
+  await card.getByRole('button', { name: 'Portala ekle' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Nereye')).toHaveValue(/^customer:/);
+  await expect(dialog.getByLabel('Yetkisi')).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Portala ekle' }).click();
+  await expect(page.getByText(/portala eklendi, şifre belirleme SMS/)).toBeVisible();
+  await expect(card).toContainText('Portalda');
+  await expect(page.getByTestId('contact-portal-places')).toContainText(`Bina yöneticisi · ${cari} (tüm binalar)`);
+});

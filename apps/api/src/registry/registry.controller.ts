@@ -13,6 +13,7 @@ import {
   labelPrintSchema,
   technicianMatchSchema,
   normalizePhone,
+  portalAddSchema,
   registryListSchema,
   updateBuildingSchema,
   updateCustomerSchema,
@@ -313,6 +314,18 @@ export class ContactsController {
     @Req() req: AppRequest,
   ) {
     return this.contacts.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Rehber kişisini portala ekle (20.12.2026): portal yönetimi yetkisi ister. */
+  @Post(':id/portal')
+  @RequirePermission('contact.read', 'portal.manage')
+  addToPortal(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(portalAddSchema)) body: z.output<typeof portalAddSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.contacts.addToPortal(auth, id, body, requestMeta(req).ip);
   }
 
   @Post(':id/archive')

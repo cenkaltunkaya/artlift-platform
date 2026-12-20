@@ -8,6 +8,8 @@ import {
   faultInternalNoteSchema,
   type FaultInternalNoteInput,
   faultPrioritySchema,
+  faultSmsSchema,
+  type FaultSmsInput,
   officeResolveFaultSchema,
   type OfficeResolveFaultInput,
   cancelFaultSchema,
@@ -130,6 +132,13 @@ export class FaultController {
   @RequirePermission('fault.assign')
   priority(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultPrioritySchema)) body: { urgent: boolean }, @Req() req: AppRequest) {
     return this.faults.setPriority(auth, id, body.urgent, requestMeta(req).ip);
+  }
+
+  /** Arızadan müşteriye elle SMS (20.12.2026): hazır metin ya da yazılan metin; ofis (arıza yönetimi) gönderir. */
+  @Post(':id/sms')
+  @RequirePermission('fault.manage')
+  sms(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultSmsSchema)) body: FaultSmsInput, @Req() req: AppRequest) {
+    return this.faults.sendSms(auth, id, body, requestMeta(req).ip);
   }
 
   /** Gizlilik turu: ofisin iç notu (müşteri görmez). Ofis (atama yetkisi) yazar. */

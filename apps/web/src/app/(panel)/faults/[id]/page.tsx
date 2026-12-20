@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { AssignPicker } from '@/components/faults/assign-picker';
 import { OfficeResolveButton } from '@/components/faults/office-resolve';
 import { FaultInternalNote } from '@/components/faults/internal-note';
+import { FaultMessagesCard } from '@/components/faults/fault-messages';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
@@ -364,6 +365,9 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       )}
 
       <FaultQuotesCard f={f} linkQuotes={can('quote.read')} />
+
+      {/* Arızanın mesajları ve ofisten müşteriye SMS (20.12.2026) */}
+      <FaultMessagesCard f={f} />
 
       {f.status === 'RESOLVED' && (
         <div className="grid gap-6 lg:grid-cols-2">

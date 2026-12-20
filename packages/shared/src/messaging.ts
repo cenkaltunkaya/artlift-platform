@@ -128,6 +128,11 @@ export const MESSAGE_KINDS = {
    * bina yöneticisine kısa "arızanız alındı" SMS'i. Yalnız yönetici telefonuna (cari telefonuna düşmez); firma kapatabilir.
    */
   FAULT_OFFICE_RECEIVED: { ...C(['SMS'], ['building', 'elevator', 'number']), optional: true },
+  /**
+   * Arızadan elle SMS (20.12.2026): ofisin hazır metinden seçtiği ya da yazdığı metin ({body}). Metin her seferinde
+   * ofiste yazıldığı için şablonu düzenlenmez; başında firma adı vardır.
+   */
+  FAULT_MANUAL: { ...C(['SMS'], ['building', 'number', 'body'], ['body']), editable: false },
   PORTAL_APPROVED: C(['SMS'], ['link'], ['link']),
   PORTAL_REJECTED: C(['SMS'], []),
   /** Ofis rehber kişisini portala ekledi (elle veya onaylı tekliften): şifre belirleme bağlantısı. */

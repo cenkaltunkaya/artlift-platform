@@ -1015,6 +1015,10 @@ Kurallar:
 - Hesap Türkiye saatine göre yapılır (ayın son günü 23:30'daki bakım o aya sayılır).
 - Paneldeki sayılar en fazla birkaç dakika eskidir; sayfanın altında "Son güncelleme: 14:32" yazar.
 
+#### B.3a Ofis gün sonu özeti (20.12.2026, kullanıcı denemesi — ofis)
+
+Raporlar > Yönetim paneli başlığında **Gün sonu özeti** (rapor görme yetkisi; kişi kapsamlı kullanıcıda yok). Seçilen Türkiye günü (varsayılan bugün, gelecek gün seçilemez; bugün açıkken dakikada bir yenilenir): **Arıza** — açılan (mahsur sayısı), giderilen (ofisten kapatılan sayısı), iptal edilen; şu an açık (mahsur, acil, havuzda); o gün açılan arızaların listesi (saat, numara, bina, asansör, öncelik, durum, teknisyen; en çok 50). **Bakım** — yapılan, o güne planlanıp yapılmayan, bu ay yapılmamış. **Teklif** — gönderilen, onaylanan, reddedilen. **Tahsilat** — işlem sayısı ve TL toplamı, ödeme türüne göre (döviz ayrı satır, TL toplamına girmez; ters kayıt düşer). **Stok** — hareket ve giriş sayısı. Her bölüm yalnız ilgili okuma yetkisi olana görünür; iç maliyet yoktur. "Kopyala" WhatsApp'a yapıştırılacak düz metin üretir, "Yazdır" sayfayı basar. Kayıtlardan okunur, ayrı veri tutulmaz.
+
 #### B.4 Kârlılık raporu (yalnız maliyet yetkisi)
 
 - **Üç görünüm:** asansör başına, cari başına, iş emri başına. Dönem seçilir (varsayılan son 12 ay).

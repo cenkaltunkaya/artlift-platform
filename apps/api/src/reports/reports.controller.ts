@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import {
   dashboardQuerySchema,
+  daySummarySchema,
   exportHistorySchema,
   faultDurationsSchema,
   maintenanceRevenueSchema,
@@ -37,6 +38,7 @@ import { ProfitService } from './profit.service.js';
 import { ReportExportService } from './report-export.service.js';
 import { ReportPdfService } from './report-pdf.service.js';
 import { MonthlySummaryService } from './monthly-summary.service.js';
+import { DaySummaryService } from './day-summary.service.js';
 
 const REPORT_PERMS = [
   'report.read',
@@ -59,6 +61,7 @@ export class ReportsController {
     private readonly exports: ReportExportService,
     private readonly pdf: ReportPdfService,
     private readonly monthly: MonthlySummaryService,
+    private readonly day: DaySummaryService,
   ) {}
 
   /** Raporlar menüsü: kişinin görebildiği başlıklar ve raporlar (yetkisi olmayan başlık hiç dönmez). */
@@ -67,6 +70,14 @@ export class ReportsController {
     assertCompanyUser(auth);
     if (!REPORT_PERMS.some((p) => auth.permissions.has(p))) throw Errors.forbidden();
     return { groups: visibleReportCatalog((p: Permission) => auth.permissions.has(p)) };
+  }
+
+  /** Ofis gün sonu özeti: bölümler kişinin okuma yetkilerine göre dolar. */
+  @Get('day-summary')
+  @RequirePermission('report.read')
+  daySummary(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(daySummarySchema)) q: z.output<typeof daySummarySchema>) {
+    assertCompanyUser(auth);
+    return this.day.summary(auth, q);
   }
 
   @Get('dashboard')

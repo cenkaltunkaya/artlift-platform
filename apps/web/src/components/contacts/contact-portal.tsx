@@ -44,7 +44,7 @@ export function ContactPortalCard({ contact }: { contact: Contact }) {
           ) : undefined
         }
       />
-      <div className="px-5 pb-5 text-sm">
+      <div className="px-5 pt-4 pb-5 text-sm">
         {p && !p.staff ? (
           <div className="flex flex-col gap-2">
             <Badge tone={STATUS_TONE[p.status]} className="self-start">

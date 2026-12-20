@@ -115,7 +115,7 @@ function NewMovement() {
           unit: l.material.unit,
           quantity: formatDecimalInput(l.remainingQuantity, locale, 0),
           unitCost: withCost && l.unitPrice != null ? formatDecimalInput(Number(l.unitPrice), locale, 2) : '',
-          vatRate: null,
+          vatRate: l.vatRate,
         })),
     );
   }, [po.data]); // eslint-disable-line react-hooks/exhaustive-deps

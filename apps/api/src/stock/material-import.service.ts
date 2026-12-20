@@ -11,7 +11,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { readTable, type Cell } from '../import/table.js';
-import { allocateMaterialCodes } from './materials.service.js';
+import { allocateMaterialCodes, canonicalCategories } from './materials.service.js';
 import { defaultDepot } from './depots.service.js';
 import { StockService } from './stock.service.js';
 import { canViewCost, materialSearch } from './views.js';
@@ -160,6 +160,7 @@ export class MaterialImportService {
       async (tx) => {
         const { skipped, fresh, taken } = await this.split(tx, rows);
         const auto = await allocateMaterialCodes(tx, auth.tenantId, fresh.filter((r) => !r.code).length, taken);
+        const categories = await canonicalCategories(tx, fresh.map((r) => r.category));
         const data: (Prisma.MaterialCreateManyInput & { opening: number | null })[] = fresh.map((r) => {
           const code = r.code ?? auto.shift()!;
           return {
@@ -167,7 +168,7 @@ export class MaterialImportService {
             tenantId: auth.tenantId,
             code,
             name: r.name,
-            category: r.category,
+            category: r.category ? categories.get(r.category)! : null,
             unit: r.unit,
             brand: r.brand,
             barcode: r.barcode,

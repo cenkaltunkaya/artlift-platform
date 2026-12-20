@@ -118,6 +118,8 @@ export const detailSelect = {
   ackById: true,
   maintenanceQuoteId: true,
   billingStatus: true,
+  deletedAt: true,
+  deletedById: true,
   cancelledAt: true,
   cancelReason: true,
   materialWarnedAt: true,

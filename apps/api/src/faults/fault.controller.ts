@@ -18,6 +18,7 @@ import {
   faultStatsSchema,
   faultTopSchema,
   PART_REQUEST_PHOTO_MAX,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import { sendPdf } from '../common/send-file.js';
@@ -163,6 +164,18 @@ export class FaultController {
   @RequirePermission('fault.manage')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelFaultSchema)) body: { reason: string }, @Req() req: AppRequest) {
     return this.faults.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/delete')
+  @RequirePermission('fault.manage')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.faults.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('fault.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.restore(auth, id, requestMeta(req).ip);
   }
 
   /** Ek istekler 1 — "Sonra döneceğim": parça onayı beklerken sahadan ayrıl; arıza açık kalır. */

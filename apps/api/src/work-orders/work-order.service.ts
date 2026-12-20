@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -374,6 +375,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       billingStatus: w.billingStatus,
       cancelledAt: w.cancelledAt,
       cancelReason: w.cancelReason,
+      ...(await deletedInfo(tx, w)),
       entries: entries.map((e) => ({ ...e, data: entryData(e.kind, e.data) })),
       permissions: { field: access.field, manage: access.manage, deliver: access.deliver, responsible: access.responsible },
       createdBy: w.createdBy,
@@ -1442,13 +1444,45 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     return this.run(auth.tenantId, async (tx) => {
       const { w } = await this.loadWithAccess(tx, auth, id);
       this.assertStatus(w, [...OPEN_STATUSES, 'COMPLETED']);
-      const now = new Date();
-      if (w.type === 'INSTALLATION') {
-        if (w.createdElevatorId) await tx.elevator.updateMany({ where: { id: w.createdElevatorId, lifecycle: 'INSTALLING' }, data: { archivedAt: now, version: { increment: 1 } } });
-        await tx.elevator.updateMany({ where: { id: { in: w.elevatorIds.filter((e) => e !== w.createdElevatorId) }, lifecycle: 'INSTALLING' }, data: { lifecycle: 'ACTIVE', version: { increment: 1 } } });
-      }
-      await tx.workOrder.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason, version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.cancel', entityType: 'work_order', entityId: id, before: { status: w.status }, after: { status: 'CANCELLED', reason }, ip });
+      await this.cancelIn(tx, auth, w, reason, ip);
+      return this.reload(tx, auth, id);
+    });
+  }
+
+  private async cancelIn(tx: Tx, auth: AuthContext, w: DetailRow, reason: string, ip: string) {
+    const now = new Date();
+    if (w.type === 'INSTALLATION') {
+      if (w.createdElevatorId) await tx.elevator.updateMany({ where: { id: w.createdElevatorId, lifecycle: 'INSTALLING' }, data: { archivedAt: now, version: { increment: 1 } } });
+      await tx.elevator.updateMany({ where: { id: { in: w.elevatorIds.filter((e) => e !== w.createdElevatorId) }, lifecycle: 'INSTALLING' }, data: { lifecycle: 'ACTIVE', version: { increment: 1 } } });
+    }
+    await tx.workOrder.update({ where: { id: w.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason, version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.cancel', entityType: 'work_order', entityId: w.id, before: { status: w.status }, after: { status: 'CANCELLED', reason }, ip });
+  }
+
+  /**
+   * "Sil" (docs/01 §3): açık/tamamlanmış iş emri önce bugünkü iptal kuralıyla iptal edilir (montaj asansörü arşiv/aktif),
+   * sonra gizlenir. Teslim edilmiş iş emri iptal edilemediği için silinemez.
+   */
+  delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.run(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
+      const { w, access } = await this.loadWithAccess(tx, auth, id);
+      if (!access.manage) throw Errors.forbidden();
+      if (w.deletedAt) throw alreadyDeleted();
+      if (w.status === 'DELIVERED') throw notDeletable();
+      if (w.status !== 'CANCELLED') await this.cancelIn(tx, auth, w, reason, ip);
+      await tx.workOrder.update({ where: { id }, data: deleteStamp(auth.userId) });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.delete', entityType: 'work_order', entityId: id, before: { number: w.number, status: w.status }, after: { reason }, ip });
+      return { ok: true };
+    });
+  }
+
+  restore(auth: AuthContext, id: string, ip: string) {
+    return this.run(auth.tenantId, async (tx) => {
+      const { w } = await this.loadWithAccess(tx, auth, id);
+      if (!w.deletedAt) throw notDeleted();
+      await tx.workOrder.update({ where: { id }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.restore', entityType: 'work_order', entityId: id, after: { number: w.number }, ip });
       return this.reload(tx, auth, id);
     });
   }

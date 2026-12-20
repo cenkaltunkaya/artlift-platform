@@ -7,6 +7,7 @@ import {
   partRequestListSchema,
   sendPartRequestSchema,
   withdrawPartRequestSchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import {
@@ -89,6 +90,18 @@ export class PartRequestController {
     @Req() req: AppRequest,
   ) {
     return this.requests.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/delete')
+  @RequirePermission('quote.create')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.requests.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('quote.create')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.requests.restore(auth, id, requestMeta(req).ip);
   }
 
   /** Teknisyen: "Yanlış parça seçtim" (fiyatlanmadan önce). */

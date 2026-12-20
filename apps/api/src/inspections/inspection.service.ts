@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -1093,8 +1094,40 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   getAppointment(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const { a } = await this.appointmentLoad(tx, auth, id);
-      return appointmentView(a, await this.userMap(tx, [a.technicianId]));
+      return { ...appointmentView(a, await this.userMap(tx, [a.technicianId])), ...(await deletedInfo(tx, a)) };
     });
+  }
+
+  /**
+   * "Sil" (docs/01 §3): planlı/ertelenmiş randevu önce bugünkü iptal kuralıyla iptal edilir, sonra gizlenir; iptal
+   * randevu yalnız gizlenir. Yapılmış (DONE) randevu iptal edilemediği için silinemez.
+   */
+  deleteAppointment(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.run(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM inspection_appointment WHERE id = ${id}::uuid FOR UPDATE`;
+      const { a, access } = await this.appointmentLoad(tx, auth, id);
+      this.assertManage(access);
+      if (a.deletedAt) throw alreadyDeleted();
+      if (a.status === 'DONE') throw notDeletable();
+      if (ACTIVE.includes(a.status as (typeof ACTIVE)[number])) {
+        await tx.inspectionAppointment.update({ where: { id }, data: { status: 'CANCELLED', cancelReason: reason, version: { increment: 1 }, updatedAt: new Date() } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.appointment_cancel', entityType: 'inspection_appointment', entityId: id, before: { status: a.status }, after: { status: 'CANCELLED', reason }, ip });
+      }
+      await tx.inspectionAppointment.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 }, updatedAt: new Date() } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.appointment_delete', entityType: 'inspection_appointment', entityId: id, before: { status: a.status, elevator: a.elevator.code, plannedOn: dayOrNull(a.plannedOn) }, after: { reason }, ip });
+      return { ok: true };
+    });
+  }
+
+  async restoreAppointment(auth: AuthContext, id: string, ip: string) {
+    await this.run(auth.tenantId, async (tx) => {
+      const { a, access } = await this.appointmentLoad(tx, auth, id);
+      this.assertManage(access);
+      if (!a.deletedAt) throw notDeleted();
+      await tx.inspectionAppointment.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 }, updatedAt: new Date() } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'inspection.appointment_restore', entityType: 'inspection_appointment', entityId: id, after: { elevator: a.elevator.code, plannedOn: dayOrNull(a.plannedOn) }, ip });
+    });
+    return this.getAppointment(auth, id);
   }
 
   // ---------- Aşama 8 bağlantısı ----------

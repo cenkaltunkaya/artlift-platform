@@ -3,7 +3,7 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { sendPdf } from '../common/send-file.js';
 import { z } from 'zod';
-import { completeMaintenanceSchema, maintenanceListSchema, maintenancePlanSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
+import { completeMaintenanceSchema, deleteRecordSchema, maintenanceListSchema, maintenancePlanSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -85,6 +85,18 @@ export class MaintenanceController {
   @Post(':id/cancel')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     return this.maintenance.cancel(auth, id, requestMeta(req).ip);
+  }
+
+  /** "Sil": izin serviste (iptal ile aynı: kendi başlattığı ya da maintenance.manage). */
+  @Post(':id/delete')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.maintenance.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('maintenance.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.maintenance.restore(auth, id, requestMeta(req).ip);
   }
 
   /** Çok parçalı gövde: "data" (JSON), "photos" (en fazla 3), "signature" (PNG). */

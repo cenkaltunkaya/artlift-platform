@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { istanbulDate, splitCollectionCash, type expenseCreateSchema, type expenseListSchema } from '@artlift/shared';
@@ -69,7 +70,7 @@ export class ExpenseService {
   }
 
   private async one(tx: Tx, e: ExpenseRow) {
-    return expenseView(e, await this.users(tx, [e.userId, e.decidedById]));
+    return { ...expenseView(e, await this.users(tx, [e.userId, e.decidedById])), ...(await deletedInfo(tx, e)) };
   }
 
   async create(auth: AuthContext, input: z.output<typeof expenseCreateSchema>, files: UploadedFile[], ip: string) {
@@ -235,6 +236,40 @@ export class ExpenseService {
       if (!count) throw Errors.conflict('EXPENSE_NOT_PENDING');
       if (e.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [e.userId], 'expense.rejected', { expenseId: e.id, number: e.number });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'expense.reject', entityType: 'expense', entityId: id, after: { number: e.number, note }, ip });
+    });
+    return this.get(auth, id);
+  }
+
+  /**
+   * "Sil" (docs/01 §3): bekleyen harcama bugünkü ret kuralıyla reddedilir (kendi harcamasını reddedemez), sonra gizlenir;
+   * reddedilmiş harcama yalnız gizlenir. Onaylanmış harcamanın kasa/personel hesabı etkisini geri alan bir kural
+   * olmadığı için silinemez.
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM expense WHERE id = ${id}::uuid FOR UPDATE`;
+      const e = await tx.expense.findUnique({ where: { id } });
+      if (!e) throw Errors.notFound();
+      if (e.deletedAt) throw alreadyDeleted();
+      if (e.status === 'APPROVED') throw notDeletable();
+      if (e.status === 'SUBMITTED') {
+        assertNotOwnRequest(auth, e.userId);
+        await tx.expense.update({ where: { id }, data: { status: 'REJECTED', decidedById: auth.userId, decidedAt: new Date(), decisionNote: reason, version: { increment: 1 } } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'expense.reject', entityType: 'expense', entityId: id, after: { number: e.number, note: reason }, ip });
+      }
+      await tx.expense.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'expense.delete', entityType: 'expense', entityId: id, before: { number: e.number, status: e.status }, after: { reason }, ip });
+    });
+    return { ok: true };
+  }
+
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const e = await tx.expense.findUnique({ where: { id } });
+      if (!e) throw Errors.notFound();
+      if (!e.deletedAt) throw notDeleted();
+      await tx.expense.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'expense.restore', entityType: 'expense', entityId: id, after: { number: e.number }, ip });
     });
     return this.get(auth, id);
   }

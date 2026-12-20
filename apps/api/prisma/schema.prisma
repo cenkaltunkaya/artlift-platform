@@ -583,6 +583,9 @@ model Maintenance {
   redLabelDecidedAt      DateTime?         @map("red_label_decided_at") @db.Timestamptz(3)
   version                Int               @default(1)
   createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([tenantId, elevatorId, period])
@@ -681,6 +684,9 @@ model Fault {
   leftSiteAt      DateTime?   @map("left_site_at") @db.Timestamptz(3)
   version         Int         @default(1)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   quotes       Quote[]
@@ -837,6 +843,9 @@ model StockMovement {
   createdById   String            @map("created_by_id") @db.Uuid
   createdBy     User              @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
 
   lines StockMovementLine[]
 
@@ -1053,6 +1062,9 @@ model Quote {
   createdBy           User        @relation("QuoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
   version             Int         @default(1)
   createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   lines         QuoteLine[]
@@ -1305,6 +1317,9 @@ model WorkOrder {
   createdBy              User            @relation("WorkOrderCreator", fields: [createdById], references: [id], onDelete: Restrict)
   version                Int             @default(1)
   createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   members       WorkOrderMember[]
@@ -1643,6 +1658,9 @@ model InspectionAppointment {
   createdById   String?           @map("created_by_id") @db.Uuid
   version       Int               @default(1)
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt     DateTime          @default(now()) @map("updated_at") @db.Timestamptz(3)
 
   @@index([tenantId, elevatorId, status])
@@ -1781,6 +1799,9 @@ model AccountEntry {
   reason            String         @default("")
   createdById       String?        @map("created_by_id") @db.Uuid
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
 
   @@unique([tenantId, number])
   @@index([tenantId, customerId, entryDate])
@@ -1895,6 +1916,9 @@ model Payment {
   smsAt           DateTime?     @map("sms_at") @db.Timestamptz(3)
   onlinePaymentId String?       @unique @map("online_payment_id") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   version         Int           @default(1)
 
   cheque Cheque?
@@ -2416,6 +2440,9 @@ model Advance {
   clientId          String?       @map("client_id") @db.Uuid
   version           Int           @default(1)
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([tenantId, number])
@@ -2478,6 +2505,9 @@ model Expense {
   receivedAt      DateTime             @default(now()) @map("received_at") @db.Timestamptz(3)
   version         Int                  @default(1)
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([tenantId, number])
@@ -2644,6 +2674,9 @@ model FaultPartRequest {
   installedAt     DateTime?         @map("installed_at") @db.Timestamptz(3)
   version         Int               @default(1)
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
   updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   lines FaultPartRequestLine[]

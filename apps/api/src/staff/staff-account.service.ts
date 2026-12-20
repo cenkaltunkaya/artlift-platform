@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -125,7 +126,7 @@ export class StaffAccountService {
       if (!a) throw Errors.notFound();
       assertSelfOr(auth, a.userId, 'advance.manage');
       const users = await this.users(tx, [a.userId, a.requestedById, a.decidedById]);
-      return this.view(tx, a, users, auth.permissions.has('advance.manage'));
+      return { ...(await this.view(tx, a, users, auth.permissions.has('advance.manage'))), ...(await deletedInfo(tx, a)) };
     });
   }
 
@@ -183,6 +184,40 @@ export class StaffAccountService {
       const { count } = await tx.advance.updateMany({ where: { id, status: 'REQUESTED' }, data: { status: 'CANCELLED', version: { increment: 1 } } });
       if (!count) throw Errors.conflict('ADVANCE_NOT_PENDING');
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'advance.cancel', entityType: 'advance', entityId: id, ip });
+    });
+    return this.get(auth, id);
+  }
+
+  /**
+   * "Sil" (docs/01 §3): bekleyen talep bugünkü geri çekme kuralıyla iptal edilir, sonra gizlenir; iptal/reddedilmiş
+   * talep yalnız gizlenir. Onaylanmış, ödenmiş ya da kapanmış avans iptal edilemediği için silinemez.
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM advance WHERE id = ${id}::uuid FOR UPDATE`;
+      const a = await tx.advance.findUnique({ where: { id } });
+      if (!a) throw Errors.notFound();
+      assertSelfOr(auth, a.userId, 'advance.manage');
+      if (a.deletedAt) throw alreadyDeleted();
+      if (!['REQUESTED', 'CANCELLED', 'REJECTED'].includes(a.status)) throw notDeletable();
+      if (a.status === 'REQUESTED') {
+        await tx.advance.update({ where: { id }, data: { status: 'CANCELLED', version: { increment: 1 } } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'advance.cancel', entityType: 'advance', entityId: id, ip });
+      }
+      await tx.advance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'advance.delete', entityType: 'advance', entityId: id, before: { number: a.number, status: a.status }, after: { reason }, ip });
+    });
+    return { ok: true };
+  }
+
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const a = await tx.advance.findUnique({ where: { id } });
+      if (!a) throw Errors.notFound();
+      assertSelfOr(auth, a.userId, 'advance.manage');
+      if (!a.deletedAt) throw notDeleted();
+      await tx.advance.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'advance.restore', entityType: 'advance', entityId: id, after: { number: a.number }, ip });
     });
     return this.get(auth, id);
   }

@@ -46,6 +46,7 @@ import {
   staffRepaySchema,
   timesheetLockSchema,
   timesheetQuerySchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
@@ -386,6 +387,19 @@ export class AdvanceController {
     return this.accounts.cancel(auth, id, requestMeta(req).ip);
   }
 
+  /** "Sil": izin serviste (geri çekme ile aynı: kendi talebi ya da advance.manage). */
+  @Post(':id/delete')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: z.output<typeof deleteRecordSchema>, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.accounts.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.accounts.restore(auth, id, requestMeta(req).ip);
+  }
+
   /** Ödeme: seçilen firma kasası/bankasından çıkış (personel kasasından değil). */
   @Post(':id/pay')
   @RequirePermission('advance.manage')
@@ -498,6 +512,19 @@ export class ExpenseController {
   @RequirePermission('expense.approve')
   reject(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(expenseDecisionSchema)) body: z.output<typeof expenseDecisionSchema>, @Req() req: AppRequest) {
     return this.expenses.reject(auth, id, body.note, requestMeta(req).ip);
+  }
+
+  /** "Sil": izin ret ile aynı (expense.approve). */
+  @Post(':id/delete')
+  @RequirePermission('expense.approve')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: z.output<typeof deleteRecordSchema>, @Req() req: AppRequest) {
+    return this.expenses.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('expense.approve')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.expenses.restore(auth, id, requestMeta(req).ip);
   }
 
   @Get(':id/files/:fileId')

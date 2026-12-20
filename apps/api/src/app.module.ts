@@ -7,6 +7,7 @@ import { TenantMiddleware } from './tenant/tenant.middleware.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuditController } from './audit/audit.controller.js';
+import { DeletedRecordsController } from './deleted/deleted.controller.js';
 import { SearchController } from './search/search.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { ViewAsController } from './auth/view-as.controller.js';
@@ -141,6 +142,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     RolesController,
     SettingsController,
     AuditController,
+    DeletedRecordsController,
     SearchController,
     NotificationsController,
     CustomersController,

@@ -36,6 +36,7 @@ import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { ContractService } from '../contracts/contract.service.js';
 import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
@@ -253,7 +254,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     const elevators = q.elevatorIds.length
       ? await tx.elevator.findMany({ where: { id: { in: q.elevatorIds } }, select: { id: true, code: true, name: true, building: { select: { id: true, name: true } } } })
       : [];
-    return { ...officeView(q, canViewCost(auth), today()), elevators, revisions };
+    return { ...officeView(q, canViewCost(auth), today()), elevators, revisions, ...(await deletedInfo(tx, q)) };
   }
 
   /** PDF ve portal için maliyetsiz görünüm (kapsam denetimi çağırandadır). */
@@ -936,9 +937,59 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const q = await this.load(tx, id);
       if (['CONVERTED', 'CANCELLED', 'SUPERSEDED'].includes(q.status)) throw Errors.conflict('QUOTE_CLOSED');
-      await tx.quote.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.cancel', entityType: 'quote', entityId: id, before: { status: q.status }, after: { status: 'CANCELLED', reason }, ip });
-      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'CANCELLED', reason });
+      await this.cancelIn(tx, auth, q, reason, ip);
+      return this.detail(tx, auth, await this.load(tx, id));
+    });
+  }
+
+  private async cancelIn(tx: Tx, auth: AuthContext, q: QuoteRow, reason: string, ip: string) {
+    await tx.quote.update({ where: { id: q.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.cancel', entityType: 'quote', entityId: q.id, before: { status: q.status }, after: { status: 'CANCELLED', reason }, ip });
+    await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, q.id, { type: 'CANCELLED', reason });
+  }
+
+  /**
+   * "Sil" (docs/01 §3). Hiç gönderilmemiş, hiçbir işe/talebe bağlı olmayan taslak tamamen silinir. Diğerleri önce
+   * bugünkü iptal kuralıyla iptal edilir, sonra teklifin tüm revizyonları gizlenir. Dönüşmüş ve eski revizyon silinmez.
+   */
+  delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM quote WHERE id = ${id}::uuid FOR UPDATE`;
+      const q = await this.load(tx, id);
+      if (q.deletedAt) throw alreadyDeleted();
+      if (q.status === 'CONVERTED' || q.status === 'SUPERSEDED') throw notDeletable();
+      if (q.status === 'DRAFT' && (await this.isBareDraft(tx, q))) {
+        await tx.quoteLine.deleteMany({ where: { quoteId: id } });
+        await tx.quoteEn81Item.deleteMany({ where: { quoteId: id } });
+        await tx.quoteCustomerTask.deleteMany({ where: { quoteId: id } });
+        await tx.quote.delete({ where: { id } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.delete', entityType: 'quote', entityId: id, before: { number: q.number, status: q.status }, after: { hard: true, reason }, ip });
+        return { ok: true, hard: true };
+      }
+      if (q.status !== 'CANCELLED') await this.cancelIn(tx, auth, q, reason, ip);
+      await tx.quote.updateMany({ where: { number: q.number, deletedAt: null }, data: deleteStamp(auth.userId) });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.delete', entityType: 'quote', entityId: id, before: { number: q.number, status: q.status }, after: { reason }, ip });
+      return { ok: true, hard: false };
+    });
+  }
+
+  /** Taslak hiç gönderilmemiş ve hiçbir arıza/iş emri/parça talebi/sözleşme/denetim kusuruna bağlı değil. */
+  private async isBareDraft(tx: Tx, q: QuoteRow) {
+    if (q.revision > 0 || q.sentAt || q.partRequest || q.sourceOf || q.workOrderId || q.contractId || q.faultId) return false;
+    const [defects, woMaint] = await Promise.all([
+      tx.inspectionDefect.count({ where: { quoteId: q.id } }),
+      tx.workOrder.count({ where: { maintenanceQuoteId: q.id } }),
+    ]);
+    return defects === 0 && woMaint === 0;
+  }
+
+  /** Geri getir: tüm revizyonlar listelere döner (iptal edilmiş haliyle). */
+  restore(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const q = await this.load(tx, id);
+      if (!q.deletedAt) throw notDeleted();
+      await tx.quote.updateMany({ where: { number: q.number, deletedAt: { not: null } }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.restore', entityType: 'quote', entityId: id, after: { number: q.number }, ip });
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -1215,6 +1266,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     ).map((a) => a.scopeId!);
     return {
       status: { in: [...PORTAL_STATUSES] },
+      deletedAt: null,
       OR: [{ buildingId: { in: buildingIds } }, { buildingId: null, customerId: { in: customerIds } }],
     };
   }

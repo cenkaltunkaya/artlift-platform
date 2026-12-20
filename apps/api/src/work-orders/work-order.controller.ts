@@ -27,6 +27,7 @@ import {
   STEP_PHOTO_MAX,
   workOrderListSchema,
   workOrderUsageSchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -246,6 +247,18 @@ export class WorkOrderController {
   @RequirePermission('workorder.manage')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelWorkOrderSchema)) body: { reason: string }, @Req() req: AppRequest) {
     return this.wo.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/delete')
+  @RequirePermission('workorder.manage')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.wo.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('workorder.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.wo.restore(auth, id, requestMeta(req).ip);
   }
 
   @Get(':id/files/:fileId')

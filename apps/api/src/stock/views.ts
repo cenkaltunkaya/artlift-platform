@@ -127,6 +127,8 @@ export const movementSelect = {
   reversedById: true,
   reversalOfId: true,
   createdAt: true,
+  deletedAt: true,
+  deletedById: true,
   createdBy: userRef,
   sourceDepot: depotRef,
   targetDepot: depotRef,

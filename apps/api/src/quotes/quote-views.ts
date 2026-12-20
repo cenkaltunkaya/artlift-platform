@@ -68,6 +68,8 @@ export const quoteSelect = {
   cancelReason: true,
   convertedAt: true,
   orderedAt: true,
+  deletedAt: true,
+  deletedById: true,
   contractId: true,
   renewalPeriodStart: true,
   version: true,

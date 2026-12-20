@@ -22,6 +22,7 @@ import {
   updateAppointmentSchema,
   updateDefectSchema,
   updateInspectionSchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -109,6 +110,18 @@ export class InspectionController {
     @Req() req: AppRequest,
   ) {
     return this.svc.cancelAppointment(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post('appointments/:id/delete')
+  @RequirePermission('inspection.manage')
+  deleteAppointment(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: z.output<typeof deleteRecordSchema>, @Req() req: AppRequest) {
+    return this.svc.deleteAppointment(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post('appointments/:id/restore')
+  @RequirePermission('inspection.manage')
+  restoreAppointment(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.svc.restoreAppointment(auth, id, requestMeta(req).ip);
   }
 
   // ----- Kayıtlar -----

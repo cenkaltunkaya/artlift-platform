@@ -869,7 +869,8 @@ describe('Portal: aylık bakım özeti', () => {
       /"(price|netTotal|grandTotal|vatTotal|balance|cost|costTotal|profit|note|phone)"/,
     );
     expect(json).not.toContain('İÇ NOT');
-    expect(json).not.toContain('1500');
+    // Kimlikler (UUID) rastgele "1500" içerebilir; tutar araması kimlikler çıkarılarak yapılır.
+    expect(json.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '')).not.toContain('1500');
 
     const pdf = await bin(manager, `/portal/reports/monthly/pdf?buildingId=${b.id}&month=2026-11`);
     expect(pdf.status).toBe(200);

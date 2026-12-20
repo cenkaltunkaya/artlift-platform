@@ -98,8 +98,11 @@ for _ in $(seq 1 45); do
 done
 [ "$ok" = 1 ] || geri_don "Uygulama ayağa kalkmadı"
 
+# "Önceki sürüme dön" (artlift-bakim) hangi sürüme dönüleceğini buradan bilir.
+ESKI_SURUM="$(cat /opt/artlift/surum 2>/dev/null || true)"
+if [ -n "$ESKI_SURUM" ] && [ "$ESKI_SURUM" != "$SHA" ]; then echo "$ESKI_SURUM" > /opt/artlift/surum.onceki; fi
 echo "$SHA" > /opt/artlift/surum
-chmod 644 /opt/artlift/surum
+chmod 644 /opt/artlift/surum /opt/artlift/surum.onceki 2>/dev/null || true
 
 # Eski sürümleri temizle (son 3 kalır); imajlardan yalnız current, onceki ve bu sürüm kalır.
 find releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | tail -n +4 | cut -d' ' -f2- | xargs -r rm -rf

@@ -40,3 +40,23 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- "Sil": yalnız hiç gönderilmemiş ilk taslak teklif gerçekten silinebilir.
+CREATE OR REPLACE FUNCTION quote_delete_draft_only() RETURNS trigger AS $$
+BEGIN
+  IF OLD.status <> 'DRAFT' OR OLD.revision <> 0 OR OLD.sent_at IS NOT NULL THEN
+    RAISE EXCEPTION 'QUOTE_NOT_DELETABLE' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER quote_delete_draft_only BEFORE DELETE ON quote
+  FOR EACH ROW EXECUTE FUNCTION quote_delete_draft_only();
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'artlift_app') THEN
+    GRANT DELETE ON quote TO artlift_app;
+  END IF;
+END $$;

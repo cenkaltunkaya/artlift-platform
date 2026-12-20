@@ -72,6 +72,25 @@ export async function allocateMaterialCodes(tx: Tx, tenantId: string, count: num
   return codes;
 }
 
+/**
+ * Kategori serbest yazılır; "Kapı" ile "kapı " iki ayrı kategori olmasın diye boşluk sadeleşir ve büyük-küçük harf farkıyla
+ * var olan kategori yazımı kullanılır (ilk yazılan yazım kalır). `known` verilirse içe aktarmada satırlar arasında da birleşir.
+ */
+export async function canonicalCategories(tx: Tx, values: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const key = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+  const rows = await tx.material.findMany({ where: { category: { not: null } }, select: { category: true }, distinct: ['category'], orderBy: { createdAt: 'asc' } });
+  const byKey = new Map<string, string>();
+  for (const r of rows) if (!byKey.has(key(r.category!))) byKey.set(key(r.category!), r.category!.trim().replace(/\s+/g, ' '));
+  const out = new Map<string, string>();
+  for (const v of values) {
+    if (!v?.trim()) continue;
+    const k = key(v);
+    if (!byKey.has(k)) byKey.set(k, v.trim().replace(/\s+/g, ' '));
+    out.set(v, byKey.get(k)!);
+  }
+  return out;
+}
+
 @Injectable()
 export class MaterialsService {
   constructor(
@@ -155,7 +174,16 @@ export class MaterialsService {
   categories(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.material.findMany({ where: { archivedAt: null, category: { not: null } }, select: { category: true }, distinct: ['category'], orderBy: { category: 'asc' } });
-      return rows.map((r) => r.category!);
+      // Eski kayıtlarda kalan yazım farkları süzgeçte tek seçenek görünür (süzgeç zaten harf farkı gözetmez).
+      const seen = new Set<string>();
+      return rows
+        .map((r) => r.category!.trim().replace(/\s+/g, ' '))
+        .filter((c) => {
+          const k = c.toLocaleLowerCase('tr');
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
     });
   }
 
@@ -250,6 +278,7 @@ export class MaterialsService {
   create(auth: AuthContext, input: CreateInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const data = this.costGuard(auth, input);
+      if (data.category) data.category = (await canonicalCategories(tx, [data.category])).get(data.category)!;
       let code = data.code;
       if (code) await this.assertCodeFree(tx, code);
       else code = (await allocateMaterialCodes(tx, auth.tenantId, 1, await this.takenAutoCodes(tx)))[0]!;
@@ -271,6 +300,7 @@ export class MaterialsService {
       if (before.version !== input.version) throw Errors.versionConflict();
       const { version: _v, ...rest } = input;
       const data = this.costGuard(auth, rest);
+      if (data.category) data.category = (await canonicalCategories(tx, [data.category])).get(data.category)!;
       // Kod boşaltılamaz (malzeme kodu her zaman var); boş gönderilirse değişmez.
       if (data.code === null) delete data.code;
       if (data.code && data.code.toUpperCase() !== before.code.toUpperCase()) await this.assertCodeFree(tx, data.code);

@@ -36,6 +36,16 @@ export const createInviteSchema = z
   // Cari düzeyinde davet yalnızca yönetici içindir (sakin/görevli tek binaya bağlanır).
   .refine((v) => v.scopeType === 'BUILDING' || v.roleKey === 'building_manager', { message: 'errors.invite_customer_manager_only', path: ['roleKey'] });
 
+/** Rehber kişisini portala ekleme (20.12.2026): ofis ekler, onay beklemez; görevli yalnız tek binaya. */
+export const PORTAL_ADD_ROLE_KEYS = ['building_manager', 'building_staff'] as const;
+export const portalAddSchema = z
+  .object({
+    scopeType: z.enum(INVITE_SCOPES),
+    scopeId: z.uuid(),
+    roleKey: z.enum(PORTAL_ADD_ROLE_KEYS),
+  })
+  .refine((v) => v.scopeType === 'BUILDING' || v.roleKey === 'building_manager', { message: 'errors.invite_customer_manager_only', path: ['roleKey'] });
+
 /** Mahsur kalmada açıklama zorunlu değildir: panikteki kişi tek dokunuşla gönderebilsin (kullanıcı denemesi 18.12). */
 export const portalFaultSchema = z
   .object({

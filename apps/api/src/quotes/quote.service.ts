@@ -32,7 +32,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from '../messaging/message.service.js';
-import { PortalService } from '../portal/portal.service.js';
+import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { ContractService } from '../contracts/contract.service.js';
 import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -913,6 +913,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         ip,
       });
       if (input.decision === 'APPROVED' && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id);
+      // 20.12.2026 Cenk: onaylanan bakım/revizyon/montaj teklifinde carinin portalda kimsesi yoksa yetkilisi kendiliğinden eklenir.
+      if (input.decision === 'APPROVED' && (PORTAL_AUTO_TYPES as readonly string[]).includes(q.type)) await this.portal.autoAdd(tx, { tenantId: auth.tenantId, userId: auth.userId, ip }, q.customerId, q.buildingId, 'quote');
       // Ek istekler 1: yöneticiye bilgi e-postası (e-postası varsa; SMS yok — maliyet kuralı). Portalda da görünür.
       const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
       await this.messages.enqueue(tx, auth.tenantId, {

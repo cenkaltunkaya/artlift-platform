@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { useAccordionItem, useAccordionSection } from './accordion';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border border-line bg-surface', className)} {...rest} />;
+  return <div className={cn('min-w-0 rounded-xl border border-line bg-surface', className)} {...rest} />;
 }
 
 export function CardHeader({

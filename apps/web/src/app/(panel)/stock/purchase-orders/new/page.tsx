@@ -35,7 +35,8 @@ function NewPurchaseOrder() {
   const f = useStockFormat();
   const locale = useLocale();
   const withCost = can('stock.view_cost');
-  const [supplier, setSupplier] = useState('');
+  // Tedarikçi kartından "Yeni sipariş": ad dolu gelir.
+  const [supplier, setSupplier] = useState(params.get('supplier') ?? '');
   const [depotId, setDepotId] = useState('');
   const [expectedDate, setExpectedDate] = useState('');
   const [note, setNote] = useState('');

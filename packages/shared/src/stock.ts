@@ -266,6 +266,32 @@ export const closePurchaseOrderSchema = z.object({
   reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
 });
 
+/** Tedarikçi kartı (20.12.2026). Ad zorunlu; diğerleri isteğe bağlı. Eşleşme anahtarı: supplierNameKey. */
+export const supplierNameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+const supplierFields = {
+  name: z.string('errors.required').trim().min(1, 'errors.required').max(200, 'errors.too_long'),
+  contactName: text(120),
+  phone: text(30),
+  email: z
+    .string()
+    .trim()
+    .max(200, 'errors.too_long')
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v : null))
+    .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'errors.invalid_email'),
+  taxOffice: text(120),
+  taxNumber: text(20),
+  address: text(500),
+  note: text(1000),
+};
+export const createSupplierSchema = z.object(supplierFields);
+export const updateSupplierSchema = z.object(supplierFields).partial().extend({ version: z.number().int() });
+export type CreateSupplierInput = z.input<typeof createSupplierSchema>;
+export const supplierListSchema = z.object({
+  archived: z.enum(['true', 'false', 'all']).default('false'),
+  q: z.string().trim().max(100).optional(),
+});
+
 /** Sayım: depodaki sayılan miktarlar. Yalnızca farklar hareket olarak yazılır; listede olmayan malzeme değişmez. */
 export const stockCountSchema = z
   .object({

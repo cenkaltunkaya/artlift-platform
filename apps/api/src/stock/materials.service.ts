@@ -166,7 +166,12 @@ export class MaterialsService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.$queryRaw<{ name: string }[]>`
         SELECT name FROM (
-          SELECT trim(supplier) AS name, created_at AS at FROM stock_movement
+          -- Tedarikçi kartları önce (kartın adı doğru yazımdır)
+          SELECT trim(name) AS name, 'infinity'::timestamptz AS at FROM supplier WHERE archived_at IS NULL
+          UNION ALL
+          SELECT trim(supplier), created_at FROM purchase_order
+          UNION ALL
+          SELECT trim(supplier), created_at FROM stock_movement
           WHERE type = 'IN' AND supplier IS NOT NULL AND trim(supplier) <> '' AND reversed_by_id IS NULL
           UNION ALL
           SELECT trim(default_supplier), updated_at FROM material

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { PurchaseOrderStatusBadge } from '@/components/stock/badges';
+import { PurchasingTabs } from '@/components/section-tabs';
 import { LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -40,6 +41,7 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div>
+      <PurchasingTabs />
       <PageHeader
         icon={<ShoppingCart />}
         title={t('title')}

@@ -836,6 +836,29 @@ model StockMovementLine {
   @@map("stock_movement_line")
 }
 
+/// Tedarikçi kartı (20.12.2026, kullanıcı denemesi). Stok girişi, malzeme kartı ve siparişteki tedarikçi adı serbest
+/// yazıdır; kart bu adla (büyük-küçük harf farksız) eşleşir. Ad değişince açık siparişler ve malzeme kartları da güncellenir.
+model Supplier {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String
+  /// Eşleşme anahtarı: küçük harf, kırpılmış ad (aynı firma iki kez açılmasın)
+  nameKey     String    @map("name_key")
+  contactName String?   @map("contact_name")
+  phone       String?
+  email       String?
+  taxOffice   String?   @map("tax_office")
+  taxNumber   String?   @map("tax_number")
+  address     String?
+  note        String?
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  version     Int       @default(1)
+
+  @@unique([tenantId, nameKey])
+  @@map("supplier")
+}
+
 /// Satın alma siparişi (19.12.2026, kullanıcı denemesi): tedarikçiye verilen sipariş. Teslim alınan miktar
 /// siparişe bağlı, iptal edilmemiş stok girişlerinden hesaplanır (ayrı sütun yok; giriş iptal edilince kendiliğinden düşer).
 model PurchaseOrder {

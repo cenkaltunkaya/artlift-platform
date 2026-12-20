@@ -20,6 +20,7 @@ import { tr } from '../messaging/texts.js';
 import { dec, money, qty, ZERO, type Dec } from './ledger.js';
 import { canViewCost, materialRef, userRef } from './views.js';
 import { renderPurchaseOrderPdf } from './purchase-order.pdf.js';
+import { supplierByName } from './suppliers.service.js';
 
 type CreateInput = z.output<typeof createPurchaseOrderSchema>;
 type ListQuery = z.output<typeof purchaseOrderListSchema>;
@@ -27,7 +28,7 @@ type CloseInput = z.output<typeof closePurchaseOrderSchema>;
 
 export const PURCHASE_ORDER_SEQUENCE = 'PURCHASE_ORDER';
 
-const orderSelect = {
+export const orderSelect = {
   id: true,
   number: true,
   supplier: true,
@@ -42,12 +43,12 @@ const orderSelect = {
   depot: { select: { id: true, name: true, type: true } },
   lines: { select: { id: true, quantity: true, unitPrice: true, material: { select: { ...materialRef.select, vatRate: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.PurchaseOrderSelect;
-type OrderRow = Prisma.PurchaseOrderGetPayload<{ select: typeof orderSelect }>;
+export type OrderRow = Prisma.PurchaseOrderGetPayload<{ select: typeof orderSelect }>;
 
 const key = (poId: string, materialId: string) => `${poId}|${materialId}`;
 
 /** Siparişe bağlı, iptal edilmemiş girişlerle gelen miktar (sipariş|malzeme → miktar). */
-async function receivedMap(tx: Tx, poIds: string[]): Promise<Map<string, Dec>> {
+export async function receivedMap(tx: Tx, poIds: string[]): Promise<Map<string, Dec>> {
   const out = new Map<string, Dec>();
   if (!poIds.length) return out;
   const rows = await tx.$queryRaw<{ po: string; material_id: string; received: string }[]>`
@@ -89,7 +90,7 @@ export async function onOrderQuantities(tx: Tx, materialIds: string[]): Promise<
 const todayIstanbul = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
-function orderView(o: OrderRow, received: Map<string, Dec>, withCost: boolean) {
+export function orderView(o: OrderRow, received: Map<string, Dec>, withCost: boolean) {
   let anyReceived = false;
   let allReceived = true;
   let total = ZERO;
@@ -180,7 +181,9 @@ export class PurchaseOrdersService {
       select: { id: true, number: true, type: true, documentNo: true, reversedById: true, createdAt: true, createdBy: userRef },
       orderBy: { id: 'asc' },
     });
-    return { ...orderView(o, received, canViewCost(auth)), movements };
+    // Tedarikçi kartı varsa telefon/e-posta ayrıntıda görünür (fişi göndermek için).
+    const supplierCard = await supplierByName(tx, o.supplier);
+    return { ...orderView(o, received, canViewCost(auth)), movements, supplierCard };
   }
 
   async create(auth: AuthContext, input: CreateInput, ip: string) {

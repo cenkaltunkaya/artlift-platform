@@ -38,7 +38,7 @@ teshis() {
   docker compose ps --format 'table {{.Service}}\t{{.Status}}' 2>&1
   echo
   echo "== Son yedekler"
-  ls -1t backups/artlift-*.json 2>/dev/null | head -5 | while read -r f; do
+  find backups -maxdepth 1 -name 'artlift-*.json' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -5 | cut -d' ' -f2- | while read -r f; do
     jq -r '"\(.olusturma)  \(.tur)  \(if .dogrulandi then "doğrulandı" else "doğrulanmadı" end)  \(.boyut // "") bayt"' "$f" 2>/dev/null
   done
   echo

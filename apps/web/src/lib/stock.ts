@@ -147,7 +147,30 @@ export type PurchaseOrder = {
   total?: string | null;
 };
 
+export type Supplier = {
+  id: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  taxOffice: string | null;
+  taxNumber: string | null;
+  address: string | null;
+  note: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  version: number;
+};
+export type SupplierStats = { openOrders: number; lastPurchaseAt: string | null; materialCount: number };
+export type SupplierList = { items: (Supplier & SupplierStats)[]; unlinked: ({ name: string } & SupplierStats)[] };
+export type SupplierDetail = Supplier & {
+  orders: Pick<PurchaseOrder, 'id' | 'number' | 'status' | 'expectedDate' | 'overdue' | 'createdAt' | 'lineCount' | 'receivedLineCount' | 'total' | 'currency'>[];
+  movements: { id: string; number: string; documentNo: string | null; reversedById: string | null; createdAt: string; createdBy: StaffRef; purchaseOrder: { id: string; number: string } | null; lineCount: number }[];
+  materials: { id: string; code: string; name: string; unit: StockUnit }[];
+};
+
 export type PurchaseOrderDetail = PurchaseOrder & {
+  supplierCard: Pick<Supplier, 'id' | 'name' | 'contactName' | 'phone' | 'email' | 'archivedAt'> | null;
   movements: { id: string; number: string; type: StockMovementType; documentNo: string | null; reversedById: string | null; createdAt: string; createdBy: StaffRef }[];
 };
 

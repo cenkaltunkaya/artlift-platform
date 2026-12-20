@@ -181,7 +181,9 @@
     "labelPrint": "QR etiketi yazdır",
     "myExports": "Hazırlanan dosyalarım",
     "messageTemplates": "Mesaj şablonları",
-    "purchaseOrders": "Satın alma"
+    "purchaseOrders": "Satın alma",
+    "purchaseOrdersTab": "Siparişler",
+    "suppliersTab": "Tedarikçiler"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1412,6 +1414,12 @@
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
         "close": "Satın alma siparişi kapatıldı"
+      },
+      "supplier": {
+        "create": "Tedarikçi kartı açıldı",
+        "update": "Tedarikçi kartı güncellendi",
+        "archive": "Tedarikçi arşivlendi",
+        "restore": "Tedarikçi arşivden çıkarıldı"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1457,7 +1465,8 @@
       "user": "Kullanıcı",
       "workorder": "İş emri",
       "other": "Diğer",
-      "purchase_order": "Satın alma siparişi"
+      "purchase_order": "Satın alma siparişi",
+      "supplier": "Tedarikçi"
     },
     "filters": {
       "person": "Kişi",
@@ -1806,7 +1815,8 @@
     "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir.",
     "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
     "view_as_self": "Kendi hesabınızı seçemezsiniz.",
-    "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz."
+    "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz.",
+    "supplier_name_taken": "Bu adla bir tedarikçi kartı zaten var."
   },
   "customers": {
     "title": "Cariler",
@@ -3875,7 +3885,8 @@
         "receipts": "Teslim alınan girişler",
         "documentNo": "İrsaliye/fatura: {no}",
         "reversed": "İptal edildi",
-        "noReceipts": "Henüz teslim alınmadı."
+        "noReceipts": "Henüz teslim alınmadı.",
+        "noCard": "Tedarikçi kartı aç"
       },
       "form": {
         "back": "Satın alma siparişleri",
@@ -3909,6 +3920,60 @@
         "needQuantity": "Her satıra miktar yazın.",
         "submit": "Siparişi kaydet",
         "saved": "{number} kaydedildi."
+      },
+      "mailSubject": "{number} satın alma siparişi"
+    },
+    "suppliers": {
+      "title": "Tedarikçiler",
+      "description": "Malzeme aldığınız firmalar: iletişim, vergi bilgisi, siparişler ve girişler tek kartta.",
+      "new": "Yeni tedarikçi",
+      "edit": "Tedarikçiyi düzenle",
+      "create": "Tedarikçiyi kaydet",
+      "created": "{name} kaydedildi.",
+      "renameHint": "Adı değiştirirseniz aynı adı taşıyan malzeme kartları ve siparişler de yeni adı alır. Eski stok girişleri olduğu gibi kalır.",
+      "viewLabel": "Görünüm",
+      "view": {
+        "active": "Aktif",
+        "archived": "Arşiv"
+      },
+      "search": "Ad, yetkili veya telefon ara",
+      "empty": "Henüz tedarikçi kartı yok.",
+      "emptyHint": "Aşağıda girişlerde ve siparişlerde yazdığınız adlar varsa tek tuşla kart açabilirsiniz.",
+      "emptyArchived": "Arşivde tedarikçi yok.",
+      "emptySearch": "Aramaya uyan tedarikçi yok.",
+      "noContact": "İletişim bilgisi yok",
+      "openOrders": "{count} açık sipariş",
+      "openOrdersShort": "{count} sipariş",
+      "materialCount": "{count} malzemenin tedarikçisi",
+      "lastPurchase": "Son giriş {date}",
+      "unlinkedTitle": "Kartı açılmamış tedarikçiler ({count})",
+      "unlinkedHint": "Stok girişlerinde, malzeme kartlarında veya siparişlerde yazılmış ama kartı olmayan adlar.",
+      "createCard": "Kart aç",
+      "notFound": "Tedarikçi bulunamadı.",
+      "back": "Tedarikçiler",
+      "newOrder": "Yeni sipariş",
+      "restored": "Tedarikçi arşivden çıkarıldı.",
+      "archivedDone": "Tedarikçi arşivlendi.",
+      "archivedAlert": "Bu tedarikçi arşivde: stok girişinde ve siparişte öneri olarak çıkmaz.",
+      "orders": "Siparişler",
+      "noOrders": "Bu tedarikçiye sipariş verilmemiş.",
+      "receipts": "Stok girişleri",
+      "receiptsHint": "Son 30 giriş",
+      "noReceipts": "Bu adla stok girişi yok.",
+      "lineCount": "{count} kalem",
+      "materials": "Varsayılan tedarikçisi olduğu malzemeler",
+      "materialsHint": "Kritik listede bu tedarikçiye göre gruplanır.",
+      "noMaterials": "Malzeme kartlarında bu tedarikçi seçilmemiş.",
+      "field": {
+        "name": "Firma adı",
+        "contactName": "Yetkili kişi",
+        "phone": "Telefon",
+        "email": "E-posta",
+        "taxOffice": "Vergi dairesi",
+        "taxNumber": "Vergi / TC kimlik no",
+        "tax": "Vergi bilgisi",
+        "address": "Adres",
+        "note": "Not"
       }
     }
   },

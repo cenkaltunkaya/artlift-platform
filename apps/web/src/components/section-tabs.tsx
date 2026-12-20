@@ -83,3 +83,18 @@ export function ContractsTabs() {
     />
   );
 }
+
+/** Stok → Satın alma: Siparişler + Tedarikçiler. */
+export function PurchasingTabs() {
+  const t = useTranslations('nav');
+  const can = useCan();
+  return (
+    <PageTabs
+      label={t('purchaseOrders')}
+      tabs={[
+        { href: '/stock/purchase-orders', label: t('purchaseOrdersTab'), show: can('stock.read') },
+        { href: '/stock/suppliers', label: t('suppliersTab'), show: can('stock.read') },
+      ]}
+    />
+  );
+}

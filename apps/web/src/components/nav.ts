@@ -147,7 +147,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own', inMenu: (can) => !can('stock.read') },
       { href: '/stock/materials', key: 'materials', icon: Package, permission: 'stock.read' },
-      { href: '/stock/purchase-orders', key: 'purchaseOrders', icon: ShoppingCart, permission: 'stock.read' },
+      { href: '/stock/purchase-orders', key: 'purchaseOrders', icon: ShoppingCart, permission: 'stock.read', also: ['/stock/suppliers'] },
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
       { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },

@@ -8,17 +8,20 @@ import {
   closePurchaseOrderSchema,
   createMovementSchema,
   createPurchaseOrderSchema,
+  createSupplierSchema,
   depotListSchema,
   depotTargetsSchema,
   materialListSchema,
   movementListSchema,
   partPickerSchema,
   purchaseOrderListSchema,
+  supplierListSchema,
   restockRequestSchema,
   reverseMovementSchema,
   stockCountSchema,
   updateDepotSchema,
   updateMaterialSchema,
+  updateSupplierSchema,
 } from '@artlift/shared';
 import { sendPdf } from '../common/send-file.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -27,6 +30,7 @@ import { MaterialsService } from './materials.service.js';
 import { DepotsService } from './depots.service.js';
 import { StockService } from './stock.service.js';
 import { PurchaseOrdersService } from './purchase-orders.service.js';
+import { SuppliersService } from './suppliers.service.js';
 import { MaterialImportService, type UploadedFile as ImportFile } from './material-import.service.js';
 
 const upload = FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } });
@@ -279,5 +283,52 @@ export class PurchaseOrdersController {
     @Req() req: AppRequest,
   ) {
     return this.orders.close(auth, id, body, requestMeta(req).ip);
+  }
+}
+
+/** Tedarikçi kartları (20.12.2026). Görme stock.read, ekleme/düzenleme/arşiv stock.manage. */
+@Controller('stock/suppliers')
+export class SuppliersController {
+  constructor(private readonly suppliers: SuppliersService) {}
+
+  @Get()
+  @RequirePermission('stock.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(supplierListSchema)) q: z.output<typeof supplierListSchema>) {
+    return this.suppliers.list(auth, q);
+  }
+
+  @Get(':id')
+  @RequirePermission('stock.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.suppliers.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('stock.manage')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createSupplierSchema)) body: z.output<typeof createSupplierSchema>, @Req() req: AppRequest) {
+    return this.suppliers.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('stock.manage')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateSupplierSchema)) body: z.output<typeof updateSupplierSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.suppliers.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('stock.manage')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.suppliers.setArchived(auth, id, true, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('stock.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.suppliers.setArchived(auth, id, false, requestMeta(req).ip);
   }
 }

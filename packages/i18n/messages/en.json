@@ -181,7 +181,9 @@
     "labelPrint": "Print QR labels",
     "myExports": "My prepared files",
     "messageTemplates": "Message templates",
-    "purchaseOrders": "Purchasing"
+    "purchaseOrders": "Purchasing",
+    "purchaseOrdersTab": "Orders",
+    "suppliersTab": "Suppliers"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1412,6 +1414,12 @@
       "purchase_order": {
         "create": "Purchase order placed",
         "close": "Purchase order closed"
+      },
+      "supplier": {
+        "create": "Supplier card created",
+        "update": "Supplier card updated",
+        "archive": "Supplier archived",
+        "restore": "Supplier restored"
       }
     },
     "generic": "{module}: other action",
@@ -1457,7 +1465,8 @@
       "user": "User",
       "workorder": "Work order",
       "other": "Other",
-      "purchase_order": "Purchase order"
+      "purchase_order": "Purchase order",
+      "supplier": "Supplier"
     },
     "filters": {
       "person": "Person",
@@ -1806,7 +1815,8 @@
     "purchase_order_central_only": "Orders can only go to a central depot. Vans are stocked by transfer.",
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
     "view_as_self": "You cannot pick your own account.",
-    "view_as_user_inactive": "This person is inactive and cannot be viewed."
+    "view_as_user_inactive": "This person is inactive and cannot be viewed.",
+    "supplier_name_taken": "A supplier card with this name already exists."
   },
   "customers": {
     "title": "Customers",
@@ -3875,7 +3885,8 @@
         "receipts": "Receipts",
         "documentNo": "Delivery note/invoice: {no}",
         "reversed": "Reversed",
-        "noReceipts": "Nothing received yet."
+        "noReceipts": "Nothing received yet.",
+        "noCard": "Create supplier card"
       },
       "form": {
         "back": "Purchase orders",
@@ -3909,6 +3920,60 @@
         "needQuantity": "Enter a quantity on every line.",
         "submit": "Save order",
         "saved": "{number} saved."
+      },
+      "mailSubject": "Purchase order {number}"
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "description": "Companies you buy materials from: contact, tax details, orders and receipts on one card.",
+      "new": "New supplier",
+      "edit": "Edit supplier",
+      "create": "Save supplier",
+      "created": "{name} saved.",
+      "renameHint": "If you rename it, material cards and orders with the same name take the new name. Past stock receipts stay as they are.",
+      "viewLabel": "View",
+      "view": {
+        "active": "Active",
+        "archived": "Archive"
+      },
+      "search": "Search name, contact or phone",
+      "empty": "No supplier cards yet.",
+      "emptyHint": "If names were typed in receipts or orders, you can create cards from them below in one step.",
+      "emptyArchived": "No archived suppliers.",
+      "emptySearch": "No suppliers match.",
+      "noContact": "No contact details",
+      "openOrders": "{count} open orders",
+      "openOrdersShort": "{count} orders",
+      "materialCount": "Supplier of {count} materials",
+      "lastPurchase": "Last receipt {date}",
+      "unlinkedTitle": "Suppliers without a card ({count})",
+      "unlinkedHint": "Names typed in stock receipts, material cards or orders that have no card.",
+      "createCard": "Create card",
+      "notFound": "Supplier not found.",
+      "back": "Suppliers",
+      "newOrder": "New order",
+      "restored": "Supplier restored.",
+      "archivedDone": "Supplier archived.",
+      "archivedAlert": "This supplier is archived: it is not suggested in receipts or orders.",
+      "orders": "Orders",
+      "noOrders": "No orders placed with this supplier.",
+      "receipts": "Stock receipts",
+      "receiptsHint": "Last 30 receipts",
+      "noReceipts": "No stock receipts under this name.",
+      "lineCount": "{count} items",
+      "materials": "Default supplier of",
+      "materialsHint": "Grouped under this supplier in the low stock list.",
+      "noMaterials": "No material card uses this supplier.",
+      "field": {
+        "name": "Company name",
+        "contactName": "Contact person",
+        "phone": "Phone",
+        "email": "Email",
+        "taxOffice": "Tax office",
+        "taxNumber": "Tax / ID number",
+        "tax": "Tax details",
+        "address": "Address",
+        "note": "Note"
       }
     }
   },

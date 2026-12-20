@@ -58,7 +58,38 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
   };
 
   const info: [string, ReactNode][] = [
-    [t('detail.supplier'), <span key="s" className="font-medium">{o.supplier}</span>],
+    [
+      t('detail.supplier'),
+      <span key="s" className="flex flex-col gap-0.5">
+        {o.supplierCard ? (
+          <Link href={`/stock/suppliers/${o.supplierCard.id}`} className="font-medium text-brand hover:underline">
+            {o.supplier}
+          </Link>
+        ) : (
+          <span className="font-medium">{o.supplier}</span>
+        )}
+        {o.supplierCard && (o.supplierCard.phone || o.supplierCard.email) && (
+          <span className="flex flex-wrap gap-x-3 text-[13px]">
+            {o.supplierCard.contactName && <span className="text-muted">{o.supplierCard.contactName}</span>}
+            {o.supplierCard.phone && (
+              <a href={`tel:${o.supplierCard.phone.replace(/\s/g, '')}`} className="text-brand hover:underline" dir="ltr">
+                {o.supplierCard.phone}
+              </a>
+            )}
+            {o.supplierCard.email && (
+              <a href={`mailto:${o.supplierCard.email}?subject=${encodeURIComponent(t('mailSubject', { number: o.number }))}`} className="text-brand hover:underline" dir="ltr">
+                {o.supplierCard.email}
+              </a>
+            )}
+          </span>
+        )}
+        {!o.supplierCard && can('stock.manage') && (
+          <Link href="/stock/suppliers" className="text-[13px] text-brand hover:underline">
+            {t('detail.noCard')}
+          </Link>
+        )}
+      </span>,
+    ],
     [t('detail.depot'), o.depot.name],
     [
       t('detail.expected'),

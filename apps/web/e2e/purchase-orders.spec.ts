@@ -66,3 +66,35 @@ test('kritik listeden sipariş, kısmi ve tam teslim', async ({ page }) => {
   await expect(page.getByText('Geldi', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Teslim al/ })).toHaveCount(0);
 });
+
+/** 20.12 tedarikçi kartı: kartı olmayan addan kart açılır, kartta sipariş görünür, siparişte iletişim bilgisi çıkar. */
+test('tedarikçi kartı: addan kart aç, kartta siparişler, siparişte telefon', async ({ page }) => {
+  test.setTimeout(120_000);
+  const tag = String(Date.now()).slice(-6);
+  const supplier = `E2E Kart Tedarik ${tag}`;
+  await loginOwner(page);
+  const depots = (await (await page.request.get('/api/v1/depots', { headers: H })).json()) as { id: string; isDefault: boolean }[];
+  const central = depots.find((d) => d.isDefault)!.id;
+  const m = await mk(page, '/api/v1/materials', { name: `E2E Kart malzeme ${tag}`, unit: 'PIECE', defaultSupplier: supplier });
+  const po = await mk(page, '/api/v1/stock/purchase-orders', { supplier, depotId: central, lines: [{ materialId: m.id, quantity: 4 }] });
+
+  await page.goto('/stock/purchase-orders');
+  await page.getByRole('link', { name: 'Tedarikçiler' }).click();
+  await expect(page).toHaveURL(/\/stock\/suppliers$/);
+  await page.getByPlaceholder('Ad, yetkili veya telefon ara').fill(tag);
+  const row = page.getByRole('listitem').filter({ hasText: supplier });
+  await row.getByRole('button', { name: 'Kart aç' }).click();
+  await expect(page.getByLabel('Firma adı')).toHaveValue(supplier);
+  await page.getByRole('dialog').getByLabel('Telefon').fill('0224 555 11 22');
+  await page.getByRole('dialog').getByLabel('E-posta').fill('satis@e2e.test');
+  await page.getByRole('button', { name: 'Tedarikçiyi kaydet' }).click();
+  await expect(page).toHaveURL(/\/stock\/suppliers\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(supplier);
+  await expect(page.getByRole('link', { name: new RegExp(po.number) })).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(`E2E Kart malzeme ${tag}`) })).toBeVisible();
+
+  // Siparişte kart bağlantısı ve telefon.
+  await page.getByRole('link', { name: new RegExp(po.number) }).click();
+  await expect(page.getByRole('link', { name: supplier })).toBeVisible();
+  await expect(page.getByRole('link', { name: '0224 555 11 22' })).toHaveAttribute('href', 'tel:02245551122');
+});

@@ -26,3 +26,12 @@ export { formatPhone } from '@artlift/shared';
 export const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
 export const initials = (u: { firstName: string; lastName: string }) =>
   `${u.firstName.charAt(0)}${u.lastName.charAt(0)}`.toLocaleUpperCase('tr');
+
+/**
+ * Serbest yazılmış telefon (tedarikçi kartı gibi): Türkiye numarası gruplanır (0212 000 00 00), başka biçim olduğu gibi kalır.
+ */
+export function displayPhone(raw: string) {
+  const d = raw.replace(/[^\d+]/g, '');
+  const m = /^(?:\+90|90|0)?(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(d);
+  return m ? `0${m[1]} ${m[2]} ${m[3]} ${m[4]}` : raw;
+}

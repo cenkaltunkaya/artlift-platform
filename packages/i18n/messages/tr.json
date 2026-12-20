@@ -1155,7 +1155,8 @@
         "office_resolve": "Arıza ofisten kapatıldı",
         "priority": "Arıza önceliği değişti",
         "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi",
-        "seen": "Teknisyen arızayı gördü"
+        "seen": "Teknisyen arızayı gördü",
+        "sms": "Arızadan müşteriye SMS gönderildi"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1834,7 +1835,8 @@
     "contact_not_found": "Seçilen kişi rehberde bulunamadı ya da arşivde.",
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
-    "already_in_portal": "Bu kişi bu yerde zaten portalda."
+    "already_in_portal": "Bu kişi bu yerde zaten portalda.",
+    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok."
   },
   "customers": {
     "title": "Cariler",
@@ -3273,7 +3275,63 @@
     "customerOpen": "Açık arızalar",
     "customerOpenEmpty": "Bu carinin açık arızası yok.",
     "openedAt": "Açıldı: {time}",
-    "cancelTitle": "Arıza iptal edilsin mi?"
+    "cancelTitle": "Arıza iptal edilsin mi?",
+    "sms": {
+      "cardTitle": "Mesajlar",
+      "cardHint": "Bu arıza için müşteriye ve ekibe giden SMS ve e-postalar, gerçek durumuyla.",
+      "send": "SMS gönder",
+      "empty": "Bu arıza için henüz mesaj gitmedi.",
+      "willSend": "Sessiz saat: {time} gidecek",
+      "title": "Müşteriye SMS · {number}",
+      "hint": "Hazır metinlerden birini seçin ya da yazın. Başına firma adınız eklenir.",
+      "targetLabel": "Kime",
+      "noPhone": "Numara yok",
+      "target": {
+        "MANAGER": "Bina yöneticisi",
+        "MANAGER_named": "Bina yöneticisi: {name}",
+        "REPORTER": "Arızayı bildiren",
+        "REPORTER_named": "Bildiren: {name}",
+        "CUSTOMER_named": "Cari: {name}",
+        "OTHER": "Başka numara",
+        "OTHER_hint": "Numarayı yazın"
+      },
+      "phone": "Telefon",
+      "presetLabel": "Hazır metin",
+      "preset": {
+        "RECEIVED": {
+          "label": "Arıza alındı",
+          "text": "{building} asansörü için arıza kaydınız alındı ({number}). Ekibimiz yönlendirildi."
+        },
+        "ON_THE_WAY": {
+          "label": "Ekip yolda",
+          "text": "Ekibimiz {building} için yola çıktı, yaklaşık 30 dakika içinde orada olacak."
+        },
+        "PARTS": {
+          "label": "Parça bekleniyor",
+          "text": "{building} asansörü için gereken parça sipariş edildi. Parça gelince sizi arayıp gün vereceğiz."
+        },
+        "FIXED": {
+          "label": "Arıza giderildi",
+          "text": "{building} asansörünüzdeki arıza giderildi ({number}). Asansör çalışır durumda."
+        },
+        "CALL_US": {
+          "label": "Bizi arayın",
+          "text": "{building} asansörü ({number}) hakkında size ulaşamadık. Uygun olduğunuzda bizi arayabilir misiniz?"
+        }
+      },
+      "text": "Mesaj",
+      "textPlaceholder": "Ör. Ekibimiz 30 dakika içinde orada olacak.",
+      "counter": "{count}/{max} harf · {segments} SMS",
+      "preview": "Müşteriye gidecek metin",
+      "quietWait": "Şu an sessiz saat ({start}–{end}). Mesaj sabah {end}'da gider.",
+      "quietNow": "Sessiz saat beklenmeden hemen gidecek.",
+      "nowLabel": "Beklemeden hemen gönder",
+      "nowHint": "Yalnız gerçekten gerekiyorsa (ör. mahsur kalan, gece arayan müşteri).",
+      "sendNow": "Gönder",
+      "resultSent": "SMS gönderiliyor: {phone}",
+      "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
+      "resultSkipped": "SMS gönderilmedi: {reason}"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -6482,7 +6540,8 @@
       "BACKUP_RESTORED": "Artlift: sistem {date} tarihli yedeğe geri döndürüldü. Ayrıntı: {link}",
       "BACKUP_RESTORE_FAILED": "Artlift UYARI: {date} tarihli yedeğe dönüş başarısız oldu, sistem eski hâlinde. Ayrıntı: {link}",
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
-      "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}"
+      "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}",
+      "FAULT_MANUAL": "{company}: {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -6598,7 +6657,8 @@
       "BACKUP_RESTORED": "Yedeğe dönüş tamam",
       "BACKUP_RESTORE_FAILED": "Yedeğe dönüş başarısız",
       "BACKUP_FAILED": "Yedek alınamadı uyarısı",
-      "DISK_FULL": "Disk doluyor uyarısı"
+      "DISK_FULL": "Disk doluyor uyarısı",
+      "FAULT_MANUAL": "Arızadan elle SMS (ofis)"
     },
     "channel": {
       "PUSH": "Anlık bildirim",

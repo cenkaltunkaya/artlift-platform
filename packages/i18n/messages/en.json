@@ -1155,7 +1155,8 @@
         "office_resolve": "Fault closed by the office",
         "priority": "Fault priority changed",
         "unclaimed_sms": "SMS sent for unclaimed fault",
-        "seen": "Technician saw the fault"
+        "seen": "Technician saw the fault",
+        "sms": "SMS sent to customer from a fault"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1834,7 +1835,8 @@
     "contact_not_found": "The selected contact was not found or is archived.",
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
-    "already_in_portal": "This contact is already in the portal for this place."
+    "already_in_portal": "This contact is already in the portal for this place.",
+    "fault_sms_no_phone": "The selected person has no phone number."
   },
   "customers": {
     "title": "Customers",
@@ -3273,7 +3275,63 @@
     "customerOpen": "Open faults",
     "customerOpenEmpty": "This customer has no open faults.",
     "openedAt": "Opened: {time}",
-    "cancelTitle": "Cancel this fault?"
+    "cancelTitle": "Cancel this fault?",
+    "sms": {
+      "cardTitle": "Messages",
+      "cardHint": "SMS and e-mails sent for this fault to the customer and the team, with their real status.",
+      "send": "Send SMS",
+      "empty": "No messages for this fault yet.",
+      "willSend": "Quiet hours: will go at {time}",
+      "title": "SMS to customer · {number}",
+      "hint": "Pick a ready text or write your own. Your company name is added at the start.",
+      "targetLabel": "To",
+      "noPhone": "No number",
+      "target": {
+        "MANAGER": "Building manager",
+        "MANAGER_named": "Building manager: {name}",
+        "REPORTER": "Reporter",
+        "REPORTER_named": "Reporter: {name}",
+        "CUSTOMER_named": "Customer: {name}",
+        "OTHER": "Another number",
+        "OTHER_hint": "Type the number"
+      },
+      "phone": "Phone",
+      "presetLabel": "Ready text",
+      "preset": {
+        "RECEIVED": {
+          "label": "Fault received",
+          "text": "Your fault report for the {building} lift has been received ({number}). Our team has been dispatched."
+        },
+        "ON_THE_WAY": {
+          "label": "Team on the way",
+          "text": "Our team is on the way to {building} and will be there in about 30 minutes."
+        },
+        "PARTS": {
+          "label": "Waiting for parts",
+          "text": "The part needed for the {building} lift has been ordered. We will call you with a date when it arrives."
+        },
+        "FIXED": {
+          "label": "Fault fixed",
+          "text": "The fault in your {building} lift has been fixed ({number}). The lift is working."
+        },
+        "CALL_US": {
+          "label": "Please call us",
+          "text": "We could not reach you about the {building} lift ({number}). Could you call us when convenient?"
+        }
+      },
+      "text": "Message",
+      "textPlaceholder": "E.g. Our team will be there in 30 minutes.",
+      "counter": "{count}/{max} characters · {segments} SMS",
+      "preview": "Text the customer will receive",
+      "quietWait": "Quiet hours now ({start}–{end}). The message goes in the morning at {end}.",
+      "quietNow": "Will go right away, without waiting for quiet hours to end.",
+      "nowLabel": "Send now without waiting",
+      "nowHint": "Only if really needed (e.g. trapped passengers, a customer calling at night).",
+      "sendNow": "Send",
+      "resultSent": "Sending SMS: {phone}",
+      "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
+      "resultSkipped": "SMS not sent: {reason}"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -6482,7 +6540,8 @@
       "BACKUP_RESTORED": "Artlift: the system was restored to the backup from {date}. Details: {link}",
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
-      "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}"
+      "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}",
+      "FAULT_MANUAL": "{company}: {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -6598,7 +6657,8 @@
       "BACKUP_RESTORED": "Restore completed",
       "BACKUP_RESTORE_FAILED": "Restore failed",
       "BACKUP_FAILED": "Backup failure alert",
-      "DISK_FULL": "Disk almost full alert"
+      "DISK_FULL": "Disk almost full alert",
+      "FAULT_MANUAL": "Manual SMS from a fault (office)"
     },
     "channel": {
       "PUSH": "Push notification",

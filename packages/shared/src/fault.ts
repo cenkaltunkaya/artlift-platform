@@ -160,3 +160,27 @@ export const faultListSchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+
+/**
+ * Arızadan müşteriye elle SMS (20.12.2026, ofis kullanıcı denemesi): ofis hazır metinlerden birini seçip ya da yazıp
+ * bina yöneticisine, arızayı bildirene, carinin telefonuna veya başka bir numaraya gönderir. Metnin başına firma adı
+ * eklenir. Carinin SMS ayarı geçerlidir; sessiz saatte sabahı bekler, ofis "hemen gönder" derse beklemez.
+ */
+export const FAULT_SMS_TARGETS = ['MANAGER', 'REPORTER', 'CUSTOMER', 'OTHER'] as const;
+export type FaultSmsTarget = (typeof FAULT_SMS_TARGETS)[number];
+/** En çok 2 SMS (Türkçe karakterli SMS 70 harf/parça; firma adıyla birlikte). */
+export const FAULT_SMS_MAX = 300;
+/** Hazır metinler (çeviri: faults.sms.preset.*). */
+export const FAULT_SMS_PRESETS = ['RECEIVED', 'ON_THE_WAY', 'PARTS', 'FIXED', 'CALL_US'] as const;
+export type FaultSmsPreset = (typeof FAULT_SMS_PRESETS)[number];
+
+export const faultSmsSchema = z
+  .object({
+    target: z.enum(FAULT_SMS_TARGETS),
+    phone: optionalPhoneSchema,
+    text: z.string().trim().min(1, 'errors.required').max(FAULT_SMS_MAX, 'errors.too_long'),
+    /** Sessiz saati bekleme (ofisin bilerek gönderdiği gece mesajı). */
+    now: z.boolean().default(false),
+  })
+  .refine((v) => v.target !== 'OTHER' || !!v.phone, { message: 'errors.required', path: ['phone'] });
+export type FaultSmsInput = z.output<typeof faultSmsSchema>;

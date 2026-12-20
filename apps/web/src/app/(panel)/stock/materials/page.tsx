@@ -1,6 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, TriangleAlert, Upload } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
@@ -78,6 +78,12 @@ export default function MaterialsPage() {
         description={t('description')}
         actions={
           <>
+            {critical && can('stock.manage') && (
+              <LinkButton href="/stock/purchase-orders/new?from=critical">
+                <ShoppingCart className="size-4" aria-hidden />
+                {t('createOrder')}
+              </LinkButton>
+            )}
             <ExportButton reportKey="materials" query={exportQuery} label={critical ? t('orderList') : undefined} />
             {can('stock.move') && (
               <LinkButton href="/stock/movements/new" variant="secondary">
@@ -98,7 +104,7 @@ export default function MaterialsPage() {
               </LinkButton>
             )}
             {can('stock.manage') && (
-              <LinkButton href="/stock/materials/new">
+              <LinkButton href="/stock/materials/new" variant={critical ? 'secondary' : undefined}>
                 <Plus className="size-4" aria-hidden />
                 {t('new')}
               </LinkButton>
@@ -229,7 +235,10 @@ export default function MaterialsPage() {
                         <td className="px-4 py-3 text-end text-muted">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</td>
                         <td className="px-4 py-3 text-end font-semibold text-warning" data-testid="shortage">
                           {m.shortage == null ? '—' : <Qty value={m.shortage} unit={m.unit} />}
-                          {m.orderQuantity != null && m.orderQuantity !== m.shortage && (
+                          {m.onOrderQuantity != null && (
+                            <span className="block text-xs font-normal whitespace-nowrap text-info" data-testid="on-order">{t('onOrder', { qty: f.qtyUnit(m.onOrderQuantity, m.unit) })}</span>
+                          )}
+                          {m.orderQuantity != null && m.orderQuantity > 0 && m.orderQuantity !== m.shortage && (
                             <span className="block text-xs font-normal whitespace-nowrap text-muted" data-testid="order-qty">{t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) })}</span>
                           )}
                         </td>
@@ -293,7 +302,7 @@ export default function MaterialsPage() {
                     <span className="flex flex-col items-end text-end">
                       <Qty value={critical ? m.centralQuantity : m.totalQuantity} unit={m.unit} className="font-medium" />
                       {critical && m.shortage != null ? (
-                        <span className="text-xs font-semibold text-warning">{m.orderQuantity != null && m.orderQuantity !== m.shortage ? t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) }) : t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
+                        <span className="text-xs font-semibold text-warning">{m.onOrderQuantity != null ? <span className="text-info">{t('onOrder', { qty: f.qtyUnit(m.onOrderQuantity, m.unit) })}</span> : m.orderQuantity != null && m.orderQuantity !== m.shortage ? t('orderQty', { qty: f.qtyUnit(m.orderQuantity, m.unit) }) : t('shortageShort', { qty: f.qtyUnit(m.shortage, m.unit) })}</span>
                       ) : (
                         withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>
                       )}

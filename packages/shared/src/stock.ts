@@ -203,6 +203,8 @@ export const createMovementSchema = z
       targetDepotId: z.uuid(),
       supplier: text(200),
       documentNo: text(60),
+      /** Satın alma siparişinin teslim alınması: giriş siparişe bağlanır (kısmi teslim olabilir). */
+      purchaseOrderId: z.uuid().nullish(),
       reason: z.string().trim().max(300, 'errors.too_long').default(''),
       /** Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost). */
       lines: lines(movementLine.extend({ unitCost: moneySchema })),
@@ -229,6 +231,40 @@ export const createMovementSchema = z
 export type CreateMovementInput = z.input<typeof createMovementSchema>;
 
 export const reverseMovementSchema = z.object({ reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });
+
+/**
+ * Satın alma siparişi (19.12.2026, kullanıcı denemesi): tedarikçiye verilen sipariş. Durum hesaplanır:
+ * OPEN (hiç gelmedi), PARTIAL (bir kısmı geldi), RECEIVED (hepsi geldi), CLOSED (kapatıldı, bir kısmı geldi),
+ * CANCELLED (kapatıldı, hiç gelmedi).
+ */
+export const PURCHASE_ORDER_STATUSES = ['OPEN', 'PARTIAL', 'RECEIVED', 'CLOSED', 'CANCELLED'] as const;
+export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
+export const PURCHASE_ORDER_PREFIX = 'SAS';
+
+export const createPurchaseOrderSchema = z
+  .object({
+    supplier: z.string('errors.required').trim().min(1, 'errors.required').max(200, 'errors.too_long'),
+    depotId: z.uuid('errors.required'),
+    expectedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').nullish(),
+    note: z.string().trim().max(500, 'errors.too_long').default(''),
+    /** Birim alış fiyatı iç bilgidir; yalnızca stock.view_cost olan gönderebilir (yoksa yok sayılır). */
+    lines: lines(movementLine.extend({ unitPrice: moneySchema })),
+  })
+  .superRefine((m, ctx) => uniqueLines(m.lines, ctx));
+export type CreatePurchaseOrderInput = z.input<typeof createPurchaseOrderSchema>;
+
+export const purchaseOrderListSchema = z.object({
+  /** open: bekleyen (açık + kısmi), all: tümü */
+  view: z.enum(['open', 'all']).default('open'),
+  q: z.string().trim().max(100).optional(),
+  materialId: z.uuid().optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const closePurchaseOrderSchema = z.object({
+  reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
+});
 
 /** Sayım: depodaki sayılan miktarlar. Yalnızca farklar hareket olarak yazılır; listede olmayan malzeme değişmez. */
 export const stockCountSchema = z

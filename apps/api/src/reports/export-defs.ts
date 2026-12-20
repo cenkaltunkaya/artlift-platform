@@ -495,6 +495,7 @@ const materials = def<Item<MaterialsService['list']>, z.output<typeof materialLi
     // Sipariş listesi (kritik altı süzgeciyle): depolardaki miktar, eksik, sipariş önerisi, tedarikçi ve raf yeri.
     { key: 'inDepots', value: (r) => n(r.centralQuantity) },
     { key: 'shortage', value: (r) => n(r.shortage) },
+    { key: 'onOrder', value: (r) => n(r.onOrderQuantity) },
     { key: 'orderQuantity', value: (r) => n(r.orderQuantity) },
     { key: 'defaultSupplier', value: (r) => s(r.defaultSupplier), width: 24 },
     { key: 'shelfLocation', value: (r) => s(r.shelfLocation) },

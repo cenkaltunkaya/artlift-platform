@@ -180,7 +180,8 @@
     "notifications": "Tüm bildirimler",
     "labelPrint": "QR etiketi yazdır",
     "myExports": "Hazırlanan dosyalarım",
-    "messageTemplates": "Mesaj şablonları"
+    "messageTemplates": "Mesaj şablonları",
+    "purchaseOrders": "Satın alma"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1407,6 +1408,10 @@
         "step_add": "İş emrine adım eklendi",
         "usage": "İş emrinde malzeme kullanıldı",
         "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı"
+      },
+      "purchase_order": {
+        "create": "Satın alma siparişi verildi",
+        "close": "Satın alma siparişi kapatıldı"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1451,7 +1456,8 @@
       "system": "Sistem",
       "user": "Kullanıcı",
       "workorder": "İş emri",
-      "other": "Diğer"
+      "other": "Diğer",
+      "purchase_order": "Satın alma siparişi"
     },
     "filters": {
       "person": "Kişi",
@@ -1795,6 +1801,9 @@
     "restock_already_requested": "Eksikleri az önce istediniz. Ofis bildirimi aldı; 30 dakika sonra tekrar isteyebilirsiniz.",
     "quote_not_parts": "Yalnızca yedek parça teklifi teslim edilebilir.",
     "quote_deliver_on_quote": "Malzemeli yedek parça teklifi, teklif ekranındaki \"Teslim edildi\" ile kaydedilir; böylece malzeme stoktan da düşer.",
+    "purchase_order_closed": "Bu sipariş kapatılmış.",
+    "purchase_order_received": "Siparişin tamamı gelmiş; kapatmaya gerek yok.",
+    "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir.",
     "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
     "view_as_self": "Kendi hesabınızı seçemezsiniz.",
     "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz."
@@ -2485,6 +2494,23 @@
       "receivedBy": "Teslim alan",
       "nameSurname": "Ad soyad",
       "signDate": "Tarih",
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "purchaseOrder": {
+      "title": "Satın Alma Siparişi",
+      "number": "Sipariş no",
+      "date": "Tarih",
+      "closed": "Bu sipariş kapatılmıştır; kalan kalemler beklenmiyor.",
+      "supplier": "Tedarikçi",
+      "deliverTo": "Teslim yeri",
+      "expectedDate": "İstenen teslim tarihi",
+      "note": "Not",
+      "createdBy": "Hazırlayan",
+      "code": "Kod",
+      "material": "Malzeme",
+      "quantity": "Miktar",
+      "lineCount": "Toplam {count} kalem",
+      "request": "Yukarıdaki malzemelerin belirtilen yere teslimini rica ederiz. Lütfen irsaliye ve faturada sipariş numarasını belirtin.",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     }
   },
@@ -3492,7 +3518,9 @@
       "orderQty": "Sipariş: {qty}",
       "lastFrom": "Son giriş: {supplier}",
       "shelfAt": "Raf {shelf}",
-      "reorderAt": "En az sipariş: {qty}"
+      "reorderAt": "En az sipariş: {qty}",
+      "createOrder": "Sipariş oluştur",
+      "onOrder": "Siparişte: {qty}"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -3675,7 +3703,8 @@
       "totalGross": "Genel toplam (KDV dahil)",
       "pickDepot": "Depo seçin",
       "needTarget": "Giren depoyu seçin",
-      "fillReason": "Araç eksiklerini tamamlama"
+      "fillReason": "Araç eksiklerini tamamlama",
+      "receivingOrder": "{number} siparişini teslim alıyorsunuz ({supplier}). Miktarları irsaliyeye göre düzeltin; eksik gelen kalem siparişte beklemeye devam eder."
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -3719,7 +3748,8 @@
         "IN": "Giriş fişi",
         "OUT": "Çıkış fişi",
         "TRANSFER": "Sevk fişi"
-      }
+      },
+      "purchaseOrder": "Satın alma siparişi"
     },
     "count": {
       "title": "Stok sayımı",
@@ -3781,7 +3811,106 @@
       "on": "Eksi stoğa izin verildi.",
       "off": "Eksi stok kapatıldı."
     },
-    "fieldListTag": "Bakım"
+    "fieldListTag": "Bakım",
+    "purchaseOrders": {
+      "title": "Satın alma siparişleri",
+      "description": "Tedarikçiye verilen siparişler. Mal gelince \"Teslim al\" ile stok girişi yapılır.",
+      "new": "Yeni sipariş",
+      "viewLabel": "Görünüm",
+      "view": {
+        "open": "Bekleyenler",
+        "all": "Tümü"
+      },
+      "search": "Sipariş no veya tedarikçi ara",
+      "emptySearch": "Aramaya uyan sipariş yok.",
+      "emptyOpen": "Gelmesi beklenen sipariş yok.",
+      "emptyOpenHint": "Kritik stok listesinden tek tuşla sipariş oluşturabilirsiniz.",
+      "empty": "Henüz sipariş yok.",
+      "fromCritical": "Kritik stoka git",
+      "col": {
+        "number": "Sipariş no",
+        "supplier": "Tedarikçi",
+        "status": "Durum",
+        "lines": "Gelen kalem",
+        "expected": "Beklenen tarih",
+        "total": "Tutar (KDV hariç)",
+        "created": "Sipariş tarihi",
+        "material": "Malzeme",
+        "ordered": "Sipariş",
+        "received": "Gelen",
+        "remaining": "Kalan",
+        "unitPrice": "Birim fiyat"
+      },
+      "progress": "{received}/{total} kalem geldi",
+      "overdue": "Gecikti",
+      "overdueOn": "Gecikti · {date}",
+      "expectedOn": "Beklenen: {date}",
+      "status": {
+        "OPEN": "Bekliyor",
+        "PARTIAL": "Kısmen geldi",
+        "RECEIVED": "Geldi",
+        "CLOSED": "Kapatıldı",
+        "CANCELLED": "İptal edildi"
+      },
+      "notFound": "Sipariş bulunamadı.",
+      "back": "Satın alma siparişleri",
+      "closedDone": "{number} kapatıldı.",
+      "closeTitle": "{number} kapatılsın mı?",
+      "closeText": "Hiçbir kalem gelmedi; sipariş iptal edilmiş sayılır. Kayıt silinmez.",
+      "closeTextPartial": "Gelen kalemler stokta kalır, kalan miktarlar artık beklenmez ve kritik stok listesinde yeniden sipariş önerilir.",
+      "close": "Siparişi kapat",
+      "closeReason": "Neden kapatılıyor?",
+      "receive": "Teslim al",
+      "receiveRest": "Kalanı teslim al",
+      "pdf": "Sipariş fişi",
+      "closedAlert": "Sipariş {date} tarihinde kapatıldı.",
+      "detail": {
+        "supplier": "Tedarikçi",
+        "depot": "Teslim yeri",
+        "expected": "Beklenen tarih",
+        "created": "Sipariş veren",
+        "note": "Not",
+        "total": "Tutar (KDV hariç)",
+        "lines": "Kalemler",
+        "receipts": "Teslim alınan girişler",
+        "documentNo": "İrsaliye/fatura: {no}",
+        "reversed": "İptal edildi",
+        "noReceipts": "Henüz teslim alınmadı."
+      },
+      "form": {
+        "back": "Satın alma siparişleri",
+        "title": "Yeni satın alma siparişi",
+        "description": "Siparişi kaydedince fişini tedarikçiye gönderebilirsiniz. Mal gelince siparişten \"Teslim al\" deyin.",
+        "groupsTitle": "Hangi tedarikçiye sipariş veriyorsunuz?",
+        "noSupplier": "Tedarikçisi belirsiz",
+        "itemCount": "{count} kalem",
+        "groupsHint": "Kritik altındaki malzemeler tedarikçiye göre ayrıldı. Her tedarikçi için ayrı sipariş açın; verilen sipariş listede \"Siparişte\" olarak görünür.",
+        "supplier": "Tedarikçi",
+        "depot": "Teslim yeri (depo)",
+        "expectedDate": "Beklenen teslim tarihi",
+        "expectedDateHint": "İsteğe bağlı. Geçerse listede \"Gecikti\" görünür.",
+        "note": "Not",
+        "lines": "Malzemeler",
+        "linesHint": "Miktarları tedarikçiden isteyeceğiniz kadar yazın.",
+        "linesHintCost": "Birim fiyat iç bilgidir; sipariş fişine yazılmaz.",
+        "col": {
+          "material": "Malzeme",
+          "quantity": "Miktar",
+          "unitPrice": "Birim fiyat",
+          "lineTotal": "Tutar"
+        },
+        "quantityOf": "{name} miktarı",
+        "unitPriceOf": "{name} birim fiyatı",
+        "removeLine": "{name} satırını kaldır",
+        "totalNet": "Toplam (KDV hariç)",
+        "addMaterial": "Malzeme ekle",
+        "needSupplier": "Tedarikçiyi yazın.",
+        "needLines": "En az bir malzeme ekleyin.",
+        "needQuantity": "Her satıra miktar yazın.",
+        "submit": "Siparişi kaydet",
+        "saved": "{number} kaydedildi."
+      }
+    }
   },
   "smsTest": {
     "title": "SMS denemesi",
@@ -8336,7 +8465,8 @@
       "auditAction": "İşlem",
       "auditModule": "Bölüm",
       "recordNumber": "Kayıt no",
-      "ipAddress": "IP adresi"
+      "ipAddress": "IP adresi",
+      "onOrder": "Siparişte"
     },
     "exports": {
       "faults": "Arızalar",

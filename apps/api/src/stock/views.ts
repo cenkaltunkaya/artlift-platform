@@ -130,6 +130,7 @@ export const movementSelect = {
   createdBy: userRef,
   sourceDepot: depotRef,
   targetDepot: depotRef,
+  purchaseOrder: { select: { id: true, number: true } },
   lines: {
     select: { id: true, depotId: true, quantity: true, unitCost: true, expectedQuantity: true, countedQuantity: true, material: materialRef },
     orderBy: { id: 'asc' },
@@ -151,6 +152,7 @@ export function movementView(m: MovementRow, withCost: boolean, refInfo: RefInfo
     supplier: m.supplier,
     documentNo: m.documentNo,
     ref: m.refType && m.refId ? { type: m.refType, id: m.refId, number: refInfo?.number ?? null, ...(refInfo?.workOrderId ? { workOrderId: refInfo.workOrderId } : {}) } : null,
+    purchaseOrder: m.purchaseOrder,
     reversedById: m.reversedById,
     reversalOfId: m.reversalOfId,
     createdBy: m.createdBy,

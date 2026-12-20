@@ -145,6 +145,16 @@ export class StockService {
       await this.activeDepots(tx, [sourceId, targetId].filter((x): x is string => Boolean(x)));
       // Arşivdeki malzeme girişe/transfere giremez; çıkışla (iade, fire) eldeki kalan düşülebilir.
       const materials = await this.materials(tx, input.lines.map((l) => l.materialId), input.type !== 'OUT');
+      // Satın alma siparişinin teslim alınması: sipariş açık olmalı (kapatılmış siparişe giriş bağlanmaz).
+      const purchaseOrderId = input.type === 'IN' ? (input.purchaseOrderId ?? null) : null;
+      let poNumber: string | null = null;
+      if (purchaseOrderId) {
+        await tx.$queryRaw`SELECT id FROM purchase_order WHERE id = ${purchaseOrderId}::uuid FOR UPDATE`;
+        const po = await tx.purchaseOrder.findUnique({ where: { id: purchaseOrderId }, select: { number: true, closedAt: true } });
+        if (!po) throw Errors.notFound();
+        if (po.closedAt) throw Errors.conflict('PURCHASE_ORDER_CLOSED');
+        poNumber = po.number;
+      }
 
       const lines: LedgerLine[] = [];
       for (const l of input.lines) {
@@ -164,6 +174,7 @@ export class StockService {
         reason: input.reason,
         supplier: input.type === 'IN' ? input.supplier : null,
         documentNo: input.type === 'IN' ? input.documentNo : null,
+        purchaseOrderId,
         lines,
         enforceNonNegative: !allowNegative,
         materialNames: materials,
@@ -177,7 +188,7 @@ export class StockService {
         action: `stock.${input.type.toLowerCase()}`,
         entityType: 'stock_movement',
         entityId: movement.id,
-        after: { number: movement.number, type: input.type, sourceDepotId: sourceId, targetDepotId: targetId, lines: input.lines.map((l) => ({ materialId: l.materialId, quantity: l.quantity })) },
+        after: { number: movement.number, type: input.type, sourceDepotId: sourceId, targetDepotId: targetId, ...(poNumber ? { purchaseOrderId, purchaseOrder: poNumber } : {}), lines: input.lines.map((l) => ({ materialId: l.materialId, quantity: l.quantity })) },
         ip,
       });
       return this.view(tx, auth, movement.id);

@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -147,6 +147,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own', inMenu: (can) => !can('stock.read') },
       { href: '/stock/materials', key: 'materials', icon: Package, permission: 'stock.read' },
+      { href: '/stock/purchase-orders', key: 'purchaseOrders', icon: ShoppingCart, permission: 'stock.read' },
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
       { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },

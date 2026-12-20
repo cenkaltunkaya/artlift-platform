@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
-import { depotOption, toNumber, useStockFormat, type Depot, type DepotDetail, type MaterialDetail, type Movement } from '@/lib/stock';
+import { depotOption, toNumber, useStockFormat, type Depot, type DepotDetail, type MaterialDetail, type Movement, type PurchaseOrderDetail } from '@/lib/stock';
 
 type Kind = 'IN' | 'OUT' | 'TRANSFER';
 const KINDS: { k: Kind; icon: typeof ArrowDownToLine }[] = [
@@ -97,6 +97,30 @@ function NewMovement() {
     if (!reason) setReason(t('fillReason'));
   }, [fillDepot.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Satın alma siparişinden "Teslim al": satırlar kalan miktarlarla, tedarikçi ve depo siparişten dolu gelir.
+  const poId = params.get('po');
+  const po = useQuery({ queryKey: ['purchase-order', poId], queryFn: () => api<PurchaseOrderDetail>(`/stock/purchase-orders/${poId}`), enabled: !!poId });
+  useEffect(() => {
+    if (!po.data || lines.length) return;
+    setKind('IN');
+    setTarget(po.data.depot.id);
+    setSupplier(po.data.supplier);
+    setLines(
+      po.data.lines
+        .filter((l) => l.remainingQuantity > 0)
+        .map((l) => ({
+          id: l.material.id,
+          code: l.material.code,
+          name: l.material.name,
+          unit: l.material.unit,
+          quantity: formatDecimalInput(l.remainingQuantity, locale, 0),
+          unitCost: withCost && l.unitPrice != null ? formatDecimalInput(Number(l.unitPrice), locale, 2) : '',
+          vatRate: null,
+        })),
+    );
+  }, [po.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const receiving = kind === 'IN' && po.data && po.data.status !== 'CLOSED' && po.data.status !== 'CANCELLED' ? po.data : null;
+
   const usesSource = kind !== 'IN';
   const usesTarget = kind !== 'OUT';
   const sourceDepot = useQuery({ queryKey: ['depot', source], queryFn: () => api<DepotDetail>(`/depots/${source}`), enabled: usesSource && !!source });
@@ -139,7 +163,7 @@ function NewMovement() {
     }));
     const body =
       kind === 'IN'
-        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls }
+        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls, ...(receiving ? { purchaseOrderId: receiving.id } : {}) }
         : kind === 'OUT'
           ? { type: kind, sourceDepotId: source, reason: reason.trim(), lines: ls }
           : { type: kind, sourceDepotId: source, targetDepotId: target, reason: reason.trim(), lines: ls };
@@ -150,6 +174,8 @@ function NewMovement() {
       void qc.invalidateQueries({ queryKey: ['depots'] });
       void qc.invalidateQueries({ queryKey: ['depot'] });
       void qc.invalidateQueries({ queryKey: ['stock-movements'] });
+      void qc.invalidateQueries({ queryKey: ['purchase-orders'] });
+      void qc.invalidateQueries({ queryKey: ['purchase-order'] });
       toast.success(t('saved', { number: m.number }));
       router.replace(`/stock/movements/${m.id}`);
     } catch (e) {
@@ -209,6 +235,11 @@ function NewMovement() {
           ))}
         </div>
         <p className="-mt-2 text-sm text-muted">{t(`hint.${kind}`)}</p>
+        {receiving && (
+          <Alert tone="brand">
+            {t('receivingOrder', { number: receiving.number, supplier: receiving.supplier })}
+          </Alert>
+        )}
 
         <Card className="p-4 sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2">

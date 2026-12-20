@@ -180,7 +180,8 @@
     "notifications": "All notifications",
     "labelPrint": "Print QR labels",
     "myExports": "My prepared files",
-    "messageTemplates": "Message templates"
+    "messageTemplates": "Message templates",
+    "purchaseOrders": "Purchasing"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1407,6 +1408,10 @@
         "step_add": "Step added to work order",
         "usage": "Material used on work order",
         "steps_office_done": "Remaining work order steps marked done by the office"
+      },
+      "purchase_order": {
+        "create": "Purchase order placed",
+        "close": "Purchase order closed"
       }
     },
     "generic": "{module}: other action",
@@ -1451,7 +1456,8 @@
       "system": "System",
       "user": "User",
       "workorder": "Work order",
-      "other": "Other"
+      "other": "Other",
+      "purchase_order": "Purchase order"
     },
     "filters": {
       "person": "Person",
@@ -1795,6 +1801,9 @@
     "restock_already_requested": "You just requested this. The office was notified; you can ask again in 30 minutes.",
     "quote_not_parts": "Only a spare parts quote can be delivered.",
     "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock.",
+    "purchase_order_closed": "This order is closed.",
+    "purchase_order_received": "The whole order has arrived; no need to close it.",
+    "purchase_order_central_only": "Orders can only go to a central depot. Vans are stocked by transfer.",
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
     "view_as_self": "You cannot pick your own account.",
     "view_as_user_inactive": "This person is inactive and cannot be viewed."
@@ -2486,6 +2495,23 @@
       "nameSurname": "Name",
       "signDate": "Date",
       "footer": "This document was generated electronically with Artlift."
+    },
+    "purchaseOrder": {
+      "title": "Purchase Order",
+      "number": "Order no",
+      "date": "Date",
+      "closed": "This order is closed; remaining items are no longer expected.",
+      "supplier": "Supplier",
+      "deliverTo": "Deliver to",
+      "expectedDate": "Requested delivery date",
+      "note": "Note",
+      "createdBy": "Prepared by",
+      "code": "Code",
+      "material": "Material",
+      "quantity": "Quantity",
+      "lineCount": "{count} items in total",
+      "request": "Please deliver the items above to the address given and quote the order number on the delivery note and invoice.",
+      "footer": "This document was generated electronically by Artlift."
     }
   },
   "maintenance": {
@@ -3492,7 +3518,9 @@
       "orderQty": "Order: {qty}",
       "lastFrom": "Last receipt: {supplier}",
       "shelfAt": "Shelf {shelf}",
-      "reorderAt": "Minimum order: {qty}"
+      "reorderAt": "Minimum order: {qty}",
+      "createOrder": "Create order",
+      "onOrder": "On order: {qty}"
     },
     "movements": {
       "title": "Stock movements",
@@ -3675,7 +3703,8 @@
       "totalGross": "Grand total (incl. VAT)",
       "pickDepot": "Choose a depot",
       "needTarget": "Choose the receiving depot",
-      "fillReason": "Vehicle restock"
+      "fillReason": "Vehicle restock",
+      "receivingOrder": "You are receiving order {number} ({supplier}). Adjust quantities to the delivery note; anything missing stays on order."
     },
     "movement": {
       "back": "Stock movements",
@@ -3719,7 +3748,8 @@
         "IN": "Receipt note",
         "OUT": "Issue note",
         "TRANSFER": "Delivery note"
-      }
+      },
+      "purchaseOrder": "Purchase order"
     },
     "count": {
       "title": "Stock count",
@@ -3781,7 +3811,106 @@
       "on": "Negative stock allowed.",
       "off": "Negative stock turned off."
     },
-    "fieldListTag": "Service"
+    "fieldListTag": "Service",
+    "purchaseOrders": {
+      "title": "Purchase orders",
+      "description": "Orders placed with suppliers. When goods arrive, use \"Receive\" to book them into stock.",
+      "new": "New order",
+      "viewLabel": "View",
+      "view": {
+        "open": "Pending",
+        "all": "All"
+      },
+      "search": "Search order no or supplier",
+      "emptySearch": "No orders match.",
+      "emptyOpen": "No orders pending.",
+      "emptyOpenHint": "You can create an order from the low stock list in one step.",
+      "empty": "No orders yet.",
+      "fromCritical": "Go to low stock",
+      "col": {
+        "number": "Order no",
+        "supplier": "Supplier",
+        "status": "Status",
+        "lines": "Items received",
+        "expected": "Expected",
+        "total": "Amount (excl. VAT)",
+        "created": "Ordered on",
+        "material": "Material",
+        "ordered": "Ordered",
+        "received": "Received",
+        "remaining": "Remaining",
+        "unitPrice": "Unit price"
+      },
+      "progress": "{received}/{total} items received",
+      "overdue": "Overdue",
+      "overdueOn": "Overdue · {date}",
+      "expectedOn": "Expected: {date}",
+      "status": {
+        "OPEN": "Pending",
+        "PARTIAL": "Partly received",
+        "RECEIVED": "Received",
+        "CLOSED": "Closed",
+        "CANCELLED": "Cancelled"
+      },
+      "notFound": "Order not found.",
+      "back": "Purchase orders",
+      "closedDone": "{number} closed.",
+      "closeTitle": "Close {number}?",
+      "closeText": "Nothing has arrived; the order counts as cancelled. The record is kept.",
+      "closeTextPartial": "Received items stay in stock; remaining quantities are no longer expected and will be suggested again in the low stock list.",
+      "close": "Close order",
+      "closeReason": "Why is it being closed?",
+      "receive": "Receive",
+      "receiveRest": "Receive the rest",
+      "pdf": "Order form",
+      "closedAlert": "Order closed on {date}.",
+      "detail": {
+        "supplier": "Supplier",
+        "depot": "Deliver to",
+        "expected": "Expected",
+        "created": "Ordered by",
+        "note": "Note",
+        "total": "Amount (excl. VAT)",
+        "lines": "Items",
+        "receipts": "Receipts",
+        "documentNo": "Delivery note/invoice: {no}",
+        "reversed": "Reversed",
+        "noReceipts": "Nothing received yet."
+      },
+      "form": {
+        "back": "Purchase orders",
+        "title": "New purchase order",
+        "description": "After saving, send the order form to the supplier. When the goods arrive, choose \"Receive\" on the order.",
+        "groupsTitle": "Which supplier are you ordering from?",
+        "noSupplier": "Unknown supplier",
+        "itemCount": "{count} items",
+        "groupsHint": "Low stock items are grouped by supplier. Create one order per supplier; ordered items show as \"On order\" in the list.",
+        "supplier": "Supplier",
+        "depot": "Deliver to (depot)",
+        "expectedDate": "Expected delivery date",
+        "expectedDateHint": "Optional. Shows as \"Overdue\" once passed.",
+        "note": "Note",
+        "lines": "Materials",
+        "linesHint": "Enter the quantities you will ask the supplier for.",
+        "linesHintCost": "Unit price is internal; it is not printed on the order form.",
+        "col": {
+          "material": "Material",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "lineTotal": "Amount"
+        },
+        "quantityOf": "Quantity of {name}",
+        "unitPriceOf": "Unit price of {name}",
+        "removeLine": "Remove {name}",
+        "totalNet": "Total (excl. VAT)",
+        "addMaterial": "Add material",
+        "needSupplier": "Enter the supplier.",
+        "needLines": "Add at least one material.",
+        "needQuantity": "Enter a quantity on every line.",
+        "submit": "Save order",
+        "saved": "{number} saved."
+      }
+    }
   },
   "smsTest": {
     "title": "SMS test",
@@ -8336,7 +8465,8 @@
       "auditAction": "Action",
       "auditModule": "Section",
       "recordNumber": "Record no",
-      "ipAddress": "IP address"
+      "ipAddress": "IP address",
+      "onOrder": "On order"
     },
     "exports": {
       "faults": "Faults",

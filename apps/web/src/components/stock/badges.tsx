@@ -1,5 +1,5 @@
 'use client';
-import type { StockMovementType, StockUnit } from '@artlift/shared';
+import type { PurchaseOrderStatus, StockMovementType, StockUnit } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
@@ -51,4 +51,17 @@ export function Qty({ value, unit, className }: { value: number; unit?: StockUni
       {unit && <span className="ms-1 text-[0.9em] font-normal text-muted">{f.unit(unit)}</span>}
     </span>
   );
+}
+
+const PO_TONES: Record<PurchaseOrderStatus, 'neutral' | 'brand' | 'warning' | 'success'> = {
+  OPEN: 'brand',
+  PARTIAL: 'warning',
+  RECEIVED: 'success',
+  CLOSED: 'neutral',
+  CANCELLED: 'neutral',
+};
+
+export function PurchaseOrderStatusBadge({ status }: { status: PurchaseOrderStatus }) {
+  const t = useTranslations('stock.purchaseOrders.status');
+  return <Badge tone={PO_TONES[status]}>{t(status)}</Badge>;
 }

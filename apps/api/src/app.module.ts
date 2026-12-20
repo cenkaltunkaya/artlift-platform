@@ -47,7 +47,8 @@ import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
 import { PortalService } from './portal/portal.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
-import { DepotsController, MaterialsController, StockController } from './stock/stock.controller.js';
+import { DepotsController, MaterialsController, PurchaseOrdersController, StockController } from './stock/stock.controller.js';
+import { PurchaseOrdersService } from './stock/purchase-orders.service.js';
 import { MaterialsService } from './stock/materials.service.js';
 import { DepotsService } from './stock/depots.service.js';
 import { StockService } from './stock/stock.service.js';
@@ -156,6 +157,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     MaterialsController,
     DepotsController,
     StockController,
+    PurchaseOrdersController,
     QuoteController,
     PortalQuoteController,
     ContractController,
@@ -237,6 +239,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     MaterialsService,
     DepotsService,
     StockService,
+    PurchaseOrdersService,
     MaterialImportService,
     QuoteService,
     QuotePdfService,

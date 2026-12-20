@@ -1,0 +1,68 @@
+import { expect, test, type Page } from '@playwright/test';
+import { loginOwner } from './helpers';
+
+const H = { 'x-requested-with': 'artlift' };
+
+async function mk(page: Page, url: string, data: object) {
+  const r = await page.request.post(url, { headers: H, data });
+  expect(r.status(), `${url}: ${await r.text()}`).toBe(201);
+  return r.json();
+}
+
+/**
+ * 19.12 satın alma siparişi: kritik listeden tedarikçiye göre sipariş, listede "Siparişte",
+ * "Teslim al" ile dolu gelen stok girişi, kısmi teslim ve kalanı teslim alınca "Geldi".
+ */
+test('kritik listeden sipariş, kısmi ve tam teslim', async ({ page }) => {
+  test.setTimeout(150_000);
+  const tag = String(Date.now()).slice(-6);
+  const supplier = `E2E Tedarik ${tag}`;
+  await loginOwner(page);
+  await mk(page, '/api/v1/materials', { name: `E2E Sipariş kontak ${tag}`, unit: 'PIECE', criticalLevel: 10, defaultSupplier: supplier, purchasePrice: '40.00' });
+  await mk(page, '/api/v1/materials', { name: `E2E Sipariş halat ${tag}`, unit: 'METER', criticalLevel: 5, defaultSupplier: supplier, reorderQuantity: 50 });
+
+  // Kritik listeden "Sipariş oluştur": bu tedarikçinin grubu seçilir, satırlar sipariş önerisiyle dolar.
+  await page.goto('/stock/materials?belowCritical=true');
+  await page.getByRole('link', { name: 'Sipariş oluştur' }).click();
+  await expect(page).toHaveURL(/\/stock\/purchase-orders\/new\?from=critical/);
+  await page.getByRole('radio', { name: new RegExp(supplier) }).click();
+  await expect(page.getByRole('combobox', { name: 'Tedarikçi' })).toHaveValue(supplier);
+  await expect(page.getByLabel(`E2E Sipariş kontak ${tag} miktarı`)).toHaveValue('10');
+  await expect(page.getByLabel(`E2E Sipariş halat ${tag} miktarı`)).toHaveValue('50');
+  await expect(page.getByLabel(`E2E Sipariş kontak ${tag} birim fiyatı`)).toHaveValue('40,00');
+  await page.getByRole('button', { name: 'Siparişi kaydet' }).click();
+  await expect(page).toHaveURL(/\/stock\/purchase-orders\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/SAS-\d{4}-\d{4}/);
+  await expect(page.getByText('Bekliyor', { exact: true })).toBeVisible();
+
+  // Kritik listede "Siparişte" görünür.
+  await page.goto('/stock/materials?belowCritical=true');
+  await page.getByPlaceholder('Kod, ad, marka veya barkod ara').fill(`kontak ${tag}`);
+  const row = page.getByRole('row', { name: new RegExp(`E2E Sipariş kontak ${tag}`) });
+  await expect(row.getByTestId('on-order')).toHaveText(/Siparişte: 10\s*adet/);
+
+  // Teslim al: giriş formu siparişten dolu; halattan yalnız 20 m geldi.
+  await page.goto('/stock/purchase-orders');
+  await page.getByRole('link', { name: /SAS-/ }).first().waitFor();
+  await page.getByPlaceholder('Sipariş no veya tedarikçi ara').fill(supplier);
+  await page.getByRole('link', { name: /SAS-/ }).first().click();
+  await page.getByRole('link', { name: 'Teslim al' }).click();
+  await expect(page.getByText(/siparişini teslim alıyorsunuz/)).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Tedarikçi' })).toHaveValue(supplier);
+  await page.getByLabel(`E2E Sipariş halat ${tag} miktarı`).fill('20');
+  await page.getByRole('button', { name: /Girişi kaydet|Kaydet/ }).click();
+  await expect(page).toHaveURL(/\/stock\/movements\/[0-9a-f-]{36}$/);
+  await page.getByRole('link', { name: /SAS-/ }).click();
+  await expect(page.getByText('Kısmen geldi', { exact: true })).toBeVisible();
+  await expect(page.getByText('1/2 kalem geldi')).toBeVisible();
+
+  // Kalanı teslim al: yalnız halatın kalan 30 m'si gelir → Geldi.
+  await page.getByRole('link', { name: 'Kalanı teslim al' }).click();
+  await expect(page.getByLabel(`E2E Sipariş halat ${tag} miktarı`)).toHaveValue('30');
+  await expect(page.getByLabel(`E2E Sipariş kontak ${tag} miktarı`)).toHaveCount(0);
+  await page.getByRole('button', { name: /Girişi kaydet|Kaydet/ }).click();
+  await expect(page).toHaveURL(/\/stock\/movements\/[0-9a-f-]{36}$/);
+  await page.getByRole('link', { name: /SAS-/ }).click();
+  await expect(page.getByText('Geldi', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Teslim al/ })).toHaveCount(0);
+});

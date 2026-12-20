@@ -5,7 +5,7 @@ import { ArrowLeft, Mail, MessageSquareText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
@@ -16,6 +16,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
+import { displayPhone } from '@/lib/format';
 
 type RequestInput = z.input<typeof passwordResetRequestSchema>;
 type ConfirmInput = z.input<typeof passwordResetConfirmSchema>;
@@ -30,6 +31,11 @@ export default function ForgotPasswordPage() {
 
   const req = useForm<RequestInput>({ resolver: zodResolver(passwordResetRequestSchema), defaultValues: { phone: '' } });
   const conf = useForm<ConfirmInput>({ resolver: zodResolver(passwordResetConfirmSchema) });
+  // Portala eklenen kişinin SMS bağlantısı (?phone=) numarayı dolu getirir (20.12.2026).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get('phone');
+    if (p) req.setValue('phone', displayPhone(p));
+  }, [req]);
   const reqErr = useApplyServerError(req.setError);
   const confErr = useApplyServerError(conf.setError);
 

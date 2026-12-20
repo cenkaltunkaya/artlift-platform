@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
@@ -9,6 +9,7 @@ import {
   labelStatus,
   KVKK_VERSION,
   OPEN_FAULT_STATUSES,
+  portalAddSchema,
   portalFaultSchema,
   registerSchema,
   searchKey,
@@ -28,6 +29,11 @@ import type { Prisma } from '../generated/prisma/client.js';
 type RegisterInput = z.output<typeof registerSchema>;
 type InviteInput = z.output<typeof createInviteSchema>;
 type PortalFaultInput = z.output<typeof portalFaultSchema>;
+type PortalAddInput = z.output<typeof portalAddSchema>;
+export type PortalAddSource = 'manual' | 'quote' | 'convert';
+/** Onaylanınca carinin yetkilisini portala kendiliğinden ekleyen teklif türleri (20.12.2026). */
+export const PORTAL_AUTO_TYPES = ['MAINTENANCE', 'REVISION', 'INSTALLATION'] as const;
+type Ctx = { tenantId: string; userId: string; ip: string };
 
 /** Müşteri tarafı kişinin portal kapsamı. */
 export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[]; staffBuildingIds: string[] };
@@ -390,6 +396,122 @@ export class PortalService {
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.invite_archive', entityType: 'invite_code', entityId: id, after: { code: r.code }, ip });
       return { ok: true };
     });
+  }
+
+  // ---------- Rehberden portala ekleme (20.12.2026) ----------
+
+  /** Rehber kişisinin telefonuyla eşleşen müşteri kullanıcısı ve yerleri (kişi kartında "Portalda" satırı). */
+  async contactPortalStatus(tx: Tx, phone: string | null) {
+    if (!phone) return null;
+    const u = await tx.user.findFirst({ where: { phone }, select: { ...this.pendingSelect, roleAssignments: { select: { scopeType: true, scopeId: true, role: { select: { id: true, name: true, systemKey: true, side: true, archivedAt: true } } } } } });
+    if (!u) return null;
+    const staff = u.roleAssignments.some((a) => a.role.side !== 'CUSTOMER');
+    const customerSide = u.roleAssignments.filter((a) => a.role.side === 'CUSTOMER' && !a.role.archivedAt);
+    const [withPlace] = await this.withPlaces(tx, [{ ...u, roleAssignments: customerSide }]);
+    return {
+      userId: u.id,
+      staff,
+      status: u.archivedAt ? ('INACTIVE' as const) : u.status,
+      places: withPlace!.roleAssignments.map((a) => ({ scopeType: a.scopeType, scopeId: a.scopeId, roleKey: a.role.systemKey, place: a.place, customerName: a.customerName })),
+    };
+  }
+
+  /**
+   * Rehber kişisini portala ekler (ofis elle ya da onaylı tekliften). Onay beklemez; kişiye şifre belirleme bağlantılı SMS gider.
+   * Aynı telefonlu müşteri hesabı varsa yeni hesap açılmaz, yer eklenir. Personel telefonu eklenmez.
+   */
+  async addContact(tx: Tx, ctx: Ctx, contactId: string, input: PortalAddInput, source: PortalAddSource) {
+    const contact = await tx.contact.findUnique({ where: { id: contactId }, select: { id: true, name: true, phone: true, email: true, archivedAt: true } });
+    if (!contact || contact.archivedAt) throw Errors.notFound();
+    if (!contact.phone) throw Errors.badRequest('CONTACT_NO_PHONE');
+    const target =
+      input.scopeType === 'BUILDING'
+        ? (await tx.building.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { customer: { select: { status: true } } } }))?.customer
+        : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true } });
+    if (!target) throw Errors.badRequest('SCOPE_NOT_FOUND');
+    if (target.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+    const role = await tx.role.findFirst({ where: { systemKey: input.roleKey, archivedAt: null }, select: { id: true } });
+    if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
+
+    const existing = await tx.user.findFirst({
+      where: { phone: contact.phone },
+      select: { id: true, status: true, archivedAt: true, roleAssignments: { select: { roleId: true, scopeType: true, scopeId: true, role: { select: { side: true } } } } },
+    });
+    let userId: string;
+    let mode: 'created' | 'added' | 'reactivated' | 'approved';
+    if (existing) {
+      if (existing.roleAssignments.some((a) => a.role.side !== 'CUSTOMER')) throw Errors.conflict('PHONE_TAKEN_STAFF');
+      const active = existing.status === 'ACTIVE' && !existing.archivedAt;
+      const same = existing.roleAssignments.some((a) => a.roleId === role.id && a.scopeType === input.scopeType && a.scopeId === input.scopeId);
+      if (same && active) throw Errors.conflict('ALREADY_IN_PORTAL');
+      userId = existing.id;
+      mode = active ? 'added' : existing.status === 'PENDING' && !existing.archivedAt ? 'approved' : 'reactivated';
+      if (!active) await tx.user.update({ where: { id: userId }, data: { status: 'ACTIVE', archivedAt: null, version: { increment: 1 } } });
+      if (!same) await tx.roleAssignment.create({ data: { tenantId: ctx.tenantId, userId, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId } });
+    } else {
+      const parts = contact.name.trim().split(/\s+/);
+      const lastName = parts.length > 1 ? parts.pop()! : '';
+      const emailFree = contact.email ? !(await tx.user.count({ where: { email: contact.email } })) : false;
+      // Kullanılamaz rastgele şifre: kişi SMS'teki bağlantıdan "Şifremi unuttum" ile kendi şifresini belirler.
+      const u = await tx.user.create({
+        data: {
+          tenantId: ctx.tenantId,
+          firstName: parts.join(' '),
+          lastName,
+          phone: contact.phone,
+          email: emailFree ? contact.email : null,
+          passwordHash: await hashPassword(randomBytes(24).toString('base64url')),
+          status: 'ACTIVE',
+          roleAssignments: { create: { tenantId: ctx.tenantId, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId } },
+        },
+        select: { id: true },
+      });
+      userId = u.id;
+      mode = 'created';
+    }
+    await this.audit.log(tx, {
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: 'portal.add',
+      entityType: 'user',
+      entityId: userId,
+      after: { contactId, name: contact.name, roleKey: input.roleKey, scopeType: input.scopeType, scopeId: input.scopeId, source, mode },
+      ip: ctx.ip,
+    });
+    if (mode !== 'added') {
+      const link = `${await this.notify.origin(ctx.tenantId, tx)}/forgot-password?phone=${encodeURIComponent(contact.phone)}`;
+      await this.notify.toPhone(tx, ctx.tenantId, contact.phone, 'PORTAL_ADDED', { link }, { ref: { type: 'user', id: userId }, dedupe: `PORTAL_ADDED:${userId}`, createdById: ctx.userId });
+    }
+    return { userId, mode };
+  }
+
+  /**
+   * Onaylı bakım/revizyon/montaj teklifinden (veya bu türden onaylı teklifi olan adayın müşteriye dönüşmesinden) sonra:
+   * carinin portalda hiç kullanıcısı yoksa binanın yöneticisini, yoksa carinin yetkilisini ekler. Uygun değilse sessizce çıkar.
+   */
+  async autoAdd(tx: Tx, ctx: Ctx, customerId: string, buildingId: string | null, source: Exclude<PortalAddSource, 'manual'>) {
+    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { status: true, archivedAt: true, contact: { select: { id: true, phone: true, archivedAt: true } } } });
+    if (!c || c.archivedAt || c.status !== 'ACTIVE') return null;
+    const bIds = (await tx.building.findMany({ where: { customerId }, select: { id: true } })).map((b) => b.id);
+    const already = await tx.user.count({
+      where: {
+        status: { in: ['ACTIVE', 'PENDING'] },
+        archivedAt: null,
+        roleAssignments: { some: { ...customerAssignment, OR: [{ scopeType: 'CUSTOMER', scopeId: customerId }, { scopeType: 'BUILDING', scopeId: { in: bIds } }] } },
+      },
+    });
+    if (already) return null;
+    const b = buildingId ? await tx.building.findFirst({ where: { id: buildingId, customerId, archivedAt: null }, select: { managerContact: { select: { id: true, phone: true, archivedAt: true } } } }) : null;
+    const pick =
+      b?.managerContact?.phone && !b.managerContact.archivedAt
+        ? { contactId: b.managerContact.id, phone: b.managerContact.phone, scopeType: 'BUILDING' as const, scopeId: buildingId! }
+        : c.contact?.phone && !c.contact.archivedAt
+          ? { contactId: c.contact.id, phone: c.contact.phone, scopeType: 'CUSTOMER' as const, scopeId: customerId }
+          : null;
+    if (!pick) return null;
+    const owner = await tx.user.findFirst({ where: { phone: pick.phone }, select: { roleAssignments: { select: { role: { select: { side: true } } } } } });
+    if (owner?.roleAssignments.some((a) => a.role.side !== 'CUSTOMER')) return null;
+    return this.addContact(tx, ctx, pick.contactId, { scopeType: pick.scopeType, scopeId: pick.scopeId, roleKey: 'building_manager' }, source);
   }
 
   // ---------- Portal ekranları ----------

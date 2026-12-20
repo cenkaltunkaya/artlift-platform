@@ -7,6 +7,7 @@ import { use, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { ContactDialog } from '@/components/contacts/contact-dialog';
+import { ContactPortalCard } from '@/components/contacts/contact-portal';
 import { BackLink } from '@/components/registry/back-link';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Badge, Card, CardHeader, EmptyState, InitialsTile, Skeleton } from '@/components/ui/misc';
@@ -147,6 +148,8 @@ export default function ContactPage({ params }: { params: Promise<{ id: string }
           <p className="px-5 pb-5 text-sm text-muted">{t('linksEmpty')}</p>
         )}
       </Card>
+
+      {can('portal.manage') && <ContactPortalCard contact={c} />}
     </div>
   );
 }

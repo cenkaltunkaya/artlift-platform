@@ -378,7 +378,8 @@ describe('Aşama 11: e-posta', () => {
     expect(mail.attachments[0]!.content.subarray(0, 4).toString()).toBe('%PDF');
     expect(mail.subject).toMatch(/bakım formu/);
     for (const text of [mail.text, mail.html, mail.subject]) {
-      expect(text).not.toMatch(/4321|4\.321|₺|TRY/);
+      // Bağlantılardaki rastgele belirteç (ör. "...ZTRY8s...") yanlış alarm vermesin.
+      expect(text.replace(/https?:\/\/\S+/g, '')).not.toMatch(/4321|4\.321|₺|TRY/);
     }
     expect(mail.html).toContain('/unsubscribe/');
     expect(mail.headers['List-Unsubscribe']).toMatch(/\/api\/v1\/public\/email\/unsubscribe\//);

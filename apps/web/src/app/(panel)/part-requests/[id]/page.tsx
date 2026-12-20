@@ -29,6 +29,7 @@ import { DecisionDialog, SimpleDialog } from '@/components/quotes/quote-dialogs'
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { BackLink } from '@/components/registry/back-link';
 import { MaterialSearch } from '@/components/stock/material-search';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import {
@@ -344,7 +345,8 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         }
       />
     );
-  const r = q.data;
+  const r = q.data as typeof q.data & DeletedFields;
+  const deleted = Boolean(r.deletedAt);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['part-requests'] });
     void qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -370,13 +372,14 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
     }
   };
 
-  const awaiting = r.status === 'AWAITING_PRICE';
+  const awaiting = r.status === 'AWAITING_PRICE' && !deleted;
   const quote = r.quote;
   const canDecide =
-    !!quote && (quote.status === 'SENT' || quote.status === 'EXPIRED') && can('quote.record_decision');
+    !!quote && (quote.status === 'SENT' || quote.status === 'EXPIRED') && can('quote.record_decision') && !deleted;
   const cancellable =
     (r.status === 'AWAITING_PRICE' || r.status === 'QUOTED' || r.status === 'APPROVED') &&
-    can('quote.create');
+    can('quote.create') &&
+    !deleted;
 
   return (
     <div className="flex flex-col gap-6">
@@ -424,9 +427,11 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                 {t('cancel')}
               </Button>
             )}
+            {!deleted && r.status !== 'INSTALLED' && can('quote.create') && <DeleteButton path={`/fault-part-requests/${r.id}`} listHref="/part-requests" />}
           </div>
         </div>
       </div>
+      <DeletedBanner record={r} path={`/fault-part-requests/${r.id}`} canRestore={can('quote.create')} />
 
       <FactStrip
         items={[

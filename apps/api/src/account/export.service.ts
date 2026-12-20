@@ -40,6 +40,7 @@ export class ExportService {
     return {
       invoiceStatus: 'TO_INVOICE',
       reversedById: null,
+      deletedAt: null,
       ...(q.customerIds?.length ? { customerId: { in: q.customerIds } } : {}),
       entryDate: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) },
     };

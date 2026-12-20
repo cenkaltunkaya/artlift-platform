@@ -171,6 +171,8 @@ export const appointmentSelect = {
   bodyName: true,
   technicianId: true,
   status: true,
+  deletedAt: true,
+  deletedById: true,
   postponedFrom: true,
   cancelReason: true,
   note: true,

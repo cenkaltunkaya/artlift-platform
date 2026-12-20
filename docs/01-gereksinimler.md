@@ -43,6 +43,14 @@ Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve 
 
 Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil yetkileri ayrı tanımlanabilir.
 
+### "Sil" düğmesi (20.12.2026, proje sahibi kararı)
+- İptali olan her kaydın ayrıntısında **"Sil"** düğmesi de vardır: teklif, iş emri, arıza, bakım, parça talebi, stok hareketi (ve fişi), tahsilat, cari hareketi (elle borç/alacak), personel avansı ve harcaması, denetim randevusu.
+- **Taslak** (hiç gönderilmemiş/işlenmemiş "Hazırlanıyor" teklif) tamamen silinir.
+- Diğerleri **listelerden, aramalardan, sayılardan ve raporlardan kalkar ama saklanır:** silinmeden önce kaydın stok/para etkisi bugünkü iptal/ters kayıt kuralıyla otomatik geri alınır (stok geri döner, cari bakiye düzelir; zaten iptalse yalnız gizlenir). Ters kayıt da asıl kayıtla birlikte gizlenir. Belge numarası tekrar kullanılmaz.
+- Silme yetkisi o bölümün iptal/ters kayıt yetkisiyle aynıdır. Onay penceresi sorar ("Silinsin mi? Listelerden kalkar; Yönetim > Silinenler'den geri getirilebilir"), gerekçe isteğe bağlıdır. İşlem geçmişine yazılır.
+- **Yönetim > Silinenler:** silinen kayıtlar (tür, numara, başlık, kim, ne zaman); "Geri getir" kaydı listelere döndürür (iptal edilmiş haliyle; stok/para etkisi yeniden oluşmaz). Sayfayı işlem geçmişini görme yetkisi olan görür; geri getirmek için o bölümün silme yetkisi gerekir.
+- Silinmiş kaydın adresi açılırsa "Bu kayıt silindi" bandı ve "Geri getir" görünür. Müşteri portalı silinen kaydı hiç görmez.
+
 ### Kullanıcı gözüyle bakma (20.12.2026, kurucu isteği)
 - Programın kurucusu (Cenk Altunkaya; ana firmada yetkili rolündeki, sunucu ayarındaki kurucu telefonuyla eşleşen tek hesap) sağ üstteki profil menüsünden **"Kullanıcı gözüyle bak"** der, önce rolü (Yönetici, Teknisyen, Bina yöneticisi, Görevli, Sakin, İdari işler…), sonra o roldeki kişiyi seçer. Program o kişinin menüsü, yetkisi ve veri kapsamıyla açılır (ana sayfa, menü, listeler, portal).
 - Ekranın en üstünde sabit turuncu bant: "{Kişi} ({rol}) gözüyle bakıyorsunuz · Salt okunur · Kendi hesabıma dön".

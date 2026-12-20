@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v5 as uuidv5, v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -274,10 +275,11 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     const before = from
       ? await tx.$queryRaw<{ b: string | null }[]>`
           SELECT SUM(CASE WHEN direction = 'DEBIT' THEN total_amount ELSE -total_amount END)::text AS b
-          FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date`
+          FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date AND deleted_at IS NULL`
       : [{ b: '0' }];
     const rows = await tx.accountEntry.findMany({
-      where: { customerId, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
+      // Silinen hareket ve ters kaydı birlikte gizlenir (açılış bakiyesinden de): toplamları sıfır olduğundan bakiye değişmez.
+      where: { customerId, deletedAt: null, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
       orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       take: 5000,
     });
@@ -310,6 +312,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.accountEntry.findMany({
         where: {
+          deletedAt: null,
           ...(q.customerId ? { customerId: q.customerId } : {}),
           ...(q.kind ? { kind: q.kind } : {}),
           ...(q.invoiceStatus ? { invoiceStatus: q.invoiceStatus } : {}),
@@ -336,6 +339,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       const used = allocations.reduce((s, a) => s.plus(a.amount), ZERO);
       return {
         ...entryView(e, { open: e.totalAmount.minus(used) }),
+        ...(await deletedInfo(tx, e)),
         customer: e.customer,
         allocations: allocations.map((a) => ({ id: a.id, amount: money(a.amount), manual: a.manual, entry: others.get(a.creditEntryId === id ? a.debitEntryId : a.creditEntryId) ?? null })),
       };
@@ -436,6 +440,49 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       const e = await tx.accountEntry.findUnique({ where: { id }, select: { kind: true, refType: true, workOrderId: true } });
       if (!e) throw Errors.notFound();
       if (e.kind === 'PAYMENT') throw Errors.conflict('USE_PAYMENT_REVERSAL');
+      const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
+      return { reversal: entryView(r.reversal), warning: r.baytCorrection ? 'BAYT_CORRECTION_REQUIRED' : null };
+    });
+  }
+
+  /**
+   * "Sil" (docs/01 §3): ters kaydı yapılmamış hareket önce bugünkü kuralla ters kaydedilir (bakiye düzelir), sonra
+   * hareket ve ters kaydı birlikte gizlenir. Tahsilat satırı tahsilattan, ters kaydın kendisi asıl hareketten silinir.
+   */
+  async deleteEntry(auth: AuthContext, id: string, reason: string, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
+      if (!e) throw Errors.notFound();
+      if (e.deletedAt) throw alreadyDeleted();
+      if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
+      let warning: string | null = null;
+      let reversalId = e.reversedById;
+      if (!reversalId) {
+        const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
+        reversalId = r.reversal.id;
+        if (r.baytCorrection) warning = 'BAYT_CORRECTION_REQUIRED';
+      }
+      await tx.accountEntry.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.delete', entityType: 'account_entry', entityId: id, before: { number: e.number, reversed: Boolean(e.reversedById) }, after: { reversalId, reason }, ip });
+      return { ok: true, warning };
+    });
+  }
+
+  async restoreEntry(auth: AuthContext, id: string, ip: string) {
+    await this.run(auth.tenantId, async (tx) => {
+      const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
+      if (!e) throw Errors.notFound();
+      if (!e.deletedAt) throw notDeleted();
+      if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
+      await tx.accountEntry.updateMany({ where: { id: { in: [id, ...(e.reversedById ? [e.reversedById] : [])] } }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.restore', entityType: 'account_entry', entityId: id, after: { number: e.number }, ip });
+    });
+    return this.getEntry(auth, id);
+  }
+
+  private async reverseIn(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string) {
+    {
       const r = await reverseEntry(tx, { tenantId: auth.tenantId, userId: auth.userId, locale }, id, reason);
       // Teklif borcu ters kaydedilince teklif "iş yapıldı" listesine döner; iş emri borcu durumu yeniden hesaplanır.
       if (r.original.refType === REF.quote && r.original.refId) await tx.quote.update({ where: { id: r.original.refId }, data: { workDoneAt: null, status: 'APPROVED', convertedAt: null } });
@@ -451,8 +498,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         ip,
       });
       if (r.baytCorrection) await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'account.export'), 'account.bayt_correction', { entryId: id, number: r.original.number, invoiceNo: r.original.invoiceNo ?? '' });
-      return { reversal: entryView(r.reversal), warning: r.baytCorrection ? 'BAYT_CORRECTION_REQUIRED' : null };
-    });
+      return r;
+    }
   }
 
   /** Açılış Fişi yazar (cari başına tek etkin fiş). Çağıran cariyi kilitlemiş olmalı. */

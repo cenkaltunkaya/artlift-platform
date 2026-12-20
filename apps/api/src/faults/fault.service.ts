@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { z } from 'zod';
 import {
@@ -168,6 +169,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async list(auth: AuthContext, q: ListQuery) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.FaultWhereInput = {
+        deletedAt: null,
         ...(q.tab === 'open' ? { status: { in: [...OPEN_FAULT_STATUSES] } } : q.tab === 'resolved' ? { status: 'RESOLVED' } : {}),
         ...(q.status ? { status: q.status } : {}),
         ...(q.assigneeId ? { assigneeId: q.assigneeId } : {}),
@@ -239,7 +241,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, officeClosedBy: closerRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
       this.assertCanView(auth, f);
-      return { ...this.detail(f), ...(await this.partsInfo(tx, id)) };
+      return { ...this.detail(f), ...(await this.partsInfo(tx, id)), ...(await deletedInfo(tx, f)) };
     });
   }
 
@@ -249,7 +251,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * talepte kayıtsız kalıp teklife aynı adla giren kalemlerden gelir; işçilik kalemleri girmez. Fiyat yok.
    */
   private async partsInfo(tx: Tx, faultId: string) {
-    const rows = await tx.faultPartRequest.findMany({ where: { faultId }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
+    const rows = await tx.faultPartRequest.findMany({ where: { faultId, deletedAt: null }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
     const approved = rows.filter((r) => r.status === 'APPROVED' && r.quoteId);
     const approvedParts: { materialId: string | null; name: string; quantity: number; unit: string | null; partRequestId: string }[] = [];
     for (const r of approved) {
@@ -263,7 +265,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     // Fiyat yok; onaylı teklifin malzeme kalemleri kapatma formuna hazır gelir (borç arıza kapanınca yazılır).
     const requestQuoteIds = rows.map((r) => r.quoteId).filter((v): v is string => Boolean(v));
     const quotes = await tx.quote.findMany({
-      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' } },
+      where: { faultId, id: { notIn: requestQuoteIds }, status: { not: 'SUPERSEDED' }, deletedAt: null },
       select: {
         id: true,
         number: true,
@@ -304,7 +306,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async getInternal(tenantId: string, id: string) {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
-      if (!f) throw Errors.notFound();
+      if (!f || f.deletedAt) throw Errors.notFound();
       const { internalNote: _internal, ...rest } = this.detail(f);
       return rest;
     });
@@ -314,7 +316,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async getByPublicToken(tenantId: string, token: string) {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
-      if (!f || f.status !== 'RESOLVED') throw Errors.notFound();
+      if (!f || f.status !== 'RESOLVED' || f.deletedAt) throw Errors.notFound();
       const { internalNote: _internal, ...rest } = this.detail(f);
       return rest;
     });
@@ -715,12 +717,46 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const f = await tx.fault.findUnique({ where: { id } });
       if (!f) throw Errors.notFound();
       if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
-      await tx.fault.update({ where: { id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.cancel', entityType: 'fault', entityId: id, after: { number: f.number, reason }, ip });
-      await this.cancelPartRequests(tx, auth, id, ip);
-      await this.restoreRunStateAfterCancel(tx, auth, f, ip);
+      await this.cancelIn(tx, auth, f, reason, ip);
       return { ok: true };
     });
+  }
+
+  private async cancelIn(tx: Tx, auth: AuthContext, f: Prisma.FaultGetPayload<object>, reason: string, ip: string) {
+    await tx.fault.update({ where: { id: f.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.cancel', entityType: 'fault', entityId: f.id, after: { number: f.number, reason }, ip });
+    await this.cancelPartRequests(tx, auth, f.id, ip);
+    await this.restoreRunStateAfterCancel(tx, auth, f, ip);
+  }
+
+  /**
+   * "Sil" (docs/01 §3): açık arıza önce bugünkü iptal kuralıyla iptal edilir (parça talepleri ve teklifleri iptal,
+   * asansör durumu geri döner), sonra gizlenir. Giderilmiş (kapanmış) arıza iptal edilemediği için silinemez.
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
+      const f = await tx.fault.findUnique({ where: { id } });
+      if (!f) throw Errors.notFound();
+      if (f.deletedAt) throw alreadyDeleted();
+      if (f.status === 'RESOLVED') throw notDeletable();
+      if (f.status !== 'CANCELLED') await this.cancelIn(tx, auth, f, reason, ip);
+      await tx.fault.update({ where: { id }, data: deleteStamp(auth.userId) });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.delete', entityType: 'fault', entityId: id, before: { number: f.number, status: f.status }, after: { reason }, ip });
+      return { ok: true };
+    });
+  }
+
+  /** Geri getir: iptal edilmiş haliyle listelere döner (asansör durumu yeniden değişmez). */
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, deletedAt: true } });
+      if (!f) throw Errors.notFound();
+      if (!f.deletedAt) throw notDeleted();
+      await tx.fault.update({ where: { id }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.restore', entityType: 'fault', entityId: id, after: { number: f.number }, ip });
+    });
+    return this.get(auth, id);
   }
 
   /**

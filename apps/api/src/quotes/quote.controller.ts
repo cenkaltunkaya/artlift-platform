@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import {
   cancelQuoteSchema,
+  deleteRecordSchema,
   convertQuoteSchema,
   createQuoteSchema,
   extendQuoteSchema,
@@ -144,6 +145,19 @@ export class QuoteController {
   @RequirePermission('quote.create')
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(cancelQuoteSchema)) body: { reason: string }, @Req() req: AppRequest) {
     return this.quotes.cancel(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  /** "Sil": taslak tamamen silinir, diğerleri iptal edilip gizlenir (docs/01 §3). */
+  @Post(':id/delete')
+  @RequirePermission('quote.create')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.quotes.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('quote.create')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.quotes.restore(auth, id, requestMeta(req).ip);
   }
 
   /** Onaylı bakım teklifi → sözleşme (bir kez). */

@@ -127,7 +127,7 @@ export class AccountPortalService {
   async payments(auth: AuthContext, customerId: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await this.require(tx, auth, customerId, 'FULL');
-      const rows = await tx.payment.findMany({ where: { customerId }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], take: 200, select: { id: true, number: true, paidOn: true, amount: true, currency: true, method: true, reversedAt: true } });
+      const rows = await tx.payment.findMany({ where: { customerId, deletedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], take: 200, select: { id: true, number: true, paidOn: true, amount: true, currency: true, method: true, reversedAt: true } });
       return rows.map((p) => ({ id: p.id, number: p.number, paidOn: day(p.paidOn), amount: money(p.amount), currency: p.currency, method: p.method, status: p.reversedAt ? 'REVERSED' : 'ACTIVE' }));
     });
   }
@@ -135,8 +135,8 @@ export class AccountPortalService {
   /** Makbuz PDF'i için kapsam: tahsilatın carisine FULL erişim. */
   async assertReceipt(auth: AuthContext, paymentId: string) {
     await this.prisma.tx(auth.tenantId, async (tx) => {
-      const p = await tx.payment.findUnique({ where: { id: paymentId }, select: { customerId: true } });
-      if (!p) throw Errors.notFound();
+      const p = await tx.payment.findUnique({ where: { id: paymentId }, select: { customerId: true, deletedAt: true } });
+      if (!p || p.deletedAt) throw Errors.notFound();
       await this.require(tx, auth, p.customerId, 'FULL');
     });
   }

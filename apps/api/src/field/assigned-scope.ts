@@ -20,7 +20,7 @@ export async function assignedElevatorIds(tx: Tx, userId: string, now = new Date
       where: { OR: [{ maintenanceTechnicianId: userId }, { faultTechnicianId: userId }] },
       select: { id: true },
     }),
-    tx.maintenance.findMany({ where: { period, OR: mineOr(userId) }, select: { elevatorId: true } }),
+    tx.maintenance.findMany({ where: { period, deletedAt: null, OR: mineOr(userId) }, select: { elevatorId: true } }),
     tx.fault.findMany({
       where: {
         OR: [{ status: 'OPEN' }, { assigneeId: userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }],

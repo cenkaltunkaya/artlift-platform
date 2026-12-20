@@ -59,7 +59,8 @@ export class AccountPdfService {
     const { locale, company } = await this.company(tenantId);
     return this.prisma.tx(tenantId, async (tx) => {
       const p = await tx.payment.findFirst({
-        where,
+        // Herkese açık makbuz bağlantısı silinen tahsilatı göstermez.
+        where: 'publicToken' in where ? { ...where, deletedAt: null } : where,
         select: {
           number: true, paidOn: true, amount: true, currency: true, method: true, payerName: true, reversedAt: true, collectedById: true,
           customer: { select: { name: true } },

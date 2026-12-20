@@ -32,6 +32,7 @@ import {
   statementQuerySchema,
   toInvoiceQuerySchema,
   workOrderPartialSchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { Errors } from '../common/errors.js';
@@ -130,6 +131,18 @@ export class AccountController {
   @RequirePermission('account.manage')
   reverse(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(reverseSchema)) body: z.output<typeof reverseSchema>, @Req() req: AppRequest) {
     return this.account.reverse(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post('entries/:id/delete')
+  @RequirePermission('account.manage')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.account.deleteEntry(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post('entries/:id/restore')
+  @RequirePermission('account.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.account.restoreEntry(auth, id, requestMeta(req).ip);
   }
 
   // ----- Borç kaynakları
@@ -387,6 +400,18 @@ export class PaymentController {
   @RequirePermission('payment.manage')
   reverse(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(reverseSchema)) body: z.output<typeof reverseSchema>, @Req() req: AppRequest) {
     return this.payments.reverse(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/delete')
+  @RequirePermission('payment.manage')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.payments.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('payment.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.payments.restore(auth, id, requestMeta(req).ip);
   }
 
   @Post(':id/files')

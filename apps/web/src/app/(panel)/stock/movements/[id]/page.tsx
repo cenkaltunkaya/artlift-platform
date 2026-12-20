@@ -9,6 +9,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { MovementTypeBadge, Qty } from '@/components/stock/badges';
 import { MovementRoute } from '@/components/stock/movement-list';
 import { PdfButton } from '@/components/pdf-actions';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
@@ -77,9 +78,10 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
 
   if (q.isLoading) return <Skeleton className="h-64" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/stock/movements" className="text-brand hover:underline">{t('back')}</Link>} />;
-  const m = q.data;
+  const m = q.data as Movement & DeletedFields;
+  const deleted = Boolean(m.deletedAt);
   const withCost = can('stock.view_cost');
-  const reversible = can('stock.move') && !m.reversedById && m.type !== 'REVERSAL';
+  const reversible = can('stock.move') && !m.reversedById && m.type !== 'REVERSAL' && !deleted;
   const refHref = !m.ref
     ? null
     : m.ref.type === 'MAINTENANCE'
@@ -142,9 +144,11 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
                 {t('reverse')}
               </Button>
             )}
+            {!deleted && can('stock.move') && m.type !== 'REVERSAL' && <DeleteButton path={`/stock/movements/${m.id}`} listHref="/stock/movements" />}
           </div>
         </div>
       </div>
+      <DeletedBanner record={m} path={`/stock/movements/${m.id}`} canRestore={can('stock.move')} />
       {m.reversedById && (
         <Alert tone="warning">
           {t('reversedAlert')}{' '}

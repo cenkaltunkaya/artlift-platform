@@ -185,7 +185,8 @@
     "messageTemplates": "Message templates",
     "purchaseOrders": "Purchasing",
     "purchaseOrdersTab": "Orders",
-    "suppliersTab": "Suppliers"
+    "suppliersTab": "Suppliers",
+    "deleted": "Deleted records"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1144,7 +1145,9 @@
         "manager_sms": "Maintenance report sent to manager by SMS",
         "plan": "Monthly maintenance plan created",
         "price": "Maintenance fee entered",
-        "reassign": "Maintenance given to another technician"
+        "reassign": "Maintenance given to another technician",
+        "delete": "Maintenance deleted",
+        "restore": "Maintenance restored"
       },
       "fault": {
         "create": "Fault opened",
@@ -1162,6 +1165,8 @@
         "priority": "Fault priority changed",
         "unclaimed_sms": "SMS sent for unclaimed fault",
         "seen": "Technician saw the fault",
+        "delete": "Fault deleted",
+        "restore": "Fault restored",
         "sms": "SMS sent to customer from a fault"
       },
       "portal": {
@@ -1221,7 +1226,9 @@
         "reminder_sms": "Payment reminder SMS sent",
         "reverse": "Account entry corrected with a reversal",
         "statement_email": "Account statement emailed",
-        "work_order_partial": "Partial charge (advance) for work order"
+        "work_order_partial": "Partial charge (advance) for work order",
+        "delete": "Account entry deleted",
+        "restore": "Account entry restored"
       },
       "advance": {
         "approve": "Advance request approved",
@@ -1229,7 +1236,9 @@
         "deduct": "Advance deducted from salary",
         "pay": "Advance paid",
         "reject": "Advance request rejected",
-        "request": "Advance requested"
+        "request": "Advance requested",
+        "delete": "Advance deleted",
+        "restore": "Advance restored"
       },
       "asset": {
         "assign": "Asset assigned",
@@ -1282,7 +1291,9 @@
       "expense": {
         "approve": "Expense approved",
         "create": "Expense entered",
-        "reject": "Expense rejected"
+        "reject": "Expense rejected",
+        "delete": "Expense deleted",
+        "restore": "Expense restored"
       },
       "fault_part_request": {
         "cancel": "Urgent part request cancelled",
@@ -1292,7 +1303,9 @@
         "escalate": "Urgent part request escalated to owner",
         "quote": "Quote prepared for urgent part request",
         "status": "Urgent part request status changed",
-        "withdraw": "Urgent part request withdrawn"
+        "withdraw": "Urgent part request withdrawn",
+        "delete": "Part request deleted",
+        "restore": "Part request restored"
       },
       "field": {
         "unprocessed_attached": "Unprocessed field record attached to a record",
@@ -1316,7 +1329,9 @@
         "defects_fixed": "Defects marked as fixed",
         "files": "File added to inspection record",
         "label_sms": "Label status sent by SMS",
-        "update": "Inspection record updated"
+        "update": "Inspection record updated",
+        "appointment_delete": "Inspection appointment deleted",
+        "appointment_restore": "Inspection appointment restored"
       },
       "leave": {
         "accrual": "Annual leave entitlement added",
@@ -1343,7 +1358,9 @@
         "online_start": "Online payment started",
         "online_succeeded": "Online payment received",
         "receipt_sms": "Receipt sent by SMS",
-        "reverse": "Payment cancelled with a reversal"
+        "reverse": "Payment cancelled with a reversal",
+        "delete": "Payment deleted",
+        "restore": "Payment restored"
       },
       "quote": {
         "approve": "Quote approved",
@@ -1361,7 +1378,9 @@
         "update": "Quote updated",
         "deliver": "Spare parts delivered (stock deducted, debited)",
         "ordered": "Spare part order marked",
-        "copy": "Quote copied into a new draft"
+        "copy": "Quote copied into a new draft",
+        "delete": "Quote deleted",
+        "restore": "Quote restored"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -1392,7 +1411,9 @@
         "reverse": "Stock movement corrected with a reversal",
         "transfer": "Stock transferred between depots",
         "usage": "Material used in the field",
-        "restock_request": "Technician requested vehicle restock"
+        "restock_request": "Technician requested vehicle restock",
+        "delete": "Stock movement deleted",
+        "restore": "Stock movement restored"
       },
       "workorder": {
         "ack": "Manager acknowledged delivery",
@@ -1423,7 +1444,9 @@
         "step": "Work order step marked",
         "step_add": "Step added to work order",
         "usage": "Material used on work order",
-        "steps_office_done": "Remaining work order steps marked done by the office"
+        "steps_office_done": "Remaining work order steps marked done by the office",
+        "delete": "Work order deleted",
+        "restore": "Work order restored"
       },
       "purchase_order": {
         "create": "Purchase order placed",
@@ -1848,6 +1871,11 @@
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
     "already_in_portal": "This contact is already in the portal for this place.",
+    "record_not_deletable": "This record cannot be deleted in its current state (records that cannot be cancelled cannot be deleted).",
+    "record_already_deleted": "This record is already deleted.",
+    "record_not_deleted": "This record is not deleted.",
+    "maintenance_deleted": "This month's maintenance was deleted by the office. Ask the office to restore it.",
+    "invalid_cursor": "Invalid page information. Refresh the page.",
     "call_note_who": "Type the caller's name or phone, or pick a customer.",
     "call_note_link": "The selected customer, building or contact was not found.",
     "call_note_not_open": "This note is not in the call-back list.",
@@ -6607,7 +6635,8 @@
       "hint": "A balance carried over from previous years is not this month's revenue; it is posted as an Opening Entry, not as a manual debit. In the Opening Entry, enter the amount as the balance including VAT and choose the last day of the period it belongs to as the opening date (e.g. 31.12.2025).",
       "hasOpening": "This account already has an Opening Entry; a second one cannot be posted. If the carried-over amount must change, reverse the existing Opening Entry and post it again with the correct amount.",
       "toOpening": "Post as Opening Entry"
-    }
+    },
+    "deleteEntry": "Delete entry {number}"
   },
   "messageTemplates": {
     "sms": {
@@ -10176,5 +10205,42 @@
     "stop": "Back to my account",
     "bannerSub": "You are viewing as this person · Read only",
     "stopShort": "Back"
+  },
+  "deleted": {
+    "title": "Deleted records",
+    "description": "Deleted records are kept here. \"Restore\" puts a record back in the lists (as cancelled).",
+    "empty": "No deleted records.",
+    "emptyFiltered": "No deleted records of this type.",
+    "type": "Type",
+    "allTypes": "All types",
+    "types": {
+      "quote": "Quote",
+      "work_order": "Work order",
+      "fault": "Fault",
+      "maintenance": "Maintenance",
+      "part_request": "Part request",
+      "stock_movement": "Stock movement",
+      "payment": "Payment",
+      "account_entry": "Account entry",
+      "advance": "Staff advance",
+      "expense": "Staff expense",
+      "inspection_appointment": "Inspection appointment"
+    },
+    "deletedBy": "{who} · {when}",
+    "reasonLabel": "Reason",
+    "open": "Open",
+    "delete": "Delete",
+    "confirmTitle": "Delete this record?",
+    "confirmDraft": "The draft will be deleted completely.",
+    "confirmText": "It is removed from the lists. Any stock or money effect is undone. You can restore it from Management > Deleted records.",
+    "reason": "Reason (optional)",
+    "reasonHint": "Saved to the activity log.",
+    "deletedToast": "Record deleted.",
+    "draftDeletedToast": "Draft deleted.",
+    "banner": "This record was deleted · {who} · {when}",
+    "someone": "unknown person",
+    "restore": "Restore",
+    "restoredToast": "Record restored.",
+    "loadMore": "Show more"
   }
 }

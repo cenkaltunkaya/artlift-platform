@@ -23,6 +23,7 @@ import {
   updateDepotSchema,
   updateMaterialSchema,
   updateSupplierSchema,
+  deleteRecordSchema,
 } from '@artlift/shared';
 import { sendPdf } from '../common/send-file.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -249,6 +250,18 @@ export class StockController {
     @Req() req: AppRequest,
   ) {
     return this.stock.reverse(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post('movements/:id/delete')
+  @RequirePermission('stock.move')
+  remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(deleteRecordSchema)) body: { reason: string }, @Req() req: AppRequest) {
+    return this.stock.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post('movements/:id/restore')
+  @RequirePermission('stock.move')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.stock.restore(auth, id, requestMeta(req).ip);
   }
 
   @Post('counts')

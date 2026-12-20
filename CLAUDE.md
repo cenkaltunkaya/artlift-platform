@@ -19,7 +19,7 @@ urun-analisti → yazilim-mimari → backend-gelistirici / web-gelistirici / ui-
 - TypeScript strict, tüm katmanlarda. pnpm + Turborepo monorepo.
 - Her tabloda `tenant_id`; tenant filtresi elle yazılmaz, altyapı uygular (bkz. mimari §4).
 - Yetki kontrolü her uç noktada izin anahtarı + veri kapsamı ile yapılır; istemciye güvenilmez.
-- Kayıt silinmez: `archived_at` / pasif. Önemli değişiklikler `audit_log`'a yazılır.
+- Kayıt silinmez: `archived_at` / pasif; "Sil" düğmesi `deleted_at` ile gizler (yalnız taslak teklif gerçekten silinir; docs/01 "Sil düğmesi"). Önemli değişiklikler `audit_log`'a yazılır.
 - Para: `numeric(18,2)` + para birimi; float yasak. Zaman: `timestamptz`, gösterim Europe/Istanbul.
 - Belge numaraları sunucuda üretilir, değiştirilemez.
 - Kullanıcıya görünen her metin çeviri dosyasından gelir (tr/en; Arapça 16.12.2026'da kaldırıldı). CSS'te yön bağımsız (logical) özellikler kullanılmaya devam eder: `ms-/me-/ps-/pe-`.

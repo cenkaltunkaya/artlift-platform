@@ -67,7 +67,7 @@ export class PerformanceService {
       select: { id: true, number: true, elevatorId: true, performedById: true, startedAt: true, completedAt: true, signatureFileId: true, startMethod: true, locationStatus: true, parts: true },
     });
     const assigned = await tx.maintenance.findMany({
-      where: { assignedTechnicianId: ids, period: { in: r.months.map((m) => toDay(`${m}-01`)) } },
+      where: { assignedTechnicianId: ids, deletedAt: null, period: { in: r.months.map((m) => toDay(`${m}-01`)) } },
       select: { id: true, number: true, assignedTechnicianId: true, status: true, completedAt: true, period: true },
     });
     // Yalnız teknisyenin sahada (saha formuyla) kapattığı arızalar: ofisten "Arızayı gider" ile kapatılanlar
@@ -78,7 +78,7 @@ export class PerformanceService {
     });
     const elevatorIds = [...new Set([...maint.map((m) => m.elevatorId), ...faults.map((f) => f.elevatorId)])];
     const later = elevatorIds.length
-      ? await tx.fault.findMany({ where: { elevatorId: { in: elevatorIds }, createdAt: { gt: from, lte: new Date(to.getTime() + 30 * 86_400_000) } }, select: { id: true, elevatorId: true, createdAt: true, cause: true, status: true } })
+      ? await tx.fault.findMany({ where: { elevatorId: { in: elevatorIds }, deletedAt: null, createdAt: { gt: from, lte: new Date(to.getTime() + 30 * 86_400_000) } }, select: { id: true, elevatorId: true, createdAt: true, cause: true, status: true } })
       : [];
     const weeks = await tx.onCallWeek.findMany({ where: { userId: ids, weekStart: { gte: toDay(weekStartOf(r.from)), lte: toDay(r.to) } }, select: { userId: true, weekStart: true } });
     const steps = await tx.workOrderStep.groupBy({ by: ['doneById'], where: { doneById: ids, status: 'DONE', doneAt: { gte: from, lt: to } }, _count: { _all: true } });
@@ -86,7 +86,7 @@ export class PerformanceService {
     const pays = await tx.payment.findMany({ where: { collectedById: ids, createdAt: { gte: from, lt: to }, reversedAt: null, cashAccount: { type: 'STAFF' } }, select: { id: true, number: true, collectedById: true, createdAt: true, handedOverAt: true } });
     const depots = await tx.depot.findMany({ where: { userId: ids, type: 'VEHICLE' }, select: { id: true, userId: true } });
     const counts = depots.length
-      ? await tx.stockMovement.findMany({ where: { type: 'COUNT', createdAt: { gte: from, lt: to }, OR: [{ sourceDepotId: { in: depots.map((d) => d.id) } }, { targetDepotId: { in: depots.map((d) => d.id) } }] }, select: { id: true, number: true, sourceDepotId: true, targetDepotId: true, lines: { select: { quantity: true } } } })
+      ? await tx.stockMovement.findMany({ where: { type: 'COUNT', deletedAt: null, createdAt: { gte: from, lt: to }, OR: [{ sourceDepotId: { in: depots.map((d) => d.id) } }, { targetDepotId: { in: depots.map((d) => d.id) } }] }, select: { id: true, number: true, sourceDepotId: true, targetDepotId: true, lines: { select: { quantity: true } } } })
       : [];
     const elevCount = await tx.elevator.groupBy({ by: ['maintenanceTechnicianId'], where: { maintenanceTechnicianId: ids, archivedAt: null }, _count: { _all: true } });
     const leaves = await tx.leaveRequest.findMany({ where: { userId: ids, status: 'APPROVED', startDate: { lte: toDay(r.to) }, endDate: { gte: toDay(r.from) } }, select: { userId: true, startDate: true, endDate: true, days: true } });

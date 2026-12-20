@@ -241,6 +241,7 @@ export class AnalyticsService {
         ? await tx.fault.findMany({
             where: {
               elevatorId: { in: elevatorIds },
+              deletedAt: null,
               createdAt: { gt: r.start, lte: new Date(r.end.getTime() + q.days * 86_400_000) },
             },
             select: { id: true, number: true, elevatorId: true, createdAt: true, cause: true, status: true },

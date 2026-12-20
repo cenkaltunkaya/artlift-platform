@@ -122,7 +122,7 @@ export class SuppliersService {
     const orders = orderIds.length ? await tx.purchaseOrder.findMany({ where: { id: { in: orderIds.map((o) => o.id) } }, select: orderSelect, orderBy: { id: 'desc' } }) : [];
     const received = await receivedMap(tx, orders.map((o) => o.id));
     const movementIds = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM stock_movement WHERE type = 'IN' AND ${norm(Prisma.sql`supplier`)} = ${normValue(s.name)} ORDER BY id DESC LIMIT 30`;
+      SELECT id FROM stock_movement WHERE type = 'IN' AND deleted_at IS NULL AND ${norm(Prisma.sql`supplier`)} = ${normValue(s.name)} ORDER BY id DESC LIMIT 30`;
     const movements = movementIds.length
       ? await tx.stockMovement.findMany({
           where: { id: { in: movementIds.map((m) => m.id) } },

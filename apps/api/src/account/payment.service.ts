@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -300,8 +301,10 @@ export class PaymentService {
   movements(auth: AuthContext, accountId: string, q: { from?: string; to?: string; limit: number; cursor?: string }) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if (!(await tx.cashAccount.count({ where: { id: accountId } }))) throw Errors.notFound();
+      // Silinen tahsilatın giriş ve ters kayıt hareketleri birlikte gizlenir (toplamları sıfır; kasa bakiyesi değişmez).
+      const hidden = (await tx.payment.findMany({ where: { deletedAt: { not: null }, OR: [{ cashAccountId: accountId }, { handoverAccountId: accountId }] }, select: { id: true } })).map((p) => p.id);
       const rows = await tx.cashMovement.findMany({
-        where: { cashAccountId: accountId, movedOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) } },
+        where: { cashAccountId: accountId, ...(hidden.length ? { OR: [{ paymentId: null }, { paymentId: { notIn: hidden } }] } : {}), movedOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
@@ -555,6 +558,7 @@ export class PaymentService {
         paidOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) },
         // Teknisyen yalnızca kendi aldığı tahsilatları görür.
         ...(office ? {} : { collectedById: auth.userId }),
+        deletedAt: null,
       };
       const rows = await tx.payment.findMany({ where, include: paymentInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
       const hasMore = rows.length > q.limit;
@@ -578,6 +582,7 @@ export class PaymentService {
       const debits = new Map((await tx.accountEntry.findMany({ where: { id: { in: allocations.map((a) => a.debitEntryId) } }, select: { id: true, number: true, description: true, entryDate: true } })).map((e) => [e.id, e]));
       return {
         ...officeView(p, users),
+        ...(await deletedInfo(tx, p)),
         reversedBy: p.reversedById ? (users.get(p.reversedById) ?? null) : null,
         handedOverBy: p.handedOverById ? (users.get(p.handedOverById) ?? null) : null,
         allocations: allocations.map((a) => {
@@ -593,7 +598,7 @@ export class PaymentService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const a = await this.ensureStaffAccount(tx, auth.tenantId, auth.userId);
       const sum = await tx.cashMovement.aggregate({ where: { cashAccountId: a.id }, _sum: { amount: true } });
-      const rows = await tx.payment.findMany({ where: { collectedById: auth.userId }, include: paymentInclude, orderBy: [{ createdAt: 'desc' }], take: 100 });
+      const rows = await tx.payment.findMany({ where: { collectedById: auth.userId, deletedAt: null }, include: paymentInclude, orderBy: [{ createdAt: 'desc' }], take: 100 });
       const und = rows.filter((p) => p.cashAccount.type === 'STAFF' && !p.handedOverAt && !p.reversedAt);
       return {
         account: { id: a.id, name: a.name, balance: money(sum._sum.amount ?? ZERO) },
@@ -655,6 +660,41 @@ export class PaymentService {
   async reverse(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
     await this.account.run(auth.tenantId, (tx) => this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason));
+    return this.get(auth, id);
+  }
+
+  /**
+   * "Sil" (docs/01 §3): ters kaydı yapılmamış tahsilat önce bugünkü kuralla ters kaydedilir (borç geri açılır, para
+   * hesaptan çıkar), sonra tahsilat ve cari satırları (alacak + ters kaydı) birlikte gizlenir.
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    const locale = await this.account.locale(auth.tenantId);
+    await this.account.run(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM payment WHERE id = ${id}::uuid FOR UPDATE`;
+      const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
+      if (!p) throw Errors.notFound();
+      if (p.deletedAt) throw alreadyDeleted();
+      if (!p.reversedAt) await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
+      const fresh = await tx.payment.findUniqueOrThrow({ where: { id }, select: { entryId: true, reversalEntryId: true } });
+      const stamp = deleteStamp(auth.userId);
+      await tx.payment.update({ where: { id }, data: { ...stamp, version: { increment: 1 } } });
+      const entryIds = [fresh.entryId, fresh.reversalEntryId].filter((v): v is string => Boolean(v));
+      if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: stamp });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.delete', entityType: 'payment', entityId: id, before: { number: p.number, reversed: Boolean(p.reversedAt) }, after: { reason }, ip });
+    });
+    return { ok: true };
+  }
+
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.account.run(auth.tenantId, async (tx) => {
+      const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, deletedAt: true, entryId: true, reversalEntryId: true } });
+      if (!p) throw Errors.notFound();
+      if (!p.deletedAt) throw notDeleted();
+      await tx.payment.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      const entryIds = [p.entryId, p.reversalEntryId].filter((v): v is string => Boolean(v));
+      if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.restore', entityType: 'payment', entityId: id, after: { number: p.number }, ip });
+    });
     return this.get(auth, id);
   }
 

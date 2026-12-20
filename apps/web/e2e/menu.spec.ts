@@ -59,7 +59,7 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
     Stok: ['Malzemeler', 'Satın alma', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],
     Personel: ['Personel', 'İzin takvimi', 'Puantaj', 'Avans ve harcamalar', 'Demirbaş ve zimmet', 'Performans'],
-    Ayarlar: ['Ayarlar', 'Mesaj geçmişi', 'İşlem geçmişi'],
+    Ayarlar: ['Ayarlar', 'Mesaj geçmişi', 'İşlem geçmişi', 'Silinenler'],
   };
   for (const [group, names] of Object.entries(items)) {
     await nav.getByRole('button', { name: group, exact: true }).click();

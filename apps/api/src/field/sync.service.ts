@@ -75,7 +75,7 @@ export class FieldSyncService {
       const [maintenances, faults, workOrders, appointments] = await Promise.all([
         auth.permissions.has('maintenance.perform')
           ? tx.maintenance.findMany({
-              where: { period: periodDate(period), OR: mineOr(userId), elevator: { archivedAt: null } },
+              where: { period: periodDate(period), deletedAt: null, OR: mineOr(userId), elevator: { archivedAt: null } },
               select: syncMaintenanceSelect,
               orderBy: { id: 'asc' },
             })

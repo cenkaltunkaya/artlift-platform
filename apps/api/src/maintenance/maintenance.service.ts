@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -212,7 +213,7 @@ export class MaintenanceService {
         OR: [{ search: { contains: w } }, { building: { search: { contains: w } } }, { building: { customer: { search: { contains: w } } } }],
       }));
     }
-    const where: Prisma.MaintenanceWhereInput = { elevator, AND: and };
+    const where: Prisma.MaintenanceWhereInput = { elevator, AND: and, deletedAt: null };
     if (q.when) {
       const today = istanbulDate();
       const open: Prisma.MaintenanceWhereInput = { status: { not: 'COMPLETED' } };
@@ -318,20 +319,22 @@ export class MaintenanceService {
 
   /** Portal için iç okuma (kapsam denetimi çağırandadır); ücret dönmez. */
   async getInternal(tenantId: string, id: string) {
-    return this.load(tenantId, { id }, () => undefined, false);
+    return this.load(tenantId, { id }, (m) => {
+      if (m.deletedAt) throw Errors.notFound();
+    }, false);
   }
 
   /** Herkese açık form bağlantısı (yöneticiye giden SMS): yalnızca tamamlanmış, ücretsiz görünüm. */
   async getByPublicToken(tenantId: string, token: string) {
     return this.load(tenantId, { publicToken: token }, (m) => {
-      if (m.status !== 'COMPLETED') throw Errors.notFound();
+      if (m.status !== 'COMPLETED' || m.deletedAt) throw Errors.notFound();
     }, false);
   }
 
   private async load(
     tenantId: string,
     where: Prisma.MaintenanceWhereUniqueInput,
-    check: (m: ViewCheck & { status: string }) => void,
+    check: (m: ViewCheck & { status: string; deletedAt: Date | null }) => void,
     canSeePrice: boolean,
   ) {
     return this.prisma.tx(tenantId, async (tx) => {
@@ -351,6 +354,7 @@ export class MaintenanceService {
         longitude: num(m.longitude),
         price: canSeePrice ? num(m.price) : undefined,
         elevator: { ...m.elevator, building: { ...b, latitude: num(b.latitude), longitude: num(b.longitude) } },
+        ...(await deletedInfo(tx, m)),
       };
     });
   }
@@ -378,6 +382,7 @@ export class MaintenanceService {
       const where: Prisma.MaintenanceWhereInput = {
         period: periodDate(period),
         status: 'PLANNED',
+        deletedAt: null,
         OR: [{ reassignedAt: null, elevator: { maintenanceTechnicianId: input.fromUserId } }, { reassignedAt: { not: null }, assignedTechnicianId: input.fromUserId }],
         ...(input.elevatorIds ? { elevatorId: { in: input.elevatorIds } } : {}),
       };
@@ -455,7 +460,7 @@ export class MaintenanceService {
         if (!ok) throw Errors.badRequest('STAFF_NOT_FOUND');
       }
       const rows = await tx.maintenance.findMany({
-        where: { id: { in: input.ids }, status: 'PLANNED' },
+        where: { id: { in: input.ids }, status: 'PLANNED', deletedAt: null },
         select: { id: true, period: true, plannedDate: true, assignedTechnicianId: true, reassignedAt: true, elevator: { select: { code: true, maintenanceTechnicianId: true } } },
       });
       if (input.plannedDate) {
@@ -508,7 +513,7 @@ export class MaintenanceService {
       // Önceki aydan kalan yapılmamış bakım varsa önce o yapılır (kendi ayının bakımı olarak kapanır; saha 19.12, hata 11).
       const m =
         (await tx.maintenance.findFirst({
-          where: { elevatorId: elevator.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+          where: { elevatorId: elevator.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' }, deletedAt: null },
           orderBy: { period: 'asc' },
           include: { elevator: elevatorRef, performedBy: userRef },
         })) ??
@@ -517,6 +522,8 @@ export class MaintenanceService {
           include: { elevator: elevatorRef, performedBy: userRef },
         }));
       if (!m) throw Errors.notFound();
+      // "Sil" (docs/01 §3): ofisin sildiği ayın bakımı sahada başlatılmaz (Yönetim > Silinenler'den geri getirilir).
+      if (m.deletedAt) throw Errors.conflict('MAINTENANCE_DELETED');
       if (m.status === 'COMPLETED') throw Errors.conflict('MAINTENANCE_ALREADY_DONE');
       if (m.status === 'IN_PROGRESS') {
         if (m.performedById === auth.userId) return { id: m.id, resumed: true, locationStatus: m.locationStatus, distanceM: m.distanceM };
@@ -595,10 +602,10 @@ export class MaintenanceService {
             take: 10,
           })
         : [];
-      const mSelect = { id: true, status: true, performedById: true, period: true } as const;
-      const m = auth.permissions.has('maintenance.perform')
+      const mSelect = { id: true, status: true, performedById: true, period: true, deletedAt: true } as const;
+      const found = auth.permissions.has('maintenance.perform')
         ? ((await tx.maintenance.findFirst({
-            where: { elevatorId: e.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' } },
+            where: { elevatorId: e.id, period: { lt: periodDate(period) }, status: { not: 'COMPLETED' }, deletedAt: null },
             orderBy: { period: 'asc' },
             select: mSelect,
           })) ??
@@ -607,6 +614,7 @@ export class MaintenanceService {
             select: mSelect,
           })))
         : null;
+      const m = found && !found.deletedAt ? found : null;
       const mineM = m ? await tx.maintenance.count({ where: { id: m.id, OR: mineOr(auth.userId) } }) : 0;
       const assigned = faults.filter((f) => f.assigneeId === auth.userId);
       const suggestion = assigned.length
@@ -638,9 +646,52 @@ export class MaintenanceService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
       if (!m) throw Errors.notFound();
-      const mine = m.performedById === auth.userId && auth.permissions.has('maintenance.perform');
-      if (!mine && !auth.permissions.has('maintenance.manage')) throw Errors.forbidden();
+      this.assertCanCancel(auth, m);
       if (m.status !== 'IN_PROGRESS') throw Errors.conflict('MAINTENANCE_NOT_IN_PROGRESS');
+      await this.cancelIn(tx, auth, m, ip);
+      return { ok: true };
+    });
+  }
+
+  private assertCanCancel(auth: AuthContext, m: { performedById: string | null }) {
+    const mine = m.performedById === auth.userId && auth.permissions.has('maintenance.perform');
+    if (!mine && !auth.permissions.has('maintenance.manage')) throw Errors.forbidden();
+  }
+
+  /**
+   * "Sil" (docs/01 §3): başlatılmış bakım önce bugünkü geri alma kuralıyla "bekliyor"a döner, sonra gizlenir; bekleyen
+   * bakım yalnız gizlenir (o ayın bakımı listelerden ve sayılardan kalkar). Tamamlanmış bakım geri alınamadığı için silinemez.
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+      const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
+      if (!m) throw Errors.notFound();
+      this.assertCanCancel(auth, m);
+      if (m.deletedAt) throw alreadyDeleted();
+      if (m.status === 'COMPLETED') throw notDeletable();
+      if (m.status === 'IN_PROGRESS') await this.cancelIn(tx, auth, m, ip);
+      await tx.maintenance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.delete', entityType: 'maintenance', entityId: id, before: { status: m.status, elevator: m.elevator.code, period: periodText(m.period) }, after: { reason }, ip });
+    });
+    return { ok: true };
+  }
+
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
+      if (!m) throw Errors.notFound();
+      if (!auth.permissions.has('maintenance.manage')) throw Errors.forbidden();
+      if (!m.deletedAt) throw notDeleted();
+      await tx.maintenance.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.restore', entityType: 'maintenance', entityId: id, after: { elevator: m.elevator.code, period: periodText(m.period) }, ip });
+    });
+    return this.get(auth, id);
+  }
+
+  private async cancelIn(tx: Tx, auth: AuthContext, m: { id: string; performedById: string | null; startedAt: Date | null; elevator: { code: string } }, ip: string) {
+    const id = m.id;
+    {
       await tx.maintenance.update({
         where: { id },
         data: {
@@ -667,8 +718,7 @@ export class MaintenanceService {
         before: { performedById: m.performedById, startedAt: m.startedAt, elevator: m.elevator.code },
         ip,
       });
-      return { ok: true };
-    });
+    }
   }
 
   /** Tamamlama: kontrol listesinin tamamı, imza veya gerekçe, en fazla 3 fotoğraf. Numara burada verilir. */

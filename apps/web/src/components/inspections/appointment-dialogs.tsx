@@ -1,10 +1,11 @@
 'use client';
 import { bodyForDistrict } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarClock, CalendarPlus, MoreHorizontal, Pencil } from 'lucide-react';
+import { Ban, CalendarClock, CalendarPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { DeleteDialog } from '@/components/delete-record';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -228,9 +229,12 @@ export function AppointmentDialog({
 /** Randevu satırındaki işlemler (ofis): düzenle, ertele, iptal. Açık randevularda görünür. */
 export function AppointmentActions({ appointment, elevatorLabel }: { appointment: Appointment; elevatorLabel: string }) {
   const t = useTranslations('inspections.appointment');
+  const td = useTranslations('deleted');
   const refresh = useRefreshInspections();
-  const [mode, setMode] = useState<Mode | 'cancel' | null>(null);
-  if (appointment.status !== 'PLANNED' && appointment.status !== 'POSTPONED') return null;
+  const [mode, setMode] = useState<Mode | 'cancel' | 'delete' | null>(null);
+  const active = appointment.status === 'PLANNED' || appointment.status === 'POSTPONED';
+  // "Sil": açık randevu iptal edilip gizlenir, iptal randevu yalnız gizlenir; yapılmış randevu silinmez.
+  if (!active && appointment.status !== 'CANCELLED') return null;
   return (
     <>
       <Menu>
@@ -240,14 +244,21 @@ export function AppointmentActions({ appointment, elevatorLabel }: { appointment
           </Button>
         </MenuTrigger>
         <MenuContent>
-          <MenuItem icon={<Pencil />} onSelect={() => setMode('edit')}>
-            {t('edit')}
-          </MenuItem>
-          <MenuItem icon={<CalendarClock />} onSelect={() => setMode('postpone')}>
-            {t('postpone')}
-          </MenuItem>
-          <MenuItem icon={<Ban />} danger onSelect={() => setMode('cancel')}>
-            {t('cancel')}
+          {active && (
+            <>
+              <MenuItem icon={<Pencil />} onSelect={() => setMode('edit')}>
+                {t('edit')}
+              </MenuItem>
+              <MenuItem icon={<CalendarClock />} onSelect={() => setMode('postpone')}>
+                {t('postpone')}
+              </MenuItem>
+              <MenuItem icon={<Ban />} danger onSelect={() => setMode('cancel')}>
+                {t('cancel')}
+              </MenuItem>
+            </>
+          )}
+          <MenuItem icon={<Trash2 />} danger onSelect={() => setMode('delete')}>
+            {td('delete')}
           </MenuItem>
         </MenuContent>
       </Menu>
@@ -269,6 +280,7 @@ export function AppointmentActions({ appointment, elevatorLabel }: { appointment
           refresh();
         }}
       />
+      <DeleteDialog open={mode === 'delete'} onOpenChange={(o) => !o && setMode(null)} path={`/inspections/appointments/${appointment.id}`} onDone={refresh} />
     </>
   );
 }

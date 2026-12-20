@@ -12,6 +12,7 @@ import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog'
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -44,7 +45,8 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
   const q = useQuery({ queryKey: ['maintenance', id], queryFn: () => api<MaintenanceDetail>(`/maintenance/${id}`) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/maintenance" className="text-brand hover:underline">{t('title')}</Link>} />;
-  const m = q.data;
+  const m = q.data as MaintenanceDetail & DeletedFields;
+  const deleted = Boolean(m.deletedAt);
   const b = m.elevator.building;
   const file = (fid: string) => `/api/v1/maintenance/${m.id}/files/${fid}`;
 
@@ -75,7 +77,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               </Link>
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {!deleted && <div className="flex flex-wrap gap-2">
             {m.status === 'PLANNED' && can('maintenance.manage') && (
               <>
                 <Button variant="secondary" onClick={() => setPlan('date')}>
@@ -121,9 +123,11 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             {m.status === 'COMPLETED' && (
               <PdfButton variant="primary" url={`/api/v1/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf')} />
             )}
-          </div>
+            {m.status !== 'COMPLETED' && can('maintenance.manage') && <DeleteButton path={`/maintenance/${m.id}`} listHref="/maintenance" />}
+          </div>}
         </div>
       </div>
+      <DeletedBanner record={m} path={`/maintenance/${m.id}`} canRestore={can('maintenance.manage')} />
 
       <FactStrip
         items={[

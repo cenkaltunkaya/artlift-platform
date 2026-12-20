@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
+import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm';
 import { Field, Textarea } from '@/components/ui/field';
@@ -77,7 +78,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       </Card>
     );
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/faults" className="text-brand hover:underline">{t('title')}</Link>} />;
-  const f = q.data;
+  const f = q.data as typeof q.data & DeletedFields;
+  const deleted = Boolean(f.deletedAt);
   const b = f.elevator.building;
   const open = f.status === 'OPEN' || f.status === 'ASSIGNED';
   const trappedOpen = f.trapped && open;
@@ -162,7 +164,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               </Link>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {!deleted && <div className="flex flex-wrap items-center gap-2">
             {/* 19.12.2026: mahsur arızada ilk iş teknisyene ulaşmak; "Arızayı gider" ikincil yere iner. */}
             {!trappedOpen && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
               <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} />
@@ -208,10 +210,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                   {t('cancel')}
                 </Button>
               )}
+              {f.status !== 'RESOLVED' && can('fault.manage') && <DeleteButton path={`/faults/${f.id}`} listHref="/faults" />}
             </DangerActions>
-          </div>
+          </div>}
         </div>
       </div>
+      <DeletedBanner record={f} path={`/faults/${f.id}`} canRestore={can('fault.manage')} />
 
       <FactStrip
         items={[

@@ -1,3 +1,4 @@
+import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -58,6 +59,7 @@ export class StockService {
       if (q.to) createdAt.lt = new Date(dayStart(q.to).getTime() + 86_400_000);
       const rows = await tx.stockMovement.findMany({
         where: {
+          deletedAt: null,
           ...(q.type ? { type: q.type } : {}),
           ...(q.depotId || q.materialId ? { lines: { some: lineFilter } } : {}),
           ...(q.from || q.to ? { createdAt } : {}),
@@ -79,7 +81,7 @@ export class StockService {
       const m = await tx.stockMovement.findUnique({ where: { id }, select: movementSelect });
       if (!m) throw Errors.notFound();
       const refs = await this.refNumbers(tx, [m]);
-      return movementView(m, canViewCost(auth), m.refId ? (refs.get(m.refId) ?? null) : null);
+      return { ...movementView(m, canViewCost(auth), m.refId ? (refs.get(m.refId) ?? null) : null), ...(await deletedInfo(tx, m)) };
     });
   }
 
@@ -227,6 +229,14 @@ export class StockService {
       if (!orig) throw Errors.notFound();
       if (orig.type === 'REVERSAL') throw Errors.conflict('MOVEMENT_NOT_REVERSIBLE');
       if (orig.reversedById) throw Errors.conflict('MOVEMENT_ALREADY_REVERSED');
+      const movement = await this.reverseIn(tx, auth, orig, input.reason, allowNegative, ip);
+      return this.view(tx, auth, movement.id);
+    });
+  }
+
+  private async reverseIn(tx: Tx, auth: AuthContext, orig: Prisma.StockMovementGetPayload<{ include: { lines: true } }>, reason: string, allowNegative: boolean, ip: string) {
+    const input = { reason };
+    {
       await this.activeDepots(tx, [...new Set(orig.lines.map((l) => l.depotId))]);
       const materials = await this.materials(tx, [...new Set(orig.lines.map((l) => l.materialId))], false);
       const { movement } = await postMovement(tx, {
@@ -241,7 +251,7 @@ export class StockService {
         enforceNonNegative: !allowNegative,
         materialNames: materials,
       });
-      await tx.stockMovement.update({ where: { id }, data: { reversedById: movement.id } });
+      await tx.stockMovement.update({ where: { id: orig.id }, data: { reversedById: movement.id } });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -251,8 +261,39 @@ export class StockService {
         after: { number: orig.number, type: orig.type, reversalId: movement.id, reversalNumber: movement.number, reason: input.reason },
         ip,
       });
-      return this.view(tx, auth, movement.id);
+      return movement;
+    }
+  }
+
+  /**
+   * "Sil" (docs/01 §3): ters kaydı yapılmamış hareket önce bugünkü kuralla ters kaydedilir (stok geri döner), sonra
+   * hareket ve ters hareketi birlikte gizlenir. Ters hareketin kendisi silinmez (asıl hareket silinir).
+   */
+  async delete(auth: AuthContext, id: string, reason: string, ip: string) {
+    const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM stock_movement WHERE id = ${id}::uuid FOR UPDATE`;
+      const orig = await tx.stockMovement.findUnique({ where: { id }, include: { lines: true } });
+      if (!orig) throw Errors.notFound();
+      if (orig.deletedAt) throw alreadyDeleted();
+      if (orig.type === 'REVERSAL') throw notDeletable();
+      const reversalId = orig.reversedById ?? (await this.reverseIn(tx, auth, orig, reason, allowNegative, ip)).id;
+      await tx.stockMovement.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.delete', entityType: 'stock_movement', entityId: id, before: { number: orig.number, type: orig.type, reversed: Boolean(orig.reversedById) }, after: { reversalId, reason }, ip });
     });
+    return { ok: true };
+  }
+
+  /** Geri getir: hareket ve ters hareketi listelere döner (stok yeniden değişmez). */
+  async restore(auth: AuthContext, id: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const m = await tx.stockMovement.findUnique({ where: { id }, select: { id: true, number: true, deletedAt: true, reversedById: true } });
+      if (!m) throw Errors.notFound();
+      if (!m.deletedAt) throw notDeleted();
+      await tx.stockMovement.updateMany({ where: { id: { in: [m.id, ...(m.reversedById ? [m.reversedById] : [])] } }, data: RESTORE_STAMP });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.restore', entityType: 'stock_movement', entityId: id, after: { number: m.number }, ip });
+    });
+    return this.get(auth, id);
   }
 
   /** Sayım: sayılan miktar girilir; yalnızca farklar SAYIM hareketi olarak yazılır. Fark yoksa hareket açılmaz. */

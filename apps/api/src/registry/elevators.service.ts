@@ -180,7 +180,7 @@ export class ElevatorsService {
       }),
       // Bugünkü bakım: sorumlu kuralı bakım listesindekiyle aynı (yapan > devralan > asansör kartı).
       tx.maintenance.findMany({
-        where: { status: { in: ['PLANNED', 'IN_PROGRESS'] }, plannedDate: day(today) },
+        where: { status: { in: ['PLANNED', 'IN_PROGRESS'] }, plannedDate: day(today), deletedAt: null },
         select: { performedById: true, reassignedAt: true, assignedTechnicianId: true, elevator: { select: { maintenanceTechnicianId: true } } },
       }),
     ]);

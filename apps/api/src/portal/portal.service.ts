@@ -608,7 +608,7 @@ export class PortalService {
             select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true },
           },
           faults: {
-            where: { status: { not: 'CANCELLED' } },
+            where: { status: { not: 'CANCELLED' }, deletedAt: null },
             orderBy: { createdAt: 'desc' },
             take: 30,
             select: {
@@ -643,7 +643,7 @@ export class PortalService {
         return seesParts ? { ...row, awaitingParts } : row;
       });
       const appointment = manager
-        ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] } }, select: { plannedOn: true, timeWindow: true } })
+        ? await tx.inspectionAppointment.findFirst({ where: { elevatorId: id, status: { in: ['PLANNED', 'POSTPONED'] }, deletedAt: null }, select: { plannedOn: true, timeWindow: true } })
         : null;
       const status = await this.labelStatusFn(auth.tenantId);
       return {
@@ -682,9 +682,10 @@ export class PortalService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rec =
         kind === 'maintenance'
-          ? await tx.maintenance.findUnique({ where: { id }, select: { elevatorId: true, status: true } })
-          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true } });
-      if (!rec) throw Errors.notFound();
+          ? await tx.maintenance.findUnique({ where: { id }, select: { elevatorId: true, status: true, deletedAt: true } })
+          : await tx.fault.findUnique({ where: { id }, select: { elevatorId: true, status: true, deletedAt: true } });
+      // "Sil" (docs/01 §3): müşteri portalı silinen kaydı hiç görmez.
+      if (!rec || rec.deletedAt) throw Errors.notFound();
       const e = await this.assertElevatorInScope(tx, auth, rec.elevatorId);
       const sc = await this.scope(tx, auth.userId);
       const fullNames = sc.managerBuildingIds.includes(e.buildingId) || sc.staffBuildingIds.includes(e.buildingId);

@@ -177,7 +177,9 @@ describe('Yönetim paneli', () => {
     const cat = await office.client.get('/reports/catalog');
     expect(cat.status).toBe(200);
     const groups = cat.body.groups.map((g: { key: string }) => g.key);
-    expect(groups).not.toContain('dashboard');
+    // Yönetim paneli başlığında ofise yalnız gün sonu özeti görünür.
+    const dash = cat.body.groups.find((g: { key: string }) => g.key === 'dashboard');
+    expect(dash.items.map((i: { key: string }) => i.key)).toEqual(['daySummary']);
     expect(groups).not.toContain('profit');
     expect(groups).not.toContain('downloads');
     expect(groups).toContain('maintenance');

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createCustomerSchema, registryListSchema, searchKey, updateCustomerSchema } from '@artlift/shared';
+import { createCustomerSchema, registryListSchema, searchKey, updateCustomerSchema, type ContactKind } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { toPage } from '../common/pagination.js';
@@ -10,6 +10,7 @@ import { AccountService } from '../account/account.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
 import { customerScopeWhere } from '../field/assigned-scope.js';
+import { resolveContact } from './contacts.service.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
 type UpdateInput = z.output<typeof updateCustomerSchema>;
@@ -55,9 +56,10 @@ export class CustomersService {
   create(auth: AuthContext, input: CreateInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if (input.code) await this.assertCodeFree(tx, input.code);
+      const data = await this.withContact(tx, auth, ip, input, null);
       const created = await this.catchCode(
         tx.customer.create({
-          data: { tenantId: auth.tenantId, ...input, search: customerSearch(input) },
+          data: { tenantId: auth.tenantId, ...data, search: customerSearch(data) },
           select: customerSelect,
         }),
       );
@@ -71,8 +73,9 @@ export class CustomersService {
       const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
       if (!before) throw Errors.notFound();
       if (before.version !== input.version) throw Errors.versionConflict();
-      const { version: _v, ...data } = input;
-      if (data.code && data.code.toLowerCase() !== before.code?.toLowerCase()) await this.assertCodeFree(tx, data.code);
+      const { version: _v, ...raw } = input;
+      if (raw.code && raw.code.toLowerCase() !== before.code?.toLowerCase()) await this.assertCodeFree(tx, raw.code);
+      const data = await this.withContact(tx, auth, ip, raw, before);
       const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
       const after = await this.catchCode(
         tx.customer.update({
@@ -190,6 +193,43 @@ export class CustomersService {
         take: 5,
       });
     });
+  }
+
+  /**
+   * Kişi rehberi (20.12.2026): yetkili rehberdeki kişiye bağlanır. Rehberden seçilmişse (contactId) ad o kişiden gelir,
+   * carinin boş telefon/e-postası kişininkiyle dolar. Yalnız ad yazılmışsa rehberde eşi aranır, yoksa yeni kişi açılır.
+   * Düzenlemede ad değişmemiş ve kişi seçilmemişse mevcut bağlantı korunur.
+   */
+  private async withContact<T extends { contactId?: string | null; contactName?: string | null; contactRole?: string | null; phone?: string | null; email?: string | null }>(
+    tx: Tx,
+    auth: AuthContext,
+    ip: string,
+    input: T,
+    before: { contactId: string | null; contactName: string | null; contactRole: string | null; phone: string | null; email: string | null } | null,
+  ): Promise<T> {
+    const out = { ...input };
+    const touched = input.contactId !== undefined || input.contactName !== undefined;
+    if (!touched) return out;
+    const name = input.contactName !== undefined ? input.contactName : (before?.contactName ?? null);
+    const keep = before?.contactId && (input.contactId === before.contactId || (!input.contactId && name && searchKey(name) === searchKey(before.contactName ?? '')));
+    if (keep) {
+      out.contactId = before.contactId;
+      delete out.contactName;
+      return out;
+    }
+    const phone = input.phone !== undefined ? input.phone : (before?.phone ?? null);
+    const email = input.email !== undefined ? input.email : (before?.email ?? null);
+    const role = (input.contactRole ?? before?.contactRole ?? 'CUSTOMER_CONTACT') as ContactKind;
+    const contact = await resolveContact(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, { contactId: input.contactId, name, phone, email, kind: role, source: 'customer' });
+    if (!contact) return { ...out, contactId: null, contactName: null, contactRole: null };
+    return {
+      ...out,
+      contactId: contact.id,
+      contactName: contact.name,
+      contactRole: role,
+      // Boş telefon/e-posta yalnız rehberden seçilen kişiyle dolar (adla eşleşen kişiden bilgi taşınmaz).
+      ...(input.contactId ? { phone: phone || contact.phone, email: email || contact.email } : {}),
+    };
   }
 
   private async counts(tx: Tx, ids: string[]) {

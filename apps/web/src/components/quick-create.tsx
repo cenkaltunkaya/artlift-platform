@@ -1,6 +1,6 @@
 'use client';
 import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
-import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, QrCode, ReceiptText, Siren, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, QrCode, ReceiptText, Siren, Wrench, type LucideIcon, BookUser } from 'lucide-react';
 import { Dialog as D, Popover as P } from 'radix-ui';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -49,6 +49,7 @@ export function useQuickCreate(): QuickCreate | null {
     isFieldPerson(can) && can('maintenance.perform') && { key: 'maintenance', href: '/field/scan', icon: QrCode, label: t('maintenance') },
     can('fault.open') && { key: 'fault', href: `/faults/new${q('elevator', ctx.elevator)}`, icon: Siren, label: t('fault'), tone: 'danger' },
     can('customer.create') && { key: 'customer', href: '/customers/new', icon: Building, label: t('customer') },
+    can('contact.manage') && { key: 'contact', href: '/contacts?new=1', icon: BookUser, label: t('contact') },
     can('payment.collect') &&
       (can('payment.read')
         ? { key: 'payment', href: `/account/payments/new${q('customer', ctx.customer)}`, icon: HandCoins, label: t('payment') }

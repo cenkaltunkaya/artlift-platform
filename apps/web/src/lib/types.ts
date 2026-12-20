@@ -1,4 +1,4 @@
-import type { Locale, Permission, RoleSide, ScopeType } from '@artlift/shared';
+import type { CustomerContactRole, Locale, Permission, RoleSide, ScopeType } from '@artlift/shared';
 
 export type RoleRef = { id: string; name: string; side: RoleSide; systemKey?: string | null };
 
@@ -109,6 +109,10 @@ export type Customer = {
   name: string;
   code: string | null;
   contactName: string | null;
+  /** Kişi rehberi (20.12.2026): yetkili rehberdeki kişi ve sıfatı */
+  contactId?: string | null;
+  contactRole?: CustomerContactRole | null;
+  contact?: { id: string; name: string; phone: string | null; email: string | null; archivedAt: string | null } | null;
   phone: string | null;
   email: string | null;
   city: string | null;
@@ -148,6 +152,8 @@ export type Building = {
   longitude: number | null;
   managerName: string | null;
   managerPhone: string | null;
+  /** Kişi rehberi (20.12.2026): yönetici rehberdeki kişi */
+  managerContactId?: string | null;
   /** Aşama 11: müşteri e-postaları önce buraya gider */
   managerEmail?: string | null;
   residentsSeeBalance?: boolean;

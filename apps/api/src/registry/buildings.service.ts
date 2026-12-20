@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createBuildingSchema, registryListSchema, updateBuildingSchema } from '@artlift/shared';
+import { createBuildingSchema, registryListSchema, searchKey, updateBuildingSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { toPage } from '../common/pagination.js';
@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { archivedWhere } from './customers.service.js';
 import { buildingSearch, buildingSelect, buildingView, customerStatusWhere, searchWhere } from './views.js';
 import { buildingScopeWhere } from '../field/assigned-scope.js';
+import { resolveContact } from './contacts.service.js';
 
 type CreateInput = z.output<typeof createBuildingSchema>;
 type UpdateInput = z.output<typeof updateBuildingSchema>;
@@ -69,8 +70,9 @@ export class BuildingsService {
   create(auth: AuthContext, input: CreateInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await this.assertActiveCustomer(tx, input.customerId);
+      const data = await this.withManager(tx, auth, ip, input, null);
       const created = await tx.building.create({
-        data: { tenantId: auth.tenantId, ...input, search: buildingSearch(input) },
+        data: { tenantId: auth.tenantId, ...data, search: buildingSearch(data) },
         select: buildingSelect,
       });
       const view = buildingView(created);
@@ -83,8 +85,9 @@ export class BuildingsService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = buildingView(await this.find(tx, id));
       if (before.version !== input.version) throw Errors.versionConflict();
-      const { version: _v, ...data } = input;
-      if (data.customerId && data.customerId !== before.customerId) await this.assertActiveCustomer(tx, data.customerId);
+      const { version: _v, ...raw } = input;
+      if (raw.customerId && raw.customerId !== before.customerId) await this.assertActiveCustomer(tx, raw.customerId);
+      const data = await this.withManager(tx, auth, ip, raw, before);
       const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
       const after = buildingView(
         await tx.building.update({
@@ -121,6 +124,34 @@ export class BuildingsService {
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.restore', entityType: 'building', entityId: id, before, after: { ...after, restoredElevators: elevators.count }, ip });
       return after;
     });
+  }
+
+  /**
+   * Kişi rehberi (20.12.2026): bina yöneticisi rehberdeki kişiye bağlanır (cari yetkilisiyle aynı kural).
+   * Boş telefon/e-posta kişininkiyle dolar.
+   */
+  private async withManager<T extends { managerContactId?: string | null; managerName?: string | null; managerPhone?: string | null; managerEmail?: string | null }>(
+    tx: Tx,
+    auth: AuthContext,
+    ip: string,
+    input: T,
+    before: { managerContactId: string | null; managerName: string | null; managerPhone: string | null; managerEmail: string | null } | null,
+  ): Promise<T> {
+    const out = { ...input };
+    if (input.managerContactId === undefined && input.managerName === undefined) return out;
+    const name = input.managerName !== undefined ? input.managerName : (before?.managerName ?? null);
+    const keep = before?.managerContactId && (input.managerContactId === before.managerContactId || (!input.managerContactId && name && searchKey(name) === searchKey(before.managerName ?? '')));
+    if (keep) {
+      out.managerContactId = before.managerContactId;
+      delete out.managerName;
+      return out;
+    }
+    const phone = input.managerPhone !== undefined ? input.managerPhone : (before?.managerPhone ?? null);
+    const email = input.managerEmail !== undefined ? input.managerEmail : (before?.managerEmail ?? null);
+    const contact = await resolveContact(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, { contactId: input.managerContactId, name, phone, email, kind: 'BUILDING_MANAGER', source: 'building' });
+    if (!contact) return { ...out, managerContactId: null, managerName: null };
+    const picked = input.managerContactId ? { managerPhone: phone || contact.phone, managerEmail: email || contact.email } : {};
+    return { ...out, managerContactId: contact.id, managerName: contact.name, ...picked };
   }
 
   private async find(tx: Tx, id: string) {

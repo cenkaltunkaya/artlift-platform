@@ -5,11 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Building2, Check, MapPin, StickyNote, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { ContactPicker } from '@/components/contacts/contact-picker';
+import type { ContactRef } from '@/lib/contacts';
 import { useRevealInvalid } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -31,6 +33,7 @@ export const emptyBuilding = (customerId: string, city = 'Bursa'): BuildingFormV
   latitude: null,
   longitude: null,
   managerName: '',
+  managerContactId: null,
   managerPhone: '',
   managerEmail: '',
   notes: '',
@@ -48,6 +51,7 @@ export function buildingToForm(b: Building): BuildingFormValues {
     latitude: b.latitude,
     longitude: b.longitude,
     managerName: b.managerName ?? '',
+    managerContactId: b.managerContactId ?? null,
     managerPhone: b.managerPhone ? formatPhone(b.managerPhone) : '',
     managerEmail: b.managerEmail ?? '',
     notes: b.notes ?? '',
@@ -60,10 +64,13 @@ export function buildingToForm(b: Building): BuildingFormValues {
  * doldurulur, dolu alanın üstüne yazılmaz; kullanıcı formda hepsini değiştirebilir. Tek binalı (ilk bina) caride ad ve adres
  * de gelir; addaki "Yönetimi" eki atılır ("Yeşilvadi Sitesi Yönetimi" -> "Yeşilvadi Sitesi").
  */
-export function buildingDefaultsFromCustomer(base: BuildingFormValues, c: Pick<Customer, 'name' | 'city' | 'district' | 'address' | 'contactName' | 'phone' | 'buildingCount'>): BuildingFormValues {
+export function buildingDefaultsFromCustomer(base: BuildingFormValues, c: Pick<Customer, 'name' | 'city' | 'district' | 'address' | 'contactName' | 'contactId' | 'phone' | 'buildingCount'>): BuildingFormValues {
   const fill = (current: string | null | undefined, next: string | null | undefined) => (current && current.trim() ? current : (next ?? '').trim());
   const first = !c.buildingCount;
+  // Kişi rehberi: yönetici caride seçili kişiden gelirse aynı kişiye bağlanır.
+  const managerFromCustomer = !base.managerName?.trim() && !!c.contactName;
   return {
+    managerContactId: managerFromCustomer ? (c.contactId ?? null) : (base.managerContactId ?? null),
     ...base,
     name: fill(base.name, first ? c.name.replace(/\s+y[öo]netimi$/i, '') : ''),
     address: fill(base.address, first ? c.address : ''),
@@ -99,6 +106,11 @@ export function BuildingForm({
   const e = form.formState.errors;
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const [latitude, longitude, address, district, city] = form.watch(['latitude', 'longitude', 'address', 'district', 'city']);
+  const managerName = form.watch('managerName') ?? '';
+  // Kişi rehberi: seçili yönetici kartı (ad, telefon, e-posta formdan).
+  const [linked, setLinked] = useState<ContactRef | null>(() =>
+    defaultValues.managerContactId ? { id: defaultValues.managerContactId, name: defaultValues.managerName ?? '', phone: defaultValues.managerPhone || null, email: defaultValues.managerEmail || null } : null,
+  );
 
   // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
   const formRef = useRef<HTMLFormElement>(null);
@@ -142,7 +154,32 @@ export function BuildingForm({
 
         <FormSection icon={<UserRound />} id="bu-manager" title={t('buildings.form.sectionManager')} description={t('buildings.form.sectionManagerHint')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            {text('managerName', t('buildings.form.managerName'))}
+            <Field label={t('buildings.form.managerName')} error={e.managerName?.message ?? e.managerContactId?.message}>
+              {(id, d) => (
+                <ContactPicker
+                  id={id}
+                  describedBy={d}
+                  invalid={!!e.managerName}
+                  disabled={disabled}
+                  name={managerName}
+                  linked={linked}
+                  onType={(v) => form.setValue('managerName', v, { shouldDirty: true })}
+                  onPick={(c) => {
+                    setLinked(c);
+                    form.setValue('managerContactId', c.id, { shouldDirty: true });
+                    form.setValue('managerName', c.name, { shouldDirty: true });
+                    // Yöneticinin telefonu ve e-postası kişiden gelir.
+                    if (c.phone) form.setValue('managerPhone', formatPhone(c.phone), { shouldDirty: true });
+                    if (c.email) form.setValue('managerEmail', c.email, { shouldDirty: true });
+                  }}
+                  onClear={() => {
+                    setLinked(null);
+                    form.setValue('managerContactId', null, { shouldDirty: true });
+                    form.setValue('managerName', '', { shouldDirty: true });
+                  }}
+                />
+              )}
+            </Field>
             {text('managerPhone', t('buildings.form.managerPhone'), { type: 'tel' })}
             {text('managerEmail', t('buildings.form.managerEmail'), { type: 'email', ltr: true, hint: t('buildings.form.managerEmailHint'), className: 'sm:col-span-2' })}
             <div className="sm:col-span-2">

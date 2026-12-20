@@ -318,6 +318,11 @@ model Customer {
   /// Muhasebe cari kodu; doluysa firmada benzersiz (kısmi benzersiz indeks, migration SQL).
   code         String?
   contactName  String?        @map("contact_name")
+  /// Kişi rehberi (20.12.2026): carinin yetkilisi rehberdeki kişidir; contactName ondan doldurulur.
+  contactId    String?        @map("contact_id") @db.Uuid
+  /// BUILDING_MANAGER / CARETAKER / CUSTOMER_CONTACT / ADMIN / OTHER
+  contactRole  String?        @map("contact_role")
+  contact      Contact?       @relation("CustomerContact", fields: [contactId], references: [id], onDelete: Restrict)
   phone        String?
   email        String?
   city         String?
@@ -361,6 +366,33 @@ model Customer {
   @@map("customer")
 }
 
+/// Kişi rehberi (20.12.2026): firmanın aradığı/yazdığı kişiler (bina yöneticisi, görevli, cari yetkilisi, ofis...).
+/// Programa giriş yapan kullanıcı değildir.
+model Contact {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  name         String
+  phone        String?
+  email        String?
+  /// BUILDING_MANAGER / CARETAKER / CUSTOMER_CONTACT / ADMIN / TECHNICIAN / OFFICE / OTHER
+  kind         String    @default("OTHER")
+  /// Kurum/firma (serbest yazı)
+  organization String?
+  note         String?
+  search       String    @default("")
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customers Customer[] @relation("CustomerContact")
+  buildings Building[] @relation("BuildingManager")
+
+  @@index([tenantId, archivedAt])
+  @@index([tenantId, phone])
+  @@map("contact")
+}
+
 model Building {
   id           String    @id @default(uuid(7)) @db.Uuid
   tenantId     String    @map("tenant_id") @db.Uuid
@@ -377,6 +409,9 @@ model Building {
   managerPhone String?   @map("manager_phone")
   /// Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya gider, yoksa carinin e-postasına)
   managerEmail String?   @map("manager_email")
+  /// Kişi rehberi (20.12.2026): binanın yöneticisi rehberdeki kişidir; manager* alanları ondan doldurulur.
+  managerContactId String?  @map("manager_contact_id") @db.Uuid
+  managerContact   Contact? @relation("BuildingManager", fields: [managerContactId], references: [id], onDelete: Restrict)
   notes        String?
   /// Sakin hesap ekstresini portalda görür (19.12.2026: varsayılan açık; site dahil). Görevli hiç görmez.
   residentsSeeBalance Boolean @default(true) @map("residents_see_balance")

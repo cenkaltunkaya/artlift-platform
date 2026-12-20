@@ -72,6 +72,19 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bakım periyodu: tüm asansörler aylık. Veri modelinde periyot alanı bulunur, varsayılan aylık.
 - Bakiyesi olan cari silinemez, pasife alınır. Aynı vergi no/telefonla mükerrer kayıt uyarısı verilir.
 
+### Kişi rehberi (20.12.2026, Cenk isteği)
+- **Rehber** (Cari ve binalar > Rehber, `/contacts`): firmanın aradığı, SMS/e-posta yazdığı kişilerin tek listesi. Kişi kartında ad soyad (zorunlu), telefon, e-posta, kişi türü, kurum/firma (serbest yazı, ör. "Artlift", "Nilüfer Belediyesi") ve not.
+- **Kişi türleri:** Bina yöneticisi, Görevli, Cari yetkilisi, İdari işler, Teknisyen, Artlift ofis, Diğer. Liste türe göre süzülür, ad/telefon/e-posta/kurumla aranır.
+- **Kişi kartında düğmeler:** Ara (telefon), WhatsApp'tan yaz (WhatsApp sohbeti açılır, mesaj gönderilmez), E-posta gönder (e-posta uygulaması açılır). Numara/e-posta yoksa ilgili düğme görünmez.
+- **Kişi nerede görevli:** kartta bağlı olduğu cariler (sıfatıyla, ör. "Gökçe Apartmanı · Bina yöneticisi") ve yöneticisi olduğu binalar listelenir; tıklayınca cari/bina açılır.
+- **Cari formunda yetkili:** "Yetkili kişi" kutusuna yazınca rehberde arar; listeden seçilir ya da "Yeni kişi olarak ekle" ile aynı yerde yeni kişi açılır. Yanına sıfat seçilir (Bina yöneticisi / Görevli / Cari yetkilisi / İdari işler / Diğer). Seçilen kişinin telefonu ve e-postası carinin boş telefon/e-posta alanlarına kendiliğinden yazılır.
+- **Bina formunda yönetici:** aynı seçici; seçilen kişi binanın yöneticisi olur, telefon ve e-posta kişiden gelir.
+- **Kendiliğinden rehbere girme:** cari veya bina kaydedilirken yetkili/yönetici adı rehberden seçilmeden yazıldıysa sunucu rehberde aynı ad ve aynı telefonlu kişiyi arar; varsa ona bağlar, yoksa yeni kişi açar. Yani cari açınca yetkilisi rehberde de görünür. Mevcut carilerin ve binaların yetkili/yönetici adları geçişte bir kez rehbere aktarılır (aynı ad + telefon tek kişi olur).
+- **Kişi düzenlenince:** adı, telefonu veya e-postası değişirse bağlı binaların yönetici bilgileri ve carilerin yetkili adı da güncellenir; carinin telefonu/e-postası yalnız eskiden kişininkiyle aynıysa değişir (carinin kendi santral numarası korunur).
+- **Rehber kişisi programa giriş yapan kullanıcı değildir.** Bina yöneticisinin/görevlinin portala girmesi mevcut davet kodu yoluyla olur ("Kullanıcı gözüyle bak"taki müşteri tarafı rolleri bu kullanıcılardır).
+- **Yetki:** `contact.read` rehberi görme ve seçicide arama; `contact.manage` kişi ekleme, düzenleme, arşiv. Hazır roller: Yetkili ve Ofis Personeli ikisine de sahip; teknisyen ve depo rolünde yok (Roller ekranından verilebilir). Cari/bina yetkisi olan ama rehber yetkisi olmayan kişi yetkili adını yazarak girer; kişi yine rehbere kaydedilir.
+- Kayıt silinmez, arşivlenir; ekleme/düzenleme/arşiv işlem geçmişine yazılır. Arşivdeki kişi seçicide çıkmaz, bağlı olduğu kayıtlarda adı kalır.
+
 ### Aşama 1 kararları (06.12.2026)
 - **Harita: Google Haritalar** (adres arama + konum işaretleme). API anahtarı firma adına Google Cloud'dan alınır, repoya girmez (ortam değişkeni); anahtar alan adıyla kısıtlanır ve aylık bütçe uyarısı kurulur. Anahtar gelene kadar konum elle (enlem/boylam veya harita bağlantısı) girilebilir.
 - **Cari türleri: Kurumsal ve Şahıs.** Kurumsal: unvan, vergi dairesi, vergi no. Şahıs/apartman yönetimi: ad soyad, vergi no isteğe bağlı. **TC kimlik no tutulmaz** (KVKK; resmi fatura BAYT'ta).

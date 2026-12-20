@@ -12,6 +12,7 @@ import { ELEVATOR_SEQUENCE } from '../registry/elevators.service.js';
 import { buildingSearch, customerSearch, elevatorSearch, toDate } from '../registry/views.js';
 import { buildPlan, detectKind, type ImportPlan, type ImportWarning } from './plan.js';
 import { readTable, type Table } from './table.js';
+import { linkMissingContacts } from '../registry/contacts.service.js';
 
 export type UploadedFile = { buffer: Buffer; originalname: string; size: number };
 
@@ -91,6 +92,8 @@ export class ImportService {
         await tx.customer.createMany({ data: customers });
         await tx.building.createMany({ data: buildings });
         await tx.elevator.createMany({ data: elevators });
+        // Kişi rehberi (20.12.2026): aktarılan yetkili ve yöneticiler rehbere girer.
+        await linkMissingContacts(tx, this.audit, { tenantId: t, userId: auth.userId, ip });
         // Aşama 9: aktarılan etiket bilgileri "Başlangıç kaydı" olarak denetim geçmişine (tekrar çalıştırmak güvenli).
         if (elevators.length) await runBaseline(tx);
         const created = { customers: customers.length, buildings: buildings.length, elevators: elevators.length };

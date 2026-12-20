@@ -96,6 +96,7 @@
     "audit": "İşlem geçmişi",
     "profile": "Profilim",
     "customers": "Cariler",
+    "contacts": "Rehber",
     "elevators": "Asansörler",
     "import": "Veri aktarımı",
     "onCall": "Nöbet takvimi",
@@ -583,6 +584,11 @@
       "update": "Cari bilgilerini düzenleme",
       "archive": "Cariyi arşivleme / geri alma",
       "import": "Excel / Liftdesk'ten toplu aktarım"
+    },
+    "contact": {
+      "_title": "Kişi rehberi",
+      "read": "Rehberi görme",
+      "manage": "Rehbere kişi ekleme / düzenleme / arşivleme"
     },
     "building": {
       "_title": "Binalar",
@@ -1420,6 +1426,12 @@
         "update": "Tedarikçi kartı güncellendi",
         "archive": "Tedarikçi arşivlendi",
         "restore": "Tedarikçi arşivden çıkarıldı"
+      },
+      "contact": {
+        "create": "Rehbere kişi eklendi",
+        "update": "Rehberdeki kişi güncellendi",
+        "archive": "Rehberdeki kişi arşivlendi",
+        "restore": "Rehberdeki kişi arşivden çıkarıldı"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1466,7 +1478,8 @@
       "workorder": "İş emri",
       "other": "Diğer",
       "purchase_order": "Satın alma siparişi",
-      "supplier": "Tedarikçi"
+      "supplier": "Tedarikçi",
+      "contact": "Kişi"
     },
     "filters": {
       "person": "Kişi",
@@ -1816,7 +1829,8 @@
     "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
     "view_as_self": "Kendi hesabınızı seçemezsiniz.",
     "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz.",
-    "supplier_name_taken": "Bu adla bir tedarikçi kartı zaten var."
+    "supplier_name_taken": "Bu adla bir tedarikçi kartı zaten var.",
+    "contact_not_found": "Seçilen kişi rehberde bulunamadı ya da arşivde."
   },
   "customers": {
     "title": "Cariler",
@@ -1898,6 +1912,73 @@
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
     "convertDuplicates": "Benzer cari kayıtları var, mükerrer olmasın:",
     "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz."
+  },
+  "contacts": {
+    "title": "Rehber",
+    "description": "Bina yöneticileri, görevliler, cari yetkilileri ve ofis: aramak, yazmak ve e-posta göndermek için tek liste.",
+    "new": "Kişi ekle",
+    "edit": "Kişiyi düzenle",
+    "create": "Kişiyi ekle",
+    "created": "{name} rehbere eklendi",
+    "search": "Ad, telefon, e-posta veya kurum ara",
+    "allKinds": "Tümü",
+    "kindsLabel": "Kişi türü",
+    "empty": "Rehberde henüz kimse yok",
+    "emptyHint": "Kişi ekleyin ya da bir cariye yetkili yazın; yetkili kendiliğinden rehbere girer.",
+    "emptySearch": "Aramaya uyan kişi yok",
+    "emptyArchived": "Arşivde kişi yok",
+    "view": {
+      "active": "Rehber",
+      "archived": "Arşiv"
+    },
+    "viewLabel": "Görünüm",
+    "kind": {
+      "BUILDING_MANAGER": "Bina yöneticisi",
+      "CARETAKER": "Görevli",
+      "CUSTOMER_CONTACT": "Cari yetkilisi",
+      "ADMIN": "İdari işler",
+      "TECHNICIAN": "Teknisyen",
+      "OFFICE": "Artlift ofis",
+      "OTHER": "Diğer"
+    },
+    "field": {
+      "name": "Ad soyad",
+      "phone": "Telefon",
+      "email": "E-posta",
+      "kind": "Kişi türü",
+      "organization": "Kurum / firma",
+      "organizationHint": "Ör. Artlift, Nilüfer Belediyesi",
+      "note": "Not"
+    },
+    "call": "Ara",
+    "whatsapp": "WhatsApp",
+    "mail": "E-posta",
+    "callLabel": "{name} kişisini ara",
+    "whatsappLabel": "{name} kişisine WhatsApp'tan yaz",
+    "mailLabel": "{name} kişisine e-posta gönder",
+    "links": "Görevli olduğu yerler",
+    "linksEmpty": "Bu kişi henüz bir cariye ya da binaya bağlı değil.",
+    "linksHint": "Cari veya bina formunda bu kişi seçilince burada görünür.",
+    "linkCustomer": "Cari",
+    "linkBuilding": "Bina",
+    "moreLinks": "+{count} yer daha",
+    "back": "Rehber",
+    "notFound": "Kişi bulunamadı",
+    "archivedDone": "Kişi arşivlendi",
+    "restored": "Kişi arşivden çıkarıldı",
+    "carryHint": "Ad, telefon veya e-posta değişirse bağlı binaların yönetici bilgisi ve carilerin yetkili adı da güncellenir.",
+    "samePhone": "Bu numarayla rehberde kayıtlı kişi var:",
+    "picker": {
+      "placeholder": "Ad yazın ya da rehberden seçin",
+      "fromDirectory": "Rehberden",
+      "addNew": "“{name}” yeni kişi olarak eklensin",
+      "change": "Değiştir",
+      "clear": "Kaldır",
+      "linked": "Rehberdeki kişi",
+      "newHint": "Kaydedince rehbere yeni kişi olarak eklenir.",
+      "role": "Sıfatı",
+      "openCard": "Kişi kartı"
+    }
   },
   "buildings": {
     "title": "Bina",
@@ -9627,6 +9708,7 @@
     "sectionPersonal": "Kendim için",
     "fault": "Arıza aç",
     "customer": "Cari ekle",
+    "contact": "Kişi ekle",
     "payment": "Tahsilat al",
     "stock": "Stok hareketi",
     "leave": "İzin iste",

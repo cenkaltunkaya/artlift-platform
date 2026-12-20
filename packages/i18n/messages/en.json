@@ -96,6 +96,7 @@
     "audit": "Activity log",
     "profile": "My profile",
     "customers": "Customers",
+    "contacts": "Contacts",
     "elevators": "Elevators",
     "import": "Data import",
     "onCall": "On-call schedule",
@@ -583,6 +584,11 @@
       "update": "Edit customers",
       "archive": "Archive / restore customers",
       "import": "Bulk import from Excel / Liftdesk"
+    },
+    "contact": {
+      "_title": "Contacts",
+      "read": "View contacts",
+      "manage": "Add / edit / archive contacts"
     },
     "building": {
       "_title": "Buildings",
@@ -1420,6 +1426,12 @@
         "update": "Supplier card updated",
         "archive": "Supplier archived",
         "restore": "Supplier restored"
+      },
+      "contact": {
+        "create": "Contact added",
+        "update": "Contact updated",
+        "archive": "Contact archived",
+        "restore": "Contact restored"
       }
     },
     "generic": "{module}: other action",
@@ -1466,7 +1478,8 @@
       "workorder": "Work order",
       "other": "Other",
       "purchase_order": "Purchase order",
-      "supplier": "Supplier"
+      "supplier": "Supplier",
+      "contact": "Contact"
     },
     "filters": {
       "person": "Person",
@@ -1816,7 +1829,8 @@
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
     "view_as_self": "You cannot pick your own account.",
     "view_as_user_inactive": "This person is inactive and cannot be viewed.",
-    "supplier_name_taken": "A supplier card with this name already exists."
+    "supplier_name_taken": "A supplier card with this name already exists.",
+    "contact_not_found": "The selected contact was not found or is archived."
   },
   "customers": {
     "title": "Customers",
@@ -1898,6 +1912,73 @@
     "prospectBanner": "This is a prospect. Quotes can be prepared; maintenance, portal and QR labels open once converted to a customer.",
     "convertDuplicates": "Similar customer records exist, avoid duplicates:",
     "newDescription": "After saving the customer you can add its buildings and elevators."
+  },
+  "contacts": {
+    "title": "Contacts",
+    "description": "Building managers, caretakers, account contacts and office: one list to call, message and email.",
+    "new": "Add contact",
+    "edit": "Edit contact",
+    "create": "Add contact",
+    "created": "{name} added to contacts",
+    "search": "Search name, phone, email or organisation",
+    "allKinds": "All",
+    "kindsLabel": "Contact type",
+    "empty": "No contacts yet",
+    "emptyHint": "Add a contact or enter a contact person on an account; they are added automatically.",
+    "emptySearch": "No contacts match the search",
+    "emptyArchived": "No archived contacts",
+    "view": {
+      "active": "Contacts",
+      "archived": "Archive"
+    },
+    "viewLabel": "View",
+    "kind": {
+      "BUILDING_MANAGER": "Building manager",
+      "CARETAKER": "Caretaker",
+      "CUSTOMER_CONTACT": "Account contact",
+      "ADMIN": "Administration",
+      "TECHNICIAN": "Technician",
+      "OFFICE": "Artlift office",
+      "OTHER": "Other"
+    },
+    "field": {
+      "name": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "kind": "Contact type",
+      "organization": "Organisation / company",
+      "organizationHint": "e.g. Artlift, city council",
+      "note": "Note"
+    },
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "mail": "Email",
+    "callLabel": "Call {name}",
+    "whatsappLabel": "Message {name} on WhatsApp",
+    "mailLabel": "Email {name}",
+    "links": "Where they are the contact",
+    "linksEmpty": "This contact is not linked to an account or building yet.",
+    "linksHint": "Shown here when the contact is selected on an account or building form.",
+    "linkCustomer": "Account",
+    "linkBuilding": "Building",
+    "moreLinks": "+{count} more",
+    "back": "Contacts",
+    "notFound": "Contact not found",
+    "archivedDone": "Contact archived",
+    "restored": "Contact restored",
+    "carryHint": "If the name, phone or email changes, linked buildings' manager details and accounts' contact name are updated too.",
+    "samePhone": "A contact with this number already exists:",
+    "picker": {
+      "placeholder": "Type a name or pick from contacts",
+      "fromDirectory": "From contacts",
+      "addNew": "Add “{name}” as a new contact",
+      "change": "Change",
+      "clear": "Remove",
+      "linked": "Contact from directory",
+      "newHint": "Added to contacts as a new person on save.",
+      "role": "Role",
+      "openCard": "Contact card"
+    }
   },
   "buildings": {
     "title": "Building",
@@ -9627,6 +9708,7 @@
     "sectionPersonal": "For me",
     "fault": "Report fault",
     "customer": "Add account",
+    "contact": "Add contact",
     "payment": "Take payment",
     "stock": "Stock movement",
     "leave": "Request leave",

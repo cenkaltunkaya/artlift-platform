@@ -54,7 +54,7 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
 
   const items: Record<string, string[]> = {
     'Saha işleri': ['Arızalar', 'Bakım planı', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
-    Müşteriler: ['Cariler', 'Asansörler', 'Portal kullanıcıları'],
+    Müşteriler: ['Cariler', 'Rehber', 'Asansörler', 'Portal kullanıcıları'],
     Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
     Stok: ['Malzemeler', 'Satın alma', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],

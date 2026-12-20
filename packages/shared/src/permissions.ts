@@ -9,6 +9,8 @@ export const PERMISSION_CATALOG = {
   settings: ['read', 'manage'],
   audit: ['read'],
   customer: ['read', 'create', 'update', 'archive', 'import'],
+  /** Kişi rehberi (20.12.2026). read: rehber ve seçicide arama; manage: kişi ekleme, düzenleme, arşiv. */
+  contact: ['read', 'manage'],
   building: ['read', 'create', 'update', 'archive'],
   elevator: ['read', 'create', 'update', 'archive', 'print_label', 'assign_technician'],
   oncall: ['read', 'manage'],
@@ -145,6 +147,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'customer.read',
       'customer.create',
       'customer.update',
+      'contact.read',
+      'contact.manage',
       'building.read',
       'building.create',
       'building.update',

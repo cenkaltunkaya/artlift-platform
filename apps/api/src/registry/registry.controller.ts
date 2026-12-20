@@ -1,7 +1,10 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  contactListSchema,
   convertCustomerSchema,
+  createContactSchema,
+  updateContactSchema,
   createBuildingSchema,
   createCustomerSchema,
   createElevatorSchema,
@@ -20,6 +23,7 @@ import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, Vie
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { CustomersService } from './customers.service.js';
+import { ContactsService } from './contacts.service.js';
 import { BuildingsService } from './buildings.service.js';
 import { BuildingLocationService } from '../field/building-location.service.js';
 import { ElevatorsService } from './elevators.service.js';
@@ -274,5 +278,52 @@ export class PublicElevatorController {
     const t = await this.prisma.client.tenant.findUnique({ where: { id: tenant.id }, select: { name: true, settings: true } });
     const s = (t?.settings ?? {}) as { companyName?: string; phone?: string };
     return { code: code.toUpperCase(), companyName: s.companyName || t?.name || '', phone: s.phone || null };
+  }
+}
+
+/** Kişi rehberi (20.12.2026). Görme contact.read, ekleme/düzenleme/arşiv contact.manage. */
+@Controller('contacts')
+export class ContactsController {
+  constructor(private readonly contacts: ContactsService) {}
+
+  @Get()
+  @RequirePermission('contact.read')
+  list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(contactListSchema)) q: z.output<typeof contactListSchema>) {
+    return this.contacts.list(auth, q);
+  }
+
+  @Get(':id')
+  @RequirePermission('contact.read')
+  get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.contacts.get(auth, id);
+  }
+
+  @Post()
+  @RequirePermission('contact.manage')
+  create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createContactSchema)) body: z.output<typeof createContactSchema>, @Req() req: AppRequest) {
+    return this.contacts.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id')
+  @RequirePermission('contact.manage')
+  update(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(updateContactSchema)) body: z.output<typeof updateContactSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.contacts.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/archive')
+  @RequirePermission('contact.manage')
+  archive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.contacts.setArchived(auth, id, true, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('contact.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.contacts.setArchived(auth, id, false, requestMeta(req).ip);
   }
 }

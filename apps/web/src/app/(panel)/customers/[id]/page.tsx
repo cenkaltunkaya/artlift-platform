@@ -15,6 +15,7 @@ import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
+import { ContactActions } from '@/components/contacts/contact-actions';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -30,6 +31,7 @@ import type { Building, Customer, Page } from '@/lib/types';
 export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('customers');
+  const tct = useTranslations('contacts');
   const tb = useTranslations('buildings');
   const tc = useTranslations('common');
   const can = useCan();
@@ -120,6 +122,22 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <p className="mt-1 text-sm text-muted">
               {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
             </p>
+            {/* Kişi rehberi (20.12.2026): yetkili ve tek dokunuşla Ara / WhatsApp / E-posta */}
+            {c.contactName && (
+              <div className="col-span-2 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="customer-contact">
+                <span className="min-w-0 text-sm">
+                  <span className="text-muted">{c.contactRole ? tct(`kind.${c.contactRole}`) : t('form.contactName')}: </span>
+                  {c.contactId && can('contact.read') ? (
+                    <Link href={`/contacts/${c.contactId}`} className="font-medium text-ink hover:text-brand hover:underline">
+                      {c.contactName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{c.contactName}</span>
+                  )}
+                </span>
+                <ContactActions compact name={c.contactName} phone={c.contact?.phone ?? c.phone} email={c.contact?.email ?? c.email} />
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
           {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
@@ -250,6 +268,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           <CustomerForm
             key={c.version}
             excludeId={c.id}
+            linkedContact={c.contact ?? null}
             disabled={archived || !can('customer.update')}
             defaultValues={customerToForm(c)}
             submitLabel={tc('save')}

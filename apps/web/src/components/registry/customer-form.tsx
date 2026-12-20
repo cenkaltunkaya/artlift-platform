@@ -1,11 +1,11 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createCustomerSchema, CUSTOMER_TYPES, WITHHOLDING_TENTHS } from '@artlift/shared';
+import { createCustomerSchema, CUSTOMER_CONTACT_ROLES, CUSTOMER_TYPES, WITHHOLDING_TENTHS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { BellRing, Building2, Check, Phone, Receipt, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useRef } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,8 @@ import { useApplyServerError } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
 import type { Customer } from '@/lib/types';
 import { DuplicateHint } from './duplicate-hint';
+import { ContactPicker } from '@/components/contacts/contact-picker';
+import type { ContactRef } from '@/lib/contacts';
 
 export type CustomerFormValues = z.input<typeof createCustomerSchema>;
 export type CustomerFormOutput = z.output<typeof createCustomerSchema>;
@@ -27,6 +29,8 @@ export const emptyCustomer: CustomerFormValues = {
   name: '',
   code: '',
   contactName: '',
+  contactId: null,
+  contactRole: 'CUSTOMER_CONTACT',
   phone: '',
   email: '',
   city: 'Bursa',
@@ -49,6 +53,8 @@ export function customerToForm(c: Customer): CustomerFormValues {
     name: c.name,
     code: c.code ?? '',
     contactName: c.contactName ?? '',
+    contactId: c.contactId ?? null,
+    contactRole: c.contactRole ?? 'CUSTOMER_CONTACT',
     phone: c.phone ? formatPhone(c.phone) : '',
     email: c.email ?? '',
     city: c.city ?? '',
@@ -76,7 +82,10 @@ export function CustomerForm({
   disabled,
   excludeId,
   cancelHref,
+  linkedContact,
 }: {
+  /** Kişi rehberi: carinin rehberdeki yetkilisi (düzenlemede) */
+  linkedContact?: ContactRef | null;
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
   isNew?: boolean;
   defaultValues: CustomerFormValues;
@@ -90,6 +99,8 @@ export function CustomerForm({
   const t = useTranslations();
   const form = useForm<CustomerFormValues, unknown, CustomerFormOutput>({ resolver: zodResolver(createCustomerSchema), defaultValues });
   const apply = useApplyServerError(form.setError);
+  const [linked, setLinked] = useState<ContactRef | null>(linkedContact ?? null);
+  const contactName = form.watch('contactName') ?? '';
   const e = form.formState.errors;
   const type = form.watch('type');
   const individual = type === 'INDIVIDUAL';
@@ -169,7 +180,45 @@ export function CustomerForm({
         <FormSection icon={<Phone />} id="cu-contact" title={t('customers.form.sectionContact')} description={t('customers.form.sectionContactHint')}>
           <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-3">
-              {text('contactName', t('customers.form.contactName'))}
+              <Field label={t('customers.form.contactName')} error={e.contactName?.message ?? e.contactId?.message} className="sm:col-span-2">
+                {(id, d) => (
+                  <ContactPicker
+                    id={id}
+                    describedBy={d}
+                    invalid={!!e.contactName}
+                    disabled={disabled}
+                    name={contactName}
+                    linked={linked}
+                    onType={(v) => form.setValue('contactName', v, { shouldDirty: true })}
+                    onPick={(c) => {
+                      setLinked(c);
+                      form.setValue('contactId', c.id, { shouldDirty: true });
+                      form.setValue('contactName', c.name, { shouldDirty: true });
+                      // Carinin boş telefon/e-postası kişininkiyle dolar.
+                      if (c.phone && !form.getValues('phone')?.trim()) form.setValue('phone', formatPhone(c.phone), { shouldDirty: true });
+                      if (c.email && !form.getValues('email')?.trim()) form.setValue('email', c.email, { shouldDirty: true });
+                    }}
+                    onClear={() => {
+                      setLinked(null);
+                      form.setValue('contactId', null, { shouldDirty: true });
+                      form.setValue('contactName', '', { shouldDirty: true });
+                    }}
+                  />
+                )}
+              </Field>
+              <Field label={t('contacts.picker.role')} error={e.contactRole?.message}>
+                {(id, d) => (
+                  <Select id={id} aria-describedby={d} {...form.register('contactRole')}>
+                    {CUSTOMER_CONTACT_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {t(`contacts.kind.${r}`)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               {text('phone', t('customers.form.phone'), { type: 'tel', ltr: true })}
               {text('email', t('customers.form.email'), { type: 'email', ltr: true })}
             </div>

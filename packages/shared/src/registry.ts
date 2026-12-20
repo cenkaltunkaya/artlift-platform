@@ -121,11 +121,39 @@ const optionalDate = z
     return v;
   });
 
+/** Kişi rehberi (20.12.2026). Rehberdeki kişinin türü. */
+export const CONTACT_KINDS = ['BUILDING_MANAGER', 'CARETAKER', 'CUSTOMER_CONTACT', 'ADMIN', 'TECHNICIAN', 'OFFICE', 'OTHER'] as const;
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+/** Carideki yetkilinin sıfatı (rehber türlerinin müşteri tarafı). */
+export const CUSTOMER_CONTACT_ROLES = ['BUILDING_MANAGER', 'CARETAKER', 'CUSTOMER_CONTACT', 'ADMIN', 'OTHER'] as const;
+export type CustomerContactRole = (typeof CUSTOMER_CONTACT_ROLES)[number];
+
+const contactFields = {
+  name: required(120),
+  phone: optionalPhoneSchema,
+  email,
+  kind: z.enum(CONTACT_KINDS),
+  organization: text(120),
+  note: text(1000),
+};
+export const createContactSchema = z.object({ ...contactFields, kind: contactFields.kind.default('OTHER') });
+export type CreateContactInput = z.input<typeof createContactSchema>;
+export const updateContactSchema = z.object(contactFields).partial().extend({ version: z.number().int() });
+export const contactListSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  kind: z.enum(CONTACT_KINDS).optional(),
+  archived: z.enum(['true', 'false', 'all']).default('false'),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
 const customerFields = {
   type: z.enum(CUSTOMER_TYPES),
   name: required(200),
   code: text(40),
   contactName: text(120),
+  /** Rehberden seçilen yetkili; boşsa ve contactName doluysa sunucu rehberde eşini bulur ya da yeni kişi açar. */
+  contactId: z.uuid().nullish(),
+  contactRole: z.enum(CUSTOMER_CONTACT_ROLES).nullish(),
   phone: optionalPhoneSchema,
   email,
   city: text(60),
@@ -189,6 +217,8 @@ const buildingFields = {
   latitude: optionalCoord(90),
   longitude: optionalCoord(180),
   managerName: text(120),
+  /** Rehberden seçilen yönetici; boşsa ve managerName doluysa sunucu rehberde eşini bulur ya da yeni kişi açar. */
+  managerContactId: z.uuid().nullish(),
   managerPhone: optionalPhoneSchema,
   /** Aşama 11: yöneticinin e-postası (müşteri e-postaları önce buraya, yoksa carinin e-postasına gider) */
   managerEmail: email,

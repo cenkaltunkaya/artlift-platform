@@ -61,7 +61,7 @@ jobs:
         run: pnpm -r typecheck
 
       - name: Kabuk betikleri (shellcheck)
-        run: shellcheck -x deploy/*.sh deploy/yedek/*.sh deploy/sunucu/*.sh deploy/sunucu/artlift-yayinla
+        run: shellcheck -x deploy/*.sh deploy/yedek/*.sh deploy/sunucu/*.sh deploy/sunucu/artlift-yayinla deploy/sunucu/artlift-bakim
 
       - name: Yedek betikleri (yerel PostgreSQL ile yedek → geri yükleme → satır sayıları)
         run: |

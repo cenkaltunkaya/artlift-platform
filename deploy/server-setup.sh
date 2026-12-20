@@ -93,7 +93,7 @@ if [ "$(cat /etc/systemd/journald.conf.d/artlift.conf 2>/dev/null)" != "${yeni_j
   systemctl restart systemd-journald
 fi
 
-# --- Yayın kullanıcısı (şifresiz; yalnız anahtarla girer, sudo ile yalnız artlift-yayinla)
+# --- Yayın kullanıcısı (şifresiz; yalnız anahtarla girer, sudo ile yalnız artlift-yayinla ve artlift-bakim)
 if ! id artlift >/dev/null 2>&1; then
   echo "== Yayın kullanıcısı oluşturuluyor: artlift"
   useradd --create-home --shell /bin/bash artlift
@@ -113,7 +113,9 @@ if [ -n "$YAYIN_ANAHTARI" ]; then
   rm -f /home/artlift/.ssh/authorized_keys.yeni
 fi
 install -m 755 -o root -g root "$BURASI/sunucu/artlift-yayinla" /usr/local/sbin/artlift-yayinla
-echo 'artlift ALL=(root) NOPASSWD: /usr/local/sbin/artlift-yayinla' > /etc/sudoers.d/artlift.yeni
+install -m 755 -o root -g root "$BURASI/sunucu/artlift-bakim" /usr/local/sbin/artlift-bakim
+printf '%s\n' 'artlift ALL=(root) NOPASSWD: /usr/local/sbin/artlift-yayinla' \
+  'artlift ALL=(root) NOPASSWD: /usr/local/sbin/artlift-bakim teshis, /usr/local/sbin/artlift-bakim onceki-surume-don' > /etc/sudoers.d/artlift.yeni
 chmod 440 /etc/sudoers.d/artlift.yeni
 if visudo -cqf /etc/sudoers.d/artlift.yeni; then
   mv -f /etc/sudoers.d/artlift.yeni /etc/sudoers.d/artlift

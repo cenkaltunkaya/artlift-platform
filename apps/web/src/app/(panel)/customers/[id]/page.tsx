@@ -16,6 +16,7 @@ import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
 import { ContactActions } from '@/components/contacts/contact-actions';
+import { CustomerCallsCard } from '@/components/calls/customer-calls-card';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -251,6 +252,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         )}
       </Card>
       </AccordionItem>
+
+      {/* Görüşme notları (20.12.2026): arıza dışı aramalar ve geri dönülecekler */}
+      {can('call.read') && (
+        <AccordionItem id="calls">
+          <CustomerCallsCard customerId={id} customerName={c.name} phone={c.contact?.phone ?? c.phone} />
+        </AccordionItem>
+      )}
 
       {!prospect && can('fault.read') && (
         <>

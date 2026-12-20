@@ -177,7 +177,9 @@ describe('Yönetim paneli', () => {
     const cat = await office.client.get('/reports/catalog');
     expect(cat.status).toBe(200);
     const groups = cat.body.groups.map((g: { key: string }) => g.key);
-    expect(groups).not.toContain('dashboard');
+    // Yönetim paneli başlığında ofise yalnız gün sonu özeti görünür.
+    const dash = cat.body.groups.find((g: { key: string }) => g.key === 'dashboard');
+    expect(dash.items.map((i: { key: string }) => i.key)).toEqual(['daySummary']);
     expect(groups).not.toContain('profit');
     expect(groups).not.toContain('downloads');
     expect(groups).toContain('maintenance');
@@ -867,7 +869,8 @@ describe('Portal: aylık bakım özeti', () => {
       /"(price|netTotal|grandTotal|vatTotal|balance|cost|costTotal|profit|note|phone)"/,
     );
     expect(json).not.toContain('İÇ NOT');
-    expect(json).not.toContain('1500');
+    // Kimlikler (UUID) rastgele "1500" içerebilir; tutar araması kimlikler çıkarılarak yapılır.
+    expect(json.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '')).not.toContain('1500');
 
     const pdf = await bin(manager, `/portal/reports/monthly/pdf?buildingId=${b.id}&month=2026-11`);
     expect(pdf.status).toBe(200);

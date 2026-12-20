@@ -97,6 +97,7 @@
     "profile": "My profile",
     "customers": "Customers",
     "contacts": "Contacts",
+    "calls": "Calls",
     "elevators": "Elevators",
     "import": "Data import",
     "onCall": "On-call schedule",
@@ -590,6 +591,11 @@
       "_title": "Contacts",
       "read": "View contacts",
       "manage": "Add / edit / archive contacts"
+    },
+    "call": {
+      "_title": "Call notes",
+      "read": "View call notes",
+      "manage": "Write call notes / mark called back"
     },
     "building": {
       "_title": "Buildings",
@@ -1456,6 +1462,11 @@
         "update": "Contact updated",
         "archive": "Contact archived",
         "restore": "Contact restored"
+      },
+      "call": {
+        "create": "Call note written",
+        "done": "Call returned",
+        "archive": "Call note archived"
       }
     },
     "generic": "{module}: other action",
@@ -1503,7 +1514,8 @@
       "other": "Other",
       "purchase_order": "Purchase order",
       "supplier": "Supplier",
-      "contact": "Contact"
+      "contact": "Contact",
+      "call": "Call note"
     },
     "filters": {
       "person": "Person",
@@ -1862,7 +1874,10 @@
     "record_already_deleted": "This record is already deleted.",
     "record_not_deleted": "This record is not deleted.",
     "maintenance_deleted": "This month's maintenance was deleted by the office. Ask the office to restore it.",
-    "invalid_cursor": "Invalid page information. Refresh the page."
+    "invalid_cursor": "Invalid page information. Refresh the page.",
+    "call_note_who": "Type the caller's name or phone, or pick a customer.",
+    "call_note_link": "The selected customer, building or contact was not found.",
+    "call_note_not_open": "This note is not in the call-back list."
   },
   "customers": {
     "title": "Customers",
@@ -2038,6 +2053,86 @@
       "allBuildings": "all buildings",
       "autoHint": "When a maintenance, revision or installation quote is approved and the customer has nobody in the portal, the customer contact is added automatically."
     }
+  },
+  "calls": {
+    "title": "Calls",
+    "description": "Notes of non-fault phone calls and calls to return.",
+    "new": "Call note",
+    "newHint": "Who called and what did they want? Mark it if you need to call back; it waits in the list.",
+    "write": "Write note",
+    "search": "Search notes, person or customer",
+    "viewLabel": "View",
+    "view": {
+      "all": "All",
+      "open": "To call back ({count})"
+    },
+    "stat": {
+      "open": "To call back"
+    },
+    "topicsLabel": "Topic",
+    "allTopics": "All topics",
+    "customerFilterClear": "This customer only ×",
+    "empty": "No call notes yet.",
+    "emptyHint": "When a customer calls about something other than a fault (maintenance date, invoice, quote), leave a short note here.",
+    "emptyOpen": "No calls to return.",
+    "emptySearch": "No notes match this search.",
+    "more": "Older notes",
+    "direction": {
+      "IN": "Incoming call",
+      "OUT": "We called"
+    },
+    "directionLabel": "Call direction",
+    "topic": {
+      "MAINTENANCE": "Maintenance",
+      "FAULT": "Fault status",
+      "BILLING": "Invoice / payment",
+      "QUOTE": "Quote",
+      "COMPLAINT": "Complaint",
+      "OTHER": "Other"
+    },
+    "field": {
+      "phone": "Phone",
+      "person": "Caller",
+      "personOptional": "Person spoken to (optional)",
+      "customer": "Customer (optional)",
+      "topic": "Topic",
+      "note": "Note",
+      "notePlaceholder": "E.g. Asked which day the maintenance will be done.",
+      "callback": "Call back",
+      "callbackHint": "Stays open and waits in the \"To call back\" list.",
+      "result": "Outcome (optional)",
+      "resultPlaceholder": "E.g. Told them maintenance is Thursday morning."
+    },
+    "linkedTo": "Linked to",
+    "unlink": "Change",
+    "matchesLabel": "This number is registered:",
+    "choose": "Select",
+    "matchKind": {
+      "contact": "Contact",
+      "customer": "Customer",
+      "building": "Building manager"
+    },
+    "unknownCaller": "This number is not registered. Type the caller's name; pick a customer if you like.",
+    "recentForPhone": "Recent calls with this number",
+    "saved": "Call note saved.",
+    "savedCallback": "Note saved; it is in the call-back list.",
+    "callbackOpen": "To call back",
+    "markDone": "Called back",
+    "doneSaved": "Marked as called back.",
+    "doneBy": "{name} called back · {when}",
+    "call": "Call",
+    "callBack": "Call {name}",
+    "cardTitle": "Calls",
+    "cardOpen": "{count} to call back",
+    "cardLast": "Last call {when}",
+    "cardEmpty": "No notes",
+    "cardEmptyHint": "No call notes with this customer.",
+    "cardAll": "All calls",
+    "actions": "More actions",
+    "archive": "Archive",
+    "archiveTitle": "Archive this note?",
+    "archiveText": "A mistaken note leaves the list; it is not deleted and stays in the activity log.",
+    "archived": "Note archived."
   },
   "buildings": {
     "title": "Building",
@@ -8350,6 +8445,10 @@
         "dashboard": {
           "name": "Management dashboard",
           "description": "Revenue, payments, maintenance, faults and quotes at a glance"
+        },
+        "daySummary": {
+          "name": "End-of-day summary",
+          "description": "Faults opened/closed today, maintenance, quotes, collections; copy and print"
         }
       },
       "maintenance": {
@@ -9311,6 +9410,50 @@
       "save": "Save",
       "title": "Report settings",
       "description": "Fault target times and the weekly summary email."
+    },
+    "daySummary": {
+      "title": "End-of-day summary",
+      "description": "Fault, maintenance, quote, collection and stock figures for the day",
+      "date": "Day",
+      "copyButton": "Copy",
+      "print": "Print",
+      "copied": "Summary copied. You can paste it into WhatsApp.",
+      "copyFailed": "Could not copy.",
+      "faults": "Faults",
+      "opened": "Opened",
+      "openedTrapped": "Opened ({count} trapped)",
+      "resolved": "Resolved",
+      "resolvedOffice": "Resolved ({count} by office)",
+      "cancelled": "Cancelled",
+      "openNow": "Open now",
+      "listTitle": "Faults opened today",
+      "listMore": "Showing the first {shown} faults ({count} in total).",
+      "noFaults": "No faults were opened on this day.",
+      "trapped": "Trapped",
+      "urgent": "Urgent",
+      "maintenance": "Maintenance",
+      "completed": "Done",
+      "plannedLeft": "Planned for today, not done",
+      "monthOpen": "Not done this month",
+      "quotes": "Quotes",
+      "sent": "Sent",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "payments": "Collections",
+      "paymentCount": "{count} collections",
+      "stock": "Stock",
+      "movements": "Stock movements",
+      "received": "Stock receipts",
+      "copy": {
+        "title": "{company} · {day} end of day",
+        "faults": "Faults: {opened} opened ({trapped} trapped), {resolved} resolved, {cancelled} cancelled.",
+        "openNow": "Open now: {open} ({unassigned} in pool, {trapped} trapped).",
+        "maintenance": "Maintenance: {completed} done; {left} planned for today left; {month} not done this month.",
+        "quotes": "Quotes: {sent} sent, {approved} approved, {rejected} rejected.",
+        "payments": "Collections: {count}, {total}.",
+        "stock": "Stock: {movements} movements ({received} receipts)."
+      },
+      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool"
     }
   },
   "mobile": {
@@ -9771,6 +9914,7 @@
     "fault": "Report fault",
     "customer": "Add account",
     "contact": "Add contact",
+    "call": "Call note",
     "payment": "Take payment",
     "stock": "Stock movement",
     "leave": "Request leave",

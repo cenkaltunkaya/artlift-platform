@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
+  CalendarCheck,
   ChartNoAxesCombined,
   ChevronRight,
   ClipboardCheck,
@@ -21,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { NoAccess } from '@/components/reports/parts';
+import { cn } from '@/lib/cn';
 import { LinkButton } from '@/components/ui/button';
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -72,20 +74,26 @@ export default function ReportsPage() {
           ) : undefined
         }
       />
+      {/* Özet sayfaları (yönetim paneli, gün sonu özeti) üstte koyu bant; kişi yalnız yetkisi olanları görür. */}
       {dashboard && (
-        <Link
-          href="/reports/dashboard"
-          className="group flex items-center gap-4 rounded-2xl bg-night px-5 py-5 text-white transition-colors hover:bg-night/90 sm:px-6"
-        >
-          <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand [&>svg]:size-6">
-            <Gauge />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-semibold">{t('dashboard.dashboard.name')}</span>
-            <span className="block text-sm text-white/65">{t('dashboard.dashboard.description')}</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-white/60 rtl:rotate-180" aria-hidden />
-        </Link>
+        <div className={cn('grid gap-3', dashboard.items.length > 1 && 'md:grid-cols-2')}>
+          {dashboard.items.map((i) => (
+            <Link
+              key={i.key}
+              href={i.path}
+              className="group flex items-center gap-4 rounded-2xl bg-night px-5 py-5 text-white transition-colors hover:bg-night/90 sm:px-6"
+            >
+              <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand [&>svg]:size-6">
+                {i.key === 'daySummary' ? <CalendarCheck /> : <Gauge />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold">{t(`dashboard.${i.key}.name`)}</span>
+                <span className="block text-sm text-white/65">{t(`dashboard.${i.key}.description`)}</span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-white/60 rtl:rotate-180" aria-hidden />
+            </Link>
+          ))}
+        </div>
       )}
       {!q.data ? (
         <div className="grid gap-4 md:grid-cols-2">

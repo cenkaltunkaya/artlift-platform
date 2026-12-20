@@ -365,6 +365,8 @@ export const exportHistorySchema = z.object({
 export type ExportHistoryQuery = z.output<typeof exportHistorySchema>;
 
 /** Müşteri aylık bakım özeti (portal) ve ofisin "Bu ayın özetini e-postala". */
+/** Ofis gün sonu özeti (20.12.2026): tek gün (Türkiye günü); boşsa bugün. */
+export const daySummarySchema = z.object({ date: isoDate.optional() });
 export const monthlySummarySchema = z.object({ buildingId: z.uuid(), month: monthText });
 
 // ---------------------------------------------------------------- Excel dışa aktarma
@@ -434,7 +436,10 @@ export interface ReportCatalogGroup {
 export const REPORT_CATALOG: ReportCatalogGroup[] = [
   {
     key: 'dashboard',
-    items: [{ key: 'dashboard', permissions: ['report.dashboard'], path: '/reports/dashboard' }],
+    items: [
+      { key: 'dashboard', permissions: ['report.dashboard'], path: '/reports/dashboard' },
+      { key: 'daySummary', permissions: ['report.read'], path: '/reports/day-summary' },
+    ],
   },
   {
     key: 'maintenance',

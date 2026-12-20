@@ -95,6 +95,17 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Yetki:** `contact.read` rehberi görme ve seçicide arama; `contact.manage` kişi ekleme, düzenleme, arşiv. Hazır roller: Yetkili ve Ofis Personeli ikisine de sahip; teknisyen ve depo rolünde yok (Roller ekranından verilebilir). Cari/bina yetkisi olan ama rehber yetkisi olmayan kişi yetkili adını yazarak girer; kişi yine rehbere kaydedilir.
 - Kayıt silinmez, arşivlenir; ekleme/düzenleme/arşiv işlem geçmişine yazılır. Arşivdeki kişi seçicide çıkmaz, bağlı olduğu kayıtlarda adı kalır.
 
+### Görüşme notları (20.12.2026, ofis kullanıcı denemesi)
+- **Amaç:** müşteri arıza dışı bir şey için arayınca (bakım ne zaman, fatura/ödeme, teklif, şikâyet) ofis kısa not düşer; sonra cari kartında geçmiş görülür. Arıza bildirimi bu ekrandan değil, "Arıza aç"tan yapılır. Ses kaydı tutulmaz.
+- **Görüşmeler sayfası** (Müşteriler > Görüşmeler, `/calls`): notlar en yeni üstte; "Tümü" ve "Geri dönülecek (N)" sekmeleri, konuya göre süzgeç, notta/kişide/caride arama. Hızlı oluştur menüsünde "Görüşme notu".
+- **Not penceresi:** yön (Gelen arama / Biz aradık), telefon, arayan kişi, konu (Bakım, Arıza durumu, Fatura / ödeme, Teklif, Şikâyet, Diğer), not (zorunlu, en çok 2000 harf), "Geri dönülecek" anahtarı. Telefon yazılınca numara rehberde, carilerin telefonunda ve bina yöneticisi telefonlarında aranır; eşleşen kayıt seçilince not ona bağlanır ve o numarayla son 3 görüşme gösterilir. Kayıtlı değilse arayanın adı yazılır, istenirse cari seçilir (ya da aday müşteri açılır). Ad, telefon, cari/bina/kişiden en az biri gerekir.
+- **Bağlantı kuralları:** bina seçilirse cari binanın carisidir; tek bir cariye yetkili olan rehber kişisi seçilirse cari kendiliğinden o olur.
+- **Geri dönülecek:** işaretli not açık kalır ve "Geri dönülecek" listesinde turuncu işaretle bekler. Satırda "Ara" (telefon) ve "Geri dönüldü" düğmeleri; "Geri dönüldü" isteğe bağlı kısa sonuç notu alır, kimin ne zaman döndüğü notun altında görünür.
+- **Cari kartında "Görüşmeler"** bölümü: son 5 not, "Not yaz" (cari ve telefonu hazır gelir) ve "Tüm görüşmeler" bağlantısı. Kapalıyken özet: "N geri dönülecek" ya da son görüşme zamanı.
+- **Gizlilik:** notlar yalnız firma içidir; müşteri portalına, PDF'lere ve bildirimlere girmez. Kişi kapsamlı (yalnız kendine atananları gören) kullanıcı notları görmez.
+- **Yetki:** `call.read` notları görme; `call.manage` not yazma ve "Geri dönüldü". Hazır roller: Yetkili ve Ofis Personeli; teknisyen ve depo rolünde yok (Roller ekranından verilebilir).
+- Not silinmez, yanlışsa arşivlenir; yazma, geri dönüldü ve arşiv işlem geçmişine yazılır.
+
 ### Aşama 1 kararları (06.12.2026)
 - **Harita: Google Haritalar** (adres arama + konum işaretleme). API anahtarı firma adına Google Cloud'dan alınır, repoya girmez (ortam değişkeni); anahtar alan adıyla kısıtlanır ve aylık bütçe uyarısı kurulur. Anahtar gelene kadar konum elle (enlem/boylam veya harita bağlantısı) girilebilir.
 - **Cari türleri: Kurumsal ve Şahıs.** Kurumsal: unvan, vergi dairesi, vergi no. Şahıs/apartman yönetimi: ad soyad, vergi no isteğe bağlı. **TC kimlik no tutulmaz** (KVKK; resmi fatura BAYT'ta).
@@ -1011,6 +1022,10 @@ Kurallar:
 - Para tutarları KDV hariç gösterilir; "KDV dahil göster" anahtarı vardır.
 - Hesap Türkiye saatine göre yapılır (ayın son günü 23:30'daki bakım o aya sayılır).
 - Paneldeki sayılar en fazla birkaç dakika eskidir; sayfanın altında "Son güncelleme: 14:32" yazar.
+
+#### B.3a Ofis gün sonu özeti (20.12.2026, kullanıcı denemesi — ofis)
+
+Raporlar > Yönetim paneli başlığında **Gün sonu özeti** (rapor görme yetkisi; kişi kapsamlı kullanıcıda yok). Seçilen Türkiye günü (varsayılan bugün, gelecek gün seçilemez; bugün açıkken dakikada bir yenilenir): **Arıza** — açılan (mahsur sayısı), giderilen (ofisten kapatılan sayısı), iptal edilen; şu an açık (mahsur, acil, havuzda); o gün açılan arızaların listesi (saat, numara, bina, asansör, öncelik, durum, teknisyen; en çok 50). **Bakım** — yapılan, o güne planlanıp yapılmayan, bu ay yapılmamış. **Teklif** — gönderilen, onaylanan, reddedilen. **Tahsilat** — işlem sayısı ve TL toplamı, ödeme türüne göre (döviz ayrı satır, TL toplamına girmez; ters kayıt düşer). **Stok** — hareket ve giriş sayısı. Her bölüm yalnız ilgili okuma yetkisi olana görünür; iç maliyet yoktur. "Kopyala" WhatsApp'a yapıştırılacak düz metin üretir, "Yazdır" sayfayı basar. Kayıtlardan okunur, ayrı veri tutulmaz.
 
 #### B.4 Kârlılık raporu (yalnız maliyet yetkisi)
 

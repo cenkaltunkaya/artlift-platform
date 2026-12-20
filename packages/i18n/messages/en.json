@@ -97,6 +97,7 @@
     "profile": "My profile",
     "customers": "Customers",
     "contacts": "Contacts",
+    "calls": "Calls",
     "elevators": "Elevators",
     "import": "Data import",
     "onCall": "On-call schedule",
@@ -589,6 +590,11 @@
       "_title": "Contacts",
       "read": "View contacts",
       "manage": "Add / edit / archive contacts"
+    },
+    "call": {
+      "_title": "Call notes",
+      "read": "View call notes",
+      "manage": "Write call notes / mark called back"
     },
     "building": {
       "_title": "Buildings",
@@ -1433,6 +1439,11 @@
         "update": "Contact updated",
         "archive": "Contact archived",
         "restore": "Contact restored"
+      },
+      "call": {
+        "create": "Call note written",
+        "done": "Call returned",
+        "archive": "Call note archived"
       }
     },
     "generic": "{module}: other action",
@@ -1480,7 +1491,8 @@
       "other": "Other",
       "purchase_order": "Purchase order",
       "supplier": "Supplier",
-      "contact": "Contact"
+      "contact": "Contact",
+      "call": "Call note"
     },
     "filters": {
       "person": "Person",
@@ -1834,7 +1846,10 @@
     "contact_not_found": "The selected contact was not found or is archived.",
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
-    "already_in_portal": "This contact is already in the portal for this place."
+    "already_in_portal": "This contact is already in the portal for this place.",
+    "call_note_who": "Type the caller's name or phone, or pick a customer.",
+    "call_note_link": "The selected customer, building or contact was not found.",
+    "call_note_not_open": "This note is not in the call-back list."
   },
   "customers": {
     "title": "Customers",
@@ -2010,6 +2025,86 @@
       "allBuildings": "all buildings",
       "autoHint": "When a maintenance, revision or installation quote is approved and the customer has nobody in the portal, the customer contact is added automatically."
     }
+  },
+  "calls": {
+    "title": "Calls",
+    "description": "Notes of non-fault phone calls and calls to return.",
+    "new": "Call note",
+    "newHint": "Who called and what did they want? Mark it if you need to call back; it waits in the list.",
+    "write": "Write note",
+    "search": "Search notes, person or customer",
+    "viewLabel": "View",
+    "view": {
+      "all": "All",
+      "open": "To call back ({count})"
+    },
+    "stat": {
+      "open": "To call back"
+    },
+    "topicsLabel": "Topic",
+    "allTopics": "All topics",
+    "customerFilterClear": "This customer only ×",
+    "empty": "No call notes yet.",
+    "emptyHint": "When a customer calls about something other than a fault (maintenance date, invoice, quote), leave a short note here.",
+    "emptyOpen": "No calls to return.",
+    "emptySearch": "No notes match this search.",
+    "more": "Older notes",
+    "direction": {
+      "IN": "Incoming call",
+      "OUT": "We called"
+    },
+    "directionLabel": "Call direction",
+    "topic": {
+      "MAINTENANCE": "Maintenance",
+      "FAULT": "Fault status",
+      "BILLING": "Invoice / payment",
+      "QUOTE": "Quote",
+      "COMPLAINT": "Complaint",
+      "OTHER": "Other"
+    },
+    "field": {
+      "phone": "Phone",
+      "person": "Caller",
+      "personOptional": "Person spoken to (optional)",
+      "customer": "Customer (optional)",
+      "topic": "Topic",
+      "note": "Note",
+      "notePlaceholder": "E.g. Asked which day the maintenance will be done.",
+      "callback": "Call back",
+      "callbackHint": "Stays open and waits in the \"To call back\" list.",
+      "result": "Outcome (optional)",
+      "resultPlaceholder": "E.g. Told them maintenance is Thursday morning."
+    },
+    "linkedTo": "Linked to",
+    "unlink": "Change",
+    "matchesLabel": "This number is registered:",
+    "choose": "Select",
+    "matchKind": {
+      "contact": "Contact",
+      "customer": "Customer",
+      "building": "Building manager"
+    },
+    "unknownCaller": "This number is not registered. Type the caller's name; pick a customer if you like.",
+    "recentForPhone": "Recent calls with this number",
+    "saved": "Call note saved.",
+    "savedCallback": "Note saved; it is in the call-back list.",
+    "callbackOpen": "To call back",
+    "markDone": "Called back",
+    "doneSaved": "Marked as called back.",
+    "doneBy": "{name} called back · {when}",
+    "call": "Call",
+    "callBack": "Call {name}",
+    "cardTitle": "Calls",
+    "cardOpen": "{count} to call back",
+    "cardLast": "Last call {when}",
+    "cardEmpty": "No notes",
+    "cardEmptyHint": "No call notes with this customer.",
+    "cardAll": "All calls",
+    "actions": "More actions",
+    "archive": "Archive",
+    "archiveTitle": "Archive this note?",
+    "archiveText": "A mistaken note leaves the list; it is not deleted and stays in the activity log.",
+    "archived": "Note archived."
   },
   "buildings": {
     "title": "Building",
@@ -9790,6 +9885,7 @@
     "fault": "Report fault",
     "customer": "Add account",
     "contact": "Add contact",
+    "call": "Call note",
     "payment": "Take payment",
     "stock": "Stock movement",
     "leave": "Request leave",

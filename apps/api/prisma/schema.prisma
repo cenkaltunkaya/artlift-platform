@@ -112,6 +112,8 @@ model User {
   depots                Depot[]                  @relation("DepotUser")
   stockMovements        StockMovement[]          @relation("StockMovementCreator")
   purchaseOrders        PurchaseOrder[]          @relation("PurchaseOrderCreator")
+  callNotes             CallNote[]               @relation("CallNoteCreator")
+  callNotesDone         CallNote[]               @relation("CallNoteDone")
   createdQuotes         Quote[]                  @relation("QuoteCreator")
   decidedQuotes         Quote[]                  @relation("QuoteDecider")
   partRequests          FaultPartRequest[]       @relation("PartRequester")
@@ -360,6 +362,7 @@ model Customer {
   accountEntries AccountEntry[]
   payments       Payment[]
   onlinePayments OnlinePayment[]
+  callNotes      CallNote[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -387,10 +390,50 @@ model Contact {
 
   customers Customer[] @relation("CustomerContact")
   buildings Building[] @relation("BuildingManager")
+  callNotes CallNote[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, phone])
   @@map("contact")
+}
+
+/// Görüşme notu (20.12.2026, ofis kullanıcı denemesi): arıza dışı telefon görüşmesinin kısa notu.
+/// Cari/bina/rehber kişisine bağlanabilir; kayıtlı olmayan arayan için yalnız ad/telefon. Yalnız firma içi.
+model CallNote {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  /// IN: gelen arama, OUT: bizim aradığımız
+  direction    String    @default("IN")
+  /// MAINTENANCE / FAULT / BILLING / QUOTE / COMPLAINT / OTHER
+  topic        String    @default("OTHER")
+  note         String
+  customerId   String?   @map("customer_id") @db.Uuid
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId   String?   @map("building_id") @db.Uuid
+  building     Building? @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  contactId    String?   @map("contact_id") @db.Uuid
+  contact      Contact?  @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  callerName   String?   @map("caller_name")
+  /// E.164
+  callerPhone  String?   @map("caller_phone")
+  /// Geri dönülecek; callbackDoneAt dolunca kapanır.
+  callback     Boolean   @default(false)
+  callbackDoneAt DateTime? @map("callback_done_at") @db.Timestamptz(3)
+  callbackDoneById String? @map("callback_done_by_id") @db.Uuid
+  callbackDoneBy User?   @relation("CallNoteDone", fields: [callbackDoneById], references: [id], onDelete: Restrict)
+  callbackResult String? @map("callback_result")
+  search       String    @default("")
+  createdById  String    @map("created_by_id") @db.Uuid
+  createdBy    User      @relation("CallNoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
+  version      Int       @default(1)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, callback, callbackDoneAt])
+  @@index([tenantId, customerId])
+  @@index([tenantId, contactId])
+  @@map("call_note")
 }
 
 model Building {
@@ -426,6 +469,7 @@ model Building {
   elevators  Elevator[]
   quotes     Quote[]
   workOrders WorkOrder[]
+  callNotes  CallNote[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])

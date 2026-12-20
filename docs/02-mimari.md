@@ -7,6 +7,7 @@ Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
 > - Her kayıt "hangi firmaya ait" bilgisini taşıyacak. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görecek.
 > - Yetkiler iki katmanlı: **ne yapabilir** (ör. "asansör ekleyebilir") ve **hangi kayıtlarda** (ör. "sadece kendi binası"). Bir apartman sakini başka binanın kaydını teknik olarak hiçbir şekilde göremez.
 > - Hiçbir kayıt gerçekten silinmez, arşivlenir; kimin neyi ne zaman değiştirdiği kayıt altında tutulur.
+> - 20.12.2026 "Sil": `deleted_at` / `deleted_by_id` (gizleme). Yalnız hiç işlenmemiş taslak teklif gerçekten silinir. Ayrıntı docs/01 "Sil düğmesi".
 > - Aşama 0 sonunda göreceğiniz şey: giriş ekranı, ana panel iskeleti (menü, üst bar, dil seçimi TR/EN/AR), kullanıcı ve rol/yetki yönetimi ekranları. Modüller (müşteri, asansör, bakım…) sonraki aşamalarda bu iskelete eklenecek.
 
 ---

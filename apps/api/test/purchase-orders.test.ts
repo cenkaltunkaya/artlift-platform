@@ -41,7 +41,7 @@ type Po = {
 describe('satın alma siparişi', () => {
   it('sipariş verilir, kısmi teslim alınır, kalan tamamlanır; kritik listede "siparişte" görünür', async () => {
     const depot = await central();
-    const a = await material({ criticalLevel: 10, reorderQuantity: 20, purchasePrice: '50.00' });
+    const a = await material({ criticalLevel: 10, reorderQuantity: 20, purchasePrice: '50.00', vatRate: 20 });
     const b = await material({ name: 'TEST Halat', unit: 'METER', criticalLevel: 5 });
 
     // Sipariş öncesi kritik listede öneri: a için 20 (en az sipariş), b için 5.
@@ -61,7 +61,9 @@ describe('satın alma siparişi', () => {
     const po = created.body as Po;
     expect(po.number).toMatch(/^SAS-\d{4}-0001$/);
     expect(po.status).toBe('OPEN');
-    expect(po.total).toBeNull(); // b'nin fiyatı yok: toplam eksik bilgiyle gösterilmez
+    expect(po.total).toBeNull();
+    // Teslim alma formu satır KDV'sini hesaplayabilsin.
+    expect(po.lines.find((l) => l.material.id === a.id)).toMatchObject({ vatRate: 20 }); // b'nin fiyatı yok: toplam eksik bilgiyle gösterilmez
 
     // Kritik listede: siparişte 20 → yeni öneri 0 (ikinci kez sipariş önerilmez).
     crit = (await owner.get('/materials?belowCritical=true')).body.items;

@@ -40,7 +40,7 @@ const orderSelect = {
   version: true,
   createdBy: userRef,
   depot: { select: { id: true, name: true, type: true } },
-  lines: { select: { id: true, quantity: true, unitPrice: true, material: materialRef }, orderBy: { position: 'asc' } },
+  lines: { select: { id: true, quantity: true, unitPrice: true, material: { select: { ...materialRef.select, vatRate: true } } }, orderBy: { position: 'asc' } },
 } satisfies Prisma.PurchaseOrderSelect;
 type OrderRow = Prisma.PurchaseOrderGetPayload<{ select: typeof orderSelect }>;
 
@@ -101,7 +101,9 @@ function orderView(o: OrderRow, received: Map<string, Dec>, withCost: boolean) {
     const remaining = got.lessThan(l.quantity) ? l.quantity.minus(got) : ZERO;
     if (l.unitPrice) total = total.plus(l.unitPrice.times(l.quantity));
     else priced = false;
-    const base = { id: l.id, material: l.material, quantity: qty(l.quantity)!, receivedQuantity: qty(got)!, remainingQuantity: qty(remaining)! };
+    const { vatRate, ...material } = l.material;
+    // KDV oranı: teslim alma formu satır KDV'sini doğru hesaplasın (birim fiyat değil, iç bilgi değil).
+    const base = { id: l.id, material, vatRate: vatRate === null ? null : Number(vatRate.toFixed(2)), quantity: qty(l.quantity)!, receivedQuantity: qty(got)!, remainingQuantity: qty(remaining)! };
     return withCost ? { ...base, unitPrice: money(l.unitPrice) } : base;
   });
   const status: PurchaseOrderStatus = o.closedAt ? (anyReceived ? 'CLOSED' : 'CANCELLED') : allReceived ? 'RECEIVED' : anyReceived ? 'PARTIAL' : 'OPEN';

@@ -117,6 +117,7 @@ export type Movement = {
 export type PurchaseOrderLine = {
   id: string;
   material: { id: string; code: string; name: string; unit: StockUnit };
+  vatRate: number | null;
   quantity: number;
   receivedQuantity: number;
   remainingQuantity: number;

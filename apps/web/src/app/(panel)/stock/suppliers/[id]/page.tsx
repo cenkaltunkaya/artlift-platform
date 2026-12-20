@@ -13,7 +13,7 @@ import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/componen
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { fullName, useDate } from '@/lib/format';
+import { displayPhone, fullName, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { useStockFormat, type SupplierDetail } from '@/lib/stock';
 
@@ -59,7 +59,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
       s.phone ? (
         <a key="p" href={`tel:${s.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1.5 text-brand hover:underline" dir="ltr">
           <Phone className="size-3.5" aria-hidden />
-          {s.phone}
+          {displayPhone(s.phone)}
         </a>
       ) : (
         '—'

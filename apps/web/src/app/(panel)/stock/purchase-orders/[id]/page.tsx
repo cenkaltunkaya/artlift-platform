@@ -15,7 +15,7 @@ import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/componen
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { fullName, useDate } from '@/lib/format';
+import { displayPhone, fullName, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { useStockFormat, type PurchaseOrderDetail } from '@/lib/stock';
 
@@ -73,7 +73,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
             {o.supplierCard.contactName && <span className="text-muted">{o.supplierCard.contactName}</span>}
             {o.supplierCard.phone && (
               <a href={`tel:${o.supplierCard.phone.replace(/\s/g, '')}`} className="text-brand hover:underline" dir="ltr">
-                {o.supplierCard.phone}
+                {displayPhone(o.supplierCard.phone)}
               </a>
             )}
             {o.supplierCard.email && (

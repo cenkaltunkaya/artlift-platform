@@ -140,6 +140,25 @@ export const materialListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+/**
+ * Malzeme QR etiketi /stock/m/<kod> adresine gider. Okunan yazıdan malzeme kodunu çıkarır; adres değilse
+ * (üretici barkodu ya da elle yazılan kod) yazının kendisi döner. Sunucu kodu büyük-küçük harf gözetmeden, barkodu aynen arar.
+ */
+export const MATERIAL_QR_PATH = '/stock/m/';
+export function materialCodeFromScan(text: string): string {
+  const t = text.trim();
+  const m = /\/stock\/m\/([^/?#\s]+)/.exec(t);
+  return m ? decodeURIComponent(m[1]!) : t;
+}
+
+/** Etiket yazdırma: seçilen malzemeler ya da liste süzgeci (en çok 480 etiket = 20 sayfa). */
+export const MATERIAL_LABELS_MAX = 480;
+export const materialLabelsSchema = z.object({
+  ids: z.array(z.uuid()).max(MATERIAL_LABELS_MAX).optional(),
+  q: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(80).optional(),
+});
+
 const depotFields = {
   name: z.string().trim().min(1, 'errors.required').max(120, 'errors.too_long'),
   /** Araç deposunun sorumlu teknisyeni. */

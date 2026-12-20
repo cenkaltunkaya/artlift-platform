@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { useDate } from '@/lib/format';
+import { displayPhone, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import type { SupplierList, SupplierStats } from '@/lib/stock';
 
@@ -104,7 +104,7 @@ export default function SuppliersPage() {
                         {s.archivedAt && <Badge>{tc('archived')}</Badge>}
                       </span>
                       <span className="block truncate text-sm text-muted">
-                        {[s.contactName, s.phone, s.email].filter(Boolean).join(' · ') || t('noContact')}
+                        {[s.contactName, s.phone && displayPhone(s.phone), s.email].filter(Boolean).join(' · ') || t('noContact')}
                       </span>
                       {facts(s).length > 0 && <span className="block truncate text-xs text-muted">{facts(s).join(' · ')}</span>}
                     </span>

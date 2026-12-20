@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { Qty } from '@/components/stock/badges';
 import { MaterialSearch, type PickedMaterial } from '@/components/stock/material-search';
+import { ScanButton } from '@/components/stock/scan-dialog';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -83,6 +84,20 @@ function CountForm() {
     localStorage.removeItem(draftKey(depotId));
     setRestored(false);
     setRows((rs) => rs.filter((r) => depot.data?.items.some((i) => i.material.id === r.id)).map((r) => ({ ...r, counted: '' })));
+  };
+
+  // Okutulan malzeme: listedeyse süzgeç temizlenir ve miktar kutusuna gidilir; değilse listeye eklenir.
+  const focusRow = (id: string) =>
+    setTimeout(() => {
+      const el = document.getElementById(`counted-${id}`) as HTMLInputElement | null;
+      el?.scrollIntoView({ block: 'center' });
+      el?.focus();
+    }, 50);
+  const onScan = (m: PickedMaterial) => {
+    setQ('');
+    setView('all');
+    setRows((rs) => (rs.some((r) => r.id === m.id) ? rs : [...rs, { id: m.id, code: m.code, name: m.name, unit: m.unit, current: 0, counted: '' }]));
+    focusRow(m.id);
   };
 
   const set = (i: number, counted: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, counted } : r)));
@@ -198,9 +213,12 @@ function CountForm() {
             )}
             {rows.length > 0 && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('filterSearch')} aria-label={t('filterSearch')} className="h-11 ps-9 sm:h-10" />
+                <div className="flex min-w-0 flex-1 gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                    <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('filterSearch')} aria-label={t('filterSearch')} className="h-11 ps-9 sm:h-10" />
+                  </div>
+                  <ScanButton onFound={onScan} />
                 </div>
                 <div role="group" aria-label={t('filterView')} className="grid grid-cols-3 gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset">
                   {(['all', 'uncounted', 'diff'] as const).map((v) => {
@@ -262,6 +280,7 @@ function CountForm() {
                 })}
               </ul>
             )}
+            {depotId && rows.length === 0 && <ScanButton onFound={onScan} className="h-11 self-start sm:h-10" />}
             {depotId && (
               <MaterialSearch
                 label={t('addMaterial')}

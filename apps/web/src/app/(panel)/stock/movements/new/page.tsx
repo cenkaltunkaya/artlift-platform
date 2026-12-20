@@ -374,6 +374,8 @@ function NewMovement() {
               label={t('addMaterial')}
               exclude={lines.map((l) => l.id)}
               closeOnPick
+              scan
+              onScanExisting={focusQty}
               hint={usesSource ? (m) => t('available', { qty: f.qtyUnit(available(m.id), m.unit) }) : undefined}
               onPick={(m, full) => {
                 setLines((ls) => [...ls, { ...m, quantity: '', unitCost: costOf(full?.purchasePrice), vatRate: full?.vatRate ?? null }]);

@@ -1,6 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useEffect, useState } from 'react';
@@ -16,6 +16,8 @@ import { useCan } from '@/lib/session';
 import { useStockFormat, type Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { ScanButton } from '@/components/stock/scan-dialog';
+import { useRouter } from 'next/navigation';
 import { SortTh } from '@/components/ui/sort-th';
 import type { MaterialSort } from '@artlift/shared';
 
@@ -23,6 +25,7 @@ export default function MaterialsPage() {
   const t = useTranslations('stock.materials');
   const tc = useTranslations('common');
   const can = useCan();
+  const router = useRouter();
   const f = useStockFormat();
   const d = useDate();
   const withCost = can('stock.view_cost');
@@ -57,6 +60,13 @@ export default function MaterialsPage() {
     if (query) p.set('q', query);
     if (category) p.set('category', category);
     if (critical) p.set('belowCritical', 'true');
+    return p;
+  };
+  /** Etiket sayfası ekrandaki arama ve kategoriyle açılır (kritik/arşiv süzgeci etikete taşınmaz). */
+  const labelsQuery = () => {
+    const p = new URLSearchParams();
+    if (query) p.set('q', query);
+    if (category) p.set('category', category);
     return p;
   };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
@@ -98,6 +108,12 @@ export default function MaterialsPage() {
               </LinkButton>
             )}
             {can('stock.manage') && (
+              <LinkButton href={`/stock/materials/labels?${labelsQuery()}`} variant="secondary">
+                <QrCode className="size-4" aria-hidden />
+                {t('labels')}
+              </LinkButton>
+            )}
+            {can('stock.manage') && (
               <LinkButton href="/stock/materials/import" variant="secondary">
                 <Upload className="size-4" aria-hidden />
                 {t('import')}
@@ -119,6 +135,7 @@ export default function MaterialsPage() {
           q={q}
           onQ={setQ}
           placeholder={t('search')}
+          leading={<ScanButton label={t('scan')} onFound={(m) => router.push(`/stock/materials/${m.id}`)} className="h-11 shrink-0" />}
           chips={[
             ...(category ? [{ key: 'cat', label: `${t('category')}: ${category}`, onRemove: () => setCategory('') }] : []),
             ...(critical ? [{ key: 'critical', label: t('belowCriticalFilter'), onRemove: () => setCritical(false) }] : []),

@@ -1,0 +1,69 @@
+name: Sunucu bakımı
+
+# Satış öncesi destek hazırlığı (20.12.2026, docs/02-mimari.md 15.5a). GitHub > Actions > "Sunucu bakımı" >
+# "Run workflow" ile telefondan da çalışır:
+#   teshis             Sunucunun durum raporu (yalnız okur). Sonuç çalıştırma sayfasındaki "Özet"te görünür.
+#   onceki-surume-don  Program sürümünü bir önceki yayına döndürür; veriler değişmez. `canli` ortamında çalışır
+#                      (onaylayıcı tanımlıysa onay bekler).
+# Bağlantı yayındaki gibidir: önce DEPLOY_SSH_KEY (artlift kullanıcısı, sudo yalnız artlift-bakim), yoksa root şifresi.
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: 'Ne yapılsın?'
+        type: choice
+        required: true
+        default: teshis
+        options:
+          - teshis
+          - onceki-surume-don
+      neden:
+        description: 'Neden (kayda yazılır, isteğe bağlı)'
+        required: false
+
+concurrency:
+  group: yayinla
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  teshis:
+    if: inputs.islem == 'teshis'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      ISLEM: ${{ inputs.islem }}
+      NEDEN: ${{ inputs.neden }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bağlan ve çalıştır
+        run: bash deploy/sunucu/bakim-baglan.sh
+      - name: Özet
+        if: always()
+        run: |
+          [ -s bakim.log ] || exit 0
+          { echo "## Sunucu bakımı: $ISLEM"; echo '```'; cat bakim.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  onceki-surume-don:
+    if: inputs.islem == 'onceki-surume-don'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: canli
+    env:
+      SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      ISLEM: ${{ inputs.islem }}
+      NEDEN: ${{ inputs.neden }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bağlan ve çalıştır
+        run: bash deploy/sunucu/bakim-baglan.sh
+      - name: Özet
+        if: always()
+        run: |
+          [ -s bakim.log ] || exit 0
+          { echo "## Sunucu bakımı: $ISLEM"; echo '```'; cat bakim.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

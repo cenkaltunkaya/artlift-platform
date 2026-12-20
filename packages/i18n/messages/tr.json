@@ -97,6 +97,7 @@
     "profile": "Profilim",
     "customers": "Cariler",
     "contacts": "Rehber",
+    "calls": "Görüşmeler",
     "elevators": "Asansörler",
     "import": "Veri aktarımı",
     "onCall": "Nöbet takvimi",
@@ -589,6 +590,11 @@
       "_title": "Kişi rehberi",
       "read": "Rehberi görme",
       "manage": "Rehbere kişi ekleme / düzenleme / arşivleme"
+    },
+    "call": {
+      "_title": "Görüşme notları",
+      "read": "Görüşme notlarını görme",
+      "manage": "Görüşme notu yazma / geri dönüldü işaretleme"
     },
     "building": {
       "_title": "Binalar",
@@ -1434,6 +1440,11 @@
         "update": "Rehberdeki kişi güncellendi",
         "archive": "Rehberdeki kişi arşivlendi",
         "restore": "Rehberdeki kişi arşivden çıkarıldı"
+      },
+      "call": {
+        "create": "Görüşme notu yazıldı",
+        "done": "Görüşmeye geri dönüldü",
+        "archive": "Görüşme notu arşivlendi"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1481,7 +1492,8 @@
       "other": "Diğer",
       "purchase_order": "Satın alma siparişi",
       "supplier": "Tedarikçi",
-      "contact": "Kişi"
+      "contact": "Kişi",
+      "call": "Görüşme notu"
     },
     "filters": {
       "person": "Kişi",
@@ -1836,6 +1848,9 @@
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
     "already_in_portal": "Bu kişi bu yerde zaten portalda.",
+    "call_note_who": "Arayanın adını ya da telefonunu yazın veya bir cari seçin.",
+    "call_note_link": "Seçilen cari, bina veya kişi bulunamadı.",
+    "call_note_not_open": "Bu not geri dönülecekler listesinde değil.",
     "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok."
   },
   "customers": {
@@ -2012,6 +2027,86 @@
       "allBuildings": "tüm binalar",
       "autoHint": "Bakım, revizyon veya montaj teklifi onaylandığında, carinin portalda kimsesi yoksa yetkilisi kendiliğinden eklenir."
     }
+  },
+  "calls": {
+    "title": "Görüşmeler",
+    "description": "Arıza dışı telefon görüşmelerinin notları ve geri dönülecek aramalar.",
+    "new": "Görüşme notu",
+    "newHint": "Kim aradı, ne istedi? Geri dönülecekse işaretleyin, listede bekler.",
+    "write": "Not yaz",
+    "search": "Notlarda, kişide veya caride ara",
+    "viewLabel": "Görünüm",
+    "view": {
+      "all": "Tümü",
+      "open": "Geri dönülecek ({count})"
+    },
+    "stat": {
+      "open": "Geri dönülecek"
+    },
+    "topicsLabel": "Konu",
+    "allTopics": "Tüm konular",
+    "customerFilterClear": "Yalnız bu cari ×",
+    "empty": "Henüz görüşme notu yok.",
+    "emptyHint": "Müşteri arıza dışı bir şey için aradığında (bakım ne zaman, fatura, teklif) buraya kısa bir not düşün.",
+    "emptyOpen": "Geri dönülecek arama yok.",
+    "emptySearch": "Bu aramaya uyan not yok.",
+    "more": "Daha eski notlar",
+    "direction": {
+      "IN": "Gelen arama",
+      "OUT": "Biz aradık"
+    },
+    "directionLabel": "Görüşmenin yönü",
+    "topic": {
+      "MAINTENANCE": "Bakım",
+      "FAULT": "Arıza durumu",
+      "BILLING": "Fatura / ödeme",
+      "QUOTE": "Teklif",
+      "COMPLAINT": "Şikâyet",
+      "OTHER": "Diğer"
+    },
+    "field": {
+      "phone": "Telefon",
+      "person": "Arayan kişi",
+      "personOptional": "Görüşülen kişi (isteğe bağlı)",
+      "customer": "Cari (isteğe bağlı)",
+      "topic": "Konu",
+      "note": "Not",
+      "notePlaceholder": "Ör. Bakımın hangi gün yapılacağını sordu.",
+      "callback": "Geri dönülecek",
+      "callbackHint": "Açık kalır, \"Geri dönülecek\" listesinde bekler.",
+      "result": "Sonuç (isteğe bağlı)",
+      "resultPlaceholder": "Ör. Perşembe sabah bakım yapılacak dedik."
+    },
+    "linkedTo": "Kime bağlı",
+    "unlink": "Değiştir",
+    "matchesLabel": "Bu numara kayıtlı:",
+    "choose": "Seç",
+    "matchKind": {
+      "contact": "Rehberde",
+      "customer": "Cari",
+      "building": "Bina yöneticisi"
+    },
+    "unknownCaller": "Bu numara kayıtlı değil. Arayanın adını yazın; isterseniz cari seçin.",
+    "recentForPhone": "Bu numarayla son görüşmeler",
+    "saved": "Görüşme notu kaydedildi.",
+    "savedCallback": "Not kaydedildi; geri dönülecekler listesinde.",
+    "callbackOpen": "Geri dönülecek",
+    "markDone": "Geri dönüldü",
+    "doneSaved": "Geri dönüldü olarak işaretlendi.",
+    "doneBy": "{name} geri döndü · {when}",
+    "call": "Ara",
+    "callBack": "{name} kişisini ara",
+    "cardTitle": "Görüşmeler",
+    "cardOpen": "{count} geri dönülecek",
+    "cardLast": "Son görüşme {when}",
+    "cardEmpty": "Not yok",
+    "cardEmptyHint": "Bu cariyle görüşme notu yok.",
+    "cardAll": "Tüm görüşmeler",
+    "actions": "Diğer işlemler",
+    "archive": "Arşivle",
+    "archiveTitle": "Not arşivlensin mi?",
+    "archiveText": "Yanlış yazılan not listeden kalkar; silinmez, işlem geçmişinde kalır.",
+    "archived": "Not arşivlendi."
   },
   "buildings": {
     "title": "Bina",
@@ -9802,6 +9897,7 @@
     "fault": "Arıza aç",
     "customer": "Cari ekle",
     "contact": "Kişi ekle",
+    "call": "Görüşme notu",
     "payment": "Tahsilat al",
     "stock": "Stok hareketi",
     "leave": "İzin iste",

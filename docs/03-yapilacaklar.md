@@ -131,7 +131,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 
 ## Claude'un yapacakları
 - [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
-- [ ] 💻 Portala ekleme (20.12.2026, Cenk onayı): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
+- [x] 💻 Portala ekleme (20.12.2026, Cenk onayı; PR 108 canlıda): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
 - [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)
@@ -152,7 +152,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 📱 Ek istekler 1 ekranlarına telefondan bakıp onay ver (saha parça talebi, ofis talep ekranı, ana sayfa şeridi ve "En çok arıza" kartı, "Tümünü göster" sayfası)
 - [x] Web bildirimi VAPID anahtarları: GitHub'a eklenmesi gerekmiyor; yayın betiği sunucuda ilk yayında bir kez üretip `/opt/artlift/.env.secrets`'e yazıyor (düzeltildi 18.12.2026; önceki not yanlıştı). Kopyaları her gece yedeğin içinde.
 - [ ] Verimor dokümanından "ticari değil" alanının adını ve teslim raporu yöntemini doğrula
-- [ ] Satış öncesi destek hazırlığı: kalıcı "sunucu teşhis" ve "önceki sürüme geri dön" iş akışları, arıza durumunda ne yapılacağını anlatan kısa el kitabı (telefondan okunur). (Yedek, geri yükleme ve izleme Aşama 15'e taşındı.)
+- [x] Satış öncesi destek hazırlığı: GitHub > Actions > "Sunucu bakımı" (teşhis / önceki sürüme dön; 20.12.2026), acil durum el kitabına eklendi. (Yedek, geri yükleme ve izleme Aşama 15'te.)
 - [x] 💻 Aşama 14 sunucu: cihaz kaydı, saha veri paketi, işlenemeyen saha kayıtları, uygulama bildirimi kanalı (Expo), müşteri bildirimleri, hesap silme, sürüm denetimi, teknisyen kapsamı (`ASSIGNED`), konum işareti
 - [x] 💻 Aşama 14 mobil uygulama (`apps/mobile`): teknisyen, ofis ve müşteri ekranları, çevrimdışı paket ve gönderim kuyruğu, bildirimler, yüz/parmak iziyle açma
 - [x] 💻 Aşama 14 web: hesap silme sayfası, uygulama bağlantı dosyaları, QR sayfasında "Uygulamayı indir", web saha ekranında "uygulamayı kullanın" uyarısı, ofis "Telefonlar" ve "İşlenemeyen saha kayıtları" ekranları

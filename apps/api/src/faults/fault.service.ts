@@ -31,7 +31,7 @@ import { notifyUsers } from '../messaging/outbox.js';
 import { AccountService } from '../account/account.service.js';
 import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../common/errors.js';
-import { PENDING_PART_REQUEST_STATUSES } from '@artlift/shared';
+import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -602,6 +602,51 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { urgent, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.priority', entityType: 'fault', entityId: id, before: { urgent: f.urgent }, after: { number: f.number, urgent }, ip });
       return { ok: true, urgent };
+    });
+  }
+
+  /**
+   * Arızadan müşteriye elle SMS (20.12.2026, ofis kullanıcı denemesi). Alıcı: bina yöneticisi (bina kartı), arızayı
+   * bildiren, carinin telefonu ya da elle yazılan numara. Carinin SMS ayarı, aylık sınır ve sessiz saat geçerlidir;
+   * `now` (ofis bilerek "hemen gönder" dedi) sessiz saati ve sınırı beklemez. Sonuç olduğu gibi döner (gönderildi /
+   * sabah gidecek / neden gönderilmedi), arıza sayfasındaki "Müşteriye giden mesajlar"da da görünür.
+   */
+  async sendSms(auth: AuthContext, id: string, input: FaultSmsInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          number: true,
+          reporterPhone: true,
+          elevator: { select: { buildingId: true, building: { select: { name: true, managerPhone: true, customerId: true, customer: { select: { phone: true } } } } } },
+        },
+      });
+      if (!f) throw Errors.notFound();
+      const b = f.elevator.building;
+      const phone =
+        input.target === 'MANAGER' ? b.managerPhone : input.target === 'REPORTER' ? f.reporterPhone : input.target === 'CUSTOMER' ? b.customer.phone : (input.phone ?? null);
+      if (!phone) throw Errors.badRequest('FAULT_SMS_NO_PHONE');
+      const [r] = await this.messages.enqueue(tx, auth.tenantId, {
+        kind: 'FAULT_MANUAL',
+        channels: ['SMS'],
+        target: { type: 'PHONE', phone, customerId: b.customerId, buildingId: f.elevator.buildingId },
+        params: { building: b.name, number: f.number, body: input.text },
+        ref: { type: 'fault', id: f.id },
+        urgent: input.now,
+        manual: true,
+        createdById: auth.userId,
+      });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'fault.sms',
+        entityType: 'fault',
+        entityId: f.id,
+        after: { number: f.number, target: input.target, now: input.now, status: r!.status, skipReason: r!.skipReason },
+        ip,
+      });
+      return { id: r!.id, status: r!.status, to: r!.to, skipReason: r!.skipReason, notBefore: r!.notBefore };
     });
   }
 

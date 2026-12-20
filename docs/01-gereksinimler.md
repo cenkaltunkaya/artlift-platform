@@ -534,6 +534,13 @@ Kural: müşteri tarafında **SMS bugün gittiği yerden fazlasına gitmez** (ma
 
 **İstisna (proje sahibi kararı, 18.12.2026):** ofisin telefonla aldığı ve panelden açtığı her arızada bina yöneticisine kısa bir "arızanız alındı" SMS'i gider (ör. "Artlift: Yıldız Apt. A Blok için arıza kaydınız alındı (AR-…). Ekibimiz en kısa sürede ilgilenecek."). SMS sayısı bu nedenle artar. Koşullar: yalnızca bina kartındaki **yönetici telefonuna** gider (yönetici telefonu yoksa gönderilmez, carinin telefonuna düşmez); portaldan bildirilen arızada gitmez (orada bildirene e-posta gider); mahsur kalma arızasında gitmez (yönetici zaten "ekip yolda" SMS'ini alır, çift SMS olmaz); carinin "SMS gönderilsin" ayarı, sessiz saat ve "uygulamada bildirimi açık olana SMS gönderme" ayarı geçerlidir. Firma bu mesajı Ayarlar > Mesaj metinleri'nden kapatabilir (kapalıyken mesaj geçmişinde "Atlandı: firma bu mesajı kapattı" görünür).
 
+**Arızadan müşteriye elle SMS ve arızanın mesajları (20.12.2026, ofis kullanıcı denemesi):**
+- Arıza sayfasında **"Mesajlar"** kartı: bu arıza için giden tüm SMS/e-postalar (müşteriye ve ekibe) gerçek durumuyla: Gönderildi / Ulaştı, sessiz saatteyse "Sessiz saat: sabah 08:30'da gidecek", atlandıysa nedeni ("Carinin SMS ayarı kapalı", "Telefon numarası yok"...). Satıra dokununca mesajın ayrıntısı açılır. Görmek için `message.read`.
+- Kartta **"SMS gönder"** (`fault.manage`; hazır rollerde Yetkili ve Ofis): kime (bina yöneticisi, arızayı bildiren, carinin telefonu ya da başka numara; numarası olmayan seçilemez), hazır metin (Arıza alındı, Ekip yolda, Parça bekleniyor, Arıza giderildi, Bizi arayın; seçince kutuya bina adı ve arıza numarasıyla dolar, değiştirilebilir) ya da serbest metin (en çok 300 harf). Başına firma adı eklenir ("Artlift Asansör: ..."); pencerede müşteriye gidecek metin ve SMS sayısı görünür.
+- Carinin "SMS gönderilsin" ayarı ve aylık SMS sınırı geçerlidir. Sessiz saatte mesaj sabahı bekler; pencere bunu söyler ve "Beklemeden hemen gönder" seçeneği sunar (yalnız gerçekten gerekiyorsa; bu seçenek sessiz saati ve aylık sınırı beklemez).
+- Gönderimden sonra sonuç açıkça yazılır: "SMS gönderiliyor: 0532 ...", "Sessiz saat: sabah 08:30'da gidecek" ya da "Gönderilmedi: neden". Gönderim işlem geçmişine yazılır. Mesaj metni şablon değildir (Mesaj metinleri ekranında çıkmaz).
+
+
 #### B.3 Alıcı ve tercih kuralları
 
 - **Müşteri SMS'i:** bina kartındaki yönetici telefonu, yoksa carinin telefonu (bugünkü gibi). Carinin "SMS gönderilsin" ayarı kapalıysa gitmez.

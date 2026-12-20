@@ -7,6 +7,8 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { buildingSearch, customerSearch } from './views.js';
+import { PortalService } from '../portal/portal.service.js';
+import type { portalAddSchema } from '@artlift/shared';
 
 type CreateInput = z.output<typeof createContactSchema>;
 type UpdateInput = z.output<typeof updateContactSchema>;
@@ -90,6 +92,7 @@ export class ContactsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly portal: PortalService,
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
@@ -109,8 +112,21 @@ export class ContactsService {
     });
   }
 
+  /** Kart: kişi + bağlantılar; portal yöneticisine (portal.manage) telefonla eşleşen portal hesabının durumu da döner. */
   get(auth: AuthContext, id: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => this.view(await this.find(tx, id)));
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await this.find(tx, id);
+      return { ...this.view(c), portal: auth.permissions.has('portal.manage') ? await this.portal.contactPortalStatus(tx, c.phone) : null };
+    });
+  }
+
+  /** Kişi kartından "Portala ekle" (onay beklemez, şifre belirleme SMS'i gider). */
+  addToPortal(auth: AuthContext, id: string, input: z.output<typeof portalAddSchema>, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.portal.addContact(tx, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, input, 'manual');
+      const c = await this.find(tx, id);
+      return { ...this.view(c), portal: await this.portal.contactPortalStatus(tx, c.phone) };
+    });
   }
 
   create(auth: AuthContext, input: CreateInput, ip: string) {
@@ -180,7 +196,7 @@ export class ContactsService {
   private linkSelect(short: boolean) {
     return {
       customers: { where: { archivedAt: null }, select: { id: true, name: true, contactRole: true, status: true }, orderBy: { name: 'asc' as const }, ...(short ? { take: 5 } : {}) },
-      buildings: { where: { archivedAt: null }, select: { id: true, name: true, customer: { select: { id: true, name: true } } }, orderBy: { name: 'asc' as const }, ...(short ? { take: 5 } : {}) },
+      buildings: { where: { archivedAt: null }, select: { id: true, name: true, customer: { select: { id: true, name: true, status: true } } }, orderBy: { name: 'asc' as const }, ...(short ? { take: 5 } : {}) },
     } satisfies Prisma.ContactSelect;
   }
 
@@ -191,13 +207,13 @@ export class ContactsService {
   }
 
   /** Kişi + nerede görevli olduğu (cari sıfatıyla, yöneticisi olduğu binalar). */
-  private view(c: ContactRow & { customers: { id: string; name: string; contactRole: string | null; status: string }[]; buildings: { id: string; name: string; customer: { id: string; name: string } }[] }) {
+  private view(c: ContactRow & { customers: { id: string; name: string; contactRole: string | null; status: string }[]; buildings: { id: string; name: string; customer: { id: string; name: string; status: string } }[] }) {
     const { customers, buildings, ...rest } = c;
     return {
       ...rest,
       links: [
-        ...customers.map((x) => ({ type: 'customer' as const, id: x.id, name: x.name, role: x.contactRole ?? 'CUSTOMER_CONTACT', customerName: null })),
-        ...buildings.map((x) => ({ type: 'building' as const, id: x.id, name: x.name, role: 'BUILDING_MANAGER', customerName: x.customer.name === x.name ? null : x.customer.name })),
+        ...customers.map((x) => ({ type: 'customer' as const, id: x.id, name: x.name, role: x.contactRole ?? 'CUSTOMER_CONTACT', customerName: null, prospect: x.status === 'PROSPECT' })),
+        ...buildings.map((x) => ({ type: 'building' as const, id: x.id, name: x.name, role: 'BUILDING_MANAGER', customerName: x.customer.name === x.name ? null : x.customer.name, prospect: x.customer.status === 'PROSPECT' })),
       ],
     };
   }

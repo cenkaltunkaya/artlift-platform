@@ -1163,7 +1163,8 @@
         "reject": "Portal kaydı reddedildi",
         "deactivate": "Portal kullanıcısı pasife alındı",
         "invite_create": "Portal davet kodu oluşturuldu",
-        "invite_archive": "Portal davet kodu kaldırıldı"
+        "invite_archive": "Portal davet kodu kaldırıldı",
+        "add": "Portala eklendi"
       },
       "material": {
         "purchase_price_from_stock_in": "Alış fiyatı stok girişinden dolduruldu",
@@ -1830,7 +1831,10 @@
     "view_as_self": "Kendi hesabınızı seçemezsiniz.",
     "view_as_user_inactive": "Bu kişi pasif; gözüyle bakılamaz.",
     "supplier_name_taken": "Bu adla bir tedarikçi kartı zaten var.",
-    "contact_not_found": "Seçilen kişi rehberde bulunamadı ya da arşivde."
+    "contact_not_found": "Seçilen kişi rehberde bulunamadı ya da arşivde.",
+    "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
+    "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
+    "already_in_portal": "Bu kişi bu yerde zaten portalda."
   },
   "customers": {
     "title": "Cariler",
@@ -1978,6 +1982,33 @@
       "newHint": "Kaydedince rehbere yeni kişi olarak eklenir.",
       "role": "Sıfatı",
       "openCard": "Kişi kartı"
+    },
+    "portal": {
+      "title": "Müşteri portalı",
+      "add": "Portala ekle",
+      "addMore": "Başka yere ekle",
+      "dialogTitle": "Portala ekle",
+      "dialogDescription": "{name} onay beklemeden portala eklenir. Kişiye SMS gider; şifresini SMS koduyla kendisi belirler.",
+      "place": "Nereye",
+      "placeCustomer": "{name} · tüm binalar",
+      "placeBuilding": "{name} · tek bina",
+      "prospect": "{name} (aday cari, eklenemez)",
+      "role": "Yetkisi",
+      "roleStaffHint": "Görevli yalnız tek binaya eklenir.",
+      "done": "{name} portala eklendi",
+      "doneSms": "{name} portala eklendi, şifre belirleme SMS'i gönderildi",
+      "noPhone": "Portala eklemek için önce kişiye telefon numarası girin.",
+      "noLinks": "Portala eklemek için önce bu kişiyi bir carinin yetkilisi ya da bir binanın yöneticisi seçin.",
+      "staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
+      "notIn": "Portalda değil.",
+      "status": {
+        "ACTIVE": "Portalda",
+        "PENDING": "Kaydı onay bekliyor",
+        "INACTIVE": "Portal hesabı pasif"
+      },
+      "placeLine": "{role} · {place}",
+      "allBuildings": "tüm binalar",
+      "autoHint": "Bakım, revizyon veya montaj teklifi onaylandığında, carinin portalda kimsesi yoksa yetkilisi kendiliğinden eklenir."
     }
   },
   "buildings": {
@@ -6433,6 +6464,7 @@
       "FAULT_OFFICE_RECEIVED": "{company}: {building} {elevator} için arıza kaydınız alındı ({number}). Ekibimiz en kısa sürede ilgilenecek.",
       "PORTAL_APPROVED": "{company}: müşteri portalı kaydınız onaylandı. Telefon numaranız ve şifrenizle giriş yapabilirsiniz: {link}",
       "PORTAL_REJECTED": "{company}: müşteri portalı kaydınız onaylanmadı. Bilgi için firmamızı arayabilirsiniz.",
+      "PORTAL_ADDED": "{company}: müşteri portalına eklendiniz. Şifrenizi belirleyip giriş yapın: {link}",
       "QUOTE_SENT": "{company}: {building} için {number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: {link}",
       "WORK_ORDER_CUSTOMER_WAIT": "{company}: {building} {number} işinde sizden beklenen işler: {tasks}. Tamamlanınca bize haber verin. {link}",
       "WORK_ORDER_DELIVERED": "{company}: {building} {number} işi {date} tarihinde teslim edildi. Teslim tutanağı: {link}",
@@ -6541,6 +6573,7 @@
       "FAULT_OFFICE_RECEIVED": "Arıza alındı SMS'i (ofisin açtığı arıza)",
       "PORTAL_APPROVED": "Portal kaydı onaylandı",
       "PORTAL_REJECTED": "Portal kaydı onaylanmadı",
+      "PORTAL_ADDED": "Portala eklendiniz",
       "QUOTE_SENT": "Teklif gönderildi",
       "WORK_ORDER_CUSTOMER_WAIT": "İş emri: müşteri bekleniyor",
       "WORK_ORDER_DELIVERED": "İş emri teslim (imzalı)",

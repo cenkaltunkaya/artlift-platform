@@ -130,6 +130,8 @@ export const MESSAGE_KINDS = {
   FAULT_OFFICE_RECEIVED: { ...C(['SMS'], ['building', 'elevator', 'number']), optional: true },
   PORTAL_APPROVED: C(['SMS'], ['link'], ['link']),
   PORTAL_REJECTED: C(['SMS'], []),
+  /** Ofis rehber kişisini portala ekledi (elle veya onaylı tekliften): şifre belirleme bağlantısı. */
+  PORTAL_ADDED: C(['SMS'], ['link'], ['link']),
   QUOTE_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'link'], ['link']),
   /** Ek istekler 1: ofis müşteri adına onay/ret kaydetti — yöneticiye yalnızca bilgi e-postası (SMS yok, maliyet kuralı). */
   QUOTE_OFFICE_APPROVED: C(['EMAIL'], ['building', 'number', 'person', 'date', 'link'], ['link']),

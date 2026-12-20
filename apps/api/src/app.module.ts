@@ -108,6 +108,7 @@ import { ProfitService } from './reports/profit.service.js';
 import { ReportExportService } from './reports/report-export.service.js';
 import { ReportPdfService } from './reports/report-pdf.service.js';
 import { MonthlySummaryService } from './reports/monthly-summary.service.js';
+import { DaySummaryService } from './reports/day-summary.service.js';
 import { ReportScanService } from './reports/report-scan.service.js';
 import { StaffScanService } from './staff/staff-scan.service.js';
 import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
@@ -287,6 +288,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     ReportExportService,
     ReportPdfService,
     MonthlySummaryService,
+    DaySummaryService,
     ReportScanService,
     // Aşama 14: mobil uygulama (cihaz kaydı, saha paketi, işlenemeyen kayıtlar, hesap silme, uygulama bildirimi)
     { provide: MOBILE_PUSH_PROVIDER, inject: [ENV], useFactory: (env: Env) => createMobilePushProvider(env) },

@@ -8288,6 +8288,10 @@
         "dashboard": {
           "name": "Yönetim paneli",
           "description": "Ciro, tahsilat, bakım, arıza ve teklif özetleri"
+        },
+        "daySummary": {
+          "name": "Gün sonu özeti",
+          "description": "Bugün açılan/kapanan arızalar, bakımlar, teklifler, tahsilat; kopyala ve yazdır"
         }
       },
       "maintenance": {
@@ -9249,6 +9253,50 @@
       "save": "Kaydet",
       "title": "Rapor ayarları",
       "description": "Arıza hedef süreleri ve haftalık özet e-postası."
+    },
+    "daySummary": {
+      "title": "Gün sonu özeti",
+      "description": "Günün arıza, bakım, teklif, tahsilat ve stok sayıları",
+      "date": "Gün",
+      "copyButton": "Kopyala",
+      "print": "Yazdır",
+      "copied": "Özet kopyalandı. WhatsApp'a yapıştırabilirsiniz.",
+      "copyFailed": "Kopyalanamadı.",
+      "faults": "Arızalar",
+      "opened": "Açılan",
+      "openedTrapped": "Açılan ({count} mahsur)",
+      "resolved": "Giderilen",
+      "resolvedOffice": "Giderilen ({count} ofisten)",
+      "cancelled": "İptal edilen",
+      "openNow": "Şu an açık",
+      "listTitle": "Bugün açılan arızalar",
+      "listMore": "İlk {shown} arıza gösteriliyor (toplam {count}).",
+      "noFaults": "Bu gün arıza açılmadı.",
+      "trapped": "Mahsur",
+      "urgent": "Acil",
+      "maintenance": "Bakımlar",
+      "completed": "Yapılan",
+      "plannedLeft": "Bugüne planlı, yapılmadı",
+      "monthOpen": "Bu ay yapılmamış",
+      "quotes": "Teklifler",
+      "sent": "Gönderilen",
+      "approved": "Onaylanan",
+      "rejected": "Reddedilen",
+      "payments": "Tahsilat",
+      "paymentCount": "{count} tahsilat",
+      "stock": "Stok",
+      "movements": "Stok hareketi",
+      "received": "Stok girişi",
+      "copy": {
+        "title": "{company} · {day} gün sonu",
+        "faults": "Arıza: {opened} açıldı ({trapped} mahsur), {resolved} giderildi, {cancelled} iptal.",
+        "openNow": "Şu an açık: {open} (havuzda {unassigned}, mahsur {trapped}).",
+        "maintenance": "Bakım: {completed} yapıldı; bugüne planlı {left} kaldı; bu ay yapılmamış {month}.",
+        "quotes": "Teklif: {sent} gönderildi, {approved} onaylandı, {rejected} reddedildi.",
+        "payments": "Tahsilat: {count} işlem, {total}.",
+        "stock": "Stok: {movements} hareket ({received} giriş)."
+      },
+      "openNowDetail": "{trapped} mahsur · {urgent} acil · {unassigned} havuzda"
     }
   },
   "mobile": {

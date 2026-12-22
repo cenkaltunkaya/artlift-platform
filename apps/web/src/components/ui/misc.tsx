@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { useId, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import { ChevronDown } from 'lucide-react';
 import { useAccordionItem, useAccordionSection } from './accordion';
@@ -25,8 +26,13 @@ export function CardHeader({
 }) {
   const acc = useAccordionItem();
   const desc = acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
+  const headRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const fit = useCompactActions(headRef, titleRef, !!actions);
+  // Cenk 22.12: düğmeler başlığın altına düşüp kartı uzatmasın. Başlık + açıklama esner (uzunsa alt satıra kırılır),
+  // düğmeler hep başlık satırında sağda; telefonda küçülür, ikiden çoksa yalnız ikon kalır (globals.css `.card-actions`).
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
+    <div ref={headRef} className={cn('flex items-center gap-3 border-b border-line px-5 py-3.5 sm:py-4', acc && 'relative cursor-pointer select-none', fit === 2 && 'flex-wrap')}>
       {acc && (
         <button
           type="button"
@@ -38,26 +44,63 @@ export function CardHeader({
           <span className="sr-only">{title}</span>
         </button>
       )}
-      <div className={cn('flex min-w-0 items-start gap-3', acc && 'flex-1')}>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
             {icon}
           </span>
         )}
-        <div className={cn('min-w-0', icon && !desc && 'self-center')}>
-          <h2 className="text-[15px] font-semibold">{title}</h2>
-          {desc && <div className="mt-0.5 text-sm text-muted">{desc}</div>}
+        <div ref={titleRef} className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold break-words">{title}</h2>
+          {desc && <div className="mt-0.5 text-sm break-words text-muted max-sm:line-clamp-2">{desc}</div>}
         </div>
       </div>
-      {/* Akordeonda telefonda düğmeler ikinci satıra iner; başlık sıkışmaz, ok başlığın yanında kalır. */}
-      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:order-last max-sm:basis-full max-sm:flex-wrap', acc && icon && 'max-sm:ps-11')}>{actions}</div>}
-      {acc && (
-        <ChevronDown
-          aria-hidden
-          className={cn('pointer-events-none size-5 shrink-0 self-center text-muted transition-transform', acc.open && 'rotate-180 text-brand')}
-        />
+      {actions && (
+        <div data-compact={fit > 0 || undefined} className={cn('card-actions flex shrink-0 items-center gap-1.5 sm:gap-2', acc && 'relative z-10', fit === 2 && 'order-last basis-full flex-wrap', fit === 2 && icon && 'ps-11')}>
+          {actions}
+        </div>
       )}
+      {acc && <AccordionChevron open={acc.open} />}
     </div>
+  );
+}
+
+/**
+ * Başlık yazısına 9 rem'den az yer kalıyorsa (telefonda uzun başlık + yazılı düğme) düğmeler yalnız ikona iner
+ * (globals.css `.card-actions[data-compact]`). Kart genişliği değişince yeniden ölçülür.
+ */
+function useCompactActions(head: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>, enabled: boolean) {
+  // 0: düğmeler yazılı, 1: yalnız ikon, 2: hâlâ sığmıyor (ikonsuz düğmeler) → düğmeler başlığın altına iner.
+  const [level, setLevel] = useState(0);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = head.current;
+    if (!enabled || !el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [enabled, head]);
+  useEffect(() => setLevel(0), [width]);
+  useEffect(() => {
+    if (!enabled || level >= 2 || !title.current || !width) return;
+    if (title.current.clientWidth < (level === 0 ? 144 : 96)) setLevel(level + 1);
+  });
+  return level;
+}
+
+/** Akordeon başlığındaki ok: kapalıyken gri daire, açıkken marka renginde dolu daire ve yukarı döner. */
+export function AccordionChevron({ open, className }: { open: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'acc-chevron pointer-events-none flex size-7 shrink-0 items-center justify-center rounded-full transition-[background-color,color,rotate] duration-200',
+        open ? 'rotate-180 bg-brand text-on-brand' : 'bg-canvas text-muted ring-1 ring-line ring-inset',
+        className,
+      )}
+    >
+      <ChevronDown className="size-4" />
+    </span>
   );
 }
 
@@ -327,6 +370,50 @@ export function StatTile({
   );
 }
 
+/**
+ * Kapalı form bölümünün başlığında doldurulmuş alanların kısa özeti ("Ceren Altunkaya · 0532 … · ceren@…").
+ * Alanlar DOM'dan okunur; her form için ayrı kod gerekmez. `data-summary` taşıyan öğe (ör. rehberden seçilen kişi)
+ * kendi metnini verir. Şifre, onay kutusu ve ilk seçenekte duran seçimler sayılmaz.
+ */
+function readFilled(root: HTMLElement): string {
+  const parts: string[] = [];
+  root.querySelectorAll<HTMLElement>('input, select, textarea, [data-summary]').forEach((f) => {
+    let v = '';
+    if (f.dataset.summary) v = f.dataset.summary;
+    else if (f instanceof HTMLInputElement) {
+      if (['hidden', 'password', 'checkbox', 'radio', 'file', 'button', 'submit', 'search'].includes(f.type)) return;
+      v = f.value;
+    } else if (f instanceof HTMLTextAreaElement) v = f.value;
+    else if (f instanceof HTMLSelectElement) v = f.selectedIndex > 0 && f.value ? (f.selectedOptions[0]?.text ?? '') : '';
+    v = v.trim().replace(/\s+/g, ' ');
+    if (v) parts.push(v.length > 40 ? `${v.slice(0, 39)}…` : v);
+  });
+  return parts.slice(0, 4).join(' · ');
+}
+
+function useFilledSummary(ref: RefObject<HTMLElement | null>, active: boolean) {
+  const [text, setText] = useState('');
+  // Form yeniden çizildikçe (setValue/reset olay üretmez) ve yazıldıkça özet güncellenir.
+  useEffect(() => {
+    if (active && ref.current) {
+      const next = readFilled(ref.current);
+      if (next !== text) setText(next);
+    }
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el) return;
+    const read = () => setText(readFilled(el));
+    el.addEventListener('input', read);
+    el.addEventListener('change', read);
+    return () => {
+      el.removeEventListener('input', read);
+      el.removeEventListener('change', read);
+    };
+  }, [active, ref]);
+  return text;
+}
+
 /** Uzun formlarda bölüm: geniş ekranda solda başlık/açıklama, sağda alanlar. */
 export function FormSection({
   icon,
@@ -334,6 +421,7 @@ export function FormSection({
   description,
   children,
   id,
+  summary,
 }: {
   icon?: ReactNode;
   title: ReactNode;
@@ -341,18 +429,32 @@ export function FormSection({
   children: ReactNode;
   /** Bir AccordionGroup içinde katlanır bölüm anahtarı; kapalıyken alanlar yerinde kalır (form durumu kaybolmaz). */
   id?: string;
+  /** Kapalıyken başlıkta gösterilecek özet; verilmezse doldurulan alanlardan kendiliğinden çıkarılır. */
+  summary?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const bodyId = useId();
+  const t = useTranslations('common');
   const fold = useAccordionSection(id, ref);
+  const filled = useFilledSummary(bodyRef, !!fold && !fold.open && summary === undefined);
+  // Kapalı bölümde doğrulama hatası belirince bölüm kendiliğinden açılır (yalnız hata yeni çıktığında; kullanıcı
+  // isterse yeniden kapatabilir).
+  const hadError = useRef(false);
+  useEffect(() => {
+    const has = !!bodyRef.current?.querySelector('[aria-invalid="true"], [role="alert"][id$="-msg"]');
+    if (has && !hadError.current && fold && !fold.open) fold.show();
+    hadError.current = has;
+  });
   const iconBox = icon && (
     <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
       {icon}
     </span>
   );
   if (fold) {
+    const closedText = summary ?? (filled || t('notFilled'));
     return (
-      <section ref={ref} data-accordion-section={id} data-open={fold.open || undefined} className="scroll-mt-20 border-b border-line last:border-b-0">
+      <section ref={ref} data-accordion-section={id} data-open={fold.open || undefined} className="acc-section form-section scroll-mt-20 border-b border-line last:border-b-0">
         <h2>
           <button
             type="button"
@@ -364,19 +466,21 @@ export function FormSection({
             {iconBox}
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold">{title}</span>
-              {description && fold.open && <span className="mt-0.5 block text-[13px] font-normal leading-relaxed text-muted">{description}</span>}
+              {fold.open
+                ? description && <span className="mt-0.5 block text-[13px] font-normal leading-relaxed text-muted">{description}</span>
+                : <span data-testid="section-summary" className={cn('mt-0.5 block truncate text-[13px] font-normal', filled || summary !== undefined ? 'text-ink/80' : 'text-muted')}>{closedText}</span>}
             </span>
-            <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted transition-transform', fold.open && 'rotate-180 text-brand')} />
+            <AccordionChevron open={fold.open} />
           </button>
         </h2>
-        <div id={bodyId} className={cn('min-w-0 px-5 pb-6 pt-2 sm:px-6', !fold.open && 'hidden')}>
+        <div ref={bodyRef} id={bodyId} className="acc-body min-w-0 px-5 pb-6 pt-2 sm:px-6">
           {children}
         </div>
       </section>
     );
   }
   return (
-    <section ref={ref} data-accordion-section={id} className="grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
+    <section ref={ref} data-accordion-section={id} className="form-section grid gap-5 border-b border-line px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
       <div className="flex items-start gap-3">
         {iconBox}
         <div className="min-w-0">
@@ -384,7 +488,7 @@ export function FormSection({
           {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
         </div>
       </div>
-      <div className="min-w-0">{children}</div>
+      <div ref={bodyRef} className="min-w-0">{children}</div>
     </section>
   );
 }

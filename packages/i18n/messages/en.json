@@ -1,5 +1,6 @@
 {
   "common": {
+    "notFilled": "Not filled in yet",
     "close": "Close",
     "cancel": "Cancel",
     "copy": "Copy",
@@ -3040,7 +3041,11 @@
       },
       "unanswered": "Not marked",
       "allNa": "Not on this elevator",
-      "faultCount": "{count} not OK"
+      "faultCount": "{count} not OK",
+      "okOf": "{ok}/{total} OK",
+      "summaryAllOk": "All items OK",
+      "summaryFaults": "{count, plural, one {# item not OK} other {# items not OK}}",
+      "summaryUnanswered": "{count} items not marked"
     },
     "scanButton": "Start maintenance with QR",
     "start": "Start",
@@ -3454,7 +3459,9 @@
       "resultSent": "Sending SMS: {phone}",
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
-    }
+    },
+    "faultyCount": "{count, plural, one {# item not OK} other {# items not OK}}",
+    "unsigned": "Not signed"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3753,7 +3760,9 @@
       "shelfLocation": "Shelf location",
       "shelfLocationHint": "E.g. A3-2",
       "reorderQuantity": "Minimum order quantity",
-      "reorderQuantityHint": "For reels/packs; the order list suggests this when the shortage is smaller."
+      "reorderQuantityHint": "For reels/packs; the order list suggests this when the shortage is smaller.",
+      "pricesHint": "Purchase, sale price and VAT",
+      "noteHint": "Fitting and usage note"
     },
     "materials": {
       "title": "Materials",
@@ -8347,7 +8356,8 @@
       "claimedBy": "{name} is on it"
     },
     "office": {
-      "faultCard": "Urgent part requests"
+      "faultCard": "Urgent part requests",
+      "count": "{count, plural, one {# request} other {# requests}}"
     },
     "detail": {
       "back": "Urgent part requests",

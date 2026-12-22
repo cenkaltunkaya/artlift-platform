@@ -25,7 +25,7 @@ export const buttonClass = ({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}) =>
   cn(
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55',
+    'btn inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55',
     size === 'md' ? 'h-10 px-4 text-sm' : 'h-8 px-3 text-[13px]',
     variants[variant],
     className,

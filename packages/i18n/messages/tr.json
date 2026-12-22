@@ -1,5 +1,6 @@
 {
   "common": {
+    "notFilled": "Henüz doldurulmadı",
     "close": "Kapat",
     "cancel": "Vazgeç",
     "copy": "Kopyala",
@@ -3040,7 +3041,11 @@
       },
       "unanswered": "İşaretlenmedi",
       "allNa": "Bu asansörde yok",
-      "faultCount": "{count} uygun değil"
+      "faultCount": "{count} uygun değil",
+      "okOf": "{ok}/{total} uygun",
+      "summaryAllOk": "Tüm maddeler uygun",
+      "summaryFaults": "{count, plural, one {# madde uygun değil} other {# madde uygun değil}}",
+      "summaryUnanswered": "{count} madde işaretlenmedi"
     },
     "scanButton": "QR ile bakım başlat",
     "start": "Başlat",
@@ -3454,7 +3459,9 @@
       "resultSent": "SMS gönderiliyor: {phone}",
       "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
       "resultSkipped": "SMS gönderilmedi: {reason}"
-    }
+    },
+    "faultyCount": "{count, plural, one {# madde uygun değil} other {# madde uygun değil}}",
+    "unsigned": "İmza alınmadı"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3753,7 +3760,9 @@
       "shelfLocation": "Raf yeri",
       "shelfLocationHint": "Ör. A3-2",
       "reorderQuantity": "En az sipariş miktarı",
-      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir."
+      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir.",
+      "pricesHint": "Alış, satış fiyatı ve KDV",
+      "noteHint": "Montaj ve kullanım notu"
     },
     "materials": {
       "title": "Malzemeler",
@@ -8347,7 +8356,8 @@
       "claimedBy": "{name} bakıyor"
     },
     "office": {
-      "faultCard": "Acil parça talepleri"
+      "faultCard": "Acil parça talepleri",
+      "count": "{count} talep"
     },
     "detail": {
       "back": "Acil parça talepleri",

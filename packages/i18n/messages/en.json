@@ -58,7 +58,8 @@
       "failed": "Couldn’t prepare the PDF. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it.",
       "viewerTitle": "{label} preview",
-      "viewerHint": "If the page doesn’t show, open it with Share or download it."
+      "viewerHint": "If the page doesn’t show, open it with Share or download it.",
+      "page": "Page {page} of {total}"
     },
     "loadError": {
       "title": "The list could not be loaded",

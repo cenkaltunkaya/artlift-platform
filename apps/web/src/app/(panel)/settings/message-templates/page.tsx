@@ -140,7 +140,7 @@ function Editor({ item, onSaved }: { item: TemplateItem; onSaved: (x: TemplateIt
         description={item.isDefault ? t('usingDefault') : t('customized')}
         actions={item.isDefault ? <Badge>{t('default')}</Badge> : <Badge tone="brand">{t('changed')}</Badge>}
       />
-      <div className="grid gap-6 p-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           {channel === 'EMAIL' && (
             <Field label={t('subject')}>

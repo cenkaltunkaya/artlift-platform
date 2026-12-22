@@ -180,7 +180,8 @@
       "partRequests": "Urgent part requests",
       "inspections": "Inspections / labels",
       "settings": "Company settings",
-      "fieldWorkOrders": "My jobs"
+      "fieldWorkOrders": "My jobs",
+      "announcements": "Customer announcement"
     },
     "tabsLabel": "Tabs of this section",
     "notifications": "All notifications",
@@ -190,7 +191,9 @@
     "purchaseOrders": "Purchasing",
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
-    "deleted": "Deleted records"
+    "deleted": "Deleted records",
+    "announcements": "Announcements",
+    "portalMessages": "Messages"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -761,6 +764,10 @@
     "system": {
       "_title": "System",
       "backup": "View backups and restore the system to a backup"
+    },
+    "announcement": {
+      "_title": "Announcements",
+      "manage": "Send announcements to customers and see history"
     }
   },
   "settings": {
@@ -898,7 +905,10 @@
       "registration_rejected": "Your registration was not approved",
       "payment_receipt": "Your payment was received, the receipt is ready",
       "manager_left": "A building manager deleted their account; the building has no manager left",
-      "payment_reminder": "You have an outstanding balance. Tap to see your account statement."
+      "payment_reminder": "You have an outstanding balance. Tap to see your account statement.",
+      "announcement_critical": "Critical announcement: {title}",
+      "announcement_urgent": "Urgent announcement: {title}",
+      "announcement_important": "Announcement: {title}"
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
@@ -1474,6 +1484,9 @@
         "create": "Call note written",
         "done": "Call returned",
         "archive": "Call note archived"
+      },
+      "announcement": {
+        "send": "Announcement sent to customers"
       }
     },
     "generic": "{module}: other action",
@@ -1522,7 +1535,8 @@
       "purchase_order": "Purchase order",
       "supplier": "Supplier",
       "contact": "Contact",
-      "call": "Call note"
+      "call": "Call note",
+      "announcement": "Announcement"
     },
     "filters": {
       "person": "Person",
@@ -1888,7 +1902,9 @@
     "call_note_who": "Type the caller's name or phone, or pick a customer.",
     "call_note_link": "The selected customer, building or contact was not found.",
     "call_note_not_open": "This note is not in the call-back list.",
-    "fault_sms_no_phone": "The selected person has no phone number."
+    "fault_sms_no_phone": "The selected person has no phone number.",
+    "announcement_target_empty": "Choose who the announcement goes to.",
+    "announcement_no_recipients": "There are no customer users in the chosen target."
   },
   "customers": {
     "title": "Customers",
@@ -6691,7 +6707,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
       "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "ANNOUNCEMENT": "{company}: {title} - {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -6808,7 +6825,8 @@
       "BACKUP_RESTORE_FAILED": "Restore failed",
       "BACKUP_FAILED": "Backup failure alert",
       "DISK_FULL": "Disk almost full alert",
-      "FAULT_MANUAL": "Manual SMS from a fault (office)"
+      "FAULT_MANUAL": "Manual SMS from a fault (office)",
+      "ANNOUNCEMENT": "Announcement (customers)"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -9650,7 +9668,8 @@
       "parts": "Parts",
       "search": "Search",
       "home": "My elevators",
-      "report": "Report fault"
+      "report": "Report fault",
+      "messages": "Messages"
     },
     "field": {
       "maintenances": "This month's maintenance",
@@ -10288,5 +10307,114 @@
     "restore": "Restore",
     "restoredToast": "Record restored.",
     "loadMore": "Show more"
+  },
+  "announcements": {
+    "title": "Announcements",
+    "description": "Instant announcements to customers (managers, caretakers, residents); who got it and who read it.",
+    "new": "New announcement",
+    "empty": "No announcements sent yet",
+    "emptyText": "Send an announcement such as \"Power cut in your area\" to customers' phones.",
+    "sentTo": "To {count}",
+    "readBy": "{count} read",
+    "smsSent": "{count} SMS",
+    "sentBy": "Sent by {name}",
+    "sent": "Announcement sent to {count} people",
+    "recipients": "Recipients",
+    "readSummary": "{read} of {total} read",
+    "noRecipients": "No one in this list.",
+    "readAt": "Read · {at}",
+    "notRead": "Not read",
+    "stat": {
+      "sent": "Sent",
+      "read": "Read",
+      "unread": "Not read",
+      "sms": "SMS"
+    },
+    "filter": {
+      "all": "All",
+      "read": "Read",
+      "unread": "Not read"
+    },
+    "level": {
+      "CRITICAL": "Critical",
+      "URGENT": "Urgent",
+      "IMPORTANT": "Important"
+    },
+    "roles": {
+      "building_manager": "Building manager",
+      "building_staff": "Caretaker",
+      "resident": "Resident",
+      "other": "Other"
+    },
+    "form": {
+      "description": "Instant phone notification and a coloured announcement card in the portal.",
+      "content": "Announcement",
+      "title": "Title",
+      "titleHint": "Short title shown in the notification (max 80 characters).",
+      "titlePlaceholder": "Power cut in your area",
+      "body": "Text",
+      "bodyPlaceholder": "Planned power cut tomorrow 09:00-12:00. Please do not use the lift during these hours.",
+      "level": "Importance",
+      "levelHint": {
+        "CRITICAL": "Red; sent at once even at night, cannot be muted",
+        "URGENT": "Orange; after 21:00 it goes in the morning",
+        "IMPORTANT": "Blue; information"
+      },
+      "target": "Who",
+      "targetHint": "Customer-side people: building managers, caretakers, residents.",
+      "targetRequired": "Choose who the announcement goes to.",
+      "mode": {
+        "ALL": "Everyone",
+        "SELECTED": "Selected",
+        "DISTRICT": "By district"
+      },
+      "picked": "Selected",
+      "remove": "Remove {name}",
+      "search": "Search account, building or person",
+      "searchPlaceholder": "Type an account, building or person name",
+      "noMatch": "No match.",
+      "add": "Add",
+      "kind": {
+        "customer": "Account (all buildings)",
+        "building": "Building",
+        "user": "Person"
+      },
+      "districts": "Districts",
+      "buildingCount": "{count} buildings",
+      "noDistricts": "No district on building records.",
+      "roles": "Customer role",
+      "rolesHint": "If none is ticked it goes to all. People picked by name always get it.",
+      "channels": "Channels",
+      "channel": {
+        "APP": "App notification",
+        "WEB": "Portal (web) notification",
+        "SMS": "Also send SMS"
+      },
+      "channelHint": {
+        "APP": "To people signed in to the phone app; free",
+        "WEB": "In the portal bell and as a coloured card in Messages; free",
+        "SMS": "Paid; not sent if the account's SMS setting is off. Off by default."
+      },
+      "preview": "Preview",
+      "recipients": "{count, plural, one {Goes to # person} other {Goes to # people}}",
+      "appSummary": "In the app: {users} people (phone notifications on for {pushOn})",
+      "smsSummary": "SMS: {count} people, about {segments} SMS",
+      "noRecipients": "No customer users in this target.",
+      "looksLike": "Customers will see:",
+      "send": "Send",
+      "sendNow": "Send now",
+      "confirmTitle": "Send to {count} people?",
+      "confirmText": "A sent announcement cannot be edited. App and portal notifications are free.",
+      "confirmSms": "SMS will also go: {count} people, about {segments} SMS (paid). A sent announcement cannot be edited."
+    },
+    "new_badge": "New"
+  },
+  "portalMessages": {
+    "title": "Messages",
+    "description": "Company announcements and your conversations.",
+    "announcements": "Announcements",
+    "announcementsHint": "Announcements the company sent you.",
+    "unread": "{count} unread announcements",
+    "noAnnouncements": "No announcements yet."
   }
 }

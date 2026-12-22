@@ -39,11 +39,16 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
   if (!url) return null;
   let path = url;
   try {
-    if (/^https?:\/\//.test(url)) path = new URL(url).pathname;
+    if (/^https?:\/\//.test(url)) {
+      const u = new URL(url);
+      path = `${u.pathname}${u.search}`;
+    }
   } catch {
     return null;
   }
-  path = path.replace(/\/+$/, '') || '/';
+  // 22.12.2026: Mesajlar adresi sorgu taşır (?announcement= / ?conversation=); uygulama rotasına aynen geçer.
+  const [bare, query] = path.split('?') as [string, string | undefined];
+  path = bare.replace(/\/+$/, '') || '/';
   const id = '([0-9a-f-]{36})';
   const rules: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     [new RegExp(`^/field/faults/${id}$`), (m) => `/field/faults/${m[1]}`],
@@ -58,6 +63,7 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
     [new RegExp(`^/portal/(faults|maintenance)/${id}$`), () => '/portal'],
     // 22.12.2026: ödeme hatırlatması / makbuz → Hesabım (bakiye ve son hareketler).
     [/^\/portal\/account$/, () => '/portal/account'],
+    [/^\/portal\/messages$/, () => `/portal/messages${query ? `?${query}` : ''}`],
     [/^\/portal$/, () => '/portal'],
     [/^\/q\/([^/]+)$/, (m) => `/q/${m[1]}`],
   ];

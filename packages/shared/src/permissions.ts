@@ -58,6 +58,8 @@ export const PERMISSION_CATALOG = {
    * settings: sessiz saat, SMS sınırı, mesaj metinleri, e-posta gönderen bilgileri, WhatsApp (yalnızca yetkili).
    */
   message: ['read', 'resend', 'settings'],
+  /** 22.12.2026: panelden müşterilere duyuru gönderme, gönderim geçmişi ve okundu sayıları (Yetkili + Ofis). */
+  announcement: ['manage'],
   /**
    * Aşama 12 (personel). staff: read — personel kartı (hassas alanlar hariç); manage — kart, izin açılışı, belgeler,
    * ayrılış; sensitive — doğum tarihi ve acil durum kişisi.
@@ -193,6 +195,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'payment.manage',
       'message.read',
       'message.resend',
+      'announcement.manage',
       'staff.read',
       'leave.request',
       'leave.read',

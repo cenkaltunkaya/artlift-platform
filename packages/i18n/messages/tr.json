@@ -180,7 +180,8 @@
       "partRequests": "Acil parça talepleri",
       "inspections": "Denetim / Etiket takibi",
       "settings": "Firma ayarları",
-      "fieldWorkOrders": "İşlerim"
+      "fieldWorkOrders": "İşlerim",
+      "announcements": "Müşterilere duyuru"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -190,7 +191,9 @@
     "purchaseOrders": "Satın alma",
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
-    "deleted": "Silinenler"
+    "deleted": "Silinenler",
+    "announcements": "Duyurular",
+    "portalMessages": "Mesajlar"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -761,6 +764,10 @@
     "system": {
       "_title": "Sistem",
       "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme"
+    },
+    "announcement": {
+      "_title": "Duyurular",
+      "manage": "Müşterilere duyuru gönderme ve gönderim geçmişi"
     }
   },
   "settings": {
@@ -898,7 +905,10 @@
       "registration_rejected": "Kaydınız onaylanmadı",
       "payment_receipt": "Ödemeniz alındı, makbuz hazır",
       "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı",
-      "payment_reminder": "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun."
+      "payment_reminder": "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun.",
+      "announcement_critical": "Kritik duyuru: {title}",
+      "announcement_urgent": "Acil duyuru: {title}",
+      "announcement_important": "Duyuru: {title}"
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
@@ -1474,6 +1484,9 @@
         "create": "Görüşme notu yazıldı",
         "done": "Görüşmeye geri dönüldü",
         "archive": "Görüşme notu arşivlendi"
+      },
+      "announcement": {
+        "send": "Müşterilere duyuru gönderildi"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1522,7 +1535,8 @@
       "purchase_order": "Satın alma siparişi",
       "supplier": "Tedarikçi",
       "contact": "Kişi",
-      "call": "Görüşme notu"
+      "call": "Görüşme notu",
+      "announcement": "Duyuru"
     },
     "filters": {
       "person": "Kişi",
@@ -1888,7 +1902,9 @@
     "call_note_who": "Arayanın adını ya da telefonunu yazın veya bir cari seçin.",
     "call_note_link": "Seçilen cari, bina veya kişi bulunamadı.",
     "call_note_not_open": "Bu not geri dönülecekler listesinde değil.",
-    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok."
+    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok.",
+    "announcement_target_empty": "Duyurunun kime gideceğini seçin.",
+    "announcement_no_recipients": "Seçtiğiniz hedefte duyuruyu alacak müşteri kullanıcısı yok."
   },
   "customers": {
     "title": "Cariler",
@@ -6691,7 +6707,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift UYARI: {date} tarihli yedeğe dönüş başarısız oldu, sistem eski hâlinde. Ayrıntı: {link}",
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
       "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "ANNOUNCEMENT": "{company}: {title} - {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -6808,7 +6825,8 @@
       "BACKUP_RESTORE_FAILED": "Yedeğe dönüş başarısız",
       "BACKUP_FAILED": "Yedek alınamadı uyarısı",
       "DISK_FULL": "Disk doluyor uyarısı",
-      "FAULT_MANUAL": "Arızadan elle SMS (ofis)"
+      "FAULT_MANUAL": "Arızadan elle SMS (ofis)",
+      "ANNOUNCEMENT": "Duyuru (müşterilere)"
     },
     "channel": {
       "PUSH": "Anlık bildirim",
@@ -9650,7 +9668,8 @@
       "parts": "Parça",
       "search": "Ara",
       "home": "Asansörlerim",
-      "report": "Arıza bildir"
+      "report": "Arıza bildir",
+      "messages": "Mesajlar"
     },
     "field": {
       "maintenances": "Bu ayın bakımları",
@@ -10288,5 +10307,114 @@
     "restore": "Geri getir",
     "restoredToast": "Kayıt geri getirildi.",
     "loadMore": "Daha fazla göster"
+  },
+  "announcements": {
+    "title": "Duyurular",
+    "description": "Müşterilere (yönetici, görevli, sakin) anlık duyuru; kime gittiği ve kimin okuduğu.",
+    "new": "Yeni duyuru",
+    "empty": "Henüz duyuru gönderilmedi",
+    "emptyText": "Örneğin \"Bölgenizde elektrik kesintisi\" gibi bir duyuruyu müşterilerin telefonuna gönderin.",
+    "sentTo": "{count} kişiye",
+    "readBy": "{count} okudu",
+    "smsSent": "{count} SMS",
+    "sentBy": "Gönderen: {name}",
+    "sent": "Duyuru {count} kişiye gönderildi",
+    "recipients": "Alıcılar",
+    "readSummary": "{total} kişiden {read} kişi okudu",
+    "noRecipients": "Bu listede kimse yok.",
+    "readAt": "Okudu · {at}",
+    "notRead": "Okumadı",
+    "stat": {
+      "sent": "Gönderildi",
+      "read": "Okudu",
+      "unread": "Okumadı",
+      "sms": "SMS"
+    },
+    "filter": {
+      "all": "Tümü",
+      "read": "Okudu",
+      "unread": "Okumadı"
+    },
+    "level": {
+      "CRITICAL": "Kritik",
+      "URGENT": "Acil",
+      "IMPORTANT": "Önemli"
+    },
+    "roles": {
+      "building_manager": "Bina yöneticisi",
+      "building_staff": "Görevli (kapıcı)",
+      "resident": "Sakin",
+      "other": "Diğer"
+    },
+    "form": {
+      "description": "Müşterilerin telefonuna anlık bildirim ve portalda renkli duyuru kartı.",
+      "content": "Duyuru",
+      "title": "Başlık",
+      "titleHint": "Bildirimde görünen kısa başlık (en çok 80 harf).",
+      "titlePlaceholder": "Bölgenizde elektrik kesintisi",
+      "body": "Metin",
+      "bodyPlaceholder": "Yarın 09:00-12:00 arası planlı elektrik kesintisi var. Bu saatlerde asansörü kullanmayın.",
+      "level": "Önem seviyesi",
+      "levelHint": {
+        "CRITICAL": "Kırmızı; gece de hemen gider, kapatılamaz",
+        "URGENT": "Turuncu; gece 21:00 sonrası sabah gider",
+        "IMPORTANT": "Mavi; bilgi duyurusu"
+      },
+      "target": "Kime",
+      "targetHint": "Müşteri tarafı kişiler: bina yöneticisi, görevli, sakin.",
+      "targetRequired": "Duyurunun kime gideceğini seçin.",
+      "mode": {
+        "ALL": "Hepsi",
+        "SELECTED": "Seçilenler",
+        "DISTRICT": "İlçeye göre"
+      },
+      "picked": "Seçilenler",
+      "remove": "{name} kaldır",
+      "search": "Cari, bina veya kişi ara",
+      "searchPlaceholder": "Cari, bina veya kişi adı yazın",
+      "noMatch": "Eşleşen kayıt yok.",
+      "add": "Ekle",
+      "kind": {
+        "customer": "Cari (tüm binaları)",
+        "building": "Bina",
+        "user": "Kişi"
+      },
+      "districts": "İlçeler",
+      "buildingCount": "{count} bina",
+      "noDistricts": "Bina kartlarında ilçe yazılı değil.",
+      "roles": "Müşteri rolü",
+      "rolesHint": "Hiçbiri seçilmezse hepsine gider. Adıyla seçilen kişiye her zaman gider.",
+      "channels": "Kanal",
+      "channel": {
+        "APP": "Uygulama bildirimi",
+        "WEB": "Portal (web) bildirimi",
+        "SMS": "SMS de gönder"
+      },
+      "channelHint": {
+        "APP": "Telefon uygulamasına giriş yapmış kişilere; ücretsiz",
+        "WEB": "Portalın zilinde ve Mesajlar sayfasında renkli kart; ücretsiz",
+        "SMS": "Ücretlidir; carinin SMS ayarı kapalıysa gitmez. Varsayılan kapalı."
+      },
+      "preview": "Önizleme",
+      "recipients": "{count, plural, one {# kişiye gider} other {# kişiye gider}}",
+      "appSummary": "Uygulamada: {users} kişi ({pushOn} kişide telefon bildirimi açık)",
+      "smsSummary": "SMS: {count} kişi, yaklaşık {segments} SMS",
+      "noRecipients": "Bu hedefte duyuruyu alacak müşteri kullanıcısı yok.",
+      "looksLike": "Müşteri böyle görecek:",
+      "send": "Gönder",
+      "sendNow": "Şimdi gönder",
+      "confirmTitle": "{count} kişiye gönderilsin mi?",
+      "confirmText": "Gönderilen duyuru değiştirilemez. Uygulama ve portal bildirimi ücretsizdir.",
+      "confirmSms": "SMS de gidecek: {count} kişi, yaklaşık {segments} SMS (ücretli). Gönderilen duyuru değiştirilemez."
+    },
+    "new_badge": "Yeni"
+  },
+  "portalMessages": {
+    "title": "Mesajlar",
+    "description": "Firmanın duyuruları ve yazışmalarınız.",
+    "announcements": "Duyurular",
+    "announcementsHint": "Firmanın size gönderdiği duyurular.",
+    "unread": "{count} okunmamış duyuru",
+    "noAnnouncements": "Henüz duyuru yok."
   }
 }

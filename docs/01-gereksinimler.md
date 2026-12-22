@@ -119,6 +119,18 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Telefon bildirim hesabı (Expo/Firebase) henüz açılmadıysa hatırlatma yine uygulamanın **Bildirimler** listesine ve web zilinde düşer, telefona sesli bildirim gelmez; pencerede bu not yazar.
 - 7 gün içinde ikinci hatırlatma uyarısı, işlem geçmişi ve "son hatırlatma" tarihi önceki gibi (kanaldan bağımsız).
 
+#### Panelden müşterilere duyuru
+> Cenk (20.12): "Duyuru gönderme panelde menüde uygun yere. Müşteri tarafı kullanıcılara (yetkili, yönetici, kapıcı vb.) anlık uygulama bildirimi. Hepsine / seçilen kişilere / ilçeye göre (Nilüfer, Yıldırım) süzme. Önem seviyesi: kritik, acil, önemli; bildirim buna göre renkli. Örnek: 'Bölgenizde elektrik kesintisi...'."
+- **Yer:** menüde Müşteriler > **Duyurular** (`/announcements`): gönderim geçmişi (seviye, başlık, kaç kişiye gitti, kaçı okudu, SMS sayısı, kim ne zaman gönderdi) ve "Yeni duyuru".
+- **Duyuru:** başlık (en çok 80 harf; bildirimde görünür), metin (en çok 1000 harf), önem seviyesi: **Kritik** (kırmızı; gece de hemen gider, kişi kapatamaz), **Acil** (turuncu), **Önemli** (mavi). Acil ve önemli duyurunun telefon bildirimi sessiz saatte (21:00–08:30) bekletilir, sabah gider; zilde ve Mesajlar'da hemen görünür.
+- **Kime:** Hepsi / Seçilenler (cari = carinin tüm binaları ve cari yöneticisi; bina = binanın kişileri ve carinin yöneticisi; kişi = adıyla) / İlçeye göre (bina kartındaki ilçe; ilçeler bina sayısıyla listelenir). Her kipte **müşteri rolü** süzgeci: Bina yöneticisi, Görevli, Sakin (hiçbiri seçilmezse hepsi; adıyla seçilen kişiye her zaman gider). Yalnız aktif carilerin etkin portal kullanıcılarına gider; personel ve başka firmanın kullanıcıları hiçbir zaman alıcı olmaz.
+- **Kanal:** uygulama bildirimi ve portal (web) bildirimi (zil + Mesajlar'da renkli kart) her zaman, ücretsiz. **SMS** isteğe bağlı ve **varsayılan kapalı** (ücretli; carinin SMS ayarı kapalıysa o kişiye gitmez; metin "{firma}: {başlık} - {metin}"; kritikte gece de gider).
+- **Gönderim önizlemesi:** kaç kişiye gideceği, rol dağılımı, uygulamada kaç kişi (kaçında telefon bildirimi açık), SMS seçiliyse kaç kişi ve yaklaşık kaç SMS. Alıcısı yoksa gönderilemez. Gönder düğmesi onay penceresi açar ("N kişiye gönderilsin mi?"; SMS varsa sayısı yazar). Gönderilen duyuru değiştirilemez.
+- **Ayrıntı:** alıcı listesi (ad, rol, bina/cari, maskeli telefon) ve okundu bilgisi; "Okudu / Okumadı" süzgeci.
+- **Müşteri tarafı:** web portal ve telefon uygulamasında **Mesajlar** bölümü; duyurular seviyeye göre renkli kart, okunmamışta "Yeni" işareti; menüde ve alt çubukta okunmamış sayısı rozeti. Karta dokununca okundu olur (zil bildirimi de okunur). Bildirime dokununca Mesajlar açılır ve o duyuru vurgulanır. Müşteri yalnız kendisine gönderilen duyuruyu görür.
+- **Yetki:** `announcement.manage` (Yetkili ve Ofis Personeli hazır rollerinde; teknisyen ve depoda yok, Roller ekranından verilebilir). Gönderim işlem geçmişine yazılır (başlık, seviye, hedef, kişi ve SMS sayısı).
+- Telefon bildirim hesabı (Expo/Firebase) henüz açılmadıysa duyuru yine uygulamanın Mesajlar ve Bildirimler bölümünde ve web portalda görünür; yalnız telefona sesli bildirim düşmez.
+
 ### Aşama 1 kararları (06.12.2026)
 - **Harita: Google Haritalar** (adres arama + konum işaretleme). API anahtarı firma adına Google Cloud'dan alınır, repoya girmez (ortam değişkeni); anahtar alan adıyla kısıtlanır ve aylık bütçe uyarısı kurulur. Anahtar gelene kadar konum elle (enlem/boylam veya harita bağlantısı) girilebilir.
 - **Cari türleri: Kurumsal ve Şahıs.** Kurumsal: unvan, vergi dairesi, vergi no. Şahıs/apartman yönetimi: ad soyad, vergi no isteğe bağlı. **TC kimlik no tutulmaz** (KVKK; resmi fatura BAYT'ta).
@@ -1249,6 +1261,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 | Onayınızı bekleyen kayıt var | Bina yöneticisi | |
 | Makbuz, ödeme alındı | Bina yöneticisi | |
 | Ödeme hatırlatması (ofis elle gönderir, 22.12.2026) | Ödeme yapan bina yöneticisi (uygulamaya giriş yapmış) | Tutar yazmaz; dokununca Hesabım açılır |
+| Duyuru (panelden, 22.12.2026) | Hedefteki müşteri kişileri | Kritik acil ve kapatılamaz; dokununca Mesajlar açılır |
 
 - Müşteri bildirimleri **ücretsizdir**; carinin "SMS gönderilsin" ayarı yalnız SMS'i etkiler, bildirimi etkilemez. Kişi "Bildirim ayarlarım"dan kapatabilir ("ekip yolda" hariç).
 - **Sessiz saat** (21:00–08:30) müşteriye giden acil olmayan bildirimlere de uygulanır.

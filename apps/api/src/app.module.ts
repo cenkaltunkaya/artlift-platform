@@ -31,6 +31,8 @@ import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
 import { ContactsService } from './registry/contacts.service.js';
 import { CallNotesController } from './calls/call-notes.controller.js';
+import { AnnouncementsController, PortalAnnouncementsController, PortalInboxController } from './announcements/announcement.controller.js';
+import { AnnouncementService } from './announcements/announcement.service.js';
 import { CallNotesService } from './calls/call-notes.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
@@ -151,6 +153,9 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     CustomersController,
     ContactsController,
     CallNotesController,
+    AnnouncementsController,
+    PortalAnnouncementsController,
+    PortalInboxController,
     BuildingsController,
     ElevatorsController,
     PublicElevatorController,
@@ -236,6 +241,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     CustomersService,
     ContactsService,
     CallNotesService,
+    AnnouncementService,
     BuildingsService,
     ElevatorsService,
     ImportService,

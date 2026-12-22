@@ -49,6 +49,9 @@ describe('zil bildirimi → açılacak yer', () => {
     expect(notificationTarget({ type: 'portal.payment_receipt', data: { url: '/portal/account' } }, 'portal', none)).toEqual({ app: '/portal/account' });
     expect(appRouteForUrl('https://panel.artlift.com.tr/portal/account', 'portal')).toBe('/portal/account');
   });
+  it('duyuru bildirimi uygulamadaki Mesajlar sekmesini açar, duyuru vurgulanır (22.12.2026)', () => {
+    expect(notificationTarget({ type: 'portal.announcement_critical', data: { url: `/portal/messages?announcement=${id}`, announcementId: id } }, 'portal', none)).toEqual({ app: `/portal/messages?announcement=${id}` });
+  });
   it('müşteri tarafında başka tarafın adresi açılmaz', () => {
     expect(appRouteForUrl(`/field/faults/${id}`, 'portal')).toBe('/portal');
     expect(appRouteForUrl(`/portal/faults/${id}`, 'portal')).toBe('/portal');

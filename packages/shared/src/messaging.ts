@@ -150,6 +150,11 @@ export const MESSAGE_KINDS = {
   PAYMENT_RECEIPT: C(['SMS', 'EMAIL'], ['amount', 'number', 'link'], ['link']),
   PAYMENT_REMINDER: C(['SMS', 'EMAIL'], ['customer', 'amount', 'link'], ['link']),
   STATEMENT: C(['EMAIL'], ['customer', 'period']),
+  /**
+   * 22.12.2026: panelden duyurunun isteğe bağlı SMS'i (ücretli, varsayılan kapalı). Metin her duyuruda ofiste yazıldığı
+   * için şablonu düzenlenmez; başında firma adı vardır. Kritik duyuruda acil (sessiz saati aşar).
+   */
+  ANNOUNCEMENT: { ...C(['SMS'], ['title', 'body'], ['body']), editable: false },
   /** Aşama 13: bina yöneticisine aylık bakım özeti (ofis tek tıkla gönderir; fiyat/borç/maliyet yok). */
   MONTHLY_SUMMARY: C(['EMAIL'], ['building', 'period', 'link'], ['link']),
   // Personel (düzenlenemez)
@@ -356,6 +361,10 @@ export const CUSTOMER_NOTIFICATION_TYPES = [
   'portal.payment_receipt',
   /** 22.12.2026: ofisin elle gönderdiği ödeme hatırlatması (tutar bildirime girmez; dokununca ekstre açılır). */
   'portal.payment_reminder',
+  /** 22.12.2026: panelden duyuru (seviyeye göre üç tür; kritik acil ve kapatılamaz). */
+  'portal.announcement_critical',
+  'portal.announcement_urgent',
+  'portal.announcement_important',
 ] as const;
 export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
 export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);
@@ -364,7 +373,7 @@ export const isCustomerNotification = (type: string): type is CustomerNotificati
 export const ATTENDANCE_REMINDER_NOTIFICATIONS = ['attendance.start_reminder', 'attendance.end_reminder', 'attendance.forgot_checkout'] as const;
 
 export function notificationCategory(type: string): NotificationCategory {
-  if (type === 'portal.fault_on_the_way') return 'CUSTOMER_URGENT';
+  if (type === 'portal.fault_on_the_way' || type === 'portal.announcement_critical') return 'CUSTOMER_URGENT';
   if (isCustomerNotification(type)) return 'CUSTOMER_UPDATES';
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
@@ -378,7 +387,7 @@ export function notificationCategory(type: string): NotificationCategory {
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */
 export const isUrgentNotification = (type: string) =>
-  type === 'fault.trapped' || type === 'message.urgent_failed' || type === 'portal.fault_on_the_way' || URGENT_PART_NOTIFICATIONS.includes(type);
+  type === 'fault.trapped' || type === 'message.urgent_failed' || type === 'portal.fault_on_the_way' || type === 'portal.announcement_critical' || URGENT_PART_NOTIFICATIONS.includes(type);
 
 /**
  * Aşama 14: Android bildirim kanalları (uygulama açılışta kurar). Kategori adlarıyla birebir eşleşir; e-posta

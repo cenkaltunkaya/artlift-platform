@@ -124,6 +124,8 @@ model User {
   workOrderMemberships  WorkOrderMember[]        @relation("WorkOrderMemberUser")
   workOrderStepsDone    WorkOrderStep[]          @relation("WorkOrderStepDoneBy")
   workOrderEntries      WorkOrderEntry[]         @relation("WorkOrderEntryCreator")
+  announcements         Announcement[]           @relation("AnnouncementCreator")
+  announcementInbox     AnnouncementRecipient[]  @relation("AnnouncementRecipientUser")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -2921,4 +2923,50 @@ model AccountDeletionRequest {
   @@index([tenantId, status, createdAt])
   @@index([tenantId, userId])
   @@map("account_deletion_request")
+}
+
+/// 22.12.2026 (Cenk): panelden müşterilere duyuru. Hedef ve kanal kaydı; alıcılar announcement_recipient'ta.
+model Announcement {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  title          String
+  body           String
+  /// CRITICAL / URGENT / IMPORTANT
+  level          String
+  /// { mode, customerIds, buildingIds, userIds, districts, roleKeys } (packages/shared announcementTargetSchema)
+  target         Json      @default("{}")
+  /// İsteğe bağlı SMS gönderildi mi (uygulama bildirimi ve portal zili her zaman)
+  sms            Boolean   @default(false)
+  recipientCount Int       @default(0) @map("recipient_count")
+  smsCount       Int       @default(0) @map("sms_count")
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdBy      User      @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+
+  recipients AnnouncementRecipient[]
+
+  @@index([tenantId, createdAt])
+  @@map("announcement")
+}
+
+/// Duyurunun alıcısı (müşteri tarafı kişi). Müşteri yalnız kendi satırı olan duyuruyu görür; okundu bilgisi burada.
+model AnnouncementRecipient {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  announcementId String       @map("announcement_id") @db.Uuid
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("AnnouncementRecipientUser", fields: [userId], references: [id], onDelete: Restrict)
+  /// Eşleşen atamanın carisi / binası (geçmiş ekranında "nerede" sütunu)
+  customerId     String?      @map("customer_id") @db.Uuid
+  buildingId     String?      @map("building_id") @db.Uuid
+  /// building_manager / building_staff / resident (eşleşen atamanın rolü)
+  roleKey        String?      @map("role_key")
+  readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([announcementId, userId])
+  @@index([tenantId, userId, readAt])
+  @@map("announcement_recipient")
 }

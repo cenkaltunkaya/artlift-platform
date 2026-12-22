@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changePasswordSchema } from '@artlift/shared';
+import { changePasswordSchema, safeNextPath } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -34,8 +34,7 @@ function ChangePasswordForm() {
       await post('/me/password', { currentPassword, newPassword });
       await qc.invalidateQueries({ queryKey: meQueryKey });
       // Rol 2FA gerektiriyorsa panel düzeni kurulum ekranına yönlendirir.
-      const next = params.get('next');
-      router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+      router.replace(safeNextPath(params.get('next')));
     } catch (err) {
       apply(err);
     }

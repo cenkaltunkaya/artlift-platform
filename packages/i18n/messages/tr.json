@@ -111,6 +111,7 @@
     "maintenance": "Bakım planı",
     "fieldFaults": "Arızalarım",
     "faults": "Arızalar",
+    "dispatch": "Dağıtım panosu",
     "portalHome": "Binalarım",
     "portalApprovals": "Onay bekleyenler",
     "portalUsers": "Portal kullanıcıları",
@@ -3594,6 +3595,106 @@
     "targetTrapped": "Mahsur kalma (dk)",
     "targetUrgent": "Acil (dk)",
     "targetNormal": "Normal (dk)"
+  },
+  "dispatch": {
+    "title": "Dağıtım panosu",
+    "description": "Açık arızalar, günün bakımları ve teknisyenler tek ekranda. Atama arızanın kendi sayfasından yapılır.",
+    "emptyTitle": "Panoda gösterilecek iş yok.",
+    "updated": "Son yenileme {time} · dakikada bir yenilenir",
+    "pastDay": "Geçmiş gün: arızalar şu anki açık arızalardır; bakımlar, mesai ve konumlar o güne aittir.",
+    "futureDay": "Yarın: arızalar şu anki açık arızalardır; mesai bilgisi henüz yoktur, konumlar bugüne aittir.",
+    "privacy": "Teknisyen konumu yalnız kişinin kendi bastığı iş anlarından gelir (sahaya varış, bakımı başlatma, Günü başlat / bitir); sürekli takip yoktur. O gün kayıt yoksa en son çalıştığı binanın konumu gösterilir.",
+    "day": {
+      "label": "Gün",
+      "yesterday": "Dün",
+      "today": "Bugün",
+      "tomorrow": "Yarın"
+    },
+    "tabs": {
+      "label": "Pano bölümleri",
+      "list": "Liste",
+      "technicians": "Teknisyenler",
+      "map": "Harita"
+    },
+    "band": {
+      "trapped": "Mahsur",
+      "pool": "Havuzda",
+      "open": "Açık arıza",
+      "maintenance": "Günün bakımı",
+      "overdue": "Geciken bakım"
+    },
+    "faults": {
+      "title": "Açık arızalar",
+      "empty": "Açık arıza yok.",
+      "unassigned": "Kimseye verilmedi",
+      "open": "Arızayı aç",
+      "assign": "Ata",
+      "reassign": "Devret",
+      "noLocation": "Binanın konumu girilmemiş",
+      "truncated": "Çok fazla açık arıza var; ilk 1000 arıza gösteriliyor."
+    },
+    "stage": {
+      "POOL": "Havuzda",
+      "ASSIGNED": "Atandı",
+      "EN_ROUTE": "Yolda",
+      "ON_SITE": "Sahada"
+    },
+    "priority": {
+      "TRAPPED": "Mahsur",
+      "URGENT": "Acil",
+      "NORMAL": "Normal"
+    },
+    "maintenance": {
+      "title": "Günün bakımları",
+      "marker": "Bakım",
+      "empty": "Bu gün için planlı bakım yok.",
+      "open": "Bakımı aç",
+      "noTechnician": "Teknisyen yok",
+      "overdueLink": "{count} geciken bakım (önceki günlerden) — listeyi aç"
+    },
+    "mstate": {
+      "PLANNED": "Planlı",
+      "IN_PROGRESS": "Başladı",
+      "OVERDUE": "Gecikti",
+      "DONE": "Yapıldı"
+    },
+    "tech": {
+      "title": "Teknisyenler",
+      "empty": "Saha personeli yok.",
+      "onCall": "Nöbetçi",
+      "onLeave": "İzinde",
+      "checkedIn": "Mesaide",
+      "notStarted": "Günü başlatmadı",
+      "dayEnded": "Günü bitirdi",
+      "onSite": "Sahada",
+      "counts": "{faults} açık arıza · {maintenances} bakım ({done} yapıldı)",
+      "jobs": "Elindeki işler",
+      "lastLocation": "Son konum: {source} · {time}",
+      "lastLocationBuilding": "Son konum: {source} · {building} · {time}",
+      "noLocation": "Konum bilgisi yok",
+      "showOnMap": "Haritada göster",
+      "call": "Ara"
+    },
+    "source": {
+      "FAULT_ARRIVAL": "Sahaya varış",
+      "MAINTENANCE_START": "Bakımı başlatma",
+      "CHECK_IN": "Günü başlat",
+      "CHECK_OUT": "Günü bitir",
+      "LAST_BUILDING": "En son çalıştığı bina"
+    },
+    "map": {
+      "legend": "Harita renkleri",
+      "noKey": "Harita açık değil: Google Haritalar anahtarı girilmemiş. Liste ve teknisyenler çalışmaya devam eder.",
+      "failed": "Harita yüklenemedi. Liste ve teknisyenler çalışmaya devam eder.",
+      "unplaced": "{count} kaydın binasında konum olmadığı için haritada görünmüyor.",
+      "legendItem": {
+        "TRAPPED": "Mahsur",
+        "URGENT": "Acil",
+        "NORMAL": "Normal arıza",
+        "MAINTENANCE": "Bakım",
+        "TECH": "Teknisyen"
+      }
+    }
   },
   "register": {
     "title": "Müşteri portalına kayıt",

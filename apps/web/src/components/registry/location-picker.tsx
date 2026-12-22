@@ -8,12 +8,14 @@ import { Field, Input } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
+/** Google Haritalar anahtarı tanımlı mı (yoksa haritalar hiç yüklenmez; dağıtım panosu bilgi kutusu gösterir). */
+export const hasMapsKey = () => Boolean(KEY);
 /** Varsayılan merkez: Bursa. */
-const DEFAULT_CENTER = { lat: 40.1885, lng: 29.061 };
+export const DEFAULT_CENTER = { lat: 40.1885, lng: 29.061 };
 
 let loader: Promise<typeof google.maps> | null = null;
 /** Google Haritalar betiğini bir kez yükler. Anahtar yoksa hiç yüklenmez. */
-function loadMaps(locale: string): Promise<typeof google.maps> {
+export function loadMaps(locale: string): Promise<typeof google.maps> {
   loader ??= new Promise((resolve, reject) => {
     const cb = `__artliftMaps${Date.now()}`;
     (window as unknown as Record<string, () => void>)[cb] = () => resolve(google.maps);

@@ -111,6 +111,7 @@
     "maintenance": "Maintenance plan",
     "fieldFaults": "My faults",
     "faults": "Faults",
+    "dispatch": "Dispatch board",
     "portalHome": "My buildings",
     "portalApprovals": "Pending approvals",
     "portalUsers": "Portal users",
@@ -3594,6 +3595,106 @@
     "targetTrapped": "Trapped passenger (min)",
     "targetUrgent": "Urgent (min)",
     "targetNormal": "Normal (min)"
+  },
+  "dispatch": {
+    "title": "Dispatch board",
+    "description": "Open faults, the day's maintenance and technicians on one screen. Assignment is done on the fault's own page.",
+    "emptyTitle": "Nothing to show on the board.",
+    "updated": "Last refresh {time} · refreshes every minute",
+    "pastDay": "Past day: faults are the currently open faults; maintenance, attendance and locations belong to that day.",
+    "futureDay": "Tomorrow: faults are the currently open faults; there is no attendance yet, locations are from today.",
+    "privacy": "Technician location comes only from work moments the person taps themselves (arrival on site, starting maintenance, Start / End day); there is no continuous tracking. If there is no record that day, the location of the last building they worked at is shown.",
+    "day": {
+      "label": "Day",
+      "yesterday": "Yesterday",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "tabs": {
+      "label": "Board sections",
+      "list": "List",
+      "technicians": "Technicians",
+      "map": "Map"
+    },
+    "band": {
+      "trapped": "Trapped",
+      "pool": "In pool",
+      "open": "Open faults",
+      "maintenance": "Maintenance today",
+      "overdue": "Overdue maintenance"
+    },
+    "faults": {
+      "title": "Open faults",
+      "empty": "No open faults.",
+      "unassigned": "Not assigned",
+      "open": "Open fault",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "noLocation": "Building location not entered",
+      "truncated": "Too many open faults; showing the first 1000."
+    },
+    "stage": {
+      "POOL": "In pool",
+      "ASSIGNED": "Assigned",
+      "EN_ROUTE": "On the way",
+      "ON_SITE": "On site"
+    },
+    "priority": {
+      "TRAPPED": "Trapped",
+      "URGENT": "Urgent",
+      "NORMAL": "Normal"
+    },
+    "maintenance": {
+      "title": "Maintenance of the day",
+      "marker": "Maintenance",
+      "empty": "No maintenance planned for this day.",
+      "open": "Open maintenance",
+      "noTechnician": "No technician",
+      "overdueLink": "{count} overdue maintenance (from earlier days) — open list"
+    },
+    "mstate": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "Started",
+      "OVERDUE": "Overdue",
+      "DONE": "Done"
+    },
+    "tech": {
+      "title": "Technicians",
+      "empty": "No field staff.",
+      "onCall": "On call",
+      "onLeave": "On leave",
+      "checkedIn": "At work",
+      "notStarted": "Day not started",
+      "dayEnded": "Day ended",
+      "onSite": "On site",
+      "counts": "{faults} open faults · {maintenances} maintenance ({done} done)",
+      "jobs": "Current jobs",
+      "lastLocation": "Last location: {source} · {time}",
+      "lastLocationBuilding": "Last location: {source} · {building} · {time}",
+      "noLocation": "No location information",
+      "showOnMap": "Show on map",
+      "call": "Call"
+    },
+    "source": {
+      "FAULT_ARRIVAL": "Arrival on site",
+      "MAINTENANCE_START": "Maintenance start",
+      "CHECK_IN": "Start day",
+      "CHECK_OUT": "End day",
+      "LAST_BUILDING": "Last building worked at"
+    },
+    "map": {
+      "legend": "Map colours",
+      "noKey": "Map is off: no Google Maps key has been entered. The list and technicians keep working.",
+      "failed": "The map could not be loaded. The list and technicians keep working.",
+      "unplaced": "{count} records are not on the map because their building has no location.",
+      "legendItem": {
+        "TRAPPED": "Trapped",
+        "URGENT": "Urgent",
+        "NORMAL": "Normal fault",
+        "MAINTENANCE": "Maintenance",
+        "TECH": "Technician"
+      }
+    }
   },
   "register": {
     "title": "Customer portal registration",

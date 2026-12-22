@@ -42,6 +42,8 @@ import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
 import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
+import { DispatchController } from './faults/dispatch.controller.js';
+import { DispatchService } from './faults/dispatch.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -162,6 +164,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     OnCallController,
     MaintenanceController,
     FaultController,
+    // Ar-Ge tur 10: dağıtım panosu
+    DispatchController,
     PartRequestController,
     PublicFormsController,
     PublicPortalController,
@@ -249,6 +253,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     MaintenanceService,
     MaintenancePdfService,
     FaultService,
+    DispatchService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,

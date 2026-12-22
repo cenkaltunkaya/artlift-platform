@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, pdfPaper, type Client } from './helpers.js';
 
 /** Satın alma siparişi (19.12.2026, kullanıcı denemesi): sipariş → kısmi teslim → kalan → kapatma; yetki ve fiyat gizliliği. */
 let app: INestApplication;
@@ -101,6 +101,7 @@ describe('satın alma siparişi', () => {
     const pdf = await owner.get(`/stock/purchase-orders/${po.id}/pdf`);
     expect(pdf.status).toBe(200);
     expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(await pdfPaper(owner, `/stock/purchase-orders/${po.id}/pdf`)).toBe('A4');
   });
 
   it('kısmi gelen sipariş kapatılır: kalan beklenmez, kapalı siparişe giriş bağlanmaz', async () => {

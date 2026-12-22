@@ -24,6 +24,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
 import { CustomerOpenFaultsCard, FaultHistoryCard } from '@/components/faults/history-card';
+import { CustomerScorecardCard } from '@/components/reports/scorecard';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -270,6 +271,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <FaultHistoryCard customerId={id} />
           </AccordionItem>
         </>
+      )}
+
+      {/* Ar-Ge tur 9: müşteriye performans karnesi (cari + rapor okuma; teknisyende yok) */}
+      {!prospect && can('customer.read') && can('report.read') && (
+        <AccordionItem id="scorecard">
+          <CustomerScorecardCard customerId={id} customerName={c.name} />
+        </AccordionItem>
       )}
 
       <Card>

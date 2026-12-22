@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, periodOf } from '@artlift/shared';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, paperOf, type Client } from './helpers.js';
 import type { AppError } from '../src/common/errors.js';
 import { splitUploads } from '../src/field/uploads.js';
 
@@ -119,6 +119,7 @@ describe('Aylık bakım', () => {
     });
     expect(pdf.status).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
 
     expect((await tech.client.post('/maintenance/start', { code: e1.code, method: 'QR', location: HERE })).body.code).toBe('MAINTENANCE_ALREADY_DONE');

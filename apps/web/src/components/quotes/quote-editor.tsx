@@ -590,13 +590,16 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                     role="switch"
                     aria-checked={showCosts}
                     onClick={toggleCosts}
+                    title={t('showCosts')}
                     className={cn(
-                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors',
+                      // Telefonda kısa ad: açıklama başlığın yanında sıkışmasın (Cenk 20.12: düğmeler kartı uzatmasın).
+                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors max-sm:px-2.5',
                       showCosts ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink',
                     )}
                   >
                     <Lock className="size-3.5" aria-hidden />
-                    {t('showCosts')}
+                    <span className="max-sm:hidden">{t('showCosts')}</span>
+                    <span className="sm:hidden">{t('showCostsShort')}</span>
                   </button>
                 ) : undefined
               }
@@ -907,8 +910,8 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
           </FoldItem>
         </div>
 
-        {/* Toplamlar geniş ekranda sağda sabit durur; telefonda en altta. */}
-        <Card className="lg:sticky lg:top-20">
+        {/* Toplamlar geniş ekranda sağda sabit durur; telefonda en altta. Kalem yokken telefonda gizli: alttaki çubuk zaten genel toplamı gösterir. */}
+        <Card className={cn('lg:sticky lg:top-20', lines.length === 0 && 'max-lg:hidden')}>
           <CardHeader icon={<Calculator />} title={t('totals')} />
           <div className="p-4 sm:p-5">
             {preview ? <QuoteTotals totals={preview} currency="TRY" addVat={addVat} withCost={withCost} /> : <p className="text-sm text-muted">—</p>}

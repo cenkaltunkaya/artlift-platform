@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { toast } from 'sonner';
+import { CustomerPicker } from '@/components/quotes/customer-picker';
 import { BackLink } from '@/components/registry/back-link';
 import { BuildingForm, buildingDefaultsFromCustomer, emptyBuilding } from '@/components/registry/building-form';
 import { FormSteps } from '@/components/ui/accordion';
@@ -24,7 +25,17 @@ function NewBuilding() {
   const customerId = useSearchParams().get('customer') ?? '';
   const customer = useQuery({ queryKey: ['customer', customerId], queryFn: () => api<Customer>(`/customers/${customerId}`), enabled: !!customerId });
 
-  if (!customerId) return <EmptyState title={tcu('notFound')} />;
+  // Adres doğrudan açılırsa (cari seçilmeden) önce cari seçtirilir; seçilince normal form açılır.
+  if (!customerId)
+    return (
+      <div>
+        <BackLink href="/customers">{tcu('title')}</BackLink>
+        <PageHeader icon={<Building2 />} title={t('new')} description={t('pickCustomer')} />
+        <Card className="p-4 sm:p-5">
+          <CustomerPicker value={null} onChange={(c) => c && router.replace(`/buildings/new?customer=${c.id}`)} />
+        </Card>
+      </div>
+    );
   if (customer.isLoading) return <Skeleton className="h-64" />;
   if (!customer.data) return <EmptyState title={tcu('notFound')} />;
 

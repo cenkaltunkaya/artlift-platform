@@ -6,7 +6,7 @@ import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
 import { WorkOrderPdfService } from '../src/work-orders/work-order-pdf.service.js';
 import { WorkOrderService } from '../src/work-orders/work-order.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, paperOf, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -661,6 +661,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     // K16: tutanak PDF'i (ofis, portal, SMS bağlantısı) fiyat, maliyet, malzeme ve iç not içermez.
     const pdf = await getPdf(manager, `/portal/work-orders/${w.id}/delivery-pdf`);
     expect(pdf.status).toBe(200);
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     expect((await getPdf(otherManager, `/portal/work-orders/${w.id}/delivery-pdf`)).status).toBe(404);
     expect((await getPdf(owner, `/work-orders/${w.id}/delivery-pdf`)).status).toBe(200);

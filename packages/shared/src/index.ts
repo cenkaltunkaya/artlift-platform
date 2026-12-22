@@ -30,3 +30,4 @@ export * from './call-note.js';
 export * from './safe-path.js';
 export * from './announcement.js';
 export * from './conversation.js';
+export * from './scorecard.js';

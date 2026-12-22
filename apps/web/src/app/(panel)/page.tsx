@@ -1,5 +1,5 @@
 'use client';
-import { ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { CalendarRange, ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -46,6 +46,27 @@ function ManagementPanelLink() {
         <span className="block text-sm text-muted max-sm:hidden">{t('reportsPanel.text')}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
+    </Link>
+  );
+}
+
+/** Ar-Ge tur 9: yönetim paneli bağlantısının yanında küçük "Bu ay" bağlantısı (ay özeti). */
+function MonthOverviewLink() {
+  const t = useTranslations('dashboard');
+  return (
+    <Link
+      href="/reports/month-overview"
+      aria-label={t('monthCard.open')}
+      className="group flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-brand sm:px-4"
+    >
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
+        <CalendarRange />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{t('monthCard.title')}</span>
+        <span className="block truncate text-[13px] text-muted max-sm:hidden">{t('monthCard.text')}</span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
     </Link>
   );
 }
@@ -124,7 +145,14 @@ export default function DashboardPage() {
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
-      {!isCustomer && <DashboardOverview afterTiles={can('report.dashboard') ? <ManagementPanelLink /> : undefined} />}
+      {!isCustomer && <DashboardOverview afterTiles={
+            can('report.dashboard') ? (
+              <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:gap-3">
+                <ManagementPanelLink />
+                <MonthOverviewLink />
+              </div>
+            ) : undefined
+          } />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}

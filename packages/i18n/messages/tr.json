@@ -58,7 +58,8 @@
       "failed": "PDF hazırlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun.",
       "viewerTitle": "{label} önizleme",
-      "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin."
+      "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin.",
+      "page": "Sayfa {page} / {total}"
     },
     "loadError": {
       "title": "Liste yüklenemedi",
@@ -197,7 +198,8 @@
     "deleted": "Silinenler",
     "announcements": "Duyurular",
     "portalMessages": "Mesajlar",
-    "customerMessages": "Müşteri mesajları"
+    "customerMessages": "Müşteri mesajları",
+    "portalScorecard": "Performans karnesi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -397,7 +399,12 @@
       "seeAll": "Tümü ({count})",
       "badge": "Parça bekliyor"
     },
-    "companyPhoneMissing": "Firma telefonu boş: müşteri portalında \"Firmayı ara\" görünmüyor. Ayarlardan ekleyin."
+    "companyPhoneMissing": "Firma telefonu boş: müşteri portalında \"Firmayı ara\" görünmüyor. Ayarlardan ekleyin.",
+    "monthCard": {
+      "title": "Bu ay",
+      "text": "Ay özeti: bakım, arıza, ciro, tahsilat",
+      "open": "Ay özetini aç"
+    }
   },
   "users": {
     "title": "Personel",
@@ -2232,7 +2239,8 @@
     "archived": "Bina arşivlendi",
     "restored": "Bina arşivden çıkarıldı",
     "noLocation": "Konum yok",
-    "monthlySummary": "Aylık özet"
+    "monthlySummary": "Aylık özet",
+    "pickCustomer": "Bina hangi cariye ait? Önce cariyi seçin."
   },
   "map": {
     "searchAddress": "Adres ara",
@@ -4621,7 +4629,8 @@
       "needElevatorToSend": "Gönderilemez: bakım teklifinde en az bir asansör seçin (aylık ücret asansöre bağlanır).",
       "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin.",
       "sendConfirmText": "Teklif müşteriye gönderilmiş sayılır; ardından PDF ve paylaşım bağlantısı açılır.",
-      "sendSummary": "{number} · {customer}"
+      "sendSummary": "{number} · {customer}",
+      "showCostsShort": "Maliyet"
     },
     "list": {
       "title": "Teklifler",
@@ -8666,6 +8675,10 @@
         "daySummary": {
           "name": "Gün sonu özeti",
           "description": "Bugün açılan/kapanan arızalar, bakımlar, teklifler, tahsilat; kopyala ve yazdır"
+        },
+        "monthOverview": {
+          "name": "Ay özeti",
+          "description": "Ayın bakım, arıza, onay, gelir, tahsilat, harcama ve kâr özeti; geçen ayla kıyas"
         }
       },
       "maintenance": {
@@ -9184,6 +9197,86 @@
       "number": "Kayıt no",
       "entityType": "Kayıt türü",
       "entityId": "Kayıt"
+    },
+    "monthOverview": {
+      "title": "Ay özeti",
+      "previous": "geçen ay",
+      "work": "İş",
+      "money": "Para",
+      "maintenanceCompleted": "Yapılan bakım",
+      "maintenancePlanned": "Planlı bakım",
+      "maintenanceOverdue": "Geciken bakım",
+      "faultsOpened": "Açılan arıza",
+      "faultsClosed": "Kapanan arıza",
+      "faultsOpenNow": "Şu an açık arıza",
+      "faultsOpenEnd": "Ay sonunda açık arıza",
+      "faultsTrapped": "Mahsur kalma",
+      "avgArrival": "Ortalama sahaya varış",
+      "overTarget": "Hedef süreyi aşan arıza",
+      "approvals": "Bekleyen onay",
+      "expectedMonthly": "Sözleşmelerden beklenen aylık gelir",
+      "revenue": "Ciro (yazılan borç, KDV hariç)",
+      "payments": "Tahsilat",
+      "collectionRate": "Tahsilat oranı",
+      "staffExpense": "Personel harcaması (onaylı)",
+      "advancesPaid": "Verilen avans",
+      "materialCost": "Malzeme maliyeti",
+      "otherExpense": "İşe bağlı olmayan harcama",
+      "realProfit": "Gerçek kâr",
+      "profitNote": "Gerçek kâr = ciro − malzeme maliyeti − onaylı personel harcaması. İşçilik ve maaş dahil değildir. Avans maaştan düştüğü için gidere sayılmaz.",
+      "costMissing": "Bazı kalemlerin alış fiyatı yok; maliyet eksik olabilir.",
+      "vatNote": "Ciro ve kâr KDV hariçtir; tahsilat ve tahsilat oranı KDV dahil ciroya göredir. Bu belge iç kullanım içindir, müşteriye gönderilmez."
+    },
+    "scorecard": {
+      "title": "Performans karnesi",
+      "description": "Asansörlerin çalışma oranı, arıza ve müdahale süreleri, bakımların zamanında yapılması ve form oranları.",
+      "portalDescription": "Binanızdaki asansörlerin çalışma oranı, arızalara varış süresi, bakımların zamanında yapılması ve denetim etiketi durumu.",
+      "open": "Performans karnesi",
+      "pdf": "Karne PDF'i",
+      "period": "Dönem",
+      "periods": {
+        "12m": "Son 12 ay",
+        "3m": "Son 3 ay",
+        "ytd": "Bu yıl"
+      },
+      "customer": "Cari",
+      "summary": "Özet",
+      "byElevator": "Asansör bazında",
+      "elevators": "Asansör sayısı",
+      "elevator": "Asansör",
+      "uptime": "Çalışma oranı",
+      "downtime": "Servis dışı",
+      "faults": "Arıza sayısı",
+      "userError": "Kullanıcı hatası",
+      "avgArrival": "Ortalama sahaya varış",
+      "targetRate": "Hedef sürede varış",
+      "trapped": "Mahsur kalma",
+      "avgRescue": "ortalama kurtarma",
+      "maintenanceOnTime": "Bakımın zamanında yapılması",
+      "signedForms": "İmzalı form",
+      "photoForms": "Fotoğraflı form",
+      "labels": "Denetim etiketi",
+      "uptimeShort": "Çalışma",
+      "faultsShort": "Arıza",
+      "avgArrivalShort": "Ort. varış",
+      "targetShort": "Hedefte",
+      "maintenanceShort": "Bakım zam.",
+      "signedShort": "İmzalı",
+      "labelShort": "Etiket",
+      "minutes": "{m} dk",
+      "hoursMinutes": "{h} sa {m} dk",
+      "ofCount": "{n} / {d}",
+      "pendingMaintenance": "Bu ayın bakımı bekliyor: {count}",
+      "empty": "Bu caride karneye girecek asansör yok.",
+      "notAvailable": "Karne görüntülenemedi.",
+      "labelStatus": {
+        "VALID": "Geçerli",
+        "DUE_SOON": "Süresi yaklaşıyor",
+        "EXPIRED": "Süresi geçmiş",
+        "NONE": "Etiket yok"
+      },
+      "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
+      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır."
     }
   },
   "reportPages": {
@@ -9551,7 +9644,8 @@
       "reportLabel": "Rapor",
       "report": {
         "dashboard": "Yönetim paneli",
-        "monthly-summary": "Aylık bakım özeti"
+        "monthly-summary": "Aylık bakım özeti",
+        "scorecard": "Performans karnesi"
       },
       "noFilters": "Süzgeç yok",
       "personal": "Kişisel veri",
@@ -9679,6 +9773,68 @@
       "callsLogged": "Yazılan not",
       "callbackOpen": "Geri dönülecek",
       "callbackDone": "Geri dönüldü"
+    },
+    "monthOverview": {
+      "title": "Ay özeti",
+      "description": "Ayın işleri ve parası, geçen ayla kıyaslı",
+      "month": "Ay",
+      "copyButton": "Kopyala",
+      "pdf": "PDF",
+      "copied": "Özet kopyalandı. WhatsApp'a yapıştırabilirsiniz.",
+      "copyFailed": "Kopyalanamadı.",
+      "work": "İş",
+      "money": "Para",
+      "profit": "Kâr",
+      "vsPrevious": "Geçen ay {value}",
+      "maintenanceCompleted": "Yapılan bakım",
+      "maintenanceCompletedOf": "{planned} planlı bakımdan",
+      "maintenanceOverdue": "Geciken bakım",
+      "maintenanceOverdueNow": "Bugün itibarıyla",
+      "maintenanceOverdueEnd": "Ay sonunda yapılmamış",
+      "faultsOpened": "Açılan arıza",
+      "faultsClosed": "Kapanan arıza",
+      "faultsOpenNow": "Şu an açık arıza",
+      "faultsOpenEnd": "Ay sonunda açık",
+      "faultsTrapped": "Mahsur kalma",
+      "avgArrival": "Ortalama varış",
+      "avgArrivalValue": "{minutes} dk",
+      "avgArrivalHint": "Atamadan sahaya varışa, {count} arıza",
+      "overTarget": "Hedefi aşan arıza",
+      "overTargetHint": "Hedef süreden geç varılan veya hâlâ varılmamış",
+      "approvals": "Bekleyen onay",
+      "approvalsHint": "Onaylar kutusundaki sayı",
+      "expectedMonthly": "Beklenen aylık gelir",
+      "expectedMonthlyHint": "Sözleşmeli {count} asansörün aylık ücreti (KDV hariç)",
+      "revenue": "Ciro",
+      "revenueHint": "Ayda yazılan borç, KDV hariç",
+      "payments": "Tahsilat",
+      "paymentsHint": "{count} tahsilat",
+      "collectionRate": "Tahsilat oranı",
+      "collectionRateHint": "Tahsilat ÷ KDV dahil ciro",
+      "staffExpense": "Personel harcaması",
+      "staffExpenseHint": "{count} onaylı harcama",
+      "advancesPaid": "Verilen avans",
+      "advancesPaidHint": "{count} avans; maaştan düşer, gider sayılmaz",
+      "materialCost": "Malzeme maliyeti",
+      "realProfit": "Gerçek kâr",
+      "realProfitHint": "Ciro {revenue} − malzeme − harcama",
+      "profitNote": "Gerçek kâr = ciro − malzeme maliyeti − onaylı personel harcaması. İşçilik ve maaş dahil değildir.",
+      "costMissing": "Bazı kalemlerin alış fiyatı yok; maliyet eksik olabilir.",
+      "pastMonthNote": "Geçmiş ay: \"açık arıza\" ve \"geciken bakım\" ay sonundaki durumdur; bekleyen onay yalnız içinde bulunulan ayda gösterilir.",
+      "copy": {
+        "title": "{company} · {month} ay özeti",
+        "maintenance": "Bakım: {completed}/{planned} yapıldı; geciken {overdue}.",
+        "faults": "Arıza: {opened} açıldı, {closed} kapandı, açık {open}; mahsur {trapped}.",
+        "arrival": "Ortalama varış {minutes} dk; hedefi aşan {over} arıza.",
+        "approvals": "Bekleyen onay: {count}.",
+        "expected": "Sözleşmelerden beklenen aylık gelir: {amount}.",
+        "revenue": "Ciro: {revenue}; tahsilat: {payments} (oran {rate}).",
+        "revenueOnly": "Ciro: {revenue}.",
+        "paymentsOnly": "Tahsilat: {payments}.",
+        "expense": "Personel harcaması: {amount}.",
+        "profit": "Gerçek kâr: {amount}.",
+        "vs": "(geçen ay {value})"
+      }
     }
   },
   "mobile": {

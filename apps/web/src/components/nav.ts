@@ -108,6 +108,9 @@ export const NAV: NavGroup[] = [
       // Ar-Ge tur 10: ofisin dağıtım panosu (açık arızalar, günün bakımları, teknisyenler, harita); yalnız arıza atayana
       { href: '/dispatch', key: 'dispatch', icon: MapPinned, permission: 'fault.assign' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read', alias: ['maintenance'] },
+      // Ar-Ge tur 11: tek takvim (bakım, denetim randevusu, izin, nöbet, tatil). Menüde yalnız ofiste; teknisyen kendi
+      // takvimini adresle ve Ctrl+K aramasıyla açar (düz menüsü değişmedi).
+      { href: '/calendar', key: 'calendar', icon: CalendarRange, when: (can) => can('maintenance.read') || can('maintenance.perform'), inMenu: (can) => can('maintenance.read') },
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
       { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: officeInspections, alias: ['inspections'] },
       // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)

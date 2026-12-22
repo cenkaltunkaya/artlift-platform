@@ -44,6 +44,8 @@ import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js'
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
 import { DispatchController } from './faults/dispatch.controller.js';
 import { DispatchService } from './faults/dispatch.service.js';
+import { CalendarController } from './calendar/calendar.controller.js';
+import { CalendarService } from './calendar/calendar.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -168,6 +170,7 @@ import { ChainService } from './chain/chain.service.js';
     FaultController,
     // Ar-Ge tur 10: dağıtım panosu
     DispatchController,
+    CalendarController,
     PartRequestController,
     PublicFormsController,
     PublicPortalController,
@@ -258,6 +261,7 @@ import { ChainService } from './chain/chain.service.js';
     MaintenancePdfService,
     FaultService,
     DispatchService,
+    CalendarService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,

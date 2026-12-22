@@ -196,7 +196,8 @@
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
     "deleted": "Deleted records",
-    "portalScorecard": "Performance scorecard"
+    "portalScorecard": "Performance scorecard",
+    "calendar": "Calendar"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1912,7 +1913,8 @@
     "chain_plan_changed": "Linked records changed while you were looking. Close the window and check the list again.",
     "chain_blocked": "A record in this chain cannot be undone; nothing was changed.",
     "chain_permission_missing": "You lack permission for some links of this chain; nothing was changed.",
-    "chain_nothing_to_do": "Nothing left to undo."
+    "chain_nothing_to_do": "Nothing left to undo.",
+    "calendar_range_too_long": "You can pick at most 62 days."
   },
   "customers": {
     "title": "Customers",
@@ -3710,6 +3712,64 @@
         "MAINTENANCE": "Maintenance",
         "TECH": "Technician"
       }
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "description": "Maintenance plan, inspection appointments, leave, on-call and public holidays in one calendar. Filter by technician.",
+    "selfNote": "You see only your own maintenance, inspection appointments, leave and on-call duty.",
+    "view": {
+      "label": "View",
+      "month": "Month",
+      "week": "Week"
+    },
+    "prev": {
+      "month": "Previous month",
+      "week": "Previous week"
+    },
+    "next": {
+      "month": "Next month",
+      "week": "Next week"
+    },
+    "today": "Today",
+    "filter": {
+      "technician": "Technician",
+      "all": "All technicians"
+    },
+    "kind": {
+      "MAINTENANCE": "Maintenance",
+      "INSPECTION": "Inspection appointment",
+      "LEAVE": "Leave",
+      "ONCALL": "On-call",
+      "HOLIDAY": "Public holiday"
+    },
+    "legend": "Colour legend",
+    "legendConflict": "Technician on leave that day",
+    "count": {
+      "maintenance": "{count, plural, one {# maintenance} other {# maintenance}}",
+      "inspection": "{count, plural, one {# inspection} other {# inspections}}"
+    },
+    "more": "+{count} more",
+    "onCallLine": "On call: {name}",
+    "onLeave": "On leave",
+    "onLeaveWarning": "Technician is on leave this day",
+    "reassign": "Give to a technician",
+    "conflictHint": "{count, plural, one {# job is with a technician on leave.} other {# jobs are with technicians on leave.}} Tap the day and use \"Give to a technician\" to hand it over from the maintenance plan.",
+    "leave": {
+      "pending": "Awaiting approval",
+      "pendingShort": "pending",
+      "half": "half day"
+    },
+    "noTechnician": "No technician",
+    "noItems": "Nothing on this day.",
+    "emptyRange": "Nothing in this range.",
+    "pickDay": "Tap a day for details.",
+    "truncated": "There are too many records; some are not shown. Filter by technician or switch to the week view.",
+    "band": {
+      "maintenance": "Maintenance",
+      "inspection": "Inspections",
+      "leave": "Leave",
+      "conflicts": "Clashing with leave"
     }
   },
   "register": {

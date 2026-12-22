@@ -23,3 +23,19 @@ test('gün sonu özeti: raporlardan açılır, bugünkü arıza görünür, kopy
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toMatch(/gün sonu\nArıza: \d+ açıldı/);
 });
+
+/** 22.12 canlı kontrol bulguları: telefonda sayfa sağa taşmaz; geçmiş gün başlıkları "Bugün" demez; görüşmeler bölümü. */
+test('gün sonu özeti: telefonda taşmaz, geçmiş gün başlıkları, görüşmeler', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginOwner(page);
+  await page.goto('/reports/day-summary');
+  await expect(page.getByRole('heading', { name: 'Görüşmeler' })).toBeVisible();
+  await expect(page.getByText('Bugün açılan arızalar')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.getByLabel('Gün').fill('2026-01-05');
+  await expect(page.getByText('O gün açılan arızalar')).toBeVisible();
+  await expect(page.getByText('O güne planlı, yapılmadı')).toBeVisible();
+  await expect(page.getByText('Bugün açılan arızalar')).toHaveCount(0);
+});

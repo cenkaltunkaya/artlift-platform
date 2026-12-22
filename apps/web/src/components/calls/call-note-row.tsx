@@ -55,7 +55,9 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
   return (
     <li className="flex flex-wrap gap-x-3 gap-y-2 px-4 py-3" data-testid="call-row">
       <span
-        aria-hidden
+        role="img"
+        aria-label={t(`direction.${n.direction}`)}
+        title={t(`direction.${n.direction}`)}
         className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4', open ? 'bg-warning-soft text-warning' : 'bg-canvas text-muted')}
       >
         <Icon />
@@ -72,7 +74,6 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
             ))}
           {place && (
             <Link href={n.building ? `/buildings/${n.building.id}` : `/customers/${place.id}`} className={cn('truncate hover:text-brand', person ? 'text-sm text-muted' : 'font-medium')}>
-              {person && '· '}
               {place.name}
             </Link>
           )}
@@ -86,7 +87,6 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
         </div>
         <p className="mt-1 text-sm whitespace-pre-line text-ink">{n.note}</p>
         <p className="mt-1 text-xs text-muted">
-          <span className="sr-only">{t(`direction.${n.direction}`)} · </span>
           {[d.dateTime(n.createdAt), n.createdByName].filter(Boolean).join(' · ')}
         </p>
         {n.callbackDoneAt && (

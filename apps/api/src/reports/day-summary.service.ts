@@ -11,7 +11,7 @@ const LIST_MAX = 50;
 /**
  * Ofis gün sonu özeti (20.12.2026, kullanıcı denemesi "ofis-elif"): seçilen Türkiye gününde açılan / giderilen / iptal
  * edilen arızalar ve şu an açık olanlar, yapılan ve o güne planlanmış bakımlar, gönderilen ve kararlanan teklifler,
- * alınan tahsilatlar, stok hareketleri. Her bölüm yalnız ilgili okuma yetkisi olana döner (yoksa null); iç maliyet yoktur.
+ * alınan tahsilatlar, stok hareketleri, görüşme notları ve bekleyen geri dönüşler. Her bölüm yalnız ilgili okuma yetkisi olana döner (yoksa null); iç maliyet yoktur.
  * Kayıtlardan okunur, yeni veri tutmaz. Kişi kapsamlı (ASSIGNED) kullanıcı firma geneli özeti görmez.
  */
 @Injectable()
@@ -115,7 +115,16 @@ export class DaySummaryService {
           }
         : null;
 
-      return { date, today: date === today, faults, maintenance, quotes, payments, stock };
+      // Görüşme notları (20.12 "gün sonuna geri dönülecek görüşme sayısı"): gün içinde yazılan not, şu an bekleyen geri dönüş.
+      const calls = has(auth, 'call.read')
+        ? {
+            logged: await tx.callNote.count({ where: { archivedAt: null, createdAt: inDay } }),
+            callbackOpen: await tx.callNote.count({ where: { archivedAt: null, callback: true, callbackDoneAt: null } }),
+            callbackDone: await tx.callNote.count({ where: { archivedAt: null, callbackDoneAt: inDay } }),
+          }
+        : null;
+
+      return { date, today: date === today, faults, maintenance, quotes, payments, stock, calls };
     });
   }
 }

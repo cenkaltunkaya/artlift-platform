@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, CalendarCheck, CheckCircle2, CircleAlert, ClipboardCopy, FileText, Printer, Siren, Wallet, Wrench, XCircle } from 'lucide-react';
+import { ArrowLeftRight, CalendarCheck, PhoneCall, CheckCircle2, CircleAlert, ClipboardCopy, FileText, Printer, Siren, Wallet, Wrench, XCircle } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -43,6 +43,7 @@ type DaySummary = {
   quotes: { sent: number; approved: number; rejected: number } | null;
   payments: { count: number; total: string; byMethod: Record<string, { count: number; total: string }> } | null;
   stock: { movements: number; received: number } | null;
+  calls: { logged: number; callbackOpen: number; callbackDone: number } | null;
 };
 
 const STATUS_TONE = { OPEN: 'warning', ASSIGNED: 'brand', IN_PROGRESS: 'brand', RESOLVED: 'success', CANCELLED: 'neutral' } as const;
@@ -83,10 +84,11 @@ export default function DaySummaryPage() {
       lines.push(t('copy.faults', { opened: d.faults.opened, trapped: d.faults.openedTrapped, resolved: d.faults.resolved, cancelled: d.faults.cancelled }));
       lines.push(t('copy.openNow', { open: d.faults.openNow, unassigned: d.faults.unassigned, trapped: d.faults.openTrapped }));
     }
-    if (d.maintenance) lines.push(t('copy.maintenance', { completed: d.maintenance.completed, left: d.maintenance.plannedTodayOpen, month: d.maintenance.monthOpen }));
+    if (d.maintenance) lines.push(t(d.today ? 'copy.maintenance' : 'copy.maintenanceDay', { completed: d.maintenance.completed, left: d.maintenance.plannedTodayOpen, month: d.maintenance.monthOpen }));
     if (d.quotes) lines.push(t('copy.quotes', { sent: d.quotes.sent, approved: d.quotes.approved, rejected: d.quotes.rejected }));
     if (d.payments) lines.push(t('copy.payments', { count: d.payments.count, total: f.money(d.payments.total) }));
     if (d.stock) lines.push(t('copy.stock', { movements: d.stock.movements, received: d.stock.received }));
+    if (d.calls) lines.push(t('copy.calls', { logged: d.calls.logged, open: d.calls.callbackOpen }));
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       toast.success(t('copied'));
@@ -127,14 +129,16 @@ export default function DaySummaryPage() {
               <h2 id="ds-faults" className="text-sm font-semibold text-muted">{t('faults')}</h2>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile icon={<Siren />} tone="warning" label={d.faults.openedTrapped ? t('openedTrapped', { count: d.faults.openedTrapped }) : t('opened')} value={d.faults.opened} />
-                <StatTile icon={<CheckCircle2 />} tone="success" label={d.faults.officeClosed ? t('resolvedOffice', { count: d.faults.officeClosed }) : t('resolved')} value={d.faults.resolved} />
+                <StatTile icon={<CheckCircle2 />} tone="success" label={t('resolved')} value={d.faults.resolved}>
+                  {d.faults.officeClosed > 0 && <span className="mt-2 block text-[12px] text-muted">{t('resolvedOffice', { count: d.faults.officeClosed })}</span>}
+                </StatTile>
                 <StatTile icon={<XCircle />} tone="neutral" label={t('cancelled')} value={d.faults.cancelled} />
                 <StatTile icon={<CircleAlert />} tone="danger" alert={d.faults.openTrapped > 0} label={t('openNow')} value={d.faults.openNow} href="/faults?tab=open">
                   <span className="mt-2 block text-[12px] text-muted">{t('openNowDetail', { trapped: d.faults.openTrapped, urgent: d.faults.openUrgent, unassigned: d.faults.unassigned })}</span>
                 </StatTile>
               </div>
               <Card>
-                <CardHeader title={t('listTitle')} description={d.faults.opened > d.faults.list.length ? t('listMore', { shown: d.faults.list.length, count: d.faults.opened }) : undefined} />
+                <CardHeader title={t(d.today ? 'listTitle' : 'listTitleDay')} description={d.faults.opened > d.faults.list.length ? t('listMore', { shown: d.faults.list.length, count: d.faults.opened }) : undefined} />
                 {d.faults.list.length === 0 ? (
                   <EmptyState title={t('noFaults')} />
                 ) : (
@@ -163,20 +167,20 @@ export default function DaySummaryPage() {
             {d.maintenance && (
               <section className="flex flex-col gap-3" aria-labelledby="ds-maint">
                 <h2 id="ds-maint" className="text-sm font-semibold text-muted">{t('maintenance')}</h2>
-                <div className="grid grid-cols-3 gap-3">
-                  <StatTile icon={<Wrench />} tone="success" label={t('completed')} value={d.maintenance.completed} />
-                  <StatTile icon={<CalendarCheck />} tone="warning" alert={d.maintenance.plannedTodayOpen > 0} label={t('plannedLeft')} value={d.maintenance.plannedTodayOpen} href="/maintenance" />
-                  <StatTile icon={<CalendarCheck />} tone="neutral" label={t('monthOpen')} value={d.maintenance.monthOpen} />
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <StatTile compact icon={<Wrench />} tone="success" label={t('completed')} value={d.maintenance.completed} />
+                  <StatTile compact icon={<CalendarCheck />} tone="warning" alert={d.maintenance.plannedTodayOpen > 0} label={t(d.today ? 'plannedLeft' : 'plannedLeftDay')} value={d.maintenance.plannedTodayOpen} href="/maintenance" />
+                  <StatTile compact icon={<CalendarCheck />} tone="neutral" label={t('monthOpen')} value={d.maintenance.monthOpen} />
                 </div>
               </section>
             )}
             {d.quotes && (
               <section className="flex flex-col gap-3" aria-labelledby="ds-quotes">
                 <h2 id="ds-quotes" className="text-sm font-semibold text-muted">{t('quotes')}</h2>
-                <div className="grid grid-cols-3 gap-3">
-                  <StatTile icon={<FileText />} label={t('sent')} value={d.quotes.sent} />
-                  <StatTile icon={<CheckCircle2 />} tone="success" label={t('approved')} value={d.quotes.approved} />
-                  <StatTile icon={<XCircle />} tone="neutral" label={t('rejected')} value={d.quotes.rejected} />
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <StatTile compact icon={<FileText />} label={t('sent')} value={d.quotes.sent} />
+                  <StatTile compact icon={<CheckCircle2 />} tone="success" label={t('approved')} value={d.quotes.approved} />
+                  <StatTile compact icon={<XCircle />} tone="neutral" label={t('rejected')} value={d.quotes.rejected} />
                 </div>
               </section>
             )}
@@ -214,6 +218,16 @@ export default function DaySummaryPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <StatTile icon={<ArrowLeftRight />} label={t('movements')} value={d.stock.movements} href="/stock/movements" />
                   <StatTile icon={<ArrowLeftRight />} tone="success" label={t('received')} value={d.stock.received} />
+                </div>
+              </section>
+            )}
+            {d.calls && (
+              <section className="flex flex-col gap-3" aria-labelledby="ds-calls">
+                <h2 id="ds-calls" className="text-sm font-semibold text-muted">{t('calls')}</h2>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <StatTile compact icon={<PhoneCall />} label={t('callsLogged')} value={d.calls.logged} />
+                  <StatTile compact icon={<PhoneCall />} tone="warning" alert={d.calls.callbackOpen > 0} label={t('callbackOpen')} value={d.calls.callbackOpen} href="/calls" />
+                  <StatTile compact icon={<CheckCircle2 />} tone="success" label={t('callbackDone')} value={d.calls.callbackDone} />
                 </div>
               </section>
             )}

@@ -215,8 +215,11 @@ export const NAV: NavGroup[] = [
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
 const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/me'];
-/** Teknisyen menüsünde durmayan ama sayfası açık kalan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). */
-const FLAT_HIDDEN = ['/customers', '/elevators'];
+/**
+ * Teknisyen menüsünde durmayan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). Ar-Ge tur 8 (22.12): ASSIGNED
+ * kapsamlı kişi bu liste sayfalarını adresle de açamaz (yetki uyarısı; sunucu liste ucunda arama ister). Ayrıntı sayfaları açık.
+ */
+export const FLAT_HIDDEN = ['/customers', '/elevators'];
 
 const allowed = (p: NavPage, can: Can) => (!p.permission || can(p.permission)) && (!p.when || p.when(can));
 

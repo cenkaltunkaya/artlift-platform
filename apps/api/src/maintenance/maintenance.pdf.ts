@@ -21,7 +21,7 @@ export function pdfMessages(locale: string): Messages {
   let m = cache.get(loc);
   if (!m) {
     const all = JSON.parse(readFileSync(require.resolve(`@artlift/i18n/messages/${loc}.json`), 'utf8')) as {
-      pdf: { maintenance: Messages; fault: Messages; quote: Messages; workOrder: Messages; statement: Messages; receipt: Messages; accountExport: Messages; accountText: Messages };
+      pdf: { maintenance: Messages; fault: Messages; quote: Messages; workOrder: Messages; statement: Messages; receipt: Messages; accountExport: Messages; accountText: Messages; contract: Messages };
       elevators: { type: Messages };
       faults: { runState: Messages; cause: Messages };
       stock: { unit: Messages };
@@ -45,6 +45,8 @@ export function pdfMessages(locale: string): Messages {
       ...prefix('r_', all.pdf.receipt),
       ...prefix('x_', all.pdf.accountExport),
       ...prefix('d_', all.pdf.accountText),
+      // Ar-Ge tur 8: sözleşme PDF'i
+      ...prefix('c_', all.pdf.contract),
     };
     cache.set(loc, m);
   }

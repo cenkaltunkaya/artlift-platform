@@ -391,7 +391,8 @@ describe('Aşama 14: Teknisyen veri kapsamı (ASSIGNED)', () => {
       )[0]!.scope_type,
     ).toBe('ASSIGNED');
     const t = tech.client;
-    expect((await t.get('/elevators')).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
+    // Ar-Ge tur 8 (22.12): listeye göz atamaz, aramayla bulur (arama da kapsamla sınırlı).
+    expect((await t.get('/elevators?q=asans')).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
     expect((await t.get(`/elevators/${e1.id}`)).status).toBe(200);
     expect((await t.get(`/elevators/${e2.id}`)).status).toBe(404);
     expect((await t.get(`/elevators/by-code/${e2.code}`)).status).toBe(404);
@@ -400,10 +401,45 @@ describe('Aşama 14: Teknisyen veri kapsamı (ASSIGNED)', () => {
     expect((await t.get(`/customers/${c1.id}`)).status).toBe(200);
     expect((await t.get(`/customers/${c2.id}`)).status).toBe(404);
     expect((await t.get('/buildings')).body.items.map((b: { id: string }) => b.id)).toEqual([b1.id]);
-    expect((await t.get('/customers')).body.items.map((c: { id: string }) => c.id)).toEqual([c1.id]);
+    expect((await t.get('/customers?q=a')).status).toBe(400);
+    expect((await t.get('/customers?q=sitesi')).body.items.map((c: { id: string }) => c.id)).toEqual([c1.id]);
+    expect((await t.get('/customers?q=apartman')).body.items).toHaveLength(0);
     // Ofis (TENANT) hepsini görür.
     expect((await office.client.get(`/elevators/${e2.id}`)).status).toBe(200);
     expect((await office.client.get(`/customers/${c2.id}`)).status).toBe(200);
+  });
+
+  it('Ar-Ge tur 8: teknisyen cari/asansör listesine göz atamaz (arama zorunlu); bina içi liste, QR ve ayrıntı açık; ofis ve yetkili etkilenmez', async () => {
+    const { tech, office, e1, e2, b1, b2, c1 } = await setup();
+    const t = tech.client;
+    for (const path of ['/elevators', '/elevators?limit=8', '/elevators?q=a', '/elevators?q=%20b%20', '/elevators?runState=WAITING_PARTS', '/customers', '/customers?customerStatus=all']) {
+      const r = await t.get(path);
+      expect(r.status, path).toBe(400);
+      expect(r.body.code, path).toBe('SEARCH_REQUIRED');
+    }
+    // En az 2 harf: yalnız kapsamdaki kayıt döner (kapsam dışı "Uzak Asansör" aramada da çıkmaz).
+    expect((await t.get('/elevators?q=asans%C3%B6r')).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
+    expect((await t.get('/elevators?q=uzak')).body.items).toHaveLength(0);
+    expect((await t.get(`/elevators?q=${e1.code}`)).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
+    expect((await t.get('/customers?q=gen')).body.items.map((c: { id: string }) => c.id)).toEqual([c1.id]);
+    // Bina / cari sayfasından o binanın asansörleri (daraltılmış liste; kapsam yine uygulanır).
+    expect((await t.get(`/elevators?buildingId=${b1.id}`)).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
+    expect((await t.get(`/elevators?customerId=${c1.id}`)).body.items.map((e: { id: string }) => e.id)).toEqual([e1.id]);
+    expect((await t.get(`/elevators?buildingId=${b2.id}`)).body.items).toHaveLength(0);
+    // QR yolu: asansör kartı kodla ve id ile açılır.
+    expect((await t.get(`/elevators/by-code/${e1.code}`)).status).toBe(200);
+    expect((await t.get(`/elevators/${e1.id}`)).status).toBe(200);
+    expect((await t.get(`/customers/${c1.id}`)).status).toBe(200);
+    // Genel arama (Ctrl+K) çalışır.
+    expect((await t.get('/search?q=asans%C3%B6r')).status).toBe(200);
+    // Ofis ve yetkili (TENANT) listeyi aramasız görür.
+    expect((await office.client.get('/elevators')).body.items.map((e: { id: string }) => e.id).sort()).toEqual([e1.id, e2.id].sort());
+    expect((await office.client.get('/customers')).status).toBe(200);
+    expect((await owner.get('/elevators')).status).toBe(200);
+    expect((await owner.get('/customers')).status).toBe(200);
+    // Arayüz için kapsam /me'de döner.
+    expect((await t.get('/me')).body.dataScope).toBe('ASSIGNED');
+    expect((await office.client.get('/me')).body.dataScope).toBe('TENANT');
   });
 
   it('web saha akışları bozulmaz: havuzdaki arızanın asansörü görünür, üstlenilir; bakım QR ile başlar', async () => {
@@ -431,6 +467,9 @@ describe('Aşama 14: Teknisyen veri kapsamı (ASSIGNED)', () => {
     expect(res.status).toBe(201);
     const c = await loginAs(app, '0533 555 55 55', res.body.tempPassword);
     expect((await c.get(`/elevators/${e2.id}`)).status).toBe(200);
+    // Kapsamı TENANT olan teknisyen listeyi de aramasız görür (yetkili Kullanıcılar ekranından geri açabilir).
+    expect((await c.get('/elevators')).status).toBe(200);
+    expect((await c.get('/customers')).status).toBe(200);
   });
 });
 

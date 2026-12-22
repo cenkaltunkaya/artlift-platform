@@ -67,6 +67,7 @@ import { QuoteService } from './quotes/quote.service.js';
 import { QuotePdfService } from './quotes/quote-pdf.service.js';
 import { ContractController } from './contracts/contract.controller.js';
 import { ContractService } from './contracts/contract.service.js';
+import { ContractPdfService } from './contracts/contract-pdf.service.js';
 import { PortalWorkOrderController, WorkOrderController } from './work-orders/work-order.controller.js';
 import { WorkOrderService } from './work-orders/work-order.service.js';
 import { WorkOrderPdfService } from './work-orders/work-order-pdf.service.js';
@@ -268,6 +269,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     QuoteService,
     QuotePdfService,
     ContractService,
+    ContractPdfService,
     WorkOrderService,
     WorkOrderPdfService,
     InspectionService,

@@ -160,8 +160,8 @@ test('ofis telefonda: çekmecede 9 grup, Harcamalar, Profilim, Bildirim tercihle
   try {
     await o.goto('/');
     const tabs = o.getByRole('navigation', { name: 'Hızlı geçiş' });
-    // Alt çubuk değişmedi.
-    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+    // Ar-Ge tur 8 (22.12): "İşlerim" sekmesinin adı "Benim işlerim" (sayfa başlığıyla aynı).
+    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'Benim işlerim', 'Teklifler']);
     await tabs.getByRole('button', { name: 'Menü' }).click();
     const drawer = o.getByRole('dialog');
     const nav = drawer.getByRole('navigation', { name: 'Ana menü' });
@@ -187,7 +187,7 @@ test('ofis telefonda: çekmecede 9 grup, Harcamalar, Profilim, Bildirim tercihle
   }
 });
 
-test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; Cariler ve Asansörler menüde yok ama açılır', async ({ page, browser }) => {
+test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; Cariler ve Asansörler listesi açılmaz, asansör kartı açılır', async ({ page, browser }) => {
   await loginOwner(page);
   const tech = await staffPage(page, browser, 'Teknisyen', `Menu${Date.now().toString(36).slice(-4)}`);
   const t = tech.page;
@@ -216,12 +216,20 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
     await nav.getByRole('link', { name: 'QR okut' }).click();
     await expect(t).toHaveURL(/\/field\/scan$/);
     await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
-    // Yetki değişmedi: cari ve asansör listeleri adresle açılır.
+    // Ar-Ge tur 8 (22.12): cari ve asansör listeleri adresle de açılmaz (sunucu da aramasız listeyi vermez).
     for (const path of ['/customers', '/elevators']) {
       await t.goto(path);
-      await expect(t.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
+      await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
     }
+    // Asansör kartı (QR'dan gelince) açılır: teknisyenin bakımcısı olduğu asansör.
+    const c = await mk(page, '/api/v1/customers', { name: `QR Cari ${Date.now()}` });
+    const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: 'QR Blok' });
+    const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: 'QR Asansör' });
+    const techId = (await (await t.request.get('/api/v1/me', { headers: H })).json()).user.id;
+    expect((await page.request.patch(`/api/v1/elevators/${e.id}`, { headers: H, data: { version: e.version, maintenanceTechnicianId: techId } })).ok()).toBe(true);
+    await t.goto(`/elevators/${e.id}`);
+    await expect(t.getByRole('heading', { level: 1, name: /QR Asansör/ })).toBeVisible();
+    await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
   } finally {
     await tech.ctx.close();
   }

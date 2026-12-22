@@ -55,7 +55,7 @@ export function ContactPicker({
 
   if (linked) {
     return (
-      <div className="flex min-h-10 items-center gap-3 rounded-lg border border-line bg-canvas/50 px-3 py-1.5" data-testid="contact-picked">
+      <div className="flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-line bg-canvas/50 py-1.5 ps-3 pe-1.5 sm:gap-3" data-testid="contact-picked" data-summary={linked.name}>
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong">
           <UserRound className="size-4" />
         </span>
@@ -69,7 +69,7 @@ export function ContactPicker({
           </Link>
         )}
         {!disabled && (
-          <Button variant="ghost" size="sm" onClick={onClear}>
+          <Button variant="ghost" size="sm" onClick={onClear} className="shrink-0 px-2 sm:px-3">
             <X className="size-4" aria-hidden />
             {t('change')}
           </Button>

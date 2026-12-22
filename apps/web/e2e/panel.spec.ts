@@ -96,13 +96,16 @@ test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', asyn
   await page.getByTestId('user-menu').click();
   await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(2);
   await expect(page.getByRole('menuitemradio', { name: 'Türkçe' })).toHaveAttribute('aria-checked', 'true');
+  // Seçim menüsü açık kalır (Görünüm gibi); menü kapanınca yeni dil görünür.
   await page.getByRole('menuitemradio', { name: 'English' }).click();
-  await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
   await page.getByTestId('user-menu').click();
   await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
-  await expect(page.getByRole('link', { name: 'Ana sayfa', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: 'Türkçe' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('link', { name: 'Ana sayfa', exact: true }).first()).toBeVisible();
   // Profilim'de de dil seçimi var.
   await page.goto('/profile');
   await expect(page.getByLabel('Dil')).toBeVisible();

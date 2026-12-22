@@ -58,7 +58,8 @@
       "failed": "PDF hazırlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun.",
       "viewerTitle": "{label} önizleme",
-      "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin."
+      "viewerHint": "Sayfa görünmüyorsa Paylaş ile açın veya indirin.",
+      "page": "Sayfa {page} / {total}"
     },
     "loadError": {
       "title": "Liste yüklenemedi",

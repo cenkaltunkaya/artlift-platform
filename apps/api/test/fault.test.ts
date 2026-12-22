@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
 import { FaultService } from '../src/faults/fault.service.js';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, pdfPaper, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -84,6 +84,7 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     expect(pub.status).toBe(200);
     expect(pub.headers['content-type']).toBe('application/pdf');
     expect((await owner.get(`/faults/${f.body.id}/pdf`)).status).toBe(200);
+    expect(await pdfPaper(owner, `/faults/${f.body.id}/pdf`)).toBe('A4');
   });
 
   it('mesai dışında nöbetçiye düşer ve SMS gider; nöbetçi yoksa yetkililere SMS gider', async () => {

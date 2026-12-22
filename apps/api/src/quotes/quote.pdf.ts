@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
 export type QuotePdfData = {
@@ -61,42 +61,30 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
   const loc = d.locale === 'tr' ? 'tr' : 'en';
   const money = (v: string) => formatMoney(v, loc, d.currency);
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: `${t.q_title} ${d.displayNumber}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  const W = doc.page.width - 80;
+  const { doc, done, frame } = createPdf('A4', { Title: `${t.q_title} ${d.displayNumber}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
   const bottom = doc.page.height - 60;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
 
   // Başlık: logo + firma bilgileri, sağda belge adı ve numara.
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, 40, { width: 260 });
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(muted).text(contact, x, doc.y + 2, { width: 260 });
   const tax = [d.company.taxOffice, d.company.taxNumber].filter(Boolean).join(' / ');
-  if (tax) doc.font('regular').fontSize(8).fillColor(muted).text(`${t.q_tax}: ${tax}`, x, doc.y + 1, { width: 260 });
-  doc.font('bold').fontSize(16).fillColor(brand).text(t.q_title!, 340, 40, { width: W - 300, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t.number}: ${d.displayNumber}`, 340, doc.y + 2, { width: W - 300, align: 'right' });
-  doc.text(`${t.q_type}: ${t[`qtype_${d.type}`] ?? d.type}`, 340, doc.y + 1, { width: W - 300, align: 'right' });
-  doc.text(`${t.q_date}: ${fmtDate(d.date, loc)}`, 340, doc.y + 1, { width: W - 300, align: 'right' });
-  if (d.validUntil) doc.font('bold').text(`${t.q_validUntil}: ${fmtDate(d.validUntil, loc)}`, 340, doc.y + 1, { width: W - 300, align: 'right' });
-  let y = Math.max(doc.y, 100) + 10;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 10;
+  const head = drawHeader(
+    doc,
+    frame,
+    d.company,
+    t.q_title!,
+    [
+      { text: `${t.number}: ${d.displayNumber}` },
+      { text: `${t.q_type}: ${t[`qtype_${d.type}`] ?? d.type}` },
+      { text: `${t.q_date}: ${fmtDate(d.date, loc)}` },
+      ...(d.validUntil ? [{ text: `${t.q_validUntil}: ${fmtDate(d.validUntil, loc)}`, bold: true }] : []),
+    ],
+    { extraLeft: tax ? [`${t.q_tax}: ${tax}`] : [] },
+  );
+  const brand = head.brand;
+  let y = head.y;
 
   // Müşteri ve bina/asansörler
   const half = W / 2;
@@ -133,7 +121,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
     { key: 'net', w: 80, align: 'right' as const },
   ];
   const header = ['#', t.q_item!, t.q_quantity!, t.q_unitPrice!, t.q_discount!, t.q_vatRate!, t.q_amount!];
-  const drawHeader = () => {
+  const drawTableHead = () => {
     doc.save().rect(40, y, W, 18).fillOpacity(0.08).fill(brand).restore();
     let cx = 40;
     header.forEach((h, i) => {
@@ -142,7 +130,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
     });
     y += 20;
   };
-  drawHeader();
+  drawTableHead();
   d.lines.forEach((l, i) => {
     const name = [l.name, l.description].filter(Boolean).join('\n');
     doc.font('regular').fontSize(8.5);
@@ -150,7 +138,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
     if (y + h > bottom) {
       doc.addPage();
       y = 40;
-      drawHeader();
+      drawTableHead();
     }
     const cells = [
       String(i + 1),
@@ -293,9 +281,8 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t.q_draftBanner!, 40, 4.5, { width: W, align: 'center', lineBreak: false });
       doc.restore();
     } else doc.rect(0, 0, doc.page.width, 4).fill(brand);
-    doc.page.margins.bottom = 0;
-    doc.font('regular').fontSize(7).fillColor(muted).text(`${t.footer}  ·  ${d.displayNumber}  ·  ${i + 1}/${range.count}`, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
   }
+  drawFooter(doc, frame, (i, n) => `${t.footer}  ·  ${d.displayNumber}  ·  ${i}/${n}`);
   doc.end();
   return done;
 }

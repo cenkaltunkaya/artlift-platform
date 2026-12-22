@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type WorkOrderPdfData = {
   locale: string;
@@ -73,41 +73,15 @@ export function stepSections(steps: WorkOrderPdfData['steps'], t: (k: string) =>
 export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   const m = pdfMessages(d.locale);
   const t = (k: string) => m[`w_${k}`] ?? k;
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: `${t('title')} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
+  const { doc, done, frame } = createPdf('A4', { Title: `${t('title')} ${d.number}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
   const bottomLimit = () => doc.page.height - 60;
 
   // Başlık
-  let y = 40;
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, y, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, y, { width: 260 });
-  doc.font('regular').fontSize(8).fillColor(muted);
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(16).fillColor(brand).text(t('title'), 340, y, { width: W - 300, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t('number')}: ${d.number}`, 340, doc.y + 2, { width: W - 300, align: 'right' });
-  doc.fillColor(muted).text(t(`type_${d.type}`), 340, doc.y + 1, { width: W - 300, align: 'right' });
-  y = Math.max(doc.y, 92) + 12;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 10;
+  let { y } = drawHeader(doc, frame, d.company, t('title'), [{ text: `${t('number')}: ${d.number}` }, { text: t(`type_${d.type}`), muted: true }]);
 
   // Bilgi kutusu
   const elevatorText = d.elevators.map((e) => `${e.name} (${e.code})${e.identityNo ? ` · ${e.identityNo}` : ''}`).join(', ') || '—';
@@ -226,15 +200,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 1, { width: colW - 30, height: 24, ellipsis: true });
   }
 
-  const range = doc.bufferedPageRange();
-  for (let i = range.start; i < range.start + range.count; i++) {
-    doc.switchToPage(i);
-    const bottom = doc.page.margins.bottom;
-    doc.page.margins.bottom = 0;
-    const label = range.count > 1 ? `${t('footer')}  ·  ${i + 1}/${range.count}` : t('footer');
-    doc.font('regular').fontSize(7).fillColor(muted).text(label, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
-    doc.page.margins.bottom = bottom;
-  }
+  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${i}/${n}` : t('footer')));
   doc.end();
   return done;
 }

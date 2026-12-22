@@ -3459,7 +3459,8 @@
       "resultSent": "SMS gönderiliyor: {phone}",
       "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
       "resultSkipped": "SMS gönderilmedi: {reason}"
-    }
+    },
+    "customerHistoryEmpty": "Bu caride giderilmiş arıza kaydı yok."
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -9497,7 +9498,7 @@
       "opened": "Açılan",
       "openedTrapped": "Açılan ({count} mahsur)",
       "resolved": "Giderilen",
-      "resolvedOffice": "Giderilen ({count} ofisten)",
+      "resolvedOffice": "{count} tanesi ofisten kapatıldı",
       "cancelled": "İptal edilen",
       "openNow": "Şu an açık",
       "listTitle": "Bugün açılan arızalar",
@@ -9525,9 +9526,17 @@
         "maintenance": "Bakım: {completed} yapıldı; bugüne planlı {left} kaldı; bu ay yapılmamış {month}.",
         "quotes": "Teklif: {sent} gönderildi, {approved} onaylandı, {rejected} reddedildi.",
         "payments": "Tahsilat: {count} işlem, {total}.",
-        "stock": "Stok: {movements} hareket ({received} giriş)."
+        "stock": "Stok: {movements} hareket ({received} giriş).",
+        "maintenanceDay": "Bakım: {completed} yapıldı; o güne planlı {left} kaldı; o ay yapılmamış {month}.",
+        "calls": "Görüşme: {logged} not yazıldı; geri dönülecek {open} arama bekliyor."
       },
-      "openNowDetail": "{trapped} mahsur · {urgent} acil · {unassigned} havuzda"
+      "openNowDetail": "{trapped} mahsur · {urgent} acil · {unassigned} havuzda",
+      "listTitleDay": "O gün açılan arızalar",
+      "plannedLeftDay": "O güne planlı, yapılmadı",
+      "calls": "Görüşmeler",
+      "callsLogged": "Yazılan not",
+      "callbackOpen": "Geri dönülecek",
+      "callbackDone": "Geri dönüldü"
     }
   },
   "mobile": {

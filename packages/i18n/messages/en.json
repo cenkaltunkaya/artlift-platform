@@ -3459,7 +3459,8 @@
       "resultSent": "Sending SMS: {phone}",
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
-    }
+    },
+    "customerHistoryEmpty": "No resolved faults for this customer."
   },
   "fieldFaults": {
     "title": "My faults",
@@ -9497,7 +9498,7 @@
       "opened": "Opened",
       "openedTrapped": "Opened ({count} trapped)",
       "resolved": "Resolved",
-      "resolvedOffice": "Resolved ({count} by office)",
+      "resolvedOffice": "{count} closed by the office",
       "cancelled": "Cancelled",
       "openNow": "Open now",
       "listTitle": "Faults opened today",
@@ -9525,9 +9526,17 @@
         "maintenance": "Maintenance: {completed} done; {left} planned for today left; {month} not done this month.",
         "quotes": "Quotes: {sent} sent, {approved} approved, {rejected} rejected.",
         "payments": "Collections: {count}, {total}.",
-        "stock": "Stock: {movements} movements ({received} receipts)."
+        "stock": "Stock: {movements} movements ({received} receipts).",
+        "maintenanceDay": "Maintenance: {completed} done; {left} left of that day's plan; {month} not done that month.",
+        "calls": "Calls: {logged} notes logged; {open} callbacks waiting."
       },
-      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool"
+      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool",
+      "listTitleDay": "Faults opened that day",
+      "plannedLeftDay": "Planned for that day, not done",
+      "calls": "Calls",
+      "callsLogged": "Notes logged",
+      "callbackOpen": "To call back",
+      "callbackDone": "Called back"
     }
   },
   "mobile": {

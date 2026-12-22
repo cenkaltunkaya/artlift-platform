@@ -258,11 +258,14 @@ export function StatTile({
   pressed,
   onClick,
   href,
+  compact,
   children,
 }: {
   icon: ReactNode;
   label: ReactNode;
   value: ReactNode;
+  /** Telefonda üçlü dar ızgarada: ikon gizlenir, kart sütuna sığar (sayfa sağa taşmaz). */
+  compact?: boolean;
   tone?: Tone;
   /** Sayı dikkat istiyorsa sayı tonun rengini alır; `danger` tonunda kart çerçevesi de kırmızılaşır. */
   alert?: boolean;
@@ -280,6 +283,7 @@ export function StatTile({
           className={cn(
             'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
             tileIcon[tone],
+            compact && 'max-sm:hidden',
           )}
         >
           {icon}
@@ -301,6 +305,7 @@ export function StatTile({
   );
   const base = cn(
     'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-xs transition-colors',
+    compact && 'min-w-0 max-sm:p-3 [overflow-wrap:anywhere]',
     pressed
       ? 'border-brand ring-1 ring-brand'
       : alert && tone === 'danger'

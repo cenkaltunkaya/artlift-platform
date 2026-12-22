@@ -28,7 +28,7 @@ export function CardHeader({
   const acc = useAccordionItem();
   const desc = acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
+    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none pe-12 max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
       {acc && (
         <button
           type="button"
@@ -40,7 +40,7 @@ export function CardHeader({
           <span className="sr-only">{title}</span>
         </button>
       )}
-      <div className={cn('flex min-w-0 items-start gap-3', acc && 'flex-1')}>
+      <div className={cn('flex min-w-0 items-start gap-3', acc && 'flex-1 max-sm:min-w-[45%]')}>
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
             {icon}
@@ -51,17 +51,19 @@ export function CardHeader({
           {desc && <div className="mt-0.5 text-sm text-muted">{desc}</div>}
         </div>
       </div>
-      {/* Akordeonda telefonda düğmeler ikinci satıra iner; başlık sıkışmaz, ok başlığın yanında kalır. */}
-      {/* Kapalı kartta düğmeler telefonda gizli: kart tek satır kalır, açınca görünür (Cenk 20.12). */}
-      {actions && (
-        <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:order-last max-sm:basis-full max-sm:flex-wrap', acc && icon && 'max-sm:ps-11', acc && !acc.open && 'max-sm:hidden')}>
-          {actions}
-        </div>
-      )}
+      {/*
+        Akordeonda düğmeler sığıyorsa başlık satırında kalır, sığmazsa alt satıra iner; ok hep sağ üstte (Cenk 20.12:
+        "Bina ekle" gibi düğmeler kartı uzatmasın). Düğmeler kart kapalıyken de çalışır.
+      */}
+      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:ms-auto max-sm:flex-wrap')}>{actions}</div>}
       {acc && (
         <ChevronDown
           aria-hidden
-          className={cn('pointer-events-none size-5 shrink-0 self-center text-muted transition-transform', acc.open && 'rotate-180 text-brand')}
+          className={cn(
+            'pointer-events-none absolute end-5 size-5 text-muted transition-transform',
+            icon ? 'top-[1.375rem]' : 'top-[1.0625rem]',
+            acc.open && 'rotate-180 text-brand',
+          )}
         />
       )}
     </div>

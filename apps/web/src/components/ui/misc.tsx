@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { useId, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
-import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis } from 'lucide-react';
 import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
 import { buttonClass } from './button';
 
@@ -119,19 +119,19 @@ const bandDot: Record<NonNullable<BandStat['tone']>, string> = {
 function BandStatChip({ s }: { s: BandStat }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
-    'inline-flex h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-start ring-1 ring-inset transition-colors',
-    s.active ? 'bg-white text-ink ring-white' : hot ? 'bg-danger/25 text-white ring-danger/60 hover:bg-danger/35' : 'bg-white/[0.06] text-white ring-white/10',
+    'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-start ring-1 ring-inset transition-colors sm:h-11 sm:gap-2.5 sm:rounded-xl sm:px-3.5',
+    s.active ? 'bg-white text-night ring-white' : hot ? 'bg-danger/25 text-white ring-danger/60 hover:bg-danger/35' : 'bg-white/[0.06] text-white ring-white/10',
     !s.active && (s.onClick || s.href) && !hot && 'hover:bg-white/12',
   );
   const body = (
     <>
-      <span className="text-lg font-semibold tabular-nums leading-none">{s.value}</span>
-      <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-muted' : 'text-white/70')}>
+      <span className="text-base font-semibold tabular-nums leading-none sm:text-lg">{s.value}</span>
+      <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
         {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', bandDot[s.tone], hot && 'animate-pulse')} />}
         {s.label}
       </span>
       {s.progress !== undefined && (
-        <span aria-hidden className={cn('block h-1.5 w-12 overflow-hidden rounded-full', s.active ? 'bg-canvas' : 'bg-white/15')}>
+        <span aria-hidden className={cn('block h-1.5 w-8 overflow-hidden rounded-full sm:w-12', s.active ? 'bg-night/10' : 'bg-white/15')}>
           <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${Math.max(0, Math.min(100, s.progress))}%` }} />
         </span>
       )}
@@ -152,6 +152,53 @@ function BandStatChip({ s }: { s: BandStat }) {
   return <span className={cls}>{body}</span>;
 }
 
+/**
+ * Telefonda yana kayan tek satır (sayaç çipleri gibi). Sağda devamı varsa kenar silikleşir: kaydırılabildiği belli olur
+ * (Cenk 22.12: "kaydırmalı falan görünmüyor"). Sayfa hiçbir zaman yana taşmaz; yalnız bu şerit kayar.
+ */
+export function ScrollStrip({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => {
+    const el = ref.current;
+    if (!el) return;
+    const left = Math.abs(el.scrollLeft);
+    setMore(el.scrollWidth - el.clientWidth - left > 4);
+  };
+  useLayoutEffect(() => {
+    check();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      onScroll={check}
+      data-more={more || undefined}
+      className={cn(
+        'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)] rtl:data-[more]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem)]',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Telefonda başlık satırında kalan işlemler: birincil düğme (`btn-primary`) ve `data-header-keep` verilenler. */
+const KEEP = '.btn-primary, [data-header-keep]';
+
+/**
+ * Sayfa başlığı (koyu bant). Telefonda (Cenk 22.12 "liste üstü çok yer kaplıyor") en fazla iki ince satır:
+ * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler dokununca başlığın altında açılır),
+ * 2) sayaç çipleri tek satırda (sığmazsa kayar, kenar silikleşir). Açıklama telefonda işlem/sayaç varsa gizlenir.
+ * Masaüstü görünümü değişmez.
+ */
 export function PageHeader({
   title,
   description,
@@ -161,39 +208,77 @@ export function PageHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** Düğmeler. Telefonda `btn-primary` ve `data-header-keep` olanlar görünür; diğerleri "Diğer işlemler" altında. */
   actions?: ReactNode;
   icon?: ReactNode;
   /** Sayfaya özel özet sayılar; telefonda yana kayan tek satır olur. */
   stats?: BandStat[];
 }) {
+  const tc = useTranslations('common');
   const hasStats = !!stats?.length;
+  const [open, setOpen] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const moreId = useId();
+  // Hangi düğmelerin "Diğer işlemler"e düştüğü yetkiye/sekmeye göre değişir: her çizimde DOM'dan sayılır.
+  useLayoutEffect(() => {
+    const el = actionsRef.current;
+    const n = el ? [...el.children].filter((c) => !c.matches(KEEP)).length : 0;
+    if (n > 0 !== hasMore) setHasMore(n > 0);
+  });
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-4 text-white ring-white/10 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
+    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
-      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
+        <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">
           {icon && (
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 [&>svg]:size-5 sm:[&>svg]:size-6">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-6">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-[26px] sm:leading-tight">{title}</h1>
-            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', hasStats && 'max-sm:hidden')}>{description}</p>}
+            <h1 className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[26px]">{title}</h1>
+            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden')}>{description}</p>}
           </div>
         </div>
+        {actions && hasMore && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={moreId}
+            aria-label={tc('moreActions')}
+            title={tc('moreActions')}
+            onClick={() => setOpen((v) => !v)}
+            className={cn(
+              'order-2 flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-colors sm:hidden',
+              open ? 'bg-white text-night ring-white' : 'bg-white/10 text-white ring-white/15 hover:bg-white/15',
+            )}
+          >
+            <Ellipsis className="size-5" aria-hidden />
+          </button>
+        )}
+        {actions && open && hasMore && <span aria-hidden className="order-3 h-0 basis-full sm:hidden" />}
         {actions && (
-          <div className="flex items-center gap-2 max-sm:-mx-5 max-sm:w-[calc(100%+2.5rem)] max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] sm:flex-wrap [&>*]:shrink-0 max-sm:[&>.btn-primary]:-order-1 [&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white">
+          <div
+            ref={actionsRef}
+            id={moreId}
+            className={cn(
+              'items-center gap-2 max-sm:contents sm:flex sm:flex-wrap [&>*]:shrink-0',
+              'max-sm:[&>*]:order-4 max-sm:[&>*]:max-w-full max-sm:[&>.btn-primary]:order-1 max-sm:[&>[data-header-keep]]:order-1 max-sm:[&>.btn-primary]:h-9 max-sm:[&>.btn-primary]:gap-1.5 max-sm:[&>.btn-primary]:px-3 max-sm:[&>.btn-primary]:text-[13px]',
+              !open && 'max-sm:[&>:not(.btn-primary):not([data-header-keep])]:hidden',
+              '[&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white',
+            )}
+          >
             {actions}
           </div>
         )}
       </div>
       {hasStats && (
-        <div className="relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
           {stats!.map((s) => (
             <BandStatChip key={s.key} s={s} />
           ))}
-        </div>
+        </ScrollStrip>
       )}
     </section>
   );
@@ -289,6 +374,7 @@ export function StatTile({
       <span className="flex items-center gap-3.5">
         <span
           aria-hidden
+          data-tile-icon
           className={cn(
             'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
             tileIcon[tone],
@@ -299,6 +385,7 @@ export function StatTile({
         </span>
         <span className="min-w-0">
           <span
+            data-tile-value
             className={cn(
               'block text-2xl leading-tight font-semibold tabular-nums',
               alert && tone === 'danger' && 'text-danger',
@@ -306,7 +393,7 @@ export function StatTile({
           >
             {value}
           </span>
-          <span className="block text-[13px] leading-snug text-muted">{label}</span>
+          <span data-tile-label className="block text-[13px] leading-snug text-muted">{label}</span>
         </span>
       </span>
       {children}
@@ -338,6 +425,25 @@ export function StatTile({
     </button>
   ) : (
     <div className={base}>{body}</div>
+  );
+}
+
+/**
+ * Özet kartları dizisi. Masaüstünde ızgara (sütunları `className` ile verin, ör. `sm:grid-cols-3`); telefonda kartlar
+ * küçülür ve tek satırda yana kayar: liste ilk ekranda görünsün (Cenk 22.12 "sayaçlar çok yer kaplıyor").
+ */
+export function StatTileRow({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <ScrollStrip
+      data-testid="stat-tile-row"
+      className={cn(
+        'gap-3 sm:grid sm:overflow-visible',
+        'max-sm:[&>*]:shrink-0 max-sm:[&>*]:px-3 max-sm:[&>*]:py-2 max-sm:[&_[data-tile-icon]]:size-8 max-sm:[&_[data-tile-icon]]:rounded-lg max-sm:[&_[data-tile-icon]>svg]:size-4 max-sm:[&_[data-tile-value]]:text-lg max-sm:[&_[data-tile-label]]:text-xs max-sm:[&_[data-tile-label]]:whitespace-nowrap max-sm:[&>*>span:first-child]:gap-2.5',
+        className,
+      )}
+    >
+      {children}
+    </ScrollStrip>
   );
 }
 

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/field';
-import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import type { StaffListRow } from '@/lib/staff';
@@ -29,7 +29,7 @@ export default function StaffListPage() {
     <div className="flex flex-col gap-6">
       <StaffTabs />
       <PageHeader icon={<IdCard />} title={t('title')} description={t('description')} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <StatTileRow className="sm:grid-cols-3">
         <StatTile icon={<Users />} label={t('count')} value={list.data?.length ?? '–'} />
         <StatTile icon={<CalendarOff />} label={t('onLeaveToday')} value={onLeave} tone="warning" />
         <StatTile
@@ -39,7 +39,7 @@ export default function StaffListPage() {
           tone="danger"
           alert={expired > 0}
         />
-      </div>
+      </StatTileRow>
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="relative min-w-48 flex-1">

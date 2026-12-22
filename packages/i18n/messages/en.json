@@ -3044,7 +3044,8 @@
       },
       "unanswered": "Not marked",
       "allNa": "Not on this elevator",
-      "faultCount": "{count} not OK"
+      "faultCount": "{count} not OK",
+      "okOf": "{ok}/{total} OK"
     },
     "scanButton": "Start maintenance with QR",
     "start": "Start",

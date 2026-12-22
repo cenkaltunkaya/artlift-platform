@@ -189,7 +189,7 @@ export type ContractPrice = { id: string; validFrom: string; monthlyPrice: Money
 
 export type ContractElevatorRow = {
   id: string;
-  elevator: { id: string; code: string; name: string; archivedAt: string | null; building: { id: string; name: string } };
+  elevator: { id: string; code: string; name: string; identityNo: string | null; archivedAt: string | null; building: { id: string; name: string } };
   active: boolean;
   removedOn: string | null;
   currentPrice: Money | null;

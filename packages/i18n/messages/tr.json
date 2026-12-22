@@ -2759,6 +2759,43 @@
       "lineCount": "Toplam {count} kalem",
       "request": "Yukarıdaki malzemelerin belirtilen yere teslimini rica ederiz. Lütfen irsaliye ve faturada sipariş numarasını belirtin.",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "contract": {
+      "title": "ASANSÖR BAKIM SÖZLEŞMESİ",
+      "number": "Sözleşme no",
+      "date": "Tarih",
+      "status_EXPIRED": "Süresi doldu",
+      "status_TERMINATED": "Feshedildi",
+      "statusTerminated": "Feshedildi ({date})",
+      "contractor": "Yüklenici (bakım firması)",
+      "client": "İşveren (bina / cari)",
+      "taxOffice": "VD",
+      "taxNumber": "VKN/TCKN",
+      "term": "Sözleşme süresi",
+      "termText": "{start} – {end} tarihleri arası.",
+      "autoRenewYes": "Süre sonunda taraflardan biri feshetmezse aynı şartlarla kendiliğinden uzar.",
+      "autoRenewNo": "Süre sonunda kendiliğinden uzamaz.",
+      "elevators": "Bakımı yapılacak asansörler ({count})",
+      "code": "Asansör kodu",
+      "identityNo": "Kimlik (tescil) no",
+      "elevator": "Asansör / bina",
+      "address": "Adres",
+      "monthlyPrice": "Aylık ücret",
+      "monthlyNet": "Aylık bakım bedeli (KDV hariç)",
+      "monthlyGross": "Aylık bakım bedeli (KDV dahil)",
+      "net": "KDV matrahı",
+      "vat": "KDV",
+      "withholding": "KDV tevkifatı",
+      "payable": "AYLIK ÖDENECEK",
+      "vatExcludedHint": "Ücretler KDV hariçtir; KDV fatura tarihindeki oranla eklenir.",
+      "vatIncludedHint": "Ücretler KDV dahildir.",
+      "payment": "Ödeme",
+      "terms": "Şartlar",
+      "contractorSignature": "Yüklenici kaşe / imza",
+      "clientSignature": "İşveren kaşe / imza",
+      "signatureHint": "Ad soyad, tarih",
+      "draft": "TASLAK",
+      "draftBanner": "TASLAK: Bu sözleşme henüz yürürlükte değil."
     }
   },
   "maintenance": {
@@ -4809,8 +4846,8 @@
       "uncovered": "Sözleşmesiz asansörler",
       "liftdesk": "Liftdesk'ten oluştur",
       "new": "Yeni sözleşme",
-      "expiring": "Bitişi yaklaşan (30 gün)",
-      "expiringHint": "30 gün içinde bitecek aktif sözleşmeler. Seçip toplu yenileme teklifi hazırlayabilirsiniz.",
+      "expiring": "Bitişi yaklaşan",
+      "expiringHint": "{days} gün içinde bitecek aktif sözleşmeler. Seçip toplu yenileme teklifi hazırlayabilirsiniz.",
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
       "source": "Kaynak",
@@ -4824,7 +4861,11 @@
       "perMonth": "aylık",
       "selected": "{count} sözleşme seçildi",
       "ended": "{date} bitti",
-      "endsIn": "{days, plural, =0 {bugün bitiyor} other {# gün sonra bitiyor}}"
+      "endsIn": "{days, plural, =0 {bugün bitiyor} other {# gün sonra bitiyor}}",
+      "expiringDays": "{days} gün içinde",
+      "expiringChip": "Bitişe {days} gün",
+      "expiringWithin": "Bitişe kalan süre",
+      "expiringAll": "Tümü"
     },
     "renewal": {
       "button": "Yenileme teklifi hazırla",
@@ -4925,7 +4966,17 @@
       "archiveText": "Bakımı bırakılacak asansörleri arşive alabilirsiniz. Arşivden geri alınabilir.",
       "archiveSkip": "Arşive alma",
       "archivedToast": "{count} asansör arşive alındı",
-      "archiveConfirm": "{count} asansörü arşive al"
+      "archiveConfirm": "{count} asansörü arşive al",
+      "pdf": "Sözleşme PDF'i",
+      "pdfPreview": "PDF önizleme (taslak)",
+      "identityMissing": "{count, plural, one {# asansörün} other {# asansörün}} kimlik (tescil) numarası girilmemiş; sözleşme PDF'inde boş görünür. Asansör kartından ekleyebilirsiniz.",
+      "renew": "Yenile",
+      "renewOpen": "Yenileme teklifini aç",
+      "renewTitle": "Sözleşmeyi yenile",
+      "renewText": "Mevcut asansörler ve dönem sonundaki ücretlerle, yeni dönem için yenileme teklifi taslağı hazırlanır. Teklif gönderilince müşteriye yeni ücreti ve geçerlilik tarihini söyleyen zam bildirimi gider.",
+      "renewCreate": "Teklifi hazırla",
+      "renewDone": "{number} yenileme teklifi hazırlandı",
+      "renewExists": "Bu sözleşmenin açık bir yenileme teklifi var; o açılıyor."
     },
     "prices": {
       "title": "Fiyat değişikliği",
@@ -6649,6 +6700,7 @@
       "PORTAL_REJECTED": "{company}: müşteri portalı kaydınız onaylanmadı. Bilgi için firmamızı arayabilirsiniz.",
       "PORTAL_ADDED": "{company}: müşteri portalına eklendiniz. Şifrenizi belirleyip giriş yapın: {link}",
       "QUOTE_SENT": "{company}: {building} için {number} numaralı teklifimiz hazır. İncelemek ve onaylamak için: {link}",
+      "QUOTE_RENEWAL_SENT": "{company}: {building} bakım sözleşmenizin yenileme teklifi ({number}) hazır. {date} tarihinden itibaren aylık bakım ücreti {amount} olacaktır. İncelemek ve onaylamak için: {link}",
       "WORK_ORDER_CUSTOMER_WAIT": "{company}: {building} {number} işinde sizden beklenen işler: {tasks}. Tamamlanınca bize haber verin. {link}",
       "WORK_ORDER_DELIVERED": "{company}: {building} {number} işi {date} tarihinde teslim edildi. Teslim tutanağı: {link}",
       "WORK_ORDER_DELIVERED_UNSIGNED": "{company}: {building} {number} işi {date} tarihinde teslim edildi, imza alınamadı. Tutanak: {pdf} Portaldan \"Teslim aldım\" diyebilirsiniz: {link}",
@@ -6684,6 +6736,10 @@
       "QUOTE_SENT": {
         "subject": "{company}: {building} teklifi ({number})",
         "body": "Merhaba,\n\n{building} için {number} numaralı teklifimiz ektedir. İncelemek ve onaylamak için:\n{link}\n\n{company}"
+      },
+      "QUOTE_RENEWAL_SENT": {
+        "subject": "{company}: {building} bakım ücreti yenileme bildirimi ({number})",
+        "body": "Merhaba,\n\n{building} bakım sözleşmenizin yeni dönemi için {number} numaralı yenileme teklifimiz ektedir.\n\n{date} tarihinden itibaren aylık bakım ücreti {amount} olacaktır.\n\nİncelemek ve onaylamak için:\n{link}\n\n{company}"
       },
       "WORK_ORDER_CUSTOMER_WAIT": {
         "subject": "{company}: {number} işinde sizden beklenenler",
@@ -6759,6 +6815,7 @@
       "PORTAL_REJECTED": "Portal kaydı onaylanmadı",
       "PORTAL_ADDED": "Portala eklendiniz",
       "QUOTE_SENT": "Teklif gönderildi",
+      "QUOTE_RENEWAL_SENT": "Zam bildirimi (yenileme teklifi)",
       "WORK_ORDER_CUSTOMER_WAIT": "İş emri: müşteri bekleniyor",
       "WORK_ORDER_DELIVERED": "İş emri teslim (imzalı)",
       "WORK_ORDER_DELIVERED_UNSIGNED": "İş emri teslim (imzasız)",

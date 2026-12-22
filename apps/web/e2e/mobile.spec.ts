@@ -209,4 +209,11 @@ test('telefonda yeni arıza ve denetim adım adım; seçim yapılmadan İleri ge
   await expect(page.getByText('Adım 1 / 3')).toBeVisible();
   await page.getByRole('button', { name: /^İleri/ }).click();
   await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+
+  // Tahsilat: cari seçilmeden geçilmez.
+  await page.goto('/account/payments/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await expect(page.getByRole('alert').first()).toBeVisible();
 });

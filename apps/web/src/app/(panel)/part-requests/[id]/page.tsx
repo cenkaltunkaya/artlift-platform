@@ -30,6 +30,7 @@ import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { BackLink } from '@/components/registry/back-link';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import {
@@ -432,6 +433,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
       <DeletedBanner record={r} path={`/fault-part-requests/${r.id}`} canRestore={can('quote.create')} />
+      <LinkedRecordsBand type="part_request" id={r.id} listHref="/part-requests" />
 
       <FactStrip
         items={[

@@ -218,7 +218,9 @@ export function AppointmentList({ status, elevatorId, manage }: { status: string
           <li key={a.id} className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{day(a.plannedOn)}</span>
+                <Link href={`/inspections/appointments/${a.id}`} className="font-medium text-brand hover:underline">
+                  {day(a.plannedOn)}
+                </Link>
                 {a.timeWindow && <span className="text-sm text-muted">{a.timeWindow}</span>}
                 <AppointmentStatusBadge status={a.status} />
                 {a.managerSmsAt && <Badge>{t('appointment.smsBadge')}</Badge>}

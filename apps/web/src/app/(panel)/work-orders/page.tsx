@@ -245,7 +245,7 @@ function WorkOrdersList() {
           <>
             {tab !== 'quotes' && <ExportButton reportKey="work-orders" query={exportQuery} />}
             {can('workorder.manage') && (
-              <Button variant="secondary" onClick={() => setNewOpen(true)}>
+              <Button variant="secondary" data-header-keep onClick={() => setNewOpen(true)}>
                 <Plus className="size-4" aria-hidden />
                 {t('new')}
               </Button>

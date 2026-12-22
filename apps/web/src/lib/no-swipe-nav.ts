@@ -1,41 +1,33 @@
 'use client';
-import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { useBackNav } from './back-nav';
+import { useBackNav, useBackTarget } from './back-nav';
+import { popsSoFar } from './nav-stack';
 
 /**
- * Telefonda kenardan yana çekme (Cenk 17.12):
- * - Soldan çekince iPhone uygulamalarındaki gibi sayfa parmakla birlikte sağa kayar; yeterince çekilince BİR ÜST
- *   sayfaya gider. Üst sayfa yalnız sayfanın "‹ Geri" hedefidir. Menü sayfalarında (alt menü sekmeleri ve sol
- *   menüdeki sayfalar: "‹ Geri"si olmayanlar) çekmek hiçbir şey yapmaz; bankacılık uygulamalarındaki gibi
- *   menüler arasında geçilmez (Cenk 19.12, Garanti videosu). Bir önceki sayfa zaten üst sayfaysa geçmişte
- *   geri gidilir ki kalınan yere (kaydırma konumu) dönülsün; değilse üst sayfa geçmişte bu sayfanın yerine açılır.
+ * Telefonda kenardan yana çekme (Cenk 17.12, 19.12, 22.12):
+ * - Soldan çekince iPhone uygulamalarındaki gibi sayfa parmakla birlikte sağa kayar; yeterince çekilince "‹ Geri"
+ *   düğmesiyle AYNI yere gider: bu sayfaya nereden gelindiyse oraya, kalınan yere (lib/nav-stack.ts); uygulama içi
+ *   geçmiş yoksa sayfanın sabit üst sayfasına. Menü sayfalarında (alt menü sekmeleri ve sol menüdeki sayfalar:
+ *   "‹ Geri"si olmayanlar) çekmek hiçbir şey yapmaz; menüler arasında geçilmez (Cenk 19.12, Garanti videosu).
  * - Sağdan çekince hiçbir şey olmaz (tarayıcının "ileri" hareketi kapalı).
- * Tarayıcının kendi kenar hareketi kapatılır ki iki geri dönüş üst üste binmesin. Dokunma ve dikey kaydırma etkilenmez.
+ * - Çift geri dönüş olmaz (Cenk 22.12 videosu: cariden çekince önce Cariler, hemen ardından Teklifler açılıyordu):
+ *   iPhone'un ana ekran uygulamasında telefonun kendi kenar hareketi de bir geri adımı atabiliyor. Hareket sırasında
+ *   geçmişte zaten bir adım atıldıysa (popstate) biz ikinci kez gitmeyiz.
+ * Dokunma ve dikey kaydırma etkilenmez.
  */
 const EDGE = 28;
-const PREV_KEY = 'artlift.prevPath';
-const CUR_KEY = 'artlift.curPath';
-const pathOf = (href: string) => href.split(/[?#]/)[0] || '/';
 
 export function useEdgeSwipeBack(targetSelector = '#main') {
-  const router = useRouter();
-  const pathname = usePathname();
-  const back = useBackNav()?.back;
+  const back = useBackNav()?.back ?? null;
   const backRef = useRef(back);
   backRef.current = back;
-
-  // Bir önceki sayfayı hatırlar: üst sayfa oysa geçmişte geri gidilir (kaydırma konumu korunur).
-  useEffect(() => {
-    const cur = sessionStorage.getItem(CUR_KEY);
-    if (cur !== pathname) {
-      if (cur) sessionStorage.setItem(PREV_KEY, cur);
-      sessionStorage.setItem(CUR_KEY, pathname);
-    }
-  }, [pathname]);
+  const { go } = useBackTarget(back);
+  const goRef = useRef(go);
+  goRef.current = go;
 
   useEffect(() => {
-    let start: { x: number; y: number; t: number } | null = null;
+    let start: { x: number; y: number; t: number; pops: number; url: string } | null = null;
+    let busyUntil = 0;
     let mode: 'undecided' | 'back' | 'block' | null = null;
     let el: HTMLElement | null = null;
     const width = () => window.innerWidth;
@@ -60,7 +52,7 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
       if (t.clientX < EDGE) mode = backRef.current ? 'undecided' : 'block';
       else if (t.clientX > width() - EDGE) mode = 'block';
       else return;
-      start = { x: t.clientX, y: t.clientY, t: Date.now() };
+      start = { x: t.clientX, y: t.clientY, t: Date.now(), pops: popsSoFar(), url: location.href };
       el = document.querySelector<HTMLElement>(targetSelector);
     };
 
@@ -91,20 +83,20 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
         const dx = x - start.x;
         const fast = dx > 40 && Date.now() - start.t < 250;
         if (dx > width() * 0.33 || fast) {
-          const target = backRef.current?.href;
-          if (!target) {
+          if (!backRef.current || Date.now() < busyUntil) {
             reset(true);
             start = null;
             mode = null;
             return;
           }
+          busyUntil = Date.now() + 800;
           const node = el;
+          const from = start;
           node.style.transition = 'transform 160ms ease-out';
           node.style.transform = `translateX(${width()}px)`;
-          const prev = sessionStorage.getItem(PREV_KEY);
           window.setTimeout(() => {
-            if (prev && prev === pathOf(target) && window.history.length > 1) router.back();
-            else router.replace(target);
+            // Telefonun kendi geri hareketi bu arada sayfayı zaten değiştirdiyse ikinci kez geri gidilmez.
+            if (popsSoFar() === from.pops && location.href === from.url) goRef.current();
             window.setTimeout(() => {
               node.style.transition = '';
               node.style.transform = '';
@@ -123,12 +115,14 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
     document.addEventListener('touchstart', onStart, { passive: true });
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
-    document.addEventListener('touchcancel', () => reset(true), { passive: true });
+    const onCancel = () => reset(true);
+    document.addEventListener('touchcancel', onCancel, { passive: true });
     return () => {
       document.removeEventListener('gesturestart', noPinch);
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);
+      document.removeEventListener('touchcancel', onCancel);
     };
-  }, [router, targetSelector]);
+  }, [targetSelector]);
 }

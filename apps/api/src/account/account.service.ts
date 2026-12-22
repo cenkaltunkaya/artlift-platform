@@ -455,22 +455,24 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
    */
   async deleteEntry(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.locale(auth.tenantId);
-    return this.run(auth.tenantId, async (tx) => {
-      const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
-      if (!e) throw Errors.notFound();
-      if (e.deletedAt) throw alreadyDeleted();
-      if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
-      let warning: string | null = null;
-      let reversalId = e.reversedById;
-      if (!reversalId) {
-        const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
-        reversalId = r.reversal.id;
-        if (r.baytCorrection) warning = 'BAYT_CORRECTION_REQUIRED';
-      }
-      await tx.accountEntry.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.delete', entityType: 'account_entry', entityId: id, before: { number: e.number, reversed: Boolean(e.reversedById) }, after: { reversalId, reason }, ip });
-      return { ok: true, warning };
-    });
+    return this.run(auth.tenantId, (tx) => this.deleteEntryInTx(tx, auth, locale, id, reason, ip));
+  }
+
+  async deleteEntryInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
+    const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
+    if (!e) throw Errors.notFound();
+    if (e.deletedAt) throw alreadyDeleted();
+    if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
+    let warning: string | null = null;
+    let reversalId = e.reversedById;
+    if (!reversalId) {
+      const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
+      reversalId = r.reversal.id;
+      if (r.baytCorrection) warning = 'BAYT_CORRECTION_REQUIRED';
+    }
+    await tx.accountEntry.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.delete', entityType: 'account_entry', entityId: id, before: { number: e.number, reversed: Boolean(e.reversedById) }, after: { reversalId, reason, ...(opts.chain ? { chain: true } : {}) }, ip });
+    return { ok: true, warning };
   }
 
   async restoreEntry(auth: AuthContext, id: string, ip: string) {

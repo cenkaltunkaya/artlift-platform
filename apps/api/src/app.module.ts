@@ -42,6 +42,8 @@ import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
 import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
+import { DispatchController } from './faults/dispatch.controller.js';
+import { DispatchService } from './faults/dispatch.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -136,6 +138,8 @@ import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
 import { DiagnosticsService } from './system/diagnostics.service.js';
+import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
+import { ChainService } from './chain/chain.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -164,6 +168,8 @@ import { DiagnosticsService } from './system/diagnostics.service.js';
     OnCallController,
     MaintenanceController,
     FaultController,
+    // Ar-Ge tur 10: dağıtım panosu
+    DispatchController,
     PartRequestController,
     PublicFormsController,
     PublicPortalController,
@@ -220,6 +226,8 @@ import { DiagnosticsService } from './system/diagnostics.service.js';
     DiagnosticsController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
+    DataCleanupRunController,
+    ChainController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -252,6 +260,7 @@ import { DiagnosticsService } from './system/diagnostics.service.js';
     MaintenanceService,
     MaintenancePdfService,
     FaultService,
+    DispatchService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,
@@ -319,6 +328,7 @@ import { DiagnosticsService } from './system/diagnostics.service.js';
     BackupService,
     DataCleanupService,
     DiagnosticsService,
+    ChainService,
     BackupMonitorService,
   ],
 })

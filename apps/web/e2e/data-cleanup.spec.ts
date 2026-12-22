@@ -27,7 +27,7 @@ test('sahip Veri temizliği sayfasını görür; TEST carisi listede çıkar', a
   await page.getByRole('main').getByRole('link', { name: /Veri temizliği/ }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Veri temizliği' })).toBeVisible();
-  await expect(page.getByText('Bu liste yalnız gösterir, hiçbir şey silinmez.')).toBeVisible();
+  await expect(page.getByText(/Tarama yalnız gösterir\. Temizlemek istediğiniz test kayıtlarını seçin/)).toBeVisible();
   await expect(page.getByText('Gerçek görünen iş kayıtları')).toBeVisible();
 
   // Telefonda gruplar kapalı gelebilir: Cariler grubu açılır.

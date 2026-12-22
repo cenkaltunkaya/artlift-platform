@@ -271,16 +271,19 @@ export class StockService {
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
     const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
-    await this.prisma.tx(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM stock_movement WHERE id = ${id}::uuid FOR UPDATE`;
-      const orig = await tx.stockMovement.findUnique({ where: { id }, include: { lines: true } });
-      if (!orig) throw Errors.notFound();
-      if (orig.deletedAt) throw alreadyDeleted();
-      if (orig.type === 'REVERSAL') throw notDeletable();
-      const reversalId = orig.reversedById ?? (await this.reverseIn(tx, auth, orig, reason, allowNegative, ip)).id;
-      await tx.stockMovement.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.delete', entityType: 'stock_movement', entityId: id, before: { number: orig.number, type: orig.type, reversed: Boolean(orig.reversedById) }, after: { reversalId, reason }, ip });
-    });
+    await this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip, allowNegative));
+    return { ok: true };
+  }
+
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, allowNegative: boolean, opts: { chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM stock_movement WHERE id = ${id}::uuid FOR UPDATE`;
+    const orig = await tx.stockMovement.findUnique({ where: { id }, include: { lines: true } });
+    if (!orig) throw Errors.notFound();
+    if (orig.deletedAt) throw alreadyDeleted();
+    if (orig.type === 'REVERSAL') throw notDeletable();
+    const reversalId = orig.reversedById ?? (await this.reverseIn(tx, auth, orig, reason, allowNegative, ip)).id;
+    await tx.stockMovement.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.delete', entityType: 'stock_movement', entityId: id, before: { number: orig.number, type: orig.type, reversed: Boolean(orig.reversedById) }, after: { reversalId, reason, ...(opts.chain ? { chain: true } : {}) }, ip });
     return { ok: true };
   }
 

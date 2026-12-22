@@ -196,7 +196,8 @@
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
-    "portalScorecard": "Performans karnesi"
+    "portalScorecard": "Performans karnesi",
+    "tasks": "Görevler"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -772,6 +773,11 @@
     "system": {
       "_title": "Sistem",
       "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme"
+    },
+    "task": {
+      "_title": "Görevler",
+      "read": "Görevleri görme ve kendisine atananı tamamlama",
+      "manage": "Görev açma, düzenleme, iptal ve herkesin görevini tamamlama"
     }
   },
   "settings": {
@@ -984,7 +990,8 @@
       "report_export_burst": "Bir personel son 1 saatte çok sayıda rapor indirdi.",
       "field_unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
       "user_deletion_requested": "Yeni hesap silme talebi var",
-      "portal_manager_left": "Yöneticisi kalmayan bina var"
+      "portal_manager_left": "Yöneticisi kalmayan bina var",
+      "task_due": "Bir görevinizin zamanı geldi"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1057,7 +1064,10 @@
     "emptyUnread": "Okunmamış bildirim yok.",
     "loadMore": "Daha eski bildirimler",
     "repeated": "×{count}",
-    "repeatedLabel": "{count} kez geldi"
+    "repeatedLabel": "{count} kez geldi",
+    "task": {
+      "due": "Görevin zamanı geldi: {title}"
+    }
   },
   "audit": {
     "title": "İşlem geçmişi",
@@ -1491,6 +1501,12 @@
       },
       "data_cleanup": {
         "run": "Test verisi toplu temizliği"
+      },
+      "task": {
+        "create": "Görev açıldı",
+        "update": "Görev düzenlendi",
+        "complete": "Görev tamamlandı",
+        "cancel": "Görev iptal edildi"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1541,7 +1557,8 @@
       "contact": "Kişi",
       "call": "Görüşme notu",
       "chain": "Bağlı kayıtlar",
-      "data_cleanup": "Veri temizliği"
+      "data_cleanup": "Veri temizliği",
+      "task": "Görev"
     },
     "filters": {
       "person": "Kişi",
@@ -1912,7 +1929,10 @@
     "chain_plan_changed": "Bağlı kayıtlar siz bakarken değişti. Pencereyi kapatıp listeye yeniden bakın.",
     "chain_blocked": "Bu zincirde geri alınamayan bir kayıt var; hiçbir şey değiştirilmedi.",
     "chain_permission_missing": "Bu zincirin bazı halkaları için yetkiniz yok; hiçbir şey değiştirilmedi.",
-    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış."
+    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış.",
+    "task_ref": "Bağlanan kayıt bulunamadı.",
+    "task_assignee": "Görev yalnız görevleri görebilen aktif personele verilebilir.",
+    "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş)."
   },
   "customers": {
     "title": "Cariler",
@@ -7323,6 +7343,10 @@
     "FAULT_OVERDUE": {
       "title": "Hedef süreyi aşan arızalar",
       "description": "Sahaya varış hedefi geçen arıza için bir kez uyarı (size atanmışsa ya da arıza atıyorsanız)."
+    },
+    "TASK_REMINDERS": {
+      "title": "Görev hatırlatmaları",
+      "description": "Size atanan görevin son zamanı geldiğinde bir kez uyarı."
     }
   },
   "unsubscribe": {
@@ -10748,5 +10772,104 @@
     "reasonHint": "İsteğe bağlı. İşlem geçmişine ve iptal nedenine yazılır.",
     "doneToast": "{count, plural, one {# kayıt geri alındı.} other {# kayıt sırayla geri alındı.}}",
     "baytWarning": "BAYT'a aktarılmış bir borcun ters kaydı yazıldı: muhasebede iade/düzeltme faturası gerekir."
+  },
+  "tasks": {
+    "title": "Görevler",
+    "description": "Kime, ne zaman, ne yapılacak: teklif takibi, tahsilat araması, yenileme görüşmesi.",
+    "descriptionScoped": "Size verilen görevler. Bitince \"Tamamla\"ya basın.",
+    "add": "Görev ekle",
+    "new": "Yeni görev",
+    "newHint": "Zamanı gelince görev verilen kişiye bildirim gider.",
+    "edit": "Düzenle",
+    "linkedTo": "{type}: {label}",
+    "created": "Görev eklendi.",
+    "updated": "Görev kaydedildi.",
+    "completed": "Görev tamamlandı.",
+    "cancelled": "Görev iptal edildi.",
+    "me": "{name} (ben)",
+    "field": {
+      "title": "Ne yapılacak",
+      "titlePlaceholder": "Ör. Teklifi telefonla sor",
+      "assignee": "Kime",
+      "when": "Ne zaman",
+      "date": "Gün",
+      "time": "Saat",
+      "timeHint": "Boş bırakılırsa 09:00",
+      "note": "Not",
+      "notePlaceholder": "İsteğe bağlı ayrıntı",
+      "result": "Sonuç notu",
+      "resultPlaceholder": "İsteğe bağlı: ne oldu?"
+    },
+    "quick": {
+      "today": "Bugün",
+      "tomorrow": "Yarın",
+      "week": "1 hafta sonra"
+    },
+    "refType": {
+      "CUSTOMER": "Cari",
+      "QUOTE": "Teklif",
+      "FAULT": "Arıza",
+      "CONTRACT": "Sözleşme",
+      "MAINTENANCE": "Bakım",
+      "CALL": "Görüşme"
+    },
+    "status": {
+      "OPEN": "Açık",
+      "DONE": "Tamamlandı",
+      "CANCELLED": "İptal"
+    },
+    "overdue": "Gecikti",
+    "due": "Son: {when}",
+    "toMe": "Bana",
+    "to": "Kime: {name}",
+    "doneBy": "{name} tamamladı · {when}",
+    "complete": "Tamamla",
+    "completeOne": "Tamamla: {title}",
+    "actions": "Görev işlemleri",
+    "cancel": "İptal et",
+    "cancelTitle": "Görev iptal edilsin mi?",
+    "cancelText": "Görev silinmez; iptal edildi olarak kalır ve artık bildirim gitmez.",
+    "cardTitle": "Görevler",
+    "cardOpen": "{count, plural, one {# açık görev} other {# açık görev}}",
+    "cardOverdue": "{count, plural, one {# görev gecikti} other {# görev gecikti}}",
+    "cardEmpty": "Görev yok",
+    "cardEmptyHint": "Açık görev yok.",
+    "cardAll": "Tüm görevler ({count})",
+    "todayTitle": "Bugünkü görevlerim",
+    "todayCount": "{count, plural, one {Bugün # görev} other {Bugün # görev}}",
+    "todayOverdue": "{total} görev, {count} tanesi gecikti",
+    "todayAll": "Tümü",
+    "stat": {
+      "open": "Açık",
+      "overdue": "Geciken"
+    },
+    "callbacks": "{count, plural, one {# geri dönülecek görüşme var} other {# geri dönülecek görüşme var}}",
+    "viewLabel": "Görünüm",
+    "view": {
+      "mine": "Bana atanan",
+      "created": "Benim açtıklarım",
+      "all": "Tümü"
+    },
+    "filterLabel": "Durum",
+    "filter": {
+      "open": "Açık",
+      "overdue": "Geciken",
+      "done": "Tamamlanan",
+      "cancelled": "İptal"
+    },
+    "recordFilterClear": "Kayıt süzgecini kaldır",
+    "empty": {
+      "open": "Açık görev yok.",
+      "overdue": "Geciken görev yok.",
+      "done": "Tamamlanan görev yok.",
+      "cancelled": "İptal edilen görev yok."
+    },
+    "emptyHint": "Cari, teklif, arıza ya da sözleşme sayfasından da görev ekleyebilirsiniz.",
+    "more": "İlk 200 görev gösteriliyor.",
+    "myTasks": "Görevlerim",
+    "myTasksCount": "{count, plural, =0 {Açık görev yok} one {# açık görev} other {# açık görev}}",
+    "myTasksOverdue": "{count} gecikti",
+    "fromCall": "Görev yap",
+    "fromCallTitle": "Geri dön: {who}"
   }
 }

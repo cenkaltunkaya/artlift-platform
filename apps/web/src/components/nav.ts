@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, ListTodo, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -85,6 +85,8 @@ export const NAV: NavGroup[] = [
       { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals', also: ['/field-unprocessed', '/account-deletion-requests'] },
       // 18.12 Cenk: "Benim işlerim" Ana sayfa ve Onaylar'ın altında. Yetkili saha listelerine buradan gider.
       { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
+      // Ar-Ge tur 11: görevler (bana atanan / açtıklarım / tümü); teknisyen yalnız kendisine atananları görür.
+      { href: '/tasks', key: 'tasks', icon: ListTodo, permission: 'task.read' },
       // Menüde yok: Onaylar kutusundan açılır.
       { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
       { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
@@ -212,7 +214,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
-const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/on-call', '/me'];
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/on-call', '/me', '/tasks'];
 /**
  * Teknisyen menüsünde durmayan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). Ar-Ge tur 8 (22.12): ASSIGNED
  * kapsamlı kişi bu liste sayfalarını adresle de açamaz (yetki uyarısı; sunucu liste ucunda arama ister). Ayrıntı sayfaları açık.

@@ -1,0 +1,156 @@
+'use client';
+import { addDays, istanbulDate, taskDueIso, TASK_DEFAULT_TIME } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListTodo } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { api, ApiError, patch, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { useErrorText } from '@/lib/errors';
+import { serverNow } from '@/lib/server-clock';
+import { useMe } from '@/lib/session';
+import type { Task, TaskAssignee, TaskRef } from '@/lib/tasks';
+
+const istanbulTime = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
+
+const chip = (on: boolean) =>
+  cn(
+    'h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+    on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
+  );
+
+/**
+ * Görev aç / düzenle (Ar-Ge tur 11). Kime (görevleri görebilen personel), ne zaman (gün + saat, Türkiye saati; saat boşsa
+ * 09:00), ne yapılacak. Ayrıntı sayfasından açılınca bağlı kayıt hazır gelir ve değiştirilemez.
+ */
+export function TaskDialog({
+  open,
+  onOpenChange,
+  task,
+  refTo,
+  defaultTitle,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  /** Verilirse düzenleme. */
+  task?: Task;
+  refTo?: TaskRef | null;
+  defaultTitle?: string;
+  onSaved?: (t: Task) => void;
+}) {
+  const t = useTranslations('tasks');
+  const tc = useTranslations('common');
+  const me = useMe();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const today = istanbulDate(new Date(serverNow()));
+  const [title, setTitle] = useState(task?.title ?? defaultTitle ?? '');
+  const [note, setNote] = useState(task?.note ?? '');
+  const [assigneeId, setAssigneeId] = useState(task?.assignee.id ?? me.user.id);
+  const [date, setDate] = useState(task ? istanbulDate(new Date(task.dueAt)) : today);
+  const [time, setTime] = useState(task ? istanbulTime(task.dueAt) : TASK_DEFAULT_TIME);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const people = useQuery({ queryKey: ['tasks', 'assignees'], queryFn: () => api<TaskAssignee[]>('/tasks/assignees'), enabled: open, staleTime: 60_000 });
+  const ref = task?.ref ?? refTo ?? null;
+
+  const quick = [
+    { key: 'today', date: today },
+    { key: 'tomorrow', date: addDays(today, 1) },
+    { key: 'week', date: addDays(today, 7) },
+  ] as const;
+
+  const save = async () => {
+    const next: Record<string, string> = {};
+    if (!title.trim()) next.title = 'errors.required';
+    if (!date) next.dueAt = 'errors.required';
+    if (Object.keys(next).length) return setErrors(next);
+    setErrors({});
+    setBusy(true);
+    try {
+      const dueAt = taskDueIso(date, time);
+      const saved = task
+        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt })
+        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, ref: ref ? { type: ref.type, id: ref.id } : null });
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success(task ? t('updated') : t('created'));
+      onSaved?.(saved);
+      onOpenChange(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields && Object.keys(e.body.fields).length) setErrors(e.body.fields);
+      else toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      icon={<ListTodo />}
+      title={task ? t('edit') : t('new')}
+      description={ref ? t('linkedTo', { type: t(`refType.${ref.type}`), label: ref.label ?? '' }) : t('newHint')}
+      size="md"
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} onClick={save}>
+            {tc('save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Field label={t('field.title')} error={errors.title}>
+          {(id, dd) => (
+            <Input id={id} aria-describedby={dd} aria-invalid={!!errors.title} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('field.titlePlaceholder')} autoFocus maxLength={200} />
+          )}
+        </Field>
+        <Field label={t('field.assignee')} error={errors.assigneeId}>
+          {(id, dd) => (
+            <Select id={id} aria-describedby={dd} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              {!people.data?.some((p) => p.id === assigneeId) && <option value={assigneeId}>{task?.assignee.name ?? `${me.user.firstName} ${me.user.lastName}`}</option>}
+              {people.data?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id === me.user.id ? t('me', { name: `${p.firstName} ${p.lastName}` }) : `${p.firstName} ${p.lastName}`}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-ink" id="task-when-label">
+            {t('field.when')}
+          </span>
+          <div role="group" aria-labelledby="task-when-label" className="flex flex-wrap gap-2">
+            {quick.map((q) => (
+              <button key={q.key} type="button" aria-pressed={date === q.date} onClick={() => setDate(q.date)} className={chip(date === q.date)}>
+                {t(`quick.${q.key}`)}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('field.date')} error={errors.dueAt}>
+              {(id, dd) => <Input id={id} aria-describedby={dd} aria-invalid={!!errors.dueAt} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
+            </Field>
+            <Field label={t('field.time')} hint={t('field.timeHint')}>
+              {(id, dd) => <Input id={id} aria-describedby={dd} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
+            </Field>
+          </div>
+        </div>
+        <Field label={t('field.note')} error={errors.note}>
+          {(id, dd) => <Textarea id={id} aria-describedby={dd} rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('field.notePlaceholder')} />}
+        </Field>
+      </div>
+    </Dialog>
+  );
+}

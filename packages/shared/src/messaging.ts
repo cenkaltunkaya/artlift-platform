@@ -327,6 +327,8 @@ export const NOTIFICATION_CATEGORIES = {
    * olanlara arıza başına bir kez gider. Kapatılabilir (zilde yine görünür).
    */
   FAULT_OVERDUE: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  /** Ar-Ge tur 11: "Görevinizin zamanı geldi" (görev atanan kişiye son zamanında bir kez). Kapatılabilir (zilde yine görünür). */
+  TASK_REMINDERS: { side: 'COMPANY', channel: 'PUSH', locked: false },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -382,6 +384,7 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.parts_rejected') return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
+  if (type === 'task.due') return 'TASK_REMINDERS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
   // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)
   if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
@@ -406,6 +409,7 @@ export function androidChannelFor(category: NotificationCategory): AndroidChanne
       return 'new_faults';
     case 'MY_WORK':
     case 'ATTENDANCE_REMINDERS':
+    case 'TASK_REMINDERS':
       return 'my_work';
     case 'CUSTOMER_UPDATES':
     case 'PORTAL_EMAILS':

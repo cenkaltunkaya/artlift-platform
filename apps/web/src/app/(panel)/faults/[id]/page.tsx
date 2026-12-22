@@ -18,6 +18,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
+import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm';
 import { Field, Textarea } from '@/components/ui/field';
@@ -328,6 +329,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+      <RecordTasksCard refType="FAULT" refId={f.id} label={f.number} />
 
       {(f.partRequests ?? []).length > 0 && (
         <Card>

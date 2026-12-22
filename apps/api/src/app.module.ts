@@ -32,6 +32,8 @@ import { BuildingsController, ContactsController, CustomersController, Elevators
 import { ContactsService } from './registry/contacts.service.js';
 import { CallNotesController } from './calls/call-notes.controller.js';
 import { CallNotesService } from './calls/call-notes.service.js';
+import { TasksController } from './tasks/tasks.controller.js';
+import { TasksService } from './tasks/tasks.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
@@ -159,6 +161,7 @@ import { ChainService } from './chain/chain.service.js';
     CustomersController,
     ContactsController,
     CallNotesController,
+    TasksController,
     BuildingsController,
     ElevatorsController,
     PublicElevatorController,
@@ -250,6 +253,7 @@ import { ChainService } from './chain/chain.service.js';
     CustomersService,
     ContactsService,
     CallNotesService,
+    TasksService,
     BuildingsService,
     ElevatorsService,
     ImportService,

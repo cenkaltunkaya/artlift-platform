@@ -196,7 +196,8 @@
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
     "deleted": "Deleted records",
-    "portalScorecard": "Performance scorecard"
+    "portalScorecard": "Performance scorecard",
+    "tasks": "Tasks"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -772,6 +773,11 @@
     "system": {
       "_title": "System",
       "backup": "View backups and restore the system to a backup"
+    },
+    "task": {
+      "_title": "Tasks",
+      "read": "View tasks and complete own tasks",
+      "manage": "Create, edit, cancel and complete anyone’s tasks"
     }
   },
   "settings": {
@@ -984,7 +990,8 @@
       "report_export_burst": "A staff member downloaded many reports in the last hour.",
       "field_unprocessed_created": "An unprocessed field record arrived",
       "user_deletion_requested": "New account deletion request",
-      "portal_manager_left": "A building has no manager left"
+      "portal_manager_left": "A building has no manager left",
+      "task_due": "One of your tasks is due"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1057,7 +1064,10 @@
     "emptyUnread": "No unread notifications.",
     "loadMore": "Older notifications",
     "repeated": "×{count}",
-    "repeatedLabel": "received {count} times"
+    "repeatedLabel": "received {count} times",
+    "task": {
+      "due": "Task due: {title}"
+    }
   },
   "audit": {
     "title": "Activity log",
@@ -1491,6 +1501,12 @@
       },
       "data_cleanup": {
         "run": "Bulk test data cleanup"
+      },
+      "task": {
+        "create": "Task created",
+        "update": "Task edited",
+        "complete": "Task completed",
+        "cancel": "Task cancelled"
       }
     },
     "generic": "{module}: other action",
@@ -1541,7 +1557,8 @@
       "contact": "Contact",
       "call": "Call note",
       "chain": "Linked records",
-      "data_cleanup": "Data cleanup"
+      "data_cleanup": "Data cleanup",
+      "task": "Task"
     },
     "filters": {
       "person": "Person",
@@ -1912,7 +1929,10 @@
     "chain_plan_changed": "Linked records changed while you were looking. Close the window and check the list again.",
     "chain_blocked": "A record in this chain cannot be undone; nothing was changed.",
     "chain_permission_missing": "You lack permission for some links of this chain; nothing was changed.",
-    "chain_nothing_to_do": "Nothing left to undo."
+    "chain_nothing_to_do": "Nothing left to undo.",
+    "task_ref": "The linked record was not found.",
+    "task_assignee": "Tasks can only be assigned to active staff who can see tasks.",
+    "task_not_open": "This task is no longer open (completed or cancelled)."
   },
   "customers": {
     "title": "Customers",
@@ -7323,6 +7343,10 @@
     "FAULT_OVERDUE": {
       "title": "Faults past target time",
       "description": "One alert when a fault passes its on-site arrival target (if it is assigned to you or you dispatch faults)."
+    },
+    "TASK_REMINDERS": {
+      "title": "Task reminders",
+      "description": "One alert when a task assigned to you is due."
     }
   },
   "unsubscribe": {
@@ -10748,5 +10772,104 @@
     "reasonHint": "Optional. Written to the history and as the cancel reason.",
     "doneToast": "{count, plural, one {# record undone.} other {# records undone in order.}}",
     "baytWarning": "A reversal was posted for a charge already exported to BAYT: a credit/correction invoice is needed in accounting."
+  },
+  "tasks": {
+    "title": "Tasks",
+    "description": "Who, when, what: quote follow-ups, collection calls, renewal talks.",
+    "descriptionScoped": "Tasks given to you. Press \"Complete\" when done.",
+    "add": "Add task",
+    "new": "New task",
+    "newHint": "The assignee is notified when the task is due.",
+    "edit": "Edit",
+    "linkedTo": "{type}: {label}",
+    "created": "Task added.",
+    "updated": "Task saved.",
+    "completed": "Task completed.",
+    "cancelled": "Task cancelled.",
+    "me": "{name} (me)",
+    "field": {
+      "title": "What to do",
+      "titlePlaceholder": "E.g. Call about the quote",
+      "assignee": "Assignee",
+      "when": "When",
+      "date": "Day",
+      "time": "Time",
+      "timeHint": "Defaults to 09:00",
+      "note": "Note",
+      "notePlaceholder": "Optional details",
+      "result": "Result note",
+      "resultPlaceholder": "Optional: what happened?"
+    },
+    "quick": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "In 1 week"
+    },
+    "refType": {
+      "CUSTOMER": "Customer",
+      "QUOTE": "Quote",
+      "FAULT": "Fault",
+      "CONTRACT": "Contract",
+      "MAINTENANCE": "Maintenance",
+      "CALL": "Call"
+    },
+    "status": {
+      "OPEN": "Open",
+      "DONE": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "overdue": "Overdue",
+    "due": "Due: {when}",
+    "toMe": "Me",
+    "to": "To: {name}",
+    "doneBy": "Completed by {name} · {when}",
+    "complete": "Complete",
+    "completeOne": "Complete: {title}",
+    "actions": "Task actions",
+    "cancel": "Cancel task",
+    "cancelTitle": "Cancel this task?",
+    "cancelText": "The task is not deleted; it stays as cancelled and no more alerts are sent.",
+    "cardTitle": "Tasks",
+    "cardOpen": "{count, plural, one {# open task} other {# open tasks}}",
+    "cardOverdue": "{count, plural, one {# task overdue} other {# tasks overdue}}",
+    "cardEmpty": "No tasks",
+    "cardEmptyHint": "No open tasks.",
+    "cardAll": "All tasks ({count})",
+    "todayTitle": "My tasks today",
+    "todayCount": "{count, plural, one {# task today} other {# tasks today}}",
+    "todayOverdue": "{total} tasks, {count} overdue",
+    "todayAll": "All",
+    "stat": {
+      "open": "Open",
+      "overdue": "Overdue"
+    },
+    "callbacks": "{count, plural, one {# call to return} other {# calls to return}}",
+    "viewLabel": "View",
+    "view": {
+      "mine": "Assigned to me",
+      "created": "Created by me",
+      "all": "All"
+    },
+    "filterLabel": "Status",
+    "filter": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "done": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "recordFilterClear": "Clear record filter",
+    "empty": {
+      "open": "No open tasks.",
+      "overdue": "No overdue tasks.",
+      "done": "No completed tasks.",
+      "cancelled": "No cancelled tasks."
+    },
+    "emptyHint": "You can also add tasks from a customer, quote, fault or contract page.",
+    "more": "Showing the first 200 tasks.",
+    "myTasks": "My tasks",
+    "myTasksCount": "{count, plural, =0 {No open tasks} one {# open task} other {# open tasks}}",
+    "myTasksOverdue": "{count} overdue",
+    "fromCall": "Make a task",
+    "fromCallTitle": "Call back: {who}"
   }
 }

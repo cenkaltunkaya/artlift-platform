@@ -21,6 +21,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 
 - [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
+- [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.

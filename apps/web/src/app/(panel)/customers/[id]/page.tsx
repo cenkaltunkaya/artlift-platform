@@ -17,6 +17,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { CustomerCallsCard } from '@/components/calls/customer-calls-card';
+import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -258,6 +259,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {can('call.read') && (
         <AccordionItem id="calls">
           <CustomerCallsCard customerId={id} customerName={c.name} phone={c.contact?.phone ?? c.phone} />
+        </AccordionItem>
+      )}
+      {/* Ar-Ge tur 11: carinin ve carinin kayıtlarının görevleri */}
+      {can('task.read') && (
+        <AccordionItem id="tasks">
+          <RecordTasksCard refType="CUSTOMER" refId={id} label={c.name} />
         </AccordionItem>
       )}
 

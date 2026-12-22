@@ -27,7 +27,7 @@ export type Notification = { id: string; type: string; title: string; body: stri
 export type NotificationGroup = Notification & { ids: string[]; count: number };
 
 /** Birleştirmede "aynı kayıt" sayılan kimlik alanları (sırayla ilk bulunan). */
-const REF_KEYS = ['faultId', 'workOrderId', 'quoteId', 'contractId', 'maintenanceId', 'partRequestId', 'inspectionId', 'leaveId', 'advanceId', 'expenseId', 'assignmentId', 'movementId', 'depotId', 'materialId'];
+const REF_KEYS = ['faultId', 'workOrderId', 'quoteId', 'contractId', 'maintenanceId', 'partRequestId', 'inspectionId', 'leaveId', 'advanceId', 'expenseId', 'assignmentId', 'movementId', 'depotId', 'materialId', 'taskId'];
 /** Bu süre içinde gelen aynı tür + aynı kayıt bildirimleri tek satır olur. */
 const MERGE_WINDOW_MS = 60 * 60_000;
 

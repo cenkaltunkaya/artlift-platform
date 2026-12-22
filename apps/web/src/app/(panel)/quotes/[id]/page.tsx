@@ -16,6 +16,7 @@ import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
+import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmailSendButton } from '@/components/messages/email-send';
@@ -413,6 +414,7 @@ function QuoteDetailView({ id }: { id: string }) {
               <Card className="p-5">
                 <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.addVat} withCost={withCost} />
               </Card>
+              <RecordTasksCard refType="QUOTE" refId={x.id} label={x.number} />
               <Card>
                 <CardHeader icon={<History />} title={t('timeline')} />
                 <ol className="p-5">

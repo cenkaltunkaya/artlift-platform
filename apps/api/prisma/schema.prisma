@@ -114,6 +114,10 @@ model User {
   purchaseOrders        PurchaseOrder[]          @relation("PurchaseOrderCreator")
   callNotes             CallNote[]               @relation("CallNoteCreator")
   callNotesDone         CallNote[]               @relation("CallNoteDone")
+  assignedTasks         Task[]                   @relation("TaskAssignee")
+  createdTasks          Task[]                   @relation("TaskCreator")
+  completedTasks        Task[]                   @relation("TaskCompleter")
+  cancelledTasks        Task[]                   @relation("TaskCanceller")
   createdQuotes         Quote[]                  @relation("QuoteCreator")
   decidedQuotes         Quote[]                  @relation("QuoteDecider")
   partRequests          FaultPartRequest[]       @relation("PartRequester")
@@ -363,6 +367,7 @@ model Customer {
   payments       Payment[]
   onlinePayments OnlinePayment[]
   callNotes      CallNote[]
+  tasks          Task[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -434,6 +439,47 @@ model CallNote {
   @@index([tenantId, customerId])
   @@index([tenantId, contactId])
   @@map("call_note")
+}
+
+/// Ar-Ge tur 11: görev ve hatırlatma ("kime, ne zaman, ne yapılacak"). Silinmez: iptal ya da archived_at.
+model Task {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  title          String
+  note           String?
+  assigneeId     String    @map("assignee_id") @db.Uuid
+  assignee       User      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  dueAt          DateTime  @map("due_at") @db.Timestamptz(3)
+  /// CUSTOMER / QUOTE / FAULT / CONTRACT / MAINTENANCE / CALL (çok biçimli; yabancı anahtar yok)
+  refType        String?   @map("ref_type")
+  refId          String?   @map("ref_id") @db.Uuid
+  /// Bağlı kayıttan türetilen cari (cari kartı carinin bütün görevlerini gösterir).
+  customerId     String?   @map("customer_id") @db.Uuid
+  customer       Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// OPEN / DONE / CANCELLED
+  status         String    @default("OPEN")
+  /// Son zaman bildirimi gönderildi (son zaman değişince boşalır).
+  notifiedAt     DateTime? @map("notified_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdBy      User      @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  completedById  String?   @map("completed_by_id") @db.Uuid
+  completedBy    User?     @relation("TaskCompleter", fields: [completedById], references: [id], onDelete: Restrict)
+  completionNote String?   @map("completion_note")
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById  String?   @map("cancelled_by_id") @db.Uuid
+  cancelledBy    User?     @relation("TaskCanceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+
+  @@index([tenantId, assigneeId, status, dueAt])
+  @@index([tenantId, status, dueAt])
+  @@index([tenantId, refType, refId])
+  @@index([tenantId, customerId])
+  @@index([tenantId, createdById])
+  @@map("task")
 }
 
 model Building {

@@ -13,6 +13,11 @@ export const PERMISSION_CATALOG = {
   contact: ['read', 'manage'],
   /** Görüşme notu (20.12.2026). read: notları ve geri dönülecekleri görme; manage: not yazma, geri dönüldü işaretleme. */
   call: ['read', 'manage'],
+  /**
+   * Ar-Ge tur 11: görev ve hatırlatma. read: görevleri görme ve kendisine atananı tamamlama (kapsamı "kendi işleri" olan
+   * yalnız kendisine atananları görür); manage: görev açma, düzenleme, iptal, herkesin görevini tamamlama.
+   */
+  task: ['read', 'manage'],
   building: ['read', 'create', 'update', 'archive'],
   elevator: ['read', 'create', 'update', 'archive', 'print_label', 'assign_technician'],
   oncall: ['read', 'manage'],
@@ -153,6 +158,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'contact.manage',
       'call.read',
       'call.manage',
+      'task.read',
+      'task.manage',
       'building.read',
       'building.create',
       'building.update',
@@ -212,7 +219,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own', 'task.read'],
   },
   // 19.12.2026 kullanıcı denemesi: depo ve satın almaya bakan ofis çalışanı için hazır rol. Cari, teklif, tahsilat yok.
   {

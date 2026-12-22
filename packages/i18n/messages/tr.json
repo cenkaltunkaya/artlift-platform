@@ -197,7 +197,8 @@
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
     "portalScorecard": "Performans karnesi",
-    "tasks": "Görevler"
+    "tasks": "Görevler",
+    "calendar": "Takvim"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1932,7 +1933,8 @@
     "chain_nothing_to_do": "Geri alınacak bir şey kalmamış.",
     "task_ref": "Bağlanan kayıt bulunamadı.",
     "task_assignee": "Görev yalnız görevleri görebilen aktif personele verilebilir.",
-    "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş)."
+    "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş).",
+    "calendar_range_too_long": "En çok 62 günlük aralık seçilebilir."
   },
   "customers": {
     "title": "Cariler",
@@ -3730,6 +3732,64 @@
         "MAINTENANCE": "Bakım",
         "TECH": "Teknisyen"
       }
+    }
+  },
+  "calendar": {
+    "title": "Takvim",
+    "description": "Bakım planı, denetim randevuları, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
+    "selfNote": "Yalnız kendi bakımlarınızı, denetim randevularınızı, izninizi ve nöbetinizi görüyorsunuz.",
+    "view": {
+      "label": "Görünüm",
+      "month": "Ay",
+      "week": "Hafta"
+    },
+    "prev": {
+      "month": "Önceki ay",
+      "week": "Önceki hafta"
+    },
+    "next": {
+      "month": "Sonraki ay",
+      "week": "Sonraki hafta"
+    },
+    "today": "Bugün",
+    "filter": {
+      "technician": "Teknisyen",
+      "all": "Tüm teknisyenler"
+    },
+    "kind": {
+      "MAINTENANCE": "Bakım",
+      "INSPECTION": "Denetim randevusu",
+      "LEAVE": "İzin",
+      "ONCALL": "Nöbet",
+      "HOLIDAY": "Resmi tatil"
+    },
+    "legend": "Renk açıklaması",
+    "legendConflict": "Teknisyen o gün izinde",
+    "count": {
+      "maintenance": "{count, plural, one {# bakım} other {# bakım}}",
+      "inspection": "{count, plural, one {# denetim} other {# denetim}}"
+    },
+    "more": "+{count} daha",
+    "onCallLine": "Nöbetçi: {name}",
+    "onLeave": "İzinde",
+    "onLeaveWarning": "Teknisyen bu gün izinde",
+    "reassign": "Teknisyene ver",
+    "conflictHint": "{count, plural, one {# iş izindeki teknisyende.} other {# iş izindeki teknisyende.}} Güne basın ve \"Teknisyene ver\" ile bakım planından başka teknisyene verin.",
+    "leave": {
+      "pending": "Onay bekliyor",
+      "pendingShort": "onay bekliyor",
+      "half": "yarım gün"
+    },
+    "noTechnician": "Teknisyen yok",
+    "noItems": "Bu günde kayıt yok.",
+    "emptyRange": "Bu aralıkta kayıt yok.",
+    "pickDay": "Ayrıntı için bir güne basın.",
+    "truncated": "Çok fazla kayıt var; bir kısmı gösterilmiyor. Teknisyene göre süzün ya da hafta görünümüne geçin.",
+    "band": {
+      "maintenance": "Bakım",
+      "inspection": "Denetim",
+      "leave": "İzin",
+      "conflicts": "İzinle çakışan"
     }
   },
   "register": {

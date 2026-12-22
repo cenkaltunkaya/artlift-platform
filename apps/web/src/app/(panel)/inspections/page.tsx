@@ -13,7 +13,7 @@ import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
-import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
@@ -140,7 +140,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 border-b border-line p-3 lg:grid-cols-4">
+      <StatTileRow className="border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
         {LABEL_STATUSES.map((s) => (
           <StatTile
             key={s}
@@ -153,7 +153,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
             onClick={() => setStatus(status === s ? '' : s)}
           />
         ))}
-      </div>
+      </StatTileRow>
       <FilterBar
         desktop={
           <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">

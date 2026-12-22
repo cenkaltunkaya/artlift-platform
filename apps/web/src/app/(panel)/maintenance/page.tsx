@@ -146,6 +146,7 @@ function MaintenanceList() {
   const total = counts ? counts.PLANNED + counts.IN_PROGRESS + counts.COMPLETED : 0;
   const pct = total && counts ? Math.round((counts.COMPLETED / total) * 100) : 0;
   const monthLabel = f.dateTime(new Date(`${period}-01T00:00:00Z`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const monthShort = f.dateTime(new Date(`${period}-01T00:00:00Z`), { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const plannable = rows.filter((m) => m.status === 'PLANNED');
   const allSelected = plannable.length > 0 && plannable.every((m) => selected.has(m.id));
   const toggle = (id: string) =>
@@ -187,14 +188,17 @@ function MaintenanceList() {
         ]}
         actions={
           <>
-            {/* Ay seçici telefonda yana kayan düğme satırının başında durur; ekran dışında kalmaz (saha 19.12, hata 11). */}
-            <div data-testid="month-picker" className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1 max-sm:-order-2">
-              <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))}>
+            {/* Ay seçici telefonda başlık satırında kısa haliyle kalır ("‹ Ara 2026 ›"); Excel vb. "⋯" altında (Cenk 22.12). */}
+            <div data-testid="month-picker" data-header-keep className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 sm:gap-1 sm:p-1">
+              <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))} className="max-sm:w-8 max-sm:px-0">
                 <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
               </Button>
-              <span className="min-w-32 text-center text-sm font-medium capitalize">{monthLabel}</span>
+              <span className="text-center text-sm font-medium capitalize tabular-nums sm:min-w-32">
+                <span className="sm:hidden" aria-hidden>{monthShort}</span>
+                <span className="max-sm:sr-only">{monthLabel}</span>
+              </span>
               {/* Sonraki ay önceden planlanabilir; daha ilerisi açılmaz. */}
-              <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= shiftPeriod(current, 1)} onClick={() => setPeriod(shiftPeriod(period, 1))}>
+              <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= shiftPeriod(current, 1)} onClick={() => setPeriod(shiftPeriod(period, 1))} className="max-sm:w-8 max-sm:px-0">
                 <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
               </Button>
             </div>

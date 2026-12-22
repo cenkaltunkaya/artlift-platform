@@ -109,6 +109,7 @@ export class UsersService {
         },
         select: userSelect,
       });
+      assertCanGrant(auth, (await this.perms.effective(tx, created.id)).permissions);
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -129,6 +130,8 @@ export class UsersService {
       const before = await tx.user.findUnique({ where: { id }, select: userSelect });
       if (!before) throw Errors.notFound();
       if (before.version !== input.version) throw Errors.versionConflict();
+      assertNotOwnerTarget(auth, before);
+      const permsBefore = (await this.perms.effective(tx, id)).permissions;
       if (input.phone && input.phone !== before.phone) await this.assertPhoneFree(tx, input.phone);
       if (input.roleAssignments) {
         const assignments = await this.validateAssignments(tx, auth, input.roleAssignments);
@@ -156,6 +159,9 @@ export class UsersService {
         select: userSelect,
       });
       await this.ensureOwnerRemains(tx);
+      // Kişinin bu değişiklikle yeni kazandığı her izin, değiştirende de olmalı (rol, kişisel ekleme, çıkarmanın kaldırılması).
+      const gained = [...(await this.perms.effective(tx, id)).permissions].filter((p) => !permsBefore.has(p));
+      assertCanGrant(auth, gained);
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -180,6 +186,7 @@ export class UsersService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const user = await tx.user.findUnique({ where: { id }, select: userSelect });
       if (!user) throw Errors.notFound();
+      assertNotOwnerTarget(auth, user);
       const checklist = await offboardingChecklist(tx, id);
       const open = checklist.filter((c) => c.key !== 'REMAINING_LEAVE'); // kalan izin bilgi amaçlıdır
       if (open.length && reason.trim().length < 3) throw new AppError(HttpStatus.CONFLICT, 'OFFBOARDING_REASON_REQUIRED', { meta: { items: open.map((c) => c.key) } });
@@ -199,6 +206,7 @@ export class UsersService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const user = await tx.user.findUnique({ where: { id }, select: userSelect });
       if (!user) throw Errors.notFound();
+      assertNotOwnerTarget(auth, user);
       const after = await tx.user.update({
         where: { id },
         data: { status: 'ACTIVE', archivedAt: null, version: { increment: 1 } },
@@ -213,8 +221,9 @@ export class UsersService {
     const tempPassword = temporaryPassword();
     const passwordHash = await hashPassword(tempPassword);
     await this.prisma.tx(auth.tenantId, async (tx) => {
-      const user = await tx.user.findUnique({ where: { id } });
+      const user = await tx.user.findUnique({ where: { id }, select: { id: true, roleAssignments: userSelect.roleAssignments } });
       if (!user) throw Errors.notFound();
+      assertNotOwnerTarget(auth, user);
       await tx.user.update({
         where: { id },
         data: { passwordHash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, version: { increment: 1 } },
@@ -238,7 +247,9 @@ export class UsersService {
 
   revokeSessions(auth: AuthContext, userId: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      if (!(await tx.user.count({ where: { id: userId } }))) throw Errors.notFound();
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, roleAssignments: userSelect.roleAssignments } });
+      if (!user) throw Errors.notFound();
+      assertNotOwnerTarget(auth, user);
       const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'ADMIN' } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.revoke_sessions', entityType: 'user', entityId: userId, after: { count }, ip });
       return { count };
@@ -271,5 +282,27 @@ export class UsersService {
 
   private async ensureOwnerRemains(tx: Tx) {
     if ((await this.perms.activeOwnerCount(tx)) < 1) throw Errors.conflict('LAST_OWNER');
+  }
+}
+
+/**
+ * Yetki yükseltme koruması (docs/02 §6 "Yetki yükseltme koruması", güvenlik incelemesi 22.12.2026): yetkili (owner)
+ * olmayan kişi kendisinde olmayan bir izni bir role ya da kişiye (kişisel ekleme) veremez. Yetkili sınırsızdır.
+ */
+export function assertCanGrant(auth: AuthContext, permissions: Iterable<string>) {
+  if (auth.isOwner) return;
+  for (const p of permissions) {
+    if (!auth.permissions.has(p)) throw new AppError(HttpStatus.FORBIDDEN, 'CANNOT_GRANT_PERMISSION', { meta: { permission: p } });
+  }
+}
+
+/**
+ * Yetkili hesabını (telefon, e-posta, rol, kişisel izin, şifre sıfırlama, pasife alma/geri alma, oturum kapatma) yalnız
+ * bir yetkili değiştirebilir. Aksi halde kullanıcı yönetme izni olan biri yetkilinin telefonunu kendi numarasına çevirip
+ * "Şifremi unuttum" ile hesabı ele geçirebilirdi.
+ */
+function assertNotOwnerTarget(auth: AuthContext, target: { roleAssignments: { role: { systemKey: string | null } }[] }) {
+  if (!auth.isOwner && target.roleAssignments.some((a) => a.role.systemKey === 'owner')) {
+    throw new AppError(HttpStatus.FORBIDDEN, 'OWNER_PROTECTED');
   }
 }

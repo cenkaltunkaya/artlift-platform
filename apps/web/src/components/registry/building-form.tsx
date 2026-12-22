@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { ContactPicker } from '@/components/contacts/contact-picker';
 import type { ContactRef } from '@/lib/contacts';
-import { useRevealInvalid } from '@/components/ui/accordion';
+import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
@@ -115,6 +115,8 @@ export function BuildingForm({
   // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
   const formRef = useRef<HTMLFormElement>(null);
   const reveal = useRevealInvalid(formRef);
+  // Telefonda yeni kayıt adım adım (FormSteps): İleri o adımın alanlarını denetler.
+  useStepValidation((names) => form.trigger(names as (keyof BuildingFormValues)[]));
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);

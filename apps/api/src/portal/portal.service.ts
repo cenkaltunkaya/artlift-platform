@@ -340,8 +340,11 @@ export class PortalService {
   /** Ofis: aktif müşteri kullanıcısını pasife alır (taşındı, görevi bitti vb.). */
   async deactivate(auth: AuthContext, userId: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const u = await tx.user.findFirst({ where: { id: userId, roleAssignments: { some: customerAssignment } } });
+      const u = await tx.user.findFirst({ where: { id: userId, roleAssignments: { some: customerAssignment } }, select: { id: true, roleAssignments: { select: { role: { select: { side: true } } } } } });
       if (!u) throw Errors.notFound();
+      // Güvenlik incelemesi (22.12.2026): personel rolü de olan kişi (ör. yetkili, kendi apartmanının yöneticisi)
+      // portal ekranından pasife alınamaz; personel işten ayrılışı Personel sayfasındaki kendi akışıyla yapılır.
+      if (u.roleAssignments.some((a) => a.role.side === 'COMPANY')) throw Errors.forbidden();
       await tx.user.update({ where: { id: userId }, data: { status: 'INACTIVE', archivedAt: new Date() } });
       await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'USER_ARCHIVED' } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'portal.deactivate', entityType: 'user', entityId: userId, ip });

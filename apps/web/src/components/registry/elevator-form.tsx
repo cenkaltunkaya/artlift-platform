@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
-import { useRevealInvalid } from '@/components/ui/accordion';
+import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -179,6 +179,8 @@ export function ElevatorForm({
   // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
   const formRef = useRef<HTMLFormElement>(null);
   const reveal = useRevealInvalid(formRef);
+  // Telefonda yeni kayıt adım adım (FormSteps): İleri o adımın alanlarını denetler.
+  useStepValidation((names) => form.trigger(names as (keyof ElevatorFormValues)[]));
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);
@@ -222,6 +224,8 @@ export function ElevatorForm({
       <fieldset disabled={disabled}>
         <FormSection icon={<ArrowUpDown />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
         <div className="flex flex-col gap-4">
+        {/* Adımlı formda İleri bina seçimini de denetlesin (alan adı DOM'da olmalı). */}
+        {pickBuilding && <input type="hidden" {...form.register('buildingId')} />}
         {pickBuilding && (
           <BuildingPicker
             value={form.watch('buildingId')}

@@ -70,7 +70,7 @@ test('kritik stok, sipariş listesi, malzeme süzgeci, araca gönder', async ({ 
   await expect(page.getByText('Depolarda 1 adet var (araçlar sayılmaz).')).toBeVisible();
 });
 
-/** Malzeme formunda "Satın alma" bölümü: tedarikçi, raf yeri, en az sipariş; kritik altı listede sipariş önerisi. */
+/** Malzeme formunda "Stok ve tedarikçi" bölümü: tedarikçi, raf yeri, en az sipariş; kritik altı listede sipariş önerisi. */
 test('malzeme formu Satın alma bölümü ve sipariş önerisi', async ({ page }) => {
   const tag = String(Date.now()).slice(-6);
   await loginOwner(page);
@@ -78,9 +78,6 @@ test('malzeme formu Satın alma bölümü ve sipariş önerisi', async ({ page }
   await page.getByLabel('Malzeme adı').fill(`E2E Halat ${tag}`);
   await page.getByLabel('Birim', { exact: true }).selectOption('METER');
   await page.getByLabel('Kritik stok seviyesi').fill('50');
-  const section = page.getByRole('button', { name: /Satın alma/ });
-  await expect(section).toHaveAttribute('aria-expanded', 'false');
-  await section.click();
   await page.getByLabel('Varsayılan tedarikçi').fill(`E2E Halat Ltd ${tag}`);
   await page.getByLabel('Raf yeri').fill('B1');
   await page.getByLabel('En az sipariş miktarı').fill('100');

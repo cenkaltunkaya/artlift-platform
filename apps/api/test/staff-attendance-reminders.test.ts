@@ -109,7 +109,7 @@ describe('Mesai hatırlatmaları', () => {
     expect(prefs.find((i) => i.category === 'ATTENDANCE_REMINDERS')).toMatchObject({ enabled: true });
     expect((await t1.client.put('/me/notification-preferences', { items: [{ category: 'ATTENDANCE_REMINDERS', channel: 'PUSH', enabled: false }] })).status).toBe(200);
     // Push aboneliği olan t2'ye anlık bildirim adsız metinle, /me adresiyle gider.
-    expect((await t2.client.post('/me/push/subscriptions', { endpoint: 'https://push.example.com/send/t2', keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' } })).status).toBe(201);
+    expect((await t2.client.post('/me/push/subscriptions', { endpoint: 'https://fcm.googleapis.com/fcm/send/t2', keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' } })).status).toBe(201);
 
     // Ayar: 15 dk sonra
     const settings = { ...DEFAULT_STAFF_SETTINGS, attendance: { ...DEFAULT_STAFF_SETTINGS.attendance, startReminderMinutes: 15 } };

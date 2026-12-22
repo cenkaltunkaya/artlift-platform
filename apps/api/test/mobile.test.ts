@@ -754,7 +754,7 @@ describe('Aşama 14: uygulama bildirimi', () => {
         .post('/api/v1/me/push/subscriptions')
         .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift', 'user-agent': ua })
         .send({
-          endpoint: `https://push.example.com/send/${n}`,
+          endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
           keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' },
         });
     expect((await sub('phone', 'Mozilla/5.0 (Linux; Android 14) Mobile Safari')).status).toBeLessThan(300);
@@ -775,7 +775,7 @@ describe('Aşama 14: uygulama bildirimi', () => {
     await flush(app);
     expect(expo().outbox.map((m) => m.to)).toEqual(['ExponentPushToken[tech]']);
     expect(expo().outbox[0]).toMatchObject({ channelId: expect.any(String), priority: 'default' });
-    expect(pushes(app).outbox.map((p) => p.endpoint)).toEqual(['https://push.example.com/send/desk']);
+    expect(pushes(app).outbox.map((p) => p.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/desk']);
   });
 
   it('müşteriye sessiz saatte acil olmayan uygulama bildirimi sabaha kalır, "ekip yolda" hemen gider; web push gitmez', async () => {

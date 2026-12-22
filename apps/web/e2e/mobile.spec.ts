@@ -145,3 +145,68 @@ test('telefonda soldan çekince bir üst sayfaya döner, menü sayfasında durur
   await expect(page).toHaveURL(/\/quotes$/);
   await ctx.close();
 });
+
+/** Cenk 20.12: telefonda yeni kayıt adım adım (İleri o adımı denetler), ayrıntıda bölümler kapalı ve özetli. */
+test('telefonda yeni malzeme adım adım, ayrıntıda bölümler kapalı', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  await page.goto('/stock/materials/new');
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+  // Ad boşken İleri geçmez.
+  await page.getByRole('button', { name: 'İleri: Stok ve tedarikçi' }).click();
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+  await expect(page.getByLabel('Malzeme adı')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Malzeme adı').fill(`E2E Adım ${tag}`);
+  await expect(page.getByLabel('Kritik stok seviyesi')).toBeHidden();
+  await page.getByRole('button', { name: 'İleri: Stok ve tedarikçi' }).click();
+  await expect(page.getByText('Adım 2 / 4')).toBeVisible();
+  await page.getByLabel('Raf yeri').fill('C4');
+  await page.getByRole('button', { name: 'İleri: Fiyatlar' }).click();
+  await page.getByLabel('Satış fiyatı').fill('12,50');
+  // Geri dönünce yazılanlar kaybolmaz.
+  await page.getByRole('button', { name: 'Geri' }).click();
+  await expect(page.getByLabel('Raf yeri')).toHaveValue('C4');
+  await page.getByRole('button', { name: 'İleri: Fiyatlar' }).click();
+  await page.getByRole('button', { name: 'İleri: Ek bilgiler' }).click();
+  await expect(page.getByText('Adım 4 / 4')).toBeVisible();
+  await page.getByRole('button', { name: 'Malzemeyi kaydet' }).click();
+  await page.waitForURL(/\/stock\/materials\/[0-9a-f-]{36}$/);
+
+  // Ayrıntı: malzeme kartı bölümleri kapalı, kapalıyken özet görünür; açınca alanlar gelir.
+  const price = page.getByRole('button', { name: /^Fiyatlar/ });
+  await expect(price).toHaveAttribute('aria-expanded', 'false');
+  await expect(price).toContainText('Satış 12,50 TRY');
+  await expect(page.getByLabel('Satış fiyatı')).toBeHidden();
+  await price.click();
+  await expect(page.getByLabel('Satış fiyatı')).toHaveValue('12,50');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('telefonda yeni cari ve yeni asansör adım adım; zorunlu alan boşken İleri geçmez', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+
+  await page.goto('/elevators/new');
+  await expect(page.getByText('Adım 1 / 5')).toBeVisible();
+  // Bina seçilmeden İleri geçmez.
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 5')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('telefonda yeni arıza ve denetim adım adım; seçim yapılmadan İleri geçmez, sebebi yazılır', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/faults/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Önce asansörü seçin.' })).toBeVisible();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+
+  await page.goto('/inspections/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+});

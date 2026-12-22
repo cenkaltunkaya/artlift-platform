@@ -954,11 +954,19 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
    * bugünkü iptal kuralıyla iptal edilir, sonra teklifin tüm revizyonları gizlenir. Dönüşmüş ve eski revizyon silinmez.
    */
   delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    return this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+  }
+
+  /**
+   * Silmenin işlem içi hali. `chain`: "Zincirle iptal et" akışı (docs/01 "Bağlı kayıtlar") bağlı iş emri/sözleşme/borç
+   * halkalarını önce geri aldığı için işe dönüşmüş (CONVERTED) teklif de iptal edilip gizlenebilir.
+   */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
+    {
       await tx.$queryRaw`SELECT id FROM quote WHERE id = ${id}::uuid FOR UPDATE`;
       const q = await this.load(tx, id);
       if (q.deletedAt) throw alreadyDeleted();
-      if (q.status === 'CONVERTED' || q.status === 'SUPERSEDED') throw notDeletable();
+      if (q.status === 'SUPERSEDED' || (q.status === 'CONVERTED' && !opts.chain)) throw notDeletable();
       if (q.status === 'DRAFT' && (await this.isBareDraft(tx, q))) {
         await tx.quoteLine.deleteMany({ where: { quoteId: id } });
         await tx.quoteEn81Item.deleteMany({ where: { quoteId: id } });
@@ -969,9 +977,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       }
       if (q.status !== 'CANCELLED') await this.cancelIn(tx, auth, q, reason, ip);
       await tx.quote.updateMany({ where: { number: q.number, deletedAt: null }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.delete', entityType: 'quote', entityId: id, before: { number: q.number, status: q.status }, after: { reason }, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.delete', entityType: 'quote', entityId: id, before: { number: q.number, status: q.status }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
       return { ok: true, hard: false };
-    });
+    }
   }
 
   /** Taslak hiç gönderilmemiş ve hiçbir arıza/iş emri/parça talebi/sözleşme/denetim kusuruna bağlı değil. */

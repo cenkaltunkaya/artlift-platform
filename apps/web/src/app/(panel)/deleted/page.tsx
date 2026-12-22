@@ -37,10 +37,10 @@ const ROUTES: Record<DeletableType, { href: ((id: string) => string) | null; api
   part_request: { href: (id) => `/part-requests/${id}`, api: (id) => `/fault-part-requests/${id}` },
   stock_movement: { href: (id) => `/stock/movements/${id}`, api: (id) => `/stock/movements/${id}` },
   payment: { href: (id) => `/account/payments/${id}`, api: (id) => `/payments/${id}` },
-  account_entry: { href: null, api: (id) => `/account/entries/${id}` },
+  account_entry: { href: (id) => `/account/entries/${id}`, api: (id) => `/account/entries/${id}` },
   advance: { href: (id) => `/advances/${id}`, api: (id) => `/advances/${id}` },
   expense: { href: (id) => `/expenses/${id}`, api: (id) => `/expenses/${id}` },
-  inspection_appointment: { href: null, api: (id) => `/inspections/appointments/${id}` },
+  inspection_appointment: { href: (id) => `/inspections/appointments/${id}`, api: (id) => `/inspections/appointments/${id}` },
 };
 
 const isType = (v: string | null): v is DeletableType => !!v && (DELETABLE_TYPES as readonly string[]).includes(v);

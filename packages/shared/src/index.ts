@@ -25,5 +25,6 @@ export * from './backup.js';
 export * from './data-cleanup.js';
 export * from './audit.js';
 export * from './deletion.js';
+export * from './chain.js';
 export * from './call-note.js';
 export * from './safe-path.js';

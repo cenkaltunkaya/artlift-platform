@@ -1473,6 +1473,12 @@
         "create": "Call note written",
         "done": "Call returned",
         "archive": "Call note archived"
+      },
+      "chain": {
+        "run": "Cancelled together with linked records"
+      },
+      "data_cleanup": {
+        "run": "Bulk test data cleanup"
       }
     },
     "generic": "{module}: other action",
@@ -1521,7 +1527,9 @@
       "purchase_order": "Purchase order",
       "supplier": "Supplier",
       "contact": "Contact",
-      "call": "Call note"
+      "call": "Call note",
+      "chain": "Linked records",
+      "data_cleanup": "Data cleanup"
     },
     "filters": {
       "person": "Person",
@@ -1879,7 +1887,7 @@
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
     "already_in_portal": "This contact is already in the portal for this place.",
-    "record_not_deletable": "This record cannot be deleted in its current state (records that cannot be cancelled cannot be deleted).",
+    "record_not_deletable": "This record cannot be deleted on its own in this state. If it has linked records, use \"Cancel / delete with links\" in the \"Linked records\" band at the top.",
     "record_already_deleted": "This record is already deleted.",
     "record_not_deleted": "This record is not deleted.",
     "maintenance_deleted": "This month's maintenance was deleted by the office. Ask the office to restore it.",
@@ -1887,7 +1895,11 @@
     "call_note_who": "Type the caller's name or phone, or pick a customer.",
     "call_note_link": "The selected customer, building or contact was not found.",
     "call_note_not_open": "This note is not in the call-back list.",
-    "fault_sms_no_phone": "The selected person has no phone number."
+    "fault_sms_no_phone": "The selected person has no phone number.",
+    "chain_plan_changed": "Linked records changed while you were looking. Close the window and check the list again.",
+    "chain_blocked": "A record in this chain cannot be undone; nothing was changed.",
+    "chain_permission_missing": "You lack permission for some links of this chain; nothing was changed.",
+    "chain_nothing_to_do": "Nothing left to undo."
   },
   "customers": {
     "title": "Customers",
@@ -2699,7 +2711,9 @@
       "payment": "Payment {number}",
       "online": "Online payment {number}",
       "reversal": "Reversal: {number} – {text}",
-      "bounced": "Bounced cheque {chequeNo}"
+      "bounced": "Bounced cheque {chequeNo}",
+      "chainCancel": "Cancelled with linked records: {number}",
+      "testCleanup": "Test data cleanup"
     },
     "asset": {
       "title": "Asset Handover Record",
@@ -5981,6 +5995,14 @@
     "dashboard": {
       "title": "Label status",
       "open": "Inspection tracking"
+    },
+    "appointmentPage": {
+      "notFound": "Appointment not found.",
+      "back": "Inspections",
+      "title": "Inspection appointment · {date}",
+      "cancelled": "Appointment cancelled: {reason}",
+      "details": "Details",
+      "inspection": "Inspection record:"
     }
   },
   "account": {
@@ -6654,7 +6676,27 @@
       "hasOpening": "This account already has an Opening Entry; a second one cannot be posted. If the carried-over amount must change, reverse the existing Opening Entry and post it again with the correct amount.",
       "toOpening": "Post as Opening Entry"
     },
-    "deleteEntry": "Delete entry {number}"
+    "deleteEntry": "Delete entry {number}",
+    "entryPage": {
+      "notFound": "Account entry not found.",
+      "reverse": "Reverse",
+      "date": "Date",
+      "dueDate": "Due date",
+      "total": "Total",
+      "invoice": "Invoice",
+      "amounts": "Amounts",
+      "net": "Net",
+      "vat": "VAT",
+      "withholding": "Withholding",
+      "open": "Open amount",
+      "invoiceNo": "Invoice no",
+      "reason": "Reason",
+      "original": "Open original entry",
+      "source": "Open source record",
+      "reversal": "Open reversal",
+      "allocations": "Allocations",
+      "allocationsHint": "Entries that settle this line or that this line settles."
+    }
   },
   "messageTemplates": {
     "sms": {
@@ -10117,7 +10159,7 @@
   "dataCleanup": {
     "title": "Data cleanup",
     "description": "List of test and trial records (for go-live).",
-    "notice": "This list only shows records; nothing is deleted. It is presented for your approval on go-live day.",
+    "notice": "The scan only shows records. Select the test records to clean up: everything linked is previewed in order first, and nothing changes until you confirm. Records are not deleted; they are cancelled and leave the lists.",
     "loadError": "The list could not be loaded. Refresh the page.",
     "summary": {
       "matchedTitle": "Records that look like tests",
@@ -10183,6 +10225,19 @@
       "workOrders": "{n, plural, one {# work order} other {# work orders}}",
       "payments": "{n, plural, one {# payment} other {# payments}}",
       "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
+    },
+    "bulk": {
+      "selectGroup": "Select all",
+      "clearGroup": "Clear selection",
+      "selectOne": "Select {name}",
+      "selected": "{n, plural, one {# record selected} other {# records selected}}",
+      "clear": "Clear selection",
+      "preview": "Preview and clean up",
+      "dialogTitle": "Clean up test records",
+      "dialogText": "Everything linked to the selected records is listed below in order. Nothing changes until you confirm; then it is done at once (all or nothing).",
+      "confirm": "{n, plural, one {Confirm # step} other {Confirm # steps}}",
+      "nothing": "Nothing left to do for the selected records (already cancelled and hidden).",
+      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}"
     }
   },
   "firstLocation": {
@@ -10268,5 +10323,90 @@
     "restore": "Restore",
     "restoredToast": "Record restored.",
     "loadMore": "Show more"
+  },
+  "chain": {
+    "title": "Linked records ({count})",
+    "summary": "{count, plural, one {# linked record is undone before this record is cancelled.} other {# linked records are undone in order before this record is cancelled.}}",
+    "summaryBlocked": "A linked record cannot be undone; see the order.",
+    "summaryNone": "No linked record needs to be undone first.",
+    "rootDeleted": "This record was deleted; linked records are listed below.",
+    "open": "Cancel / delete with links",
+    "showOrder": "In what order are they undone?",
+    "hideOrder": "Hide order",
+    "deleted": "Deleted",
+    "relation": {
+      "source": "Source",
+      "dependent": "Linked",
+      "related": "Related"
+    },
+    "type": {
+      "quote": "Quote",
+      "work_order": "Work order",
+      "contract": "Contract",
+      "part_request": "Part request",
+      "fault": "Fault",
+      "maintenance": "Maintenance",
+      "stock_movement": "Stock movement",
+      "account_entry": "Account entry",
+      "payment": "Payment",
+      "customer": "Customer",
+      "inspection": "Inspection"
+    },
+    "status": {
+      "REVERSED": "Reversed",
+      "ARCHIVED": "Archived",
+      "ACTIVE": "Valid"
+    },
+    "effect": {
+      "stockBack": "{depot}: {qty} {unit} {name} goes back into stock",
+      "stockOut": "{depot}: {qty} {unit} {name} goes back out of stock",
+      "debtBack": "{customer}: a reversal of the {amount} charge is posted (balance goes down)",
+      "creditBack": "{customer}: a reversal of the {amount} credit is posted (balance goes up)",
+      "paymentBack": "{customer}: the {amount} payment is reversed (debt reopens, money leaves the cash account)",
+      "moneyHidden": "The account amount is reversed (you cannot see amounts)"
+    },
+    "action": {
+      "REVERSE_HIDE": "A reversal is posted, then it leaves the lists",
+      "CANCEL_HIDE": "Cancelled, then leaves the lists",
+      "HIDE": "Already cancelled; only leaves the lists",
+      "HIDE_CLOSED": "Closed record: leaves the lists without a status change",
+      "HARD_DELETE": "Never-sent draft: deleted completely",
+      "TERMINATE": "Contract is terminated as of today (not deleted)",
+      "ARCHIVE": "Customer is archived with its buildings and elevators"
+    },
+    "blockedTitle": "This chain cannot be undone:",
+    "blocker": {
+      "WORK_ORDER_DELIVERED": "Work order {number} was delivered (signed report); it cannot be cancelled.",
+      "FAULT_RESOLVED": "Fault {number} is closed; it cannot be cancelled.",
+      "MAINTENANCE_COMPLETED": "Maintenance {number} is completed; it cannot be undone.",
+      "PART_INSTALLED": "The part for fault {number} was installed; the request cannot be cancelled.",
+      "ENTRY_INVOICED": "Charge {number} was exported to BAYT or invoiced; a credit note is needed in accounting first.",
+      "ENTRY_PAID": "Payment {ref} is matched to charge {number}; reverse the payment first.",
+      "PAYMENT_EXPORTED": "Payment {number} was exported to BAYT; it cannot be undone.",
+      "PAYMENT_ONLINE": "Payment {number} is an online card payment; refunds go through the payment provider.",
+      "RENEWAL_APPLIED": "Renewal quote {number} was applied to contract {ref}; correct the price on the contract."
+    },
+    "openRef": "Open {number}",
+    "missingPermissions": "You lack permission for some links of this chain. Missing:",
+    "permission": {
+      "quote_create": "Prepare quotes",
+      "workorder_manage": "Manage work orders",
+      "contract_manage": "Manage contracts",
+      "fault_manage": "Manage faults",
+      "maintenance_manage": "Manage maintenance",
+      "stock_move": "Post stock movements",
+      "account_manage": "Manage customer accounts",
+      "payment_manage": "Manage payments",
+      "customer_archive": "Archive customers"
+    },
+    "dialogTitle": "{number}: cancel / delete with links",
+    "dialogText": "{count, plural, one {The # step below is} other {The # steps below are}} done in this order, at once: all or nothing.",
+    "dialogBlocked": "This chain cannot be undone right now, for the reason below.",
+    "confirm": "{count, plural, one {Confirm # step} other {Confirm # steps}}",
+    "restoreHint": "Records are not deleted: they leave the lists and can be restored from Admin > Deleted (as cancelled; stock and money do not change again).",
+    "reason": "Reason",
+    "reasonHint": "Optional. Written to the history and as the cancel reason.",
+    "doneToast": "{count, plural, one {# record undone.} other {# records undone in order.}}",
+    "baytWarning": "A reversal was posted for a charge already exported to BAYT: a credit/correction invoice is needed in accounting."
   }
 }

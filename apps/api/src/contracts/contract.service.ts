@@ -462,7 +462,11 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
 
   /** Fesih (tarih = kapsamın son günü). Asansörler arşivlenmez; arşive alma önerisi için kimlikleri döner. */
   terminate(auth: AuthContext, id: string, input: z.output<typeof terminateContractSchema>, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    return this.prisma.tx(auth.tenantId, (tx) => this.terminateInTx(tx, auth, id, input, ip));
+  }
+
+  async terminateInTx(tx: Tx, auth: AuthContext, id: string, input: z.output<typeof terminateContractSchema>, ip: string) {
+    {
       const c = await this.load(tx, id);
       if (c.status !== 'ACTIVE' && c.status !== 'EXPIRED') throw Errors.conflict('CONTRACT_NOT_ACTIVE');
       if (input.date < dayText(c.startDate)) throw Errors.badRequest('END_BEFORE_START');
@@ -472,7 +476,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       const view = contractView(await this.load(tx, id));
       const suggestArchiveElevatorIds = c.elevators.filter((e) => !e.removedOn && !e.elevator.archivedAt).map((e) => e.elevator.id);
       return { ...view, suggestArchiveElevatorIds };
-    });
+    }
   }
 
   // ---------- Teklif dönüşümleri (QuoteService çağırır; aynı işlem içinde) ----------

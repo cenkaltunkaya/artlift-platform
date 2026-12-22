@@ -130,6 +130,8 @@ import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
+import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
+import { ChainService } from './chain/chain.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -211,6 +213,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     BackupController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
+    DataCleanupRunController,
+    ChainController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -306,6 +310,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,
     DataCleanupService,
+    ChainService,
     BackupMonitorService,
   ],
 })

@@ -14,6 +14,7 @@ import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { api, patch, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -114,6 +115,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
         </div>
       </div>
 
+      <LinkedRecordsBand type="contract" id={x.id} listHref="/contracts" />
       {x.status === 'TERMINATED' && <Alert tone="warning">{t('terminated', { date: day(x.terminatedOn), reason: x.terminationReason ?? '' })}</Alert>}
       {x.status === 'EXPIRED' && <Alert tone="warning">{t('expired')}</Alert>}
       {x.status === 'DRAFT' && <Alert tone="brand">{t('draftInfo')}</Alert>}

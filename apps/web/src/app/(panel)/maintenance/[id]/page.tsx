@@ -13,6 +13,7 @@ import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenan
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -128,6 +129,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
       <DeletedBanner record={m} path={`/maintenance/${m.id}`} canRestore={can('maintenance.manage')} />
+      <LinkedRecordsBand type="maintenance" id={m.id} listHref="/maintenance" />
 
       <FactStrip
         items={[

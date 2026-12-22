@@ -163,7 +163,9 @@ export function CustomerScorecardCard({ customerId, customerName }: { customerId
         title={t('title')}
         description={t('description')}
         summary={t(`periods.${period}`)}
+        // Telefonda bölüm kapalıyken dönem kutusu başlığa dokunuşu yakalayıp açılmayı engelliyordu: kapalıyken gizli.
         actions={
+          acc && !acc.open ? undefined : (
           <span className="flex flex-wrap items-center gap-2">
             <ScorecardPeriodSelect value={period} onChange={setPeriod} />
             <PdfButton
@@ -175,6 +177,7 @@ export function CustomerScorecardCard({ customerId, customerName }: { customerId
               icon={<FileDown className="size-4" aria-hidden />}
             />
           </span>
+          )
         }
       />
       <div className="p-4 sm:p-5">{q.data ? <ScorecardView data={q.data} /> : q.isError ? <EmptyState icon={<Gauge />} title={t('notAvailable')} /> : <Skeleton className="h-40" />}</div>

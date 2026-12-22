@@ -2191,7 +2191,8 @@
     "archived": "Building archived",
     "restored": "Building restored",
     "noLocation": "No location",
-    "monthlySummary": "Monthly summary"
+    "monthlySummary": "Monthly summary",
+    "pickCustomer": "Which account does the building belong to? Pick it first."
   },
   "map": {
     "searchAddress": "Search address",
@@ -4580,7 +4581,8 @@
       "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
       "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract.",
       "sendConfirmText": "The quote will be marked as sent to the customer; the PDF and share link open next.",
-      "sendSummary": "{number} · {customer}"
+      "sendSummary": "{number} · {customer}",
+      "showCostsShort": "Costs"
     },
     "list": {
       "title": "Quotes",

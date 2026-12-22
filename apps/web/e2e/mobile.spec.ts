@@ -94,7 +94,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeVisible();
 });
 
-test('telefonda soldan çekince bir üst sayfaya döner, menü sayfasında durur, sağdan çekince bir şey olmaz', async ({ browser }) => {
+test('telefonda soldan çekince gelinen sayfaya döner, menü sayfasında durur, sağdan çekince bir şey olmaz', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await loginOwner(page);
@@ -127,7 +127,8 @@ test('telefonda soldan çekince bir üst sayfaya döner, menü sayfasında durur
   await swipe(385, 100);
   await page.waitForTimeout(600);
   await expect(page).toHaveURL(/\/faults\/new$/);
-  // Sol kenardan sağa çekme: önceki sayfaya döner.
+  // Sol kenardan sağa çekme: gelinen sayfaya (süzgeç ve kaydırma korunarak) döner; üst çubuk da aynı yeri söyler.
+  await expect(page.getByTestId('header-back')).toHaveText('Arıza listesi');
   await swipe(5, 300);
   await expect(page).toHaveURL(/\/faults\?tab=all$/);
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y0);

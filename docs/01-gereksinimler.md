@@ -1460,6 +1460,16 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 - **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
 - **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
 
+### Geri düğmesi: gelinen yere dönüş (22.12.2026, Cenk'in ekran videosu)
+
+> Cenk (22.12.2026): "Carilere gidiyorum, bir cariye giriyorum, onu pasif ediyorum… Oradan geri gelmek istediğimde beni Tekliflere gönderiyor. Halbuki carilere geri gelmesi lazım." (17.12'deki "telefonda sayfalardan geri dönmek zahmetli" kaydının devamı.)
+
+- **Geri = gelinen sayfa:** "‹ Geri" (telefonda üst çubuk, bilgisayarda sayfanın üstündeki düğme) ve soldan çekme, kullanıcıyı bu sayfaya uygulama içinde hangi sayfadan geldiyse oraya, kaldığı yerden (süzgeç, sekme, kaydırma) döndürür. Düğmenin üstündeki ad gidilecek sayfanın adıdır (ör. "‹ Cariler", "‹ TKL-2026-0012").
+- **Aynı sayfadaki işlemler hedefi değiştirmez:** pasife al, arşivle, kaydet, sekme/süzgeç değiştir, sayfayı yenile.
+- **Form kaydedilince** açılan ayrıntıdan geri, formdan önceki sayfaya döner (kaydedilmiş forma değil).
+- **Döngü olmaz:** bir sayfaya gezinirken yeniden gelindiyse (cari → bina → aynı cari) geri, o sayfaya ilk gelinen yere döner.
+- **Doğrudan adres / bildirim / yeni sekme** ile açılan sayfada uygulama içi geçmiş yoktur; geri sayfanın sabit üst sayfasına gider (ör. cari → Cariler). Soldan çekme yalnız "‹ Geri"si olan alt sayfada çalışır (19.12 kararı) ve aynı hedefe gider.
+
 ### Aşama 15 kararları (18.12.2026, proje sahibiyle) — canlıya geçiş: yedek, tek tuşla geri dönüş, sertleştirme, izleme, veri temizliği
 
 > Proje sahibinin kararı (18.12.2026 14:07, kendi sözleriyle): "Yedeği Turhost'ta tutalım. Diğerlerini onaylıyorum. Yedek çok ama çok önemli; mümkünse her gün 01:00–05:00 arası 1 tam yedek alsın. Ben sistemi **tek tuşlama** ile 1 gün öncesine döndürebileyim, öyle bir yedekleme sistemi oluşturun."

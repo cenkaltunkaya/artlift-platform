@@ -24,7 +24,7 @@ import { EmptyState } from './ui/misc';
 import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
-import { BackNavProvider, useBackNav } from '@/lib/back-nav';
+import { BackNavProvider, useBackNav, useBackTarget, type BackTarget } from '@/lib/back-nav';
 import { useEdgeSwipeBack } from '@/lib/no-swipe-nav';
 import { useScrollRestore } from '@/lib/scroll-restore';
 
@@ -351,6 +351,22 @@ function isStaffOnlyPath(pathname: string) {
   return !CUSTOMER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Telefonda üst çubuktaki "‹ Cariler": gelinen sayfaya döner (yoksa sayfanın sabit üst sayfasına). */
+function HeaderBack({ back }: { back: BackTarget }) {
+  const target = useBackTarget(back);
+  return (
+    <Link
+      href={target.href}
+      onClick={target.onClick}
+      data-testid="header-back"
+      className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-[15px] font-semibold text-brand active:bg-brand-soft lg:hidden"
+    >
+      <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />
+      <span className="truncate">{target.label}</span>
+    </Link>
+  );
+}
+
 export function PanelShell({ children }: { children: ReactNode }) {
   return (
     <BackNavProvider>
@@ -437,15 +453,7 @@ function Shell({ children }: { children: ReactNode }) {
       </D.Root>
 
       <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
-        {back && (
-          <Link
-            href={back.href}
-            className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-[15px] font-semibold text-brand active:bg-brand-soft lg:hidden"
-          >
-            <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />
-            <span className="truncate">{back.label}</span>
-          </Link>
-        )}
+        {back && <HeaderBack back={back} />}
         {!(back && showTabs) && (
           <button
             className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"

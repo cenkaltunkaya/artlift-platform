@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
 
+/** Sayfadaki geri düğmesi gelinen kaydın adını taşıyabilir (22.12): kayıt bağlantısı ondan ayrılır. */
+const notBack = (page: Page) => page.locator(':not([data-testid="back-link"])');
 const H = { 'x-requested-with': 'artlift' };
 
 async function mk(page: Page, url: string, data: object) {
@@ -52,7 +54,7 @@ test('kritik listeden sipariş, kısmi ve tam teslim', async ({ page }) => {
   await page.getByLabel(`E2E Sipariş halat ${tag} miktarı`).fill('20');
   await page.getByRole('button', { name: /Girişi kaydet|Kaydet/ }).click();
   await expect(page).toHaveURL(/\/stock\/movements\/[0-9a-f-]{36}$/);
-  await page.getByRole('link', { name: /SAS-/ }).click();
+  await page.getByRole('link', { name: /SAS-/ }).and(notBack(page)).click();
   await expect(page.getByText('Kısmen geldi', { exact: true })).toBeVisible();
   await expect(page.getByText('1/2 kalem geldi')).toBeVisible();
 
@@ -62,7 +64,7 @@ test('kritik listeden sipariş, kısmi ve tam teslim', async ({ page }) => {
   await expect(page.getByLabel(`E2E Sipariş kontak ${tag} miktarı`)).toHaveCount(0);
   await page.getByRole('button', { name: /Girişi kaydet|Kaydet/ }).click();
   await expect(page).toHaveURL(/\/stock\/movements\/[0-9a-f-]{36}$/);
-  await page.getByRole('link', { name: /SAS-/ }).click();
+  await page.getByRole('link', { name: /SAS-/ }).and(notBack(page)).click();
   await expect(page.getByText('Geldi', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Teslim al/ })).toHaveCount(0);
 });
@@ -95,6 +97,6 @@ test('tedarikçi kartı: addan kart aç, kartta siparişler, siparişte telefon'
 
   // Siparişte kart bağlantısı ve telefon.
   await page.getByRole('link', { name: new RegExp(po.number) }).click();
-  await expect(page.getByRole('link', { name: supplier })).toBeVisible();
+  await expect(page.getByRole('link', { name: supplier }).and(notBack(page))).toBeVisible();
   await expect(page.getByRole('link', { name: '0224 555 11 22' })).toHaveAttribute('href', 'tel:02245551122');
 });

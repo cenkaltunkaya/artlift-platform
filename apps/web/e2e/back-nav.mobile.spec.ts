@@ -117,8 +117,13 @@ test('arıza: Yeni arıza → geri = Arıza listesi; kaydedince açılan arızad
   await expect(page).toHaveURL(/\/faults\/new$/);
   await page.getByPlaceholder('Asansör, bina, cari veya kod ara').fill(e.code);
   await page.getByRole('button', { name: new RegExp(`E2E Geri Blok ${tag}`) }).click();
+  // Telefonda yeni arıza adım adım (Formlar 2): Asansör → Arıza → Bildiren ve atama. İleri aynı sayfada kalır,
+  // geri hedefini değiştirmez.
+  await page.getByRole('button', { name: 'İleri: Arıza' }).click();
   await page.getByLabel('Arıza açıklaması').fill('Kapı kapanmıyor');
+  await page.getByRole('button', { name: 'İleri: Bildiren ve atama' }).click();
   await page.getByLabel('Bildiren kişi').fill('Kapıcı');
+  await expect(page).toHaveURL(/\/faults\/new$/);
   await page.getByRole('button', { name: 'Arızayı kaydet' }).click();
   await expect(page).toHaveURL(/\/faults\/[0-9a-f-]{36}$/);
   await expect(headerBack(page)).toHaveText(/Arıza/);

@@ -2551,7 +2551,10 @@
       "technicianSignature": "Performed by",
       "customerSignature": "Customer / representative",
       "unsigned": "Signature not obtained",
-      "footer": "This document was generated electronically with Artlift."
+      "footer": "This document was generated electronically with Artlift.",
+      "view_okOf": "{ok}/{total} items OK",
+      "view_allOk": "All items OK",
+      "view_faultCount": "{count} items not OK"
     },
     "fault": {
       "title": "Fault Report",
@@ -10748,5 +10751,17 @@
     "reasonHint": "Optional. Written to the history and as the cancel reason.",
     "doneToast": "{count, plural, one {# record undone.} other {# records undone in order.}}",
     "baytWarning": "A reversal was posted for a charge already exported to BAYT: a credit/correction invoice is needed in accounting."
+  },
+  "formLink": {
+    "loading": "Loading document",
+    "print": "Print",
+    "pdf": "PDF",
+    "sample": "This is a sample document. The link sent in a template test does not belong to a real record.",
+    "notFoundTitle": "This document can't be opened",
+    "notFoundText": "The link is no longer valid or the document was removed. You can call the company for details.",
+    "errorTitle": "The document couldn't be opened",
+    "errorText": "Please try again in a moment.",
+    "retry": "Try again",
+    "faultCount": "{count} not OK"
   }
 }

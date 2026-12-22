@@ -2551,7 +2551,10 @@
       "technicianSignature": "Bakımı yapan",
       "customerSignature": "Müşteri / yetkili",
       "unsigned": "İmza alınamadı",
-      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur.",
+      "view_okOf": "{ok}/{total} madde uygun",
+      "view_allOk": "Tüm maddeler uygun",
+      "view_faultCount": "{count} madde uygun değil"
     },
     "fault": {
       "title": "Arıza Formu",
@@ -10748,5 +10751,17 @@
     "reasonHint": "İsteğe bağlı. İşlem geçmişine ve iptal nedenine yazılır.",
     "doneToast": "{count, plural, one {# kayıt geri alındı.} other {# kayıt sırayla geri alındı.}}",
     "baytWarning": "BAYT'a aktarılmış bir borcun ters kaydı yazıldı: muhasebede iade/düzeltme faturası gerekir."
+  },
+  "formLink": {
+    "loading": "Belge yükleniyor",
+    "print": "Yazdır",
+    "pdf": "PDF",
+    "sample": "Bu bir örnek belgedir. Mesaj şablonu denemesinde gönderilen bağlantı gerçek bir kayda ait değildir.",
+    "notFoundTitle": "Bu belge açılamıyor",
+    "notFoundText": "Bağlantı geçerli değil ya da belge kaldırılmış. Bilgi almak için firmayı arayabilirsiniz.",
+    "errorTitle": "Belge şu an açılamadı",
+    "errorText": "Lütfen biraz sonra tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "faultCount": "{count} uygun değil"
   }
 }

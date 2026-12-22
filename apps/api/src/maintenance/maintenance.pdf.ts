@@ -74,6 +74,10 @@ export type MaintenancePdfData = {
 const fmt = (d: Date, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);
 
+/** "2026-12" → "Aralık 2026". */
+export const periodLabel = (p: string, locale: string) =>
+  /^\d{4}-\d{2}$/.test(p) ? new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${p}-15T00:00:00Z`)) : p;
+
 /** Müşteriye giden bakım formu. Ücret ve iç bilgiler bu belgeye girmez. */
 export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
@@ -84,7 +88,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const line = PDF_LINE;
 
   // Başlık: logo + firma bilgisi solda, belge adı ve numara sağda.
-  let { y } = drawHeader(doc, frame, d.company, t.title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.period}: ${d.period}`, muted: true }]);
+  let { y } = drawHeader(doc, frame, d.company, t.title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.period}: ${periodLabel(d.period, d.locale)}`, muted: true }]);
 
   // Bilgi kutusu: iki sütun.
   const info: [string, string][] = [
@@ -98,14 +102,27 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     [t.time!, `${fmt(d.startedAt, d.locale)} – ${fmt(d.completedAt, d.locale)}`],
   ];
   const colW = W / 2;
-  const infoW = W / 4;
+  // Bilgi kutusu açık gri zeminde (Cenk 23.12: şık, kurumsal).
+  const infoW = (W - 16) / 4;
+  const infoH = Math.ceil(info.length / 4) * 34 + 6;
+  doc.roundedRect(40, y - 2, W, infoH, 5).fill('#F6F7F9');
   info.forEach(([k, v], i) => {
-    const cx = 40 + (i % 4) * infoW;
-    const cy = y + Math.floor(i / 4) * 34;
+    const cx = 48 + (i % 4) * infoW;
+    const cy = y + 6 + Math.floor(i / 4) * 34;
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
     doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
   });
-  y += Math.ceil(info.length / 4) * 34 + 4;
+  y += infoH + 6;
+
+  // Sonuç şeridi: tüm maddeler uygun (yeşil) ya da kaç madde uygun değil (kırmızı).
+  const allItems = d.checklist.flatMap((g) => g.items);
+  const badCount = allItems.filter((i) => d.answers[i.id] === 'FAULT').length;
+  const okCount = allItems.filter((i) => d.answers[i.id] === 'OK').length;
+  const [bandBg, bandInk] = badCount ? ['#FEF0EB', '#C4320A'] : ['#E9F7EF', '#127A4B'];
+  doc.roundedRect(40, y, W, 24, 5).fill(bandBg);
+  doc.font('bold').fontSize(9.5).fillColor(bandInk).text(badCount ? (t.view_faultCount ?? '{count}').replace('{count}', String(badCount)) : (t.view_allOk ?? t.ok!), 50, y + 7.5, { width: W / 2 });
+  doc.font('regular').fontSize(8).fillColor(bandInk).text((t.view_okOf ?? '{ok}/{total}').replace('{ok}', String(okCount)).replace('{total}', String(allItems.length)), 40 + W / 2, y + 8.5, { width: W / 2 - 10, align: 'right' });
+  y += 34;
 
   // Kontrol listesi: gruplar iki sütunda, her madde için sonuç.
   doc.font('bold').fontSize(10).fillColor(ink).text(t.checklist!, 40, y);
@@ -163,8 +180,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     y = doc.y + 8;
   };
 
-  const faults = d.checklist.flatMap((g) => g.items.filter((i) => d.answers[i.id] === 'FAULT').map((i) => `${g.title}: ${i.title}`));
-  if (faults.length) section(t.faults!, () => doc.font('regular').fontSize(8.5).fillColor('#c0262d').list(faults, { bulletRadius: 1.5 }));
+  // Uygun olmayan maddeler listede kırmızı ve üstteki şeritte sayılı (ayrı bölüm sayfayı ikiye taşırıyordu).
   if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(8.5).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`), { bulletRadius: 1.5 }));
   if (d.note) section(t.note!, () => doc.font('regular').fontSize(8.5).fillColor(ink).text(d.note, { width: W }));
 

@@ -10,6 +10,7 @@ const config: NextConfig = {
       { source: '/api/:path*', destination: `${API_URL}/api/:path*` },
       // Yöneticiye SMS ile giden kısa form bağlantısı
       { source: '/f/:token', destination: `${API_URL}/api/v1/public/forms/:token` },
+      { source: '/f/:token/:part(pdf|view)', destination: `${API_URL}/api/v1/public/forms/:token/:part` },
     ];
   },
   // Service worker her zaman güncel sürümüyle yüklensin (anlık bildirim için).

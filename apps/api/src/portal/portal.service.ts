@@ -70,7 +70,7 @@ export class PortalService {
   ) {}
 
   /** Etiket durumu (tüm müşteri rolleri): Geçerli / Yaklaşıyor / Süresi geçti / Yok — Türkiye gününe göre. */
-  private async labelStatusFn(tenantId: string) {
+  async labelStatusFn(tenantId: string) {
     const s = await this.settings.inspectionSettings(tenantId);
     const due = Math.max(...s.reminderDays);
     const day = istanbulDate();

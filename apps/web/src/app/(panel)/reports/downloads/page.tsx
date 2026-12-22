@@ -14,7 +14,7 @@ import { useReportParams, type DownloadRow } from '@/lib/reports';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
 
-const PDF_REPORTS = ['dashboard', 'attendance-summary', 'monthly-summary', 'scorecard'];
+const PDF_REPORTS = ['dashboard', 'attendance-summary', 'monthly-summary', 'scorecard', 'portal-documents', 'portal-contract'];
 
 /** İndirme geçmişi (B.9): kim, ne zaman, hangi rapor, hangi süzgeçler, kaç satır, kişisel veri / maliyet sütunu, IP. */
 function DownloadsView() {

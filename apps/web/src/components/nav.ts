@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, FolderOpen, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -71,6 +71,8 @@ export const NAV: NavGroup[] = [
       { href: '/portal/work-orders', key: 'portalWorkOrders', icon: HardHat, permission: 'portal.workorder', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
       { href: '/portal/account', key: 'portalAccount', icon: Wallet, permission: 'portal.account', audience: 'customer' },
+      // Ar-Ge tur 11: belgeler tek yerde (her tür kendi kuralıyla sunucuda süzülür)
+      { href: '/portal/documents', key: 'portalDocuments', icon: FolderOpen, permission: 'portal.read', audience: 'customer' },
       // Aşama 13: bina yöneticisine aylık bakım özeti
       { href: '/portal/reports/monthly', key: 'portalMonthly', icon: CalendarCheck, permission: 'portal.report_monthly', audience: 'customer' },
       // Ar-Ge tur 9: bina yöneticisine performans karnesi

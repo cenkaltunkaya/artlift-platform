@@ -196,7 +196,8 @@
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
-    "portalScorecard": "Performans karnesi"
+    "portalScorecard": "Performans karnesi",
+    "portalDocuments": "Belgelerim"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1912,7 +1913,9 @@
     "chain_plan_changed": "Bağlı kayıtlar siz bakarken değişti. Pencereyi kapatıp listeye yeniden bakın.",
     "chain_blocked": "Bu zincirde geri alınamayan bir kayıt var; hiçbir şey değiştirilmedi.",
     "chain_permission_missing": "Bu zincirin bazı halkaları için yetkiniz yok; hiçbir şey değiştirilmedi.",
-    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış."
+    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış.",
+    "invalid_year": "Geçerli bir yıl seçin.",
+    "archive_too_large": "Bu yılın belgeleri tek dosyaya sığmıyor; belgeleri tek tek indirin."
   },
   "customers": {
     "title": "Cariler",
@@ -3835,6 +3838,44 @@
       "urgent": "Firmayı şimdi ara",
       "nightLine": "Nöbet hattı"
     }
+  },
+  "portalDocuments": {
+    "title": "Belgelerim",
+    "description": "Sözleşme, denetim raporları, bakım ve arıza formları, makbuzlar ve karne tek yerde.",
+    "downloadAll": "{year} yılının tüm belgelerini indir",
+    "zipDone": "Belgeler indirildi.",
+    "nextMaintenance": "Sonraki bakım:",
+    "labelValid": "Etiket geçerlilik:",
+    "notPlanned": "Planlanmadı",
+    "noLabel": "Etiket yok",
+    "headerList": "Asansörlerin sonraki bakımı ve etiketi",
+    "kinds": "Belge türleri",
+    "year": "Yıl",
+    "kind": {
+      "contracts": "Sözleşme",
+      "inspections": "Denetim raporları",
+      "maintenance": "Bakım formları",
+      "faults": "Arıza formları",
+      "receipts": "Makbuzlar",
+      "scorecards": "Karne"
+    },
+    "empty": "{year} yılında bu türde belge yok.",
+    "emptyContracts": "Görüntülenecek sözleşme yok.",
+    "contractStatus": {
+      "ACTIVE": "Aktif",
+      "EXPIRED": "Süresi doldu",
+      "TERMINATED": "Feshedildi"
+    },
+    "openPdf": "{name} belgesini aç",
+    "openFile": "Dosyayı aç",
+    "reportNo": "Rapor no {no}",
+    "maintenanceTitle": "{month} bakım formu · {elevator}",
+    "faultTitle": "{number} servis formu · {elevator}",
+    "trapped": "Mahsur kalma",
+    "statementTitle": "{year} hesap ekstresi",
+    "reversed": "Ters kaydedildi",
+    "monthlyTitle": "{month} aylık bakım özeti",
+    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir."
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -9732,7 +9773,9 @@
       "report": {
         "dashboard": "Yönetim paneli",
         "monthly-summary": "Aylık bakım özeti",
-        "scorecard": "Performans karnesi"
+        "scorecard": "Performans karnesi",
+        "portal-documents": "Portal: yıllık belgeler",
+        "portal-contract": "Portal: sözleşme"
       },
       "noFilters": "Süzgeç yok",
       "personal": "Kişisel veri",

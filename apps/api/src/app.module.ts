@@ -52,6 +52,8 @@ import { PartRequestController } from './faults/part-request.controller.js';
 import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
 import { PortalService } from './portal/portal.service.js';
+import { PortalDocumentsController } from './portal/portal-documents.controller.js';
+import { PortalDocumentsService } from './portal/portal-documents.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
 import { DepotsController, MaterialsController, PurchaseOrdersController, StockController, SuppliersController } from './stock/stock.controller.js';
 import { PurchaseOrdersService } from './stock/purchase-orders.service.js';
@@ -213,6 +215,8 @@ import { ChainService } from './chain/chain.service.js';
     PortalReportController,
     CustomerScorecardController,
     PortalScorecardController,
+    // Ar-Ge tur 11: portal Belgelerim
+    PortalDocumentsController,
     // Aşama 14: mobil uygulama
     PublicMobileController,
     MobileDevicesController,
@@ -311,6 +315,7 @@ import { ChainService } from './chain/chain.service.js';
     ReportPdfService,
     MonthlySummaryService,
     ScorecardService,
+    PortalDocumentsService,
     DaySummaryService,
     MonthOverviewService,
     ReportScanService,

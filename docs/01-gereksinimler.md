@@ -1462,6 +1462,16 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 - **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
 - **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
 
+### Geri düğmesi: gelinen yere dönüş (22.12.2026, Cenk'in ekran videosu)
+
+> Cenk (22.12.2026): "Carilere gidiyorum, bir cariye giriyorum, onu pasif ediyorum… Oradan geri gelmek istediğimde beni Tekliflere gönderiyor. Halbuki carilere geri gelmesi lazım." (17.12'deki "telefonda sayfalardan geri dönmek zahmetli" kaydının devamı.)
+
+- **Geri = gelinen sayfa:** "‹ Geri" (telefonda üst çubuk, bilgisayarda sayfanın üstündeki düğme) ve soldan çekme, kullanıcıyı bu sayfaya uygulama içinde hangi sayfadan geldiyse oraya, kaldığı yerden (süzgeç, sekme, kaydırma) döndürür. Düğmenin üstündeki ad gidilecek sayfanın adıdır (ör. "‹ Cariler", "‹ TKL-2026-0012").
+- **Aynı sayfadaki işlemler hedefi değiştirmez:** pasife al, arşivle, kaydet, sekme/süzgeç değiştir, sayfayı yenile.
+- **Form kaydedilince** açılan ayrıntıdan geri, formdan önceki sayfaya döner (kaydedilmiş forma değil).
+- **Döngü olmaz:** bir sayfaya gezinirken yeniden gelindiyse (cari → bina → aynı cari) geri, o sayfaya ilk gelinen yere döner.
+- **Doğrudan adres / bildirim / yeni sekme** ile açılan sayfada uygulama içi geçmiş yoktur; geri sayfanın sabit üst sayfasına gider (ör. cari → Cariler). Soldan çekme yalnız "‹ Geri"si olan alt sayfada çalışır (19.12 kararı) ve aynı hedefe gider.
+
 ### Ar-Ge tur 8 (satış tamamlama) (22.12.2026, Ar-Ge satış incelemesi; proje sahibi onayı)
 
 - **Sözleşme: PDF.** Sözleşme ayrıntısında "Sözleşme PDF'i" düğmesi (görüntüle / paylaş / indir / yazdır; diğer PDF düğmeleriyle aynı). Belge imzaya götürülecek bakım sözleşmesidir: üstte firma (Ayarlar'daki ad, adres, telefon, e-posta, vergi dairesi/no, logo), **taraflar** (yüklenici = firma; işveren = cari: ad, adres, vergi dairesi/no, telefon), sözleşme no, **süre** (başlangıç–bitiş, kendiliğinden uzayıp uzamadığı). **Asansör tablosu (yönetmelik gereği):** her asansörün sistem kodu (AL-…), **asansör kimlik (tescil) numarası**, adı, binası ve **adresi** ve aylık bakım ücreti. Kimlik numarası girilmemiş asansörde satır "—" yazar; ayrıntı sayfası PDF'ten önce "N asansörün kimlik numarası girilmemiş" uyarısı gösterir. Sözleşmeden çıkarılmış asansörler belgeye girmez. **Ücret:** aylık toplam, KDV (teklif ayarlarındaki varsayılan oran; carinin "KDV ekle" ayarına göre fiyat KDV hariç ya da dahil sayılır), carinin varsayılan tevkifatı varsa tevkifat ve aylık ödenecek tutar; hesap bakım borcunun yazıldığı kuralla aynıdır. Ödeme notu ve şartlar, en altta firma ve işveren için kaşe/imza alanları. **İç maliyet, kâr, Liftdesk aktarım verisi belgeye hiçbir yoldan girmez.** Taslak sözleşmede her sayfada "TASLAK" şeridi ve filigranı; feshedilmiş / süresi dolmuş sözleşmede durum başlıkta yazar.

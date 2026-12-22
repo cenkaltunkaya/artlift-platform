@@ -655,6 +655,12 @@ Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
 - **Sekmeler:** `components/ui/page-tabs.tsx` (bağlantı sekmeleri, her sekme ayrı adres, `aria-current`) ve `components/section-tabs.tsx` (Ay sonu, Personel, Avans ve harcamalar, Raporlar, Sözleşmeler). Yetkisiz sekme gizlenir, tek sekme kalırsa çubuk çıkmaz. Sunucu tarafında değişiklik yok.
 - **Benim işlerim:** saha bağlantıları (`FIELD_SHORTCUT_PERMS`) yetkilide sayfanın üstünde, teknisyende sonunda. `/me` maddesi bu izinlerden biri olana da görünür.
 
+## Geri düğmesi: uygulama içi gezinme yığını (22.12.2026) — gereksinimler "Geri düğmesi: gelinen yere dönüş"
+
+- `apps/web/src/lib/nav-stack.ts`: tarayıcı geçmişinin birebir kopyası `sessionStorage['artlift.navStack']`'te (her kayıt bir geçmiş adımı: adres, sayfa başlığı, kaydedilmiş form işareti). Next yönlendiricisi geçmişi `history.pushState/replaceState` ile değiştirdiği için bu ikisi sarılır; geri/ileri `popstate` ile izlenir. Aynı yolda yalnız sorgu değişirse (süzgeç, sekme) kayıt güncellenir. Formdan (`/new`, `/edit`) tıklama dışı (kaydet sonrası) çıkışta form kaydı "kullanıldı" olur; tarayıcının kendi geri hareketi ona düşerse atlanır.
+- Hedef (`backEntry`): bu yola ilk gelinen adımdan önceki, kullanılmış form ve uygulama dışı (giriş vb.) olmayan kayıt. Dönüş `history.go(-n)` ile yapılır (geçmiş büyümez; süzgeç, sekme ve `scroll-restore` kaydırması korunur). Hedef yoksa (doğrudan adres, bildirim, yeni sekme) sayfanın `BackLink` sabit hedefi `router.replace` ile açılır. Yenilemede (`performance` gezinme türü `reload`/`back_forward`) yığın sürer; yeni açılışta sıfırlanır.
+- `BackLink`, telefondaki üst çubuk düğmesi ve soldan çekme (`no-swipe-nav.ts`) aynı `useBackTarget` kancasını kullanır. Soldan çekme, hareket sırasında tarayıcı zaten bir geri adımı attıysa (iOS ana ekran uygulamasının kendi kenar hareketi) ikinci kez geri gitmez; videodaki "Cari → Teklifler" çift geri dönüşünün sebebi buydu.
+
 ## Aşama 13'te eklenenler (17.12.2026) — raporlar ve yönetim paneli
 
 Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".

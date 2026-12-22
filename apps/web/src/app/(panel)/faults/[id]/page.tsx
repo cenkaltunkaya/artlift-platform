@@ -2,7 +2,7 @@
 import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Ban, Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, ShieldCheck, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker } from '@/components/faults/assign-picker';
@@ -32,6 +32,7 @@ import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
+import { FaultSurveyCard } from '@/components/faults/survey-card';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
   const d = useDate();
@@ -249,6 +250,14 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </span>
         </Alert>
       )}
+      {f.warranty?.active && f.status !== 'CANCELLED' && (
+        <Alert tone="warning">
+          <span data-testid="fault-warranty" className="flex items-center gap-2">
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            {f.warranty.until ? t('warranty.alertUntil', { date: d.date(f.warranty.until) }) : t('warranty.alert')}
+          </span>
+        </Alert>
+      )}
       {f.status === 'ASSIGNED' && f.assignee && (
         <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${f.trapped && !f.seenAt ? 'font-medium text-danger' : 'text-muted'}`} role="status">
           {f.seenAt ? (
@@ -328,6 +337,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+
+      {f.survey && <FaultSurveyCard survey={f.survey} />}
 
       {(f.partRequests ?? []).length > 0 && (
         <Card>

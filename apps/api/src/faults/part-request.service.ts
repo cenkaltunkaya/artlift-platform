@@ -26,6 +26,7 @@ import { notifyUsers } from '../messaging/outbox.js';
 import { usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { vehicleDepotOf } from '../stock/depots.service.js';
+import { elevatorWarranty } from '../registry/warranty.service.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -61,6 +62,8 @@ const requestSelect = {
           code: true,
           name: true,
           runState: true,
+          warrantyStatus: true,
+          warrantyUntil: true,
           building: {
             select: {
               id: true,
@@ -489,6 +492,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       take: 5,
     });
     const quote = r.quoteId ? await this.quotes.getInTx(tx, auth, r.quoteId) : null;
+    const warranty = elevatorWarranty(e);
     const phone = sendSmsPhone({
       customer: e.building.customer,
       building: { managerPhone: e.building.managerPhone },
@@ -522,7 +526,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
         leftSiteAt: r.fault.leftSiteAt,
         assignee: r.fault.assignee,
       },
-      elevator: { id: e.id, code: e.code, name: e.name, runState: e.runState },
+      elevator: { id: e.id, code: e.code, name: e.name, runState: e.runState, warranty },
       building: {
         id: e.building.id,
         name: e.building.name,
@@ -551,6 +555,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       /** "SMS şu numaraya gidecek: 0532 *** ** 12"; numara yoksa "SMS gidemeyecek — müşteriyi telefonla arayın". */
       sms: { sms: Boolean(phone), phone: phone ? maskPhone(phone) : null },
       warnings: [
+        // Ar-Ge tur 11: garantideki asansör — "Garanti kapsamında, ücret yazma" (yalnız uyarı; teklif/borç engellenmez).
+        ...(warranty.active ? ['IN_WARRANTY'] : []),
         ...(phone ? [] : ['NO_SMS_PHONE']),
         ...(r.late ? ['LATE_REQUEST'] : []),
         ...(lines.some((l) => l.vehicleQuantity !== null && l.vehicleQuantity < l.quantity)

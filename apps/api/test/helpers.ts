@@ -26,7 +26,7 @@ const TABLES = [
   'stock_movement_line', 'stock_movement', 'stock_balance', 'material', 'depot',
   'call_note', 'elevator', 'building', 'customer', 'contact',
   'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',
-  'fault', 'maintenance', 'on_call_week', 'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
+  'fault_survey', 'fault', 'maintenance', 'on_call_week', 'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',
 ];
 
 export async function resetData() {

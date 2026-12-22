@@ -46,6 +46,7 @@ function useFmt() {
       return x.hours ? t('hoursMinutes', { h: x.hours, m: x.minutes }) : t('minutes', { m: x.minutes });
     },
     of: (n: number, d: number) => t('ofCount', { n, d }),
+    rating: (v: number | null) => (v === null ? '—' : new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)),
   };
 }
 
@@ -82,10 +83,12 @@ export function ScorecardView({ data }: { data: Scorecard }) {
     },
     { label: t('signedForms'), value: f.pct(T.signedPercent), hint: f.of(T.signedForms, T.forms) },
     { label: t('photoForms'), value: f.pct(T.photoPercent), hint: f.of(T.photoForms, T.forms) },
+    // Ar-Ge tur 11: memnuniyet anketi (ortalama puan / 5, yanıt sayısı)
+    { label: t('survey'), value: T.surveyResponses ? `${f.rating(T.avgSurveyRating)} / 5` : '—', hint: T.surveyResponses ? t('surveyResponses', { n: T.surveyResponses }) : t('surveyNone') },
   ];
   return (
     <div className="flex flex-col gap-4" data-testid="scorecard">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {tiles.map((x) => (
           <div key={x.label} className="rounded-lg border border-line p-3">
             <dt className="text-[12px] leading-tight text-muted">{x.label}</dt>
@@ -95,7 +98,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
         ))}
       </dl>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[44rem] text-sm">
+        <table className="w-full min-w-[48rem] text-sm">
           <caption className="sr-only">{t('byElevator')}</caption>
           <thead className="text-start text-[12px] text-muted">
             <tr className="border-b border-line">
@@ -106,6 +109,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
               <th className="py-2 pe-3 text-end font-medium">{t('targetShort')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('maintenanceShort')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('signedShort')}</th>
+              <th className="py-2 pe-3 text-end font-medium">{t('surveyShort')}</th>
               <th className="py-2 text-start font-medium">{t('labelShort')}</th>
             </tr>
           </thead>
@@ -122,6 +126,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
                 <td className="py-2 pe-3 text-end">{f.pct(e.targetPercent)}</td>
                 <td className="py-2 pe-3 text-end">{f.pct(e.maintenanceOnTimePercent)}</td>
                 <td className="py-2 pe-3 text-end">{f.pct(e.signedPercent)}</td>
+                <td className="py-2 pe-3 text-end">{e.surveyResponses ? `${f.rating(e.avgSurveyRating)} (${e.surveyResponses})` : '—'}</td>
                 <td className="py-2">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <LabelBadge color={e.label.color} validUntil={e.label.validUntil} />

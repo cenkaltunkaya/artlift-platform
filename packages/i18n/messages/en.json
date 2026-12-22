@@ -892,7 +892,8 @@
       "parts_rejected": "The customer did not approve the part · {number} · {building} {elevator}",
       "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
       "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
-      "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}"
+      "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}",
+      "survey_low": "Low satisfaction rating ({rating}/5) · {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1057,7 +1058,10 @@
     "emptyUnread": "No unread notifications.",
     "loadMore": "Older notifications",
     "repeated": "×{count}",
-    "repeatedLabel": "received {count} times"
+    "repeatedLabel": "received {count} times",
+    "elevator": {
+      "warranty_expiring": "{code} warranty ends on {until}, offer a maintenance contract · {building} {elevator}"
+    }
   },
   "audit": {
     "title": "Activity log",
@@ -1146,7 +1150,8 @@
         "activate": "Elevator activated",
         "drive_type": "Elevator drive type selected",
         "out_of_service": "Elevator marked out of service",
-        "run_state_restored": "Elevator status restored by fault cancellation"
+        "run_state_restored": "Elevator status restored by fault cancellation",
+        "warranty_notice": "Warranty ending notice sent"
       },
       "import": {
         "run": "Bulk data import completed"
@@ -1184,7 +1189,9 @@
         "seen": "Technician saw the fault",
         "delete": "Fault deleted",
         "restore": "Fault restored",
-        "sms": "SMS sent to customer from a fault"
+        "sms": "SMS sent to customer from a fault",
+        "survey_sent": "Satisfaction survey sent",
+        "survey_answer": "Satisfaction survey answered"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1912,7 +1919,9 @@
     "chain_plan_changed": "Linked records changed while you were looking. Close the window and check the list again.",
     "chain_blocked": "A record in this chain cannot be undone; nothing was changed.",
     "chain_permission_missing": "You lack permission for some links of this chain; nothing was changed.",
-    "chain_nothing_to_do": "Nothing left to undo."
+    "chain_nothing_to_do": "Nothing left to undo.",
+    "survey_already_answered": "This survey has already been answered. Thank you.",
+    "survey_expired": "This survey link has expired."
   },
   "customers": {
     "title": "Customers",
@@ -2248,7 +2257,9 @@
       "technician": "Technician",
       "runState": "Status",
       "WAITING_PARTS": "Waiting for parts",
-      "NOT_WORKING": "Out of service"
+      "NOT_WORKING": "Out of service",
+      "warranty": "Warranty",
+      "warrantyExpiring": "Warranty ending (60 days)"
     },
     "selected": "{count} elevators selected",
     "selectAll": "Select all shown",
@@ -2321,7 +2332,9 @@
       "maintenanceDayHint": "Each month's visit is planned on this day. The office can change it in the maintenance list.",
       "maintenanceDayNone": "No fixed day (office plans)",
       "maintenanceDayOption": "Day {day} of the month",
-      "staffNotListed": "Saved person (not in the staff list)"
+      "staffNotListed": "Saved person (not in the staff list)",
+      "handoverDate": "Installation handover date",
+      "handoverDateHint": "If the warranty end is empty, it is set to the handover date + the warranty period in settings (24 months by default)."
     },
     "archiveTitle": "Archive this elevator?",
     "archiveText": "The elevator will be removed from lists. Nothing is deleted; you can restore it.",
@@ -2348,7 +2361,9 @@
       "choose": "Choose staff"
     },
     "openFault": "Open fault",
-    "installingInfo": "This elevator is being installed: until delivery it is not in the maintenance list, contracts or the portal."
+    "installingInfo": "This elevator is being installed: until delivery it is not in the maintenance list, contracts or the portal.",
+    "warrantyInfo": "Under warranty until {date} ({days} days left).",
+    "warrantyOfferContract": "Offer a maintenance contract"
   },
   "labels": {
     "title": "QR labels",
@@ -3540,6 +3555,22 @@
       "hourMin": "{hours} h {minutes} min",
       "hour": "{hours} h",
       "title": "On-site arrival target: {target} (from opening)"
+    },
+    "warranty": {
+      "alert": "Under warranty — do not charge.",
+      "alertUntil": "Under warranty (until {date}) — do not charge."
+    },
+    "survey": {
+      "title": "Satisfaction survey",
+      "status": {
+        "WAITING": "Awaiting answer",
+        "ANSWERED": "Answered",
+        "EXPIRED": "Expired"
+      },
+      "ratingOf": "{rating} out of 5",
+      "noComment": "No comment.",
+      "waitingText": "The survey link was sent to the building manager on {date}; not answered yet.",
+      "expiredText": "The survey link was sent on {date} and expired without an answer."
     }
   },
   "fieldFaults": {
@@ -4877,7 +4908,8 @@
       "copyText": "The lines, customer, elevators, notes and discount of {number} are copied into a new draft. The new quote gets its own number, is dated today and uses the default validity period. Status, decision, sending and fault link are not copied.",
       "copyConfirm": "Copy and edit",
       "copied": "Draft {number} opened; you can edit and send it.",
-      "copyCancel": "Cancel"
+      "copyCancel": "Cancel",
+      "warrantyWarning": "Under warranty — do not charge. Elevator under warranty: {elevators}."
     },
     "settings": {
       "title": "Quote settings",
@@ -6909,7 +6941,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
       "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "FAULT_SURVEY": "{company}: the fault ({number}) at {building} has been fixed. Could you rate our service from 1 to 5? {link}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -7031,7 +7064,8 @@
       "BACKUP_RESTORE_FAILED": "Restore failed",
       "BACKUP_FAILED": "Backup failure alert",
       "DISK_FULL": "Disk almost full alert",
-      "FAULT_MANUAL": "Manual SMS from a fault (office)"
+      "FAULT_MANUAL": "Manual SMS from a fault (office)",
+      "FAULT_SURVEY": "Satisfaction survey SMS"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -7214,7 +7248,11 @@
       "appText": "Customers using the phone app receive notifications for free. By default SMS messages are still sent.",
       "skipSmsWhenPush": "Don't send SMS to people with app notifications on",
       "skipSmsWhenPushHint": "When on, non-urgent SMS is not sent to a person with the same number who has app notifications on. Urgent SMS (team on the way, trapped passenger) is always sent.",
-      "appManagerCount": "{count, plural, =0 {No building manager uses the app yet} one {# building manager gets app notifications} other {# building managers get app notifications}}"
+      "appManagerCount": "{count, plural, =0 {No building manager uses the app yet} one {# building manager gets app notifications} other {# building managers get app notifications}}",
+      "surveyTitle": "Satisfaction survey",
+      "surveyText": "When a fault is closed on site, the building manager's phone receives a one-question survey link (1–5 stars and an optional comment). At most once every {days} days per building. Each survey is one SMS.",
+      "surveyEnabled": "Send a satisfaction survey when a fault is closed",
+      "surveyEnabledHint": "Off by default (SMS cost). Not sent to buildings without a manager phone; waits for the morning during quiet hours. You can change the text in Message templates."
     },
     "templates": {
       "title": "Message texts",
@@ -8627,7 +8665,8 @@
       "warning": {
         "NO_SMS_PHONE": "SMS cannot be sent — call the customer.",
         "LATE_REQUEST": "Late request: it arrived after the fault was closed (the technician had no signal).",
-        "NOT_IN_VEHICLE": "Part not in the vehicle — transfer it from the warehouse."
+        "NOT_IN_VEHICLE": "Part not in the vehicle — transfer it from the warehouse.",
+        "IN_WARRANTY": "Under warranty — do not charge. The elevator is under warranty; check before preparing a quote."
       },
       "transfer": "Make a transfer",
       "requestTitle": "Technician's request",
@@ -9363,7 +9402,12 @@
         "NONE": "No label"
       },
       "definitions": "Definitions: Uptime is the share of time outside the periods in which the elevator was stopped by a fault (entrapment, reported not working or closed as not working); it is estimated from fault records. Cancelled faults and false reports are excluded. Arrival time runs from the fault being opened until the technician arrives on site. Targets: entrapment {trapped} min, urgent {urgent} min, normal {normal} min. Maintenance counts as on time when done within its own month; the current month's maintenance counts as pending. Forms are completed maintenance visits and faults closed on site.",
-      "footer": "This scorecard is generated automatically from fault, maintenance and inspection records."
+      "footer": "This scorecard is generated automatically from fault, maintenance and inspection records.",
+      "survey": "Satisfaction survey",
+      "surveyValue": "{avg} / 5 ({n} responses)",
+      "surveyResponses": "{n} responses",
+      "surveyNone": "No responses",
+      "surveyShort": "Rating"
     }
   },
   "reportPages": {
@@ -10748,5 +10792,30 @@
     "reasonHint": "Optional. Written to the history and as the cancel reason.",
     "doneToast": "{count, plural, one {# record undone.} other {# records undone in order.}}",
     "baytWarning": "A reversal was posted for a charge already exported to BAYT: a credit/correction invoice is needed in accounting."
+  },
+  "survey": {
+    "title": "Rate our service",
+    "subtitle": "{company} — one question, 10 seconds.",
+    "faultOn": "Fault {number} · fixed on {date}",
+    "question": "How satisfied were you with our service?",
+    "starLabel": "{n} stars",
+    "ratingText": {
+      "1": "Very dissatisfied",
+      "2": "Dissatisfied",
+      "3": "Okay",
+      "4": "Satisfied",
+      "5": "Very satisfied"
+    },
+    "comment": "Your comment (optional)",
+    "commentHint": "Up to 500 characters.",
+    "pickRating": "Please pick between 1 and 5 stars.",
+    "send": "Send",
+    "thanksTitle": "Thank you",
+    "thanksText": "Your rating has been sent to the {company} team.",
+    "answered": "This survey has been answered.",
+    "expiredTitle": "This link has expired",
+    "expiredText": "You can call {company} to share your feedback.",
+    "invalidTitle": "Invalid link",
+    "invalidText": "This survey link was not found. Make sure you opened the full link from the SMS."
   }
 }

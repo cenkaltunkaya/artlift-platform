@@ -1,4 +1,5 @@
 import { searchKey } from '@artlift/shared';
+import { elevatorWarranty } from './warranty.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 /** Liste/ayrıntı cevaplarında dönen alanlar. `search`, `importRef` iç alanlardır, dönmez. */
@@ -76,6 +77,7 @@ export const elevatorSelect = {
   detectionReportDone: true,
   warrantyStatus: true,
   warrantyUntil: true,
+  handoverDate: true,
   maintenanceTechnicianId: true,
   maintenanceDay: true,
   runState: true,
@@ -123,6 +125,9 @@ export function elevatorView(e: Prisma.ElevatorGetPayload<{ select: typeof eleva
     labelValidUntil: day(e.labelValidUntil),
     labelFixDeadline: day(e.labelFixDeadline),
     warrantyUntil: day(e.warrantyUntil),
+    handoverDate: day(e.handoverDate),
+    // Ar-Ge tur 11: garantide mi, kaç gün kaldı (bugün, Türkiye günü)
+    warranty: elevatorWarranty(e),
     lastRevisionAt: day(e.lastRevisionAt),
     building: buildingView(e.building),
   };

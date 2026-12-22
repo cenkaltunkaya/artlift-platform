@@ -44,6 +44,8 @@ import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js'
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
 import { DispatchController } from './faults/dispatch.controller.js';
 import { DispatchService } from './faults/dispatch.service.js';
+import { PublicSurveyController, SurveyService } from './faults/survey.service.js';
+import { WarrantyService } from './registry/warranty.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -170,6 +172,7 @@ import { ChainService } from './chain/chain.service.js';
     DispatchController,
     PartRequestController,
     PublicFormsController,
+    PublicSurveyController,
     PublicPortalController,
     PortalController,
     PortalAdminController,
@@ -258,6 +261,8 @@ import { ChainService } from './chain/chain.service.js';
     MaintenancePdfService,
     FaultService,
     DispatchService,
+    SurveyService,
+    WarrantyService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,

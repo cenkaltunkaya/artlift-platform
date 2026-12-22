@@ -39,6 +39,7 @@ export const emptyElevator = (buildingId: string): ElevatorFormValues => ({
   detectionReportDone: false,
   warrantyStatus: 'UNKNOWN',
   warrantyUntil: '',
+  handoverDate: '',
   maintenanceTechnicianId: null,
   maintenanceDay: null,
   faultTechnicianId: null,
@@ -63,6 +64,7 @@ export function elevatorToForm(e: Elevator): ElevatorFormValues {
     detectionReportDone: e.detectionReportDone,
     warrantyStatus: e.warrantyStatus,
     warrantyUntil: e.warrantyUntil ?? '',
+    handoverDate: e.handoverDate ?? '',
     maintenanceTechnicianId: e.maintenanceTechnicianId,
     maintenanceDay: e.maintenanceDay ?? null,
     faultTechnicianId: e.faultTechnicianId,
@@ -190,7 +192,7 @@ export function ElevatorForm({
     }
   }, reveal);
 
-  type TextKey = 'name' | 'identityNo' | 'brand' | 'installYear' | 'capacityKg' | 'stopCount' | 'installerCompany' | 'labelDate' | 'labelValidUntil' | 'warrantyUntil';
+  type TextKey = 'name' | 'identityNo' | 'brand' | 'installYear' | 'capacityKg' | 'stopCount' | 'installerCompany' | 'labelDate' | 'labelValidUntil' | 'warrantyUntil' | 'handoverDate';
   const text = (k: TextKey, label: string, opts: { hint?: string; type?: string; numeric?: boolean; className?: string } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
       {(id, d) => (
@@ -313,6 +315,8 @@ export function ElevatorForm({
               </Select>
             )}
           </Field>
+          {/* Ar-Ge tur 11: montaj teslim tarihi; garanti bitişi boşsa sunucu teslim + ayardaki ay olarak doldurur */}
+          {text('handoverDate', t('elevators.form.handoverDate'), { type: 'date', hint: t('elevators.form.handoverDateHint') })}
           {text('warrantyUntil', t('elevators.form.warrantyUntil'), { type: 'date' })}
           <div className="flex items-end pb-2.5">
             <Checkbox label={t('elevators.form.detectionReportDone')} {...form.register('detectionReportDone')} />

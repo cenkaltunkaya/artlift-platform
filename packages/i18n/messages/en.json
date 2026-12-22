@@ -875,7 +875,8 @@
       "parts_approved": "Part approved · {number} · {building} {elevator} — you can replace it now.",
       "parts_rejected": "The customer did not approve the part · {number} · {building} {elevator}",
       "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
-      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})"
+      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
+      "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -3177,7 +3178,8 @@
       "oneElevator": "Selected elevator",
       "counted": "counted only",
       "clearElevator": "Remove elevator filter",
-      "urgent": "Urgent only"
+      "urgent": "Urgent only",
+      "overdue": "Overdue"
     },
     "emptyOpen": "No open faults.",
     "empty": "No faults found.",
@@ -3492,7 +3494,17 @@
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
     },
-    "customerHistoryEmpty": "No resolved faults for this customer."
+    "customerHistoryEmpty": "No resolved faults for this customer.",
+    "target": {
+      "remaining": "{duration} left",
+      "overdue": "Overdue {duration}",
+      "onTime": "Arrived on target",
+      "late": "Arrived {duration} late",
+      "min": "{minutes} min",
+      "hourMin": "{hours} h {minutes} min",
+      "hour": "{hours} h",
+      "title": "On-site arrival target: {target} (from opening)"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3557,7 +3569,12 @@
     "partsEscalation": "Urgent part request repeat alert (minutes)",
     "partsEscalationHint": "If a part request from the field is not priced within this time, managers are alerted once more.",
     "partsSilent": "Customer did not respond alert (minutes)",
-    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours)."
+    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours).",
+    "targets": "Target times (on-site arrival)",
+    "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
+    "targetTrapped": "Trapped passenger (min)",
+    "targetUrgent": "Urgent (min)",
+    "targetNormal": "Normal (min)"
   },
   "register": {
     "title": "Customer portal registration",
@@ -7128,6 +7145,10 @@
     "ATTENDANCE_REMINDERS": {
       "title": "Working hours reminders",
       "description": "Morning \"start your day\" and evening \"end your day\" reminders."
+    },
+    "FAULT_OVERDUE": {
+      "title": "Faults past target time",
+      "description": "One alert when a fault passes its on-site arrival target (if it is assigned to you or you dispatch faults)."
     }
   },
   "unsubscribe": {

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
+import { FaultTargetBadge } from '../../../src/components/fault-target';
 import type { OfficeFault } from '../../../src/office/types';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
@@ -32,6 +33,7 @@ export default function OfficeFaults() {
               {f.trapped && <Badge tone="danger" label={t('field.trapped')} />}
               <Badge tone="brand" label={tf(f.status)} />
               {f.awaitingParts && <Badge tone="warning" label={t('field.awaitingParts')} />}
+              <FaultTargetBadge f={{ ...f, arrivedAt: f.arrivedAt ?? null }} />
             </Row>
             <P small>
               {f.elevator.code} · {f.elevator.building.name}

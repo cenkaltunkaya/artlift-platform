@@ -6,6 +6,7 @@ export * from './registry.js';
 export * from './workhours.js';
 export * from './maintenance.js';
 export * from './fault.js';
+export * from './fault-target.js';
 export * from './portal.js';
 export * from './stock.js';
 export * from './decimal.js';

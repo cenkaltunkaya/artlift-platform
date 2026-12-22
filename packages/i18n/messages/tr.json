@@ -875,7 +875,8 @@
       "parts_approved": "Parça onaylandı · {number} · {building} {elevator} — değişimi yapabilirsiniz.",
       "parts_rejected": "Müşteri parçayı onaylamadı · {number} · {building} {elevator}",
       "parts_customer_silent": "Müşteri {hours} saattir cevap vermedi — telefonla arayın · {number} · {building} {elevator}",
-      "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})"
+      "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})",
+      "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -3177,7 +3178,8 @@
       "oneElevator": "Seçili asansör",
       "counted": "sayıma girenler",
       "clearElevator": "Asansör süzgecini kaldır",
-      "urgent": "Acil olanlar"
+      "urgent": "Acil olanlar",
+      "overdue": "Gecikenler"
     },
     "emptyOpen": "Açık arıza yok.",
     "empty": "Arıza bulunamadı.",
@@ -3492,7 +3494,17 @@
       "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
       "resultSkipped": "SMS gönderilmedi: {reason}"
     },
-    "customerHistoryEmpty": "Bu caride giderilmiş arıza kaydı yok."
+    "customerHistoryEmpty": "Bu caride giderilmiş arıza kaydı yok.",
+    "target": {
+      "remaining": "Kalan {duration}",
+      "overdue": "Gecikti {duration}",
+      "onTime": "Hedefte vardı",
+      "late": "{duration} geç vardı",
+      "min": "{minutes} dk",
+      "hourMin": "{hours} sa {minutes} dk",
+      "hour": "{hours} sa",
+      "title": "Sahaya varış hedefi: {target} (açılıştan itibaren)"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3557,7 +3569,12 @@
     "partsEscalation": "Acil parça talebi tekrar uyarısı (dakika)",
     "partsEscalationHint": "Sahadan gelen parça talebi bu süre içinde fiyatlanmazsa yetkililere bir kez daha uyarı gider.",
     "partsSilent": "Müşteri cevap vermedi uyarısı (dakika)",
-    "partsSilentHint": "Parça teklifi müşteriye gönderildikten sonra bu süre içinde cevap gelmezse ofise \"telefonla arayın\" uyarısı gider (mesai içinde)."
+    "partsSilentHint": "Parça teklifi müşteriye gönderildikten sonra bu süre içinde cevap gelmezse ofise \"telefonla arayın\" uyarısı gider (mesai içinde).",
+    "targets": "Hedef süreler (sahaya varış)",
+    "targetsHint": "Arıza açıldıktan sonra teknisyenin sahaya varması gereken süre (dakika). Gece ve tatil de sayılır. Süre aşılınca atanmış teknisyene ve arıza atayanlara bir kez uyarı gider.",
+    "targetTrapped": "Mahsur kalma (dk)",
+    "targetUrgent": "Acil (dk)",
+    "targetNormal": "Normal (dk)"
   },
   "register": {
     "title": "Müşteri portalına kayıt",
@@ -7128,6 +7145,10 @@
     "ATTENDANCE_REMINDERS": {
       "title": "Mesai hatırlatmaları",
       "description": "Sabah \"mesaini başlatmayı unutma\", akşam \"mesaini bitirmeyi unutma\" hatırlatmaları."
+    },
+    "FAULT_OVERDUE": {
+      "title": "Hedef süreyi aşan arızalar",
+      "description": "Sahaya varış hedefi geçen arıza için bir kez uyarı (size atanmışsa ya da arıza atıyorsanız)."
     }
   },
   "unsubscribe": {

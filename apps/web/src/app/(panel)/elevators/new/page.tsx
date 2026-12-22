@@ -1,4 +1,5 @@
 'use client';
+import { AccordionGroup } from '@/components/ui/accordion';
 import { ArrowUpDown } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -24,22 +25,25 @@ function NewElevator() {
     <div>
       {building.data ? <BackLink href={`/buildings/${buildingId}`}>{building.data.name}</BackLink> : <BackLink href="/elevators">{t('title')}</BackLink>}
       <PageHeader icon={<ArrowUpDown />} title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
-      <Card>
-        <ElevatorForm
-          isNew
-          cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
-          pickBuilding={!building.data}
-          defaultValues={emptyElevator(building.data?.id ?? '')}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const e = await post<Elevator>('/elevators', v);
-            await qc.invalidateQueries({ queryKey: ['elevators'] });
-            await qc.invalidateQueries({ queryKey: ['customer'] });
-            toast.success(tc('saved'));
-            router.replace(`/elevators/${e.id}`);
-          }}
-        />
-      </Card>
+      {/* Telefonda bölümler kapalı akordeon: zorunlu alanlar ilk bölümde açık (Cenk 20.12 / 22.12). */}
+      <AccordionGroup mobileOnly multiple defaultOpen="el-identity">
+        <Card>
+          <ElevatorForm
+            isNew
+            cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
+            pickBuilding={!building.data}
+            defaultValues={emptyElevator(building.data?.id ?? '')}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const e = await post<Elevator>('/elevators', v);
+              await qc.invalidateQueries({ queryKey: ['elevators'] });
+              await qc.invalidateQueries({ queryKey: ['customer'] });
+              toast.success(tc('saved'));
+              router.replace(`/elevators/${e.id}`);
+            }}
+          />
+        </Card>
+      </AccordionGroup>
     </div>
   );
 }

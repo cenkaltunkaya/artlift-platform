@@ -1,4 +1,5 @@
 'use client';
+import { AccordionGroup } from '@/components/ui/accordion';
 import { accountFitsMethod, moneyInputError, PAYMENT_METHODS } from '@artlift/shared';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building2, Check, FileUp, Link2, ReceiptText, Search, X } from 'lucide-react';
@@ -158,141 +159,144 @@ function NewPayment() {
         <BackLink href="/account/payments">{t('payments.title')}</BackLink>
         <PageHeader icon={<ReceiptText />} title={t('payments.new')} description={t('payments.newText')} />
       </div>
-      <Card>
-        <FormSection icon={<Building2 />} title={t('collect.customer')} description={t('payments.customerHint')}>
-          {current ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{current.name}</span>
-                <span className="text-sm text-muted">
-                  {t('collect.balance')}: <BalanceText value={current.balance} />
+      {/* Telefonda isteğe bağlı bölümler kapalı gelir, başlıkta doldurulanın özeti görünür (Cenk 22.12). */}
+      <AccordionGroup mobileOnly multiple defaultOpen={['pay-customer', 'pay-amount']}>
+        <Card>
+          <FormSection icon={<Building2 />} id="pay-customer" title={t('collect.customer')} description={t('payments.customerHint')}>
+            {current ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{current.name}</span>
+                  <span className="text-sm text-muted">
+                    {t('collect.balance')}: <BalanceText value={current.balance} />
+                  </span>
                 </span>
-              </span>
-              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); }}>
-                <X className="size-4" aria-hidden />
-                {t('collect.change')}
-              </Button>
-            </div>
-          ) : (
-            <>
-              <CustomerStep onPick={setCustomer} />
-              {errors.customerId && <p role="alert" className="mt-1 text-[13px] text-danger">{t('collect.pickCustomer')}</p>}
-            </>
-          )}
-        </FormSection>
-
-        <FormSection icon={<Banknote />} title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
-          <div className="flex flex-col gap-4">
-            <div role="radiogroup" aria-label={t('payments.method')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {OFFICE_METHODS.map((m) => (
-                <label key={m} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', method === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50')}>
-                  <input type="radio" className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
-                  {t(`method.${m}`)}
-                </label>
-              ))}
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={t('payments.amount')} error={errors.amount}>
-                {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
-              </Field>
-              <Field label={t('payments.date')} error={errors.paidOn}>
-                {(id, d) => <Input id={id} aria-describedby={d} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />}
-              </Field>
-              <Field label={t('payments.account')} error={errors.cashAccountId}>
-                {(id, d) => (
-                  <Select id={id} aria-describedby={d} aria-invalid={!!errors.cashAccountId} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
-                    {!chosenAccount && <option value="">{targets.length ? t('payments.pickAccount') : t('payments.noAccountForMethod')}</option>}
-                    {targets.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('payments.payerName')} error={errors.payerName}>
-                {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
-              </Field>
-              <Field label={tc('notes')} error={errors.note}>
-                {(id, d) => <Textarea id={id} aria-describedby={d} rows={1} value={note} onChange={(e) => setNote(e.target.value)} />}
-              </Field>
-            </div>
-            {method === 'CHEQUE' && (
-              <div className="grid gap-4 rounded-lg border border-line p-3 sm:grid-cols-2">
-                <Field label={t('cheque.no')} error={errors.cheque_chequeNo}>
-                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.cheque_chequeNo} value={cheque.chequeNo} onChange={(e) => setCheque({ ...cheque, chequeNo: e.target.value })} />}
-                </Field>
-                <Field label={t('cheque.dueOn')} error={errors.cheque_dueOn}>
-                  {(id, d) => <Input id={id} aria-describedby={d} type="date" value={cheque.dueOn} onChange={(e) => setCheque({ ...cheque, dueOn: e.target.value })} />}
-                </Field>
-                <Field label={t('cheque.bank')}>{(id) => <Input id={id} value={cheque.bank} onChange={(e) => setCheque({ ...cheque, bank: e.target.value })} />}</Field>
-                <Field label={t('cheque.drawer')}>{(id) => <Input id={id} value={cheque.drawer} onChange={(e) => setCheque({ ...cheque, drawer: e.target.value })} />}</Field>
+                <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); }}>
+                  <X className="size-4" aria-hidden />
+                  {t('collect.change')}
+                </Button>
               </div>
+            ) : (
+              <>
+                <CustomerStep onPick={setCustomer} />
+                {errors.customerId && <p role="alert" className="mt-1 text-[13px] text-danger">{t('collect.pickCustomer')}</p>}
+              </>
             )}
-            {(method === 'TRANSFER' || method === 'CARD' || method === 'CHEQUE') && (
-              <Field label={t('payments.receiptFile')} hint={t('payments.receiptFileHint')}>
-                {(id, d) => (
-                  <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-sm hover:border-brand">
-                    <FileUp className="size-4 text-brand" aria-hidden />
-                    {files.length ? files.map((f) => f.name).join(', ') : t('payments.pickFile')}
-                    <input id={id} aria-describedby={d} type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 3))} />
-                  </label>
-                )}
-              </Field>
-            )}
-          </div>
-        </FormSection>
+          </FormSection>
 
-        {can('account.read') && (
-          <FormSection icon={<Link2 />} title={t('payments.sectionAlloc')} description={t('payments.sectionAllocHint')}>
-            <div className="flex flex-col gap-3">
-              <div role="radiogroup" aria-label={t('payments.sectionAlloc')} className="grid grid-cols-2 gap-2 sm:max-w-md">
-                {[false, true].map((m) => (
-                  <label key={String(m)} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', manual === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line')}>
-                    <input type="radio" className="sr-only" checked={manual === m} onChange={() => setManual(m)} />
-                    {m ? t('payments.allocManual') : t('payments.allocAuto')}
+          <FormSection icon={<Banknote />} id="pay-amount" title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
+            <div className="flex flex-col gap-4">
+              <div role="radiogroup" aria-label={t('payments.method')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {OFFICE_METHODS.map((m) => (
+                  <label key={m} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', method === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50')}>
+                    <input type="radio" className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
+                    {t(`method.${m}`)}
                   </label>
                 ))}
               </div>
-              {manual &&
-                (!current ? (
-                  <p className="text-sm text-muted">{t('payments.pickCustomerFirst')}</p>
-                ) : open.length === 0 ? (
-                  <p className="text-sm text-muted">{entries.isLoading || details.some((d) => d.isLoading) ? tc('loading') : t('payments.noOpenDebt')}</p>
-                ) : (
-                  <ul className="divide-y divide-line rounded-lg border border-line">
-                    {open.map((e) => (
-                      <li key={e.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium">{e.description}</span>
-                          <span className="text-xs text-muted">
-                            {e.number} · {day(e.entryDate)} · {t('payments.openAmount', { amount: money(e.openAmount!) })}
-                          </span>
-                        </span>
-                        <span className="flex flex-col gap-1 sm:w-36">
-                          <MoneyInput aria-label={t('payments.allocFor', { number: e.number })} aria-invalid={!!errors[`alloc_${e.id}`]} value={alloc[e.id] ?? ''} onChange={(ev) => setAlloc({ ...alloc, [e.id]: ev.target.value })} />
-                          {errors[`alloc_${e.id}`] && (
-                            <span role="alert" className="text-[13px] text-danger">
-                              {tAll(errors[`alloc_${e.id}`]!)}
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ))}
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={t('payments.amount')} error={errors.amount}>
+                  {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+                </Field>
+                <Field label={t('payments.date')} error={errors.paidOn}>
+                  {(id, d) => <Input id={id} aria-describedby={d} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />}
+                </Field>
+                <Field label={t('payments.account')} error={errors.cashAccountId}>
+                  {(id, d) => (
+                    <Select id={id} aria-describedby={d} aria-invalid={!!errors.cashAccountId} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
+                      {!chosenAccount && <option value="">{targets.length ? t('payments.pickAccount') : t('payments.noAccountForMethod')}</option>}
+                      {targets.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t('payments.payerName')} error={errors.payerName}>
+                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
+                </Field>
+                <Field label={tc('notes')} error={errors.note}>
+                  {(id, d) => <Textarea id={id} aria-describedby={d} rows={1} value={note} onChange={(e) => setNote(e.target.value)} />}
+                </Field>
+              </div>
+              {method === 'CHEQUE' && (
+                <div className="grid gap-4 rounded-lg border border-line p-3 sm:grid-cols-2">
+                  <Field label={t('cheque.no')} error={errors.cheque_chequeNo}>
+                    {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.cheque_chequeNo} value={cheque.chequeNo} onChange={(e) => setCheque({ ...cheque, chequeNo: e.target.value })} />}
+                  </Field>
+                  <Field label={t('cheque.dueOn')} error={errors.cheque_dueOn}>
+                    {(id, d) => <Input id={id} aria-describedby={d} type="date" value={cheque.dueOn} onChange={(e) => setCheque({ ...cheque, dueOn: e.target.value })} />}
+                  </Field>
+                  <Field label={t('cheque.bank')}>{(id) => <Input id={id} value={cheque.bank} onChange={(e) => setCheque({ ...cheque, bank: e.target.value })} />}</Field>
+                  <Field label={t('cheque.drawer')}>{(id) => <Input id={id} value={cheque.drawer} onChange={(e) => setCheque({ ...cheque, drawer: e.target.value })} />}</Field>
+                </div>
+              )}
+              {(method === 'TRANSFER' || method === 'CARD' || method === 'CHEQUE') && (
+                <Field label={t('payments.receiptFile')} hint={t('payments.receiptFileHint')}>
+                  {(id, d) => (
+                    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-sm hover:border-brand">
+                      <FileUp className="size-4 text-brand" aria-hidden />
+                      {files.length ? files.map((f) => f.name).join(', ') : t('payments.pickFile')}
+                      <input id={id} aria-describedby={d} type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 3))} />
+                    </label>
+                  )}
+                </Field>
+              )}
             </div>
           </FormSection>
-        )}
-        <FormActions>
-          <Button onClick={save} loading={busy} disabled={!current}>
-            <Check className="size-4" aria-hidden />
-            {t('payments.save')}
-          </Button>
-        </FormActions>
-      </Card>
+
+          {can('account.read') && (
+            <FormSection icon={<Link2 />} id="pay-alloc" title={t('payments.sectionAlloc')} description={t('payments.sectionAllocHint')}>
+              <div className="flex flex-col gap-3">
+                <div role="radiogroup" aria-label={t('payments.sectionAlloc')} className="grid grid-cols-2 gap-2 sm:max-w-md">
+                  {[false, true].map((m) => (
+                    <label key={String(m)} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', manual === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line')}>
+                      <input type="radio" className="sr-only" checked={manual === m} onChange={() => setManual(m)} />
+                      {m ? t('payments.allocManual') : t('payments.allocAuto')}
+                    </label>
+                  ))}
+                </div>
+                {manual &&
+                  (!current ? (
+                    <p className="text-sm text-muted">{t('payments.pickCustomerFirst')}</p>
+                  ) : open.length === 0 ? (
+                    <p className="text-sm text-muted">{entries.isLoading || details.some((d) => d.isLoading) ? tc('loading') : t('payments.noOpenDebt')}</p>
+                  ) : (
+                    <ul className="divide-y divide-line rounded-lg border border-line">
+                      {open.map((e) => (
+                        <li key={e.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium">{e.description}</span>
+                            <span className="text-xs text-muted">
+                              {e.number} · {day(e.entryDate)} · {t('payments.openAmount', { amount: money(e.openAmount!) })}
+                            </span>
+                          </span>
+                          <span className="flex flex-col gap-1 sm:w-36">
+                            <MoneyInput aria-label={t('payments.allocFor', { number: e.number })} aria-invalid={!!errors[`alloc_${e.id}`]} value={alloc[e.id] ?? ''} onChange={(ev) => setAlloc({ ...alloc, [e.id]: ev.target.value })} />
+                            {errors[`alloc_${e.id}`] && (
+                              <span role="alert" className="text-[13px] text-danger">
+                                {tAll(errors[`alloc_${e.id}`]!)}
+                              </span>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ))}
+              </div>
+            </FormSection>
+          )}
+          <FormActions>
+            <Button onClick={save} loading={busy} disabled={!current}>
+              <Check className="size-4" aria-hidden />
+              {t('payments.save')}
+            </Button>
+          </FormActions>
+        </Card>
+      </AccordionGroup>
     </div>
   );
 }

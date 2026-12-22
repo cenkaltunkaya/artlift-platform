@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useRefreshInspections } from '@/components/inspections/appointment-dialogs';
 import { ColorName, FixStateBadge, InspectionStatusBadge, KindBadge, LabelStatusBadge, AppointmentStatusBadge } from '@/components/inspections/badges';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { DefectsCard } from '@/components/inspections/defects';
 import { FilePicker, InspectionFields, needsFix, type InspectionValues } from '@/components/inspections/inspection-fields';
 import { RunStateBadge } from '@/components/faults/badges';
@@ -329,9 +330,12 @@ function Detail({ id }: { id: string }) {
         </Alert>
       )}
 
+      {/* Telefonda bölümler tek açık akordeon (Cenk 22.12); kusur varsa kusurlar açık gelir. Geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen={r.defects.length ? 'defects' : 'summary'}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <AccordionItem id="summary">
         <Card>
-          <CardHeader icon={<ShieldCheck />} title={td('summary')} />
+          <CardHeader icon={<ShieldCheck />} title={td('summary')} summary={[day(r.inspectedOn), r.bodyName].filter(Boolean).join(' · ')} />
           <dl className="grid gap-4 px-5 py-4 sm:grid-cols-2">
             <Row label={td('inspectedOn')}>{day(r.inspectedOn)}</Row>
             <Row label={td('validUntil')}>{r.validUntil ? day(r.validUntil) : td('noValidUntil')}</Row>
@@ -357,6 +361,8 @@ function Detail({ id }: { id: string }) {
             )}
           </dl>
         </Card>
+        </AccordionItem>
+        <AccordionItem id="links">
         <Card className="h-fit">
           <CardHeader icon={<Link2 />} title={td('links')} />
           <ul className="flex flex-col gap-2 px-5 py-4 text-sm">
@@ -395,8 +401,10 @@ function Detail({ id }: { id: string }) {
             {!r.followsInspection && !r.followUps.length && !awaitingFollowUp && !r.appointment && !r.workOrder && <li className="text-muted">—</li>}
           </ul>
         </Card>
+        </AccordionItem>
       </div>
 
+      <AccordionItem id="files">
       <Card>
         <CardHeader icon={<Paperclip />} title={td('files', { count: r.files.length })} description={td('filesHint')} />
         {r.files.length === 0 ? (
@@ -423,10 +431,14 @@ function Detail({ id }: { id: string }) {
         )}
         {(r.can.defects || r.can.edit) && <AddFiles r={r} onSaved={set} />}
       </Card>
+      </AccordionItem>
 
-      <DefectsCard inspection={r} onChange={set} addOpen={addOpen} setAddOpen={setAddOpen} />
+      <AccordionItem id="defects">
+        <DefectsCard inspection={r} onChange={set} addOpen={addOpen} setAddOpen={setAddOpen} />
+      </AccordionItem>
 
       {r.history.length > 0 && (
+        <AccordionItem id="history">
         <Card>
           <CardHeader icon={<History />} title={td('history')} />
           <ol className="divide-y divide-line">
@@ -454,7 +466,9 @@ function Detail({ id }: { id: string }) {
             })}
           </ol>
         </Card>
+        </AccordionItem>
       )}
+      </AccordionGroup>
 
       {(mode === 'edit' || mode === 'correct') && <FieldsDialog r={r} mode={mode} onClose={() => setMode(null)} onSaved={set} />}
       {mode === 'approve' && <ApproveDialog r={r} onClose={() => setMode(null)} onSaved={set} />}

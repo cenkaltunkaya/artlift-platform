@@ -1,4 +1,5 @@
 'use client';
+import { AccordionGroup } from '@/components/ui/accordion';
 import { FOLLOW_UP_COLORS, INSPECTION_FILE_MAX } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, Check, ClipboardPen, FileText, Search, ShieldCheck } from 'lucide-react';
@@ -143,56 +144,59 @@ function NewInspection() {
     <div>
       <BackLink href="/inspections">{t('title')}</BackLink>
       <PageHeader icon={<ClipboardPen />} title={t('form.title')} description={t('form.description')} />
-      <Card>
-        <FormSection icon={<ArrowUpDown />} title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
-          <div className="flex flex-col gap-4">
-            <ElevatorPicker value={picked} onChange={(e) => { setElevator(e); if (!e) router.replace('/inspections/new'); }} />
-            <div role="radiogroup" aria-label={t('form.kind')} className="grid grid-cols-2 gap-2 sm:max-w-md">
-              {(['ANNUAL', 'FOLLOW_UP'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k}
-                  onClick={() => setKind(k)}
-                  className={cn('h-11 rounded-lg border-2 text-sm font-medium', kind === k ? 'border-brand bg-brand-soft' : 'border-line')}
-                >
-                  {t(`kind.${k}`)}
-                </button>
-              ))}
-            </div>
-            {kind === 'FOLLOW_UP' && picked && (
-              <div className="flex flex-col gap-2" role="radiogroup" aria-label={t('form.follows')}>
-                <p className="text-sm font-medium">{t('form.follows')}</p>
-                {targets.map((r, i) => (
-                  <label key={r.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm has-checked:border-brand has-checked:bg-brand-soft/50">
-                    <input type="radio" name="follows" checked={follows ? follows === r.id : i === 0} onChange={() => setFollows(r.id)} className="accent-(--color-brand)" />
-                    <span className="font-mono">{r.number}</span>
-                    <ColorName color={r.labelColor} />
-                    <span className="text-muted">{day(r.inspectedOn)}</span>
-                  </label>
+      {/* Telefonda isteğe bağlı bölümler kapalı gelir, başlıkta doldurulanın özeti görünür (Cenk 22.12). */}
+      <AccordionGroup mobileOnly multiple defaultOpen={['in-elevator', 'in-result']}>
+        <Card>
+          <FormSection icon={<ArrowUpDown />} id="in-elevator" title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
+            <div className="flex flex-col gap-4">
+              <ElevatorPicker value={picked} onChange={(e) => { setElevator(e); if (!e) router.replace('/inspections/new'); }} />
+              <div role="radiogroup" aria-label={t('form.kind')} className="grid grid-cols-2 gap-2 sm:max-w-md">
+                {(['ANNUAL', 'FOLLOW_UP'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    onClick={() => setKind(k)}
+                    className={cn('h-11 rounded-lg border-2 text-sm font-medium', kind === k ? 'border-brand bg-brand-soft' : 'border-line')}
+                  >
+                    {t(`kind.${k}`)}
+                  </button>
                 ))}
-                <p className="text-[13px] text-muted">{targets.length ? t('form.followsHint') : t('form.noFollowTarget')}</p>
               </div>
-            )}
-          </div>
-        </FormSection>
-        <FormSection icon={<ShieldCheck />} title={t('form.sectionResult')} description={t('form.sectionResultHint')}>
-          <InspectionFields value={values} onChange={setValues} errors={errors} district={picked?.building.district ?? null} />
-        </FormSection>
-        <FormSection icon={<FileText />} title={t('form.sectionFiles')} description={t('form.sectionFilesHint', { max: INSPECTION_FILE_MAX })}>
-          <FilePicker files={files} onChange={setFiles} max={INSPECTION_FILE_MAX} />
-        </FormSection>
-        <FormActions>
-          <Button variant="ghost" onClick={() => router.back()}>
-            {tc('cancel')}
-          </Button>
-          <Button loading={busy} onClick={submit}>
-            <Check className="size-4" aria-hidden />
-            {t('form.submit')}
-          </Button>
-        </FormActions>
-      </Card>
+              {kind === 'FOLLOW_UP' && picked && (
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label={t('form.follows')}>
+                  <p className="text-sm font-medium">{t('form.follows')}</p>
+                  {targets.map((r, i) => (
+                    <label key={r.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm has-checked:border-brand has-checked:bg-brand-soft/50">
+                      <input type="radio" name="follows" checked={follows ? follows === r.id : i === 0} onChange={() => setFollows(r.id)} className="accent-(--color-brand)" />
+                      <span className="font-mono">{r.number}</span>
+                      <ColorName color={r.labelColor} />
+                      <span className="text-muted">{day(r.inspectedOn)}</span>
+                    </label>
+                  ))}
+                  <p className="text-[13px] text-muted">{targets.length ? t('form.followsHint') : t('form.noFollowTarget')}</p>
+                </div>
+              )}
+            </div>
+          </FormSection>
+          <FormSection icon={<ShieldCheck />} id="in-result" title={t('form.sectionResult')} description={t('form.sectionResultHint')}>
+            <InspectionFields value={values} onChange={setValues} errors={errors} district={picked?.building.district ?? null} />
+          </FormSection>
+          <FormSection icon={<FileText />} id="in-files" title={t('form.sectionFiles')} description={t('form.sectionFilesHint', { max: INSPECTION_FILE_MAX })}>
+            <FilePicker files={files} onChange={setFiles} max={INSPECTION_FILE_MAX} />
+          </FormSection>
+          <FormActions>
+            <Button variant="ghost" onClick={() => router.back()}>
+              {tc('cancel')}
+            </Button>
+            <Button loading={busy} onClick={submit}>
+              <Check className="size-4" aria-hidden />
+              {t('form.submit')}
+            </Button>
+          </FormActions>
+        </Card>
+      </AccordionGroup>
     </div>
   );
 }

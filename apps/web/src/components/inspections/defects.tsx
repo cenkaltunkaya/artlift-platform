@@ -316,7 +316,6 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
 
   return (
     <Card>
-      {dialog}
       <CardHeader
         icon={<ListPlus />}
         title={t('cardTitle', { count: inspection.defects.length })}
@@ -330,6 +329,7 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
           )
         }
       />
+      {dialog}
       {inspection.defects.length === 0 ? (
         <EmptyState title={t('empty')} description={can.defects ? t('emptyHint') : undefined} />
       ) : (

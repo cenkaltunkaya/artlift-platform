@@ -215,6 +215,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       <AccordionItem id="buildings">
       <Card>
         <CardHeader
+          icon={<Building2 />}
           title={t('buildings')}
           summary={buildings.data ? t('buildingsSummary', { count: buildings.data.items.length }) : undefined}
           actions={
@@ -241,7 +242,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                     <span className="block truncate text-sm text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || '—'}</span>
                   </span>
                   {b.latitude === null && <MapPin className="size-4 text-warning" aria-label={tb('noLocation')} />}
-                  <span className="text-sm text-muted">{tb('elevatorCount', { count: b.elevatorCount ?? 0 })}</span>
+                  <span className="shrink-0 text-sm whitespace-nowrap text-muted">{tb('elevatorCount', { count: b.elevatorCount ?? 0 })}</span>
                   <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                 </Link>
               </li>

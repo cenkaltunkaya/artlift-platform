@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, QrCode, Truck, Warehouse } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Info, QrCode, Truck, Warehouse } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
@@ -10,6 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Qty, StockFlags } from '@/components/stock/badges';
 import { MaterialForm, materialToForm } from '@/components/stock/material-form';
 import { MovementList } from '@/components/stock/movement-list';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
@@ -114,9 +115,12 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
         )}
       </div>
 
+      {/* Telefonda bölümler tek açık akordeon (Cenk 20.12: malzeme sayfası çok uzun); geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen="balances">
       <div className="grid gap-6 lg:grid-cols-2">
+        <AccordionItem id="balances">
         <Card>
-          <CardHeader title={t('balances')} />
+          <CardHeader icon={<Warehouse />} title={t('balances')} summary={f.qtyUnit(m.totalQuantity, m.unit)} />
           {m.balances.length ? (
             <ul className="divide-y divide-line">
               {m.balances.map((b) => (
@@ -142,9 +146,12 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
             <EmptyState title={t('noBalances')} description={can('stock.move') ? t('noBalancesHint') : undefined} />
           )}
         </Card>
+        </AccordionItem>
 
+        <AccordionItem id="movements">
         <Card>
           <CardHeader
+            icon={<ArrowLeftRight />}
             title={t('recentMovements')}
             actions={
               <Link href={`/stock/movements?material=${id}`} className="text-sm text-brand hover:underline">
@@ -154,10 +161,12 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           />
           {movements.data?.items.length ? <MovementList items={movements.data.items} materialId={id} /> : <EmptyState title={t('noMovements')} />}
         </Card>
+        </AccordionItem>
       </div>
 
+      <AccordionItem id="info">
       <Card>
-        <CardHeader title={t('info')} />
+        <CardHeader icon={<Info />} title={t('info')} summary={[m.category, m.brand, m.model].filter(Boolean).join(' · ') || undefined} />
         <div className="p-5 sm:p-6">
           <MaterialForm
             key={m.version}
@@ -183,6 +192,8 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
+      </AccordionItem>
+      </AccordionGroup>
     </div>
   );
 }

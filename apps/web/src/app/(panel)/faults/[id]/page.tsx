@@ -19,6 +19,7 @@ import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/de
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm';
 import { Field, Textarea } from '@/components/ui/field';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
 import { LoadError } from '@/components/ui/load-error';
@@ -268,11 +269,14 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </p>
       )}
 
+      {/* Telefonda bölümler tek açık akordeon (Cenk 22.12: "sayfa çok uzuyor"); geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly defaultOpen="info">
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <AccordionItem id="info">
         <Card>
-          <CardHeader icon={<Info />} title={t('info')} />
+          <CardHeader icon={<Info />} title={t('info')} summary={f.description || undefined} />
           <div className="flex flex-col gap-3 p-5 text-sm">
-            <p className="text-base">{f.description || '—'}</p>
+            <p className="text-base break-words whitespace-pre-wrap">{f.description || '—'}</p>
             <FaultInternalNote key={f.version} faultId={f.id} note={f.internalNote ?? ''} canEdit={can('fault.assign')} />
             <p className="text-muted">
               {t('reporter')}: {f.reporterName || '—'}
@@ -297,8 +301,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             {f.cancelReason && <Alert tone="warning">{t('cancelled', { reason: f.cancelReason === 'FIELD_UNDO' ? t('fieldUndo') : f.cancelReason })}</Alert>}
           </div>
         </Card>
+        </AccordionItem>
+        <AccordionItem id="timeline">
         <Card>
-          <CardHeader icon={<History />} title={t('timeline')} />
+          <CardHeader icon={<History />} title={t('timeline')} summary={t(`status.${f.status}`)} />
           <ol className="p-5">
             <Step label={t('step.opened')} time={f.createdAt} />
             <Step
@@ -323,11 +329,13 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </p>
           )}
         </Card>
+        </AccordionItem>
       </div>
 
       {(f.partRequests ?? []).length > 0 && (
+        <AccordionItem id="parts">
         <Card>
-          <CardHeader icon={<PackageSearch />} title={tpr('office.faultCard')} />
+          <CardHeader icon={<PackageSearch />} title={tpr('office.faultCard')} summary={tpr('office.count', { count: (f.partRequests ?? []).length })} />
           <ul className="divide-y divide-line">
             {(f.partRequests ?? []).map((r) => {
               const body = (
@@ -362,17 +370,27 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             })}
           </ul>
         </Card>
+        </AccordionItem>
       )}
 
-      <FaultQuotesCard f={f} linkQuotes={can('quote.read')} />
+      <AccordionItem id="quotes">
+        <FaultQuotesCard f={f} linkQuotes={can('quote.read')} />
+      </AccordionItem>
 
       {/* Arızanın mesajları ve ofisten müşteriye SMS (20.12.2026) */}
-      <FaultMessagesCard f={f} />
+      <AccordionItem id="messages">
+        <FaultMessagesCard f={f} />
+      </AccordionItem>
 
       {f.status === 'RESOLVED' && (
         <div className="grid gap-6 lg:grid-cols-2">
+          <AccordionItem id="result">
           <Card>
-            <CardHeader icon={<ClipboardCheck />} title={t('result')} />
+            <CardHeader
+              icon={<ClipboardCheck />}
+              title={t('result')}
+              summary={items.length ? <span className="font-medium text-danger">{t('faultyCount', { count: items.length })}</span> : t('noFaultyItems')}
+            />
             <div className="flex flex-col gap-3 p-5 text-sm">
               <p className="flex flex-wrap gap-2">
                 {f.runState && <RunStateBadge state={f.runState} />}
@@ -407,8 +425,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
           </Card>
+          </AccordionItem>
+          <AccordionItem id="signature">
           <Card>
-            <CardHeader icon={<PenLine />} title={t('signature')} />
+            <CardHeader icon={<PenLine />} title={t('signature')} summary={f.signatureFileId ? f.signerName : t('unsigned')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
               <p>{f.managerInformed ? t('managerInformed') : t('managerNotInformed')}</p>
               {f.signatureFileId ? (
@@ -422,8 +442,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
           </Card>
+          </AccordionItem>
         </div>
       )}
+      </AccordionGroup>
 
       <ConfirmDialog
         open={cancelOpen}

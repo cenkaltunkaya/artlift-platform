@@ -1,7 +1,7 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ChevronRight, MapPinOff, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
+import { ArrowUpDown, CalendarCheck, ChevronRight, MapPinOff, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -153,6 +153,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       <AccordionItem id="elevators">
       <Card>
         <CardHeader
+          icon={<ArrowUpDown />}
           title={t('elevators')}
           summary={elevators.data ? t('elevatorCount', { count: elevators.data.items.length }) : undefined}
           actions={

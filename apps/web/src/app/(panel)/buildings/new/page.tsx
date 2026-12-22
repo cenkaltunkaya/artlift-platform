@@ -1,4 +1,5 @@
 'use client';
+import { AccordionGroup } from '@/components/ui/accordion';
 import { Building2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -31,21 +32,24 @@ function NewBuilding() {
     <div>
       <BackLink href={`/customers/${customerId}`}>{customer.data.name}</BackLink>
       <PageHeader icon={<Building2 />} title={t('new')} description={customer.data.name} />
-      <Card>
-        <BuildingForm
-          isNew
-          cancelHref={`/customers/${customerId}`}
-          defaultValues={withCityFallback(buildingDefaultsFromCustomer(emptyBuilding(customerId, ''), customer.data))}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const b = await post<Building>('/buildings', v);
-            await qc.invalidateQueries({ queryKey: ['buildings'] });
-            await qc.invalidateQueries({ queryKey: ['customer', customerId] });
-            toast.success(tc('saved'));
-            router.replace(`/buildings/${b.id}`);
-          }}
-        />
-      </Card>
+      {/* Telefonda bölümler kapalı akordeon: zorunlu alanlar ilk bölümde açık (Cenk 20.12 / 22.12). */}
+      <AccordionGroup mobileOnly multiple defaultOpen="bu-identity">
+        <Card>
+          <BuildingForm
+            isNew
+            cancelHref={`/customers/${customerId}`}
+            defaultValues={withCityFallback(buildingDefaultsFromCustomer(emptyBuilding(customerId, ''), customer.data))}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const b = await post<Building>('/buildings', v);
+              await qc.invalidateQueries({ queryKey: ['buildings'] });
+              await qc.invalidateQueries({ queryKey: ['customer', customerId] });
+              toast.success(tc('saved'));
+              router.replace(`/buildings/${b.id}`);
+            }}
+          />
+        </Card>
+      </AccordionGroup>
     </div>
   );
 }

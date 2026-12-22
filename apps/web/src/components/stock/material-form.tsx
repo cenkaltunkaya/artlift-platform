@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { AccordionChevron } from '@/components/ui/misc';
+import { useWideScreen } from '@/components/ui/accordion';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -134,13 +135,22 @@ export function MaterialForm({
   const startsOpen = (keys: readonly K[]) => keys.some((k) => String(defaultValues[k] ?? '').trim() !== '');
   const [extraOpen, setExtraOpen] = useState(() => startsOpen(EXTRA));
   const [purchaseOpen, setPurchaseOpen] = useState(() => startsOpen(PURCHASE));
+  const wide = useWideScreen();
+  const PRICES = (withCost ? ['purchasePrice', 'salePrice', 'vatRate'] : ['salePrice', 'vatRate']) as readonly K[];
+  // Yeni kayıtta kapalı; düzenlemede satış fiyatı varsa açık gelir.
+  const [pricesOpen, setPricesOpen] = useState(() => !isNew && startsOpen(['salePrice']));
+  const [noteOpen, setNoteOpen] = useState(() => startsOpen(['note']));
   const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: !disabled && purchaseOpen });
   const extraError = EXTRA.some((k) => e[k]);
   const purchaseError = PURCHASE.some((k) => e[k]);
+  const pricesError = (['purchasePrice', 'salePrice', 'vatRate', 'currency'] as const).some((k) => e[k]);
+  const noteError = !!e.note;
   useEffect(() => {
     if (extraError) setExtraOpen(true);
     if (purchaseError) setPurchaseOpen(true);
-  }, [extraError, purchaseError]);
+    if (pricesError) setPricesOpen(true);
+    if (noteError) setNoteOpen(true);
+  }, [extraError, purchaseError, pricesError, noteError]);
   const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
   const text = (
     k: Exclude<K, 'showInField'>,
@@ -221,30 +231,31 @@ export function MaterialForm({
         </div>
       </fieldset>
 
-      <fieldset disabled={disabled} className="flex flex-col gap-4 border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('prices')}</legend>
-        <div className="clear-both grid gap-4 sm:grid-cols-4">
-          {withCost && text('purchasePrice', { decimal: true, hint: t('purchasePriceHint') })}
-          {text('salePrice', { decimal: true })}
-          {text('vatRate', { decimal: true })}
-          <Field label={t('currency')} error={e.currency?.message}>
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} {...form.register('currency')}>
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            )}
+      <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
+        {/* Cenk 20.12/22.12: telefonda form kısa kalsın; fiyat ve not da kapalı bölüm, başlıkta dolu alanların özeti. */}
+        <Fold plain={wide} id="material-prices" title={t('prices')} summary={summary(PRICES) || t('pricesHint')} open={pricesOpen} onToggle={() => setPricesOpen((v) => !v)}>
+          <div className="grid gap-4 sm:grid-cols-4">
+            {withCost && text('purchasePrice', { decimal: true, hint: t('purchasePriceHint') })}
+            {text('salePrice', { decimal: true })}
+            {text('vatRate', { decimal: true })}
+            <Field label={t('currency')} error={e.currency?.message}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} {...form.register('currency')}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+        </Fold>
+        <Fold plain={wide} plainTitle={false} id="material-note" title={t('note')} summary={String(form.watch('note') ?? '').trim() || t('noteHint')} open={noteOpen} onToggle={() => setNoteOpen((v) => !v)}>
+          <Field label={t('note')} error={e.note?.message}>
+            {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
           </Field>
-        </div>
-      </fieldset>
-
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <Field label={t('note')} error={e.note?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
-        </Field>
+        </Fold>
       </fieldset>
 
       {!disabled && (
@@ -264,17 +275,43 @@ export function MaterialForm({
 }
 
 /** Formun içinde açılır-kapanır bölüm: kapalıyken dolu alanların özetini gösterir. */
-function Fold({ id, title, summary, open, onToggle, children }: { id: string; title: string; summary: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+function Fold({
+  id,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+  plain,
+  plainTitle = true,
+}: {
+  id: string;
+  title: string;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+  /** Geniş ekranda katlanmaz: başlıklı düz bölüm (yalnız telefonda/tablette kapalı akordeon). */
+  plain?: boolean;
+  plainTitle?: boolean;
+}) {
+  if (plain)
+    return (
+      <div id={id} className="flex flex-col gap-4 border-t border-line pt-5">
+        {plainTitle && <p className="text-sm font-semibold">{title}</p>}
+        {children}
+      </div>
+    );
   return (
-    <div className="rounded-lg border border-line">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-start">
+    <div data-open={open || undefined} className={cn('acc-section overflow-hidden rounded-lg border', open ? 'border-brand/50' : 'border-line')}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{title}</span>
           <span className="block truncate text-[13px] text-muted">{summary}</span>
         </span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+        <AccordionChevron open={open} />
       </button>
-      <div id={id} hidden={!open} className="flex flex-col gap-4 border-t border-line p-4">
+      <div id={id} className="acc-body flex flex-col gap-4 border-t border-line p-4">
         {children}
       </div>
     </div>

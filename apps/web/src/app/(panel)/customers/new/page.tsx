@@ -1,4 +1,5 @@
 'use client';
+import { AccordionGroup } from '@/components/ui/accordion';
 import { Building } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -19,20 +20,23 @@ export default function NewCustomerPage() {
     <div>
       <BackLink href="/customers">{t('title')}</BackLink>
       <PageHeader icon={<Building />} title={t('new')} description={t('newDescription')} />
-      <Card>
-        <CustomerForm
-          isNew
-          cancelHref="/customers"
-          defaultValues={emptyCustomer}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const c = await post<Customer>('/customers', v);
-            await qc.invalidateQueries({ queryKey: ['customers'] });
-            toast.success(tc('saved'));
-            router.replace(`/customers/${c.id}`);
-          }}
-        />
-      </Card>
+      {/* Telefonda bölümler kapalı akordeon: zorunlu alanlar ilk bölümde açık (Cenk 20.12 / 22.12). */}
+      <AccordionGroup mobileOnly multiple defaultOpen="cu-identity">
+        <Card>
+          <CustomerForm
+            isNew
+            cancelHref="/customers"
+            defaultValues={emptyCustomer}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const c = await post<Customer>('/customers', v);
+              await qc.invalidateQueries({ queryKey: ['customers'] });
+              toast.success(tc('saved'));
+              router.replace(`/customers/${c.id}`);
+            }}
+          />
+        </Card>
+      </AccordionGroup>
     </div>
   );
 }

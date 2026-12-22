@@ -15,6 +15,7 @@ import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmailSendButton } from '@/components/messages/email-send';
@@ -236,6 +237,7 @@ function QuoteDetailView({ id }: { id: string }) {
       </div>
 
       <DeletedBanner record={x} path={`/quotes/${id}`} canRestore={can('quote.create')} />
+      <LinkedRecordsBand type="quote" id={x.id} listHref="/quotes" />
       {x.status === 'SUPERSEDED' && (
         <Alert tone="warning">
           {t('superseded')}{' '}

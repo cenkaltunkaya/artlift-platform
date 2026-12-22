@@ -14,6 +14,14 @@ describe('mesai saatleri', () => {
     expect(isWorkingTime(ist('2026-12-13T11:00'), DEFAULT_WORK_HOURS)).toBe(false); // pazar
   });
 
+  it('"23:59" bitiş günün sonudur: 00:00–23:59 açık günde gece yarısından önceki son dakika da mesai içi', () => {
+    const allDay = { ...DEFAULT_WORK_HOURS, days: DEFAULT_WORK_HOURS.days.map(() => ({ open: true, start: '00:00', end: '23:59' })) };
+    expect(isWorkingTime(ist('2026-12-08T23:59:30'), allDay)).toBe(true);
+    expect(isWorkingTime(ist('2026-12-09T00:00'), allDay)).toBe(true);
+    const evening = { ...DEFAULT_WORK_HOURS, days: DEFAULT_WORK_HOURS.days.map(() => ({ open: true, start: '09:00', end: '23:00' })) };
+    expect(isWorkingTime(ist('2026-12-08T23:00'), evening)).toBe(false);
+  });
+
   it('UTC gece yarısına yakın saatler İstanbul gününe göre değerlendirilir', () => {
     // UTC pazartesi 22:30 = İstanbul salı 01:30 → mesai dışı
     expect(isWorkingTime(new Date('2026-12-07T22:30:00Z'), DEFAULT_WORK_HOURS)).toBe(false);

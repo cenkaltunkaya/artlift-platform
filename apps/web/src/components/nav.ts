@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -107,6 +107,8 @@ export const NAV: NavGroup[] = [
       { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform', inMenu: (can) => !can('workorder.read'), alias: ['fieldWorkOrders'] },
       { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record', inMenu: (can) => !officeInspections(can) },
       { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read', alias: ['faults'] },
+      // Ar-Ge tur 10: ofisin dağıtım panosu (açık arızalar, günün bakımları, teknisyenler, harita); yalnız arıza atayana
+      { href: '/dispatch', key: 'dispatch', icon: MapPinned, permission: 'fault.assign' },
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read', alias: ['maintenance'] },
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
       { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: officeInspections, alias: ['inspections'] },

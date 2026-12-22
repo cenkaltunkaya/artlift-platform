@@ -157,7 +157,9 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="tabular-nums text-muted">{day(r.date)}</span>
-                        <span className="font-mono text-xs text-muted">{r.number}</span>
+                        <Link href={`/account/entries/${r.id}`} className="font-mono text-xs text-brand hover:underline">
+                          {r.number}
+                        </Link>
                         <Badge tone={r.kind === 'OPENING' ? 'brand' : 'neutral'}>{t(`kind.${r.kind}`)}</Badge>
                         {r.reversed && <Badge tone="danger">{t('reversedBadge')}</Badge>}
                         {r.invoiceNo && <span className="text-xs text-muted">{t('statement.invoiceNo', { no: r.invoiceNo })}</span>}

@@ -669,19 +669,22 @@ export class PaymentService {
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
-    await this.account.run(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM payment WHERE id = ${id}::uuid FOR UPDATE`;
-      const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
-      if (!p) throw Errors.notFound();
-      if (p.deletedAt) throw alreadyDeleted();
-      if (!p.reversedAt) await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
-      const fresh = await tx.payment.findUniqueOrThrow({ where: { id }, select: { entryId: true, reversalEntryId: true } });
-      const stamp = deleteStamp(auth.userId);
-      await tx.payment.update({ where: { id }, data: { ...stamp, version: { increment: 1 } } });
-      const entryIds = [fresh.entryId, fresh.reversalEntryId].filter((v): v is string => Boolean(v));
-      if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: stamp });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.delete', entityType: 'payment', entityId: id, before: { number: p.number, reversed: Boolean(p.reversedAt) }, after: { reason }, ip });
-    });
+    await this.account.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, locale, id, reason, ip));
+    return { ok: true };
+  }
+
+  async deleteInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM payment WHERE id = ${id}::uuid FOR UPDATE`;
+    const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
+    if (!p) throw Errors.notFound();
+    if (p.deletedAt) throw alreadyDeleted();
+    if (!p.reversedAt) await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
+    const fresh = await tx.payment.findUniqueOrThrow({ where: { id }, select: { entryId: true, reversalEntryId: true } });
+    const stamp = deleteStamp(auth.userId);
+    await tx.payment.update({ where: { id }, data: { ...stamp, version: { increment: 1 } } });
+    const entryIds = [fresh.entryId, fresh.reversalEntryId].filter((v): v is string => Boolean(v));
+    if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: stamp });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.delete', entityType: 'payment', entityId: id, before: { number: p.number, reversed: Boolean(p.reversedAt) }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
     return { ok: true };
   }
 

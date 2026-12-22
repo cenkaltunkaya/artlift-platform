@@ -46,6 +46,8 @@ import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
 import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
 import { FaultController, PublicFormsController } from './faults/fault.controller.js';
+import { DispatchController } from './faults/dispatch.controller.js';
+import { DispatchService } from './faults/dispatch.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -138,6 +140,8 @@ import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
+import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
+import { ChainService } from './chain/chain.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -171,6 +175,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     OnCallController,
     MaintenanceController,
     FaultController,
+    // Ar-Ge tur 10: dağıtım panosu
+    DispatchController,
     PartRequestController,
     PublicFormsController,
     PublicPortalController,
@@ -226,6 +232,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     BackupController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
+    DataCleanupRunController,
+    ChainController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -260,6 +268,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     MaintenanceService,
     MaintenancePdfService,
     FaultService,
+    DispatchService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,
@@ -326,6 +335,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,
     DataCleanupService,
+    ChainService,
     BackupMonitorService,
   ],
 })

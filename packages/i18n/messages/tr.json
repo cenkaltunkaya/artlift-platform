@@ -67,7 +67,11 @@
       "stale": "Liste yenilenemedi; ekrandaki bilgiler güncel olmayabilir.",
       "retry": "Tekrar dene",
       "detailTitle": "Kayıt yüklenemedi"
-    }
+    },
+    "stepOf": "Adım {n} / {total}",
+    "stepBack": "Geri",
+    "next": "İleri",
+    "nextTo": "İleri: {title}"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -3803,15 +3807,23 @@
       "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür.",
       "saveAndNew": "Kaydet ve yenisini ekle",
       "extraTitle": "Ek bilgiler",
-      "extraHint": "Marka, model, barkod, muhasebe kodu, fiş kısa adı, garanti",
-      "purchaseTitle": "Satın alma",
-      "purchaseHint": "Tedarikçi, raf yeri, en az sipariş miktarı",
       "defaultSupplier": "Varsayılan tedarikçi",
       "defaultSupplierHint": "Kritik altı listesinde ve sipariş Excel’inde tedarikçi olarak çıkar.",
       "shelfLocation": "Raf yeri",
       "shelfLocationHint": "Ör. A3-2",
       "reorderQuantity": "En az sipariş miktarı",
-      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir."
+      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir.",
+      "sectionBasic": "Malzeme",
+      "sectionBasicHint": "Adı yeterli; kodu boş bırakırsanız sistem verir.",
+      "sectionStock": "Stok ve tedarikçi",
+      "sectionStockHint": "Kritik seviye, tedarikçi, raf yeri",
+      "sectionPriceHint": "Alış, satış, KDV",
+      "sectionExtraHint": "Marka, model, barkod, garanti, not; hepsi isteğe bağlı",
+      "criticalShort": "Kritik",
+      "shelfShort": "Raf",
+      "vatShort": "KDV",
+      "purchaseShort": "Alış",
+      "saleShort": "Satış"
     },
     "materials": {
       "title": "Malzemeler",
@@ -3884,7 +3896,8 @@
       "onOrder": "Siparişte: {qty}",
       "labels": "QR etiketleri",
       "label": "QR etiketi",
-      "scan": "Okut"
+      "scan": "Okut",
+      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}"
     },
     "movements": {
       "title": "Stok hareketleri",

@@ -19,7 +19,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
       {children}
-      <Toaster position="bottom-right" richColors closeButton />
+      {/* Bildirimler alttaki sabit Kaydet çubuğunun (ve telefonda alt menünün) üstünde çıksın; düğmeyi kapatmasın. */}
+      <Toaster position="bottom-right" richColors closeButton offset={{ bottom: 88 }} mobileOffset={{ bottom: 'calc(8.5rem + env(safe-area-inset-bottom))' }} />
     </QueryClientProvider>
   );
 }

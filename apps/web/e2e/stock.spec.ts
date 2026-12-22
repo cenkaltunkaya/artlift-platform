@@ -31,11 +31,7 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.goto('/stock/materials/new');
     await page.getByLabel('Malzeme adı').fill(name);
     // Liftdesk'ten gelen alanlar: fiş kısa adı (kalan karakter), garanti, "bakım listesinde göster".
-    // Seyrek alanlar "Ek bilgiler" altında kapalı gelir.
-    const extra = page.getByRole('button', { name: /^Ek bilgiler/ });
-    await expect(extra).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByLabel('Fiş kısa adı')).toBeHidden();
-    await extra.click();
+    // Geniş ekranda bölümler (Malzeme, Stok ve tedarikçi, Fiyatlar, Ek bilgiler) alt alta açık durur.
     await page.getByLabel('Fiş kısa adı').fill('Kapı kont.');
     await expect(page.getByText('20 karakter kaldı')).toBeVisible();
     await page.getByLabel('Garanti (yıl)').fill('2');

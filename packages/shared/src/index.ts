@@ -29,3 +29,4 @@ export * from './deletion.js';
 export * from './call-note.js';
 export * from './safe-path.js';
 export * from './scorecard.js';
+export * from './dispatch.js';

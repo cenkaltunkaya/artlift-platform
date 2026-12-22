@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useRef } from 'react';
+import { Banknote, Check, Package, StickyNote, Warehouse } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +8,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/cn';
+import { useFormSteps, useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
+import { FormActions, FormSection } from '@/components/ui/misc';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
@@ -98,6 +99,9 @@ export function MaterialForm({
   const e = form.formState.errors;
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000, enabled: !disabled });
 
+  const steps = useFormSteps();
+  const formRef = useRef<HTMLFormElement>(null);
+  const reveal = useRevealInvalid(formRef);
   const again = useRef(false);
   const submit = form.handleSubmit(async (v) => {
     try {
@@ -108,6 +112,7 @@ export function MaterialForm({
         const keep = form.getValues();
         form.reset({ ...defaultValues, category: keep.category, unit: keep.unit, vatRate: keep.vatRate, currency: keep.currency, showInField: keep.showInField });
         // Kaydet düğmesi yeniden etkinleşip odak kaybolmasın diye bir sonraki turda odaklanır.
+        steps?.restart();
         setTimeout(() => form.setFocus('name'), 0);
         return;
       }
@@ -118,29 +123,15 @@ export function MaterialForm({
     } finally {
       again.current = false;
     }
-  });
+  }, (errors) => reveal(errors));
 
   type K = keyof MaterialFormValues;
-  // Seyrek doldurulan alanlar açılır-kapanır bölümlerde kapalı gelir (kullanıcı denemesi: form kısa kalsın).
-  // Düzenlemede dolu alan varsa ya da bu alanlarda hata çıkarsa açık gelir.
-  const EXTRA = ['brand', 'model', 'barcode', 'accountingCode', 'receiptName', 'warrantyYears'] as const;
-  const PURCHASE = ['defaultSupplier', 'shelfLocation', 'reorderQuantity'] as const;
-  const filled = (k: K) => String(form.watch(k) ?? '').trim() !== '';
-  const summary = (keys: readonly K[]) =>
-    keys
-      .filter(filled)
-      .map((k) => `${t(k)}: ${String(form.watch(k))}`)
-      .join(' · ');
-  const startsOpen = (keys: readonly K[]) => keys.some((k) => String(defaultValues[k] ?? '').trim() !== '');
-  const [extraOpen, setExtraOpen] = useState(() => startsOpen(EXTRA));
-  const [purchaseOpen, setPurchaseOpen] = useState(() => startsOpen(PURCHASE));
-  const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: !disabled && purchaseOpen });
-  const extraError = EXTRA.some((k) => e[k]);
-  const purchaseError = PURCHASE.some((k) => e[k]);
-  useEffect(() => {
-    if (extraError) setExtraOpen(true);
-    if (purchaseError) setPurchaseOpen(true);
-  }, [extraError, purchaseError]);
+  // Telefonda yeni kayıt adım adım (FormSteps), ayrıntıda bölümler kapalı akordeon (Cenk 20.12). İleri, o adımın
+  // alanlarını denetler; Kaydet'te hatalı alan başka adımda/kapalı bölümdeyse oraya gidilir.
+  useStepValidation((names) => form.trigger(names as K[]));
+  const val = (k: K) => String(form.watch(k) ?? '').trim();
+  const summary = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+  const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: !disabled });
   const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
   const text = (
     k: Exclude<K, 'showInField'>,
@@ -163,48 +154,52 @@ export function MaterialForm({
       )}
     </Field>
   );
+  const unit = form.watch('unit');
+  const money = (k: 'purchasePrice' | 'salePrice') => val(k) && `${t(k === 'purchasePrice' ? 'purchaseShort' : 'saleShort')} ${val(k)} ${val('currency')}`;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('name', { className: 'sm:col-span-2' })}
-          {text('code', { hint: isNew ? t('codeHint') : undefined, ltr: true })}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {text('category', { list: 'material-categories' })}
-          <datalist id="material-categories">
-            {(categories.data ?? []).map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <Field label={t('unit')} error={e.unit?.message}>
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} {...form.register('unit')}>
-                {STOCK_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {tu(u)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          {text('criticalLevel', { decimal: true, hint: t('criticalLevelHint') })}
-        </div>
-        <Fold id="material-extra" title={t('extraTitle')} summary={summary(EXTRA) || t('extraHint')} open={extraOpen} onToggle={() => setExtraOpen((v) => !v)}>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {text('brand')}
-            {text('model')}
-            {text('barcode', { ltr: true })}
+    <form ref={formRef} onSubmit={submit} noValidate>
+      <fieldset disabled={disabled} className="min-w-0">
+        <FormSection
+          id="mat-basic"
+          icon={<Package />}
+          title={t('sectionBasic')}
+          description={isNew ? t('sectionBasicHint') : undefined}
+          summary={summary([val('code'), val('category'), unit && tu(unit as (typeof STOCK_UNITS)[number])])}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('name', { className: 'sm:col-span-2' })}
+            {text('category', { list: 'material-categories' })}
+            <datalist id="material-categories">
+              {(categories.data ?? []).map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <Field label={t('unit')} error={e.unit?.message}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} {...form.register('unit')}>
+                  {STOCK_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {tu(u)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            {text('code', { hint: isNew ? t('codeHint') : undefined, ltr: true })}
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
-            {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
-            {text('warrantyYears', { numeric: true })}
-          </div>
-        </Fold>
-        <Fold id="material-purchase" title={t('purchaseTitle')} summary={summary(PURCHASE) || t('purchaseHint')} open={purchaseOpen} onToggle={() => setPurchaseOpen((v) => !v)}>
-          <div className="grid gap-4 sm:grid-cols-3">
+        </FormSection>
+
+        <FormSection
+          id="mat-stock"
+          icon={<Warehouse />}
+          title={t('sectionStock')}
+          description={t('sectionStockHint')}
+          summary={summary([val('criticalLevel') && `${t('criticalShort')} ${val('criticalLevel')}`, val('defaultSupplier'), val('shelfLocation') && `${t('shelfShort')} ${val('shelfLocation')}`]) || t('sectionStockHint')}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('criticalLevel', { decimal: true, hint: t('criticalLevelHint') })}
+            {text('reorderQuantity', { decimal: true, hint: t('reorderQuantityHint') })}
             {text('defaultSupplier', { hint: t('defaultSupplierHint'), list: 'material-suppliers' })}
             <datalist id="material-suppliers">
               {(suppliers.data ?? []).map((n) => (
@@ -212,71 +207,72 @@ export function MaterialForm({
               ))}
             </datalist>
             {text('shelfLocation', { hint: t('shelfLocationHint') })}
-            {text('reorderQuantity', { decimal: true, hint: t('reorderQuantityHint') })}
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <Checkbox label={t('showInField')} {...form.register('showInField')} />
+              <p className="ps-7 text-[13px] text-muted">{t('showInFieldHint')}</p>
+            </div>
           </div>
-        </Fold>
-        <div className="flex flex-col gap-1">
-          <Checkbox label={t('showInField')} {...form.register('showInField')} />
-          <p className="ps-7 text-[13px] text-muted">{t('showInFieldHint')}</p>
-        </div>
-      </fieldset>
+        </FormSection>
 
-      <fieldset disabled={disabled} className="flex flex-col gap-4 border-t border-line pt-5">
-        <legend className="float-start mb-3 w-full text-sm font-semibold">{t('prices')}</legend>
-        <div className="clear-both grid gap-4 sm:grid-cols-4">
-          {withCost && text('purchasePrice', { decimal: true, hint: t('purchasePriceHint') })}
-          {text('salePrice', { decimal: true })}
-          {text('vatRate', { decimal: true })}
-          <Field label={t('currency')} error={e.currency?.message}>
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} {...form.register('currency')}>
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-      </fieldset>
+        <FormSection
+          id="mat-price"
+          icon={<Banknote />}
+          title={t('prices')}
+          description={t('sectionPriceHint')}
+          summary={summary([withCost && money('purchasePrice'), money('salePrice'), val('vatRate') && `${t('vatShort')} %${val('vatRate')}`]) || t('sectionPriceHint')}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {withCost && text('purchasePrice', { decimal: true, hint: t('purchasePriceHint') })}
+            {text('salePrice', { decimal: true })}
+            {text('vatRate', { decimal: true })}
+            <Field label={t('currency')} error={e.currency?.message}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} {...form.register('currency')}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+        </FormSection>
 
-      <fieldset disabled={disabled} className="border-t border-line pt-5">
-        <Field label={t('note')} error={e.note?.message}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
-        </Field>
+        <FormSection
+          id="mat-extra"
+          icon={<StickyNote />}
+          title={t('extraTitle')}
+          description={t('sectionExtraHint')}
+          summary={summary([val('brand'), val('model'), val('barcode'), val('note') && t('note')]) || t('sectionExtraHint')}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('brand')}
+            {text('model')}
+            {text('barcode', { ltr: true })}
+            {text('warrantyYears', { numeric: true })}
+            {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
+            {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
+            <Field label={t('note')} error={e.note?.message} className="sm:col-span-2">
+              {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
+            </Field>
+          </div>
+        </FormSection>
       </fieldset>
 
       {!disabled && (
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <FormActions>
           {onSaveAndNew && (
-            <Button type="submit" variant="secondary" disabled={form.formState.isSubmitting} onClick={() => (again.current = true)} className="w-full sm:w-auto">
+            <Button type="submit" variant="secondary" disabled={form.formState.isSubmitting} onClick={() => (again.current = true)}>
               {t('saveAndNew')}
             </Button>
           )}
-          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty} className="w-full sm:w-auto">
+          <Button type="submit" loading={form.formState.isSubmitting} disabled={!isNew && !form.formState.isDirty}>
+            <Check className="size-4" aria-hidden />
             {submitLabel}
           </Button>
-        </div>
+        </FormActions>
       )}
     </form>
-  );
-}
-
-/** Formun içinde açılır-kapanır bölüm: kapalıyken dolu alanların özetini gösterir. */
-function Fold({ id, title, summary, open, onToggle, children }: { id: string; title: string; summary: string; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <div className="rounded-lg border border-line">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-start">
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{title}</span>
-          <span className="block truncate text-[13px] text-muted">{summary}</span>
-        </span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
-      </button>
-      <div id={id} hidden={!open} className="flex flex-col gap-4 border-t border-line p-4">
-        {children}
-      </div>
-    </div>
   );
 }

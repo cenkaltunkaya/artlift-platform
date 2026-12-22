@@ -12,6 +12,124 @@ const Group = createContext<GroupCtx | null>(null);
 type ItemCtx = { open: boolean; toggle: () => void; controls?: string };
 const Item = createContext<ItemCtx | null>(null);
 
+/**
+ * Yeni kayıt formlarında telefonda adım adım ilerleme (Cenk 20.12: "stok bilgileri bir sayfada, İleri, fiyat bilgileri...").
+ * `FormSteps` içindeki `id`'li her `FormSection` bir adım olur; yalnız o anki adım görünür, diğerleri gizli ama yerinde
+ * kalır (form değerleri kaybolmaz). `FormActions` son adıma kadar Geri / İleri gösterir; İleri o adımdaki alanları
+ * denetler. Geniş ekranda (lg+) bölümler eskisi gibi alt alta durur.
+ */
+type StepInfo = { id: string; title: string; el: HTMLElement };
+type StepsCtx = {
+  current: string | null;
+  index: number;
+  steps: { id: string; title: string }[];
+  register: (s: StepInfo) => () => void;
+  go: (id: string) => void;
+  next: () => Promise<void>;
+  back: () => void;
+  /** İlk adıma döner (ör. "Kaydet ve yenisini ekle" sonrası). */
+  restart: () => void;
+  setValidate: (fn: ((names: string[]) => Promise<boolean>) | null) => void;
+};
+const Steps = createContext<StepsCtx | null>(null);
+/** Adımlı form etkin mi; değilse null. */
+export const useFormSteps = () => useContext(Steps);
+
+export function FormSteps({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
+  const wide = useWideScreen();
+  const [list, setList] = useState<StepInfo[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const register = useCallback((s: StepInfo) => {
+    setList((l) =>
+      [...l.filter((x) => x.id !== s.id), s].sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)),
+    );
+    return () => setList((l) => l.filter((x) => x.id !== s.id));
+  }, []);
+  const cur = current && list.some((s) => s.id === current) ? current : (list[0]?.id ?? null);
+  const index = Math.max(0, list.findIndex((s) => s.id === cur));
+  const go = useCallback((id: string) => {
+    setCurrent(id);
+    requestAnimationFrame(() => {
+      const el = top.current;
+      if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' });
+    });
+  }, []);
+  const validate = useRef<((names: string[]) => Promise<boolean>) | null>(null);
+  const next = useCallback(async () => {
+    const step = list[index];
+    if (!step) return;
+    const names = [...new Set([...step.el.querySelectorAll<HTMLElement>('[name]')].map((el) => el.getAttribute('name') ?? '').filter(Boolean))];
+    const ok = names.length && validate.current ? await validate.current(names) : true;
+    if (!ok) {
+      const bad = step.el.querySelector<HTMLElement>('[aria-invalid="true"]');
+      requestAnimationFrame(() => bad?.focus());
+      return;
+    }
+    const to = list[index + 1];
+    if (to) go(to.id);
+  }, [list, index, go]);
+  const back = useCallback(() => {
+    const to = list[index - 1];
+    if (to) go(to.id);
+  }, [list, index, go]);
+  const restart = useCallback(() => go(list[0]?.id ?? ''), [list, go]);
+  const setValidate = useCallback((fn: ((names: string[]) => Promise<boolean>) | null) => {
+    validate.current = fn;
+  }, []);
+  const active = enabled && !wide;
+  const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate } : null;
+  return (
+    <Steps.Provider value={value}>
+      <div
+        ref={top}
+        className="scroll-mt-20"
+        // Son adımdan önce klavyedeki "Git/Enter" kaydetmesin, İleri gibi davransın.
+        onSubmitCapture={(e) => {
+          if (value && index < list.length - 1) {
+            e.preventDefault();
+            e.stopPropagation();
+            void next();
+          }
+        }}
+      >
+        {children}
+      </div>
+    </Steps.Provider>
+  );
+}
+
+/**
+ * Form bileşeni İleri'de alanlarını denetletmek için çağırır: `useStepValidation((names) => form.trigger(names))`.
+ * Adımlı form yoksa bir şey yapmaz.
+ */
+export function useStepValidation(fn: (names: string[]) => Promise<boolean>) {
+  const s = useContext(Steps);
+  const setValidate = s?.setValidate;
+  const ref = useRef(fn);
+  useEffect(() => {
+    ref.current = fn;
+  });
+  useEffect(() => {
+    if (!setValidate) return;
+    setValidate((names) => ref.current(names));
+    return () => setValidate(null);
+  }, [setValidate]);
+}
+
+/** FormSection'ın adım bilgisi: adımlı formda değilse null. */
+export function useStepSection(id: string | undefined, title: string, ref: RefObject<HTMLElement | null>) {
+  const s = useContext(Steps);
+  const register = s?.register;
+  useEffect(() => {
+    if (!register || !id || !ref.current) return;
+    return register({ id, title, el: ref.current });
+  }, [register, id, title, ref]);
+  if (!s || !id) return null;
+  const index = s.steps.findIndex((x) => x.id === id);
+  return { visible: s.current === id, index, total: s.steps.length, steps: s.steps, go: s.go, currentIndex: s.index };
+}
+
 /** CardHeader bu bilgiyle başlığı düğmeye çevirir. */
 export const useAccordionItem = () => useContext(Item);
 
@@ -91,9 +209,19 @@ export function useAccordionSection(id: string | undefined, ref: RefObject<HTMLE
  */
 export function useRevealInvalid(formRef: RefObject<HTMLFormElement | null>) {
   const g = useContext(Group);
+  const steps = useContext(Steps);
   return useCallback(
     (errors: Record<string, unknown>) => {
       const form = formRef.current;
+      if (form && steps) {
+        // Adımlı formda hatalı alanın adımına dön.
+        const names = new Set(Object.keys(errors));
+        const target = [...form.querySelectorAll<HTMLElement>('[name]')].find((el) => names.has(el.getAttribute('name') ?? '')) ?? null;
+        const key = target?.closest('[data-accordion-section]')?.getAttribute('data-accordion-section');
+        if (key) steps.go(key);
+        requestAnimationFrame(() => requestAnimationFrame(() => target?.focus()));
+        return;
+      }
       if (!form || !g || g.off) return;
       const names = new Set(Object.keys(errors));
       const target = [...form.querySelectorAll<HTMLElement>('[name]')].find((el) => names.has(el.getAttribute('name') ?? '')) ?? null;
@@ -103,12 +231,13 @@ export function useRevealInvalid(formRef: RefObject<HTMLFormElement | null>) {
       g.show(key);
       requestAnimationFrame(() => requestAnimationFrame(() => target?.focus()));
     },
-    [g, formRef],
+    [g, steps, formRef],
   );
 }
 
+// Açık kart kapalılardan belli olsun: marka renkli kenar (Cenk 20.12 "açık mı kapalı mı belli değil").
 const ITEM_CLASS =
-  'empty:hidden scroll-mt-20 [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
+  'empty:hidden scroll-mt-20 [&[data-open]>*]:border-brand/50 [&[data-open]>*]:shadow-sm [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
 
 /**
  * Bağımsız açılır-kapanır kart (birden çok bölüm aynı anda açık olabilir; uzun formlar için).

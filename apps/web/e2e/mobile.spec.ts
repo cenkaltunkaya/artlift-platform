@@ -195,6 +195,23 @@ test('telefonda yeni cari ve yeni asansör adım adım; zorunlu alan boşken İl
   await page.getByRole('button', { name: /^İleri/ }).click();
   await expect(page.getByText('Adım 1 / 5')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  // Yeni bina adresi cari seçilmeden açılırsa "bulunamadı" yerine cari seçtirir.
+  await page.goto('/buildings/new');
+  await expect(page.getByText('Bina hangi cariye ait? Önce cariyi seçin.')).toBeVisible();
+  await expect(page.getByPlaceholder(/Cari ara/)).toBeVisible();
+});
+
+test('telefonda yeni teklifte Kalemler başlığında maliyet düğmesi satırda kalır, boş toplam kartı gizli', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/quotes/new');
+  const costs = page.getByRole('switch', { name: 'Maliyet' });
+  await expect(costs).toBeVisible();
+  const title = page.getByRole('heading', { name: 'Kalemler' });
+  const [a, b] = [await costs.boundingBox(), await title.boundingBox()];
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(24);
+  await expect(page.getByRole('heading', { name: 'Toplamlar' })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test('telefonda yeni arıza ve denetim adım adım; seçim yapılmadan İleri geçmez, sebebi yazılır', async ({ page }) => {

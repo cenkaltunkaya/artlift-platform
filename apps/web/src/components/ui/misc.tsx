@@ -40,7 +40,7 @@ export function CardHeader({
           <span className="sr-only">{title}</span>
         </button>
       )}
-      <div className={cn('flex min-w-0 items-start gap-3', acc && 'flex-1 max-sm:min-w-[45%]')}>
+      <div className={cn('flex min-w-0 items-start gap-3', acc ? 'flex-1 max-sm:min-w-[45%]' : 'max-sm:min-w-[45%] max-sm:flex-1')}>
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
             {icon}

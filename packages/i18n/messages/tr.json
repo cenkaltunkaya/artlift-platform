@@ -2192,7 +2192,8 @@
     "archived": "Bina arşivlendi",
     "restored": "Bina arşivden çıkarıldı",
     "noLocation": "Konum yok",
-    "monthlySummary": "Aylık özet"
+    "monthlySummary": "Aylık özet",
+    "pickCustomer": "Bina hangi cariye ait? Önce cariyi seçin."
   },
   "map": {
     "searchAddress": "Adres ara",
@@ -4681,7 +4682,8 @@
       "needElevatorToSend": "Gönderilemez: bakım teklifinde en az bir asansör seçin (aylık ücret asansöre bağlanır).",
       "prospectFreeLines": "Aday müşterinin asansör kaydı yok: kalemlere asansör ve durak bilgisini yazarak gönderebilirsiniz. Teklif onaylanınca cariyi müşteriye dönüştürün, asansör kayıtlarını açın ve sözleşmeye dönüştürürken kalemleri asansörlerle eşleştirin.",
       "sendConfirmText": "Teklif müşteriye gönderilmiş sayılır; ardından PDF ve paylaşım bağlantısı açılır.",
-      "sendSummary": "{number} · {customer}"
+      "sendSummary": "{number} · {customer}",
+      "showCostsShort": "Maliyet"
     },
     "list": {
       "title": "Teklifler",

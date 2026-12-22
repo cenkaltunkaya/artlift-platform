@@ -192,7 +192,8 @@
     "purchaseOrders": "Satın alma",
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
-    "deleted": "Silinenler"
+    "deleted": "Silinenler",
+    "portalScorecard": "Performans karnesi"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -9127,6 +9128,57 @@
       "number": "Kayıt no",
       "entityType": "Kayıt türü",
       "entityId": "Kayıt"
+    },
+    "scorecard": {
+      "title": "Performans karnesi",
+      "description": "Asansörlerin çalışma oranı, arıza ve müdahale süreleri, bakımların zamanında yapılması ve form oranları.",
+      "portalDescription": "Binanızdaki asansörlerin çalışma oranı, arızalara varış süresi, bakımların zamanında yapılması ve denetim etiketi durumu.",
+      "open": "Performans karnesi",
+      "pdf": "Karne PDF'i",
+      "period": "Dönem",
+      "periods": {
+        "12m": "Son 12 ay",
+        "3m": "Son 3 ay",
+        "ytd": "Bu yıl"
+      },
+      "customer": "Cari",
+      "summary": "Özet",
+      "byElevator": "Asansör bazında",
+      "elevators": "Asansör sayısı",
+      "elevator": "Asansör",
+      "uptime": "Çalışma oranı",
+      "downtime": "Servis dışı",
+      "faults": "Arıza sayısı",
+      "userError": "Kullanıcı hatası",
+      "avgArrival": "Ortalama sahaya varış",
+      "targetRate": "Hedef sürede varış",
+      "trapped": "Mahsur kalma",
+      "avgRescue": "ortalama kurtarma",
+      "maintenanceOnTime": "Bakımın zamanında yapılması",
+      "signedForms": "İmzalı form",
+      "photoForms": "Fotoğraflı form",
+      "labels": "Denetim etiketi",
+      "uptimeShort": "Çalışma",
+      "faultsShort": "Arıza",
+      "avgArrivalShort": "Ort. varış",
+      "targetShort": "Hedefte",
+      "maintenanceShort": "Bakım zam.",
+      "signedShort": "İmzalı",
+      "labelShort": "Etiket",
+      "minutes": "{m} dk",
+      "hoursMinutes": "{h} sa {m} dk",
+      "ofCount": "{n} / {d}",
+      "pendingMaintenance": "Bu ayın bakımı bekliyor: {count}",
+      "empty": "Bu caride karneye girecek asansör yok.",
+      "notAvailable": "Karne görüntülenemedi.",
+      "labelStatus": {
+        "VALID": "Geçerli",
+        "DUE_SOON": "Süresi yaklaşıyor",
+        "EXPIRED": "Süresi geçmiş",
+        "NONE": "Etiket yok"
+      },
+      "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
+      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır."
     }
   },
   "reportPages": {
@@ -9494,7 +9546,8 @@
       "reportLabel": "Rapor",
       "report": {
         "dashboard": "Yönetim paneli",
-        "monthly-summary": "Aylık bakım özeti"
+        "monthly-summary": "Aylık bakım özeti",
+        "scorecard": "Performans karnesi"
       },
       "noFilters": "Süzgeç yok",
       "personal": "Kişisel veri",

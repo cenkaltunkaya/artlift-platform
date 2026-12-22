@@ -112,6 +112,8 @@ import { ProfitService } from './reports/profit.service.js';
 import { ReportExportService } from './reports/report-export.service.js';
 import { ReportPdfService } from './reports/report-pdf.service.js';
 import { MonthlySummaryService } from './reports/monthly-summary.service.js';
+import { ScorecardService } from './reports/scorecard.service.js';
+import { CustomerScorecardController, PortalScorecardController } from './reports/scorecard.controller.js';
 import { DaySummaryService } from './reports/day-summary.service.js';
 import { ReportScanService } from './reports/report-scan.service.js';
 import { StaffScanService } from './staff/staff-scan.service.js';
@@ -202,6 +204,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     ReportsController,
     AttendanceReportController,
     PortalReportController,
+    CustomerScorecardController,
+    PortalScorecardController,
     // Aşama 14: mobil uygulama
     PublicMobileController,
     MobileDevicesController,
@@ -296,6 +300,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     ReportExportService,
     ReportPdfService,
     MonthlySummaryService,
+    ScorecardService,
     DaySummaryService,
     ReportScanService,
     // Aşama 14: mobil uygulama (cihaz kaydı, saha paketi, işlenemeyen kayıtlar, hesap silme, uygulama bildirimi)

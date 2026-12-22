@@ -22,6 +22,9 @@ test('kritik listeden sipariş, kısmi ve tam teslim', async ({ page }) => {
   await loginOwner(page);
   await mk(page, '/api/v1/materials', { name: `E2E Sipariş kontak ${tag}`, unit: 'PIECE', criticalLevel: 10, defaultSupplier: supplier, purchasePrice: '40.00' });
   await mk(page, '/api/v1/materials', { name: `E2E Sipariş halat ${tag}`, unit: 'METER', criticalLevel: 5, defaultSupplier: supplier, reorderQuantity: 50 });
+  // Başka tedarikçinin kritik malzemesi: grup seçimi (radyo düğmeleri) yalnız 2+ tedarikçi grubu varken görünür;
+  // test, veritabanında önceden kaç kritik malzeme olduğuna bağlı kalmasın.
+  await mk(page, '/api/v1/materials', { name: `E2E Sipariş fren ${tag}`, unit: 'PIECE', criticalLevel: 3, defaultSupplier: `E2E Diğer tedarikçi ${tag}` });
 
   // Kritik listeden "Sipariş oluştur": bu tedarikçinin grubu seçilir, satırlar sipariş önerisiyle dolar.
   await page.goto('/stock/materials?belowCritical=true');

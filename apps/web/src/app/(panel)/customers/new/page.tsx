@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, emptyCustomer } from '@/components/registry/customer-form';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, PageHeader } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import type { Customer } from '@/lib/types';
@@ -20,18 +21,20 @@ export default function NewCustomerPage() {
       <BackLink href="/customers">{t('title')}</BackLink>
       <PageHeader icon={<Building />} title={t('new')} description={t('newDescription')} />
       <Card>
-        <CustomerForm
-          isNew
-          cancelHref="/customers"
-          defaultValues={emptyCustomer}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const c = await post<Customer>('/customers', v);
-            await qc.invalidateQueries({ queryKey: ['customers'] });
-            toast.success(tc('saved'));
-            router.replace(`/customers/${c.id}`);
-          }}
-        />
+        <FormSteps>
+          <CustomerForm
+            isNew
+            cancelHref="/customers"
+            defaultValues={emptyCustomer}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const c = await post<Customer>('/customers', v);
+              await qc.invalidateQueries({ queryKey: ['customers'] });
+              toast.success(tc('saved'));
+              router.replace(`/customers/${c.id}`);
+            }}
+          />
+        </FormSteps>
       </Card>
     </div>
   );

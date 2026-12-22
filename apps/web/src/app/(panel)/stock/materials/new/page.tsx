@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { emptyMaterial, MaterialForm } from '@/components/stock/material-form';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, PageHeader } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import type { Material } from '@/lib/stock';
@@ -19,7 +20,8 @@ export default function NewMaterialPage() {
     <div>
       <BackLink href="/stock/materials">{t('title')}</BackLink>
       <PageHeader icon={<Package />} title={t('new')} />
-      <Card className="p-5 sm:p-6">
+      <Card>
+        <FormSteps>
         <MaterialForm
           isNew
           defaultValues={emptyMaterial}
@@ -38,6 +40,7 @@ export default function NewMaterialPage() {
             router.replace(`/stock/materials/${m.id}`);
           }}
         />
+        </FormSteps>
       </Card>
     </div>
   );

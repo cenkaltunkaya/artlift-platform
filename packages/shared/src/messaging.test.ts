@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isAllowedPushEndpoint,
+  pushSubscriptionSchema,
   DEFAULT_MESSAGING_SETTINGS,
   EDITABLE_MESSAGE_KINDS,
   isOptionalKind,
@@ -94,5 +96,19 @@ describe('Bildirim kategorileri', () => {
     expect(notificationCategory('stock.negative')).toBe('OFFICE_ALERTS');
     expect(isUrgentNotification('fault.trapped')).toBe(true);
     expect(isUrgentNotification('fault.new')).toBe(false);
+  });
+});
+
+describe('anlık bildirim adresi izin listesi (SSRF koruması, 22.12.2026)', () => {
+  it('tarayıcı bildirim servislerini kabul eder', () => {
+    for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/QX', 'https://wns2-par02p.notify.windows.com/w/?token=1']) {
+      expect(isAllowedPushEndpoint(ok)).toBe(true);
+    }
+  });
+  it('iç ağ, http, başka port ve benzer adları reddeder', () => {
+    for (const bad of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/latest/meta-data', 'http://postgres:5432/', 'https://api:4000/api/v1/health', 'https://fcm.googleapis.com.kotu.site/x', 'https://kotufcm.googleapis.com.evil/x', 'https://fcm.googleapis.com:8443/x', 'https://u:p@fcm.googleapis.com/x', 'bozuk']) {
+      expect(isAllowedPushEndpoint(bad)).toBe(false);
+    }
+    expect(pushSubscriptionSchema.safeParse({ endpoint: 'http://127.0.0.1:4000/', keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' } }).success).toBe(false);
   });
 });

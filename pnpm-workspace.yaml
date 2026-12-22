@@ -8,3 +8,7 @@ onlyBuiltDependencies:
   - "@swc/core"
   - esbuild
   - sharp
+# Güvenlik incelemesi (22.12.2026): Prisma komut aracının alt paketlerindeki bilinen açıklar (pnpm audit) yamalı sürüme sabitlendi.
+overrides:
+  mysql2: ^3.25.0
+  effect: ^3.22.1

@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { loginSchema, type LoginInput } from '@artlift/shared';
+import { loginSchema, safeNextPath, type LoginInput } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -16,9 +16,8 @@ import { ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { meQueryKey } from '@/lib/session';
 
-function safeNext(v: string | null) {
-  return v && v.startsWith('/') && !v.startsWith('//') ? v : '/';
-}
+/** Açık yönlendirme koruması: yalnız sitenin içindeki yol ("/\\kotu.site" gibi biçimler ana sayfaya döner). */
+const safeNext = (v: string | null) => safeNextPath(v);
 
 function LoginForm() {
   const t = useTranslations('auth');

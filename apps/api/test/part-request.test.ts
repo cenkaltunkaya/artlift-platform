@@ -267,7 +267,7 @@ describe('Acil parça talebi: teknisyen tarafı', () => {
   it('K1+K2: sahada "Onaya gönder" → Fiyat bekliyor; teklif gönderme yetkililerine acil bildirim ve şerit; teknisyen yanıtlarında fiyat yok', async () => {
     const s = await setup();
     await s.office.client.post('/me/push/subscriptions', {
-      endpoint: 'https://push.example.com/send/ofis',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/ofis',
       keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' },
     });
     const f = await onSite(s);

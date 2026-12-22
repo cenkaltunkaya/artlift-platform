@@ -10,6 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Qty, StockFlags } from '@/components/stock/badges';
 import { MaterialForm, materialToForm } from '@/components/stock/material-form';
 import { MovementList } from '@/components/stock/movement-list';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, patch } from '@/lib/api';
@@ -61,7 +62,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
             </h1>
             <p className="mt-1 text-sm text-muted">{[m.code, m.category, m.brand, m.model, m.shelfLocation && t('shelfAt', { shelf: m.shelfLocation }), m.defaultSupplier].filter(Boolean).join(' · ')}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-sm:flex-nowrap">
             {can('stock.move') && !archived && (
               <LinkButton href={`/stock/movements/new?material=${id}`} variant="secondary">
                 <ArrowLeftRight className="size-4" aria-hidden />
@@ -83,6 +84,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
                 doneArchive={t('archived')}
                 doneRestore={t('restored')}
                 onDone={refresh}
+                compact
               />
             )}
           </div>
@@ -90,33 +92,37 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
       </div>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
+      {/* Telefonda özet kutuları yan yana (alt alta üç büyük kart sayfayı uzatıyordu). */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Card className="p-3 sm:p-4">
           <p className="text-xs text-muted">{t('total')}</p>
-          <p className="mt-1 text-2xl font-semibold">
+          <p className="mt-1 text-xl font-semibold sm:text-2xl">
             <Qty value={m.totalQuantity} unit={m.unit} />
           </p>
         </Card>
-        <Card className="p-4">
+        <Card className="p-3 sm:p-4">
           <p className="text-xs text-muted">{t('criticalLevel')}</p>
-          <p className="mt-1 text-2xl font-semibold">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</p>
+          <p className="mt-1 text-xl font-semibold sm:text-2xl">{m.criticalLevel === null ? '—' : <Qty value={m.criticalLevel} unit={m.unit} />}</p>
           {m.criticalLevel !== null && (
             <p className={m.belowCritical ? 'mt-1 text-xs font-medium text-warning' : 'mt-1 text-xs text-muted'}>{t('criticalBasis', { qty: f.qtyUnit(m.centralQuantity, m.unit) })}</p>
           )}
           {m.reorderQuantity !== null && <p className="text-xs text-muted">{t('reorderAt', { qty: f.qtyUnit(m.reorderQuantity, m.unit) })}</p>}
         </Card>
         {withCost && (
-          <Card className="p-4">
+          <Card className="col-span-2 p-3 sm:col-span-1 sm:p-4">
             <p className="text-xs text-muted">{t('stockValue')}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{f.money(m.stockValue, m.currency)}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{f.money(m.stockValue, m.currency)}</p>
             <p className="text-xs text-muted">{t('purchasePrice', { price: f.money(m.purchasePrice, m.currency) })}</p>
           </Card>
         )}
       </div>
 
+      {/* Telefonda tek açık akordeon: kartlar ve malzeme kartının bölümleri kapalı, özetleriyle (Cenk 20.12). */}
+      <AccordionGroup mobileOnly defaultOpen="balances">
       <div className="grid gap-6 lg:grid-cols-2">
+        <AccordionItem id="balances">
         <Card>
-          <CardHeader title={t('balances')} />
+          <CardHeader title={t('balances')} summary={t('balancesSummary', { count: m.balances.length })} />
           {m.balances.length ? (
             <ul className="divide-y divide-line">
               {m.balances.map((b) => (
@@ -142,7 +148,9 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
             <EmptyState title={t('noBalances')} description={can('stock.move') ? t('noBalancesHint') : undefined} />
           )}
         </Card>
+        </AccordionItem>
 
+        <AccordionItem id="movements">
         <Card>
           <CardHeader
             title={t('recentMovements')}
@@ -154,12 +162,12 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
           />
           {movements.data?.items.length ? <MovementList items={movements.data.items} materialId={id} /> : <EmptyState title={t('noMovements')} />}
         </Card>
+        </AccordionItem>
       </div>
 
       <Card>
         <CardHeader title={t('info')} />
-        <div className="p-5 sm:p-6">
-          <MaterialForm
+        <MaterialForm
             key={m.version}
             disabled={archived || !can('stock.manage')}
             defaultValues={materialToForm(m, locale)}
@@ -181,8 +189,8 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
               }
             }}
           />
-        </div>
       </Card>
+      </AccordionGroup>
     </div>
   );
 }

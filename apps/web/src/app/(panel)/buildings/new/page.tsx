@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { BuildingForm, buildingDefaultsFromCustomer, emptyBuilding } from '@/components/registry/building-form';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import type { Building, Customer } from '@/lib/types';
@@ -32,19 +33,21 @@ function NewBuilding() {
       <BackLink href={`/customers/${customerId}`}>{customer.data.name}</BackLink>
       <PageHeader icon={<Building2 />} title={t('new')} description={customer.data.name} />
       <Card>
-        <BuildingForm
-          isNew
-          cancelHref={`/customers/${customerId}`}
-          defaultValues={withCityFallback(buildingDefaultsFromCustomer(emptyBuilding(customerId, ''), customer.data))}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const b = await post<Building>('/buildings', v);
-            await qc.invalidateQueries({ queryKey: ['buildings'] });
-            await qc.invalidateQueries({ queryKey: ['customer', customerId] });
-            toast.success(tc('saved'));
-            router.replace(`/buildings/${b.id}`);
-          }}
-        />
+        <FormSteps>
+          <BuildingForm
+            isNew
+            cancelHref={`/customers/${customerId}`}
+            defaultValues={withCityFallback(buildingDefaultsFromCustomer(emptyBuilding(customerId, ''), customer.data))}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const b = await post<Building>('/buildings', v);
+              await qc.invalidateQueries({ queryKey: ['buildings'] });
+              await qc.invalidateQueries({ queryKey: ['customer', customerId] });
+              toast.success(tc('saved'));
+              router.replace(`/buildings/${b.id}`);
+            }}
+          />
+        </FormSteps>
       </Card>
     </div>
   );

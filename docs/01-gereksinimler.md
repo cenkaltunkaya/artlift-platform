@@ -43,6 +43,8 @@ Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve 
 
 Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil yetkileri ayrı tanımlanabilir.
 
+**Yetki yükseltme koruması (22.12.2026, güvenlik incelemesi):** Yetkili olmayan biri (ör. kullanıcı ve rol yönetme izni verilmiş bir müdür) kendisinde olmayan bir yetkiyi ne bir role ne bir kişiye (kendisine de) verebilir; ancak kendisinde olan yetkileri dağıtabilir. Yetkili hesabının telefonu, e-postası, rolleri, şifre sıfırlaması, oturumları ve pasife alınması yalnız bir Yetkili tarafından değiştirilir. Personel rolü de olan kişi portal ekranından pasife alınamaz (Personel sayfasındaki ayrılış akışı kullanılır). Kişi kendi e-postasını değiştirirken mevcut şifresini yazar.
+
 ### "Sil" düğmesi (20.12.2026, proje sahibi kararı)
 - İptali olan her kaydın ayrıntısında **"Sil"** düğmesi de vardır: teklif, iş emri, arıza, bakım, parça talebi, stok hareketi (ve fişi), tahsilat, cari hareketi (elle borç/alacak), personel avansı ve harcaması, denetim randevusu.
 - **Taslak** (hiç gönderilmemiş/işlenmemiş "Hazırlanıyor" teklif) tamamen silinir.
@@ -1032,7 +1034,7 @@ Kurallar:
 
 #### B.3a Ofis gün sonu özeti (20.12.2026, kullanıcı denemesi — ofis)
 
-Raporlar > Yönetim paneli başlığında **Gün sonu özeti** (rapor görme yetkisi; kişi kapsamlı kullanıcıda yok). Seçilen Türkiye günü (varsayılan bugün, gelecek gün seçilemez; bugün açıkken dakikada bir yenilenir): **Arıza** — açılan (mahsur sayısı), giderilen (ofisten kapatılan sayısı), iptal edilen; şu an açık (mahsur, acil, havuzda); o gün açılan arızaların listesi (saat, numara, bina, asansör, öncelik, durum, teknisyen; en çok 50). **Bakım** — yapılan, o güne planlanıp yapılmayan, bu ay yapılmamış. **Teklif** — gönderilen, onaylanan, reddedilen. **Tahsilat** — işlem sayısı ve TL toplamı, ödeme türüne göre (döviz ayrı satır, TL toplamına girmez; ters kayıt düşer). **Stok** — hareket ve giriş sayısı. Her bölüm yalnız ilgili okuma yetkisi olana görünür; iç maliyet yoktur. "Kopyala" WhatsApp'a yapıştırılacak düz metin üretir, "Yazdır" sayfayı basar. Kayıtlardan okunur, ayrı veri tutulmaz.
+Raporlar > Yönetim paneli başlığında **Gün sonu özeti** (rapor görme yetkisi; kişi kapsamlı kullanıcıda yok). Seçilen Türkiye günü (varsayılan bugün, gelecek gün seçilemez; bugün açıkken dakikada bir yenilenir): **Arıza** — açılan (mahsur sayısı), giderilen (ofisten kapatılan sayısı), iptal edilen; şu an açık (mahsur, acil, havuzda); o gün açılan arızaların listesi (saat, numara, bina, asansör, öncelik, durum, teknisyen; en çok 50). **Bakım** — yapılan, o güne planlanıp yapılmayan, bu ay yapılmamış. **Teklif** — gönderilen, onaylanan, reddedilen. **Tahsilat** — işlem sayısı ve TL toplamı, ödeme türüne göre (döviz ayrı satır, TL toplamına girmez; ters kayıt düşer). **Stok** — hareket ve giriş sayısı. **Görüşmeler** (22.12) — o gün yazılan not, şu an bekleyen geri dönüş (Görüşmeler sayfasına gider), o gün geri dönülen. Geçmiş gün seçilince başlıklar "o gün" der. Telefonda üçlü kutularda ikon gizlenir, sayfa yana taşmaz. Her bölüm yalnız ilgili okuma yetkisi olana görünür; iç maliyet yoktur. "Kopyala" WhatsApp'a yapıştırılacak düz metin üretir, "Yazdır" sayfayı basar. Kayıtlardan okunur, ayrı veri tutulmaz.
 
 #### B.4 Kârlılık raporu (yalnız maliyet yetkisi)
 

@@ -67,7 +67,11 @@
       "stale": "The list could not be refreshed; what you see may be out of date.",
       "retry": "Try again",
       "detailTitle": "The record could not be loaded"
-    }
+    },
+    "stepOf": "Step {n} of {total}",
+    "stepBack": "Back",
+    "next": "Next",
+    "nextTo": "Next: {title}"
   },
   "locale": {
     "choose": "Choose language",
@@ -818,6 +822,7 @@
     "phone": "Mobile phone",
     "phoneHint": "Ask an administrator to change your number.",
     "email": "Email",
+    "emailPasswordHint": "Enter your current password to change your email.",
     "locale": "Language",
     "save": "Save",
     "saved": "Your details have been saved.",
@@ -1536,6 +1541,7 @@
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
     "invalid_email": "Enter a valid email address.",
+    "invalid_push_endpoint": "This notification address isn't accepted.",
     "invalid_color": "Colour must be in #RRGGBB format.",
     "code_format": "The code must be 6 digits.",
     "invalid_code": "The code is wrong or has expired.",
@@ -1571,6 +1577,8 @@
     "phone_taken": "This phone number is already registered to someone else.",
     "version_conflict": "Someone else changed this record while you were editing. The latest version has been loaded; please try again.",
     "last_owner": "There must always be at least one Owner.",
+    "owner_protected": "Only an Owner can do this on an Owner account.",
+    "cannot_grant_permission": "You can't give a permission you don't have yourself to someone else or to a role.",
     "cannot_archive_self": "You can't deactivate yourself.",
     "scope_not_available": "This role can't be assigned yet.",
     "invalid_scope": "Invalid scope.",
@@ -3454,7 +3462,8 @@
       "resultSent": "Sending SMS: {phone}",
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
-    }
+    },
+    "customerHistoryEmpty": "No resolved faults for this customer."
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3745,15 +3754,23 @@
       "showInFieldHint": "Appears in the field parts list right after the technician’s vehicle stock, tagged \"Service\".",
       "saveAndNew": "Save and add another",
       "extraTitle": "More details",
-      "extraHint": "Brand, model, barcode, accounting code, receipt name, warranty",
-      "purchaseTitle": "Purchasing",
-      "purchaseHint": "Supplier, shelf location, minimum order quantity",
       "defaultSupplier": "Default supplier",
       "defaultSupplierHint": "Shown as the supplier on the below-critical list and the order Excel.",
       "shelfLocation": "Shelf location",
       "shelfLocationHint": "E.g. A3-2",
       "reorderQuantity": "Minimum order quantity",
-      "reorderQuantityHint": "For reels/packs; the order list suggests this when the shortage is smaller."
+      "reorderQuantityHint": "For reels/packs; the order list suggests this when the shortage is smaller.",
+      "sectionBasic": "Material",
+      "sectionBasicHint": "A name is enough; leave the code empty and the system assigns one.",
+      "sectionStock": "Stock and supplier",
+      "sectionStockHint": "Critical level, supplier, shelf",
+      "sectionPriceHint": "Purchase, sale, VAT",
+      "sectionExtraHint": "Brand, model, barcode, warranty, note; all optional",
+      "criticalShort": "Critical",
+      "shelfShort": "Shelf",
+      "vatShort": "VAT",
+      "purchaseShort": "Purchase",
+      "saleShort": "Sale"
     },
     "materials": {
       "title": "Materials",
@@ -3826,7 +3843,8 @@
       "onOrder": "On order: {qty}",
       "labels": "QR labels",
       "label": "QR label",
-      "scan": "Scan"
+      "scan": "Scan",
+      "balancesSummary": "{count, plural, =0 {In no depot} one {In # depot} other {In # depots}}"
     },
     "movements": {
       "title": "Stock movements",
@@ -9483,7 +9501,7 @@
       "opened": "Opened",
       "openedTrapped": "Opened ({count} trapped)",
       "resolved": "Resolved",
-      "resolvedOffice": "Resolved ({count} by office)",
+      "resolvedOffice": "{count} closed by the office",
       "cancelled": "Cancelled",
       "openNow": "Open now",
       "listTitle": "Faults opened today",
@@ -9511,9 +9529,17 @@
         "maintenance": "Maintenance: {completed} done; {left} planned for today left; {month} not done this month.",
         "quotes": "Quotes: {sent} sent, {approved} approved, {rejected} rejected.",
         "payments": "Collections: {count}, {total}.",
-        "stock": "Stock: {movements} movements ({received} receipts)."
+        "stock": "Stock: {movements} movements ({received} receipts).",
+        "maintenanceDay": "Maintenance: {completed} done; {left} left of that day's plan; {month} not done that month.",
+        "calls": "Calls: {logged} notes logged; {open} callbacks waiting."
       },
-      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool"
+      "openNowDetail": "{trapped} trapped · {urgent} urgent · {unassigned} in pool",
+      "listTitleDay": "Faults opened that day",
+      "plannedLeftDay": "Planned for that day, not done",
+      "calls": "Calls",
+      "callsLogged": "Notes logged",
+      "callbackOpen": "To call back",
+      "callbackDone": "Called back"
     }
   },
   "mobile": {

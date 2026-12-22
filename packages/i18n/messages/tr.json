@@ -67,7 +67,11 @@
       "stale": "Liste yenilenemedi; ekrandaki bilgiler güncel olmayabilir.",
       "retry": "Tekrar dene",
       "detailTitle": "Kayıt yüklenemedi"
-    }
+    },
+    "stepOf": "Adım {n} / {total}",
+    "stepBack": "Geri",
+    "next": "İleri",
+    "nextTo": "İleri: {title}"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -818,6 +822,7 @@
     "phone": "Cep telefonu",
     "phoneHint": "Numaranızı değiştirmek için yetkilinize başvurun.",
     "email": "E-posta",
+    "emailPasswordHint": "E-postanızı değiştirmek için mevcut şifrenizi yazın.",
     "locale": "Dil",
     "save": "Kaydet",
     "saved": "Bilgileriniz kaydedildi.",
@@ -1536,6 +1541,7 @@
     "invalid": "Geçersiz değer.",
     "invalid_phone": "Geçerli bir cep telefonu numarası girin.",
     "invalid_email": "Geçerli bir e-posta adresi girin.",
+    "invalid_push_endpoint": "Bu bildirim adresi kabul edilmiyor.",
     "invalid_color": "Renk #RRGGBB biçiminde olmalı.",
     "code_format": "Kod 6 haneli olmalı.",
     "invalid_code": "Kod hatalı veya süresi dolmuş.",
@@ -1571,6 +1577,8 @@
     "phone_taken": "Bu telefon numarası başka bir kişiye kayıtlı.",
     "version_conflict": "Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Güncel hali yüklendi, lütfen tekrar deneyin.",
     "last_owner": "Sistemde en az bir Yetkili kalmalı.",
+    "owner_protected": "Yetkili hesabında bu işlemi yalnız bir Yetkili yapabilir.",
+    "cannot_grant_permission": "Kendinizde olmayan bir yetkiyi başkasına ya da bir role veremezsiniz.",
     "cannot_archive_self": "Kendinizi pasife alamazsınız.",
     "scope_not_available": "Bu rol henüz atanamaz.",
     "invalid_scope": "Geçersiz kapsam.",
@@ -3454,7 +3462,8 @@
       "resultSent": "SMS gönderiliyor: {phone}",
       "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
       "resultSkipped": "SMS gönderilmedi: {reason}"
-    }
+    },
+    "customerHistoryEmpty": "Bu caride giderilmiş arıza kaydı yok."
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3745,15 +3754,23 @@
       "showInFieldHint": "Sahadaki parça listesinde teknisyenin araç stoğundan hemen sonra gelir ve \"Bakım\" etiketiyle görünür.",
       "saveAndNew": "Kaydet ve yenisini ekle",
       "extraTitle": "Ek bilgiler",
-      "extraHint": "Marka, model, barkod, muhasebe kodu, fiş kısa adı, garanti",
-      "purchaseTitle": "Satın alma",
-      "purchaseHint": "Tedarikçi, raf yeri, en az sipariş miktarı",
       "defaultSupplier": "Varsayılan tedarikçi",
       "defaultSupplierHint": "Kritik altı listesinde ve sipariş Excel’inde tedarikçi olarak çıkar.",
       "shelfLocation": "Raf yeri",
       "shelfLocationHint": "Ör. A3-2",
       "reorderQuantity": "En az sipariş miktarı",
-      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir."
+      "reorderQuantityHint": "Makara/paket gibi alımlarda; sipariş listesi eksikten azsa bunu önerir.",
+      "sectionBasic": "Malzeme",
+      "sectionBasicHint": "Adı yeterli; kodu boş bırakırsanız sistem verir.",
+      "sectionStock": "Stok ve tedarikçi",
+      "sectionStockHint": "Kritik seviye, tedarikçi, raf yeri",
+      "sectionPriceHint": "Alış, satış, KDV",
+      "sectionExtraHint": "Marka, model, barkod, garanti, not; hepsi isteğe bağlı",
+      "criticalShort": "Kritik",
+      "shelfShort": "Raf",
+      "vatShort": "KDV",
+      "purchaseShort": "Alış",
+      "saleShort": "Satış"
     },
     "materials": {
       "title": "Malzemeler",
@@ -3826,7 +3843,8 @@
       "onOrder": "Siparişte: {qty}",
       "labels": "QR etiketleri",
       "label": "QR etiketi",
-      "scan": "Okut"
+      "scan": "Okut",
+      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -9483,7 +9501,7 @@
       "opened": "Açılan",
       "openedTrapped": "Açılan ({count} mahsur)",
       "resolved": "Giderilen",
-      "resolvedOffice": "Giderilen ({count} ofisten)",
+      "resolvedOffice": "{count} tanesi ofisten kapatıldı",
       "cancelled": "İptal edilen",
       "openNow": "Şu an açık",
       "listTitle": "Bugün açılan arızalar",
@@ -9511,9 +9529,17 @@
         "maintenance": "Bakım: {completed} yapıldı; bugüne planlı {left} kaldı; bu ay yapılmamış {month}.",
         "quotes": "Teklif: {sent} gönderildi, {approved} onaylandı, {rejected} reddedildi.",
         "payments": "Tahsilat: {count} işlem, {total}.",
-        "stock": "Stok: {movements} hareket ({received} giriş)."
+        "stock": "Stok: {movements} hareket ({received} giriş).",
+        "maintenanceDay": "Bakım: {completed} yapıldı; o güne planlı {left} kaldı; o ay yapılmamış {month}.",
+        "calls": "Görüşme: {logged} not yazıldı; geri dönülecek {open} arama bekliyor."
       },
-      "openNowDetail": "{trapped} mahsur · {urgent} acil · {unassigned} havuzda"
+      "openNowDetail": "{trapped} mahsur · {urgent} acil · {unassigned} havuzda",
+      "listTitleDay": "O gün açılan arızalar",
+      "plannedLeftDay": "O güne planlı, yapılmadı",
+      "calls": "Görüşmeler",
+      "callsLogged": "Yazılan not",
+      "callbackOpen": "Geri dönülecek",
+      "callbackDone": "Geri dönüldü"
     }
   },
   "mobile": {

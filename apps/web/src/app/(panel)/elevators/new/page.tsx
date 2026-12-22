@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, emptyElevator } from '@/components/registry/elevator-form';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import type { Building, Elevator } from '@/lib/types';
@@ -25,20 +26,22 @@ function NewElevator() {
       {building.data ? <BackLink href={`/buildings/${buildingId}`}>{building.data.name}</BackLink> : <BackLink href="/elevators">{t('title')}</BackLink>}
       <PageHeader icon={<ArrowUpDown />} title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
       <Card>
-        <ElevatorForm
-          isNew
-          cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
-          pickBuilding={!building.data}
-          defaultValues={emptyElevator(building.data?.id ?? '')}
-          submitLabel={t('create')}
-          onSubmit={async (v) => {
-            const e = await post<Elevator>('/elevators', v);
-            await qc.invalidateQueries({ queryKey: ['elevators'] });
-            await qc.invalidateQueries({ queryKey: ['customer'] });
-            toast.success(tc('saved'));
-            router.replace(`/elevators/${e.id}`);
-          }}
-        />
+        <FormSteps>
+          <ElevatorForm
+            isNew
+            cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
+            pickBuilding={!building.data}
+            defaultValues={emptyElevator(building.data?.id ?? '')}
+            submitLabel={t('create')}
+            onSubmit={async (v) => {
+              const e = await post<Elevator>('/elevators', v);
+              await qc.invalidateQueries({ queryKey: ['elevators'] });
+              await qc.invalidateQueries({ queryKey: ['customer'] });
+              toast.success(tc('saved'));
+              router.replace(`/elevators/${e.id}`);
+            }}
+          />
+        </FormSteps>
       </Card>
     </div>
   );

@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
-import { useRevealInvalid } from '@/components/ui/accordion';
+import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -120,6 +120,8 @@ export function CustomerForm({
   // Telefonda bölümler katlanır: hatalı alan kapalı bölümdeyse Kaydet o bölümü açar.
   const formRef = useRef<HTMLFormElement>(null);
   const reveal = useRevealInvalid(formRef);
+  // Telefonda yeni kayıt adım adım (FormSteps): İleri o adımın alanlarını denetler.
+  useStepValidation((names) => form.trigger(names as (keyof CustomerFormValues)[]));
   const submit = form.handleSubmit(async (v) => {
     try {
       await onSubmit(v);

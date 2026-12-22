@@ -18,8 +18,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/confirm';
-import { Field, Textarea } from '@/components/ui/field';
+import { FaultCancelDialog } from '@/components/faults/cancel-dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
 import { LoadError } from '@/components/ui/load-error';
@@ -59,9 +58,6 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const errorText = useErrorText();
   const d = useDate();
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [reason, setReason] = useState('');
-  const [cancelKind, setCancelKind] = useState<'working' | 'falseAlarm' | null>(null);
-  const [busy, setBusy] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [prioBusy, setPrioBusy] = useState(false);
   const router = useRouter();
@@ -114,22 +110,6 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       setPrioBusy(false);
     }
   };
-  const cancel = async () => {
-    setBusy(true);
-    try {
-      // Cenk 19.12: hazır seçenek (Asansör çalıştı / Hatalı ihbar) + isteğe bağlı açıklama tek gerekçe olarak yazılır.
-      const note = reason.trim();
-      const kind = cancelKind ? t(`cancelKind.${cancelKind}`) : '';
-      await post(`/faults/${id}/cancel`, { reason: kind && note ? `${kind}: ${note}` : kind || note });
-      setCancelOpen(false);
-      void qc.invalidateQueries({ queryKey: ['faults'] });
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   // Arızadan parça teklifi: asansör, cari ve arızadaki parçalar dolu taslak açılır.
   const partsQuote = async () => {
     setQuoting(true);
@@ -427,34 +407,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-      <ConfirmDialog
-        open={cancelOpen}
-        onOpenChange={setCancelOpen}
-        title={t('cancelTitle')}
-        description={t('cancelText')}
-        confirmLabel={t('cancel')}
-        danger
-        busy={busy}
-        confirmDisabled={!cancelKind && reason.trim().length < 3}
-        onConfirm={cancel}
-      >
-        <div className="flex flex-col gap-4">
-          <div role="group" aria-label={t('cancelKind.label')} className="grid grid-cols-2 gap-2">
-            {(['working', 'falseAlarm'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={cancelKind === k}
-                onClick={() => setCancelKind(cancelKind === k ? null : k)}
-                className={`min-h-12 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${cancelKind === k ? 'border-brand bg-brand/10 text-brand' : 'border-line bg-surface text-ink hover:border-muted/50'}`}
-              >
-                {t(`cancelKind.${k}`)}
-              </button>
-            ))}
-          </div>
-          <Field label={cancelKind ? t('cancelNote') : t('cancelReason')}>{(fid) => <Textarea id={fid} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
-        </div>
-      </ConfirmDialog>
+      {!deleted && <FaultCancelDialog key={f.version} faultId={f.id} open={cancelOpen} onOpenChange={setCancelOpen} />}
     </div>
   );
 }

@@ -21,6 +21,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 
 - [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
 
+- [ ] 📱 **Karar ver (basılı tutma menüsü, 22.12.2026):** arızada "Ertele" istiyor muyuz? Bugün arızanın bir planlanan tarihi yok. Öneri: açık arızaya "gidiş tarihi" (gün + isteğe bağlı saat) verilir, arıza listede "Ertelendi · 23 Ara 10:00" rozetiyle kalır; o güne kadar "Gecikenler"e ve hedef süre kırmızısına girmez; mahsur arıza ertelenemez; o sabah atanan teknisyene (yoksa ofise) hatırlatma gider. "Evet" dersen Claude ekler.
+
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
 - [x] 📱 8 soruyu cevapla (18.12.2026: yedek Turhost'ta, diğerleri önerildiği gibi)

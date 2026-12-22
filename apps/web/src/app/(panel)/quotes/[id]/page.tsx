@@ -75,6 +75,15 @@ function QuoteDetailView({ id }: { id: string }) {
     }
   }, [params, q.data?.status, id, router]);
 
+  // Listedeki basılı tutma menüsünden (Cenk 22.12) "Paylaş" / "Müşteri kararını işle" ile gelince ilgili pencere açılır.
+  useEffect(() => {
+    const want = params.get('open');
+    const st = q.data?.status;
+    if (!st || (want !== 'share' && want !== 'decision')) return;
+    if (want === 'share' ? st === 'SENT' : (st === 'SENT' || st === 'EXPIRED') && can('quote.record_decision')) setDialog(want);
+    router.replace(`/quotes/${id}`, { scroll: false });
+  }, [params, q.data?.status, id, router, can]);
+
   // Hesap > Faturalanacaklar'dan "Teslim et" ile gelince teslim penceresi açılır.
   useEffect(() => {
     if (params.get('deliver') === '1' && q.data?.status === 'APPROVED') {

@@ -25,14 +25,30 @@ const STATES: { value: RunState; icon: typeof Wrench; on: string; idle: string }
  * 18.12.2026 (Cenk): ofisten "Arızayı gider". Asansörün son durumu seçilir: çalışıyor (arıza geçmişe düşer),
  * servis dışı (asansör arızalı görünmeye devam eder), yedek parça bekleniyor ("Parça bekleyen asansörler"de görünür).
  */
-export function OfficeResolveButton({ faultId, assignee, secondary }: { faultId: string; assignee: { id: string; firstName: string; lastName: string } | null; secondary?: boolean }) {
+export function OfficeResolveButton({
+  faultId,
+  assignee,
+  secondary,
+  open: openProp,
+  onOpenChange,
+}: {
+  faultId: string;
+  assignee: { id: string; firstName: string; lastName: string } | null;
+  secondary?: boolean;
+  /** Verilirse düğme çizilmez; pencere dışarıdan açılır (basılı tutma menüsü). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const assigneeId = assignee?.id ?? null;
   // Atanmamış arızada öne çıkan iş atamadır; atanmışsa giderme.
   const t = useTranslations('faults.officeResolve');
   const tc = useTranslations('faults.cause');
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (o: boolean) => (controlled ? onOpenChange?.(o) : setOpenState(o));
   const [runState, setRunState] = useState<RunState | ''>('');
   const [cause, setCause] = useState('');
   const [technicianId, setTechnicianId] = useState(assigneeId ?? '');
@@ -60,10 +76,12 @@ export function OfficeResolveButton({ faultId, assignee, secondary }: { faultId:
 
   return (
     <>
-      <Button variant={assigneeId && !secondary ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
-        <Wrench className="size-4" aria-hidden />
-        {t('button')}
-      </Button>
+      {!controlled && (
+        <Button variant={assigneeId && !secondary ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+          <Wrench className="size-4" aria-hidden />
+          {t('button')}
+        </Button>
+      )}
       <Dialog
         open={open}
         onOpenChange={setOpen}

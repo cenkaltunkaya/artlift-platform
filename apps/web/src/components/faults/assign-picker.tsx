@@ -204,7 +204,12 @@ export function AssignPicker({
   maintenanceTechnicianId,
   onPick,
   primary,
+  open: openProp,
+  onOpenChange,
 }: {
+  /** Verilirse düğme çizilmez; pencere dışarıdan açılır (basılı tutma menüsü). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   current: { id: string } | null;
   faultTechnicianId?: string | null;
   maintenanceTechnicianId?: string | null;
@@ -214,7 +219,10 @@ export function AssignPicker({
 }) {
   const t = useTranslations('faults.assignPicker');
   const tf = useTranslations('faults');
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (o: boolean) => (controlled ? onOpenChange?.(o) : setOpenState(o));
   const [busy, setBusy] = useState<string | null>(null);
   const options = useTechnicianOptions({ enabled: open });
   const reasons = useReasons(open, faultTechnicianId, maintenanceTechnicianId, true);
@@ -232,10 +240,12 @@ export function AssignPicker({
 
   return (
     <>
-      <Button size="sm" variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
-        <UserRoundCog className="size-4" aria-hidden />
-        {current ? tf('reassign') : tf('assignTo')}
-      </Button>
+      {!controlled && (
+        <Button size="sm" variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+          <UserRoundCog className="size-4" aria-hidden />
+          {current ? tf('reassign') : tf('assignTo')}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen} title={current ? tf('reassign') : tf('assignTo')} description={t('description')} icon={<UserRoundCog />} size="md">
         {open && (
           <TechnicianList options={options.data ?? []} loading={options.isLoading} selected={current ? [current.id] : []} hideIds={current ? [current.id] : []} reasons={reasons} busy={busy} onPick={(id) => void pick(id)} />

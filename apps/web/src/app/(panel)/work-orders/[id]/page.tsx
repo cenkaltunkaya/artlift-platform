@@ -113,9 +113,14 @@ function Detail({ w }: { w: WorkOrderDetail }) {
   const refresh = useRefreshWorkOrder(w.id);
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [tab, setTab] = useState<Tab>(w.status === 'DELIVERED' ? 'delivery' : 'steps');
-  const [dialog, setDialog] = useState<DialogKind>(null);
-  const [busy, setBusy] = useState(false);
   const open = FIELD_OPEN.includes(w.status);
+  // Listedeki basılı tutma menüsünden "Planla" ile gelince plan penceresi açık gelir (Cenk 22.12).
+  const [dialog, setDialog] = useState<DialogKind>(() => {
+    if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get('open') !== 'plan') return null;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    return w.permissions.manage && open ? 'plan' : null;
+  });
+  const [busy, setBusy] = useState(false);
   const delivered = w.status === 'DELIVERED';
   const deleted = Boolean((w as typeof w & DeletedFields).deletedAt);
   const manage = w.permissions.manage && !deleted;

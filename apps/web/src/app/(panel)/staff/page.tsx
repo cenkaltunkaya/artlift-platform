@@ -1,6 +1,9 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarOff, ChevronRight, FileWarning, IdCard, Search, Users } from 'lucide-react';
+import { CalendarClock, CalendarOff, FileWarning, IdCard, MessageCircle, Phone, Plane, Search, TrendingUp, Users } from 'lucide-react';
+import { whatsappLink } from '@artlift/shared';
+import { useRecordMenu } from '@/components/ui/record-menu';
+import { useCan } from '@/lib/session';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -23,10 +26,30 @@ export default function StaffListPage() {
   const rows = (list.data ?? []).filter(
     (r) => !q.trim() || fullName(r).toLocaleLowerCase('tr').includes(q.trim().toLocaleLowerCase('tr')),
   );
+  const can = useCan();
+  const tt = useTranslations('hr.staff.tab');
+  const tm = useTranslations('recordMenu');
+  // Basılı tutma menüsü (Cenk 22.12): personel kartındaki sekmelerle aynı izinler.
+  const menu = useRecordMenu<StaffListRow>((r) => {
+    const wa = r.phone ? whatsappLink(r.phone) : null;
+    return {
+      title: fullName(r),
+      subtitle: r.profile?.jobTitle || undefined,
+      icon: <IdCard />,
+      actions: [
+        r.phone && { key: 'call', label: tm('call'), icon: <Phone />, href: `tel:${r.phone}` },
+        wa && { key: 'wa', label: 'WhatsApp', icon: <MessageCircle />, href: wa, newTab: true },
+        (can('attendance.read') || can('attendance.manage')) && { key: 'timesheet', label: tt('timesheet'), icon: <CalendarClock />, href: `/staff/${r.id}?tab=timesheet` },
+        (can('leave.read') || can('leave.approve') || can('staff.manage')) && { key: 'leave', label: tt('leave'), icon: <Plane />, href: `/staff/${r.id}?tab=leave` },
+        can('performance.read') && { key: 'performance', label: tt('performance'), icon: <TrendingUp />, href: `/staff/${r.id}?tab=performance` },
+      ],
+    };
+  });
   const onLeave = list.data?.filter((r) => r.onLeaveToday).length ?? 0;
   const expired = list.data?.filter((r) => r.expiredDocuments > 0).length ?? 0;
   return (
     <div className="flex flex-col gap-6">
+      {menu.element}
       <StaffTabs />
       <PageHeader icon={<IdCard />} title={t('title')} description={t('description')} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -77,8 +100,8 @@ export default function StaffListPage() {
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((r) => (
-              <li key={r.id}>
-                <Link href={`/staff/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
+              <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 hover:bg-canvas">
+                <Link href={`/staff/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
                   <InitialsTile name={fullName(r)} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{fullName(r)}</span>
@@ -92,8 +115,8 @@ export default function StaffListPage() {
                       <Badge tone="danger">{t('expiredBadge', { count: r.expiredDocuments })}</Badge>
                     )}
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                 </Link>
+                {menu.button(r)}
               </li>
             ))}
           </ul>

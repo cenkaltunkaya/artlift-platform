@@ -2073,7 +2073,10 @@
       "placeLine": "{role} · {place}",
       "allBuildings": "tüm binalar",
       "autoHint": "Bakım, revizyon veya montaj teklifi onaylandığında, carinin portalda kimsesi yoksa yetkilisi kendiliğinden eklenir."
-    }
+    },
+    "archiveConfirm": "{name} arşivlensin mi?",
+    "archiveConfirmText": "Kişi rehberden kalkar, Arşiv sekmesinde durur; istediğinizde geri alırsınız.",
+    "restoreConfirm": "{name} arşivden çıkarılsın mı?"
   },
   "calls": {
     "title": "Görüşmeler",
@@ -3524,7 +3527,12 @@
       "hourMin": "{hours} sa {minutes} dk",
       "hour": "{hours} sa",
       "title": "Sahaya varış hedefi: {target} (açılıştan itibaren)"
-    }
+    },
+    "menu": {
+      "callReporter": "Bildireni ara ({name})",
+      "delete": "Sil"
+    },
+    "cancelledToast": "Arıza iptal edildi"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -10506,5 +10514,25 @@
     "restore": "Geri getir",
     "restoredToast": "Kayıt geri getirildi.",
     "loadMore": "Daha fazla göster"
+  },
+  "recordMenu": {
+    "more": "Diğer işlemler: {name}",
+    "moreShort": "Diğer işlemler (basılı tutun ya da sağ tıklayın)",
+    "label": "{name} için hızlı işlemler",
+    "open": "Aç",
+    "delete": "Sil",
+    "callManager": "Bina yöneticisini ara",
+    "elevatorCard": "Asansör kartı",
+    "call": "Ara",
+    "copy": "Kopyala",
+    "newQuote": "Teklif oluştur",
+    "faultHistory": "Arıza geçmişi",
+    "maintenanceHistory": "Bakım geçmişi",
+    "editAndSend": "Düzenle ve gönder",
+    "quoteNumber": "Teklif {number}",
+    "stockIn": "Stok girişi",
+    "stockOut": "Stok çıkışı",
+    "transfer": "Transfer",
+    "movements": "Hareketleri"
   }
 }

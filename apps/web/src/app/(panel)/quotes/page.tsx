@@ -1,7 +1,13 @@
 'use client';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileText, Plus, Search } from 'lucide-react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { useRecordMenu } from '@/components/ui/record-menu';
+import { post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -54,6 +60,46 @@ function QuotesList() {
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const withCost = can('quote.view_cost');
+  const tdt = useTranslations('quotes.detail');
+  const tm = useTranslations('recordMenu');
+  const router = useRouter();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  // Basılı tutma menüsü (Cenk 22.12): teklif sayfasındaki düğmelerle aynı kurallar; pencere isteyen işlemler teklif
+  // sayfasını o pencere açık olarak açar.
+  const menu = useRecordMenu<QuoteListItem>((r) => ({
+    title: `${r.displayNumber} · ${r.customer.name}`,
+    subtitle: [tt(r.type), ts(r.status), r.title].filter(Boolean).join(' · '),
+    icon: <FileText />,
+    actions: [
+      r.status === 'DRAFT' && can('quote.create') && { key: 'edit', label: tm('editAndSend'), icon: <Pencil />, href: `/quotes/${r.id}` },
+      r.status === 'SENT' && { key: 'share', label: tdt('share'), icon: <Share2 />, href: `/quotes/${r.id}?open=share` },
+      (r.status === 'SENT' || r.status === 'EXPIRED') && can('quote.record_decision') && { key: 'decision', label: tdt('recordDecision'), icon: <ClipboardCheck />, href: `/quotes/${r.id}?open=decision` },
+      { key: 'pdf', label: r.status === 'DRAFT' ? tdt('pdfPreview') : tdt('pdf'), icon: <FileDown />, href: `/api/v1/quotes/${r.id}/pdf`, newTab: true },
+      can('quote.create') && {
+        key: 'copy',
+        label: tdt('copy'),
+        icon: <Copy />,
+        onSelect: () =>
+          confirm({
+            title: tdt('copyTitle'),
+            description: tdt('copyText', { number: r.displayNumber }),
+            confirmLabel: tdt('copyConfirm'),
+            run: async () => {
+              try {
+                const c = await post<{ id: string; displayNumber: string }>(`/quotes/${r.id}/copy`);
+                void qc.invalidateQueries({ queryKey: ['quotes'] });
+                toast.success(tdt('copied', { number: c.displayNumber }));
+                router.push(`/quotes/${c.id}`);
+              } catch (e) {
+                toast.error(errorText(e));
+              }
+            },
+          }),
+      },
+    ],
+  }));
 
   const stats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats') });
   const urlFilters = new URLSearchParams();
@@ -104,6 +150,8 @@ function QuotesList() {
 
   return (
     <div>
+      {menu.element}
+      {dialog}
       <PageHeader
         icon={<FileText />}
         title={t('title')}
@@ -246,7 +294,7 @@ function QuotesList() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
-                  <tr key={r.id} className="relative hover:bg-canvas/60">
+                  <tr key={r.id} {...menu.bind(r)} className="relative hover:bg-canvas/60">
                     <td className="px-4 py-3 whitespace-nowrap">
                       <Link href={`/quotes/${r.id}`} className="font-mono text-[13px] font-medium after:absolute after:inset-0">
                         {r.displayNumber}
@@ -268,17 +316,15 @@ function QuotesList() {
                     </td>
                     <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(r.grandTotal, r.currency)}</td>
                     {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{r.profit ? f.money(r.profit, r.currency) : '—'}</td>}
-                    <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                    </td>
+                    <td className="pe-2 text-muted">{menu.button(r)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/quotes/${r.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 active:bg-canvas">
+                  <Link href={`/quotes/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate font-medium">{r.customer.name}</span>
@@ -295,8 +341,8 @@ function QuotesList() {
                       </span>
                     </span>
                     <span className="shrink-0 text-end font-medium tabular-nums">{f.money(r.grandTotal, r.currency)}</span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                   </Link>
+                  {menu.button(r)}
                 </li>
               ))}
             </ul>

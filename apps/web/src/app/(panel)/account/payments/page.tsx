@@ -1,7 +1,8 @@
 'use client';
 import { PAYMENT_METHODS, PAYMENT_SOURCES } from '@artlift/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronRight, Plus, ReceiptText } from 'lucide-react';
+import { Banknote, FileDown, FileText, Plus, ReceiptText } from 'lucide-react';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -22,6 +23,17 @@ function Payments() {
   const t = useTranslations('account');
   const tc = useTranslations('common');
   const can = useCan();
+  // Basılı tutma menüsü (Cenk 22.12): tahsilat sayfasındaki makbuz ve cari hesabı bağlantıları.
+  const menu = useRecordMenu<Payment>((p) => ({
+    title: `${p.number} · ${p.customer.name}`,
+    subtitle: [money(p.amount), t(`method.${p.method}`)].join(' · '),
+    icon: <ReceiptText />,
+    actions: [
+      { key: 'receipt', label: t('payments.receipt'), icon: <FileDown />, href: `/api/v1/payments/${p.id}/receipt.pdf`, newTab: true },
+      can('account.read') && { key: 'statement', label: t('statement.title'), icon: <FileText />, href: `/account/customers/${p.customer.id}` },
+      can('payment.collect') && { key: 'collect', label: t('payments.new'), icon: <Banknote />, href: `/account/payments/new?customer=${p.customer.id}` },
+    ],
+  }));
   const money = useMoney();
   const day = useDay();
   const params = useSearchParams();
@@ -63,6 +75,7 @@ function Payments() {
 
   return (
     <div className="flex flex-col gap-4">
+      {menu.element}
       <PageHeader
         icon={<ReceiptText />}
         title={t('payments.title')}
@@ -177,8 +190,8 @@ function Payments() {
           <>
             <ul className="divide-y divide-line">
               {rows.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/account/payments/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60">
+                <li key={p.id} {...menu.bind(p)} className="flex items-center pe-2 hover:bg-canvas/60">
+                  <Link href={`/account/payments/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs text-muted">{p.number}</span>
@@ -192,8 +205,8 @@ function Payments() {
                       </span>
                     </span>
                     <span className={`shrink-0 font-semibold tabular-nums ${p.status === 'REVERSED' ? 'text-muted line-through' : ''}`}>{money(p.amount)}</span>
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                   </Link>
+                  {menu.button(p)}
                 </li>
               ))}
             </ul>

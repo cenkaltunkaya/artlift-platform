@@ -1,7 +1,8 @@
 'use client';
 import { HOLD_REASONS, WORK_ORDER_TYPES, type HoldReason, type WorkOrderType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ChevronRight, ClipboardList, FilePlus2, HardHat, Plus, Search, UserRound } from 'lucide-react';
+import { CalendarRange, ClipboardList, Cpu, FileDown, FilePlus2, FileText, HardHat, Plus, Search, UserRound } from 'lucide-react';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -25,7 +26,7 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import type { Page, StaffRef } from '@/lib/types';
-import type { WorkOrderListItem, WorkOrderPage } from '@/lib/work-orders';
+import { FIELD_OPEN, type WorkOrderListItem, type WorkOrderPage } from '@/lib/work-orders';
 import { ExportButton } from '@/components/reports/parts';
 
 const TABS = [
@@ -99,14 +100,14 @@ function PendingQuotes() {
   );
 }
 
-function Row({ r }: { r: WorkOrderListItem }) {
+function Row({ r, menu }: { r: WorkOrderListItem; menu: Pick<ReturnType<typeof useRecordMenu<WorkOrderListItem>>, 'bind' | 'button'> }) {
   const t = useTranslations('workOrders.list');
   const day = useDay();
   return (
-    <li>
+    <li {...menu.bind(r)} className="flex items-center pe-2 hover:bg-canvas/60 active:bg-canvas">
       <Link
         href={`/work-orders/${r.id}`}
-        className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60 active:bg-canvas"
+        className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -139,8 +140,8 @@ function Row({ r }: { r: WorkOrderListItem }) {
             <StepProgress done={r.steps.done} total={r.steps.total} className="w-40" />
           </span>
         </span>
-        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
       </Link>
+      {menu.button(r)}
     </li>
   );
 }
@@ -159,6 +160,24 @@ function WorkOrdersList() {
   const [q, setQ] = useState(params.get('q') ?? '');
   const [newOpen, setNewOpen] = useState(false);
   const query = useDeferredValue(q.trim());
+  const tdt = useTranslations('workOrders.detail');
+  const tm = useTranslations('recordMenu');
+  // Basılı tutma menüsü (Cenk 22.12): iş emri sayfasındaki düğmelerle aynı izinler; plan penceresi iş emri sayfasında açılır.
+  const menu = useRecordMenu<WorkOrderListItem>((r) => {
+    const open = FIELD_OPEN.includes(r.status);
+    return {
+      title: `${r.number} · ${r.title || r.building.name}`,
+      subtitle: [r.customer.name, r.responsible ? fullName(r.responsible) : null].filter(Boolean).join(' · '),
+      icon: <ClipboardList />,
+      actions: [
+        { key: 'open', label: tm('open'), icon: <ClipboardList />, href: `/work-orders/${r.id}` },
+        open && can('workorder.manage') && { key: 'plan', label: r.status === 'TO_PLAN' ? tdt('plan') : tdt('replan'), icon: <CalendarRange />, href: `/work-orders/${r.id}?open=plan` },
+        r.quote && can('quote.read') && { key: 'quote', label: tm('quoteNumber', { number: r.quote.number }), icon: <FileText />, href: `/quotes/${r.quote.id}` },
+        r.elevators.length === 1 && can('elevator.read') && { key: 'elevator', label: tm('elevatorCard'), icon: <Cpu />, href: `/elevators/${r.elevators[0]!.id}` },
+        r.status === 'DELIVERED' && { key: 'pdf', label: tdt('deliveryPdf'), icon: <FileDown />, href: `/api/v1/work-orders/${r.id}/delivery-pdf`, newTab: true },
+      ],
+    };
+  });
   const staff = useQuery({
     queryKey: ['staff-options'],
     queryFn: () => api<StaffRef[]>('/elevators/staff-options'),
@@ -426,7 +445,7 @@ function WorkOrdersList() {
           <>
             <ul className="divide-y divide-line">
               {rows.map((r) => (
-                <Row key={r.id} r={r} />
+                <Row key={r.id} r={r} menu={menu} />
               ))}
             </ul>
             {list.hasNextPage && (
@@ -443,6 +462,7 @@ function WorkOrdersList() {
           </>
         )}
       </Card>
+      {menu.element}
       {can('workorder.manage') && <NewWorkOrderDialog open={newOpen} onOpenChange={setNewOpen} />}
     </div>
   );

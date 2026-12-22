@@ -10,6 +10,7 @@ import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { fieldCustomers, type CashAccount, type Entry, type FieldCustomer, type Payment } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
@@ -159,7 +160,22 @@ function NewPayment() {
         <PageHeader icon={<ReceiptText />} title={t('payments.new')} description={t('payments.newText')} />
       </div>
       <Card>
-        <FormSection icon={<Building2 />} title={t('collect.customer')} description={t('payments.customerHint')}>
+        {/* Telefonda adım adım: cari → tutar → borçlara dağıtım (Cenk 20.12); geniş ekranda tek sayfa. */}
+        <FormSteps
+          validate={(_, step) => {
+            if (step === 'pay-customer') return !!current || t('collect.pickCustomer');
+            if (step === 'pay-amount') {
+              const local: Record<string, string> = {};
+              const amountError = moneyInputError(amount);
+              if (amountError) local.amount = amountError;
+              if (!chosenAccount && (method === 'TRANSFER' || method === 'CARD')) local.cashAccountId = targets.length ? 'errors.required' : 'errors.payment_account_mismatch';
+              setErrors(local);
+              return Object.keys(local).length === 0;
+            }
+            return true;
+          }}
+        >
+        <FormSection id="pay-customer" icon={<Building2 />} title={t('collect.customer')} description={t('payments.customerHint')}>
           {current ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
               <span className="min-w-0 flex-1">
@@ -181,7 +197,7 @@ function NewPayment() {
           )}
         </FormSection>
 
-        <FormSection icon={<Banknote />} title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
+        <FormSection id="pay-amount" icon={<Banknote />} title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
           <div className="flex flex-col gap-4">
             <div role="radiogroup" aria-label={t('payments.method')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {OFFICE_METHODS.map((m) => (
@@ -246,7 +262,7 @@ function NewPayment() {
         </FormSection>
 
         {can('account.read') && (
-          <FormSection icon={<Link2 />} title={t('payments.sectionAlloc')} description={t('payments.sectionAllocHint')}>
+          <FormSection id="pay-alloc" icon={<Link2 />} title={t('payments.sectionAlloc')} description={t('payments.sectionAllocHint')}>
             <div className="flex flex-col gap-3">
               <div role="radiogroup" aria-label={t('payments.sectionAlloc')} className="grid grid-cols-2 gap-2 sm:max-w-md">
                 {[false, true].map((m) => (
@@ -292,6 +308,7 @@ function NewPayment() {
             {t('payments.save')}
           </Button>
         </FormActions>
+        </FormSteps>
       </Card>
     </div>
   );

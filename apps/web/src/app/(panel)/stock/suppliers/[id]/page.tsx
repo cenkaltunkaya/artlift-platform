@@ -121,11 +121,11 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
       {s.archivedAt && <Alert tone="warning">{t('archivedAlert')}</Alert>}
 
       <Card>
-        <dl className="grid gap-x-6 gap-y-3 p-5 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 p-5 text-sm sm:grid-cols-2">
           {info.map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-muted">{k}</dt>
-              <dd className="mt-0.5 whitespace-pre-line">{v}</dd>
+              <dd className="mt-0.5 whitespace-pre-line wrap-anywhere">{v}</dd>
             </div>
           ))}
         </dl>

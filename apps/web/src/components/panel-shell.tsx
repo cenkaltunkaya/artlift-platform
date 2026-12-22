@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { useApprovalInbox } from '@/lib/approval-inbox';
+import { useConversationSummary } from '@/lib/conversations';
 import { usePortalInboxCount } from '@/lib/portal-inbox';
 import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
@@ -55,7 +56,8 @@ function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
   // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
   const inbox = useApprovalInbox();
   const portalMessages = usePortalInboxCount();
-  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages };
+  const conversations = useConversationSummary();
+  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages, customerMessages: conversations.data?.unread ?? 0 };
 }
 
 function CountBadge({ n, label }: { n: number; label: string }) {

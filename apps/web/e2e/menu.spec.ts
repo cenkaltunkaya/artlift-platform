@@ -54,7 +54,7 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
 
   const items: Record<string, string[]> = {
     'Saha işleri': ['Arızalar', 'Bakım planı', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
-    Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
+    Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Müşteri mesajları', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
     Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
     Stok: ['Malzemeler', 'Satın alma', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],
@@ -206,6 +206,7 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
       'Denetimlerim',
       'Tahsilatlarım',
       'Aracımdaki stok',
+      'Müşteri mesajları',
       'Nöbet takvimi',
       'Benim işlerim',
       'Profilim',

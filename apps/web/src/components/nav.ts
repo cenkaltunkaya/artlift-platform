@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -33,7 +33,7 @@ export type NavItem = NavPage & {
   /** Yalnız teknisyenin düz menüsünde görünür (QR okut). */
   flatOnly?: true;
   /** Menüde sayı rozeti. */
-  count?: 'fieldUnprocessed' | 'approvals' | 'portalMessages';
+  count?: 'fieldUnprocessed' | 'approvals' | 'portalMessages' | 'customerMessages';
   /**
    * Bu maddede birleşen sayfalar (sekme ya da alt bölüm). Madde ilk izinli sayfaya gider ve bunların hepsinde
    * seçili görünür. Verilirse maddenin kendi href/permission'ı yerine bunlar geçerlidir.
@@ -120,6 +120,8 @@ export const NAV: NavGroup[] = [
       { href: '/contacts', key: 'contacts', icon: BookUser, permission: 'contact.read' },
       // Görüşme notları (20.12.2026): arıza dışı aramalar ve geri dönülecekler
       { href: '/calls', key: 'calls', icon: PhoneCall, permission: 'call.read' },
+      // 22.12.2026 (Cenk): müşterinin portal/uygulamadan yazdığı mesajlar; teknisyende yalnız kendisine yazılanlar.
+      { href: '/customer-messages', key: 'customerMessages', icon: MessageCircle, permission: 'conversation.reply', count: 'customerMessages', alias: ['customerMessages'] },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
       { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
       // 22.12.2026 (Cenk): müşterilere duyuru (uygulama bildirimi, isteğe bağlı SMS).
@@ -212,7 +214,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
-const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/on-call', '/me'];
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/me'];
 /** Teknisyen menüsünde durmayan ama sayfası açık kalan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). */
 const FLAT_HIDDEN = ['/customers', '/elevators'];
 

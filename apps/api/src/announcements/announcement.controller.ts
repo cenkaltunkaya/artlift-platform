@@ -6,6 +6,7 @@ import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type Auth
 import { assertCompanyUser } from '../staff/common.js';
 import { PrismaService } from '../db/prisma.service.js';
 import { AnnouncementService } from './announcement.service.js';
+import { ConversationService } from '../conversations/conversation.service.js';
 
 const listSchema = z.object({ cursor: z.uuid().optional(), limit: z.coerce.number().int().min(1).max(100).default(30) });
 const previewSchema = announcementPreviewSchema.extend({ title: z.string().max(80).optional(), body: z.string().max(1000).optional() });
@@ -80,6 +81,7 @@ export class PortalInboxController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly announcements: AnnouncementService,
+    private readonly conversations: ConversationService,
   ) {}
 
   @Get()
@@ -87,7 +89,9 @@ export class PortalInboxController {
   summary(@CurrentAuth() auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const announcements = await this.announcements.unreadCount(tx, auth.userId);
-      return { announcements, conversations: 0, total: announcements };
+      // Kişinin rolünde portal.message yoksa (firma kapattıysa) konuşma sayısı sorulmaz.
+      const conversations = auth.permissions.has('portal.message') ? await this.conversations.customerUnread(tx, auth.userId) : 0;
+      return { announcements, conversations, total: announcements + conversations };
     });
   }
 }

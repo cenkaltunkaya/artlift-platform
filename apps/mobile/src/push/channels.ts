@@ -63,7 +63,12 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
     [new RegExp(`^/portal/(faults|maintenance)/${id}$`), () => '/portal'],
     // 22.12.2026: ödeme hatırlatması / makbuz → Hesabım (bakiye ve son hareketler).
     [/^\/portal\/account$/, () => '/portal/account'],
-    [/^\/portal\/messages$/, () => `/portal/messages${query ? `?${query}` : ''}`],
+    // Konuşma yanıtı doğrudan konuşma ekranını açar; duyuru ?announcement= ile Mesajlar sekmesinde vurgulanır.
+    [/^\/portal\/messages$/, () => {
+      const conv = new URLSearchParams(query ?? '').get('conversation');
+      return conv && /^[0-9a-f-]{36}$/.test(conv) ? `/portal/messages/${conv}` : `/portal/messages${query ? `?${query}` : ''}`;
+    }],
+    [new RegExp(`^/portal/messages/${id}$`), (m) => `/portal/messages/${m[1]}`],
     [/^\/portal$/, () => '/portal'],
     [/^\/q\/([^/]+)$/, (m) => `/q/${m[1]}`],
   ];

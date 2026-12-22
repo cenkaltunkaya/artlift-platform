@@ -24,7 +24,8 @@ export const PERMISSION_CATALOG = {
   /** Aşama 9: inspection — bina yöneticisi denetim geçmişini, raporları ve kusurları görür. */
   /** Aşama 10: account — bakiye, hareketler, ekstre ve makbuzlar; pay — online ödeme (bina yöneticisi). */
   /** Aşama 13: report_monthly — bina yöneticisi binasının aylık bakım özetini (ve PDF'ini) görür. */
-  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection', 'account', 'pay', 'report_monthly'],
+  /** 22.12.2026: message — müşteri tarafı kişinin Mesajlar'dan firmaya yazması (tüm müşteri rolleri). */
+  portal: ['read', 'report', 'approve', 'manage', 'quote', 'workorder', 'inspection', 'account', 'pay', 'report_monthly', 'message'],
   /** Aşama 6. read_own: yalnızca kendi araç deposu. view_cost: alış fiyatı ve stok değeri. */
   stock: ['read', 'manage', 'move', 'count', 'view_cost', 'read_own'],
   /** Aşama 7. view_cost: kalem maliyeti ve kâr (yalnızca iç ekranlar). */
@@ -60,6 +61,12 @@ export const PERMISSION_CATALOG = {
   message: ['read', 'resend', 'settings'],
   /** 22.12.2026: panelden müşterilere duyuru gönderme, gönderim geçmişi ve okundu sayıları (Yetkili + Ofis). */
   announcement: ['manage'],
+  /**
+   * 22.12.2026: müşteri mesajları. read: tüm konuşmalar (gelen kutusu, cari kartı); reply: yanıt, iç not, "Çözüldü"
+   * (read yoksa yalnız kendisine yazılan / atanan / bakım-arıza teknisyeni olduğu binadaki "Teknik" konuşmalar);
+   * manage: konuşmayı bir personele atama.
+   */
+  conversation: ['read', 'reply', 'manage'],
   /**
    * Aşama 12 (personel). staff: read — personel kartı (hassas alanlar hariç); manage — kart, izin açılışı, belgeler,
    * ayrılış; sensitive — doğum tarihi ve acil durum kişisi.
@@ -196,6 +203,9 @@ export const SYSTEM_ROLE_TEMPLATES: {
       'message.read',
       'message.resend',
       'announcement.manage',
+      'conversation.read',
+      'conversation.reply',
+      'conversation.manage',
       'staff.read',
       'leave.request',
       'leave.read',
@@ -215,7 +225,7 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
+    permissions: ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own', 'conversation.reply'],
   },
   // 19.12.2026 kullanıcı denemesi: depo ve satın almaya bakan ofis çalışanı için hazır rol. Cari, teklif, tahsilat yok.
   {
@@ -225,8 +235,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
     mobile: true,
     permissions: ['stock.read', 'stock.manage', 'stock.move', 'stock.count', 'stock.view_cost', 'report.read', 'report.export', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
   },
-  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay', 'portal.report_monthly'] },
+  { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay', 'portal.report_monthly', 'portal.message'] },
   // 19.12.2026 Cenk: görevli ve sakin ekstreyi görür (bina ayarı açık ve cari tek binalıysa; ödeme yapmaz).
-  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report'] },
-  { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.account'] },
+  { key: 'building_staff', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.message'] },
+  { key: 'resident', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.account', 'portal.message'] },
 ];

@@ -51,6 +51,8 @@ describe('zil bildirimi → açılacak yer', () => {
   });
   it('duyuru bildirimi uygulamadaki Mesajlar sekmesini açar, duyuru vurgulanır (22.12.2026)', () => {
     expect(notificationTarget({ type: 'portal.announcement_critical', data: { url: `/portal/messages?announcement=${id}`, announcementId: id } }, 'portal', none)).toEqual({ app: `/portal/messages?announcement=${id}` });
+    // Konuşma yanıtı → konuşma ekranı (22.12.2026).
+    expect(notificationTarget({ type: 'portal.message_reply', data: { url: `/portal/messages?conversation=${id}`, conversationId: id } }, 'portal', none)).toEqual({ app: `/portal/messages/${id}` });
   });
   it('müşteri tarafında başka tarafın adresi açılmaz', () => {
     expect(appRouteForUrl(`/field/faults/${id}`, 'portal')).toBe('/portal');

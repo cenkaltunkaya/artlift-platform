@@ -181,7 +181,8 @@
       "inspections": "Denetim / Etiket takibi",
       "settings": "Firma ayarları",
       "fieldWorkOrders": "İşlerim",
-      "announcements": "Müşterilere duyuru"
+      "announcements": "Müşterilere duyuru",
+      "customerMessages": "Müşteri yazışmaları gelen kutusu"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -193,7 +194,8 @@
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
     "announcements": "Duyurular",
-    "portalMessages": "Mesajlar"
+    "portalMessages": "Mesajlar",
+    "customerMessages": "Müşteri mesajları"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -652,7 +654,8 @@
       "inspection": "Portalda denetim geçmişini, raporları ve kusurları görme (bina yöneticisi)",
       "account": "Portalda cari bakiyesi, hareketler, makbuzlar ve ekstre (bina yöneticisi)",
       "pay": "Portaldan online ödeme (bina yöneticisi)",
-      "report_monthly": "Portalda aylık bakım özeti (bina yöneticisi)"
+      "report_monthly": "Portalda aylık bakım özeti (bina yöneticisi)",
+      "message": "Portaldan/uygulamadan firmaya mesaj yazma"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -768,6 +771,12 @@
     "announcement": {
       "_title": "Duyurular",
       "manage": "Müşterilere duyuru gönderme ve gönderim geçmişi"
+    },
+    "conversation": {
+      "_title": "Müşteri mesajları",
+      "read": "Tüm müşteri mesajlarını görme",
+      "reply": "Kendisine yazılan müşteri mesajlarını görme ve yanıtlama",
+      "manage": "Müşteri mesajlarını personele atama"
     }
   },
   "settings": {
@@ -908,7 +917,8 @@
       "payment_reminder": "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun.",
       "announcement_critical": "Kritik duyuru: {title}",
       "announcement_urgent": "Acil duyuru: {title}",
-      "announcement_important": "Duyuru: {title}"
+      "announcement_important": "Duyuru: {title}",
+      "message_reply": "Mesajınıza yanıt geldi ({number})"
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
@@ -983,7 +993,10 @@
       "report_export_burst": "Bir personel son 1 saatte çok sayıda rapor indirdi.",
       "field_unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
       "user_deletion_requested": "Yeni hesap silme talebi var",
-      "portal_manager_left": "Yöneticisi kalmayan bina var"
+      "portal_manager_left": "Yöneticisi kalmayan bina var",
+      "conversation_new": "Yeni müşteri mesajı ({number})",
+      "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
+      "conversation_assigned": "Size müşteri mesajı atandı ({number})"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1056,7 +1069,12 @@
     "emptyUnread": "Okunmamış bildirim yok.",
     "loadMore": "Daha eski bildirimler",
     "repeated": "×{count}",
-    "repeatedLabel": "{count} kez geldi"
+    "repeatedLabel": "{count} kez geldi",
+    "conversation": {
+      "new": "Yeni müşteri mesajı {number} ({building})",
+      "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
+      "assigned": "Size müşteri mesajı atandı {number} ({building})"
+    }
   },
   "audit": {
     "title": "İşlem geçmişi",
@@ -1487,6 +1505,15 @@
       },
       "announcement": {
         "send": "Müşterilere duyuru gönderildi"
+      },
+      "conversation": {
+        "create": "Müşteri yeni mesaj açtı",
+        "customer_reply": "Müşteri mesaja yanıt yazdı",
+        "reply": "Müşteri mesajı yanıtlandı",
+        "note": "Müşteri mesajına iç not eklendi",
+        "resolve": "Müşteri mesajı çözüldü olarak işaretlendi",
+        "reopen": "Müşteri mesajı yeniden açıldı",
+        "assign": "Müşteri mesajı personele atandı"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1536,7 +1563,8 @@
       "supplier": "Tedarikçi",
       "contact": "Kişi",
       "call": "Görüşme notu",
-      "announcement": "Duyuru"
+      "announcement": "Duyuru",
+      "conversation": "Müşteri mesajı"
     },
     "filters": {
       "person": "Kişi",
@@ -1904,7 +1932,10 @@
     "call_note_not_open": "Bu not geri dönülecekler listesinde değil.",
     "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok.",
     "announcement_target_empty": "Duyurunun kime gideceğini seçin.",
-    "announcement_no_recipients": "Seçtiğiniz hedefte duyuruyu alacak müşteri kullanıcısı yok."
+    "announcement_no_recipients": "Seçtiğiniz hedefte duyuruyu alacak müşteri kullanıcısı yok.",
+    "conversation_building_required": "Lütfen mesajın hangi binayla ilgili olduğunu seçin.",
+    "conversation_technician_invalid": "Seçtiğiniz usta bu binanın ustası değil. Listeden seçin.",
+    "conversation_assignee_invalid": "Bu kişiye müşteri mesajı atanamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -10415,6 +10446,107 @@
     "announcements": "Duyurular",
     "announcementsHint": "Firmanın size gönderdiği duyurular.",
     "unread": "{count} okunmamış duyuru",
-    "noAnnouncements": "Henüz duyuru yok."
+    "noAnnouncements": "Henüz duyuru yok.",
+    "newMessage": "Yeni mesaj",
+    "conversations": "Mesajlarım",
+    "conversationsHint": "Firmaya yazdığınız konular ve yanıtlar.",
+    "conversationsUnread": "{count, plural, one {# yeni yanıt} other {# yeni yanıt}}",
+    "noConversations": "Henüz mesajınız yok.",
+    "noConversationsHint": "Yönetime, idari işlere veya binanızın ustasına yazabilirsiniz.",
+    "newReply": "Yeni yanıt",
+    "resolved": "Çözüldü",
+    "resolvedHint": "Firma bu konuyu çözüldü olarak işaretledi. Yazarsanız yeniden açılır.",
+    "companyPrefix": "Firma:",
+    "youPrefix": "Siz:",
+    "to": {
+      "MANAGEMENT": "Yönetim",
+      "OFFICE": "İdari işler / muhasebe",
+      "TECHNICIAN": "Teknik / usta"
+    },
+    "new": {
+      "title": "Yeni mesaj",
+      "description": "Firmaya yazın; yanıt gelince bildirim alırsınız.",
+      "to": "Kime yazıyorsunuz?",
+      "hint": {
+        "MANAGEMENT": "Firma yetkilisi: sözleşme, şikâyet, öneri",
+        "OFFICE": "Fatura, ödeme, evrak, randevu",
+        "TECHNICIAN": "Binanıza bakan usta: teknik soru"
+      },
+      "pickRecipient": "Kime yazdığınızı seçin.",
+      "building": "Hangi bina?",
+      "pickBuilding": "Bina seçin",
+      "technician": "Usta",
+      "pickTechnician": "Usta seçin",
+      "technicianOne": "Mesajınız binanızın ustasına gider: {name}",
+      "noTechnician": "Binanıza tanımlı usta yok. İdari işlere yazabilirsiniz.",
+      "subject": "Konu",
+      "subjectPlaceholder": "Örn. Kapı sesli kapanıyor",
+      "body": "Mesajınız",
+      "bodyHint": "Arıza için \"Arıza bildir\"i kullanın; asansörde mahsur kalan varsa hemen firmayı arayın.",
+      "send": "Gönder",
+      "sent": "Mesajınız gönderildi"
+    }
+  },
+  "conversations": {
+    "title": "Müşteri mesajları",
+    "description": "Müşterilerin portal ve uygulamadan yazdığı mesajlar. Yanıtlayın, iç not ekleyin, çözüldü olarak işaretleyin.",
+    "filter": {
+      "unassigned": "Atanmamış",
+      "mine": "Bana atanan",
+      "open": "Açık",
+      "resolved": "Çözüldü",
+      "all": "Tümü"
+    },
+    "search": "Konu, numara, cari veya bina ara",
+    "customerFilterClear": "Cari: {name} ✕",
+    "emptySearch": "Aramaya uyan mesaj yok.",
+    "empty": {
+      "unassigned": "Atanmamış mesaj yok.",
+      "mine": "Size atanmış açık mesaj yok.",
+      "open": "Açık mesaj yok.",
+      "resolved": "Çözülmüş mesaj yok.",
+      "all": "Henüz müşteri mesajı yok."
+    },
+    "emptyHint": "Müşteriler portalda ve uygulamada Mesajlar sekmesinden yazar; burada görünür ve size bildirim gelir.",
+    "status": {
+      "OPEN": "Açık",
+      "RESOLVED": "Çözüldü"
+    },
+    "waiting": "Yanıt bekliyor",
+    "unreadLabel": "okunmamış",
+    "staffPrefix": "Siz:",
+    "recipient": {
+      "MANAGEMENT": "Yönetime",
+      "OFFICE": "İdari işlere",
+      "TECHNICIAN": "Ustaya"
+    },
+    "assignedTo": "Atanan: {name}",
+    "unassigned": "Atanmadı",
+    "assignee": "İlgilenen personel",
+    "assignedToast": "Atama kaydedildi",
+    "resolve": "Çözüldü",
+    "reopen": "Yeniden aç",
+    "resolvedToast": "Mesaj çözüldü olarak işaretlendi",
+    "reopenedToast": "Mesaj yeniden açıldı",
+    "resolvedHint": "Bu mesaj çözüldü. Yeni yazılan mesaj konuyu yeniden açar.",
+    "writer": "Yazan",
+    "customer": "Cari",
+    "building": "Bina",
+    "you": "Siz",
+    "internalBadge": "İç not · müşteri görmez",
+    "internalToggle": "İç not olarak kaydet (müşteriye gitmez)",
+    "replyPlaceholder": "Yanıtınızı yazın",
+    "notePlaceholder": "İç not yazın (yalnız personel görür)",
+    "send": "Gönder",
+    "saveNote": "Notu kaydet",
+    "sent": "Yanıt gönderildi; müşteriye bildirim gitti",
+    "noteSaved": "İç not kaydedildi",
+    "noAttachments": "Fotoğraf/dosya eki şimdilik yok; gerekirse müşteriyi arayın.",
+    "cardTitle": "Müşteri mesajları",
+    "cardOpen": "{count, plural, one {# açık mesaj} other {# açık mesaj}}",
+    "cardLast": "Son mesaj {when}",
+    "cardEmpty": "Mesaj yok",
+    "cardEmptyHint": "Bu carinin portal/uygulama kullanıcıları henüz mesaj yazmadı.",
+    "cardAll": "Tüm mesajları gör"
   }
 }

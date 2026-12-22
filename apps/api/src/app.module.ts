@@ -33,6 +33,8 @@ import { ContactsService } from './registry/contacts.service.js';
 import { CallNotesController } from './calls/call-notes.controller.js';
 import { AnnouncementsController, PortalAnnouncementsController, PortalInboxController } from './announcements/announcement.controller.js';
 import { AnnouncementService } from './announcements/announcement.service.js';
+import { ConversationsController, PortalConversationsController } from './conversations/conversation.controller.js';
+import { ConversationService } from './conversations/conversation.service.js';
 import { CallNotesService } from './calls/call-notes.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
@@ -156,6 +158,8 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     AnnouncementsController,
     PortalAnnouncementsController,
     PortalInboxController,
+    ConversationsController,
+    PortalConversationsController,
     BuildingsController,
     ElevatorsController,
     PublicElevatorController,
@@ -242,6 +246,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     ContactsService,
     CallNotesService,
     AnnouncementService,
+    ConversationService,
     BuildingsService,
     ElevatorsService,
     ImportService,

@@ -365,6 +365,8 @@ export const CUSTOMER_NOTIFICATION_TYPES = [
   'portal.announcement_critical',
   'portal.announcement_urgent',
   'portal.announcement_important',
+  /** 22.12.2026: firmadan müşterinin konuşmasına yanıt geldi. */
+  'portal.message_reply',
 ] as const;
 export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
 export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);
@@ -378,6 +380,8 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
+  // 22.12.2026: müşteri mesajı kişiye/ekibine yazılmıştır (yeni, yanıt, atama).
+  if (type.startsWith('conversation.')) return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
   // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)

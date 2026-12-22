@@ -1,13 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import PDFDocument from 'pdfkit';
 import type { Checklist, CheckResult } from '@artlift/shared';
 
 const require = createRequire(import.meta.url);
-const FONT_DIR = join(dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
-export const FONT = join(FONT_DIR, 'DejaVuSans.ttf');
-export const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
+export { FONT, FONT_BOLD } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
 
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
@@ -78,40 +75,14 @@ const fmt = (d: Date, locale: string) =>
 /** Müşteriye giden bakım formu. Ücret ve iç bilgiler bu belgeye girmez. */
 export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: `${t.title} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
+  const { doc, done, frame } = createPdf('A4', { Title: `${t.title} ${d.number}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
 
   // Başlık: logo + firma bilgisi solda, belge adı ve numara sağda.
-  let y = 40;
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, y, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi: yalnızca firma adı yazılır */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, y, { width: 260 });
-  doc.font('regular').fontSize(8).fillColor(muted);
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(16).fillColor(brand).text(t.title!, 340, y, { width: W - 300, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t.number}: ${d.number}`, 340, doc.y + 2, { width: W - 300, align: 'right' });
-  doc.fillColor(muted).text(`${t.period}: ${d.period}`, 340, doc.y + 1, { width: W - 300, align: 'right' });
-  y = Math.max(doc.y, 92) + 12;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 10;
+  let { y } = drawHeader(doc, frame, d.company, t.title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.period}: ${d.period}`, muted: true }]);
 
   // Bilgi kutusu: iki sütun.
   const info: [string, string][] = [
@@ -218,16 +189,8 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 2, { width: colW - 30, height: 36, ellipsis: true });
   }
 
-  // Alt bilgi her sayfada; alt kenar boşluğu geçici kaldırılır (yoksa yeni sayfa açılır).
-  const range = doc.bufferedPageRange();
-  for (let i = range.start; i < range.start + range.count; i++) {
-    doc.switchToPage(i);
-    const bottom = doc.page.margins.bottom;
-    doc.page.margins.bottom = 0;
-    const label = range.count > 1 ? `${t.footer}  ·  ${i + 1}/${range.count}` : t.footer!;
-    doc.font('regular').fontSize(7).fillColor(muted).text(label, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
-    doc.page.margins.bottom = bottom;
-  }
+  // Alt bilgi her sayfada (sayfa numarasıyla).
+  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t.footer}  ·  ${i}/${n}` : t.footer!));
   doc.end();
   return done;
 }

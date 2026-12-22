@@ -135,6 +135,9 @@ Teknisyen (`maintenance.perform`) bakım listesinde yalnızca kendisine atanmı�
 
 **PDF:** pdfkit + DejaVu Sans (Türkçe karakterler). Metinler `pdf.maintenance.*` çevirilerinden gelir.
 
+**Evrak boyutu (22.12.2026; gereksinimler §9 "Evrak boyutu"):** tüm PDF üreticileri `common/pdf-paper.ts` üzerinden açılır: `createPdf(paper, info)` (`PAPER.A4` 595.28×841.89 pt, kenar 40; `PAPER.A5` 419.53×595.28 pt, kenar 28; her zaman `layout: 'portrait'`), `pageFrame` (kullanılabilir alan, alt bilgiye yer bırakan `bottom`), `splitWidths` (sütunlar sabit piksel değil sayfa genişliğinden), `drawHeader` (logo + firma solda, belge adı sağda; sağ sütun yazı genişliğine göre %30–%50, iki sütun üst üste binmez), `drawFooter` (alt kenar boşluğu geçici kaldırılır; eskiden rapor PDF'inde boş ikinci sayfa açılıyordu). A5: `renderReceiptPdf`, `renderMovementPdf`, `renderAssetPdf`; diğerleri A4. Yeni belge eklenirken boyut bu listeye yazılır; testler (`src/common/pdf-paper.test.ts`, entegrasyonda `paperOf`/`pdfPaper`) MediaBox'tan boyutu ve dikey yönü doğrular.
+**Telefonda PDF önizleme:** iOS Safari/PWA `iframe` içindeki PDF'i doğal boyutunda gösterip kesiyordu. Web `components/pdf-actions.tsx` önizlemesi sayfaları `pdfjs-dist` (legacy derleme, yalnız önizleme açılınca yüklenir) ile ekran genişliğinde `canvas`'a çizer; genişlik değişince (telefon yan çevrilince) yeniden çizer. pdf.js açılamazsa eski `iframe`'e düşer. Paylaş / İndir / Yazdır ve masaüstünde "yeni sekmede aç" değişmedi.
+
 Aşama 4'te eklenenler:
 ```
 fault.read  fault.open  fault.claim  fault.assign  fault.manage

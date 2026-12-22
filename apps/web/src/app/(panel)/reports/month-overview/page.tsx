@@ -129,7 +129,7 @@ export default function MonthOverviewPage() {
         title={t('title')}
         description={d ? monthName(d.month) : t('description')}
         actions={
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <div data-header-keep className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <Input
               type="month"
               aria-label={t('month')}

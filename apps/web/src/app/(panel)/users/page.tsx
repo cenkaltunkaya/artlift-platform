@@ -11,7 +11,8 @@ import { UserStatusBadge } from '@/components/users/status-badge';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { MobileTabSelect } from '@/components/ui/mobile-filters';
-import { formatPhone, fullName, initials, useDate } from '@/lib/format';
+import { formatPhone, fullName, useDate } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import { useCan } from '@/lib/session';
 import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
@@ -153,7 +154,7 @@ export default function UsersPage() {
                   <tr key={u.id} className="group relative hover:bg-canvas/60">
                     <td className="px-4 py-3">
                       <Link href={`/users/${u.id}`} className="flex items-center gap-3 font-medium after:absolute after:inset-0">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">{initials(u)}</span>
+                        <Avatar user={u} />
                         <span className="flex items-center gap-1.5">
                           {fullName(u)}
                           {u.totpEnabled && <ShieldCheck className="size-3.5 text-success" aria-label={t('twoFactorOn')} />}
@@ -181,7 +182,7 @@ export default function UsersPage() {
               {rows.map((u) => (
                 <li key={u.id}>
                   <Link href={`/users/${u.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-strong">{initials(u)}</span>
+                    <Avatar user={u} size="lg" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 font-medium">
                         <span className="truncate">{fullName(u)}</span>

@@ -2,7 +2,7 @@
 import { BackLink } from '@/components/registry/back-link';
 import { toLocale, type Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Archive, ImageOff, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -17,9 +17,10 @@ import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/componen
 import { PermissionOverrides } from '@/components/users/permission-overrides';
 import { UserStatusBadge } from '@/components/users/status-badge';
 import { UserForm } from '@/components/users/user-form';
-import { api, ApiError, patch, post } from '@/lib/api';
+import { api, ApiError, del, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { formatPhone, fullName, initials, useDate } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
+import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useCan, useMe } from '@/lib/session';
 import type { Role, SessionRow, User } from '@/lib/types';
 
@@ -84,7 +85,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       <div>
         <BackLink href="/users">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-on-brand">{initials(u)}</span>
+          <Avatar user={u} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {fullName(u)}
@@ -131,6 +132,31 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               {can('user.manage_sessions') && (
                 <MenuItem icon={<LogOut />} onSelect={() => revokeSessions.mutate()}>
                   {t('revokeSessions')}
+                </MenuItem>
+              )}
+              {/* 22.12.2026: uygunsuz fotoğrafı personel yöneticisi kaldırabilir (yükleyemez; yalnız kişi kendisi yükler). */}
+              {(can('user.update') || can('staff.manage')) && !isSelf && u.photoFileId && (
+                <MenuItem
+                  icon={<ImageOff />}
+                  onSelect={() =>
+                    confirm({
+                      title: t('removePhotoTitle', { name: fullName(u) }),
+                      description: t('removePhotoText'),
+                      confirmLabel: t('removePhoto'),
+                      danger: true,
+                      run: async () => {
+                        try {
+                          await del(`/users/${id}/photo`);
+                          updated({ ...u, photoFileId: null });
+                          toast.success(t('photoRemoved'));
+                        } catch (e) {
+                          fail(e);
+                        }
+                      },
+                    })
+                  }
+                >
+                  {t('removePhoto')}
                 </MenuItem>
               )}
               {can('user.archive') && !isSelf && !archived && (

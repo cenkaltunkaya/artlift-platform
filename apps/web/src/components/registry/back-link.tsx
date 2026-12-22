@@ -2,7 +2,8 @@
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, type ReactNode } from 'react';
-import { useBackNav } from '@/lib/back-nav';
+import { usePathname } from 'next/navigation';
+import { useBackNav, usePreviousPage } from '@/lib/back-nav';
 import { cn } from '@/lib/cn';
 
 /**
@@ -34,4 +35,15 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
       {children}
     </Link>
   );
+}
+
+/**
+ * Menü dışından açılan sayfalar (avatardan Profilim) için "‹ Geri": uygulamada gelinen sayfaya döner (adresteki süzgeçler
+ * dahil); sayfa doğrudan açıldıysa `fallback`e. Telefonda üst çubukta durur (Cenk 22.12.2026).
+ */
+export function BackToPrevious({ fallback, label }: { fallback: string; label: string }) {
+  const previous = usePreviousPage();
+  const here = usePathname();
+  const href = previous && previous.split('?')[0] !== here && !previous.startsWith('/login') ? previous : fallback;
+  return <BackLink href={href}>{label}</BackLink>;
 }

@@ -152,7 +152,7 @@ describe('Tek teknisyen seçici: staff-options iş yükü ve izin', () => {
 
     // workload olmadan yanıt eskisi gibi (süzgeçler kullanır)
     const plain = (await s.office.client.get('/elevators/staff-options')).body.find((u: { id: string }) => u.id === s.t1.id);
-    expect(plain).toEqual({ id: s.t1.id, firstName: 'Test', lastName: 'Teknisyen', field: true });
+    expect(plain).toEqual({ id: s.t1.id, firstName: 'Test', lastName: 'Teknisyen', field: true, photoFileId: null });
   });
 
   it('bugün planlı bakım sorumlu teknisyene sayılır', async () => {

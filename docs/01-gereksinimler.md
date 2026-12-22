@@ -60,6 +60,12 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Başka hiç kimse (diğer yetkililer dahil) bu seçeneği görmez ve kullanamaz; sunucu da reddeder. Başlatma ve bitirme işlem geçmişine kurucunun adıyla yazılır. Kişinin şifresi ve oturumları etkilenmez, kişi haberdar edilmez.
 - Kurucu kendi hesabına dönmek için banttaki düğmeye basar; çıkış yaparsa kip de biter.
 
+### Profil fotoğrafı ve dil tercihi (22.12.2026, Cenk isteği)
+- Herkes (personel ve müşteri tarafı kişi) **Profilim**'den kendi fotoğrafını yükler, değiştirir, kaldırır (telefonda kamera veya galeri; kare kırpılır, 512 px'e küçültülür). Başkası adına fotoğraf yüklenemez; personel yöneticisi (kullanıcı düzenleme veya personel yönetimi izni) başkasının fotoğrafını yalnız **kaldırabilir**. Fotoğraf üst çubuktaki yuvarlakta, personel/kullanıcı listesinde ve kartında, teknisyen seçicide baş harflerin yerine görünür.
+- **Görme:** firmadaki personel firmadaki herkesin fotoğrafını görür; müşteri tarafı kişi yalnız kendi fotoğrafını görür. **Teknisyen fotoğrafı müşteriye varsayılan olarak gösterilmez** (karar Cenk'te; açılırsa portal ve SMS/PDF'ler ayrıca ele alınır).
+- **KVKK:** fotoğraf kişisel veridir (biyometrik veri olarak işlenmez; yüz tanıma yok). Yüklemek isteğe bağlıdır, kişi istediği an kaldırır; kaldırılınca hiçbir ekranda görünmez. Aydınlatma metnine "profil fotoğrafı (isteğe bağlı, kişinin kendisi yükler; firma içinde tanınma amacıyla)" maddesi eklenir (avukat kontrolü). Eski dosyalar diskte kalır; işten ayrılış/hesap silme ile birlikte temizlenmesi saklama süreleri kararına bağlanır.
+- **Dil:** kişisel tercihtir, kişinin hesabına kaydedilir (başka cihazdan girişte de aynı dil). Seçim yeri: **Ayarlar > Kişisel > Dil** (Ayarlar'ı görenler) ve herkes için **Profilim > Dil** (teknisyen, müşteri portalı dahil). Üst çubukta ve kişi menüsünde dil seçimi yoktur. Giriş ekranının altında küçük bir dil bağlantısı kalır (giriş öncesi hesap bilinmez); orada seçilen dil oturum açılınca hesaba yazılır. Firmanın varsayılan dili (Ayarlar > Görünüm) yalnız yeni kişiler ve giriş öncesi ekranlar içindir.
+
 ### Müşteri tarafı kayıt
 - Asansördeki QR veya binaya özel davet kodu ile kayıt; kullanıcı otomatik o binaya bağlanır.
 - Bina yöneticisini Artlift onaylar; görevli ve sakinleri bina yöneticisi onaylar.

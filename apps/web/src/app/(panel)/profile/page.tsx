@@ -1,23 +1,24 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { changePasswordSchema, LOCALES, toLocale, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronRight, KeyRound, MonitorSmartphone, Shield, ShieldCheck, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { DeleteAccountCard } from '@/components/delete-account';
-import { setLocaleCookie } from '@/components/locale-switcher';
+import { LanguageCard } from '@/components/locale-switcher';
+import { ProfilePhoto } from '@/components/profile-photo';
+import { BackToPrevious } from '@/components/registry/back-link';
 import { PasswordInput } from '@/components/password-input';
 import { SessionList } from '@/components/session-list';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input, Select } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, del, patch, post } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
@@ -31,13 +32,11 @@ type ProfileOutput = z.output<typeof updateProfileSchema>;
 function ProfileCard() {
   const t = useTranslations('profile');
   const ta = useTranslations('auth');
-  const tl = useTranslations('locale');
   const me = useMe();
   const qc = useQueryClient();
-  const router = useRouter();
   const form = useForm<ProfileValues, unknown, ProfileOutput>({
     resolver: zodResolver(updateProfileSchema),
-    defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '', locale: toLocale(me.user.locale) },
+    defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '' },
   });
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
@@ -49,10 +48,6 @@ function ProfileCard() {
       await patch('/me', emailChanging ? { ...v, currentPassword } : v);
       await qc.invalidateQueries({ queryKey: meQueryKey });
       form.reset({ ...form.getValues(), currentPassword: '' });
-      if (v.locale && v.locale !== me.user.locale) {
-        setLocaleCookie(v.locale);
-        router.refresh();
-      }
       toast.success(t('saved'));
     } catch (err) {
       apply(err);
@@ -79,17 +74,6 @@ function ProfileCard() {
             {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.currentPassword} autoComplete="current-password" {...form.register('currentPassword')} />}
           </Field>
         )}
-        <Field label={t('locale')}>
-          {(id) => (
-            <Select id={id} {...form.register('locale')}>
-              {LOCALES.map((l) => (
-                <option key={l} value={l}>
-                  {tl(l)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
         <div className="flex items-end justify-end sm:col-span-2">
           <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>
             {t('save')}
@@ -303,7 +287,7 @@ function SessionsCard() {
   );
 }
 
-/** Sayfanın başında kim olduğunuzu gösteren kart: baş harfler, ad, rol, telefon, güvenlik durumu. */
+/** Sayfanın başında kim olduğunuzu gösteren kart: fotoğraf (yoksa baş harfler; dokununca yüklenir), ad, rol, telefon, güvenlik durumu. */
 function IdentityCard() {
   const t = useTranslations('profile');
   const me = useMe();
@@ -311,9 +295,7 @@ function IdentityCard() {
   const roles = me.roles.map((r) => r.name);
   return (
     <Card className="flex flex-wrap items-center gap-x-5 gap-y-4 p-5">
-      <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xl font-semibold text-brand-strong">
-        {`${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`.toLocaleUpperCase('tr')}
-      </span>
+      <ProfilePhoto />
       <div className="min-w-0 flex-1 basis-52">
         <p className="truncate text-lg font-semibold">
           {u.firstName} {u.lastName}
@@ -353,12 +335,18 @@ function IdentityCard() {
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
+  const tc = useTranslations('common');
   const me = useMe();
   return (
     <div className="flex flex-col gap-6">
+      {/* Cenk 22.12.2026: avatardan açılınca geri dönüş yolu (telefonda üst çubukta "‹ Geri"). */}
+      <div className="-mb-6">
+        <BackToPrevious fallback="/" label={tc('back')} />
+      </div>
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
       <IdentityCard />
       <ProfileCard />
+      <LanguageCard />
       <PasswordCard />
       <TwoFactorCard />
       <SessionsCard />

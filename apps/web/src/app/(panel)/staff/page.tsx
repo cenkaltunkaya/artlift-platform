@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/field';
-import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import type { StaffListRow } from '@/lib/staff';
 import { StaffTabs } from '@/components/section-tabs';
 
@@ -79,7 +80,7 @@ export default function StaffListPage() {
             {rows.map((r) => (
               <li key={r.id}>
                 <Link href={`/staff/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
-                  <InitialsTile name={fullName(r)} />
+                  <Avatar user={r} size="md" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{fullName(r)}</span>
                     <span className="block truncate text-[13px] text-muted">

@@ -20,6 +20,7 @@ import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { ReportSettingsCard } from '@/components/reports/settings-card';
 import { MessagingSettingsCard } from '@/components/messages/settings-card';
 import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/settings-cards';
+import { LanguageCard } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
@@ -269,6 +270,14 @@ export default function SettingsPage() {
   return (
     <div className="pb-20">
       <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      {/* Cenk 22.12.2026: dil kişiseldir (yalnız giren kişinin ekranı); firma ayarlarından önce, "Dil" başlığında. */}
+      <section aria-labelledby="settings-personal" className="mb-6 flex flex-col gap-3">
+        <div>
+          <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
+          <p className="text-[13px] text-muted">{t('personal.text')}</p>
+        </div>
+        <LanguageCard />
+      </section>
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>

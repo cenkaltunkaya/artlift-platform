@@ -78,7 +78,10 @@
     "choose": "Choose language",
     "label": "Language",
     "tr": "Türkçe",
-    "en": "English"
+    "en": "English",
+    "text": "Language of your screens and the notifications you receive. Your choice is saved to your account and stays the same on other phones.",
+    "saved": "Language saved: {locale}",
+    "switchTo": "Change language: {locale}"
   },
   "nav": {
     "main": "Main menu",
@@ -194,7 +197,8 @@
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
     "deleted": "Deleted records",
-    "portalScorecard": "Performance scorecard"
+    "portalScorecard": "Performance scorecard",
+    "userMenu": "Account menu: {name}"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -518,7 +522,11 @@
       "dnd": "Rings in silent mode",
       "web": "{count, plural, one {Browser: # device} other {Browser: # devices}}",
       "pending": "{count, plural, one {# record waiting} other {# records waiting}}"
-    }
+    },
+    "removePhoto": "Remove photo",
+    "removePhotoTitle": "Remove the photo of {name}?",
+    "removePhotoText": "Initials will be shown instead. The person can upload a new photo.",
+    "photoRemoved": "Photo removed."
   },
   "roles": {
     "title": "Roles & permissions",
@@ -820,7 +828,11 @@
       "backups": "Daily backups and restore",
       "dataCleanup": "Test records before going live"
     },
-    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped."
+    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped.",
+    "personal": {
+      "title": "Personal",
+      "text": "Only affects your own screen."
+    }
   },
   "profile": {
     "title": "My profile",
@@ -865,6 +877,22 @@
     "identity": {
       "twoFactorOn": "Two-step verification on",
       "twoFactorOff": "Two-step verification off"
+    },
+    "photo": {
+      "upload": "Add photo",
+      "change": "Change photo",
+      "remove": "Remove",
+      "removeTitle": "Remove photo?",
+      "removeText": "Your initials will be shown instead.",
+      "removed": "Photo removed.",
+      "saved": "Your photo was saved.",
+      "cropTitle": "Position your photo",
+      "cropArea": "Photo frame: drag or use the arrow keys to move",
+      "cropHint": "Drag with your finger, zoom with the slider. The round area will be shown.",
+      "zoom": "Zoom",
+      "cancel": "Cancel",
+      "save": "Save",
+      "notImage": "This file could not be opened as a photo. Choose another photo."
     }
   },
   "sessions": {
@@ -1089,7 +1117,9 @@
         "revoke_sessions": "Staff sessions closed",
         "deletion_request_resolve": "Account deletion request resolved",
         "deletion_requested": "Account deletion requested",
-        "self_deleted": "User deleted their own account"
+        "self_deleted": "User deleted their own account",
+        "photo": "Profile photo uploaded",
+        "photo_remove": "Profile photo removed"
       },
       "role": {
         "create": "Role created",

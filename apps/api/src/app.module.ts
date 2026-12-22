@@ -19,6 +19,8 @@ import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms/sms.provider.js';
 import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
 import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
+import { UserPhotoController } from './users/user-photo.controller.js';
+import { UserPhotoService } from './users/user-photo.service.js';
 import { UsersService } from './users/users.service.js';
 import { RolesController } from './roles/roles.controller.js';
 import { RolesService } from './roles/roles.service.js';
@@ -146,6 +148,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     ViewAsController,
     MeController,
     UsersController,
+    UserPhotoController,
     RolesController,
     SettingsController,
     AuditController,
@@ -239,6 +242,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     RolesService,
     SettingsService,
     StorageService,
+    UserPhotoService,
     CustomersService,
     ContactsService,
     CallNotesService,

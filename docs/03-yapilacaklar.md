@@ -20,6 +20,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Muayene kuruluşuna (veya avukata) sor:** sarı etikette kusur giderme süresi 120 gün, kırmızıda 60 gün mü? (19.12.2026'dan beri Ayarlar > Yıllık denetim'de iki ayrı süre; varsayılan 120/60, farklıysa oradan değiştir.)
 
 - [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
+- [ ] 📱 **Karar ver (profil fotoğrafı, 22.12.2026):** teknisyen fotoğrafı müşteriye (portalda "teknisyen yolda" vb.) gösterilsin mi? Şimdilik gösterilmiyor.
+- [ ] 📱 Profilim'den kendi fotoğrafını yükle, Ayarlar > Kişisel > Dil'i dene; avatardan Profilim'e girip üstteki "‹ Geri" ile çık (22.12.2026)
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
@@ -162,3 +164,6 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Aşama 15: UptimeRobot izleme adreslerini sahibe ver; SSH anahtarı üretme adımlarını telefon/bilgisayar ekranına göre yaz (19.12.2026, el kitabında)
 - [ ] 💻 Aşama 15: test verisi tarama betiği (yalnız liste) ve sahibe onay tablosu; geçiş günü sıfırlama/temizlik
 - [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)
+- [x] 💻 Cenk 22.12.2026 üç istek: dil seçimi Ayarlar > Dil ve Profilim > Dil'e (üst çubuk ve kişi menüsünden kalktı, hesaba kaydedilir), Profilim'den profil fotoğrafı, avatardan açılan Profilim'de "‹ Geri"
+- [ ] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (web'de var; dil seçimi uygulamada zaten "Ben" ekranında)
+- [ ] 💻 Profil fotoğrafı: hesap silme / işten ayrılışta eski fotoğraf dosyalarının diskten temizlenmesi (saklama süresi kararıyla)

@@ -19,7 +19,8 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import { formatPhone, fullName, initials } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
+import { formatPhone, fullName } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import {
   thisMonth,
@@ -186,12 +187,7 @@ function Card_({ id }: { id: string }) {
       <div>
         <BackLink href="/staff">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-4">
-          <span
-            aria-hidden
-            className="flex size-14 items-center justify-center rounded-full bg-brand text-lg font-semibold text-on-brand"
-          >
-            {initials(c.user)}
-          </span>
+          <Avatar user={c.user} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
               {fullName(c.user)}

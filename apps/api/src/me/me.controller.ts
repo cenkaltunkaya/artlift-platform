@@ -36,6 +36,7 @@ export class MeController {
           phone: true,
           email: true,
           locale: true,
+          photoFileId: true,
           totpEnabled: true,
           mustChangePassword: true,
           version: true,

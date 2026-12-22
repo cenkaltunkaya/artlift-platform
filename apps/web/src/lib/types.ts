@@ -10,6 +10,8 @@ export type Me = {
     phone: string;
     email: string | null;
     locale: Locale;
+    /** 22.12.2026: profil fotoğrafı (yoksa baş harfler). */
+    photoFileId?: string | null;
     totpEnabled: boolean;
     mustChangePassword: boolean;
     version: number;
@@ -36,6 +38,7 @@ export type User = {
   phone: string;
   email: string | null;
   locale: Locale;
+  photoFileId?: string | null;
   status: UserStatus;
   totpEnabled: boolean;
   mustChangePassword: boolean;
@@ -167,7 +170,7 @@ export type Building = {
   elevatorCount?: number;
 };
 
-export type StaffRef = { id: string; firstName: string; lastName: string };
+export type StaffRef = { id: string; firstName: string; lastName: string; photoFileId?: string | null };
 
 export type Elevator = {
   id: string;

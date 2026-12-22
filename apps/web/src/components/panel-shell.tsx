@@ -1,7 +1,7 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, Languages, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
-import { LOCALES, type Locale, type Permission } from '@artlift/shared';
+import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -12,10 +12,11 @@ import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { cn } from '@/lib/cn';
-import { fullName, initials } from '@/lib/format';
+import { fullName } from '@/lib/format';
+import { Avatar } from './ui/avatar';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { GlobalSearch } from './global-search';
-import { useLocaleChoice } from './locale-switcher';
+import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
@@ -413,7 +414,7 @@ function Shell({ children }: { children: ReactNode }) {
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
-  const locale = useLocaleChoice(true);
+  useLocaleSync();
   const [viewAsOpen, setViewAsOpen] = useState(false);
   useBrandColor(me.tenant.primaryColor);
   const logout = async () => {
@@ -475,8 +476,8 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="flex-1" />
         <NotificationBell />
         <Menu>
-          <MenuTrigger data-testid="user-menu" className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
-            <span className="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-brand">{initials(me.user)}</span>
+          <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
+            <Avatar user={me.user} tone="brand" />
             <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{fullName(me.user)}</span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden />
           </MenuTrigger>
@@ -515,16 +516,7 @@ function Shell({ children }: { children: ReactNode }) {
                 {t('theme.system')}
               </MenuRadioItem>
             </MenuRadioGroup>
-            {/* Ar-Ge tur 8 (22.12): dil seçimi üst çubuktan buraya (ve Profilim'e) taşındı. */}
-            <MenuSeparator />
-            <MenuLabel>{t('locale.label')}</MenuLabel>
-            <MenuRadioGroup value={locale.current} onValueChange={(v) => locale.choose(v as Locale)}>
-              {LOCALES.map((l) => (
-                <MenuRadioItem key={l} value={l} icon={<Languages />}>
-                  <span lang={l}>{t(`locale.${l}`)}</span>
-                </MenuRadioItem>
-              ))}
-            </MenuRadioGroup>
+            {/* Cenk 22.12.2026: dil seçimi menüden de kalktı; Ayarlar > Dil ve Profilim > Dil'de (bir kere ayarlanır). */}
             <MenuSeparator />
             <MenuItem icon={<LogOut />} onSelect={logout} danger>
               {t('auth.logout')}

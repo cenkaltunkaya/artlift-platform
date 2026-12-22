@@ -78,7 +78,10 @@
     "choose": "Dil seçin",
     "label": "Dil",
     "tr": "Türkçe",
-    "en": "English"
+    "en": "English",
+    "text": "Ekranların ve size gelen bildirimlerin dili. Seçiminiz hesabınıza kaydedilir; başka telefondan girdiğinizde de aynı kalır.",
+    "saved": "Dil kaydedildi: {locale}",
+    "switchTo": "Dili değiştir: {locale}"
   },
   "nav": {
     "main": "Ana menü",
@@ -194,7 +197,8 @@
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
-    "portalScorecard": "Performans karnesi"
+    "portalScorecard": "Performans karnesi",
+    "userMenu": "Hesap menüsü: {name}"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -518,7 +522,11 @@
       "dnd": "Sessizde de çalar",
       "web": "{count, plural, one {Tarayıcı: # cihaz} other {Tarayıcı: # cihaz}}",
       "pending": "{count, plural, one {# kayıt bekliyor} other {# kayıt bekliyor}}"
-    }
+    },
+    "removePhoto": "Fotoğrafı kaldır",
+    "removePhotoTitle": "{name} kişisinin fotoğrafı kaldırılsın mı?",
+    "removePhotoText": "Yerine baş harfler görünür. Kişi isterse yeni fotoğraf yükleyebilir.",
+    "photoRemoved": "Fotoğraf kaldırıldı."
   },
   "roles": {
     "title": "Roller ve yetkiler",
@@ -820,7 +828,11 @@
       "backups": "Günlük yedekler ve geri dönüş",
       "dataCleanup": "Canlıya geçmeden önce test kayıtları"
     },
-    "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz."
+    "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz.",
+    "personal": {
+      "title": "Kişisel",
+      "text": "Yalnız sizin ekranınızı etkiler."
+    }
   },
   "profile": {
     "title": "Profilim",
@@ -865,6 +877,22 @@
     "identity": {
       "twoFactorOn": "İki adımlı doğrulama açık",
       "twoFactorOff": "İki adımlı doğrulama kapalı"
+    },
+    "photo": {
+      "upload": "Fotoğraf ekle",
+      "change": "Fotoğrafı değiştir",
+      "remove": "Kaldır",
+      "removeTitle": "Fotoğraf kaldırılsın mı?",
+      "removeText": "Fotoğrafınızın yerine adınızın baş harfleri görünür.",
+      "removed": "Fotoğraf kaldırıldı.",
+      "saved": "Fotoğrafınız kaydedildi.",
+      "cropTitle": "Fotoğrafı yerleştirin",
+      "cropArea": "Fotoğraf çerçevesi: sürükleyerek ya da ok tuşlarıyla kaydırın",
+      "cropHint": "Parmağınızla kaydırın, alttaki çubukla yakınlaştırın. Yuvarlak alan görünecek.",
+      "zoom": "Yakınlaştır",
+      "cancel": "Vazgeç",
+      "save": "Kaydet",
+      "notImage": "Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin."
     }
   },
   "sessions": {
@@ -1089,7 +1117,9 @@
         "revoke_sessions": "Personelin oturumları kapatıldı",
         "deletion_request_resolve": "Hesap silme talebi sonuçlandırıldı",
         "deletion_requested": "Hesap silme talep edildi",
-        "self_deleted": "Kullanıcı kendi hesabını sildi"
+        "self_deleted": "Kullanıcı kendi hesabını sildi",
+        "photo": "Profil fotoğrafı yüklendi",
+        "photo_remove": "Profil fotoğrafı kaldırıldı"
       },
       "role": {
         "create": "Rol oluşturuldu",

@@ -62,11 +62,14 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
     Ayarlar: ['Ayarlar', 'Mesaj geçmişi', 'İşlem geçmişi', 'Silinenler'],
   };
   for (const [group, names] of Object.entries(items)) {
-    await nav.getByRole('button', { name: group, exact: true }).click();
+    // Kapalı grup başlığında okunmamış sayısı rozeti olabilir (ör. Müşteriler: müşteri mesajları); ad onunla başlar.
+    const head = nav.getByRole('button', { name: new RegExp(`^${group}(\\s|$)`) });
+    await head.click();
     // Akordeon: aynı anda tek grup açık.
     await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(1);
-    const list = nav.locator(`#${await nav.getByRole('button', { name: group, exact: true }).getAttribute('aria-controls')}`);
-    await expect(list.getByRole('link')).toHaveText(names);
+    const list = nav.locator(`#${await head.getAttribute('aria-controls')}`);
+    // Maddenin yanında okunmamış sayısı olabilir ("Müşteri mesajları 3 açık kayıt").
+    await expect(list.getByRole('link')).toHaveText(names.map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d|$)`)));
   }
   // Raporlar tek maddeli grup: Yönetim paneli ilk sekme olduğu için madde oraya gider.
   await expect(nav.getByRole('link', { name: 'Raporlar', exact: true })).toHaveAttribute('href', '/reports/dashboard');

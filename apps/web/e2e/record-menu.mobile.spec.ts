@@ -18,6 +18,12 @@ async function mk(page: Page, url: string, data: object) {
 /** Gerçek parmak gibi: dokun, `ms` bekle, (isteğe bağlı kaydır) bırak. */
 async function press(page: Page, target: Locator, ms = 700, moveY = 0) {
   await target.scrollIntoViewIfNeeded();
+  // En kötü durum: satır ekranın altında, menü parmağın altında açılır (parmak kalkınca işlem seçilmemeli).
+  await target.evaluate((el) => {
+    const bar = document.querySelector('nav[aria-label] a[href="/"]')?.closest('nav')?.getBoundingClientRect().height ?? 0;
+    const tab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbar-h')) || bar || 72;
+    window.scrollBy(0, el.getBoundingClientRect().bottom - (window.innerHeight - tab) + 8);
+  });
   const box = (await target.boundingBox())!;
   const x = box.x + Math.min(60, box.width / 2);
   const y = box.y + box.height / 2;
@@ -80,6 +86,25 @@ test('arıza satırına basılı tutunca menü açılır, "Acil yap" çalışır
   await page.keyboard.press('Escape');
   await row.getByRole('link').tap();
   await page.waitForURL(new RegExp(`/faults/${f.id}$`));
+});
+
+test('menü parmağın altında açılınca parmağı kaldırmak işlem seçmez (cari listesi)', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const c = await mk(page, '/api/v1/customers', { name: `E2E Hayalet Cari ${tag}`, phone: randomPhone() });
+  await page.goto('/customers');
+  await page.getByPlaceholder('Ad, cari kodu, yetkili, telefon…').filter({ visible: true }).first().fill(`E2E Hayalet Cari ${tag}`);
+  const row = page.locator('li[data-record-menu]', { hasText: `E2E Hayalet Cari ${tag}` });
+  await expect(row).toBeVisible();
+  // Kısa listede satır ekranın üstünde kalır; parmağı alttaki işlemlerin üstüne denk getirmek için satırı aşağı it.
+  await page.evaluate(() => { (document.querySelector('main') as HTMLElement).style.paddingTop = '560px'; });
+  await press(page, row);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(new URL(page.url()).pathname).toBe('/customers');
+  await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Ekstre' })).toBeVisible();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Ekstre' }).tap();
+  await page.waitForURL(new RegExp(`/account/customers/${c.id}`));
 });
 
 test('rehberde basılı tutunca Ara bağlantısı telefonu arar, Düzenle penceresi açılır', async ({ page }) => {

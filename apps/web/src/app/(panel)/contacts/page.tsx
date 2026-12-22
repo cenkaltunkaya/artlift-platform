@@ -191,7 +191,7 @@ export default function ContactsPage() {
                     )}
                   </span>
                 </Link>
-                <ContactActions compact name={c.name} phone={c.phone} email={c.email} className="shrink-0 flex-nowrap" />
+                <ContactActions compact mailOnWide={!!c.phone} name={c.name} phone={c.phone} email={c.email} className="shrink-0 flex-nowrap" />
                 {menu.button(c, '-me-2')}
               </li>
             ))}

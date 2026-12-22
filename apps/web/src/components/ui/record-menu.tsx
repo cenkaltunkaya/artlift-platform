@@ -256,6 +256,17 @@ function RecordMenuView({ open, onClose }: { open: Open; onClose: () => void }) 
 function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: () => void; onRun: (a: RecordAction) => void; restore: (e: Event) => void }) {
   const t = useTranslations('recordMenu');
   const list = useRef<HTMLDivElement>(null);
+  // Uzun basmadan kalkan parmağın "tıklaması" alttan açılan sayfadaki işleme düşmesin: yalnız sayfada başlayan dokunuş
+  // (ya da klavye) işlem seçer.
+  const armed = useRef(false);
+  const guard = (e: MouseEvent<HTMLElement>) => {
+    if (e.detail !== 0 && !armed.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    }
+    return true;
+  };
   const { spec } = open;
   const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? []);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -294,20 +305,27 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
       }}
       onCloseAutoFocus={restore}
     >
-      <div ref={list} role="menu" aria-label={t('label', { name: spec.title })} onKeyDown={onKey} className="-mx-2 -my-2 flex flex-col pb-[env(safe-area-inset-bottom)]">
+      <div
+        ref={list}
+        role="menu"
+        aria-label={t('label', { name: spec.title })}
+        onKeyDown={onKey}
+        onPointerDownCapture={() => {
+          armed.current = true;
+        }} className="-mx-2 -my-2 flex flex-col pb-[env(safe-area-inset-bottom)]">
         {spec.actions.map((a) =>
           a.href && (!isInternal(a.href) || a.newTab) ? (
-            <a key={a.key} role="menuitem" href={a.href} onClick={onClose} className={cls(a)} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+            <a key={a.key} role="menuitem" href={a.href} onClick={(e) => guard(e) && onClose()} className={cls(a)} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {icon(a)}
               {a.label}
             </a>
           ) : a.href ? (
-            <Link key={a.key} role="menuitem" href={a.href} onClick={onClose} className={cls(a)}>
+            <Link key={a.key} role="menuitem" href={a.href} onClick={(e) => guard(e) && onClose()} className={cls(a)}>
               {icon(a)}
               {a.label}
             </Link>
           ) : (
-            <button key={a.key} type="button" role="menuitem" onClick={() => onRun(a)} className={cls(a)}>
+            <button key={a.key} type="button" role="menuitem" onClick={(e) => guard(e) && onRun(a)} className={cls(a)}>
               {icon(a)}
               {a.label}
             </button>

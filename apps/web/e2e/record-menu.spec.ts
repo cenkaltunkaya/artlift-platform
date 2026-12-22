@@ -155,7 +155,7 @@ test('teklif, iş emri, malzeme ve tahsilat satırlarında menü kayda uygun iş
   await expect(page.getByRole('dialog')).toBeVisible();
 
   menu = await open('/stock/materials', `E2E Menü malzeme ${tag}`);
-  for (const name of ['Stok girişi', 'Stok çıkışı', 'Transfer', 'Hareketleri', 'QR etiketi']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['Stok girişi', 'Stok çıkışı', 'Transfer', 'Stok hareketleri', 'QR etiketi']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
   await menu.getByRole('menuitem', { name: 'Stok girişi' }).click();
   await page.waitForURL(new RegExp(`/stock/movements/new\\?type=IN&material=${m.id}`));
 

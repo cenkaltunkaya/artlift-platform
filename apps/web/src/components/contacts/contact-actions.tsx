@@ -9,7 +9,22 @@ import { cn } from '@/lib/cn';
  * Kişi rehberi (20.12.2026): Ara / WhatsApp'tan yaz / E-posta gönder. Numara veya e-posta yoksa o düğme çıkmaz.
  * WhatsApp yalnız sohbeti açar, mesaj göndermez. `compact`: listede yalnız simge (dokunma alanı 40 px).
  */
-export function ContactActions({ name, phone, email, compact, className }: { name: string; phone: string | null | undefined; email: string | null | undefined; compact?: boolean; className?: string }) {
+export function ContactActions({
+  name,
+  phone,
+  email,
+  compact,
+  className,
+  mailOnWide,
+}: {
+  name: string;
+  phone: string | null | undefined;
+  email: string | null | undefined;
+  compact?: boolean;
+  className?: string;
+  /** Rehber listesi (22.12): telefonda e-posta düğmesi yer açmak için gizlenir; basılı tutma menüsünde durur. */
+  mailOnWide?: boolean;
+}) {
   const t = useTranslations('contacts');
   const wa = phone ? whatsappLink(phone) : null;
   if (!phone && !email) return null;
@@ -33,7 +48,7 @@ export function ContactActions({ name, phone, email, compact, className }: { nam
         </a>
       )}
       {email && (
-        <a href={`mailto:${email}`} className={cls()} aria-label={t('mailLabel', { name })} title={compact ? t('mail') : undefined}>
+        <a href={`mailto:${email}`} className={cn(cls(), mailOnWide && 'max-sm:hidden')} aria-label={t('mailLabel', { name })} title={compact ? t('mail') : undefined}>
           <Mail className={compact ? 'size-5 shrink-0' : 'size-4 shrink-0'} aria-hidden />
           {!compact && t('mail')}
         </a>

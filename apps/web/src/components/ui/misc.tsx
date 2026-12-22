@@ -53,13 +53,9 @@ export function CardHeader({
       </div>
       {/*
         Akordeonda düğmeler sığıyorsa başlık satırında kalır, sığmazsa alt satıra iner; ok hep sağ üstte (Cenk 20.12:
-        "Bina ekle" gibi düğmeler kartı uzatmasın). Kapalı kartta düğmeler telefonda gizli: kart tek satır kalır.
+        "Bina ekle" gibi düğmeler kartı uzatmasın). Düğmeler kart kapalıyken de çalışır.
       */}
-      {actions && (
-        <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:ms-auto max-sm:flex-wrap', acc && !acc.open && 'max-sm:hidden')}>
-          {actions}
-        </div>
-      )}
+      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:ms-auto max-sm:flex-wrap')}>{actions}</div>}
       {acc && (
         <ChevronDown
           aria-hidden

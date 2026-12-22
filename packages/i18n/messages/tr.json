@@ -71,6 +71,7 @@
   },
   "locale": {
     "choose": "Dil seçin",
+    "label": "Dil",
     "tr": "Türkçe",
     "en": "English"
   },
@@ -134,7 +135,8 @@
       "approvals": "Onaylar",
       "profile": "Profilim",
       "badge": "bekleyen",
-      "myWork": "İşlerim",
+      "myWork": "Benim işlerim",
+      "myWorkShort": "İşlerim",
       "menuBadge": "{count} bekleyen onay"
     },
     "fieldInspections": "Denetimlerim",
@@ -1554,6 +1556,7 @@
     "unauthorized": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
     "forbidden": "Bu işlem için yetkiniz yok.",
     "not_found": "Kayıt bulunamadı.",
+    "search_required": "Aramak için en az 2 harf yazın ya da asansörün QR kodunu okutun.",
     "bad_request": "İstek işlenemedi.",
     "validation": "Lütfen işaretli alanları düzeltin.",
     "csrf": "Güvenlik kontrolü başarısız. Sayfayı yenileyip tekrar deneyin.",

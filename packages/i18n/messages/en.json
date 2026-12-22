@@ -71,6 +71,7 @@
   },
   "locale": {
     "choose": "Choose language",
+    "label": "Language",
     "tr": "Türkçe",
     "en": "English"
   },
@@ -135,6 +136,7 @@
       "profile": "Profile",
       "badge": "waiting",
       "myWork": "My work",
+      "myWorkShort": "My work",
       "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
@@ -1554,6 +1556,7 @@
     "unauthorized": "Your session has expired. Please sign in again.",
     "forbidden": "You don't have permission to do this.",
     "not_found": "Record not found.",
+    "search_required": "Type at least 2 letters to search, or scan the elevator's QR code.",
     "bad_request": "The request couldn't be processed.",
     "validation": "Please correct the highlighted fields.",
     "csrf": "Security check failed. Refresh the page and try again.",

@@ -12,18 +12,26 @@ export function setLocaleCookie(l: Locale) {
   document.cookie = `locale=${l}; path=/; max-age=31536000; samesite=lax`;
 }
 
-/** Dil seçimi. Oturum açıksa tercih profile de kaydedilir (bildirim/SMS dili için). */
-export function LocaleSwitcher({ persist = false, className }: { persist?: boolean; className?: string }) {
-  const t = useTranslations('locale');
+/** Dil değiştirme: çerez, oturum açıksa profil tercihi (bildirim/SMS dili için), sonra sayfa yenilenir. */
+export function useLocaleChoice(persist = false) {
   const current = useLocale() as Locale;
   const router = useRouter();
   const [pending, start] = useTransition();
-
   const choose = (l: Locale) => {
     setLocaleCookie(l);
     if (persist) void patch('/me', { locale: l }).catch(() => undefined);
     start(() => router.refresh());
   };
+  return { current, choose, pending };
+}
+
+/**
+ * Dil seçimi düğmesi (giriş ekranı, hesap silme sayfası). Panelde dil, kullanıcı menüsünden ve Profilim'den seçilir
+ * (Ar-Ge tur 8, 22.12: üst çubuktan kalktı).
+ */
+export function LocaleSwitcher({ persist = false, className }: { persist?: boolean; className?: string }) {
+  const t = useTranslations('locale');
+  const { current, choose, pending } = useLocaleChoice(persist);
 
   return (
     <Menu>

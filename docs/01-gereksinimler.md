@@ -1377,6 +1377,11 @@ Teknisyenin telefon uygulaması, web saha ekranında olan her saha işini yapar;
 - Hedef süre: Telefon uygulamasında teknisyenin "Arızalarım" kartında ve ofisin açık arızalar listesinde aynı rozet (aynı hesap). Çevrimdışında son bilinen sunucu saati farkıyla akar; kuyruktaki varış "vardı" sayılır.
 - Hedef süre: Raporlardaki "arıza hedef süreleri" (Aşama 13, isteğe bağlı, renk için) ayrı ayardır ve değişmedi; canlı sayaç ve uyarı bu yeni ayarı kullanır.
 
+Kararlar (22.12):
+- **Teknisyen cari ve asansör listesine göz atmaz; asansöre QR veya aramayla ulaşır.** Kapsamı "kendi işleri" (`ASSIGNED`, hazır Teknisyen rolü) olan kişi `/customers` ve `/elevators` liste sayfalarını adresle de açamaz ("Bu sayfayı görme yetkiniz yok"). Sunucuda cari ve asansör liste uçları bu kişiye yalnız **en az 2 harflik aramayla** yanıt verir (yoksa `400 SEARCH_REQUIRED`); asansör listesi tek bir bina veya cariyle daraltılmışsa (bina/cari sayfasındaki asansörler) arama gerekmez. Arama sonuçları yine yalnız kişinin kapsamındaki kayıtlardır. Asansör, bina ve cari **ayrıntı** sayfaları (QR'dan gelince), QR okutma ve genel arama (Ctrl+K) eskisi gibi çalışır. Arıza aç ve denetim ekle ekranlarındaki asansör seçici teknisyende boşken liste getirmez, 2 harf yazınca arar. Rol izinleri değişmedi (migration yok); ofis, yetkili ve kapsamı firma geneli (`TENANT`) olan teknisyen etkilenmez.
+- **Ofisin telefondaki alt çubuğunda "İşlerim" sekmesinin adı "Benim işlerim"** (sayfa başlığıyla aynı). 390 px'ten dar ekranda sığmadığı için orada kısa ad "İşlerim" görünür; erişilebilir ad her zaman "Benim işlerim"dir. Yalnız ad değişti, sekme ve adres aynı.
+- **Dil seçici üst çubuktan kalktı.** Dil, kullanıcı menüsünde Görünüm'ün altındaki "Dil" bölümünden (Türkçe / English; seçim profile de kaydedilir) ve Profilim sayfasından seçilir. Giriş ekranındaki ve hesap silme sayfasındaki dil seçimi kalır.
+
 ### Kullanıcı denemesi düzeltmeleri (18.12.2026)
 
 8 kişilik kullanıcı denemesinde bulunan hatalar düzeltilirken netleşen kurallar:

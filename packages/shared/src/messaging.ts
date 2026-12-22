@@ -138,6 +138,11 @@ export const MESSAGE_KINDS = {
   /** Ofis rehber kişisini portala ekledi (elle veya onaylı tekliften): şifre belirleme bağlantısı. */
   PORTAL_ADDED: C(['SMS'], ['link'], ['link']),
   QUOTE_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'link'], ['link']),
+  /**
+   * Ar-Ge tur 8 (zam bildirimi): sözleşme yenileme teklifi gönderilirken QUOTE_SENT yerine. Yeni aylık ücret ({amount},
+   * müşterinin ödeyeceği satış fiyatı; maliyet değil) ve geçerlilik tarihi ({date} = yeni dönem başı).
+   */
+  QUOTE_RENEWAL_SENT: C(['SMS', 'EMAIL'], ['building', 'number', 'amount', 'date', 'link'], ['link']),
   /** Ek istekler 1: ofis müşteri adına onay/ret kaydetti — yöneticiye yalnızca bilgi e-postası (SMS yok, maliyet kuralı). */
   QUOTE_OFFICE_APPROVED: C(['EMAIL'], ['building', 'number', 'person', 'date', 'link'], ['link']),
   QUOTE_OFFICE_REJECTED: C(['EMAIL'], ['building', 'number', 'person', 'date', 'link'], ['link']),

@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths } from '../common/pdf-paper.js';
+import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
 /**
@@ -24,42 +24,35 @@ export type AssetPdfData = {
 const fmt = (d: Date, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);
 
+/**
+ * Zimmet teslim/iade tutanağı: A5 dikey (tek demirbaş, kısa belge; docs/02 "Evrak boyutu"). Yerleşim sayfa
+ * genişliğinden hesaplanır; iade bölümü ve imzalar sayfaya sığmazsa sonraki sayfaya geçer.
+ */
 export function renderAssetPdf(d: AssetPdfData): Promise<Buffer> {
   const t = (k: string) => tr(d.locale, `pdf.asset.${k}`) ?? k;
   const label = (group: string, k: string) => tr(d.locale, `staff.${group}.${k}`) ?? k;
-  const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `${t('title')} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
+  const { doc, done, frame } = createPdf('A5', { Title: `${t('title')} ${d.number}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
+  const L = frame.left;
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
 
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, 40, { width: 260 });
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(muted).text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(15).fillColor(brand).text(pdfUpper(t('title'), d.locale), 330, 40, { width: W - 290, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t('number')}: ${d.number}`, 330, doc.y + 2, { width: W - 290, align: 'right' });
-  let y = Math.max(doc.y, 100) + 10;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 14;
+  const head = drawHeader(doc, frame, d.company, pdfUpper(t('title'), d.locale), [{ text: `${t('number')}: ${d.number}` }], { titleSize: 15 });
+  const brand = head.brand;
+  let y = head.y;
+  const ensure = (h: number) => {
+    if (y + h <= frame.bottom) return;
+    doc.addPage();
+    y = frame.top;
+  };
 
+  const [labelW, valueW] = splitWidths(W, [{ weight: 3 }, { weight: 7 }]) as [number, number];
   const row = (k: string, v: string) => {
-    doc.font('bold').fontSize(9).fillColor(muted).text(k, 40, y, { width: 150 });
-    doc.font('regular').fontSize(10).fillColor(ink).text(v || '—', 190, y, { width: W - 150 });
-    y = Math.max(doc.y, y + 12) + 4;
+    const h = Math.max(doc.font('regular').fontSize(9).heightOfString(v || '—', { width: valueW }), 11) + 4;
+    ensure(h);
+    doc.font('bold').fontSize(7.5).fillColor(muted).text(k, L, y + 1, { width: labelW - 6 });
+    doc.font('regular').fontSize(9).fillColor(ink).text(v || '—', L + labelW, y, { width: valueW });
+    y += h;
   };
   row(t('asset'), `${d.asset.name} (${d.asset.code})`);
   row(t('type'), label('assetType', d.asset.type));
@@ -70,39 +63,43 @@ export function renderAssetPdf(d: AssetPdfData): Promise<Buffer> {
   row(t('givenBy'), d.givenBy);
   row(t('conditionOut'), d.conditionOut);
 
+  // İmza bloğu bölünmez: başlık + imza resmi (ya da "imzasız" notu) + ad.
+  const imgH = 56;
   const signature = (title: string, name: string, img: Buffer | null, missing: string) => {
-    y += 8;
-    doc.font('bold').fontSize(9).fillColor(muted).text(pdfUpper(title, d.locale), 40, y);
-    y = doc.y + 4;
+    y += 6;
+    ensure(12 + imgH + 18);
+    doc.font('bold').fontSize(7.5).fillColor(muted).text(pdfUpper(title, d.locale), L, y, { width: W });
+    y = doc.y + 3;
     if (img) {
       try {
-        doc.image(img, 40, y, { fit: [180, 70] });
+        doc.image(img, L, y, { fit: [Math.min(170, W * 0.55), imgH] });
       } catch {
         /* bozuk imza */
       }
-      y += 74;
+      y += imgH + 2;
     } else {
-      doc.font('regular').fontSize(9).fillColor(muted).text(missing || t('unsigned'), 40, y);
-      y = doc.y + 4;
+      doc.font('regular').fontSize(8).fillColor(muted).text(missing || t('unsigned'), L, y, { width: W });
+      y = doc.y + 3;
     }
-    doc.font('regular').fontSize(10).fillColor(ink).text(name, 40, y);
-    y = doc.y + 6;
+    doc.font('regular').fontSize(9).fillColor(ink).text(name, L, y, { width: W });
+    y = doc.y + 4;
   };
   signature(t('receiverSignature'), d.outSigner, d.outSignature, '');
 
   if (d.returned) {
-    y += 6;
-    doc.moveTo(40, y).lineTo(40 + W, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
-    y += 10;
-    doc.font('bold').fontSize(12).fillColor(brand).text(t('returnTitle'), 40, y);
-    y = doc.y + 6;
+    y += 4;
+    ensure(40);
+    doc.moveTo(L, y).lineTo(L + W, y).strokeColor(PDF_LINE).lineWidth(1).stroke();
+    y += 8;
+    doc.font('bold').fontSize(10.5).fillColor(brand).text(t('returnTitle'), L, y, { width: W });
+    y = doc.y + 5;
     row(t('returnedAt'), fmt(d.returned.at, d.locale));
     row(t('receivedBy'), d.returned.receivedBy);
     row(t('conditionIn'), label('returnCondition', d.returned.condition));
     if (d.returned.note) row(t('note'), d.returned.note);
     signature(t('returnerSignature'), d.returned.signer, d.returned.signature, d.returned.signatureMissing);
   }
-  doc.font('regular').fontSize(7).fillColor(muted).text(t('footer'), 40, doc.page.height - 50, { width: W, align: 'center' });
+  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${d.number}  ·  ${i}/${n}` : t('footer')));
   doc.end();
   return done;
 }

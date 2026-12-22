@@ -75,8 +75,15 @@ html[data-theme='dark'] {
   }
   body {
     overscroll-behavior-x: none;
+    /* Bölünmeyen uzun sözcük/e-posta/bağlantı telefonda sayfayı sağa taşırmasın (Cenk 22.12). */
+    overflow-wrap: break-word;
     @apply bg-canvas text-ink antialiased;
     font-feature-settings: 'tnum' 0;
+  }
+  /* Tarayıcının varsayılanı `min-inline-size: min-content`: içindeki uzun e-posta/ad kısaltılmak yerine bütün formu
+     ekrandan taşırıyordu (Cenk 20.12, cari > İletişim ve adres). */
+  fieldset {
+    min-inline-size: 0;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;

@@ -195,7 +195,7 @@ export class ScorecardService {
     });
   }
 
-  async pdf(auth: AuthContext, data: Scorecard, ip: string, portal: boolean) {
+  async pdf(auth: AuthContext, data: Scorecard, ip: string, portal: boolean, opts: { audit?: boolean } = {}) {
     const s = await this.settings.get(auth.tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
     const user = await this.prisma.tx(auth.tenantId, (tx) => tx.user.findUnique({ where: { id: auth.userId }, select: { locale: true } }));
@@ -265,7 +265,9 @@ export class ScorecardService {
       blocks,
       footer: k('footer'),
     });
-    await this.prisma.tx(auth.tenantId, (tx) =>
+    // Ar-Ge tur 11: portal "Belgelerim" ZIP'i içindeki belge ayrı kayıt düşmez (ZIP tek satırdır).
+    if (opts.audit !== false)
+      await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

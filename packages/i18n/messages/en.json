@@ -198,7 +198,8 @@
     "deleted": "Deleted records",
     "portalScorecard": "Performance scorecard",
     "tasks": "Tasks",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "portalDocuments": "My documents"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1943,7 +1944,9 @@
     "task_not_open": "This task is no longer open (completed or cancelled).",
     "calendar_range_too_long": "You can pick at most 62 days.",
     "survey_already_answered": "This survey has already been answered. Thank you.",
-    "survey_expired": "This survey link has expired."
+    "survey_expired": "This survey link has expired.",
+    "invalid_year": "Choose a valid year.",
+    "archive_too_large": "This year's documents do not fit in one file; download them one by one."
   },
   "customers": {
     "title": "Customers",
@@ -3946,6 +3949,44 @@
       "urgent": "Call the company now",
       "nightLine": "On-call line"
     }
+  },
+  "portalDocuments": {
+    "title": "My documents",
+    "description": "Contract, inspection reports, maintenance and fault forms, receipts and scorecard in one place.",
+    "downloadAll": "Download all {year} documents",
+    "zipDone": "Documents downloaded.",
+    "nextMaintenance": "Next maintenance:",
+    "labelValid": "Label valid until:",
+    "notPlanned": "Not planned",
+    "noLabel": "No label",
+    "headerList": "Next maintenance and label of the elevators",
+    "kinds": "Document types",
+    "year": "Year",
+    "kind": {
+      "contracts": "Contract",
+      "inspections": "Inspection reports",
+      "maintenance": "Maintenance forms",
+      "faults": "Fault forms",
+      "receipts": "Receipts",
+      "scorecards": "Scorecard"
+    },
+    "empty": "No documents of this type in {year}.",
+    "emptyContracts": "No contract to show.",
+    "contractStatus": {
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "TERMINATED": "Terminated"
+    },
+    "openPdf": "Open {name}",
+    "openFile": "Open file",
+    "reportNo": "Report no {no}",
+    "maintenanceTitle": "{month} maintenance form · {elevator}",
+    "faultTitle": "{number} service form · {elevator}",
+    "trapped": "Trapped passenger",
+    "statementTitle": "{year} account statement",
+    "reversed": "Reversed",
+    "monthlyTitle": "{month} monthly maintenance summary",
+    "scorecardThisYear": "The performance scorecard is prepared for this year only; for past years the monthly maintenance summaries are listed."
   },
   "portalUsers": {
     "title": "Portal users",
@@ -9860,7 +9901,9 @@
       "report": {
         "dashboard": "Management dashboard",
         "monthly-summary": "Monthly maintenance summary",
-        "scorecard": "Performance scorecard"
+        "scorecard": "Performance scorecard",
+        "portal-documents": "Portal: yearly documents",
+        "portal-contract": "Portal: contract"
       },
       "noFilters": "No filters",
       "personal": "Personal data",

@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
 import * as webpush from 'web-push';
+import { isAllowedPushEndpoint } from '@artlift/shared';
 import type { Env } from '../config/env.js';
 
 /**
@@ -266,6 +267,8 @@ export class WebPushProvider implements PushProvider {
   ) {}
 
   async send(target: PushTarget, payload: string, opts: { urgent: boolean; ttlSeconds: number }) {
+    // Eski (izin listesinden önce kaydedilmiş) abonelik de iç ağa istek attıramasın: kalıcı hata, abonelik silinir.
+    if (!isAllowedPushEndpoint(target.endpoint)) throw new ProviderError('SUBSCRIPTION_GONE', true, 'GONE');
     try {
       await webpush.sendNotification({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, payload, {
         vapidDetails: { subject: this.subject, publicKey: this.publicKey, privateKey: this.privateKey },

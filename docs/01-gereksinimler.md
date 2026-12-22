@@ -43,6 +43,8 @@ Artlift'in asansör bakım, arıza, revizyon, montaj, teklif, stok, personel ve 
 
 Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil yetkileri ayrı tanımlanabilir.
 
+**Yetki yükseltme koruması (22.12.2026, güvenlik incelemesi):** Yetkili olmayan biri (ör. kullanıcı ve rol yönetme izni verilmiş bir müdür) kendisinde olmayan bir yetkiyi ne bir role ne bir kişiye (kendisine de) verebilir; ancak kendisinde olan yetkileri dağıtabilir. Yetkili hesabının telefonu, e-postası, rolleri, şifre sıfırlaması, oturumları ve pasife alınması yalnız bir Yetkili tarafından değiştirilir. Personel rolü de olan kişi portal ekranından pasife alınamaz (Personel sayfasındaki ayrılış akışı kullanılır). Kişi kendi e-postasını değiştirirken mevcut şifresini yazar.
+
 ### "Sil" düğmesi (20.12.2026, proje sahibi kararı)
 - İptali olan her kaydın ayrıntısında **"Sil"** düğmesi de vardır: teklif, iş emri, arıza, bakım, parça talebi, stok hareketi (ve fişi), tahsilat, cari hareketi (elle borç/alacak), personel avansı ve harcaması, denetim randevusu.
 - **Taslak** (hiç gönderilmemiş/işlenmemiş "Hazırlanıyor" teklif) tamamen silinir.

@@ -30,6 +30,7 @@ type ProfileOutput = z.output<typeof updateProfileSchema>;
 
 function ProfileCard() {
   const t = useTranslations('profile');
+  const ta = useTranslations('auth');
   const tl = useTranslations('locale');
   const me = useMe();
   const qc = useQueryClient();
@@ -40,11 +41,14 @@ function ProfileCard() {
   });
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
-  const submit = form.handleSubmit(async (v) => {
+  // E-posta yeni bir adrese değişirken sunucu mevcut şifreyi ister (güvenlik incelemesi 22.12.2026).
+  const emailNow = (form.watch('email') ?? '').trim().toLowerCase();
+  const emailChanging = emailNow !== '' && emailNow !== (me.user.email ?? '').toLowerCase();
+  const submit = form.handleSubmit(async ({ currentPassword, ...v }) => {
     try {
-      await patch('/me', v);
+      await patch('/me', emailChanging ? { ...v, currentPassword } : v);
       await qc.invalidateQueries({ queryKey: meQueryKey });
-      form.reset(form.getValues());
+      form.reset({ ...form.getValues(), currentPassword: '' });
       if (v.locale && v.locale !== me.user.locale) {
         setLocaleCookie(v.locale);
         router.refresh();
@@ -70,6 +74,11 @@ function ProfileCard() {
         <Field label={t('email')} error={e.email?.message}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start rtl:text-end" {...form.register('email')} />}
         </Field>
+        {emailChanging && (
+          <Field label={ta('currentPassword')} error={e.currentPassword?.message} hint={t('emailPasswordHint')}>
+            {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.currentPassword} autoComplete="current-password" {...form.register('currentPassword')} />}
+          </Field>
+        )}
         <Field label={t('locale')}>
           {(id) => (
             <Select id={id} {...form.register('locale')}>

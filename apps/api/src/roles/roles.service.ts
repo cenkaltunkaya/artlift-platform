@@ -6,6 +6,7 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { assertCanGrant } from '../users/users.service.js';
 
 type RoleInput = z.output<typeof roleSchema>;
 
@@ -58,6 +59,7 @@ export class RolesService {
   }
 
   create(auth: AuthContext, input: RoleInput, ip: string) {
+    assertCanGrant(auth, input.permissions);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const created = await this.uniqueName(() =>
         tx.role.create({
@@ -85,6 +87,9 @@ export class RolesService {
       const locked = before.systemKey === 'owner';
       if (locked && (input.side !== before.side || !input.webAccess)) throw Errors.badRequest('ROLE_LOCKED');
       if (!locked) {
+        // Yetki yükseltme koruması: role yeni eklenen her izin, değiştirende de olmalı (kendi rolünü genişletemez).
+        const current = new Set(before.permissions.map((p) => p.permission));
+        assertCanGrant(auth, input.permissions.filter((p) => !current.has(p)));
         await tx.rolePermission.deleteMany({ where: { roleId: id } });
         await tx.rolePermission.createMany({
           data: [...new Set(input.permissions)].map((p) => ({ tenantId: auth.tenantId, roleId: id, permission: p })),

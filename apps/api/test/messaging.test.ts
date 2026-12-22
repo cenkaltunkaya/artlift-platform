@@ -7,7 +7,7 @@ import { FaultService } from '../src/faults/fault.service.js';
 import { ManagerNotifyService } from '../src/field/manager-notify.service.js';
 import { PrismaService } from '../src/db/prisma.service.js';
 import { enqueue, notifyUsers } from '../src/messaging/outbox.js';
-import { client, createStaff, emails, flush, loginAs, OTHER_OWNER, OWNER, pushes, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, emails, flush, loginAs, OTHER_OWNER, OWNER, pushes, resetData, sms, startApp, STRONG, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -105,7 +105,7 @@ async function approvedResident(e: { code: string }, phone = '0532 700 00 01', e
   return { id, client: c };
 }
 
-const subscribe = (c: Client, n: string) => c.post('/me/push/subscriptions', { endpoint: `https://push.example.com/send/${n}`, keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' } });
+const subscribe = (c: Client, n: string) => c.post('/me/push/subscriptions', { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'BPublicKeyForTests000000000', auth: 'authsecret000' } });
 const messages = async (q = '') => (await owner.get(`/messages${q}`)).body.items as Record<string, unknown>[];
 
 describe('Aşama 11: giden kutusu ve SMS', () => {
@@ -259,7 +259,7 @@ describe('Aşama 11: mahsur kalma, anlık bildirim, "ekip yolda"', () => {
     expect(f.status).toBe(201);
     await flush(app);
     const sent = pushes(app).outbox.filter((p) => p.payload.type === 'fault.trapped');
-    expect(sent.map((p) => p.endpoint).sort()).toEqual(['https://push.example.com/send/a', 'https://push.example.com/send/b']);
+    expect(sent.map((p) => p.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/b']);
     for (const p of sent) {
       expect(p.urgent).toBe(true);
       expect(p.payload).toMatchObject({ url: `/field/faults/${f.body.id}`, urgent: true, title: 'Artlift Asansör' });
@@ -356,7 +356,7 @@ describe('Aşama 11: mahsur kalma, anlık bildirim, "ekip yolda"', () => {
     expect((await r.client.get('/me/notification-preferences')).body.items.map((i: { category: string }) => i.category)).toEqual(['PORTAL_EMAILS', 'CUSTOMER_UPDATES', 'CUSTOMER_URGENT']);
 
     await subscribe(tech2.client, 'ok');
-    expect((await tech2.client.post('/me/push/subscriptions/remove', { endpoint: 'https://push.example.com/send/ok' })).status).toBe(204);
+    expect((await tech2.client.post('/me/push/subscriptions/remove', { endpoint: 'https://fcm.googleapis.com/fcm/send/ok' })).status).toBe(204);
     expect((await tech2.client.get('/me/push')).body.subscriptions).toBe(0);
   });
 });
@@ -478,7 +478,7 @@ describe('Aşama 11: e-posta', () => {
   });
 
   it('kabul 15: e-postası kayıtlı personel e-postayla da sıfırlayabilir; bağlantı tek kullanımlık', async () => {
-    expect((await owner.patch('/me', { email: 'owner@example.com' })).status).toBe(200);
+    expect((await owner.patch('/me', { email: 'owner@example.com', currentPassword: STRONG })).status).toBe(200);
     const c = client(app);
     expect((await c.post('/auth/password-reset/email', { phone: OWNER.phone })).status).toBe(202);
     expect((await c.post('/auth/password-reset/email', { phone: '+905550001122' })).status).toBe(202);

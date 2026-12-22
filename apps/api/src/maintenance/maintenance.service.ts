@@ -693,17 +693,21 @@ export class MaintenanceService {
    * bakım yalnız gizlenir (o ayın bakımı listelerden ve sayılardan kalkar). Tamamlanmış bakım geri alınamadığı için silinemez.
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    await this.prisma.tx(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
-      const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
-      if (!m) throw Errors.notFound();
-      this.assertCanCancel(auth, m);
-      if (m.deletedAt) throw alreadyDeleted();
-      if (m.status === 'COMPLETED') throw notDeletable();
-      if (m.status === 'IN_PROGRESS') await this.cancelIn(tx, auth, m, ip);
-      await tx.maintenance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.delete', entityType: 'maintenance', entityId: id, before: { status: m.status, elevator: m.elevator.code, period: periodText(m.period) }, after: { reason }, ip });
-    });
+    await this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+    return { ok: true };
+  }
+
+  /** İşlem içi silme. `closed`: yalnız test verisi temizliği; tamamlanmış bakım durumu değişmeden gizlenir. */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+    const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
+    if (!m) throw Errors.notFound();
+    this.assertCanCancel(auth, m);
+    if (m.deletedAt) throw alreadyDeleted();
+    if (m.status === 'COMPLETED' && !opts.closed) throw notDeletable();
+    if (m.status === 'IN_PROGRESS') await this.cancelIn(tx, auth, m, ip);
+    await tx.maintenance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.delete', entityType: 'maintenance', entityId: id, before: { status: m.status, elevator: m.elevator.code, period: periodText(m.period) }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
     return { ok: true };
   }
 

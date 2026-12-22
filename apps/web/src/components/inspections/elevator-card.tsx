@@ -87,7 +87,9 @@ export function ElevatorInspectionCard({ elevator }: { elevator: Elevator }) {
         <span className="text-muted">{t('nextAppointment')}:</span>
         {next ? (
           <>
-            <span className="font-medium">{day(next.plannedOn)}</span>
+            <Link href={`/inspections/appointments/${next.id}`} className="font-medium text-brand hover:underline">
+              {day(next.plannedOn)}
+            </Link>
             {next.timeWindow && <span>{next.timeWindow}</span>}
             <AppointmentStatusBadge status={next.status} />
             {manage && <AppointmentActions appointment={next} elevatorLabel={label} />}

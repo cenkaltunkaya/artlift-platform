@@ -1464,17 +1464,32 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * sonra gizlenir. Teslim edilmiş iş emri iptal edilemediği için silinemez.
    */
   delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    return this.run(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
-      const { w, access } = await this.loadWithAccess(tx, auth, id);
-      if (!access.manage) throw Errors.forbidden();
-      if (w.deletedAt) throw alreadyDeleted();
-      if (w.status === 'DELIVERED') throw notDeletable();
-      if (w.status !== 'CANCELLED') await this.cancelIn(tx, auth, w, reason, ip);
-      await tx.workOrder.update({ where: { id }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.delete', entityType: 'work_order', entityId: id, before: { number: w.number, status: w.status }, after: { reason }, ip });
-      return { ok: true };
+    return this.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+  }
+
+  /**
+   * Silmenin işlem içi hali. `closed`: yalnız test verisi temizliği (docs/01 B.5 "Toplu temizlik"): teslim edilmiş
+   * iş emri iptal edilmeden (tutanak değişmeden) yalnız gizlenir; parası ve stoğu akışın önceki adımlarında geri alınır.
+   */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
+    const { w, access } = await this.loadWithAccess(tx, auth, id);
+    if (!access.manage) throw Errors.forbidden();
+    if (w.deletedAt) throw alreadyDeleted();
+    if (w.status === 'DELIVERED' && !opts.closed) throw notDeletable();
+    if (w.status !== 'CANCELLED' && w.status !== 'DELIVERED') await this.cancelIn(tx, auth, w, reason, ip);
+    await tx.workOrder.update({ where: { id }, data: deleteStamp(auth.userId) });
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'workorder.delete',
+      entityType: 'work_order',
+      entityId: id,
+      before: { number: w.number, status: w.status },
+      after: { reason, ...(opts.chain ? { chain: true } : {}), ...(opts.closed && w.status === 'DELIVERED' ? { hiddenClosed: true } : {}) },
+      ip,
     });
+    return { ok: true };
   }
 
   restore(auth: AuthContext, id: string, ip: string) {

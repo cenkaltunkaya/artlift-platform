@@ -136,7 +136,11 @@ export class CustomersService {
    * Geri alma, aynı anda arşivlenmiş olanları geri getirir (önceden ayrıca arşivlenenler arşivde kalır).
    */
   archive(auth: AuthContext, id: string, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    return this.prisma.tx(auth.tenantId, (tx) => this.archiveInTx(tx, auth, id, ip));
+  }
+
+  async archiveInTx(tx: Tx, auth: AuthContext, id: string, ip: string) {
+    {
       const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
       if (!before) throw Errors.notFound();
       if (before.archivedAt) return before;
@@ -151,7 +155,7 @@ export class CustomersService {
         before, after: { ...after, archivedBuildings: buildings.count, archivedElevators: elevators.count }, ip,
       });
       return after;
-    });
+    }
   }
 
   /** Pasife al / yeniden etkinleştir (Aşama 10): kayıt ve cari hareketleri yerinde kalır, bakiyesi olan cari için arşiv yerine. */

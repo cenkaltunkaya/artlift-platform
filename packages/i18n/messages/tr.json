@@ -1485,6 +1485,12 @@
         "create": "Görüşme notu yazıldı",
         "done": "Görüşmeye geri dönüldü",
         "archive": "Görüşme notu arşivlendi"
+      },
+      "chain": {
+        "run": "Bağlı kayıtlarla birlikte iptal edildi"
+      },
+      "data_cleanup": {
+        "run": "Test verisi toplu temizliği"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1533,7 +1539,9 @@
       "purchase_order": "Satın alma siparişi",
       "supplier": "Tedarikçi",
       "contact": "Kişi",
-      "call": "Görüşme notu"
+      "call": "Görüşme notu",
+      "chain": "Bağlı kayıtlar",
+      "data_cleanup": "Veri temizliği"
     },
     "filters": {
       "person": "Kişi",
@@ -1892,7 +1900,7 @@
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
     "already_in_portal": "Bu kişi bu yerde zaten portalda.",
-    "record_not_deletable": "Bu kayıt bu durumda silinemez (iptal edilemeyen kayıt silinmez).",
+    "record_not_deletable": "Bu kayıt bu durumda tek başına silinemez. Bağlı kayıtları varsa üstteki \"Bağlı kayıtlar\" bandından \"Zincirle iptal et / sil\"i kullanın.",
     "record_already_deleted": "Bu kayıt zaten silinmiş.",
     "record_not_deleted": "Bu kayıt silinmemiş.",
     "maintenance_deleted": "Bu ayın bakımı ofiste silindi. Yeniden açılması için ofise haber verin.",
@@ -1900,7 +1908,11 @@
     "call_note_who": "Arayanın adını ya da telefonunu yazın veya bir cari seçin.",
     "call_note_link": "Seçilen cari, bina veya kişi bulunamadı.",
     "call_note_not_open": "Bu not geri dönülecekler listesinde değil.",
-    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok."
+    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok.",
+    "chain_plan_changed": "Bağlı kayıtlar siz bakarken değişti. Pencereyi kapatıp listeye yeniden bakın.",
+    "chain_blocked": "Bu zincirde geri alınamayan bir kayıt var; hiçbir şey değiştirilmedi.",
+    "chain_permission_missing": "Bu zincirin bazı halkaları için yetkiniz yok; hiçbir şey değiştirilmedi.",
+    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış."
   },
   "customers": {
     "title": "Cariler",
@@ -2713,7 +2725,9 @@
       "payment": "Tahsilat {number}",
       "online": "Online ödeme {number}",
       "reversal": "Ters kayıt: {number} – {text}",
-      "bounced": "Karşılıksız çek {chequeNo}"
+      "bounced": "Karşılıksız çek {chequeNo}",
+      "chainCancel": "Bağlı kayıtlarla birlikte iptal: {number}",
+      "testCleanup": "Test verisi temizliği"
     },
     "asset": {
       "title": "Zimmet Tutanağı",
@@ -6164,6 +6178,14 @@
     "dashboard": {
       "title": "Etiket durumu",
       "open": "Denetim takibi"
+    },
+    "appointmentPage": {
+      "notFound": "Randevu bulunamadı.",
+      "back": "Denetimler",
+      "title": "Denetim randevusu · {date}",
+      "cancelled": "Randevu iptal edildi: {reason}",
+      "details": "Ayrıntılar",
+      "inspection": "Denetim kaydı:"
     }
   },
   "account": {
@@ -6837,7 +6859,27 @@
       "hasOpening": "Bu carinin Açılış Fişi zaten var; ikinci Açılış Fişi yazılmaz. Devir tutarı değişecekse mevcut Açılış Fişini ters kaydedip doğru tutarla yeniden girin.",
       "toOpening": "Açılış Fişi olarak gir"
     },
-    "deleteEntry": "{number} hareketini sil"
+    "deleteEntry": "{number} hareketini sil",
+    "entryPage": {
+      "notFound": "Cari hareketi bulunamadı.",
+      "reverse": "Ters kayıt",
+      "date": "Tarih",
+      "dueDate": "Vade",
+      "total": "Toplam",
+      "invoice": "Fatura",
+      "amounts": "Tutarlar",
+      "net": "Matrah",
+      "vat": "KDV",
+      "withholding": "Tevkifat",
+      "open": "Açık kalan",
+      "invoiceNo": "Fatura no",
+      "reason": "Gerekçe",
+      "original": "Asıl hareketi aç",
+      "source": "Kaynak kaydı aç",
+      "reversal": "Ters kaydını aç",
+      "allocations": "Eşleştirmeler",
+      "allocationsHint": "Bu satırı kapatan ya da bu satırın kapattığı hareketler."
+    }
   },
   "messageTemplates": {
     "sms": {
@@ -10457,7 +10499,7 @@
   "dataCleanup": {
     "title": "Veri temizliği",
     "description": "Test ve deneme kayıtlarının listesi (canlıya geçiş için).",
-    "notice": "Bu liste yalnız gösterir, hiçbir şey silinmez. Canlıya geçiş günü onayına sunulur.",
+    "notice": "Tarama yalnız gösterir. Temizlemek istediğiniz test kayıtlarını seçin: önce bağlı her şey sırayla önizlenir, onaylamadan hiçbir şey değişmez. Kayıtlar silinmez; iptal edilip listelerden kalkar.",
     "loadError": "Liste yüklenemedi. Sayfayı yenileyin.",
     "summary": {
       "matchedTitle": "Test kaydı gibi görünenler",
@@ -10523,6 +10565,19 @@
       "workOrders": "{n} iş emri",
       "payments": "{n} tahsilat",
       "accountEntries": "{n} cari hareket"
+    },
+    "bulk": {
+      "selectGroup": "Tümünü seç",
+      "clearGroup": "Seçimi kaldır",
+      "selectOne": "{name} seç",
+      "selected": "{n, plural, other {# kayıt seçildi}}",
+      "clear": "Seçimi temizle",
+      "preview": "Önizle ve temizle",
+      "dialogTitle": "Test kayıtlarını temizle",
+      "dialogText": "Seçtiğiniz kayıtlara bağlı her şey aşağıda sırayla listelenir. Onaylamadan hiçbir şey değişmez; onaylayınca tek seferde yapılır (hepsi ya da hiçbiri).",
+      "confirm": "{n, plural, other {# adımı onayla}}",
+      "nothing": "Seçilen kayıtlarda yapılacak bir şey kalmamış (zaten iptal ve gizli).",
+      "doneToast": "{n, plural, other {Temizlendi: # adım yapıldı.}}"
     }
   },
   "firstLocation": {
@@ -10608,5 +10663,90 @@
     "restore": "Geri getir",
     "restoredToast": "Kayıt geri getirildi.",
     "loadMore": "Daha fazla göster"
+  },
+  "chain": {
+    "title": "Bağlı kayıtlar ({count})",
+    "summary": "{count, plural, one {Bu kaydı iptal etmeden önce # bağlı kayıt geri alınır.} other {Bu kaydı iptal etmeden önce # bağlı kayıt sırayla geri alınır.}}",
+    "summaryBlocked": "Geri alınamayan bir bağlı kayıt var; sıraya bakın.",
+    "summaryNone": "Bu kayda bağlı, önce geri alınması gereken kayıt yok.",
+    "rootDeleted": "Bu kayıt silindi; bağlı kayıtlar aşağıda.",
+    "open": "Zincirle iptal et / sil",
+    "showOrder": "Hangi sırayla geri alınır?",
+    "hideOrder": "Sırayı gizle",
+    "deleted": "Silindi",
+    "relation": {
+      "source": "Kaynak",
+      "dependent": "Bağlı",
+      "related": "İlgili"
+    },
+    "type": {
+      "quote": "Teklif",
+      "work_order": "İş emri",
+      "contract": "Sözleşme",
+      "part_request": "Parça talebi",
+      "fault": "Arıza",
+      "maintenance": "Bakım",
+      "stock_movement": "Stok hareketi",
+      "account_entry": "Cari hareketi",
+      "payment": "Tahsilat",
+      "customer": "Cari",
+      "inspection": "Denetim"
+    },
+    "status": {
+      "REVERSED": "Ters kaydı yapıldı",
+      "ARCHIVED": "Arşivde",
+      "ACTIVE": "Geçerli"
+    },
+    "effect": {
+      "stockBack": "{depot}: {qty} {unit} {name} depoya geri girer",
+      "stockOut": "{depot}: {qty} {unit} {name} depodan geri çıkar",
+      "debtBack": "{customer}: {amount} borcun ters kaydı yazılır (bakiye düşer)",
+      "creditBack": "{customer}: {amount} alacağın ters kaydı yazılır (bakiye artar)",
+      "paymentBack": "{customer}: {amount} tahsilat ters kaydedilir (borç yeniden açılır, para kasadan çıkar)",
+      "moneyHidden": "Cari tutarı ters kaydedilir (tutarı görme yetkiniz yok)"
+    },
+    "action": {
+      "REVERSE_HIDE": "Ters kayıt yazılır, sonra listelerden kalkar",
+      "CANCEL_HIDE": "İptal edilir, sonra listelerden kalkar",
+      "HIDE": "Zaten iptal; yalnız listelerden kalkar",
+      "HIDE_CLOSED": "Kapanmış kayıt: durumu değişmeden listelerden kalkar",
+      "HARD_DELETE": "Hiç gönderilmemiş taslak: tamamen silinir",
+      "TERMINATE": "Sözleşme bugünden feshedilir (sözleşme silinmez)",
+      "ARCHIVE": "Cari, binaları ve asansörleriyle arşive alınır"
+    },
+    "blockedTitle": "Bu zincir geri alınamıyor:",
+    "blocker": {
+      "WORK_ORDER_DELIVERED": "{number} iş emri teslim edildi (tutanak imzalı); iptal edilemez.",
+      "FAULT_RESOLVED": "{number} arıza kapandı; iptal edilemez.",
+      "MAINTENANCE_COMPLETED": "{number} bakım tamamlandı; geri alınamaz.",
+      "PART_INSTALLED": "{number} arızasındaki parça takıldı; talep iptal edilemez.",
+      "ENTRY_INVOICED": "{number} borcu BAYT'a aktarıldı ya da faturası kesildi; önce muhasebede iade faturası gerekir.",
+      "ENTRY_PAID": "{number} borcuna {ref} tahsilatı eşleşmiş; önce tahsilatı geri alın.",
+      "PAYMENT_EXPORTED": "{number} tahsilatı BAYT'a aktarıldı; geri alınamaz.",
+      "PAYMENT_ONLINE": "{number} kartla online ödeme; iade ödeme sağlayıcısından yapılır.",
+      "RENEWAL_APPLIED": "{number} yenileme teklifi {ref} sözleşmesine işlendi; fiyatı sözleşmeden düzeltin."
+    },
+    "openRef": "{number} aç",
+    "missingPermissions": "Bu zincirin bazı halkaları için yetkiniz yok. Eksik yetki:",
+    "permission": {
+      "quote_create": "Teklif hazırlama",
+      "workorder_manage": "İş emri yönetme",
+      "contract_manage": "Sözleşme yönetme",
+      "fault_manage": "Arıza yönetme",
+      "maintenance_manage": "Bakım yönetme",
+      "stock_move": "Stok hareketi girme",
+      "account_manage": "Cari hesap yönetme",
+      "payment_manage": "Tahsilat yönetme",
+      "customer_archive": "Cari arşivleme"
+    },
+    "dialogTitle": "{number}: zincirle iptal et / sil",
+    "dialogText": "{count, plural, one {Aşağıdaki # adım} other {Aşağıdaki # adım}} bu sırayla, tek seferde yapılır: ya hepsi yapılır ya hiçbiri.",
+    "dialogBlocked": "Aşağıdaki nedenle bu zincir şu an geri alınamıyor.",
+    "confirm": "{count, plural, one {# adımı onayla} other {# adımı onayla}}",
+    "restoreHint": "Kayıtlar silinmez: listelerden kalkar, Yönetim > Silinenler'den geri getirilebilir (iptal edilmiş haliyle; stok ve para yeniden değişmez).",
+    "reason": "Gerekçe",
+    "reasonHint": "İsteğe bağlı. İşlem geçmişine ve iptal nedenine yazılır.",
+    "doneToast": "{count, plural, one {# kayıt geri alındı.} other {# kayıt sırayla geri alındı.}}",
+    "baytWarning": "BAYT'a aktarılmış bir borcun ters kaydı yazıldı: muhasebede iade/düzeltme faturası gerekir."
   }
 }

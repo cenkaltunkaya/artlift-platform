@@ -192,7 +192,8 @@
     "purchaseOrders": "Purchasing",
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
-    "deleted": "Deleted records"
+    "deleted": "Deleted records",
+    "portalScorecard": "Performance scorecard"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -9165,6 +9166,57 @@
       "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included. Advances are deducted from salary, so they are not counted as an expense.",
       "costMissing": "Some items have no purchase price; cost may be incomplete.",
       "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers."
+    },
+    "scorecard": {
+      "title": "Performance scorecard",
+      "description": "Elevator uptime, faults and response times, on-time maintenance and form rates.",
+      "portalDescription": "Uptime of your elevators, response time to faults, on-time maintenance and inspection label status.",
+      "open": "Performance scorecard",
+      "pdf": "Scorecard PDF",
+      "period": "Period",
+      "periods": {
+        "12m": "Last 12 months",
+        "3m": "Last 3 months",
+        "ytd": "This year"
+      },
+      "customer": "Customer",
+      "summary": "Summary",
+      "byElevator": "By elevator",
+      "elevators": "Elevators",
+      "elevator": "Elevator",
+      "uptime": "Uptime",
+      "downtime": "Out of service",
+      "faults": "Faults",
+      "userError": "User error",
+      "avgArrival": "Average arrival on site",
+      "targetRate": "Arrival within target",
+      "trapped": "Entrapments",
+      "avgRescue": "average rescue",
+      "maintenanceOnTime": "Maintenance on time",
+      "signedForms": "Signed forms",
+      "photoForms": "Forms with photos",
+      "labels": "Inspection label",
+      "uptimeShort": "Uptime",
+      "faultsShort": "Faults",
+      "avgArrivalShort": "Avg. arrival",
+      "targetShort": "On target",
+      "maintenanceShort": "Maint. on time",
+      "signedShort": "Signed",
+      "labelShort": "Label",
+      "minutes": "{m} min",
+      "hoursMinutes": "{h} h {m} min",
+      "ofCount": "{n} / {d}",
+      "pendingMaintenance": "This month's maintenance pending: {count}",
+      "empty": "This customer has no elevators for the scorecard.",
+      "notAvailable": "The scorecard could not be shown.",
+      "labelStatus": {
+        "VALID": "Valid",
+        "DUE_SOON": "Expiring soon",
+        "EXPIRED": "Expired",
+        "NONE": "No label"
+      },
+      "definitions": "Definitions: Uptime is the share of time outside the periods in which the elevator was stopped by a fault (entrapment, reported not working or closed as not working); it is estimated from fault records. Cancelled faults and false reports are excluded. Arrival time runs from the fault being opened until the technician arrives on site. Targets: entrapment {trapped} min, urgent {urgent} min, normal {normal} min. Maintenance counts as on time when done within its own month; the current month's maintenance counts as pending. Forms are completed maintenance visits and faults closed on site.",
+      "footer": "This scorecard is generated automatically from fault, maintenance and inspection records."
     }
   },
   "reportPages": {
@@ -9532,7 +9584,8 @@
       "reportLabel": "Report",
       "report": {
         "dashboard": "Management dashboard",
-        "monthly-summary": "Monthly maintenance summary"
+        "monthly-summary": "Monthly maintenance summary",
+        "scorecard": "Performance scorecard"
       },
       "noFilters": "No filters",
       "personal": "Personal data",

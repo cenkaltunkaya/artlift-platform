@@ -28,3 +28,4 @@ export * from './audit.js';
 export * from './deletion.js';
 export * from './call-note.js';
 export * from './safe-path.js';
+export * from './scorecard.js';

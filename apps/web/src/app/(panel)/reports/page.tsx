@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
   CalendarCheck,
+  CalendarRange,
   ChartNoAxesCombined,
   ChevronRight,
   ClipboardCheck,
@@ -76,7 +77,7 @@ export default function ReportsPage() {
       />
       {/* Özet sayfaları (yönetim paneli, gün sonu özeti) üstte koyu bant; kişi yalnız yetkisi olanları görür. */}
       {dashboard && (
-        <div className={cn('grid gap-3', dashboard.items.length > 1 && 'md:grid-cols-2')}>
+        <div className={cn('grid gap-3', dashboard.items.length > 1 && 'md:grid-cols-2', dashboard.items.length > 2 && 'xl:grid-cols-3')}>
           {dashboard.items.map((i) => (
             <Link
               key={i.key}
@@ -84,7 +85,7 @@ export default function ReportsPage() {
               className="group flex items-center gap-4 rounded-2xl bg-night px-5 py-5 text-white transition-colors hover:bg-night/90 sm:px-6"
             >
               <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand [&>svg]:size-6">
-                {i.key === 'daySummary' ? <CalendarCheck /> : <Gauge />}
+                {i.key === 'daySummary' ? <CalendarCheck /> : i.key === 'monthOverview' ? <CalendarRange /> : <Gauge />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-lg font-semibold">{t(`dashboard.${i.key}.name`)}</span>

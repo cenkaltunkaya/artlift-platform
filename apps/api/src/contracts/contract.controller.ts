@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   addContractElevatorSchema,
@@ -14,7 +15,9 @@ import {
 } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { sendPdf } from '../common/send-file.js';
 import { QuoteService } from '../quotes/quote.service.js';
+import { ContractPdfService } from './contract-pdf.service.js';
 import { ContractService } from './contract.service.js';
 
 @Controller('contracts')
@@ -22,6 +25,7 @@ export class ContractController {
   constructor(
     private readonly contracts: ContractService,
     private readonly quotes: QuoteService,
+    private readonly pdf: ContractPdfService,
   ) {}
 
   @Get()
@@ -65,6 +69,14 @@ export class ContractController {
   @RequirePermission('contract.read')
   get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.contracts.get(auth, id);
+  }
+
+  /** Ar-Ge tur 8: imzaya götürülecek sözleşme PDF'i (maliyetsiz; başka firmanın kaydı 404). */
+  @Get(':id/pdf')
+  @RequirePermission('contract.read')
+  async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { buffer, filename } = await this.pdf.render(auth.tenantId, id);
+    sendPdf(res, buffer, filename);
   }
 
   @Post()

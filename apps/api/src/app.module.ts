@@ -63,6 +63,7 @@ import { QuoteService } from './quotes/quote.service.js';
 import { QuotePdfService } from './quotes/quote-pdf.service.js';
 import { ContractController } from './contracts/contract.controller.js';
 import { ContractService } from './contracts/contract.service.js';
+import { ContractPdfService } from './contracts/contract-pdf.service.js';
 import { PortalWorkOrderController, WorkOrderController } from './work-orders/work-order.controller.js';
 import { WorkOrderService } from './work-orders/work-order.service.js';
 import { WorkOrderPdfService } from './work-orders/work-order-pdf.service.js';
@@ -111,7 +112,10 @@ import { ProfitService } from './reports/profit.service.js';
 import { ReportExportService } from './reports/report-export.service.js';
 import { ReportPdfService } from './reports/report-pdf.service.js';
 import { MonthlySummaryService } from './reports/monthly-summary.service.js';
+import { ScorecardService } from './reports/scorecard.service.js';
+import { CustomerScorecardController, PortalScorecardController } from './reports/scorecard.controller.js';
 import { DaySummaryService } from './reports/day-summary.service.js';
+import { MonthOverviewService } from './reports/month-overview.service.js';
 import { ReportScanService } from './reports/report-scan.service.js';
 import { StaffScanService } from './staff/staff-scan.service.js';
 import { createEmailProvider, createPushProvider, DisabledWhatsAppProvider, EMAIL_PROVIDER, PUSH_PROVIDER, WHATSAPP_PROVIDER } from './messaging/providers.js';
@@ -203,6 +207,8 @@ import { ChainService } from './chain/chain.service.js';
     ReportsController,
     AttendanceReportController,
     PortalReportController,
+    CustomerScorecardController,
+    PortalScorecardController,
     // Aşama 14: mobil uygulama
     PublicMobileController,
     MobileDevicesController,
@@ -261,6 +267,7 @@ import { ChainService } from './chain/chain.service.js';
     QuoteService,
     QuotePdfService,
     ContractService,
+    ContractPdfService,
     WorkOrderService,
     WorkOrderPdfService,
     InspectionService,
@@ -298,7 +305,9 @@ import { ChainService } from './chain/chain.service.js';
     ReportExportService,
     ReportPdfService,
     MonthlySummaryService,
+    ScorecardService,
     DaySummaryService,
+    MonthOverviewService,
     ReportScanService,
     // Aşama 14: mobil uygulama (cihaz kaydı, saha paketi, işlenemeyen kayıtlar, hesap silme, uygulama bildirimi)
     { provide: MOBILE_PUSH_PROVIDER, inject: [ENV], useFactory: (env: Env) => createMobilePushProvider(env) },

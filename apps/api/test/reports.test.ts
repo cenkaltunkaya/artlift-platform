@@ -13,6 +13,7 @@ import {
   flush,
   loginAs,
   OWNER,
+  paperOf,
   resetData,
   startApp,
   type Client,
@@ -376,6 +377,7 @@ describe('Yönetim paneli', () => {
   it("panel PDF'i ve puantaj PDF'i iner, indirme kaydına geçer; ofis puantaj PDF'ini alabilir, panel PDF'ini alamaz", async () => {
     const pdf = await bin(owner, `/reports/dashboard/pdf${JAN}`);
     expect(pdf.status).toBe(200);
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     const office = await createStaff(app, owner, 'Ofis Personeli', '+905321000001');

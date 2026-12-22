@@ -12,12 +12,14 @@ import { ApiError, fetchFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fileNameFromDisposition } from '@/lib/content-disposition';
 import { useErrorText } from '@/lib/errors';
+import { PdfPages } from '@/components/pdf-pages';
 
 /**
  * PDF düğmesi (Cenk 19.12, iPhone: "PDF'e tıklayınca açılıyor ama hiçbir düğme yok; ne yazdır ne paylaş ne gönder").
  * Dokununca küçük menü açılır (bilgisayarda açılır liste, telefonda alttan açılan sayfa):
  * - Görüntüle: bilgisayarda yeni sekme; telefonda üstünde Kapat / Paylaş / İndir olan tam ekran önizleme
- *   (Android'de tarayıcı PDF'i sayfa içinde gösteremediği için yeni sekme).
+ *   (Android'de tarayıcı PDF'i sayfa içinde gösteremediği için yeni sekme). Önizlemede sayfalar ekran
+ *   genişliğine sığdırılarak çizilir (PdfPages, Cenk 22.12: "form sağdan kesik").
  * - Paylaş: telefonun paylaş menüsü (WhatsApp, e-posta, AirDrop, Yazdır, Dosyalar'a kaydet). Desteklemeyen
  *   tarayıcıda (çoğu bilgisayar) gösterilmez.
  * - İndir: dosya adı sunucudan (Content-Disposition), yoksa `filename`.
@@ -356,15 +358,14 @@ function PdfViewer({
   fail: (e: unknown) => void;
 }) {
   const t = useTranslations('common.pdf');
+  const [file, setFile] = useState<File | null>(null);
+  /** pdf.js açılamazsa tarayıcının kendi PDF görünümüne (iframe) dönülür. */
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
-    let href: string | null = null;
     let alive = true;
     load().then(
       (f) => {
-        if (!alive) return;
-        href = URL.createObjectURL(f);
-        setSrc(href);
+        if (alive) setFile(f);
       },
       (e) => {
         if (!alive) return;
@@ -374,11 +375,16 @@ function PdfViewer({
     );
     return () => {
       alive = false;
-      if (href) URL.revokeObjectURL(href);
     };
     // Önizleme açıkken bir kez yüklenir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
+  useEffect(() => () => {
+    if (src) URL.revokeObjectURL(src);
+  }, [src]);
+  const fallback = useCallback(() => {
+    if (file) setSrc((s) => s ?? URL.createObjectURL(file));
+  }, [file]);
 
   const bar = 'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60';
   return (
@@ -404,6 +410,11 @@ function PdfViewer({
           <div className="relative min-h-0 flex-1">
             {src ? (
               <iframe title={t('viewerTitle', { label })} src={src} className="absolute inset-0 size-full border-0 bg-white" />
+            ) : file ? (
+              // Sayfalar ekran genişliğinde; yalnız dikey kaydırılır (yana taşma yok).
+              <div className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain p-2 sm:p-4">
+                <PdfPages file={file} label={label} onFail={fallback} />
+              </div>
             ) : (
               <p className="flex h-full items-center justify-center gap-2 text-sm text-muted" role="status">
                 <LoaderCircle className="size-5 animate-spin" aria-hidden />

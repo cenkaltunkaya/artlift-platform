@@ -10,7 +10,7 @@ import { AccountService } from '../account/account.service.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
-import { customerScopeWhere } from '../field/assigned-scope.js';
+import { customerScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
 import { resolveContact } from './contacts.service.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
@@ -31,6 +31,8 @@ export class CustomersService {
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
+    // Ar-Ge tur 8 (22.12): teknisyen cari listesine göz atamaz, yalnız arar.
+    requireScopedSearch(auth, q.q);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.customer.findMany({
         // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.

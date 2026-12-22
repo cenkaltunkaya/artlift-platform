@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, paperOf, type Client } from './helpers.js';
 import { AccountService } from '../src/account/account.service.js';
 import { AccountPdfService } from '../src/account/account-pdf.service.js';
 import { PAYMENT_GATEWAY, type FakePaymentProvider, type PaymentGateway } from '../src/account/payment-provider.js';
@@ -442,6 +442,8 @@ describe('Tahsilat', () => {
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['payment.create', 'payment.reverse']));
     const pdf = await getBinary(owner, `/payments/${p.id}/receipt.pdf`);
     expect(pdf.status).toBe(200);
+    // Evrak boyutu: tahsilat makbuzu A5 dikey.
+    expect(paperOf(pdf.body as Buffer)).toBe('A5');
     const data = await app.get(AccountPdfService).receiptData((await sql(`SELECT tenant_id FROM payment`))[0].tenant_id, { id: p.id });
     expect(data.reversed).toBe(true);
   });
@@ -642,6 +644,8 @@ describe('Portal kapsamı', () => {
     expect(JSON.stringify(pays)).not.toContain('GİZLİ');
     const pdf = await getBinary(site, `/portal/account/${s.c.id}/statement.pdf`);
     expect(pdf.status).toBe(200);
+    // Evrak boyutu: cari ekstre A4 dikey.
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     expect((await getBinary(site, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
     expect((await single.get(`/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(404);

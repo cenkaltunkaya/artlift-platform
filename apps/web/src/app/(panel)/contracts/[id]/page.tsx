@@ -2,15 +2,17 @@
 import { ConfirmDialog } from '@/components/confirm';
 import { increaseByPercent } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArrowUpDown, Ban, ChevronDown, CirclePlay, FileSignature, FileText, Info, Pencil, Plus, Tags, X } from 'lucide-react';
+import { Archive, ArrowUpDown, Ban, ChevronDown, CirclePlay, FileSignature, FileText, Info, Pencil, Plus, RefreshCw, Tags, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
+import { PdfButton } from '@/components/pdf-actions';
 import { ContractStatusBadge, ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
-import { Button, DangerActions } from '@/components/ui/button';
+import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -18,11 +20,11 @@ import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { api, patch, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { normDecimal, todayIso, useDay, useQuoteFormat, type ContractDetail, type ContractElevatorRow } from '@/lib/quotes';
+import { normDecimal, todayIso, useDay, useQuoteFormat, type ContractDetail, type ContractElevatorRow, type RenewalResult } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Elevator, Page } from '@/lib/types';
 
-type DialogKind = 'terminate' | 'prices' | 'add' | 'edit' | 'archive' | null;
+type DialogKind = 'terminate' | 'prices' | 'add' | 'edit' | 'archive' | 'renew' | null;
 
 export default function ContractPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -64,6 +66,10 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
       setBusy(false);
     }
   };
+  // Ar-Ge tur 8: açık yenileme teklifi varsa "Yenile" o teklifi açar (yenisi açılmaz).
+  const openRenewal = x.quotes.find((q) => q.renewalPeriodStart && (q.status === 'DRAFT' || q.status === 'SENT' || q.status === 'APPROVED'));
+  const canRenew = manage && can('quote.create') && (x.status === 'ACTIVE' || x.status === 'EXPIRED');
+  const missingIdentity = current.filter((e) => !e.elevator.identityNo?.trim()).length;
   const reasonText = (r: string) => (t.has(`priceReason.${r}`) ? t(`priceReason.${r}`) : r);
 
   return (
@@ -88,8 +94,22 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
             </p>
             </div>
           </div>
+          <div className="flex flex-wrap gap-2">
+              <PdfButton url={`/api/v1/contracts/${id}/pdf`} filename={`${x.number}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
+              {canRenew &&
+                (openRenewal ? (
+                  <Link href={`/quotes/${openRenewal.id}`} className={buttonClass({ variant: 'secondary' })}>
+                    <RefreshCw className="size-4" aria-hidden />
+                    {t('renewOpen')}
+                  </Link>
+                ) : (
+                  <Button variant="secondary" onClick={() => setDialog('renew')}>
+                    <RefreshCw className="size-4" aria-hidden />
+                    {t('renew')}
+                  </Button>
+                ))}
           {manage && (
-            <div className="flex flex-wrap gap-2">
+            <>
               {x.status === 'DRAFT' && (
                 <Button loading={busy} onClick={activate}>
                   <CirclePlay className="size-4" aria-hidden />
@@ -110,8 +130,9 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
                   </Button>
                 )}
               </DangerActions>
-            </div>
+            </>
           )}
+          </div>
         </div>
       </div>
 
@@ -119,6 +140,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
       {x.status === 'TERMINATED' && <Alert tone="warning">{t('terminated', { date: day(x.terminatedOn), reason: x.terminationReason ?? '' })}</Alert>}
       {x.status === 'EXPIRED' && <Alert tone="warning">{t('expired')}</Alert>}
       {x.status === 'DRAFT' && <Alert tone="brand">{t('draftInfo')}</Alert>}
+      {missingIdentity > 0 && <Alert tone="warning">{t('identityMissing', { count: missingIdentity })}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card>
@@ -261,6 +283,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
         </div>
       </div>
 
+      {dialog === 'renew' && <RenewDialog id={id} onClose={() => setDialog(null)} />}
       {dialog === 'prices' && <PriceDialog contract={x} onClose={() => setDialog(null)} onDone={set} />}
       {dialog === 'add' && <AddElevatorDialog contract={x} onClose={() => setDialog(null)} onDone={set} />}
       {dialog === 'edit' && <EditDialog contract={x} onClose={() => setDialog(null)} onDone={set} />}
@@ -622,6 +645,67 @@ function EditDialog({ contract, onClose, onDone }: { contract: ContractDetail; o
             <Alert>{error}</Alert>
           </div>
         )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** Ar-Ge tur 8: tek sözleşmeden yüzdeli yenileme teklifi (listedeki toplu yenilemeyle aynı uç); hazırlanınca teklife gider. */
+function RenewDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useTranslations('contracts.detail');
+  const tr = useTranslations('contracts.renewal');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [percent, setPercent] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<RenewalResult>('/contracts/renewal-quotes', { contractIds: [id], increasePercent: normDecimal(percent) ?? '0' });
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+      void qc.invalidateQueries({ queryKey: ['contracts'] });
+      void qc.invalidateQueries({ queryKey: ['contract', id] });
+      const made = r.created[0];
+      const skip = r.skipped[0];
+      if (made) {
+        toast.success(t('renewDone', { number: made.number }));
+        router.push(`/quotes/${made.quoteId}`);
+      } else if (skip?.quoteId) {
+        toast(t('renewExists'));
+        router.push(`/quotes/${skip.quoteId}`);
+      } else setError(skip && tr.has(`skip.${skip.reason}`) ? tr(`skip.${skip.reason}`) : (skip?.reason ?? ''));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t('renewTitle')}
+      description={t('renewText')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {tc('cancel')}
+          </Button>
+          <Button loading={busy} disabled={normDecimal(percent) === null} onClick={submit}>
+            {t('renewCreate')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Field label={tr('percent')} hint={tr('percentHint')}>
+          {(fid, d) => <Input id={fid} aria-describedby={d} inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} placeholder="25" dir="ltr" className="text-end" />}
+        </Field>
+        {error && <Alert>{error}</Alert>}
       </div>
     </Dialog>
   );

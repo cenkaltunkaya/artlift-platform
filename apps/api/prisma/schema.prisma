@@ -722,6 +722,8 @@ model Fault {
   lastAlertAt     DateTime?   @map("last_alert_at") @db.Timestamptz(3)
   /// Aşama 11: mesai içi mahsur arıza süresinde üstlenilmeyince yetkililere SMS yazıldığı an (bir kez)
   unclaimedSmsAt  DateTime?   @map("unclaimed_sms_at") @db.Timestamptz(3)
+  /// Ar-Ge tur 8: "hedef süreyi aştı" bildirimi gönderildi (arıza başına bir kez).
+  targetAlertAt   DateTime?   @map("target_alert_at") @db.Timestamptz(3)
   /// Ek istekler 1: fiyat veya müşteri onayı bekleyen parça talebi var ("Parça onayı bekliyor" rozeti; talepten türetilir)
   awaitingParts   Boolean     @default(false) @map("awaiting_parts")
   /// Ek istekler 1: "Sonra döneceğim" ile sahadan son ayrılış (varış bilgisi silinmez; yeniden varışta ilk varış korunur)

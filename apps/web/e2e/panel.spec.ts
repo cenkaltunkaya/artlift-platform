@@ -91,13 +91,21 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
 
 test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context }) => {
   await loginOwner(page);
-  await page.getByRole('button', { name: 'Dil seçin' }).click();
-  await expect(page.getByRole('menuitem')).toHaveCount(2);
-  await page.getByRole('menuitem', { name: 'English' }).click();
+  // Ar-Ge tur 8 (22.12): dil seçici üst çubukta yok; kullanıcı menüsünde (Görünüm'ün altında) ve Profilim'de.
+  await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
+  await page.getByTestId('user-menu').click();
+  await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(2);
+  await expect(page.getByRole('menuitemradio', { name: 'Türkçe' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Choose language' }).click();
-  await page.getByRole('menuitem', { name: 'Türkçe' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('user-menu').click();
+  await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
   await expect(page.getByRole('link', { name: 'Ana sayfa', exact: true }).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  // Profilim'de de dil seçimi var.
+  await page.goto('/profile');
+  await expect(page.getByLabel('Dil')).toBeVisible();
   await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');

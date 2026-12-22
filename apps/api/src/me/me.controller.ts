@@ -58,6 +58,8 @@ export class MeController {
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,
       twoFactorSetupRequired: a.twoFactorSetupRequired,
+      // Ar-Ge tur 8: arayüz teknisyene (ASSIGNED) cari/asansör liste sayfasını yetki uyarısıyla gösterir (asıl kontrol sunucuda).
+      dataScope: a.dataScope ?? 'TENANT',
       canViewAs: Boolean(a.founder),
       viewAs: real ? { realUser: real } : null,
       tenant: {

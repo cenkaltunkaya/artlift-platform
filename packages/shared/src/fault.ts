@@ -3,6 +3,7 @@ import { fieldLocationSchema } from './location.js';
 import { fieldPartsSchema } from './stock.js';
 import { checklistSchema, type Checklist } from './maintenance.js';
 import { optionalPhoneSchema } from './registry.js';
+import { DEFAULT_FAULT_TARGETS, faultTargetsSchema } from './fault-target.js';
 
 /** Arıza yönetimi (Aşama 4). */
 export const FAULT_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'] as const;
@@ -53,6 +54,8 @@ export const faultSettingsSchema = z.object({
   partsEscalationMinutes: z.coerce.number().int().min(5).max(240).default(15),
   /** Ek istekler 1: müşteriye gönderilen parça teklifine mesai içinde bu kadar dakika cevap gelmezse ofise uyarı. */
   partsCustomerSilentMinutes: z.coerce.number().int().min(15).max(1440).default(120),
+  /** Ar-Ge tur 8: sahaya varış hedef süreleri (mahsur / acil / normal, dakika). Eski kayıtta yoksa varsayılan. */
+  targets: faultTargetsSchema.default({ ...DEFAULT_FAULT_TARGETS }),
 });
 export type FaultSettings = z.output<typeof faultSettingsSchema>;
 export const DEFAULT_FAULT_SETTINGS: FaultSettings = {
@@ -61,6 +64,7 @@ export const DEFAULT_FAULT_SETTINGS: FaultSettings = {
   escalationMinutes: 5,
   partsEscalationMinutes: 15,
   partsCustomerSilentMinutes: 120,
+  targets: { ...DEFAULT_FAULT_TARGETS },
 };
 
 /** Ofiste (veya sahada telefonla gelen bildirimle) arıza açma. */
@@ -156,6 +160,8 @@ export const faultListSchema = z.object({
    * açılan listedeki sayı satırdaki toplamla aynı olsun diye.
    */
   counted: z.enum(['true']).optional(),
+  /** Ar-Ge tur 8: "Gecikenler" — açık, sahaya varılmamış ve hedef süresi geçmiş arızalar. */
+  overdue: z.enum(['true']).optional(),
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),

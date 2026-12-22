@@ -15,6 +15,7 @@ import { useLocale } from '../../../src/i18n';
 import { day, hhmm, todayIso } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen, Segmented } from '../../../src/ui/kit';
+import { FaultTargetBadge } from '../../../src/components/fault-target';
 
 /** Teknisyen "Bugün": telefondaki paketten (çekimsiz de açılır). */
 export default function Today() {
@@ -131,6 +132,7 @@ export default function Today() {
                     <Badge tone="brand" label={f.status === 'IN_PROGRESS' ? tf('IN_PROGRESS') : f.departedAt && f.status === 'ASSIGNED' ? t('field.fault.onTheWay') : tf(f.status)} />
                   )}
                   {f.awaitingParts && !f.closing && <Badge tone="warning" label={t('field.awaitingParts')} />}
+                  {!f.closing && <FaultTargetBadge f={f} />}
                   {pendingFor(ob.data, f.id).length > 0 && <Badge tone="brand" label={t('common.pendingBadge')} />}
                 </Row>
                 <P small>{elevatorTitle(e, b)}</P>

@@ -36,6 +36,8 @@ export type FaultRow = {
   recentCount?: number;
   /** Ek istekler 1: "Parça onayı bekliyor" rozeti */
   awaitingParts?: boolean;
+  /** Ar-Ge tur 8: sahaya varış hedefi (dk; eski sunucu göndermezse yok) */
+  targetMinutes?: number;
   /** Ek istekler 1: "Sonra döneceğim" anı (varış bilgisi korunur) */
   leftSiteAt?: string | null;
   assignee: UserRef | null;

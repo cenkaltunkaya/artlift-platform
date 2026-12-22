@@ -1,4 +1,5 @@
 import { periodOf } from '@artlift/shared';
+import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import type { Tx } from '../db/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -50,6 +51,18 @@ export async function assignedElevatorIds(tx: Tx, userId: string, now = new Date
 
 /** Kişi kapsam süzgecine tabi mi (ASSIGNED). */
 export const isAssignedScope = (auth: AuthContext) => auth.dataScope === 'ASSIGNED' && !auth.isOwner;
+
+/** Kapsamlı kişinin cari/asansör listesinde yazması gereken en az harf sayısı (web genel aramasıyla aynı). */
+export const SCOPED_SEARCH_MIN = 2;
+
+/**
+ * Ar-Ge tur 8 kararı (22.12.2026): teknisyen (ASSIGNED) cari ve asansör listesine göz atamaz; asansöre QR veya
+ * aramayla ulaşır. Liste ucu bu kişiye yalnız en az 2 harflik aramayla (ya da tek bir cari/binayla daraltılmışsa) yanıt
+ * verir; tekil okuma (QR'dan asansör kartı) etkilenmez. Kapsam yine ayrıca uygulanır.
+ */
+export function requireScopedSearch(auth: AuthContext, q: string | undefined, narrowed = false) {
+  if (isAssignedScope(auth) && !narrowed && (q?.trim().length ?? 0) < SCOPED_SEARCH_MIN) throw Errors.badRequest('SEARCH_REQUIRED');
+}
 
 /** Asansör listesi/tekil okuma süzgeci (TENANT kapsamında boş). */
 export async function elevatorScopeWhere(tx: Tx, auth: AuthContext): Promise<Prisma.ElevatorWhereInput> {

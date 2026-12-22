@@ -130,6 +130,8 @@ import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
+import { DiagnosticsController } from './system/diagnostics.controller.js';
+import { DiagnosticsService } from './system/diagnostics.service.js';
 
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
@@ -209,6 +211,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     AccountDeletionRequestsController,
     // Aşama 15: yedekler ve tek tuşla geri dönüş
     BackupController,
+    DiagnosticsController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
   ],
@@ -306,6 +309,7 @@ import { DataCleanupService } from './system/data-cleanup.service.js';
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,
     DataCleanupService,
+    DiagnosticsService,
     BackupMonitorService,
   ],
 })

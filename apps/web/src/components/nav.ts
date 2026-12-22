@@ -195,6 +195,8 @@ export const NAV: NavGroup[] = [
           // Aşama 15: yedekler ve test verisi tarama listesi (yalnız ana firmada; sunucu izni etkin izinlere orada ekler)
           { href: '/system/backups', key: 'backups', permission: 'system.backup' },
           { href: '/system/data-cleanup', key: 'dataCleanup', permission: 'system.backup' },
+          // 21.12.2026: Sorunları tara (yalnız yetkili; sunucu bölümü ayrıca system.backup ister)
+          { href: '/system/diagnostics', key: 'diagnostics', permission: 'system.diagnose' },
         ],
       },
       { href: '/messages', key: 'messages', icon: MessagesSquare, permission: 'message.read' },

@@ -38,6 +38,7 @@ import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } f
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -142,7 +143,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.escalate().catch((e) => this.logger.error(e)), 60_000);
+    registerJob('fault_escalation', 60_000);
+    this.timer = setInterval(() => void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e)), 60_000);
   }
 
   onModuleDestroy() {

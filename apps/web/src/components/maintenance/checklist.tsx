@@ -1,9 +1,11 @@
 'use client';
 import type { Checklist, CheckResult } from '@artlift/shared';
-import { Check, ChevronDown, Minus, X } from 'lucide-react';
+import { Check, ChevronDown, ListChecks, Minus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { FoldItem } from '@/components/ui/accordion';
+import { AccordionChevron, Card, CardHeader } from '@/components/ui/misc';
 
 const style: Record<CheckResult, string> = {
   OK: 'border-success bg-success text-white',
@@ -133,29 +135,101 @@ export function ChecklistEditor({
   );
 }
 
-/** Ofiste salt okunur görünüm. */
+/**
+ * Ofiste salt okunur görünüm (Cenk 22.12: "bütün maddeler açık, sayfa çok uzuyor"). Gruplar tek açık akordeondur:
+ * başlıkta grubun durumu (uygun / kaç madde uygun değil) görünür, uygun olmayan madde içeren grup kırmızı işaretlenir.
+ */
 export function ChecklistView({ checklist, answers }: { checklist: Checklist; answers: Record<string, CheckResult> }) {
   const t = useTranslations('field.checklist');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const baseId = useId();
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {checklist.map((g) => (
-        <section key={g.id}>
-          <h3 className="mb-1.5 text-sm font-semibold">{g.title}</h3>
-          <ul className="flex flex-col gap-1">
-            {g.items.map((it) => {
-              const r = answers[it.id];
-              return (
-                <li key={it.id} className={cn('flex items-start gap-2 text-sm', r === 'FAULT' && 'font-medium text-danger')}>
-                  <span className={cn('mt-0.5', r === 'OK' ? 'text-success' : r === 'FAULT' ? 'text-danger' : 'text-muted')} aria-label={r ? t(`result.${r}`) : t('unanswered')}>
-                    {r === 'OK' ? <Check className="size-4" /> : r === 'FAULT' ? <X className="size-4" /> : <Minus className="size-4" />}
+    <div className="flex flex-col gap-2" data-testid="checklist-view">
+      {checklist.map((g, gi) => {
+        const ids = g.items.map((i) => i.id);
+        const faults = ids.filter((id) => answers[id] === 'FAULT').length;
+        const ok = ids.filter((id) => answers[id] === 'OK').length;
+        const done = ids.filter((id) => answers[id]).length;
+        const allNa = done === ids.length && ids.every((id) => answers[id] === 'NA');
+        const open = openId === g.id;
+        const bodyId = `${baseId}-${gi}`;
+        return (
+          <section
+            key={g.id}
+            data-open={open || undefined}
+            data-fault={faults > 0 || undefined}
+            className={cn('acc-section overflow-hidden rounded-lg border', faults ? 'border-danger/40' : open ? 'border-brand/50' : 'border-line')}
+          >
+            <h3>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={bodyId}
+                onClick={() => setOpenId(open ? null : g.id)}
+                className="flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-4"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex size-7 shrink-0 items-center justify-center rounded-full',
+                    faults ? 'bg-danger-soft text-danger' : done === ids.length && !allNa ? 'bg-success-soft text-success' : 'bg-canvas text-muted',
+                  )}
+                >
+                  {faults ? <X className="size-4" /> : done === ids.length && !allNa ? <Check className="size-4" /> : <Minus className="size-4" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold break-words">{g.title}</span>
+                  <span className={cn('block text-[13px]', faults ? 'font-medium text-danger' : 'text-muted')}>
+                    {faults ? t('faultCount', { count: faults }) : allNa ? t('allNa') : t('okOf', { ok, total: ids.length })}
                   </span>
-                  {it.title}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+                </span>
+                <AccordionChevron open={open} />
+              </button>
+            </h3>
+            <ul id={bodyId} className="acc-body flex flex-col gap-1 border-t border-line px-3 py-2.5 sm:px-4">
+              {g.items.map((it) => {
+                const r = answers[it.id];
+                return (
+                  <li key={it.id} className={cn('flex items-start gap-2 text-sm', r === 'FAULT' && 'font-medium text-danger')}>
+                    <span className={cn('mt-0.5', r === 'OK' ? 'text-success' : r === 'FAULT' ? 'text-danger' : 'text-muted')} aria-label={r ? t(`result.${r}`) : t('unanswered')}>
+                      {r === 'OK' ? <Check className="size-4" /> : r === 'FAULT' ? <X className="size-4" /> : <Minus className="size-4" />}
+                    </span>
+                    <span className="min-w-0 break-words">{it.title}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
+  );
+}
+
+/** Kontrol listesi kartı: kapalı gelir, başlıkta özet ("Tüm maddeler uygun" / "2 madde uygun değil"). */
+export function ChecklistCard({ checklist, answers }: { checklist: Checklist; answers: Record<string, CheckResult> }) {
+  const t = useTranslations('field.checklist');
+  const tm = useTranslations('maintenance');
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const all = checklist.flatMap((g) => g.items.map((i) => i.id));
+  const faults = all.filter((x) => answers[x] === 'FAULT').length;
+  const missing = all.filter((x) => !answers[x]).length;
+  const summary = faults ? (
+    <span className="font-medium text-danger">{t('summaryFaults', { count: faults })}</span>
+  ) : missing ? (
+    <span>{t('summaryUnanswered', { count: missing })}</span>
+  ) : (
+    <span className="font-medium text-success">{t('summaryAllOk')}</span>
+  );
+  return (
+    <FoldItem open={open} onToggle={() => setOpen((v) => !v)} id={id}>
+      <Card data-testid="checklist-card">
+        <CardHeader icon={<ListChecks />} title={tm('checklist')} description={summary} summary={summary} />
+        <div className="p-3 sm:p-4">
+          <ChecklistView checklist={checklist} answers={answers} />
+        </div>
+      </Card>
+    </FoldItem>
   );
 }

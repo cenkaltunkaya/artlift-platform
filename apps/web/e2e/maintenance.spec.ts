@@ -79,7 +79,8 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.getByText('Ayşe Yönetici')).toBeVisible();
-  await expect(page.getByText('1 madde uygun değil.')).toBeVisible();
+  // Kontrol listesi kapalı gelir; başlık özeti uygun olmayan madde sayısını söyler (Cenk 22.12).
+  await expect(page.getByTestId('checklist-card').getByText('1 madde uygun değil', { exact: true })).toBeVisible();
   const pdf = await page.request.get(page.url().replace(/\/maintenance\//, '/api/v1/maintenance/') + '/pdf');
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['content-type']).toBe('application/pdf');

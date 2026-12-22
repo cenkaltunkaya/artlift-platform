@@ -1,13 +1,13 @@
 'use client';
 import { periodOf, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CalendarDays, Info, ListChecks, MapPin, Package, PenLine, Wrench } from 'lucide-react';
+import { Building2, CalendarDays, Info, MapPin, Package, PenLine, Wrench } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
-import { ChecklistView } from '@/components/maintenance/checklist';
+import { ChecklistCard } from '@/components/maintenance/checklist';
 import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
@@ -196,14 +196,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
         )}
       </Card>
 
-      {m.checklist && (
-        <Card>
-          <CardHeader icon={<ListChecks />} title={t('checklist')} description={m.status === 'COMPLETED' ? t('faults', { count: m.faultCount }) : undefined} />
-          <div className="p-5">
-            <ChecklistView checklist={m.checklist as Checklist} answers={m.answers ?? {}} />
-          </div>
-        </Card>
-      )}
+      {m.checklist && <ChecklistCard checklist={m.checklist as Checklist} answers={m.answers ?? {}} />}
 
       {m.status === 'COMPLETED' && (
         <div className="grid gap-6 lg:grid-cols-2">

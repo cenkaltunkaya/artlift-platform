@@ -201,9 +201,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
       {m.checklist && (
         <Card>
           <CardHeader icon={<ListChecks />} title={t('checklist')} description={m.status === 'COMPLETED' ? t('faults', { count: m.faultCount }) : undefined} />
-          <div className="p-5">
-            <ChecklistView checklist={m.checklist as Checklist} answers={m.answers ?? {}} />
-          </div>
+          <ChecklistView checklist={m.checklist as Checklist} answers={m.answers ?? {}} />
         </Card>
       )}
 

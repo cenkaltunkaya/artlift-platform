@@ -133,29 +133,54 @@ export function ChecklistEditor({
   );
 }
 
-/** Ofiste salt okunur görünüm. */
+/**
+ * Ofiste salt okunur görünüm. Cenk 20.12: maddelerin hepsi açık yazınca sayfa çok uzuyordu; gruplar kapalı gelir,
+ * başlıkta özet ("12/12 uygun", "1 uygun değil" kırmızı) görünür, biri açılınca diğeri kapanır.
+ */
 export function ChecklistView({ checklist, answers }: { checklist: Checklist; answers: Record<string, CheckResult> }) {
   const t = useTranslations('field.checklist');
+  const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {checklist.map((g) => (
-        <section key={g.id}>
-          <h3 className="mb-1.5 text-sm font-semibold">{g.title}</h3>
-          <ul className="flex flex-col gap-1">
-            {g.items.map((it) => {
-              const r = answers[it.id];
-              return (
-                <li key={it.id} className={cn('flex items-start gap-2 text-sm', r === 'FAULT' && 'font-medium text-danger')}>
-                  <span className={cn('mt-0.5', r === 'OK' ? 'text-success' : r === 'FAULT' ? 'text-danger' : 'text-muted')} aria-label={r ? t(`result.${r}`) : t('unanswered')}>
-                    {r === 'OK' ? <Check className="size-4" /> : r === 'FAULT' ? <X className="size-4" /> : <Minus className="size-4" />}
-                  </span>
-                  {it.title}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <ul className="divide-y divide-line">
+      {checklist.map((g) => {
+        const res = g.items.map((it) => answers[it.id]);
+        const faults = res.filter((r) => r === 'FAULT').length;
+        const ok = res.filter((r) => r === 'OK').length;
+        const na = res.filter((r) => r === 'NA').length;
+        const isOpen = open === g.id;
+        const bodyId = `chk-${g.id}`;
+        return (
+          <li key={g.id}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={bodyId}
+              onClick={() => setOpen(isOpen ? null : g.id)}
+              className={cn('flex min-h-12 w-full items-center gap-3 px-5 py-2.5 text-start hover:bg-canvas/60', isOpen && 'bg-brand-soft/40')}
+            >
+              <span className="min-w-0 flex-1 text-sm font-semibold">{g.title}</span>
+              <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums">
+                {faults > 0 && <span className="font-medium text-danger">{t('faultCount', { count: faults })}</span>}
+                <span className="text-muted">{na === g.items.length ? t('allNa') : t('okOf', { ok, total: g.items.length - na })}</span>
+              </span>
+              <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-180 text-brand')} aria-hidden />
+            </button>
+            <ul id={bodyId} hidden={!isOpen} className="flex flex-col gap-1 px-5 pb-4 pt-1">
+              {g.items.map((it) => {
+                const r = answers[it.id];
+                return (
+                  <li key={it.id} className={cn('flex items-start gap-2 text-sm', r === 'FAULT' && 'font-medium text-danger')}>
+                    <span className={cn('mt-0.5', r === 'OK' ? 'text-success' : r === 'FAULT' ? 'text-danger' : 'text-muted')} aria-label={r ? t(`result.${r}`) : t('unanswered')}>
+                      {r === 'OK' ? <Check className="size-4" /> : r === 'FAULT' ? <X className="size-4" /> : <Minus className="size-4" />}
+                    </span>
+                    {it.title}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

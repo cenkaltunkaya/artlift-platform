@@ -3062,7 +3062,8 @@
       },
       "unanswered": "İşaretlenmedi",
       "allNa": "Bu asansörde yok",
-      "faultCount": "{count} uygun değil"
+      "faultCount": "{count} uygun değil",
+      "okOf": "{ok}/{total} uygun"
     },
     "scanButton": "QR ile bakım başlat",
     "start": "Başlat",

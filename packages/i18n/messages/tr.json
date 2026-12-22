@@ -897,7 +897,8 @@
       "registration_approved": "Kaydınız onaylandı",
       "registration_rejected": "Kaydınız onaylanmadı",
       "payment_receipt": "Ödemeniz alındı, makbuz hazır",
-      "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı"
+      "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı",
+      "payment_reminder": "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun."
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
@@ -6063,19 +6064,26 @@
         "SMS_DISABLED": "SMS ayarı kapalı",
         "NO_PHONE": "telefon yok",
         "EMAIL_DISABLED": "e-posta ayarı kapalı",
-        "NO_EMAIL": "e-posta yok"
+        "NO_EMAIL": "e-posta yok",
+        "NO_APP": "uygulama kurulu değil"
       },
       "channelTitle": "Hatırlatma nasıl gitsin?",
       "channelText": "{count} cari seçildi. Bakiye ve ödeme bağlantısı seçtiğiniz kanaldan gider.",
       "sendReminder": "Hatırlatmayı gönder",
       "channel": {
         "SMS": "SMS",
-        "EMAIL": "E-posta"
+        "EMAIL": "E-posta",
+        "APP": "Uygulama bildirimi"
       },
       "channelHint": {
         "SMS": "Carinin telefonuna (SMS ayarı açıksa)",
-        "EMAIL": "Carinin e-postasına (e-posta ayarı açıksa); SMS harcamaz"
-      }
+        "EMAIL": "Carinin e-postasına (e-posta ayarı açıksa); SMS harcamaz",
+        "APP": "Telefon uygulamasına giriş yapmış ödeme yetkilisine (bina yöneticisi); ücretsiz, tutar bildirimde görünmez"
+      },
+      "appCount": "{users, plural, one {# kişi} other {# kişi}} ({customers, plural, one {# cari} other {# cari}}) · {pushOn} telefonda bildirim açık",
+      "appUnavailable": "Pasif: seçili carilerin ödeme yetkililerinden kimse telefon uygulamasına giriş yapmamış (uygulama kurulu değil).",
+      "appNoProvider": "Telefon bildirim hesabı henüz açılmadı: hatırlatma uygulamanın Bildirimler bölümünde görünür, telefona bildirim sesi gelmez.",
+      "appChecking": "Uygulama durumu kontrol ediliyor…"
     },
     "summary": {
       "title": "Cari hesap",
@@ -9972,7 +9980,19 @@
         "CANCELLED": "İptal"
       },
       "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
-      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır."
+      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
+      "account": {
+        "title": "Hesabım",
+        "none": "Görebileceğiniz bir hesap ekstresi yok.",
+        "owes": "Ödenmemiş bakiye",
+        "clear": "Borç yok",
+        "pay": "Öde",
+        "movements": "Son hareketler",
+        "movement": "Hareket",
+        "invoice": "Fatura {no}",
+        "openStatement": "Ekstrenin tamamı ve PDF (web)"
+      },
+      "accountLink": "Hesabım: bakiye ve ekstre"
     },
     "account": {
       "deleteTitle": "Hesabımı sil",

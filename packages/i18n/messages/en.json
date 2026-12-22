@@ -897,7 +897,8 @@
       "registration_approved": "Your registration was approved",
       "registration_rejected": "Your registration was not approved",
       "payment_receipt": "Your payment was received, the receipt is ready",
-      "manager_left": "A building manager deleted their account; the building has no manager left"
+      "manager_left": "A building manager deleted their account; the building has no manager left",
+      "payment_reminder": "You have an outstanding balance. Tap to see your account statement."
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
@@ -6063,19 +6064,26 @@
         "SMS_DISABLED": "SMS turned off",
         "NO_PHONE": "no phone",
         "EMAIL_DISABLED": "email disabled",
-        "NO_EMAIL": "no email"
+        "NO_EMAIL": "no email",
+        "NO_APP": "app not installed"
       },
       "channelTitle": "How should the reminder go?",
       "channelText": "{count} customers selected. The balance and a payment link are sent through the channels you choose.",
       "sendReminder": "Send reminder",
       "channel": {
         "SMS": "SMS",
-        "EMAIL": "Email"
+        "EMAIL": "Email",
+        "APP": "App notification"
       },
       "channelHint": {
         "SMS": "To the customer's phone (if SMS is enabled)",
-        "EMAIL": "To the customer's email (if email is enabled); uses no SMS credit"
-      }
+        "EMAIL": "To the customer's email (if email is enabled); uses no SMS credit",
+        "APP": "To the paying portal user (building manager) signed in to the phone app; free, the amount is not shown in the notification"
+      },
+      "appCount": "{users, plural, one {# person} other {# people}} ({customers, plural, one {# account} other {# accounts}}) · notifications on for {pushOn}",
+      "appUnavailable": "Unavailable: none of the paying users of the selected accounts is signed in to the phone app (app not installed).",
+      "appNoProvider": "Phone notification account not set up yet: the reminder appears in the app's Notifications, no phone alert is shown.",
+      "appChecking": "Checking app status…"
     },
     "summary": {
       "title": "Customer account",
@@ -9972,7 +9980,19 @@
         "CANCELLED": "Cancelled"
       },
       "pendingApprovals": "{count} records are waiting for your approval (open in web).",
-      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now."
+      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now.",
+      "account": {
+        "title": "My account",
+        "none": "There is no account statement you can view.",
+        "owes": "Outstanding balance",
+        "clear": "No debt",
+        "pay": "Pay",
+        "movements": "Recent entries",
+        "movement": "Entry",
+        "invoice": "Invoice {no}",
+        "openStatement": "Full statement and PDF (web)"
+      },
+      "accountLink": "My account: balance and statement"
     },
     "account": {
       "deleteTitle": "Delete my account",

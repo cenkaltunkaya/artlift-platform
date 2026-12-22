@@ -354,6 +354,8 @@ export const CUSTOMER_NOTIFICATION_TYPES = [
   'portal.registration_approved',
   'portal.registration_rejected',
   'portal.payment_receipt',
+  /** 22.12.2026: ofisin elle gönderdiği ödeme hatırlatması (tutar bildirime girmez; dokununca ekstre açılır). */
+  'portal.payment_reminder',
 ] as const;
 export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
 export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);

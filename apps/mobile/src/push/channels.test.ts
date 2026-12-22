@@ -44,6 +44,11 @@ describe('zil bildirimi → açılacak yer', () => {
     expect(notificationTarget({ type: 'portal.pending', data: {} }, 'portal', none)).toEqual({ web: '/portal/approvals' });
     expect(notificationTarget({ type: 'portal.label_due', data: { url: `/portal/elevators/${id}` } }, 'portal', none)).toEqual({ app: `/portal/elevators/${id}` });
   });
+  it('ödeme hatırlatması ve makbuz uygulamadaki Hesabım ekranını açar (22.12.2026)', () => {
+    expect(notificationTarget({ type: 'portal.payment_reminder', data: { url: '/portal/account', customerId: id } }, 'portal', none)).toEqual({ app: '/portal/account' });
+    expect(notificationTarget({ type: 'portal.payment_receipt', data: { url: '/portal/account' } }, 'portal', none)).toEqual({ app: '/portal/account' });
+    expect(appRouteForUrl('https://panel.artlift.com.tr/portal/account', 'portal')).toBe('/portal/account');
+  });
   it('müşteri tarafında başka tarafın adresi açılmaz', () => {
     expect(appRouteForUrl(`/field/faults/${id}`, 'portal')).toBe('/portal');
     expect(appRouteForUrl(`/portal/faults/${id}`, 'portal')).toBe('/portal');

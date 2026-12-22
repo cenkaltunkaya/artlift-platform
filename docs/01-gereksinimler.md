@@ -108,6 +108,17 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - **Yetki:** `call.read` notları görme; `call.manage` not yazma ve "Geri dönüldü". Hazır roller: Yetkili ve Ofis Personeli; teknisyen ve depo rolünde yok (Roller ekranından verilebilir).
 - Not silinmez, yanlışsa arşivlenir; yazma, geri dönüldü ve arşiv işlem geçmişine yazılır.
 
+### Müşteriyle iletişim (22.12.2026, Cenk'in 20.12 istekleri)
+
+#### Ödeme hatırlatmasında uygulama bildirimi
+> Cenk (20.12): "Cari bakiyeleri > Ödeme hatırlatması gönder: SMS ve e-postaya ek olarak mobil uygulama bildirimi seçeneği (uygulama kuruluysa)."
+- Hatırlatma penceresinde üçüncü seçenek **"Uygulama bildirimi"** (SMS ve e-postanın yanında, birlikte seçilebilir). Ücretsizdir; carinin SMS/e-posta ayarından bağımsızdır (müşteri bildirimleri kuralı, Aşama 14 B.5).
+- **Kime:** carinin ödeme yapan portal kullanıcıları (bina yöneticisi: cariye ya da carinin tek binasına bağlı; portal "Hesabım" kuralıyla aynı) içinden **telefon uygulamasına giriş yapmış** olanlar. Sakin ve görevli borç hatırlatması almaz (ödeme yöneticinin işi).
+- **Seçenek ne zaman pasif:** seçili carilerin hiçbirinde uygulamaya giriş yapmış ödeme yetkilisi yoksa seçenek soluk ve işaretlenemez; altında nedeni yazar ("seçili carilerin ödeme yetkililerinden kimse telefon uygulamasına giriş yapmamış"). Varsa "N kişi (M cari) · K telefonda bildirim açık" yazar. Yalnız uygulama seçilip carinin uygulaması yoksa cari sonuç penceresinde "uygulama kurulu değil" diye atlanır.
+- **Bildirim metni** adsız ve tutarsızdır (kilit ekranında borç görünmez): "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun." Dokununca telefon uygulamasında **Hesabım** (bakiye ve son hareketler; "Öde" ve ekstre PDF'i web'de) açılır; web portalda zilden "Hesabım" açılır.
+- Telefon bildirim hesabı (Expo/Firebase) henüz açılmadıysa hatırlatma yine uygulamanın **Bildirimler** listesine ve web zilinde düşer, telefona sesli bildirim gelmez; pencerede bu not yazar.
+- 7 gün içinde ikinci hatırlatma uyarısı, işlem geçmişi ve "son hatırlatma" tarihi önceki gibi (kanaldan bağımsız).
+
 ### Aşama 1 kararları (06.12.2026)
 - **Harita: Google Haritalar** (adres arama + konum işaretleme). API anahtarı firma adına Google Cloud'dan alınır, repoya girmez (ortam değişkeni); anahtar alan adıyla kısıtlanır ve aylık bütçe uyarısı kurulur. Anahtar gelene kadar konum elle (enlem/boylam veya harita bağlantısı) girilebilir.
 - **Cari türleri: Kurumsal ve Şahıs.** Kurumsal: unvan, vergi dairesi, vergi no. Şahıs/apartman yönetimi: ad soyad, vergi no isteğe bağlı. **TC kimlik no tutulmaz** (KVKK; resmi fatura BAYT'ta).
@@ -1237,6 +1248,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 | Kaydınız onaylandı / onaylanmadı | Kaydolan kişi | Gerekçe yazılmaz |
 | Onayınızı bekleyen kayıt var | Bina yöneticisi | |
 | Makbuz, ödeme alındı | Bina yöneticisi | |
+| Ödeme hatırlatması (ofis elle gönderir, 22.12.2026) | Ödeme yapan bina yöneticisi (uygulamaya giriş yapmış) | Tutar yazmaz; dokununca Hesabım açılır |
 
 - Müşteri bildirimleri **ücretsizdir**; carinin "SMS gönderilsin" ayarı yalnız SMS'i etkiler, bildirimi etkilemez. Kişi "Bildirim ayarlarım"dan kapatabilir ("ekip yolda" hariç).
 - **Sessiz saat** (21:00–08:30) müşteriye giden acil olmayan bildirimlere de uygulanır.

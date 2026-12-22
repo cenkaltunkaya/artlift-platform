@@ -1,5 +1,5 @@
 'use client';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -22,6 +22,8 @@ import { LoadError } from '@/components/ui/load-error';
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
 type ReminderResult = { sent: { id: string; name: string }[]; skipped: { id: string; name: string; reason: string }[] };
+type ReminderChannel = 'SMS' | 'EMAIL' | 'APP';
+type ReminderPreview = { customers: number; app: { users: number; customers: number; pushOn: number; providerConfigured: boolean } };
 
 /** Cari bakiyeleri: yaşlandırma, süzgeç, çoklu seçip ödeme hatırlatması. */
 export default function AccountBalancesPage() {
@@ -49,8 +51,16 @@ function AccountBalances() {
   const [result, setResult] = useState<ReminderResult | null>(null);
   // Aşama 11: ofis hatırlatmayı gönderirken kanalı seçer (SMS ve/veya e-posta).
   const [choosing, setChoosing] = useState(false);
-  const [channels, setChannels] = useState<('SMS' | 'EMAIL')[]>(['SMS']);
-  const toggleChannel = (c: 'SMS' | 'EMAIL') => setChannels((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
+  const [channels, setChannels] = useState<ReminderChannel[]>(['SMS']);
+  const toggleChannel = (c: ReminderChannel) => setChannels((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]));
+  // 22.12.2026: uygulama bildirimi seçeneği yalnız seçili carilerde uygulamaya giriş yapmış ödeme yetkilisi varsa açık.
+  const preview = useQuery({
+    queryKey: ['account', 'reminder-preview', picked],
+    queryFn: () => post<ReminderPreview>('/account/reminders/preview', { customerIds: picked }),
+    enabled: choosing && picked.length > 0,
+  });
+  const appReady = (preview.data?.app.users ?? 0) > 0;
+  const sendChannels = channels.filter((c) => c !== 'APP' || appReady);
   const query = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
     queryKey: ['account', 'balances', filter, query],
@@ -76,7 +86,7 @@ function AccountBalances() {
   const send = async (confirm: boolean) => {
     setBusy(true);
     try {
-      const r = await post<ReminderResult>('/account/reminders', { customerIds: picked, confirm, channels });
+      const r = await post<ReminderResult>('/account/reminders', { customerIds: picked, confirm, channels: sendChannels });
       setRepeat(null);
       setChoosing(false);
       setResult(r);
@@ -219,7 +229,7 @@ function AccountBalances() {
             <Button variant="secondary" onClick={() => setChoosing(false)} disabled={busy}>
               {tc('cancel')}
             </Button>
-            <Button loading={busy} disabled={!channels.length} onClick={() => void send(false)}>
+            <Button loading={busy} disabled={!sendChannels.length} onClick={() => void send(false)}>
               <BellRing className="size-4" aria-hidden />
               {t('balances.sendReminder')}
             </Button>
@@ -237,6 +247,23 @@ function AccountBalances() {
               </span>
             </label>
           ))}
+          <label className={`flex min-h-12 items-center gap-3 rounded-lg border border-line px-4 py-2 has-checked:border-brand ${appReady ? 'cursor-pointer' : 'opacity-70'}`}>
+            <Checkbox checked={appReady && channels.includes('APP')} disabled={!appReady} onChange={() => toggleChannel('APP')} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{t('balances.channel.APP')}</span>
+              <span className="block text-[13px] text-muted">{t('balances.channelHint.APP')}</span>
+              <span className="mt-1 block text-[13px]" data-testid="reminder-app-status">
+                {preview.isLoading ? (
+                  <span className="text-muted">{t('balances.appChecking')}</span>
+                ) : preview.data && appReady ? (
+                  <span className="text-success">{t('balances.appCount', { users: preview.data.app.users, customers: preview.data.app.customers, pushOn: preview.data.app.pushOn })}</span>
+                ) : (
+                  <span className="text-warning">{t('balances.appUnavailable')}</span>
+                )}
+              </span>
+              {appReady && preview.data && !preview.data.app.providerConfigured && <span className="mt-1 block text-[13px] text-muted">{t('balances.appNoProvider')}</span>}
+            </span>
+          </label>
         </fieldset>
       </Dialog>
 

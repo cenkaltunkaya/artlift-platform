@@ -9,6 +9,7 @@ export default function PortalLayout() {
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.night }, headerTintColor: '#ffffff', contentStyle: { backgroundColor: c.canvas } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="elevators/[id]" options={{ title: t('home') }} />
+      <Stack.Screen name="account" options={{ title: t('account.title') }} />
     </Stack>
   );
 }

@@ -56,6 +56,8 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
     [new RegExp(`^/portal/elevators/${id}$`), (m) => `/portal/elevators/${m[1]}`],
     // Müşteri arıza/bakım bildirimi: uygulamada ayrı ekranı yok → Asansörlerim (arıza durumu orada görünür).
     [new RegExp(`^/portal/(faults|maintenance)/${id}$`), () => '/portal'],
+    // 22.12.2026: ödeme hatırlatması / makbuz → Hesabım (bakiye ve son hareketler).
+    [/^\/portal\/account$/, () => '/portal/account'],
     [/^\/portal$/, () => '/portal'],
     [/^\/q\/([^/]+)$/, (m) => `/q/${m[1]}`],
   ];

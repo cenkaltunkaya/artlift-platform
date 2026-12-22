@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { useId, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
-import { ChevronDown } from 'lucide-react';
-import { useAccordionItem, useAccordionSection } from './accordion';
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
+import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
+import { buttonClass } from './button';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('min-w-0 rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -50,7 +52,12 @@ export function CardHeader({
         </div>
       </div>
       {/* Akordeonda telefonda düğmeler ikinci satıra iner; başlık sıkışmaz, ok başlığın yanında kalır. */}
-      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:order-last max-sm:basis-full max-sm:flex-wrap', acc && icon && 'max-sm:ps-11')}>{actions}</div>}
+      {/* Kapalı kartta düğmeler telefonda gizli: kart tek satır kalır, açınca görünür (Cenk 20.12). */}
+      {actions && (
+        <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:order-last max-sm:basis-full max-sm:flex-wrap', acc && icon && 'max-sm:ps-11', acc && !acc.open && 'max-sm:hidden')}>
+          {actions}
+        </div>
+      )}
       {acc && (
         <ChevronDown
           aria-hidden
@@ -332,24 +339,64 @@ export function FormSection({
   icon,
   title,
   description,
+  summary,
   children,
   id,
 }: {
   icon?: ReactNode;
-  title: ReactNode;
+  title: string;
   description?: ReactNode;
+  /** Akordeonda bölüm kapalıyken başlığın altında görünen kısa özet (dolu alanlar). */
+  summary?: ReactNode;
   children: ReactNode;
-  /** Bir AccordionGroup içinde katlanır bölüm anahtarı; kapalıyken alanlar yerinde kalır (form durumu kaybolmaz). */
+  /**
+   * Bir AccordionGroup içinde katlanır bölüm anahtarı; kapalıyken alanlar yerinde kalır (form durumu kaybolmaz).
+   * FormSteps içinde ise telefonda bu bölüm bir adım olur.
+   */
   id?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   const bodyId = useId();
   const fold = useAccordionSection(id, ref);
+  const step = useStepSection(id, title, ref);
+  const tc = useTranslations('common');
   const iconBox = icon && (
     <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
       {icon}
     </span>
   );
+  if (step) {
+    return (
+      <section ref={ref} data-accordion-section={id} hidden={!step.visible} aria-labelledby={`${bodyId}-t`} className="px-5 pb-6 pt-5">
+        {/* Adım çubuğu: geçilen adımlara dokunup geri dönülebilir, ileriye atlanamaz (alanlar denetlensin). */}
+        <ol className="mb-5 flex gap-1.5" aria-label={tc('stepOf', { n: step.index + 1, total: step.total })}>
+          {step.steps.map((s, i) => (
+            <li key={s.id} className="flex-1">
+              <button
+                type="button"
+                disabled={i >= step.currentIndex}
+                onClick={() => step.go(s.id)}
+                aria-current={i === step.currentIndex ? 'step' : undefined}
+                aria-label={s.title}
+                className={cn('block h-1.5 w-full rounded-full', i <= step.currentIndex ? 'bg-brand' : 'bg-line', i < step.currentIndex && 'cursor-pointer')}
+              />
+            </li>
+          ))}
+        </ol>
+        <div className="mb-5 flex items-start gap-3">
+          {iconBox}
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-muted">{tc('stepOf', { n: step.index + 1, total: step.total })}</p>
+            <h2 id={`${bodyId}-t`} className="text-[17px] font-semibold leading-snug">
+              {title}
+            </h2>
+            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
+          </div>
+        </div>
+        <div className="min-w-0">{children}</div>
+      </section>
+    );
+  }
   if (fold) {
     return (
       <section ref={ref} data-accordion-section={id} data-open={fold.open || undefined} className="scroll-mt-20 border-b border-line last:border-b-0">
@@ -365,6 +412,7 @@ export function FormSection({
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold">{title}</span>
               {description && fold.open && <span className="mt-0.5 block text-[13px] font-normal leading-relaxed text-muted">{description}</span>}
+              {summary && !fold.open && <span className="mt-0.5 block truncate text-[13px] font-normal text-muted">{summary}</span>}
             </span>
             <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted transition-transform', fold.open && 'rotate-180 text-brand')} />
           </button>
@@ -391,6 +439,36 @@ export function FormSection({
 
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
 export function FormActions({ children }: { children: ReactNode }) {
+  const steps = useFormSteps();
+  const tc = useTranslations('common');
+  if (steps && steps.steps.length > 1) {
+    const last = steps.index >= steps.steps.length - 1;
+    const upNext = steps.steps[steps.index + 1];
+    return (
+      <div className="sticky bottom-(--tabbar-h) z-10 flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-3">
+        {steps.index > 0 && (
+          <button
+            type="button"
+            onClick={steps.back}
+            aria-label={last ? tc('stepBack') : undefined}
+            className={buttonClass({ variant: 'secondary', className: cn('shrink-0', last ? 'w-11 self-start px-0' : 'px-3') })}
+          >
+            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+            {!last && tc('stepBack')}
+          </button>
+        )}
+        {last ? (
+          // Son adım: formun kendi düğmeleri alt alta, asıl düğme üstte (Vazgeç bağlantısı burada gereksiz, gizlenir).
+          <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
+        ) : (
+          <button type="button" onClick={() => void steps.next()} className={buttonClass({ className: 'min-w-0 flex-1' })}>
+            <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
+            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="sticky bottom-(--tabbar-h) z-10 flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5 rounded-b-xl border-t border-line bg-surface px-5 py-3 backdrop-blur sm:flex-nowrap sm:px-6 sm:py-3.5 max-sm:[&>p]:basis-full max-sm:[&>p]:text-end">
       {children}

@@ -18,7 +18,10 @@ export function ArchiveButton({
   doneRestore,
   onDone,
   onError,
+  compact,
 }: {
+  /** Telefonda yalnız simge (başlıktaki düğmeler tek satıra sığsın; Cenk 20.12 düğme yerleşimi). */
+  compact?: boolean;
   path: string;
   archived: boolean;
   title: ReactNode;
@@ -51,9 +54,13 @@ export function ArchiveButton({
           {t('restore')}
         </Button>
       ) : (
-        <Button variant="dangerOutline" onClick={() => confirm({ title, description: text, confirmLabel: t('archive'), danger: true, run: () => run('archive') })}>
+        <Button
+          variant="dangerOutline"
+          className={compact ? 'max-sm:w-10 max-sm:px-0' : undefined}
+          onClick={() => confirm({ title, description: text, confirmLabel: t('archive'), danger: true, run: () => run('archive') })}
+        >
           <Archive className="size-4" aria-hidden />
-          {t('archive')}
+          <span className={compact ? 'max-sm:sr-only' : undefined}>{t('archive')}</span>
         </Button>
       )}
     </>

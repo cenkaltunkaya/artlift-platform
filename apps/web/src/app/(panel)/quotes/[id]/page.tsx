@@ -247,6 +247,18 @@ function QuoteDetailView({ id }: { id: string }) {
           </Link>
         </Alert>
       )}
+      {x.warrantyWarning && x.status !== 'CANCELLED' && (
+        <Alert tone="warning">
+          <span data-testid="quote-warranty">
+            {t('warrantyWarning', {
+              elevators: x.elevators
+                .filter((e) => e.warranty?.active)
+                .map((e) => e.code)
+                .join(', '),
+            })}
+          </span>
+        </Alert>
+      )}
       {x.status === 'CANCELLED' && <Alert tone="warning">{t('cancelled', { reason: x.cancelReason ?? '' })}</Alert>}
       {renewal && <Alert tone="brand">{t('renewalInfo', { number: x.contract!.number, date: day(x.renewalPeriodStart) })}</Alert>}
 

@@ -516,6 +516,7 @@ model Building {
   quotes     Quote[]
   workOrders WorkOrder[]
   callNotes  CallNote[]
+  surveys    FaultSurvey[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])
@@ -548,6 +549,10 @@ model Elevator {
   detectionReportDone     Boolean            @default(false) @map("detection_report_done")
   warrantyStatus          String             @default("UNKNOWN") @map("warranty_status")
   warrantyUntil           DateTime?          @map("warranty_until") @db.Date
+  /// Ar-Ge tur 11: montaj teslim tarihi (montaj iş emri teslim edilince yazılır; elle de girilebilir).
+  handoverDate            DateTime?          @map("handover_date") @db.Date
+  /// Ar-Ge tur 11: "garantisi bitiyor" bildiriminin gönderildiği garanti bitişi (bitiş değişirse yeniden bir kez).
+  warrantyNoticeFor       DateTime?          @map("warranty_notice_for") @db.Date
   maintenanceTechnicianId String?            @map("maintenance_technician_id") @db.Uuid
   /// Bakım planlama: her ay bakımın varsayılan günü (1-28). Ay listesi açılırken bakımın planlanan gününe yazılır.
   maintenanceDay          Int?               @map("maintenance_day")
@@ -783,6 +788,7 @@ model Fault {
 
   quotes       Quote[]
   partRequests FaultPartRequest[]
+  survey       FaultSurvey?
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -790,6 +796,33 @@ model Fault {
   @@index([tenantId, createdAt, elevatorId])
   @@index([tenantId, assigneeId, status])
   @@map("fault")
+}
+
+/// Ar-Ge tur 11: arıza sonrası memnuniyet anketi (bina yöneticisine tek soruluk SMS bağlantısı). Arıza başına en çok
+/// bir anket; bağlantı tahmin edilemez anahtarlı, kısa ömürlü (expires_at) ve tek kez yanıtlanır. Kayıt silinmez.
+model FaultSurvey {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  faultId     String    @unique @map("fault_id") @db.Uuid
+  fault       Fault     @relation(fields: [faultId], references: [id], onDelete: Restrict)
+  buildingId  String    @map("building_id") @db.Uuid
+  building    Building  @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  token       String    @unique
+  /// SMS'in gittiği numara (bina yöneticisinin o anki telefonu)
+  phone       String
+  sentAt      DateTime  @default(now()) @map("sent_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  answeredAt  DateTime? @map("answered_at") @db.Timestamptz(3)
+  /// 1–5 yıldız (veritabanında da denetlenir)
+  rating      Int?      @db.SmallInt
+  comment     String    @default("")
+  /// Düşük puan (≤ 2) bildirimi gönderildi (bir kez)
+  lowAlertAt  DateTime? @map("low_alert_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, buildingId, sentAt])
+  @@map("fault_survey")
 }
 
 // ============================================================

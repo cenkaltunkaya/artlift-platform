@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, istanbulDate, registryListSchema, searchKey, staffOptionsSchema, TECHNICIAN_PICKER_PERMISSIONS, technicianMatchSchema, updateElevatorSchema } from '@artlift/shared';
+import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, istanbulDate, registryListSchema, searchKey, staffOptionsSchema, TECHNICIAN_PICKER_PERMISSIONS, technicianMatchSchema, updateElevatorSchema, warrantyEnd } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -13,6 +13,8 @@ import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 import { elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { warrantyExpiringWhere } from './warranty.service.js';
 
 type StaffOptionsQuery = z.output<typeof staffOptionsSchema>;
 
@@ -25,8 +27,19 @@ type MatchInput = z.output<typeof technicianMatchSchema>;
 export const ELEVATOR_SEQUENCE = 'ELEVATOR';
 
 /** Formdaki tarih alanlarını veritabanı tipine çevirir (gönderilmeyen alan undefined kalır). */
-function dates<T extends { labelDate?: string | null; labelValidUntil?: string | null; warrantyUntil?: string | null }>(i: T) {
-  return { ...i, labelDate: toDate(i.labelDate), labelValidUntil: toDate(i.labelValidUntil), warrantyUntil: toDate(i.warrantyUntil) };
+function dates<T extends { labelDate?: string | null; labelValidUntil?: string | null; warrantyUntil?: string | null; handoverDate?: string | null }>(i: T) {
+  return { ...i, labelDate: toDate(i.labelDate), labelValidUntil: toDate(i.labelValidUntil), warrantyUntil: toDate(i.warrantyUntil), handoverDate: toDate(i.handoverDate) };
+}
+
+/**
+ * Ar-Ge tur 11: montaj teslim tarihi girilip garanti bitişi boş kaldıysa bitiş = teslim + ayardaki garanti süresi
+ * (İş emri ayarları, varsayılan 24 ay). Elle girilen bitiş her zaman korunur.
+ */
+function withWarrantyEnd<T extends { handoverDate?: string | null; warrantyUntil?: string | null }>(i: T, current: { handoverDate: string | null; warrantyUntil: string | null }, months: number): T {
+  const handover = i.handoverDate !== undefined ? i.handoverDate : current.handoverDate;
+  const until = i.warrantyUntil !== undefined ? i.warrantyUntil : current.warrantyUntil;
+  if (!handover || until) return i;
+  return { ...i, warrantyUntil: warrantyEnd(handover, months) };
 }
 
 @Injectable()
@@ -34,7 +47,12 @@ export class ElevatorsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
+
+  private async warrantyMonths(tenantId: string) {
+    return (await this.settings.workOrderSettings(tenantId)).warrantyMonths;
+  }
 
   list(auth: AuthContext, q: ListQuery) {
     // Ar-Ge tur 8 (22.12): teknisyen asansör listesine göz atamaz; arar ya da bina/cari sayfasından o binanın asansörlerini görür.
@@ -46,6 +64,8 @@ export class ElevatorsService {
         ...(q.labelColor ? { labelColor: q.labelColor } : {}),
         ...(q.runState ? { runState: q.runState } : {}),
         ...(q.technicianId ? { OR: [{ maintenanceTechnicianId: q.technicianId }, { faultTechnicianId: q.technicianId }] } : {}),
+        // Ar-Ge tur 11: "Garantisi bitenler (60 gün)"
+        ...(q.warranty === 'EXPIRING' ? warrantyExpiringWhere() : {}),
       };
       const buildingWhere: Prisma.BuildingWhereInput = {
         ...(q.customerId ? { customerId: q.customerId } : {}),
@@ -77,7 +97,8 @@ export class ElevatorsService {
     });
   }
 
-  create(auth: AuthContext, input: CreateInput, ip: string) {
+  async create(auth: AuthContext, input: CreateInput, ip: string) {
+    input = withWarrantyEnd(input, { handoverDate: null, warrantyUntil: null }, await this.warrantyMonths(auth.tenantId));
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await this.assertActiveBuilding(tx, input.buildingId);
       await this.assertTechnicians(tx, input);
@@ -95,10 +116,12 @@ export class ElevatorsService {
     });
   }
 
-  update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+  async update(auth: AuthContext, id: string, input: UpdateInput, ip: string) {
+    const months = await this.warrantyMonths(auth.tenantId);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = elevatorView(await this.find(tx, id));
       if (before.version !== input.version) throw Errors.versionConflict();
+      input = withWarrantyEnd(input, before, months);
       // Aşama 9: etiket alanları denetim kaydından türetilir; düzenleme formundan gelse de yok sayılır (form bozulmasın).
       const { version: _v, labelColor: _c, labelDate: _d, labelValidUntil: _u, ...data } = input;
       if (data.buildingId && data.buildingId !== before.buildingId) await this.assertActiveBuilding(tx, data.buildingId);

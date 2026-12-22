@@ -461,6 +461,12 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         ]}
       />
 
+      {/* Ar-Ge tur 11: garantideki asansör — yalnız uyarı (teklif ve borç engellenmez) */}
+      {r.warnings.includes('IN_WARRANTY') && (
+        <Alert tone="warning">
+          <span data-testid="part-request-warranty">{t('warning.IN_WARRANTY')}</span>
+        </Alert>
+      )}
       {r.warnings.includes('LATE_REQUEST') && <Alert tone="warning">{t('warning.LATE_REQUEST')}</Alert>}
       {r.warnings.includes('NOT_IN_VEHICLE') && (
         <Alert tone="warning">

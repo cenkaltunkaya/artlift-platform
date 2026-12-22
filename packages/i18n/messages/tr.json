@@ -899,7 +899,8 @@
       "parts_rejected": "Müşteri parçayı onaylamadı · {number} · {building} {elevator}",
       "parts_customer_silent": "Müşteri {hours} saattir cevap vermedi — telefonla arayın · {number} · {building} {elevator}",
       "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})",
-      "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}"
+      "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}",
+      "survey_low": "Düşük memnuniyet puanı ({rating}/5) · {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -1068,6 +1069,9 @@
     "repeatedLabel": "{count} kez geldi",
     "task": {
       "due": "Görevin zamanı geldi: {title}"
+    },
+    "elevator": {
+      "warranty_expiring": "{code} garantisi {until} tarihinde bitiyor, bakım sözleşmesi teklif edin · {building} {elevator}"
     }
   },
   "audit": {
@@ -1157,7 +1161,8 @@
         "activate": "Asansör aktif edildi",
         "drive_type": "Asansörün tahrik tipi seçildi",
         "out_of_service": "Asansör kullanım dışı işaretlendi",
-        "run_state_restored": "Arıza iptaliyle asansör durumu geri alındı"
+        "run_state_restored": "Arıza iptaliyle asansör durumu geri alındı",
+        "warranty_notice": "Garanti bitiyor bildirimi gönderildi"
       },
       "import": {
         "run": "Toplu veri aktarımı yapıldı"
@@ -1195,7 +1200,9 @@
         "seen": "Teknisyen arızayı gördü",
         "delete": "Arıza silindi",
         "restore": "Arıza geri getirildi",
-        "sms": "Arızadan müşteriye SMS gönderildi"
+        "sms": "Arızadan müşteriye SMS gönderildi",
+        "survey_sent": "Memnuniyet anketi gönderildi",
+        "survey_answer": "Memnuniyet anketi yanıtlandı"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1934,7 +1941,9 @@
     "task_ref": "Bağlanan kayıt bulunamadı.",
     "task_assignee": "Görev yalnız görevleri görebilen aktif personele verilebilir.",
     "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş).",
-    "calendar_range_too_long": "En çok 62 günlük aralık seçilebilir."
+    "calendar_range_too_long": "En çok 62 günlük aralık seçilebilir.",
+    "survey_already_answered": "Bu anket daha önce yanıtlandı. Teşekkür ederiz.",
+    "survey_expired": "Bu anket bağlantısının süresi doldu."
   },
   "customers": {
     "title": "Cariler",
@@ -2270,7 +2279,9 @@
       "technician": "Teknisyen",
       "runState": "Durum",
       "WAITING_PARTS": "Parça bekleyenler",
-      "NOT_WORKING": "Servis dışı"
+      "NOT_WORKING": "Servis dışı",
+      "warranty": "Garanti",
+      "warrantyExpiring": "Garantisi bitenler (60 gün)"
     },
     "selected": "{count} asansör seçili",
     "selectAll": "Görünenlerin hepsini seç",
@@ -2343,7 +2354,9 @@
       "maintenanceDayHint": "Her ay bakım bu güne planlanır. Ofis bakım listesinden değiştirebilir.",
       "maintenanceDayNone": "Gün yok (ofis planlar)",
       "maintenanceDayOption": "Her ayın {day}. günü",
-      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)"
+      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)",
+      "handoverDate": "Montaj teslim tarihi",
+      "handoverDateHint": "Garanti bitişi boşsa teslim tarihi + ayardaki garanti süresi (varsayılan 24 ay) olarak doldurulur."
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
@@ -2370,7 +2383,9 @@
       "choose": "Personel seçin"
     },
     "openFault": "Arıza aç",
-    "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez."
+    "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez.",
+    "warrantyInfo": "Garantide: {date} tarihine kadar ({days} gün kaldı).",
+    "warrantyOfferContract": "Bakım sözleşmesi teklif et"
   },
   "labels": {
     "title": "QR etiketleri",
@@ -3562,6 +3577,22 @@
       "hourMin": "{hours} sa {minutes} dk",
       "hour": "{hours} sa",
       "title": "Sahaya varış hedefi: {target} (açılıştan itibaren)"
+    },
+    "warranty": {
+      "alert": "Garanti kapsamında — ücret yazma.",
+      "alertUntil": "Garanti kapsamında ({date} tarihine kadar) — ücret yazma."
+    },
+    "survey": {
+      "title": "Memnuniyet anketi",
+      "status": {
+        "WAITING": "Yanıt bekleniyor",
+        "ANSWERED": "Yanıtlandı",
+        "EXPIRED": "Süresi doldu"
+      },
+      "ratingOf": "5 üzerinden {rating}",
+      "noComment": "Yorum yazılmadı.",
+      "waitingText": "Anket bağlantısı {date} tarihinde bina yöneticisine gönderildi; henüz yanıtlanmadı.",
+      "expiredText": "Anket bağlantısı {date} tarihinde gönderildi; yanıtlanmadan süresi doldu."
     }
   },
   "fieldFaults": {
@@ -4957,7 +4988,8 @@
       "copyText": "{number} teklifinin kalemleri, carisi, asansörleri, notları ve indirimi yeni bir taslağa kopyalanır. Yeni teklif kendi numarasını alır; tarih bugündür, geçerlilik süresi varsayılan olur. Durum, onay, gönderim ve arıza bağlantısı kopyalanmaz.",
       "copyConfirm": "Kopyala ve düzenle",
       "copied": "{number} taslağı açıldı; düzenleyip gönderebilirsiniz.",
-      "copyCancel": "Vazgeç"
+      "copyCancel": "Vazgeç",
+      "warrantyWarning": "Garanti kapsamında — ücret yazma. Garantideki asansör: {elevators}."
     },
     "settings": {
       "title": "Teklif ayarları",
@@ -6989,7 +7021,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift UYARI: {date} tarihli yedeğe dönüş başarısız oldu, sistem eski hâlinde. Ayrıntı: {link}",
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
       "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "FAULT_SURVEY": "{company}: {building} asansörünüzdeki arıza ({number}) giderildi. Hizmetimizi 1-5 arası puanlar mısınız? {link}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -7111,7 +7144,8 @@
       "BACKUP_RESTORE_FAILED": "Yedeğe dönüş başarısız",
       "BACKUP_FAILED": "Yedek alınamadı uyarısı",
       "DISK_FULL": "Disk doluyor uyarısı",
-      "FAULT_MANUAL": "Arızadan elle SMS (ofis)"
+      "FAULT_MANUAL": "Arızadan elle SMS (ofis)",
+      "FAULT_SURVEY": "Memnuniyet anketi SMS'i"
     },
     "channel": {
       "PUSH": "Anlık bildirim",
@@ -7294,7 +7328,11 @@
       "appText": "Müşteri telefon uygulamasını kullanıyorsa bildirimler ücretsiz gider. SMS'ler varsayılan olarak yine gönderilir.",
       "skipSmsWhenPush": "Uygulamada bildirimi açık olana SMS gönderme",
       "skipSmsWhenPushHint": "Açıksa, aynı numarayla uygulamada bildirimi açık olan kişiye acil olmayan SMS gitmez. Ekip yolda, mahsur kalma gibi acil SMS'ler her zaman gider.",
-      "appManagerCount": "{count, plural, =0 {Henüz uygulamayı kullanan bina yöneticisi yok} one {# bina yöneticisi uygulamada bildirim alıyor} other {# bina yöneticisi uygulamada bildirim alıyor}}"
+      "appManagerCount": "{count, plural, =0 {Henüz uygulamayı kullanan bina yöneticisi yok} one {# bina yöneticisi uygulamada bildirim alıyor} other {# bina yöneticisi uygulamada bildirim alıyor}}",
+      "surveyTitle": "Memnuniyet anketi",
+      "surveyText": "Arıza sahada kapanınca bina yöneticisinin telefonuna tek soruluk anket bağlantısı gider (1–5 yıldız ve isteğe bağlı yorum). Aynı binaya en çok {days} günde bir gider. Her anket bir SMS'tir.",
+      "surveyEnabled": "Arıza kapanınca memnuniyet anketi gönder",
+      "surveyEnabledHint": "Varsayılan kapalı (SMS ücreti). Yönetici telefonu girilmemiş binaya gönderilmez; sessiz saatte sabahı bekler. Metni Mesaj metinleri'nden değiştirebilirsiniz."
     },
     "templates": {
       "title": "Mesaj metinleri",
@@ -8711,7 +8749,8 @@
       "warning": {
         "NO_SMS_PHONE": "SMS gidemeyecek — müşteriyi telefonla arayın.",
         "LATE_REQUEST": "Geç gelen talep: arıza kapandıktan sonra ulaştı (teknisyen çekimsiz yerdeydi).",
-        "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin."
+        "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin.",
+        "IN_WARRANTY": "Garanti kapsamında — ücret yazma. Asansör garantide; teklif hazırlamadan önce kontrol edin."
       },
       "transfer": "Transfer yap",
       "requestTitle": "Teknisyenin talebi",
@@ -9447,7 +9486,12 @@
         "NONE": "Etiket yok"
       },
       "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
-      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır."
+      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır.",
+      "survey": "Memnuniyet anketi",
+      "surveyValue": "{avg} / 5 ({n} yanıt)",
+      "surveyResponses": "{n} yanıt",
+      "surveyNone": "Yanıt yok",
+      "surveyShort": "Memnuniyet"
     }
   },
   "reportPages": {
@@ -10931,5 +10975,30 @@
     "myTasksOverdue": "{count} gecikti",
     "fromCall": "Görev yap",
     "fromCallTitle": "Geri dön: {who}"
+  },
+  "survey": {
+    "title": "Hizmetimizi değerlendirin",
+    "subtitle": "{company} — tek soru, 10 saniye.",
+    "faultOn": "Arıza {number} · {date} tarihinde giderildi",
+    "question": "Hizmetimizden ne kadar memnun kaldınız?",
+    "starLabel": "{n} yıldız",
+    "ratingText": {
+      "1": "Hiç memnun değilim",
+      "2": "Memnun değilim",
+      "3": "İdare eder",
+      "4": "Memnunum",
+      "5": "Çok memnunum"
+    },
+    "comment": "Yorumunuz (isteğe bağlı)",
+    "commentHint": "En çok 500 karakter.",
+    "pickRating": "Lütfen 1 ile 5 arasında bir yıldız seçin.",
+    "send": "Gönder",
+    "thanksTitle": "Teşekkür ederiz",
+    "thanksText": "Değerlendirmeniz {company} ekibine iletildi.",
+    "answered": "Bu anket yanıtlandı.",
+    "expiredTitle": "Bağlantının süresi doldu",
+    "expiredText": "Görüşleriniz için {company} firmasını arayabilirsiniz.",
+    "invalidTitle": "Bağlantı geçersiz",
+    "invalidText": "Bu anket bağlantısı bulunamadı. SMS'teki bağlantıyı eksiksiz açtığınızdan emin olun."
   }
 }

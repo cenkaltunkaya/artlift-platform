@@ -10,6 +10,7 @@ import {
   maintenanceTrendSchema,
   monthlySummarySchema,
   monthQuerySchema,
+  monthOverviewSchema,
   partsUsageSchema,
   profitDetailSchema,
   profitQuerySchema,
@@ -39,6 +40,7 @@ import { ReportExportService } from './report-export.service.js';
 import { ReportPdfService } from './report-pdf.service.js';
 import { MonthlySummaryService } from './monthly-summary.service.js';
 import { DaySummaryService } from './day-summary.service.js';
+import { MonthOverviewService } from './month-overview.service.js';
 
 const REPORT_PERMS = [
   'report.read',
@@ -62,6 +64,7 @@ export class ReportsController {
     private readonly pdf: ReportPdfService,
     private readonly monthly: MonthlySummaryService,
     private readonly day: DaySummaryService,
+    private readonly monthOverviewSvc: MonthOverviewService,
   ) {}
 
   /** Raporlar menüsü: kişinin görebildiği başlıklar ve raporlar (yetkisi olmayan başlık hiç dönmez). */
@@ -78,6 +81,27 @@ export class ReportsController {
   daySummary(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(daySummarySchema)) q: z.output<typeof daySummarySchema>) {
     assertCompanyUser(auth);
     return this.day.summary(auth, q);
+  }
+
+  /** Ar-Ge tur 9: patronun ay özeti (iç belge). Bölümler modül izinlerine, kâr satırı kârlılık izinlerine göre dolar. */
+  @Get('month-overview')
+  @RequirePermission('report.dashboard')
+  monthOverview(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(monthOverviewSchema)) q: z.output<typeof monthOverviewSchema>) {
+    assertCompanyUser(auth);
+    return this.monthOverviewSvc.overview(auth, q);
+  }
+
+  @Get('month-overview/pdf')
+  @RequirePermission('report.dashboard')
+  async monthOverviewPdf(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodPipe(monthOverviewSchema)) q: z.output<typeof monthOverviewSchema>,
+    @Req() req: AppRequest,
+    @Res() res: Response,
+  ) {
+    assertCompanyUser(auth);
+    const r = await this.monthOverviewSvc.pdf(auth, q, requestMeta(req).ip);
+    sendPdf(res, r.buffer, r.filename);
   }
 
   @Get('dashboard')

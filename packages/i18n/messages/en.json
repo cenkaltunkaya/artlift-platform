@@ -58,7 +58,8 @@
       "failed": "Couldn’t prepare the PDF. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it.",
       "viewerTitle": "{label} preview",
-      "viewerHint": "If the page doesn’t show, open it with Share or download it."
+      "viewerHint": "If the page doesn’t show, open it with Share or download it.",
+      "page": "Page {page} of {total}"
     },
     "loadError": {
       "title": "The list could not be loaded",
@@ -76,7 +77,8 @@
   "locale": {
     "choose": "Choose language",
     "tr": "Türkçe",
-    "en": "English"
+    "en": "English",
+    "label": "Language"
   },
   "nav": {
     "main": "Main menu",
@@ -139,7 +141,8 @@
       "profile": "Profile",
       "badge": "waiting",
       "myWork": "My work",
-      "menuBadge": "{count} waiting for approval"
+      "menuBadge": "{count} waiting for approval",
+      "myWorkShort": "My work"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections & labels",
@@ -191,7 +194,8 @@
     "purchaseOrdersTab": "Orders",
     "suppliersTab": "Suppliers",
     "deleted": "Deleted records",
-    "diagnostics": "Find problems"
+    "diagnostics": "Find problems",
+    "portalScorecard": "Performance scorecard"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -391,7 +395,12 @@
       "seeAll": "All ({count})",
       "badge": "Waiting for parts"
     },
-    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings."
+    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings.",
+    "monthCard": {
+      "title": "This month",
+      "text": "Month summary: maintenance, faults, revenue, collections",
+      "open": "Open month summary"
+    }
   },
   "users": {
     "title": "Staff",
@@ -883,7 +892,8 @@
       "parts_approved": "Part approved · {number} · {building} {elevator} — you can replace it now.",
       "parts_rejected": "The customer did not approve the part · {number} · {building} {elevator}",
       "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
-      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})"
+      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
+      "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1895,7 +1905,8 @@
     "diagnostics_busy": "Another scan is running right now. Try again shortly.",
     "diagnostic_not_fixable": "There is no automatic fix for this check.",
     "diagnostic_nothing_to_fix": "No records selected to fix.",
-    "diagnostic_not_measurable": "This check cannot be measured right now."
+    "diagnostic_not_measurable": "This check cannot be measured right now.",
+    "search_required": "Type at least 2 letters to search, or scan the elevator's QR code."
   },
   "customers": {
     "title": "Customers",
@@ -2188,7 +2199,8 @@
     "archived": "Building archived",
     "restored": "Building restored",
     "noLocation": "No location",
-    "monthlySummary": "Monthly summary"
+    "monthlySummary": "Monthly summary",
+    "pickCustomer": "Which account does the building belong to? Pick it first."
   },
   "map": {
     "searchAddress": "Search address",
@@ -2775,6 +2787,43 @@
       "lineCount": "{count} items in total",
       "request": "Please deliver the items above to the address given and quote the order number on the delivery note and invoice.",
       "footer": "This document was generated electronically by Artlift."
+    },
+    "contract": {
+      "title": "ELEVATOR MAINTENANCE CONTRACT",
+      "number": "Contract no",
+      "date": "Date",
+      "status_EXPIRED": "Expired",
+      "status_TERMINATED": "Terminated",
+      "statusTerminated": "Terminated ({date})",
+      "contractor": "Contractor (maintenance company)",
+      "client": "Client (building / account)",
+      "taxOffice": "Tax office",
+      "taxNumber": "Tax no",
+      "term": "Contract term",
+      "termText": "From {start} to {end}.",
+      "autoRenewYes": "Renews automatically on the same terms unless either party terminates.",
+      "autoRenewNo": "Does not renew automatically.",
+      "elevators": "Elevators covered ({count})",
+      "code": "Elevator code",
+      "identityNo": "Identity (reg.) no",
+      "elevator": "Elevator / building",
+      "address": "Address",
+      "monthlyPrice": "Monthly fee",
+      "monthlyNet": "Monthly maintenance fee (excl. VAT)",
+      "monthlyGross": "Monthly maintenance fee (incl. VAT)",
+      "net": "VAT base",
+      "vat": "VAT",
+      "withholding": "VAT withholding",
+      "payable": "MONTHLY PAYABLE",
+      "vatExcludedHint": "Fees exclude VAT; VAT is added at the rate in force on the invoice date.",
+      "vatIncludedHint": "Fees include VAT.",
+      "payment": "Payment",
+      "terms": "Terms",
+      "contractorSignature": "Contractor stamp / signature",
+      "clientSignature": "Client stamp / signature",
+      "signatureHint": "Name, date",
+      "draft": "DRAFT",
+      "draftBanner": "DRAFT: This contract is not yet in force."
     }
   },
   "maintenance": {
@@ -3157,7 +3206,8 @@
       "oneElevator": "Selected elevator",
       "counted": "counted only",
       "clearElevator": "Remove elevator filter",
-      "urgent": "Urgent only"
+      "urgent": "Urgent only",
+      "overdue": "Overdue"
     },
     "emptyOpen": "No open faults.",
     "empty": "No faults found.",
@@ -3472,7 +3522,17 @@
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
     },
-    "customerHistoryEmpty": "No resolved faults for this customer."
+    "customerHistoryEmpty": "No resolved faults for this customer.",
+    "target": {
+      "remaining": "{duration} left",
+      "overdue": "Overdue {duration}",
+      "onTime": "Arrived on target",
+      "late": "Arrived {duration} late",
+      "min": "{minutes} min",
+      "hourMin": "{hours} h {minutes} min",
+      "hour": "{hours} h",
+      "title": "On-site arrival target: {target} (from opening)"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3537,7 +3597,12 @@
     "partsEscalation": "Urgent part request repeat alert (minutes)",
     "partsEscalationHint": "If a part request from the field is not priced within this time, managers are alerted once more.",
     "partsSilent": "Customer did not respond alert (minutes)",
-    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours)."
+    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours).",
+    "targets": "Target times (on-site arrival)",
+    "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
+    "targetTrapped": "Trapped passenger (min)",
+    "targetUrgent": "Urgent (min)",
+    "targetNormal": "Normal (min)"
   },
   "register": {
     "title": "Customer portal registration",
@@ -4524,7 +4589,8 @@
       "needElevatorToSend": "Cannot be sent: choose at least one elevator in a maintenance quote (the monthly fee is linked to an elevator).",
       "prospectFreeLines": "The prospect has no elevator records: you can send by typing the elevator and stop details into the lines. Once approved, convert the prospect to a customer, open the elevator records and match the lines to elevators when converting to a contract.",
       "sendConfirmText": "The quote will be marked as sent to the customer; the PDF and share link open next.",
-      "sendSummary": "{number} · {customer}"
+      "sendSummary": "{number} · {customer}",
+      "showCostsShort": "Costs"
     },
     "list": {
       "title": "Quotes",
@@ -4850,7 +4916,11 @@
       "perMonth": "per month",
       "selected": "{count, plural, one {# contract} other {# contracts}} selected",
       "ended": "ended {date}",
-      "endsIn": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}"
+      "endsIn": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
+      "expiringDays": "Within {days} days",
+      "expiringChip": "Ends within {days} days",
+      "expiringWithin": "Time to end",
+      "expiringAll": "All"
     },
     "renewal": {
       "button": "Prepare renewal quote",
@@ -4951,7 +5021,17 @@
       "archiveText": "You can archive elevators you no longer maintain. They can be restored from the archive.",
       "archiveSkip": "Don't archive",
       "archivedToast": "{count, plural, one {# elevator} other {# elevators}} archived",
-      "archiveConfirm": "Archive {count, plural, one {# elevator} other {# elevators}}"
+      "archiveConfirm": "Archive {count, plural, one {# elevator} other {# elevators}}",
+      "pdf": "Contract PDF",
+      "pdfPreview": "PDF preview (draft)",
+      "identityMissing": "{count, plural, one {# elevator has} other {# elevators have}} no identity (registration) number; it will be blank in the contract PDF. Add it on the elevator card.",
+      "renew": "Renew",
+      "renewOpen": "Open renewal quote",
+      "renewTitle": "Renew contract",
+      "renewText": "A draft renewal quote for the new period is prepared with the current elevators and period-end fees. When the quote is sent, the customer receives a price change notice with the new fee and its effective date.",
+      "renewCreate": "Prepare quote",
+      "renewDone": "Renewal quote {number} prepared",
+      "renewExists": "This contract already has an open renewal quote; opening it."
     },
     "prices": {
       "title": "Price change",
@@ -6692,7 +6772,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
       "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "QUOTE_RENEWAL_SENT": "{company}: the renewal quote ({number}) for your {building} maintenance contract is ready. From {date} the monthly maintenance fee will be {amount}. Review and approve: {link}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -6762,6 +6843,10 @@
       "REPORT_DIGEST": {
         "subject": "{company}: weekly digest ({period})",
         "body": "Hello,\n\nLast week at a glance ({period}):\n\nRevenue (excl. VAT): {revenue}\nPayments: {payments}\nOpen balance: {openBalance}\nMaintenance completion: {maintenanceRate}\nFaults opened: {faults}\nFault times: {faultTimes}\nQuotes awaiting reply: {pendingQuotes}\nExpired labels: {expiredLabels}\nCash held by staff: {staffCash}\n\nOpen dashboard: {link}\n\nYou can turn this email off in My profile > Notifications.\n{company}"
+      },
+      "QUOTE_RENEWAL_SENT": {
+        "subject": "{company}: {building} maintenance fee renewal notice ({number})",
+        "body": "Hello,\n\nOur renewal quote {number} for the new period of your {building} maintenance contract is attached.\n\nFrom {date} the monthly maintenance fee will be {amount}.\n\nReview and approve:\n{link}\n\n{company}"
       }
     },
     "parts": {
@@ -6809,7 +6894,8 @@
       "BACKUP_RESTORE_FAILED": "Restore failed",
       "BACKUP_FAILED": "Backup failure alert",
       "DISK_FULL": "Disk almost full alert",
-      "FAULT_MANUAL": "Manual SMS from a fault (office)"
+      "FAULT_MANUAL": "Manual SMS from a fault (office)",
+      "QUOTE_RENEWAL_SENT": "Price change notice (renewal quote)"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -7097,6 +7183,10 @@
     "ATTENDANCE_REMINDERS": {
       "title": "Working hours reminders",
       "description": "Morning \"start your day\" and evening \"end your day\" reminders."
+    },
+    "FAULT_OVERDUE": {
+      "title": "Faults past target time",
+      "description": "One alert when a fault passes its on-site arrival target (if it is assigned to you or you dispatch faults)."
     }
   },
   "unsubscribe": {
@@ -8536,6 +8626,10 @@
         "daySummary": {
           "name": "End-of-day summary",
           "description": "Faults opened/closed today, maintenance, quotes, collections; copy and print"
+        },
+        "monthOverview": {
+          "name": "Month summary",
+          "description": "The month’s maintenance, faults, approvals, income, collections, expenses and profit vs last month"
         }
       },
       "maintenance": {
@@ -9054,6 +9148,86 @@
       "number": "Record no",
       "entityType": "Record type",
       "entityId": "Record"
+    },
+    "monthOverview": {
+      "title": "Month summary",
+      "previous": "last month",
+      "work": "Work",
+      "money": "Money",
+      "maintenanceCompleted": "Maintenance done",
+      "maintenancePlanned": "Maintenance planned",
+      "maintenanceOverdue": "Overdue maintenance",
+      "faultsOpened": "Faults opened",
+      "faultsClosed": "Faults closed",
+      "faultsOpenNow": "Faults open now",
+      "faultsOpenEnd": "Faults open at month end",
+      "faultsTrapped": "Trapped passengers",
+      "avgArrival": "Average arrival on site",
+      "overTarget": "Faults over target time",
+      "approvals": "Pending approvals",
+      "expectedMonthly": "Expected monthly income from contracts",
+      "revenue": "Revenue (debits issued, excl. VAT)",
+      "payments": "Collections",
+      "collectionRate": "Collection rate",
+      "staffExpense": "Staff expenses (approved)",
+      "advancesPaid": "Advances paid",
+      "materialCost": "Material cost",
+      "otherExpense": "Expenses not tied to a job",
+      "realProfit": "Real profit",
+      "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included. Advances are deducted from salary, so they are not counted as an expense.",
+      "costMissing": "Some items have no purchase price; cost may be incomplete.",
+      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers."
+    },
+    "scorecard": {
+      "title": "Performance scorecard",
+      "description": "Elevator uptime, faults and response times, on-time maintenance and form rates.",
+      "portalDescription": "Uptime of your elevators, response time to faults, on-time maintenance and inspection label status.",
+      "open": "Performance scorecard",
+      "pdf": "Scorecard PDF",
+      "period": "Period",
+      "periods": {
+        "12m": "Last 12 months",
+        "3m": "Last 3 months",
+        "ytd": "This year"
+      },
+      "customer": "Customer",
+      "summary": "Summary",
+      "byElevator": "By elevator",
+      "elevators": "Elevators",
+      "elevator": "Elevator",
+      "uptime": "Uptime",
+      "downtime": "Out of service",
+      "faults": "Faults",
+      "userError": "User error",
+      "avgArrival": "Average arrival on site",
+      "targetRate": "Arrival within target",
+      "trapped": "Entrapments",
+      "avgRescue": "average rescue",
+      "maintenanceOnTime": "Maintenance on time",
+      "signedForms": "Signed forms",
+      "photoForms": "Forms with photos",
+      "labels": "Inspection label",
+      "uptimeShort": "Uptime",
+      "faultsShort": "Faults",
+      "avgArrivalShort": "Avg. arrival",
+      "targetShort": "On target",
+      "maintenanceShort": "Maint. on time",
+      "signedShort": "Signed",
+      "labelShort": "Label",
+      "minutes": "{m} min",
+      "hoursMinutes": "{h} h {m} min",
+      "ofCount": "{n} / {d}",
+      "pendingMaintenance": "This month's maintenance pending: {count}",
+      "empty": "This customer has no elevators for the scorecard.",
+      "notAvailable": "The scorecard could not be shown.",
+      "labelStatus": {
+        "VALID": "Valid",
+        "DUE_SOON": "Expiring soon",
+        "EXPIRED": "Expired",
+        "NONE": "No label"
+      },
+      "definitions": "Definitions: Uptime is the share of time outside the periods in which the elevator was stopped by a fault (entrapment, reported not working or closed as not working); it is estimated from fault records. Cancelled faults and false reports are excluded. Arrival time runs from the fault being opened until the technician arrives on site. Targets: entrapment {trapped} min, urgent {urgent} min, normal {normal} min. Maintenance counts as on time when done within its own month; the current month's maintenance counts as pending. Forms are completed maintenance visits and faults closed on site.",
+      "footer": "This scorecard is generated automatically from fault, maintenance and inspection records."
     }
   },
   "reportPages": {
@@ -9421,7 +9595,8 @@
       "reportLabel": "Report",
       "report": {
         "dashboard": "Management dashboard",
-        "monthly-summary": "Monthly maintenance summary"
+        "monthly-summary": "Monthly maintenance summary",
+        "scorecard": "Performance scorecard"
       },
       "noFilters": "No filters",
       "personal": "Personal data",
@@ -9549,6 +9724,68 @@
       "callsLogged": "Notes logged",
       "callbackOpen": "To call back",
       "callbackDone": "Called back"
+    },
+    "monthOverview": {
+      "title": "Month summary",
+      "description": "The month’s work and money, compared with last month",
+      "month": "Month",
+      "copyButton": "Copy",
+      "pdf": "PDF",
+      "copied": "Summary copied. You can paste it into WhatsApp.",
+      "copyFailed": "Could not copy.",
+      "work": "Work",
+      "money": "Money",
+      "profit": "Profit",
+      "vsPrevious": "Last month {value}",
+      "maintenanceCompleted": "Maintenance done",
+      "maintenanceCompletedOf": "of {planned} planned",
+      "maintenanceOverdue": "Overdue maintenance",
+      "maintenanceOverdueNow": "As of today",
+      "maintenanceOverdueEnd": "Not done by month end",
+      "faultsOpened": "Faults opened",
+      "faultsClosed": "Faults closed",
+      "faultsOpenNow": "Faults open now",
+      "faultsOpenEnd": "Open at month end",
+      "faultsTrapped": "Trapped passengers",
+      "avgArrival": "Average arrival",
+      "avgArrivalValue": "{minutes} min",
+      "avgArrivalHint": "From assignment to arrival, {count} faults",
+      "overTarget": "Faults over target",
+      "overTargetHint": "Arrived after the target time or still not arrived",
+      "approvals": "Pending approvals",
+      "approvalsHint": "The number in the Approvals inbox",
+      "expectedMonthly": "Expected monthly income",
+      "expectedMonthlyHint": "Monthly fee of {count} elevators under contract (excl. VAT)",
+      "revenue": "Revenue",
+      "revenueHint": "Debits issued this month, excl. VAT",
+      "payments": "Collections",
+      "paymentsHint": "{count} collections",
+      "collectionRate": "Collection rate",
+      "collectionRateHint": "Collections ÷ revenue incl. VAT",
+      "staffExpense": "Staff expenses",
+      "staffExpenseHint": "{count} approved expenses",
+      "advancesPaid": "Advances paid",
+      "advancesPaidHint": "{count} advances; deducted from salary, not an expense",
+      "materialCost": "Material cost",
+      "realProfit": "Real profit",
+      "realProfitHint": "Revenue {revenue} − material − expenses",
+      "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included.",
+      "costMissing": "Some items have no purchase price; cost may be incomplete.",
+      "pastMonthNote": "Past month: “open faults” and “overdue maintenance” show the state at month end; pending approvals are shown only for the current month.",
+      "copy": {
+        "title": "{company} · {month} month summary",
+        "maintenance": "Maintenance: {completed}/{planned} done; {overdue} overdue.",
+        "faults": "Faults: {opened} opened, {closed} closed, {open} open; {trapped} trapped.",
+        "arrival": "Average arrival {minutes} min; {over} faults over target.",
+        "approvals": "Pending approvals: {count}.",
+        "expected": "Expected monthly income from contracts: {amount}.",
+        "revenue": "Revenue: {revenue}; collections: {payments} (rate {rate}).",
+        "revenueOnly": "Revenue: {revenue}.",
+        "paymentsOnly": "Collections: {payments}.",
+        "expense": "Staff expenses: {amount}.",
+        "profit": "Real profit: {amount}.",
+        "vs": "(last month {value})"
+      }
     }
   },
   "mobile": {

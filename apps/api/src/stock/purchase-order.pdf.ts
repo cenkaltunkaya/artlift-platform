@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
 /**
@@ -26,36 +26,13 @@ const fmt = (d: Date, locale: string) =>
 export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer> {
   const t = (k: string) => tr(d.locale, `pdf.purchaseOrder.${k}`) ?? k;
   const title = t('title');
-  const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `${title} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
+  const { doc, done, frame } = createPdf('A4', { Title: `${title} ${d.number}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
 
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, 40, { width: 260 });
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(muted).text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(15).fillColor(brand).text(pdfUpper(title, d.locale), 330, 40, { width: W - 290, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t('number')}: ${d.number}`, 330, doc.y + 2, { width: W - 290, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t('date')}: ${fmt(d.createdAt, d.locale)}`, 330, doc.y + 1, { width: W - 290, align: 'right' });
-  let y = Math.max(doc.y, 100) + 10;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 14;
+  let { y } = drawHeader(doc, frame, d.company, pdfUpper(title, d.locale), [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { titleSize: 15 });
 
   if (d.closed) {
     doc.font('bold').fontSize(10).fillColor('#C4320A').text(t('closed'), 40, y, { width: W });
@@ -87,7 +64,7 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   head();
   d.lines.forEach((l, i) => {
     const h = Math.max(doc.font('regular').fontSize(10).heightOfString(l.name, { width: cols.qty - cols.name - 10 }), 12) + 8;
-    if (y + h > doc.page.height - 120) {
+    if (y + h > frame.bottom) {
       doc.addPage();
       y = 40;
       head();
@@ -101,9 +78,14 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   });
   doc.font('regular').fontSize(9).fillColor(muted).text(t('lineCount').replace('{count}', String(d.lines.length)), 40, y + 2, { width: W, align: 'right' });
   y = doc.y + 18;
-  doc.font('regular').fontSize(9).fillColor(ink).text(t('request'), 40, y, { width: W });
+  doc.font('regular').fontSize(9);
+  if (y + doc.heightOfString(t('request'), { width: W }) > frame.bottom) {
+    doc.addPage();
+    y = frame.top;
+  }
+  doc.fillColor(ink).text(t('request'), 40, y, { width: W });
 
-  doc.font('regular').fontSize(7).fillColor(muted).text(t('footer'), 40, doc.page.height - 50, { width: W, align: 'center' });
+  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${i}/${n}` : t('footer')));
   doc.end();
   return done;
 }

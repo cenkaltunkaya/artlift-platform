@@ -40,6 +40,7 @@ import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RES
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
+import { formatMoney } from './quote.pdf.js';
 import { FaultService } from '../faults/fault.service.js';
 import { AccountService } from '../account/account.service.js';
 import { postMovement, type LedgerLine } from '../stock/ledger.js';
@@ -632,10 +633,13 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     // Bina yöneticisine (carinin SMS ayarı açıksa; aday cariye gitmez) portal bağlantılı SMS + PDF ekli e-posta.
     // Aynı işlemde giden kutusuna; tutar ve iç bilgi metne girmez (PDF müşteri belgesidir).
     const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
-    const params = { building: q.building?.name ?? q.customer.name, number: q.number, link };
-    const msgOpts = { ref: { type: 'quote', id }, dedupe: `QUOTE_SENT:${id}`, createdById: auth.userId };
+    // Ar-Ge tur 8 (zam bildirimi): sözleşme yenileme teklifinde metin yeni aylık ücreti ve geçerlilik tarihini söyler.
+    const renewal = q.contractId && q.renewalPeriodStart ? await this.renewalNoticeParams(auth.tenantId, q) : null;
+    const kind = renewal ? 'QUOTE_RENEWAL_SENT' : 'QUOTE_SENT';
+    const params = { building: q.building?.name ?? q.customer.name, number: q.number, link, ...renewal };
+    const msgOpts = { ref: { type: 'quote', id }, dedupe: `${kind}:${id}`, createdById: auth.userId };
     await this.messages.enqueue(tx, auth.tenantId, {
-        kind: 'QUOTE_SENT',
+        kind,
         channels: ['SMS', 'EMAIL'],
         target: q.buildingId ? { type: 'BUILDING_MANAGER', buildingId: q.buildingId } : { type: 'CUSTOMER', customerId: q.customerId },
         params,
@@ -646,6 +650,24 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'SENT' });
     const phone = sendSmsPhone(q);
     return { smsPhone: phone ? maskPhone(phone) : null };
+  }
+
+  /**
+   * Zam bildirimi değişkenleri: aylık ücret = birimi "ay" olan kalemlerin indirimler sonrası tutarının miktara bölümü
+   * (müşterinin teklifte gördüğü satış fiyatı; iç maliyet değil), tarih = yeni dönemin ilk günü.
+   */
+  private async renewalNoticeParams(tenantId: string, q: QuoteRow) {
+    const locale = (await this.settings.get(tenantId)).defaultLocale;
+    const totals = totalsOf(q);
+    let monthly = new Prisma.Decimal(0);
+    q.lines.forEach((l, i) => {
+      const lt = totals.lines[i];
+      if (l.unit !== 'MONTH' || !lt || l.quantity.isZero()) return;
+      monthly = monthly.plus(new Prisma.Decimal(lt.amount).minus(lt.generalDiscount).div(l.quantity));
+    });
+    const day = dayText(q.renewalPeriodStart!);
+    const [y, m, d] = day.split('-');
+    return { amount: formatMoney(monthly.toFixed(2), locale === 'tr' ? 'tr' : 'en', q.currency), date: locale === 'tr' ? `${d}.${m}.${y}` : `${d}/${m}/${y}` };
   }
 
   /** Gönder onayı için: gönderimde SMS gidecek mi, hangi (gizlenmiş) numaraya. */

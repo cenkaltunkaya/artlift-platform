@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, istanbulDate } from '@artlift/shared';
 import { QuoteService } from '../src/quotes/quote.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, paperOf, type Client } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const PASS = 'Portal2026x';
@@ -362,6 +362,7 @@ describe('Portal: bina yöneticisinin teklifleri', () => {
 
     const pdf = await getPdf(manager, `/portal/quotes/${qa.id}/pdf`);
     expect(pdf.status).toBe(200);
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     // PDF'e giden veride iç maliyet ve kâr yok.

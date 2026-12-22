@@ -118,6 +118,7 @@ export const CUSTOMER_APP_EVENTS: Partial<
   MAINTENANCE_UNSIGNED: { type: 'portal.maintenance_done', permission: 'portal.approve' },
   FAULT_UNSIGNED: { type: 'portal.fault_closed', permission: 'portal.approve', reporter: true },
   QUOTE_SENT: { type: 'portal.quote_sent', permission: 'portal.quote' },
+  QUOTE_RENEWAL_SENT: { type: 'portal.quote_sent', permission: 'portal.quote' },
   WORK_ORDER_CUSTOMER_WAIT: { type: 'portal.work_order_customer_wait', permission: 'portal.workorder' },
   WORK_ORDER_DELIVERED: { type: 'portal.work_order_delivered', permission: 'portal.workorder' },
   WORK_ORDER_DELIVERED_UNSIGNED: { type: 'portal.work_order_delivered', permission: 'portal.workorder' },

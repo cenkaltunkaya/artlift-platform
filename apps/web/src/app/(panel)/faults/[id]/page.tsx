@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
+import { FaultTargetBadge } from '@/components/faults/target-badge';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
@@ -225,6 +226,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               <>
                 <FaultStatusBadge status={f.status} />
                 <FaultFlags f={f} />
+                <FaultTargetBadge f={f} />
               </>
             ),
           },

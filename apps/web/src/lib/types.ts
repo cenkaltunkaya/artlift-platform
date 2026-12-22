@@ -18,6 +18,8 @@ export type Me = {
   permissions: Permission[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
+  /** Ar-Ge tur 8: ASSIGNED = teknisyen kapsamı (cari/asansör listesi yerine QR ve arama). */
+  dataScope?: 'TENANT' | 'ASSIGNED';
   /** 20.12: yalnız kurucuda true ("Kullanıcı gözüyle bak"). */
   canViewAs?: boolean;
   /** Kurucu başka kişinin gözüyle bakıyorsa gerçek kişi; user/roles/permissions bakılan kişinindir. */

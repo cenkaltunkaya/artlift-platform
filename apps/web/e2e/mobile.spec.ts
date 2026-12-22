@@ -77,12 +77,12 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await page.getByRole('main').getByRole('link', { name: /Roller ve yetkiler/ }).click();
   await expect(page).toHaveURL(/\/roles$/);
 
-  // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
-  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+  // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · Benim işlerim (22.12) · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
+  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'Benim işlerim', 'Teklifler']);
   await expect(tabs.getByRole('link', { name: 'Arızalar' })).toHaveCount(0);
   await expect(tabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
   await expect(tabs.locator(':scope > *').nth(2)).toHaveAccessibleName(/Hızlı oluştur/);
-  await tabs.getByRole('link', { name: 'İşlerim' }).click();
+  await tabs.getByRole('link', { name: 'Benim işlerim' }).click();
   await expect(page).toHaveURL(/\/me$/);
   await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/me');
 
@@ -194,6 +194,23 @@ test('telefonda yeni cari ve yeni asansör adım adım; zorunlu alan boşken İl
   // Bina seçilmeden İleri geçmez.
   await page.getByRole('button', { name: /^İleri/ }).click();
   await expect(page.getByText('Adım 1 / 5')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  // Yeni bina adresi cari seçilmeden açılırsa "bulunamadı" yerine cari seçtirir.
+  await page.goto('/buildings/new');
+  await expect(page.getByText('Bina hangi cariye ait? Önce cariyi seçin.')).toBeVisible();
+  await expect(page.getByPlaceholder(/Cari ara/)).toBeVisible();
+});
+
+test('telefonda yeni teklifte Kalemler başlığında maliyet düğmesi satırda kalır, boş toplam kartı gizli', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/quotes/new');
+  const costs = page.getByRole('switch', { name: 'Maliyet' });
+  await expect(costs).toBeVisible();
+  const title = page.getByRole('heading', { name: 'Kalemler' });
+  const [a, b] = [await costs.boundingBox(), await title.boundingBox()];
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(24);
+  await expect(page.getByRole('heading', { name: 'Toplamlar' })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 

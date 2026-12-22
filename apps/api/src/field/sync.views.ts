@@ -1,4 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
+import { faultTargetMinutes, type FaultTargets } from '@artlift/shared';
 
 /**
  * Aşama 14 (M.3): teknisyen saha paketi görünümleri. Mevcut görünüm fonksiyonları BİLEREK yeniden kullanılmaz; alanlar
@@ -36,6 +37,8 @@ export const syncFaultSelect = {
   elevatorId: true,
   status: true,
   trapped: true,
+  // Ar-Ge tur 8: hedef süre önceliği (mahsur / acil / normal)
+  urgent: true,
   description: true,
   source: true,
   outOfHours: true,
@@ -63,10 +66,12 @@ export const syncFaultSelect = {
 } as const satisfies Prisma.FaultSelect;
 export type SyncFaultRow = Prisma.FaultGetPayload<{ select: typeof syncFaultSelect }>;
 /** Parça talepleri fiyatsız ve notsuz (talep notu da pakete girmez); "Geri çek" için yalnız kendi talebi mi bilgisi. */
-export const syncFaultView = (f: SyncFaultRow, userId: string) => {
+export const syncFaultView = (f: SyncFaultRow, userId: string, targets: FaultTargets) => {
   const { partRequests, ...rest } = f;
   return {
     ...rest,
+    // Ar-Ge tur 8: sahaya varış hedefi (dk); telefon "kalan / gecikti" rozetini bununla hesaplar.
+    targetMinutes: faultTargetMinutes(f, targets),
     partRequests: partRequests.map((r) => ({
       id: r.id,
       status: r.status,

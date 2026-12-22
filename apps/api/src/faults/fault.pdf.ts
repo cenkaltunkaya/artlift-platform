@@ -1,6 +1,6 @@
-import PDFDocument from 'pdfkit';
 import type { Checklist } from '@artlift/shared';
-import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type FaultPdfData = {
   locale: string;
@@ -31,35 +31,12 @@ const fmt = (d: Date, locale: string) =>
 /** Müşteriye giden arıza formu (tek sayfa). İç bilgiler girmez. */
 export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
-  const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `${t.f_title} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
-
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, 40, { width: 260 });
-  const contact = [d.company.phone, d.company.email, d.company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(muted).text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(16).fillColor(brand).text(t.f_title!, 340, 40, { width: W - 300, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t.number}: ${d.number}`, 340, doc.y + 2, { width: W - 300, align: 'right' });
-  let y = Math.max(doc.y, 92) + 12;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 10;
+  const { doc, done, frame } = createPdf('A4', { Title: `${t.f_title} ${d.number}`, Author: d.company.name });
+  const W = frame.width;
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
+  let { y } = drawHeader(doc, frame, d.company, t.f_title!, [{ text: `${t.number}: ${d.number}` }]);
 
   const info: [string, string][] = [
     [t.customer!, d.customer],
@@ -128,8 +105,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   } else {
     doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + half + 10, boxY + 28, { width: half - 30 });
   }
-  doc.page.margins.bottom = 0;
-  doc.font('regular').fontSize(7).fillColor(muted).text(t.footer!, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
+  drawFooter(doc, frame, () => t.footer!);
   doc.end();
   return done;
 }

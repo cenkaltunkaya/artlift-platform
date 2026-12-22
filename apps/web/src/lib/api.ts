@@ -1,3 +1,5 @@
+import { noteServerDate } from './server-clock';
+
 /**
  * API istemcisi. Oturum httpOnly çerezlerde durur; erişim süresi dolunca
  * bir kez sessizce yenilenir, yenilenemezse giriş ekranına dönülür.
@@ -59,6 +61,7 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     if (await refreshOnce()) return api<T>(path, { ...opts, retry: false });
     onSessionExpired();
   }
+  noteServerDate(res.headers.get('date'));
   if (res.status === 204) return undefined as T;
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
   if (!res.ok) {

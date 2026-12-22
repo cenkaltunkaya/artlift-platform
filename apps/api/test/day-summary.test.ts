@@ -37,11 +37,18 @@ describe('gün sonu özeti', () => {
     expect(res.body.payments).toMatchObject({ count: 1, total: '250.00', byMethod: { CASH: { count: 1, total: '250.00' } } });
     expect(res.body.maintenance).not.toBeNull();
     expect(res.body.quotes).toMatchObject({ sent: 0, approved: 0 });
+    expect(res.body.calls).toMatchObject({ logged: 0, callbackOpen: 0, callbackDone: 0 });
+    const n1 = (await owner.post('/calls', { callerName: 'Ayşe', callerPhone: '0544 000 00 01', note: 'Teklif istiyor', topic: 'QUOTE', callback: true })).body;
+    await owner.post('/calls', { callerName: 'Ali', callerPhone: '0544 000 00 02', note: 'Geri arasın', topic: 'OTHER', callback: true });
+    await owner.post('/calls', { callerName: 'Can', note: 'Bilgi verildi', topic: 'OTHER' });
+    expect((await owner.post(`/calls/${n1.id}/done`, {})).status).toBeLessThan(300);
+    expect((await owner.get('/reports/day-summary')).body.calls).toEqual({ logged: 3, callbackOpen: 1, callbackDone: 1 });
 
     const past = await owner.get('/reports/day-summary?date=2026-01-05');
     expect(past.body).toMatchObject({ date: '2026-01-05', today: false });
     expect(past.body.faults).toMatchObject({ opened: 0, openNow: 2 });
     expect(past.body.payments.count).toBe(0);
+    expect(past.body.calls).toMatchObject({ logged: 0, callbackOpen: 1, callbackDone: 0 });
     expect((await owner.get('/reports/day-summary?date=2999-01-01')).body.date).toBe(istanbulDate());
     expect((await owner.get('/reports/day-summary?date=yarin')).status).toBe(422);
   });
@@ -52,11 +59,12 @@ describe('gün sonu özeti', () => {
     const wh = await createStaff(app, owner, 'Depo / Satın alma', '0533 555 55 55');
     const r = await wh.client.get('/reports/day-summary');
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ faults: null, maintenance: null, quotes: null, payments: null });
+    expect(r.body).toMatchObject({ faults: null, maintenance: null, quotes: null, payments: null, calls: null });
     expect(r.body.stock).toMatchObject({ movements: 0 });
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
     const o = (await office.client.get('/reports/day-summary')).body;
     expect(o.faults).not.toBeNull();
     expect(o.payments).not.toBeNull();
+    expect(o.calls).not.toBeNull();
   });
 });

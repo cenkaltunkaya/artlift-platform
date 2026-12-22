@@ -27,7 +27,7 @@ export function FaultHistoryCard({ elevatorId, customerId }: { elevatorId?: stri
         summary={q.data ? t(q.data.nextCursor ? 'historyCountMore' : 'historyCount', { count: q.data.items.length }) : undefined}
       />
       {q.data && q.data.items.length === 0 ? (
-        <p className="px-5 pb-5 text-sm text-muted">{t('historyEmpty')}</p>
+        <p className="px-5 pb-5 text-sm text-muted">{t(customerId ? 'customerHistoryEmpty' : 'historyEmpty')}</p>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           {q.data?.items.map((f) => (

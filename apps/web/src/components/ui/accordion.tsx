@@ -29,13 +29,29 @@ type StepsCtx = {
   back: () => void;
   /** İlk adıma döner (ör. "Kaydet ve yenisini ekle" sonrası). */
   restart: () => void;
-  setValidate: (fn: ((names: string[]) => Promise<boolean>) | null) => void;
+  setValidate: (fn: StepValidate | null) => void;
+  /** İleri denetimi bir açıklama döndürdüyse (alanı olmayan seçimler için, ör. "Asansör seçin"). */
+  error: string | null;
 };
+/**
+ * İleri denetimi: adımdaki alan adları ve adımın id'si verilir. true geçer; false geçmez (alan hataları alanların
+ * altında görünür); metin dönerse geçmez ve metin düğmenin üstünde gösterilir.
+ */
+export type StepValidate = (names: string[], stepId: string) => Promise<boolean | string> | boolean | string;
 const Steps = createContext<StepsCtx | null>(null);
 /** Adımlı form etkin mi; değilse null. */
 export const useFormSteps = () => useContext(Steps);
 
-export function FormSteps({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
+export function FormSteps({
+  enabled = true,
+  validate: validateProp,
+  children,
+}: {
+  enabled?: boolean;
+  /** Form sayfanın kendisindeyse (ayrı bileşen değilse) İleri denetimi buradan verilir; yoksa `useStepValidation`. */
+  validate?: StepValidate;
+  children: ReactNode;
+}) {
   const wide = useWideScreen();
   const [list, setList] = useState<StepInfo[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
@@ -50,17 +66,22 @@ export function FormSteps({ enabled = true, children }: { enabled?: boolean; chi
   const index = Math.max(0, list.findIndex((s) => s.id === cur));
   const go = useCallback((id: string) => {
     setCurrent(id);
+    setError(null);
     requestAnimationFrame(() => {
       const el = top.current;
       if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' });
     });
   }, []);
-  const validate = useRef<((names: string[]) => Promise<boolean>) | null>(null);
+  const validate = useRef<StepValidate | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const next = useCallback(async () => {
     const step = list[index];
     if (!step) return;
     const names = [...new Set([...step.el.querySelectorAll<HTMLElement>('[name]')].map((el) => el.getAttribute('name') ?? '').filter(Boolean))];
-    const ok = names.length && validate.current ? await validate.current(names) : true;
+    const check = validateProp ?? validate.current;
+    const res = check ? await check(names, step.id) : true;
+    const ok = res === true;
+    setError(typeof res === 'string' ? res : null);
     if (!ok) {
       const bad = step.el.querySelector<HTMLElement>('[aria-invalid="true"]');
       requestAnimationFrame(() => bad?.focus());
@@ -68,17 +89,17 @@ export function FormSteps({ enabled = true, children }: { enabled?: boolean; chi
     }
     const to = list[index + 1];
     if (to) go(to.id);
-  }, [list, index, go]);
+  }, [list, index, go, validateProp]);
   const back = useCallback(() => {
     const to = list[index - 1];
     if (to) go(to.id);
-  }, [list, index, go]);
+  }, [list, index, go, validateProp]);
   const restart = useCallback(() => go(list[0]?.id ?? ''), [list, go]);
-  const setValidate = useCallback((fn: ((names: string[]) => Promise<boolean>) | null) => {
+  const setValidate = useCallback((fn: StepValidate | null) => {
     validate.current = fn;
   }, []);
   const active = enabled && !wide;
-  const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate } : null;
+  const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate, error } : null;
   return (
     <Steps.Provider value={value}>
       <div
@@ -112,7 +133,8 @@ export function useStepValidation(fn: (names: string[]) => Promise<boolean>) {
   });
   useEffect(() => {
     if (!setValidate) return;
-    setValidate((names) => ref.current(names));
+    // Adımda alan yoksa her şeyi denetletme (react-hook-form trigger([]) tüm formu denetler).
+    setValidate((names) => (names.length ? ref.current(names) : true));
     return () => setValidate(null);
   }, [setValidate]);
 }

@@ -11,6 +11,7 @@ import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { FormSteps } from '@/components/ui/accordion';
 import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -107,7 +108,13 @@ function NewFault() {
         <PageHeader icon={<TriangleAlert />} title={t('title')} description={t('description')} />
       </div>
       <Card>
-        <FormSection icon={<ArrowUpDown />} title={t('sectionElevator')} description={t('sectionElevatorHint')}>
+        {/* Telefonda adım adım: asansör → arıza → bildiren (Cenk 20.12); geniş ekranda tek sayfa. */}
+        <FormSteps
+          validate={(_, step) =>
+            step === 'fa-elevator' ? (!!elevatorId || t('missing.elevator')) : step === 'fa-fault' ? (description.trim().length >= 3 || t('missing.description')) : true
+          }
+        >
+        <FormSection id="fa-elevator" icon={<ArrowUpDown />} title={t('sectionElevator')} description={t('sectionElevatorHint')}>
         <Field label={t('elevator')} error={fields.elevatorId}>
           {(id) =>
             elevatorId && selected.data ? (
@@ -201,7 +208,7 @@ function NewFault() {
         )}
         </FormSection>
 
-        <FormSection icon={<FileText />} title={t('sectionFault')} description={t('sectionFaultHint')}>
+        <FormSection id="fa-fault" icon={<FileText />} title={t('sectionFault')} description={t('sectionFaultHint')}>
         <div className="flex flex-col gap-4">
         <PriorityPicker value={priority} onChange={setPriority} />
 
@@ -217,7 +224,7 @@ function NewFault() {
         </div>
         </FormSection>
 
-        <FormSection icon={<UserRound />} title={t('sectionReporter')} description={t('sectionReporterHint')}>
+        <FormSection id="fa-reporter" icon={<UserRound />} title={t('sectionReporter')} description={t('sectionReporterHint')}>
         <div className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('reporterName')}>{(id) => <Input id={id} value={reporterName} onChange={(e) => setReporterName(e.target.value)} autoComplete="off" />}</Field>
@@ -245,6 +252,7 @@ function NewFault() {
             {t('submit')}
           </Button>
         </FormActions>
+        </FormSteps>
       </Card>
     </div>
   );

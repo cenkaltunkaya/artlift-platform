@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { passwordSchema, phoneSchema } from './schemas.js';
+import { parseUrl, type ParsedUrl } from './url.js';
 
 /**
  * Aşama 11 — bildirim kanalları (SMS, e-posta, anlık bildirim, WhatsApp altyapısı).
@@ -455,8 +456,28 @@ export const messageTemplatePreviewSchema = messageTemplateSchema.extend({
   channel: z.enum(['SMS', 'EMAIL']),
 });
 
+/**
+ * Güvenlik incelemesi (22.12.2026): sunucu abonelik adresine istek attığı için adres yalnız https ve tarayıcıların
+ * bildirim servislerinden biri olabilir (Chrome/Edge/Opera: FCM, Firefox: Mozilla, Safari: Apple, eski Edge: WNS).
+ * Aksi halde biri iç ağdaki bir adresi (veritabanı, bulut meta veri servisi) "abonelik" diye kaydedip sunucuya oraya
+ * istek attırabilirdi (SSRF).
+ */
+export const PUSH_SERVICE_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+export function isAllowedPushEndpoint(raw: string): boolean {
+  let u: ParsedUrl;
+  try {
+    u = parseUrl(raw);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
+  const host = u.hostname.toLowerCase();
+  return PUSH_SERVICE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+const pushEndpointSchema = z.url().max(1000).refine(isAllowedPushEndpoint, 'errors.invalid_push_endpoint');
+
 export const pushSubscriptionSchema = z.object({
-  endpoint: z.url().max(1000),
+  endpoint: pushEndpointSchema,
   keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
   userAgent: z.string().max(300).optional(),
 });

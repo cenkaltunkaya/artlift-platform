@@ -11,6 +11,7 @@ import { emptyInspection, FilePicker, InspectionFields, type InspectionValues } 
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
+import { FormSteps } from '@/components/ui/accordion';
 import { Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -147,7 +148,18 @@ function NewInspection() {
       <BackLink href="/inspections">{t('title')}</BackLink>
       <PageHeader icon={<ClipboardPen />} title={t('form.title')} description={t('form.description')} />
       <Card>
-        <FormSection icon={<ArrowUpDown />} title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
+        {/* Telefonda adım adım: asansör → sonuç → belgeler (Cenk 20.12); geniş ekranda tek sayfa. */}
+        <FormSteps
+          validate={(_, step) => {
+            if (step === 'ins-elevator') return !!picked || t('form.elevatorRequired');
+            if (step === 'ins-result' && !values.labelColor) {
+              setErrors((e) => ({ ...e, labelColor: 'errors.required' }));
+              return false;
+            }
+            return true;
+          }}
+        >
+        <FormSection id="ins-elevator" icon={<ArrowUpDown />} title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
           <div className="flex flex-col gap-4">
             <ElevatorPicker value={picked} onChange={(e) => { setElevator(e); if (!e) router.replace('/inspections/new'); }} />
             <div role="radiogroup" aria-label={t('form.kind')} className="grid grid-cols-2 gap-2 sm:max-w-md">
@@ -180,10 +192,10 @@ function NewInspection() {
             )}
           </div>
         </FormSection>
-        <FormSection icon={<ShieldCheck />} title={t('form.sectionResult')} description={t('form.sectionResultHint')}>
+        <FormSection id="ins-result" icon={<ShieldCheck />} title={t('form.sectionResult')} description={t('form.sectionResultHint')}>
           <InspectionFields value={values} onChange={setValues} errors={errors} district={picked?.building.district ?? null} />
         </FormSection>
-        <FormSection icon={<FileText />} title={t('form.sectionFiles')} description={t('form.sectionFilesHint', { max: INSPECTION_FILE_MAX })}>
+        <FormSection id="ins-files" icon={<FileText />} title={t('form.sectionFiles')} description={t('form.sectionFilesHint', { max: INSPECTION_FILE_MAX })}>
           <FilePicker files={files} onChange={setFiles} max={INSPECTION_FILE_MAX} />
         </FormSection>
         <FormActions>
@@ -195,6 +207,7 @@ function NewInspection() {
             {t('form.submit')}
           </Button>
         </FormActions>
+        </FormSteps>
       </Card>
     </div>
   );

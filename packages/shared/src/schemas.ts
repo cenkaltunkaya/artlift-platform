@@ -86,6 +86,11 @@ export const updateProfileSchema = z.object({
   lastName: nameSchema.optional(),
   email: optionalEmail,
   locale: z.enum(LOCALES).optional(),
+  /**
+   * Güvenlik incelemesi (22.12.2026): e-posta değişirken mevcut şifre istenir. Açık kalmış bir oturumu ele geçiren biri
+   * e-postayı kendi adresine çevirip "e-postayla sıfırla" ile şifreyi değiştiremesin.
+   */
+  currentPassword: z.string().max(200).optional(),
 });
 
 export const roleSchema = z.object({

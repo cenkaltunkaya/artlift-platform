@@ -87,7 +87,7 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
 
 - Giriş: **telefon numarası + şifre** (karar: 06.12.2026). Telefon E.164 biçiminde saklanır (+90…), tenant içinde benzersizdir. E-posta isteğe bağlı alandır (bildirim ve yedek kurtarma için). Şifre argon2id ile saklanır.
 - Oturum: kısa ömürlü erişim token'ı (15 dk) + yenileme token'ı (30 gün, her kullanımda yenilenir, çalınma tespitinde zincir iptal). Web'de httpOnly güvenli çerez, mobilde cihazın güvenli deposu.
-- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, en fazla 5 deneme). E-posta ile sıfırlama henüz yok (e-posta altyapısı geldiğinde eklenecek). Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
+- Şifre sıfırlama: **SMS ile tek kullanımlık kod** (6 hane, 5 dk geçerli, en fazla 5 deneme; bir numaraya 15 dakikada en fazla 3, 24 saatte en fazla 6 kod/bağlantı — 22.12.2026 güvenlik incelemesi). Kod yalnız aktif hesabın şifresini değiştirir. Çıkış (`/auth/logout`) yenileme token'ının gizli kısmı eşleşirse oturumu kapatır. Profilde e-posta yeni adrese değişirken `currentPassword` istenir (422 `fields.currentPassword`). E-posta ile sıfırlama henüz yok (e-posta altyapısı geldiğinde eklenecek). Yetkili, bir personelin şifresini panelden sıfırlayabilir (geçici şifre, ilk girişte değiştirme zorunlu).
 - SMS sağlayıcı bir arayüz arkasındadır (`SmsSaglayici`); geliştirmede sahte sağlayıcı mesajları loga yazar, canlıda seçilen Türk sağlayıcı bağlanır.
 - Telefon numarası değişikliği: şimdilik yalnızca yetkili panelden değiştirebilir. Kişinin kendi numarasını SMS doğrulamasıyla değiştirmesi, SMS sağlayıcı bağlandığında eklenecek.
 - Hesap kilitleme ve oran sınırlama (art arda hatalı giriş).
@@ -100,6 +100,8 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
 ## 6. Yetkilendirme Modeli
 
 İki soru her istekte ayrı ayrı sorulur:
+
+**Yetki yükseltme koruması (22.12.2026, güvenlik incelemesi; gereksinimler §3):** owner olmayan kişi için `POST/PATCH /users` sonrası kişinin *yeni kazandığı* etkin izinler (rol, kişisel ekleme, kaldırılan çıkarma) ve `POST/PATCH /roles` ile role *yeni eklenen* izinler değiştirenin kendi izinlerinin alt kümesi olmalı; değilse `403 CANNOT_GRANT_PERMISSION` (`meta.permission`). Hiçbir izin kazandırmayan düzenleme (ad, aynı rolün tekrar gönderilmesi) serbesttir. Hedef owner ise `PATCH /users/:id`, arşiv/geri alma, şifre sıfırlama ve oturum kapatma owner olmayana `403 OWNER_PROTECTED`. `POST /customer-users/:id/deactivate` personel rolü de olan kişiye 403. Anlık bildirim aboneliği adresi yalnız https ve tarayıcı bildirim servisleri (FCM, Mozilla, Apple, WNS) olabilir (`isAllowedPushEndpoint`; SSRF koruması); gönderici de aynı denetimi yapar.
 
 **a) İzin — ne yapabilir?** İzinler kodda sabit, İngilizce `modül.eylem` anahtarlarıdır (`packages/shared/src/permissions.ts`); ekrandaki adları çeviri dosyasından gelir. Roller bu anahtarların panelden düzenlenen kümeleridir (ADR-0004).
 

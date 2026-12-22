@@ -452,7 +452,12 @@ export function FormActions({ children }: { children: ReactNode }) {
     const last = steps.index >= steps.steps.length - 1;
     const upNext = steps.steps[steps.index + 1];
     return (
-      <div className="sticky bottom-(--tabbar-h) z-10 flex items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-3">
+      <div className="sticky bottom-(--tabbar-h) z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-3">
+        {steps.error && (
+          <p role="alert" className="basis-full text-[13px] font-medium text-danger">
+            {steps.error}
+          </p>
+        )}
         {steps.index > 0 && (
           <button
             type="button"
@@ -466,7 +471,7 @@ export function FormActions({ children }: { children: ReactNode }) {
         )}
         {last ? (
           // Son adım: formun kendi düğmeleri alt alta, asıl düğme üstte (Vazgeç bağlantısı burada gereksiz, gizlenir).
-          <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>.btn-ghost]:hidden [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
         ) : (
           <button type="button" onClick={() => void steps.next()} className={buttonClass({ className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>

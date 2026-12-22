@@ -26,6 +26,11 @@ const RESET_CODE_TTL_MIN = 5;
 const RESET_CODE_MAX_ATTEMPTS = 5;
 const RESET_MAX_PER_WINDOW = 3;
 const RESET_WINDOW_MIN = 15;
+/**
+ * Güvenlik incelemesi (22.12.2026): bir numaraya 24 saatte en fazla 6 sıfırlama kodu. 15 dakikalık sınır tek başına
+ * günde ~288 SMS ve ~1440 kod tahminine izin veriyordu (SMS bombardımanı, maliyet, kaba kuvvet). Şimdi en çok 30 tahmin.
+ */
+const RESET_MAX_PER_DAY = 6;
 /** E-postayla sıfırlama bağlantısı: tek kullanımlık, 30 dakika geçerli. */
 const RESET_LINK_TTL_MIN = 30;
 /** Aynı anda açık sekmeler eski yenileme token'ını kısa süre kullanabilir; sonrası çalınma sayılır. */
@@ -188,15 +193,26 @@ export class AuthService {
   async logout(tenant: TenantContext, raw: string | undefined) {
     const parsed = raw ? this.tokens.parseRefresh(raw) : null;
     if (!parsed) return;
-    await this.prisma.tx(tenant.id, (tx) =>
-      tx.session.updateMany({ where: { id: parsed.sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'LOGOUT' } }),
-    );
+    await this.prisma.tx(tenant.id, async (tx) => {
+      // Güvenlik incelemesi (22.12.2026): yalnız oturum kimliğini bilen biri başkasının oturumunu kapatamasın;
+      // token'ın gizli kısmı da (güncel ya da bir önceki) eşleşmeli.
+      const s = await tx.session.findUnique({ where: { id: parsed.sessionId }, select: { refreshHash: true, prevRefreshHash: true, revokedAt: true } });
+      if (!s || s.revokedAt) return;
+      if (!safeEqualHex(parsed.hash, s.refreshHash) && !(s.prevRefreshHash && safeEqualHex(parsed.hash, s.prevRefreshHash))) return;
+      await tx.session.updateMany({ where: { id: parsed.sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'LOGOUT' } });
+    });
   }
 
   async logoutSession(tenantId: string, sessionId: string) {
     await this.prisma.tx(tenantId, (tx) =>
       tx.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'LOGOUT' } }),
     );
+  }
+
+  /** Son 24 saatte bu numaraya günlük sınır kadar kod/bağlantı gitti mi? */
+  private async resetCodesToday(tx: Tx, phone: string, purpose: 'PASSWORD_RESET' | 'PASSWORD_RESET_EMAIL') {
+    const n = await tx.verificationCode.count({ where: { phone, purpose, createdAt: { gt: new Date(Date.now() - 24 * 3_600_000) } } });
+    return n >= RESET_MAX_PER_DAY;
   }
 
   /** Hesap var mı yok mu belli etmemek için her durumda aynı cevap döner. */
@@ -212,6 +228,7 @@ export class AuthService {
         },
       });
       if (recent >= RESET_MAX_PER_WINDOW) return null;
+      if (await this.resetCodesToday(tx, input.phone, 'PASSWORD_RESET')) return null;
       const code = randomDigits(6);
       const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MIN * 60_000);
       await tx.verificationCode.create({
@@ -241,6 +258,7 @@ export class AuthService {
         where: { phone: input.phone, purpose: 'PASSWORD_RESET_EMAIL', createdAt: { gt: new Date(Date.now() - RESET_WINDOW_MIN * 60_000) } },
       });
       if (recent >= RESET_MAX_PER_WINDOW) return;
+      if (await this.resetCodesToday(tx, input.phone, 'PASSWORD_RESET_EMAIL')) return;
       const token = randomBytes(32).toString('base64url');
       const expiresAt = new Date(Date.now() + RESET_LINK_TTL_MIN * 60_000);
       await tx.verificationCode.create({ data: { tenantId: tenant.id, phone: input.phone, purpose: 'PASSWORD_RESET_EMAIL', codeHash: sha256(`email-reset:${token}`), expiresAt } });
@@ -289,7 +307,7 @@ export class AuthService {
         return false;
       }
       const user = await tx.user.findUnique({ where: { tenantId_phone: { tenantId: tenant.id, phone: input.phone } } });
-      if (!user) return false;
+      if (!user || user.status !== 'ACTIVE' || user.archivedAt) return false;
       await tx.verificationCode.update({ where: { id: vc.id }, data: { usedAt: new Date() } });
       await tx.user.update({
         where: { id: user.id },

@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { changePasswordSchema, isWorkingTime, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
+import { verifyPassword } from '../auth/password.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { AllowPendingPassword, CurrentAuth, requestMeta, type AppRequest, type AuthContext, CustomerAccess } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -84,6 +85,12 @@ export class MeController {
   ) {
     return this.prisma.tx(a.tenantId, async (tx) => {
       const before = await tx.user.findUniqueOrThrow({ where: { id: a.userId } });
+      // E-posta yeni bir adrese değişiyorsa mevcut şifre şart (silmek için gerekmez). Kurucu "gözüyle bak"ta yazamaz.
+      if (body.email && body.email !== before.email) {
+        if (!body.currentPassword) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { currentPassword: 'errors.required' } });
+        if (!(await verifyPassword(before.passwordHash, body.currentPassword)))
+          throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { currentPassword: 'errors.wrong_password' } });
+      }
       const after = await tx.user.update({
         where: { id: a.userId },
         data: {

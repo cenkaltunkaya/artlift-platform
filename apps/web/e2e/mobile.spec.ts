@@ -181,3 +181,32 @@ test('telefonda yeni malzeme adım adım, ayrıntıda bölümler kapalı', async
   await expect(page.getByLabel('Satış fiyatı')).toHaveValue('12,50');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
+
+test('telefonda yeni cari ve yeni asansör adım adım; zorunlu alan boşken İleri geçmez', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 4')).toBeVisible();
+
+  await page.goto('/elevators/new');
+  await expect(page.getByText('Adım 1 / 5')).toBeVisible();
+  // Bina seçilmeden İleri geçmez.
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 5')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('telefonda yeni arıza ve denetim adım adım; seçim yapılmadan İleri geçmez, sebebi yazılır', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/faults/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Önce asansörü seçin.' })).toBeVisible();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+
+  await page.goto('/inspections/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+});

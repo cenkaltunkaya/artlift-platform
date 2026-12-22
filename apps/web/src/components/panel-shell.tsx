@@ -1,11 +1,11 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
-import type { Permission } from '@artlift/shared';
+import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, Languages, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { LOCALES, type Locale, type Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
@@ -15,8 +15,8 @@ import { cn } from '@/lib/cn';
 import { fullName, initials } from '@/lib/format';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { GlobalSearch } from './global-search';
-import { LocaleSwitcher } from './locale-switcher';
-import { ALL_PAGES, APPROVAL_PERMS, buildMenu, type NavItem, type ResolvedItem } from './nav';
+import { useLocaleChoice } from './locale-switcher';
+import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
@@ -210,7 +210,16 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   );
 }
 
-type Tab = { href: string; label: string; icon: typeof Wrench; also?: string[]; badge?: number };
+/** short: dar telefonda (390 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
+type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number };
+
+// Ar-Ge tur 8 (22.12): "Benim işlerim" 390 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
+const ROOMY_TABS = '(min-width: 390px)';
+const subscribeRoomy = (cb: () => void) => {
+  const m = window.matchMedia(ROOMY_TABS);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
 
 /**
  * Telefonda alt sekme çubuğu, giren kişinin işine göre değişir (Cenk 17.12):
@@ -238,7 +247,7 @@ export function useMobileTabs(): Tab[] | null {
     // Cenk 19.12: Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar alt çubuktan kalktı (menüde duruyor).
     const tabs: (Tab | false)[] = [
       { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), icon: UserRound },
+      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), short: t('tab.myWorkShort'), icon: UserRound },
       can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
     ];
     return tabs.filter((x): x is Tab => !!x);
@@ -262,6 +271,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
   const direct = activeHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
   const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_TABS).matches, () => true);
   return (
     <nav
       aria-label={t('label')}
@@ -270,6 +280,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
     >
       {tabs.map((x, i) => {
         const active = x.href === current;
+        const short = !roomy && x.short;
         return (
           <Fragment key={x.href}>
           {/* Hızlı oluştur ortada (Cenk 18.12): sekmelerin yarısından sonra. */}
@@ -277,6 +288,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
           <Link
             href={x.href}
             aria-current={active ? 'page' : undefined}
+            aria-label={short ? x.label : undefined}
             className={cn(
               'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight transition-colors active:bg-white/5',
               active ? 'font-semibold text-white' : 'font-medium text-white/60',
@@ -297,7 +309,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
                 </span>
               )}
             </span>
-            <span className="max-w-full truncate">{x.label}</span>
+            <span className="max-w-full truncate">{short || x.label}</span>
           </Link>
           </Fragment>
         );
@@ -397,7 +409,9 @@ function Shell({ children }: { children: ReactNode }) {
   // denemesi: kapıcı /me'de "izin, avans, zimmet" görüyordu). Sunucu bu uçları zaten reddeder.
   // Onaylar sayfası menüdeki kuralla açılır: onay kaynağı izinlerinden biri yoksa (ör. teknisyen) yetki uyarısı (hata avı H9).
   const approvalsBlocked = matches(pathname, '/staff/approvals') && !APPROVAL_PERMS.some((p) => can(p));
-  const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
+  // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) cari/asansör listesini açamaz; ayrıntı sayfası (QR) ve arama açık.
+  const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
+  const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
   const inbox = useApprovalInbox();
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
@@ -415,6 +429,7 @@ function Shell({ children }: { children: ReactNode }) {
   const showTabs = !!mobileTabs && mobileTabs.length >= 2;
 
   const theme = useTheme();
+  const locale = useLocaleChoice(true);
   const [viewAsOpen, setViewAsOpen] = useState(false);
   useBrandColor(me.tenant.primaryColor);
   const logout = async () => {
@@ -466,7 +481,6 @@ function Shell({ children }: { children: ReactNode }) {
         {!isCustomerUser && <GlobalSearch />}
         {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={showTabs} />}
         <div className="flex-1" />
-        <LocaleSwitcher persist />
         <NotificationBell />
         <Menu>
           <MenuTrigger data-testid="user-menu" className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
@@ -508,6 +522,16 @@ function Shell({ children }: { children: ReactNode }) {
               <MenuRadioItem value="system" icon={<MonitorSmartphone />}>
                 {t('theme.system')}
               </MenuRadioItem>
+            </MenuRadioGroup>
+            {/* Ar-Ge tur 8 (22.12): dil seçimi üst çubuktan buraya (ve Profilim'e) taşındı. */}
+            <MenuSeparator />
+            <MenuLabel>{t('locale.label')}</MenuLabel>
+            <MenuRadioGroup value={locale.current} onValueChange={(v) => locale.choose(v as Locale)}>
+              {LOCALES.map((l) => (
+                <MenuRadioItem key={l} value={l} icon={<Languages />}>
+                  <span lang={l}>{t(`locale.${l}`)}</span>
+                </MenuRadioItem>
+              ))}
             </MenuRadioGroup>
             <MenuSeparator />
             <MenuItem icon={<LogOut />} onSelect={logout} danger>

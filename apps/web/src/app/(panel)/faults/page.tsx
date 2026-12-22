@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
+import { FaultTargetBadge } from '@/components/faults/target-badge';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
@@ -40,6 +41,8 @@ function FaultsList() {
   const [to, setTo] = useState(params.get('to') ?? '');
   const [cause, setCause] = useState(params.get('cause') ?? '');
   const [awaitingParts, setAwaitingParts] = useState(params.get('awaitingParts') === 'true');
+  // Ar-Ge tur 8: "Gecikenler" (açık, sahaya varılmamış, hedef süresi geçmiş); adreste kalır.
+  const [overdue, setOverdue] = useState(params.get('overdue') === 'true');
   const dateOk = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
   // Süzgeçler adreste de tutulur: kayda girip geri dönünce kaybolmaz (kullanıcı denemesi 18.12).
   const [tech, setTech] = useState(params.get('assigneeId') ?? '');
@@ -52,7 +55,7 @@ function FaultsList() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['faults', 'list', tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts],
+    queryKey: ['faults', 'list', tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts, overdue],
     queryFn: ({ pageParam }) => {
       const p = filters();
       p.set('limit', '100');
@@ -77,6 +80,7 @@ function FaultsList() {
     if (to && dateOk(to)) p.set('to', to);
     if (cause) p.set('cause', cause);
     if (awaitingParts) p.set('awaitingParts', 'true');
+    if (overdue) p.set('overdue', 'true');
     if (query) p.set('q', query);
     return p;
   }
@@ -90,7 +94,7 @@ function FaultsList() {
     const cur = new URLSearchParams(window.location.search);
     if (cur.get('tab') === 'open') cur.delete('tab');
     if (norm(p) !== norm(cur)) window.history.replaceState(window.history.state, '', p.size ? `?${p}` : window.location.pathname);
-  }, [tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts]);
+  }, [tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts, overdue]);
   const tm = useTranslations('common.mobileFilters');
   const techRef = staff.data?.find((s) => s.id === tech);
   const chips: FilterChip[] = [
@@ -100,6 +104,7 @@ function FaultsList() {
     ...(trapped ? [{ key: 'trapped', label: t('filter.trapped'), onRemove: () => setTrapped(false) }] : []),
     ...(urgent ? [{ key: 'urgent', label: t('filter.urgent'), onRemove: () => setUrgent(false) }] : []),
     ...(awaitingParts ? [{ key: 'parts', label: t('filter.awaitingParts'), onRemove: () => setAwaitingParts(false) }] : []),
+    ...(overdue ? [{ key: 'overdue', label: t('filter.overdue'), onRemove: () => setOverdue(false) }] : []),
     ...(from ? [{ key: 'from', label: `${t('filter.from')}: ${from}`, onRemove: () => setFrom('') }] : []),
     ...(to ? [{ key: 'to', label: `${t('filter.to')}: ${to}`, onRemove: () => setTo('') }] : []),
     ...(elevatorId || counted
@@ -238,6 +243,10 @@ function FaultsList() {
                 <input type="checkbox" checked={awaitingParts} onChange={(e) => setAwaitingParts(e.target.checked)} className="size-4 accent-[var(--color-warning)]" />
                 {t('filter.awaitingParts')}
               </label>
+              <label className="flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+                <input type="checkbox" checked={overdue} onChange={(e) => setOverdue(e.target.checked)} className="size-4 accent-[var(--color-danger)]" data-testid="filter-overdue" />
+                {t('filter.overdue')}
+              </label>
               <Select aria-label={t('filter.cause')} value={cause} onChange={(e) => setCause(e.target.value)} className="h-9 w-auto! max-w-52 text-sm">
                 <option value="">
                   {t('filter.cause')}: {tc('all')}
@@ -285,6 +294,7 @@ function FaultsList() {
             setTrapped(false);
             setUrgent(false);
             setAwaitingParts(false);
+            setOverdue(false);
             setCause('');
             setFrom('');
             setTo('');
@@ -335,6 +345,7 @@ function FaultsList() {
                 ['trapped', trapped, setTrapped, 'accent-[var(--color-danger)]'],
                 ['urgent', urgent, setUrgent, 'accent-[var(--color-warning)]'],
                 ['awaitingParts', awaitingParts, setAwaitingParts, 'accent-[var(--color-warning)]'],
+                ['overdue', overdue, setOverdue, 'accent-[var(--color-danger)]'],
               ] as const
             ).map(([k, on, set, accent]) => (
               <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-[15px]">
@@ -352,7 +363,7 @@ function FaultsList() {
             </Field>
           </div>
         </FilterBar>
-        {list.data && (elevatorId || from || to || cause || awaitingParts) && (
+        {list.data && (elevatorId || from || to || cause || awaitingParts || overdue) && (
           <p className="border-b border-line px-4 py-2 text-[13px] text-muted" data-testid="fault-count">
             {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}
           </p>
@@ -378,6 +389,7 @@ function FaultsList() {
                       <span className="font-medium">{elevatorLabel(f.elevator)}</span>
                       <FaultStatusBadge status={f.status} />
                       <FaultFlags f={f} />
+                      <FaultTargetBadge f={f} />
                     </span>
                     <span className="mt-0.5 block truncate text-sm">{f.description}</span>
                     <span className="block text-xs text-muted">

@@ -117,7 +117,20 @@ test.describe('telefon (390 px)', () => {
     await page.getByRole('dialog', { name: 'PDF' }).getByRole('button', { name: 'Görüntüle' }).click();
     const viewer = page.getByTestId('pdf-viewer');
     await expect(viewer).toBeVisible();
-    await expect(viewer.locator('iframe')).toHaveAttribute('src', /^blob:/);
+    // Sayfalar ekran genişliğinde çizilir (Cenk 22.12: iPhone'da form sağdan kesikti): yana kaydırma yok.
+    const pageCanvas = viewer.getByTestId('pdf-page').first();
+    await expect(pageCanvas).toBeVisible();
+    await expect(pageCanvas).toHaveAttribute('aria-label', /Sayfa 1 \/ 1/);
+    await expect(viewer.locator('iframe')).toHaveCount(0);
+    const fit = await viewer.getByTestId('pdf-pages').evaluate((el) => {
+      const scroller = el.parentElement!;
+      const c = el.querySelector('canvas')!.getBoundingClientRect();
+      return { overflow: scroller.scrollWidth - scroller.clientWidth, right: c.right, height: c.height, width: c.width };
+    });
+    expect(fit.overflow).toBe(0);
+    expect(fit.right).toBeLessThanOrEqual(390);
+    // A4 dikey: yükseklik/genişlik ≈ 1.414
+    expect(fit.height / fit.width).toBeGreaterThan(1.39);
     await expect(viewer.getByRole('button', { name: 'Paylaş' })).toBeVisible();
     const download = page.waitForEvent('download');
     await viewer.getByRole('button', { name: 'İndir' }).click();

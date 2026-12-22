@@ -6,6 +6,7 @@ import { seed } from '../src/seed.js';
 import { SMS_PROVIDER, type ConsoleSmsProvider } from '../src/auth/sms/sms.provider.js';
 import { MessageWorker } from '../src/messaging/message.worker.js';
 import { EMAIL_PROVIDER, PUSH_PROVIDER, type FakeEmailProvider, type FakePushProvider } from '../src/messaging/providers.js';
+import { PAPER, pdfPageSizes } from '../src/common/pdf-paper.js';
 
 export const OWNER = { phone: '+905321111111', password: 'Baslangic123', firstName: 'Ali', lastName: 'Yetkili' };
 export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', firstName: 'Veli', lastName: 'Baska' };
@@ -127,4 +128,30 @@ export async function createStaff(app: INestApplication, owner: Client, roleName
   if (res.status !== 201) throw new Error(`Personel oluşturulamadı: ${JSON.stringify(res.body)}`);
   const c = await loginAs(app, phone, res.body.tempPassword, owner.tenant);
   return { id: res.body.user.id as string, client: c };
+}
+
+/**
+ * Evrak boyutu (docs/02 "Evrak boyutu"): PDF'i ikili olarak indirir ve her sayfasının verilen kâğıt boyutunda
+ * ve dikey olduğunu döner. Ör. `expect(await pdfPaper(owner, '/payments/x/receipt.pdf')).toBe('A5')`.
+ */
+export async function pdfPaper(c: Client, url: string): Promise<string> {
+  const res = await c.agent
+    .get(`/api/v1${url}`)
+    .set({ 'x-tenant': c.tenant })
+    .buffer(true)
+    .parse((r, cb) => {
+      const chunks: Buffer[] = [];
+      r.on('data', (x: Buffer) => chunks.push(x));
+      r.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+  if (res.status !== 200) return `HTTP ${res.status}`;
+  return paperOf(res.body as Buffer);
+}
+
+/** PDF'in kâğıt boyutu: tüm sayfalar aynı ve dikey ise 'A4' / 'A5', değilse sayfa ölçüleri. */
+export function paperOf(buf: Buffer): string {
+  const sizes = pdfPageSizes(buf);
+  const names = sizes.map((s) => (Object.entries(PAPER).find(([, p]) => Math.abs(p.width - s.width) < 0.1 && Math.abs(p.height - s.height) < 0.1)?.[0] ?? `${s.width}x${s.height}`));
+  const set = [...new Set(names)];
+  return sizes.length && set.length === 1 ? set[0]! : names.join(',') || 'boş';
 }

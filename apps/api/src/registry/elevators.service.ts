@@ -12,7 +12,7 @@ import { archivedWhere } from './customers.service.js';
 import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
-import { elevatorScopeWhere } from '../field/assigned-scope.js';
+import { elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
 
 type StaffOptionsQuery = z.output<typeof staffOptionsSchema>;
 
@@ -37,6 +37,8 @@ export class ElevatorsService {
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
+    // Ar-Ge tur 8 (22.12): teknisyen asansör listesine göz atamaz; arar ya da bina/cari sayfasından o binanın asansörlerini görür.
+    requireScopedSearch(auth, q.q, !!(q.buildingId || q.customerId));
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.ElevatorWhereInput = {
         ...archivedWhere(q.archived),

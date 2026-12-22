@@ -1,4 +1,4 @@
-import { header, start, type Company } from '../account/account.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 
 /**
  * Rapor PDF'leri (B.7): yönetim paneli özeti, puantaj, müşteri aylık bakım özeti. Hepsi aynı sade düzen: firma başlığı,
@@ -12,7 +12,7 @@ export type PdfBlock =
   | { note: string };
 
 export interface ReportPdfData {
-  company: Company;
+  company: PdfCompany;
   title: string;
   /** Başlığın sağ altındaki satırlar (dönem, basım zamanı). */
   lines: string[];
@@ -20,14 +20,17 @@ export interface ReportPdfData {
   footer?: string;
 }
 
-const INK = '#231F20';
-const MUTED = '#6B7280';
-const LINE = '#E5E7EB';
+const INK = PDF_INK;
+const MUTED = PDF_MUTED;
+const LINE = PDF_LINE;
 
 export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
-  const { doc, done } = start(d.title, d.company);
-  let { y, W, brand } = header(doc, d.company, d.title, d.lines);
-  const bottom = () => doc.page.height - 60;
+  const { doc, done, frame } = createPdf('A4', { Title: d.title, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
+  const head = drawHeader(doc, frame, d.company, d.title, d.lines.map((text) => ({ text })));
+  const brand = head.brand;
+  let y = head.y;
+  const bottom = () => frame.bottom;
   const ensure = (h: number) => {
     if (y + h > bottom()) {
       doc.addPage();
@@ -101,17 +104,9 @@ export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
     }
   }
 
-  if (d.footer) {
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i++) {
-      doc.switchToPage(i);
-      doc
-        .font('regular')
-        .fontSize(7)
-        .fillColor(MUTED)
-        .text(d.footer, 40, doc.page.height - 40, { width: W, align: 'center', lineBreak: false });
-    }
-  }
+  // Alt bilgi her sayfada; eskiden alt kenar boşluğuna taştığı için boş bir sayfa daha açılıyordu.
+  const footer = d.footer;
+  drawFooter(doc, frame, (i, n) => [footer, n > 1 ? `${i}/${n}` : ''].filter(Boolean).join('  ·  '));
   doc.end();
   return done;
 }

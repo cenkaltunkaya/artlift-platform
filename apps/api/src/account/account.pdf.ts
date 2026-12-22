@@ -1,8 +1,8 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
-export type Company = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+export type Company = PdfCompany;
 
 /** Müşteriye giden cari ekstresi. İç gerekçe, maliyet, oluşturan kişi gibi alanlar bu veriye hiç girmez. */
 export type StatementPdfData = {
@@ -40,50 +40,19 @@ export type ReceiptPdfData = {
 const fmtDay = (s: string, locale: string) =>
   new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(`${s}T12:00:00Z`));
 
-export function start(title: string, company: Company) {
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: title, Author: company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  return { doc, done };
-}
-
-const INK = '#231F20';
-const MUTED = '#6B7280';
-const LINE = '#E5E7EB';
-
-export function header(doc: PDFKit.PDFDocument, company: Company, title: string, lines: string[]) {
-  const W = doc.page.width - 80;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(company.color) ? company.color : '#3E6CBD';
-  let x = 40;
-  if (company.logo) {
-    try {
-      doc.image(company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi */
-    }
-  }
-  doc.font('bold').fontSize(13).fillColor(INK).text(company.name, x, 40, { width: 260 });
-  const contact = [company.phone, company.email, company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(MUTED).text(contact, x, doc.y + 2, { width: 260 });
-  doc.font('bold').fontSize(16).fillColor(brand).text(title, 340, 40, { width: W - 300, align: 'right' });
-  for (const l of lines) doc.font('regular').fontSize(9).fillColor(INK).text(l, 340, doc.y + 1, { width: W - 300, align: 'right' });
-  const y = Math.max(doc.y, 100) + 10;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  return { y: y + 10, W, brand };
-}
+const INK = PDF_INK;
+const MUTED = PDF_MUTED;
+const LINE = PDF_LINE;
 
 export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
   const loc = d.locale === 'tr' ? 'tr' : 'en';
   const money = (v: string | null) => (v === null ? '' : formatMoney(v, loc, d.currency));
-  const { doc, done } = start(`${t.s_title} ${d.customer.name}`, d.company);
+  const { doc, done, frame } = createPdf('A4', { Title: `${t.s_title} ${d.customer.name}`, Author: d.company.name }, { bufferPages: true });
+  const W = frame.width;
   const period = d.from || d.to ? `${d.from ? fmtDay(d.from, loc) : '…'} – ${d.to ? fmtDay(d.to, loc) : '…'}` : t.s_allTime!;
-  let { y, W } = header(doc, d.company, t.s_title!, [`${t.s_period}: ${period}`, `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}`]);
-  const bottom = doc.page.height - 60;
+  let { y } = drawHeader(doc, frame, d.company, t.s_title!, [{ text: `${t.s_period}: ${period}` }, { text: `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}` }]);
+  const bottom = frame.bottom;
 
   doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_customer!, loc), 40, y);
   doc.font('bold').fontSize(10).fillColor(INK).text(d.customer.name, 40, y + 10, { width: W });
@@ -148,33 +117,52 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
     doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_bank!, loc), 40, y);
     doc.font('regular').fontSize(9).fillColor(INK).text([d.bank.bankName, d.bank.accountHolder, d.bank.iban].filter(Boolean).join('\n'), 40, y + 10, { width: W });
   }
+  drawFooter(doc, frame, (i, n) => (n > 1 ? `${d.customer.name}  ·  ${i}/${n}` : ''));
   doc.end();
   return done;
 }
 
+/**
+ * Tahsilat makbuzu: A5 dikey (tek tutarlı kısa belge; docs/02 "Evrak boyutu"). Yerleşim sayfa genişliğinden
+ * hesaplanır; uzun cari/ödeyen adı sarılır, sayfaya sığmazsa yeni sayfaya geçer.
+ */
 export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
   const loc = d.locale === 'tr' ? 'tr' : 'en';
   const money = (v: string) => formatMoney(v, loc, d.currency);
-  const { doc, done } = start(`${t.r_title} ${d.number}`, d.company);
-  let { y, W } = header(doc, d.company, t.r_title!, [`${t.r_number}: ${d.number}`, `${t.r_date}: ${fmtDay(d.paidOn, loc)}`]);
+  const { doc, done, frame } = createPdf('A5', { Title: `${t.r_title} ${d.number}`, Author: d.company.name });
+  const W = frame.width;
+  const L = frame.left;
+  let { y } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }]);
+  const ensure = (h: number) => {
+    if (y + h <= frame.bottom) return;
+    doc.addPage();
+    y = frame.top;
+  };
   if (d.reversed) {
-    doc.font('bold').fontSize(12).fillColor('#DC2626').text(pdfUpper(t.r_reversed!, loc), 40, y, { width: W, align: 'center' });
+    doc.font('bold').fontSize(11).fillColor('#DC2626').text(pdfUpper(t.r_reversed!, loc), L, y, { width: W, align: 'center' });
     y = doc.y + 8;
   }
-  const field = (label: string, value: string) => {
-    doc.font('regular').fontSize(8).fillColor(MUTED).text(label, 40, y, { width: 150 });
-    doc.font('bold').fontSize(10).fillColor(INK).text(value, 190, y, { width: W - 150 });
-    y = Math.max(doc.y, y + 12) + 6;
+  const [labelW, valueW] = splitWidths(W, [{ weight: 3 }, { weight: 7 }]) as [number, number];
+  const field = (label: string, value: string, big = false) => {
+    const size = big ? 12 : 9.5;
+    const h = Math.max(doc.font('bold').fontSize(size).heightOfString(value, { width: valueW }), 12) + 8;
+    ensure(h);
+    doc.font('regular').fontSize(7.5).fillColor(MUTED).text(label, L, y + (big ? 3 : 1.5), { width: labelW - 8 });
+    doc.font('bold').fontSize(size).fillColor(INK).text(value, L + labelW, y, { width: valueW });
+    y += h;
+    doc.moveTo(L, y - 4).lineTo(L + W, y - 4).strokeColor(LINE).lineWidth(0.5).stroke();
   };
   field(t.r_customer!, d.customer);
   if (d.payerName) field(t.r_payer!, d.payerName);
-  field(t.r_amount!, money(d.amount));
+  field(t.r_amount!, money(d.amount), true);
   field(t.r_method!, t[`r_method_${d.method}`] ?? d.method);
   if (d.cheque) field(t.r_cheque!, `${d.cheque.bank} · ${d.cheque.chequeNo} · ${fmtDay(d.cheque.dueOn, loc)}`);
   if (d.collectedBy) field(t.r_collectedBy!, d.collectedBy);
-  y += 10;
-  doc.font('regular').fontSize(8).fillColor(MUTED).text(t.r_footer!, 40, y, { width: W });
+  y += 8;
+  doc.font('regular').fontSize(7.5);
+  ensure(doc.heightOfString(t.r_footer!, { width: W }));
+  doc.fillColor(MUTED).text(t.r_footer!, L, y, { width: W });
   doc.end();
   return done;
 }

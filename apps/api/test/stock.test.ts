@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, MATERIAL_IMPORT_COLUMNS } from '@artlift/shared';
 import { buildXlsx } from '../src/common/xlsx.js';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, paperOf, type Client } from './helpers.js';
 
 const ALL_OK = Object.fromEntries(DEFAULT_CHECKLIST.flatMap((g) => g.items.map((i) => [i.id, 'OK'])));
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -783,6 +783,8 @@ describe('Kritik stok ve sipariş listesi (19.12 kullanıcı denemesi)', () => {
     expect(pdf.status).toBe(200);
     expect(pdf.headers['content-type']).toContain('application/pdf');
     expect(pdf.headers['content-disposition']).toContain(`${tr.body.number}.pdf`);
+    // Evrak boyutu: sevk fişi A5 dikey.
+    expect(paperOf(pdf.body as Buffer)).toBe('A5');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     expect((await tech.client.get(`/stock/movements/${tr.body.id}/pdf`)).status).toBe(403);
   });

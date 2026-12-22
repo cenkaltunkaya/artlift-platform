@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WORK_HOURS, istanbulDate, periodOf, previousPeriod } from '@artlift/shared';
-import { client, createStaff, loginAs, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OWNER, resetData, sms, startApp, paperOf, type Client } from './helpers.js';
 import { StaffScanService } from '../src/staff/staff-scan.service.js';
 import { AssetService } from '../src/staff/asset.service.js';
 import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
@@ -133,6 +133,8 @@ describe('Demirbaş ve zimmet', () => {
 
     const pdf = await binary(t.client, `/asset-assignments/${g.body.id}/pdf`);
     expect(pdf.status).toBe(200);
+    // Evrak boyutu: zimmet tutanağı A5 dikey.
+    expect(paperOf(pdf.body as Buffer)).toBe('A5');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     expect((await binary(t2.client, `/asset-assignments/${g.body.id}/pdf`)).status).toBe(404);
     const auth: AuthContext = { tenantId, userId: ownerId, permissions: new Set(['asset.read', 'asset.manage']), isOwner: true } as AuthContext;

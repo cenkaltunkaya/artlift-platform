@@ -13,6 +13,10 @@ export type OfficeFault = {
   reporterPhone: string | null;
   createdAt: string;
   awaitingParts?: boolean;
+  /** Ar-Ge tur 8: hedef süre rozeti (eski sunucu göndermezse yok) */
+  urgent?: boolean;
+  arrivedAt?: string | null;
+  targetMinutes?: number;
   assignee: UserRef | null;
   elevator: {
     id: string;

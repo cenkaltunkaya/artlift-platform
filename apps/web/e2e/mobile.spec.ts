@@ -77,12 +77,12 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await page.getByRole('main').getByRole('link', { name: /Roller ve yetkiler/ }).click();
   await expect(page).toHaveURL(/\/roles$/);
 
-  // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
-  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+  // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · Benim işlerim (22.12) · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
+  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'Benim işlerim', 'Teklifler']);
   await expect(tabs.getByRole('link', { name: 'Arızalar' })).toHaveCount(0);
   await expect(tabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
   await expect(tabs.locator(':scope > *').nth(2)).toHaveAccessibleName(/Hızlı oluştur/);
-  await tabs.getByRole('link', { name: 'İşlerim' }).click();
+  await tabs.getByRole('link', { name: 'Benim işlerim' }).click();
   await expect(page).toHaveURL(/\/me$/);
   await expect(tabs.locator('a[aria-current=page]')).toHaveAttribute('href', '/me');
 
@@ -210,4 +210,11 @@ test('telefonda yeni arıza ve denetim adım adım; seçim yapılmadan İleri ge
   await expect(page.getByText('Adım 1 / 3')).toBeVisible();
   await page.getByRole('button', { name: /^İleri/ }).click();
   await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+
+  // Tahsilat: cari seçilmeden geçilmez.
+  await page.goto('/account/payments/new');
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 1 / 3')).toBeVisible();
+  await expect(page.getByRole('alert').first()).toBeVisible();
 });

@@ -22,6 +22,10 @@ import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 import { ContractsTabs } from '@/components/section-tabs';
 
+/** Ar-Ge tur 8: "Bitişi yaklaşan" süresi (adreste `expiring=30|60|90`; eski `expiring=true` 30 gün). */
+const EXPIRING_DAYS = ['30', '60', '90'] as const;
+type ExpiringDays = (typeof EXPIRING_DAYS)[number];
+
 const STAT_ICON: Record<ContractStatus, { icon: ReactNode; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
   DRAFT: { icon: <FilePen />, tone: 'neutral' },
   ACTIVE: { icon: <CircleCheckBig />, tone: 'success' },
@@ -44,13 +48,13 @@ function ContractsList() {
   const params = useSearchParams();
   const [status, setStatus] = useState<ContractStatus | ''>(() => pickParam(params, 'status', CONTRACT_STATUSES));
   const [source, setSource] = useState<ContractSource | ''>(() => pickParam(params, 'source', CONTRACT_SOURCES));
-  const [expiring, setExpiring] = useState(params.get('expiring') === 'true');
+  const [expiring, setExpiring] = useState<ExpiringDays | ''>(() => (params.get('expiring') === 'true' ? '30' : pickParam(params, 'expiring', EXPIRING_DAYS)));
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const urlFilters = new URLSearchParams();
   if (status && !expiring) urlFilters.set('status', status);
   if (source) urlFilters.set('source', source);
-  if (expiring) urlFilters.set('expiring', 'true');
+  if (expiring) urlFilters.set('expiring', expiring);
   if (query) urlFilters.set('q', query);
   useFiltersInUrl(urlFilters);
   const [selected, setSelected] = useState<string[]>([]);
@@ -67,7 +71,7 @@ function ContractsList() {
       const p = new URLSearchParams({ limit: '50' });
       if (status && !expiring) p.set('status', status);
       if (source) p.set('source', source);
-      if (expiring) p.set('expiringWithin', '30');
+      if (expiring) p.set('expiringWithin', expiring);
       if (query) p.set('q', query);
       if (pageParam) p.set('cursor', pageParam);
       return api<ContractPage>(`/contracts?${p}`);
@@ -80,7 +84,7 @@ function ContractsList() {
     const p = new URLSearchParams({ limit: '50' });
     if (status && !expiring) p.set('status', status);
     if (source) p.set('source', source);
-    if (expiring) p.set('expiringWithin', '30');
+    if (expiring) p.set('expiringWithin', expiring);
     if (query) p.set('q', query);
     return p;
   };
@@ -124,7 +128,7 @@ function ContractsList() {
           tone: STAT_ICON[s].tone,
           active: status === s && !expiring,
           onClick: () => {
-            setExpiring(false);
+            setExpiring('');
             setStatus(status === s ? '' : s);
           },
         }))}
@@ -150,15 +154,23 @@ function ContractsList() {
         <FilterBar
           desktop={
             <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <button
-                type="button"
-                aria-pressed={expiring}
-                onClick={() => setExpiring((v) => !v)}
-                className={cn('inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium', expiring ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink')}
-              >
-                <CalendarClock className="size-4" aria-hidden />
-                {t('expiring')}
-              </button>
+              <div role="group" aria-label={t('expiringWithin')} className="flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5 pe-1 text-sm text-muted">
+                  <CalendarClock className="size-4" aria-hidden />
+                  {t('expiring')}
+                </span>
+                {EXPIRING_DAYS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={expiring === d}
+                    onClick={() => setExpiring(expiring === d ? '' : d)}
+                    className={cn('inline-flex h-10 items-center justify-center rounded-lg border px-3 text-sm font-medium', expiring === d ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink')}
+                  >
+                    {t('expiringDays', { days: d })}
+                  </button>
+                ))}
+              </div>
               {!expiring && (
                 <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as ContractStatus | '')} className="sm:w-auto sm:min-w-36">
                   <option value="">{t('allStatuses')}</option>
@@ -185,20 +197,28 @@ function ContractsList() {
           }
           search={{ value: q, onChange: setQ, placeholder: t('search') }}
           chips={[
-            ...(expiring ? [{ key: 'expiring', label: t('expiring'), onRemove: () => setExpiring(false) }] : []),
+            ...(expiring ? [{ key: 'expiring', label: t('expiringChip', { days: expiring }), onRemove: () => setExpiring('') }] : []),
             ...(status && !expiring ? [{ key: 'status', label: `${t('status')}: ${ts(status)}`, onRemove: () => setStatus('') }] : []),
             ...(source ? [{ key: 'source', label: `${t('source')}: ${tsrc(source)}`, onRemove: () => setSource('') }] : []),
           ] satisfies FilterChip[]}
           onClear={() => {
-            setExpiring(false);
+            setExpiring('');
             setStatus('');
             setSource('');
           }}
         >
-          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-3 text-[15px]">
-            <Checkbox checked={expiring} onChange={() => setExpiring((v) => !v)} className="size-5" />
-            {t('expiring')}
-          </label>
+          <Field label={t('expiringWithin')}>
+            {(id) => (
+              <Select id={id} value={expiring} onChange={(e) => setExpiring(e.target.value as ExpiringDays | '')} className="h-11">
+                <option value="">{t('expiringAll')}</option>
+                {EXPIRING_DAYS.map((d) => (
+                  <option key={d} value={d}>
+                    {t('expiringDays', { days: d })}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {!expiring && (
             <Field label={t('status')}>
               {(id) => (
@@ -226,7 +246,7 @@ function ContractsList() {
             )}
           </Field>
         </FilterBar>
-        {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint')}</p>}
+        {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint', { days: expiring })}</p>}
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

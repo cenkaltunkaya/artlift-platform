@@ -316,6 +316,11 @@ export const NOTIFICATION_CATEGORIES = {
    * işler"den ayrı tutulur: kişi yalnız bunları kapatabilir (kapatan kişiye sabah/akşam hatırlatması hiç yazılmaz).
    */
   ATTENDANCE_REMINDERS: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  /**
+   * Ar-Ge tur 8: "AR-… hedef süreyi aştı" (sahaya varış hedefi geçti). Atanmış teknisyene ve arıza atama yetkisi
+   * olanlara arıza başına bir kez gider. Kapatılabilir (zilde yine görünür).
+   */
+  FAULT_OVERDUE: { side: 'COMPANY', channel: 'PUSH', locked: false },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -360,6 +365,9 @@ export const isCustomerNotification = (type: string): type is CustomerNotificati
 /** Mesai hatırlatmaları (sabah başlat, akşam bitir, geç "unuttun"). */
 export const ATTENDANCE_REMINDER_NOTIFICATIONS = ['attendance.start_reminder', 'attendance.end_reminder', 'attendance.forgot_checkout'] as const;
 
+/** Ar-Ge tur 8: hedef süre aşıldı bildirimi. */
+export const FAULT_OVERDUE_NOTIFICATION = 'fault.overdue';
+
 export function notificationCategory(type: string): NotificationCategory {
   if (type === 'portal.fault_on_the_way') return 'CUSTOMER_URGENT';
   if (isCustomerNotification(type)) return 'CUSTOMER_UPDATES';
@@ -367,6 +375,7 @@ export function notificationCategory(type: string): NotificationCategory {
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
+  if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
   // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)
   if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';

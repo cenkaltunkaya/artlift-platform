@@ -42,7 +42,10 @@ export function withLocalProgress(pkg: FieldPackage, items: OutboxItem[] | undef
     // "Gördüm" kuyrukta bekliyorsa (veya yola çıkıldıysa) görülmüş sayılır.
     const seenOp = mine.find((o) => o.path.endsWith('/seen'));
     if (!next.seenAt && (seenOp || next.departedAt)) next = { ...next, seenAt: seenOp?.createdAt ?? next.departedAt };
-    if ((next.status === 'ASSIGNED' || next.status === 'OPEN') && mine.some((o) => o.action === 'FAULT_ARRIVE')) next = { ...next, status: 'IN_PROGRESS' };
+    const arriveOp = mine.find((o) => o.action === 'FAULT_ARRIVE');
+    if ((next.status === 'ASSIGNED' || next.status === 'OPEN') && arriveOp) next = { ...next, status: 'IN_PROGRESS' };
+    // Ar-Ge tur 8: kuyruktaki varış anı hedef süre rozetinde "vardı" sayılır (sayaç akmaya devam etmez).
+    if (!next.arrivedAt && arriveOp) next = { ...next, arrivedAt: (arriveOp.body as { at?: string } | null)?.at ?? arriveOp.createdAt };
     faults.push(next);
   }
   return { maintenances, faults };

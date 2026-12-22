@@ -4,6 +4,10 @@ import { z } from 'zod';
 import {
   arriveFaultSchema,
   completeFaultSchema,
+  FAULT_OVERDUE_NOTIFICATION,
+  faultTargetMinutes,
+  faultTargetStatus,
+  type FaultTargets,
   createFaultSchema,
   faultListSchema,
   type OfficeResolveFaultInput,
@@ -117,9 +121,35 @@ const listSelect = {
 type ListRow = Prisma.FaultGetPayload<{ select: typeof listSelect }>;
 
 const num = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
-function view(f: ListRow) {
+function view(f: ListRow, targets: FaultTargets) {
   const b = f.elevator.building;
-  return { ...f, signed: Boolean(f.signatureFileId), elevator: { ...f.elevator, building: { ...b, latitude: num(b.latitude), longitude: num(b.longitude) } } };
+  return {
+    ...f,
+    signed: Boolean(f.signatureFileId),
+    // Ar-Ge tur 8: sahaya varış hedefi (dk). İstemci kalan/gecikti sayacını açılış anı + bu süreyle, sunucu saatine göre hesaplar.
+    targetMinutes: faultTargetMinutes(f, targets),
+    elevator: { ...f.elevator, building: { ...b, latitude: num(b.latitude), longitude: num(b.longitude) } },
+  };
+}
+
+/** Hedef aşıldı taraması: hedefi bundan daha önce dolan (eski) arızalara bildirim gitmez (ilk açılışta yığılma olmasın). */
+export const TARGET_ALERT_MAX_LATE_MS = 24 * 60 * 60_000;
+
+/**
+ * Ar-Ge tur 8: açık, sahaya varılmamış ve hedef süresi geçmiş arızalar (öncelik başına açılış anı sınırı).
+ * Liste süzgeci ("Gecikenler") ve bildirim taraması aynı koşulu kullanır.
+ */
+export function overdueWhere(targets: FaultTargets, now: Date): Prisma.FaultWhereInput {
+  const before = (m: number) => ({ lte: new Date(now.getTime() - m * 60_000) });
+  return {
+    status: { in: [...OPEN_FAULT_STATUSES] },
+    arrivedAt: null,
+    OR: [
+      { trapped: true, createdAt: before(targets.trappedMinutes) },
+      { trapped: false, urgent: true, createdAt: before(targets.urgentMinutes) },
+      { trapped: false, urgent: false, createdAt: before(targets.normalMinutes) },
+    ],
+  };
 }
 
 @Injectable()
@@ -142,7 +172,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.escalate().catch((e) => this.logger.error(e)), 60_000);
+    this.timer = setInterval(() => {
+      void this.escalate().catch((e) => this.logger.error(e));
+      // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
+      void this.targetAlerts().catch((e) => this.logger.error(e));
+    }, 60_000);
   }
 
   onModuleDestroy() {
@@ -167,6 +201,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
   /** Ofis listesi; son 30 günde aynı asansörde başka arıza varsa "tekrarlayan" sayısı döner. */
   async list(auth: AuthContext, q: ListQuery) {
+    const { targets } = await this.settings.faultSettings(auth.tenantId);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.FaultWhereInput = {
         deletedAt: null,
@@ -182,6 +217,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         ...(q.cause ? { cause: q.cause === 'NONE' ? null : q.cause } : {}),
         ...(q.q ? this.searchWhere(q.q) : {}),
       };
+      if (q.overdue) where.AND = [...((where.AND as Prisma.FaultWhereInput[] | undefined) ?? []), overdueWhere(targets, new Date())];
       // "En çok arıza" satırından açılan liste: sayıma girenler (iptal ve kullanıcı hatası hariç) — sayı satırla aynı.
       if (q.counted)
         where.AND = [...((where.AND as Prisma.FaultWhereInput[] | undefined) ?? []), { status: { not: 'CANCELLED' } }, { OR: [{ cause: null }, { cause: { not: 'USER_ERROR' } }] }];
@@ -206,7 +242,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         // 18.12 (Cenk): "Yedek parça bekleniyor" ile giderilen asansörler arıza sayfasında da görünsün.
         tx.elevator.count({ where: { runState: 'WAITING_PARTS', archivedAt: null } }),
       ]);
-      return { ...page, items: page.items.map((r) => ({ ...view(r), recentCount: Math.max(0, (recent.get(r.elevator.id) ?? 1) - 1) })), counts };
+      return { ...page, items: page.items.map((r) => ({ ...view(r, targets), recentCount: Math.max(0, (recent.get(r.elevator.id) ?? 1) - 1) })), counts };
     });
   }
 
@@ -220,6 +256,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
   /** Teknisyen ekranı: havuz (üstlenilmemiş), bana atananlar, sahada olduğum arıza. */
   async mine(auth: AuthContext) {
+    const { targets } = await this.settings.faultSettings(auth.tenantId);
+    const v = (f: ListRow) => view(f, targets);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const [pool, mine, active] = [
         await tx.fault.findMany({ where: { status: 'OPEN' }, select: listSelect, orderBy: [{ trapped: 'desc' }, { urgent: 'desc' }, { createdAt: 'asc' }], take: 100 }),
@@ -232,16 +270,17 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         orderBy: { resolvedAt: 'desc' },
         take: 30,
       });
-      return { pool: pool.map(view), mine: mine.map(view), done: done.map(view), active: active ? view(active) : null };
+      return { pool: pool.map(v), mine: mine.map(v), done: done.map(v), active: active ? v(active) : null };
     });
   }
 
   async get(auth: AuthContext, id: string) {
+    const { targets } = await this.settings.faultSettings(auth.tenantId);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, officeClosedBy: closerRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
       this.assertCanView(auth, f);
-      return { ...this.detail(f), ...(await this.partsInfo(tx, id)), ...(await deletedInfo(tx, f)) };
+      return { ...this.detail(f), targetMinutes: faultTargetMinutes(f, targets), ...(await this.partsInfo(tx, id)), ...(await deletedInfo(tx, f)) };
     });
   }
 
@@ -1088,6 +1127,48 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
         });
         sent++;
+      }
+    }
+    return sent;
+  }
+
+  /**
+   * Ar-Ge tur 8: sahaya varış hedefi aşılan açık arıza için atanmış teknisyene ve arıza atama yetkisi (`fault.assign`)
+   * olanlara BİR KEZ uygulama içi + anlık bildirim (SMS yok). İdempotent: `target_alert_at` koşullu güncellenir, bildirim
+   * aynı işlemde yazılır. Varılmış, kapanmış/iptal, silinmiş arızaya gitmez; hedefi 24 saatten önce dolmuş eski
+   * arızalar atlanır (özellik ilk açıldığında yığılma olmasın). Süre mesai dışında da sayılır. Dönen: uyarılan arıza sayısı.
+   */
+  async targetAlerts(now = new Date()) {
+    let sent = 0;
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      const { targets } = await this.settings.faultSettings(t.id);
+      const due = await this.prisma.tx(t.id, (tx) =>
+        tx.fault.findMany({
+          where: { AND: [overdueWhere(targets, now), { targetAlertAt: null, deletedAt: null }] },
+          select: { id: true, number: true, status: true, trapped: true, urgent: true, createdAt: true, arrivedAt: true, assigneeId: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+          orderBy: { createdAt: 'asc' },
+          take: 200,
+        }),
+      );
+      if (!due.length) continue;
+      for (const f of due) {
+        const st = faultTargetStatus(f, faultTargetMinutes(f, targets), now);
+        if (st?.state !== 'OVERDUE' || now.getTime() - st.dueAt > TARGET_ALERT_MAX_LATE_MS) continue;
+        sent += await this.prisma.tx(t.id, async (tx) => {
+          const { count } = await tx.fault.updateMany({ where: { id: f.id, targetAlertAt: null, arrivedAt: null, status: { in: [...OPEN_FAULT_STATUSES] } }, data: { targetAlertAt: now } });
+          if (!count) return 0;
+          const ids = [...(f.assigneeId ? [f.assigneeId] : []), ...(await usersWithPermission(tx, 'fault.assign'))];
+          await this.notifyUsers(tx, t.id, ids, FAULT_OVERDUE_NOTIFICATION, {
+            faultId: f.id,
+            number: f.number,
+            building: f.elevator.building.name,
+            elevator: f.elevator.name,
+            minutes: st.targetMinutes,
+            trapped: f.trapped,
+          });
+          return 1;
+        });
       }
     }
     return sent;

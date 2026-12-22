@@ -392,7 +392,12 @@
       "seeAll": "All ({count})",
       "badge": "Waiting for parts"
     },
-    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings."
+    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings.",
+    "monthCard": {
+      "title": "This month",
+      "text": "Month summary: maintenance, faults, revenue, collections",
+      "open": "Open month summary"
+    }
   },
   "users": {
     "title": "Staff",
@@ -8609,6 +8614,10 @@
         "daySummary": {
           "name": "End-of-day summary",
           "description": "Faults opened/closed today, maintenance, quotes, collections; copy and print"
+        },
+        "monthOverview": {
+          "name": "Month summary",
+          "description": "The month’s maintenance, faults, approvals, income, collections, expenses and profit vs last month"
         }
       },
       "maintenance": {
@@ -9127,6 +9136,35 @@
       "number": "Record no",
       "entityType": "Record type",
       "entityId": "Record"
+    },
+    "monthOverview": {
+      "title": "Month summary",
+      "previous": "last month",
+      "work": "Work",
+      "money": "Money",
+      "maintenanceCompleted": "Maintenance done",
+      "maintenancePlanned": "Maintenance planned",
+      "maintenanceOverdue": "Overdue maintenance",
+      "faultsOpened": "Faults opened",
+      "faultsClosed": "Faults closed",
+      "faultsOpenNow": "Faults open now",
+      "faultsOpenEnd": "Faults open at month end",
+      "faultsTrapped": "Trapped passengers",
+      "avgArrival": "Average arrival on site",
+      "overTarget": "Faults over target time",
+      "approvals": "Pending approvals",
+      "expectedMonthly": "Expected monthly income from contracts",
+      "revenue": "Revenue (debits issued, excl. VAT)",
+      "payments": "Collections",
+      "collectionRate": "Collection rate",
+      "staffExpense": "Staff expenses (approved)",
+      "advancesPaid": "Advances paid",
+      "materialCost": "Material cost",
+      "otherExpense": "Expenses not tied to a job",
+      "realProfit": "Real profit",
+      "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included. Advances are deducted from salary, so they are not counted as an expense.",
+      "costMissing": "Some items have no purchase price; cost may be incomplete.",
+      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers."
     }
   },
   "reportPages": {
@@ -9622,6 +9660,68 @@
       "callsLogged": "Notes logged",
       "callbackOpen": "To call back",
       "callbackDone": "Called back"
+    },
+    "monthOverview": {
+      "title": "Month summary",
+      "description": "The month’s work and money, compared with last month",
+      "month": "Month",
+      "copyButton": "Copy",
+      "pdf": "PDF",
+      "copied": "Summary copied. You can paste it into WhatsApp.",
+      "copyFailed": "Could not copy.",
+      "work": "Work",
+      "money": "Money",
+      "profit": "Profit",
+      "vsPrevious": "Last month {value}",
+      "maintenanceCompleted": "Maintenance done",
+      "maintenanceCompletedOf": "of {planned} planned",
+      "maintenanceOverdue": "Overdue maintenance",
+      "maintenanceOverdueNow": "As of today",
+      "maintenanceOverdueEnd": "Not done by month end",
+      "faultsOpened": "Faults opened",
+      "faultsClosed": "Faults closed",
+      "faultsOpenNow": "Faults open now",
+      "faultsOpenEnd": "Open at month end",
+      "faultsTrapped": "Trapped passengers",
+      "avgArrival": "Average arrival",
+      "avgArrivalValue": "{minutes} min",
+      "avgArrivalHint": "From assignment to arrival, {count} faults",
+      "overTarget": "Faults over target",
+      "overTargetHint": "Arrived after the target time or still not arrived",
+      "approvals": "Pending approvals",
+      "approvalsHint": "The number in the Approvals inbox",
+      "expectedMonthly": "Expected monthly income",
+      "expectedMonthlyHint": "Monthly fee of {count} elevators under contract (excl. VAT)",
+      "revenue": "Revenue",
+      "revenueHint": "Debits issued this month, excl. VAT",
+      "payments": "Collections",
+      "paymentsHint": "{count} collections",
+      "collectionRate": "Collection rate",
+      "collectionRateHint": "Collections ÷ revenue incl. VAT",
+      "staffExpense": "Staff expenses",
+      "staffExpenseHint": "{count} approved expenses",
+      "advancesPaid": "Advances paid",
+      "advancesPaidHint": "{count} advances; deducted from salary, not an expense",
+      "materialCost": "Material cost",
+      "realProfit": "Real profit",
+      "realProfitHint": "Revenue {revenue} − material − expenses",
+      "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included.",
+      "costMissing": "Some items have no purchase price; cost may be incomplete.",
+      "pastMonthNote": "Past month: “open faults” and “overdue maintenance” show the state at month end; pending approvals are shown only for the current month.",
+      "copy": {
+        "title": "{company} · {month} month summary",
+        "maintenance": "Maintenance: {completed}/{planned} done; {overdue} overdue.",
+        "faults": "Faults: {opened} opened, {closed} closed, {open} open; {trapped} trapped.",
+        "arrival": "Average arrival {minutes} min; {over} faults over target.",
+        "approvals": "Pending approvals: {count}.",
+        "expected": "Expected monthly income from contracts: {amount}.",
+        "revenue": "Revenue: {revenue}; collections: {payments} (rate {rate}).",
+        "revenueOnly": "Revenue: {revenue}.",
+        "paymentsOnly": "Collections: {payments}.",
+        "expense": "Staff expenses: {amount}.",
+        "profit": "Real profit: {amount}.",
+        "vs": "(last month {value})"
+      }
     }
   },
   "mobile": {

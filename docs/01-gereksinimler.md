@@ -125,7 +125,7 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Bakım/arıza personeli adları sistemdeki personelle eşleşirse atanır; eşleşmeyenler önizlemede uyarı olur (önce personel eklenip aktarım tekrarlanabilir; tekrar aktarım mükerrer kayıt oluşturmaz).
 
 ### Aşama 2 kararları (08.12.2026, proje sahibiyle)
-- **Mesai saatleri ayardan değiştirilebilir.** Başlangıç: hafta içi 09:00–19:00; cumartesi ve pazar mesai yok. Her gün ayrı açılıp kapatılabilir, saatleri ayrı girilir. Resmi tatil/özel kapalı günler listesi tutulur; bu günler tamamen mesai dışıdır.
+- **Mesai saatleri ayardan değiştirilebilir.** Başlangıç: hafta içi 09:00–19:00; cumartesi ve pazar mesai yok. Her gün ayrı açılıp kapatılabilir, saatleri ayrı girilir. Resmi tatil/özel kapalı günler listesi tutulur; bu günler tamamen mesai dışıdır. Bitiş saati 23:59 girilen gün gece yarısına kadar açık sayılır (00:00–23:59 = 24 saat açık).
 - **Nöbet haftalıktır ve tek kişidir** (yedek yok). Nöbetçi o haftanın mesai dışı saatlerinin tamamından sorumludur.
 - Nöbet devri: hafta, pazartesi **devir saatinde** (varsayılan 09:00, ayardan değişir) el değiştirir. Pazartesi sabah 03:00'te açılan arıza önceki haftanın nöbetçisine düşer.
 - Nöbet listesi elle doldurulabilir veya sıralı personel listesiyle **otomatik dönüşümlü** üretilir; tek tek haftalar sonradan değiştirilebilir (izin/takas). Her değişiklik denetim kaydına yazılır.

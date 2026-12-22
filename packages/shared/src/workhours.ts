@@ -115,7 +115,9 @@ export function isWorkingTime(at: Date, cfg: WorkHours, timeZone = DEFAULT_TIME_
   if (cfg.holidays.some((h) => h.date === date)) return false;
   const day = cfg.days[weekday];
   if (!day?.open) return false;
-  return minutes >= minutesOf(day.start) && minutes < minutesOf(day.end);
+  // "23:59" bitiş günün sonu demektir: 00:00–23:59 açık gün, gece yarısından önceki son dakikayı kapalı saymasın.
+  const end = day.end === '23:59' ? 24 * 60 : minutesOf(day.end);
+  return minutes >= minutesOf(day.start) && minutes < end;
 }
 
 /**

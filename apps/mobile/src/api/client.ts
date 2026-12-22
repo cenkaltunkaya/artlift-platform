@@ -1,3 +1,5 @@
+import { noteServerDate } from '../lib/server-clock';
+
 /**
  * Mobil API istemcisi (mimari M.2, M.7; ADR-0003, ADR-0006).
  * - Her istekte `X-Client: mobile`, `X-Tenant`, `X-App-Version`, `X-App-Platform`; oturum `Authorization: Bearer`.
@@ -115,12 +117,15 @@ export class ApiClient {
     const ms = opts.timeoutMs ?? this.o.timeoutMs ?? 30_000;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
     try {
-      return await this.fetchImpl(`${this.o.baseUrl}${path}`, {
+      const res = await this.fetchImpl(`${this.o.baseUrl}${path}`, {
         method: opts.method ?? 'GET',
         headers,
         body,
         ...(ctrl ? { signal: ctrl.signal } : {}),
       });
+      // Ar-Ge tur 8: sunucu saati (arıza hedef süresi sayacı).
+      noteServerDate(res.headers?.get?.('date'));
+      return res;
     } catch {
       throw new ApiError(0, NETWORK_ERROR);
     } finally {

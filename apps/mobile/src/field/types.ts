@@ -43,6 +43,9 @@ export type SyncFault = {
   reporterPhone?: string | null;
   /** Tur 6: sunucudaki parça talepleri (fiyatsız, notsuz; eski sunucu göndermezse yok) */
   partRequests?: SyncPartRequest[];
+  /** Ar-Ge tur 8: "Acil" öncelik ve sahaya varış hedefi (dk; eski sunucu göndermezse yok) */
+  urgent?: boolean;
+  targetMinutes?: number;
 };
 export type SyncPartRequest = {
   id: string;

@@ -33,7 +33,8 @@ type UpdateInput = z.output<typeof updateContractSchema>;
 export const CONTRACT_SEQUENCE = 'CONTRACT';
 export const CONTRACT_PREFIX = 'SZL';
 
-const elevatorRef = { select: { id: true, code: true, name: true, archivedAt: true, building: { select: { id: true, name: true } } } } as const;
+/** identityNo: asansör kimlik (tescil) no; sözleşme PDF'inde yönetmelik gereği basılır (Ar-Ge tur 8). */
+const elevatorRef = { select: { id: true, code: true, name: true, identityNo: true, archivedAt: true, building: { select: { id: true, name: true } } } } as const;
 
 const contractSelect = {
   id: true,

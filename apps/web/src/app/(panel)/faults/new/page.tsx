@@ -19,13 +19,15 @@ import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import type { FaultRow } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
-import { useCan } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
 import type { Customer, Elevator, Page } from '@/lib/types';
 
 function NewFault() {
   const t = useTranslations('faults.form');
   const tc = useTranslations('common');
   const can = useCan();
+  // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) listeye göz atmaz; en az 2 harf yazınca arar (sunucu da bunu ister).
+  const scoped = useMe().dataScope === 'ASSIGNED';
   const router = useRouter();
   const officeView = can('fault.read');
   const backHref = officeView ? '/faults' : '/field/faults';
@@ -54,7 +56,7 @@ function NewFault() {
   const search = useQuery({
     queryKey: ['elevator-pick', query],
     queryFn: () => api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
-    enabled: !elevatorId,
+    enabled: !elevatorId && (!scoped || query.length >= 2),
   });
   const noElevator = !elevatorId && search.isSuccess && search.data.items.length === 0;
   // Asansör bulunamazsa aynı aramayla cari aranır: cari kayıtlı ama asansörü yoksa yol gösterilir.

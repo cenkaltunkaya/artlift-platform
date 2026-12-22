@@ -59,7 +59,8 @@
       "failed": "Couldn’t prepare the PDF. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it.",
       "viewerTitle": "{label} preview",
-      "viewerHint": "If the page doesn’t show, open it with Share or download it."
+      "viewerHint": "If the page doesn’t show, open it with Share or download it.",
+      "page": "Page {page} of {total}"
     },
     "loadError": {
       "title": "The list could not be loaded",
@@ -76,6 +77,7 @@
   },
   "locale": {
     "choose": "Choose language",
+    "label": "Language",
     "tr": "Türkçe",
     "en": "English"
   },
@@ -140,6 +142,7 @@
       "profile": "Profile",
       "badge": "waiting",
       "myWork": "My work",
+      "myWorkShort": "My work",
       "menuBadge": "{count} waiting for approval"
     },
     "fieldInspections": "My inspections",
@@ -881,7 +884,8 @@
       "parts_approved": "Part approved · {number} · {building} {elevator} — you can replace it now.",
       "parts_rejected": "The customer did not approve the part · {number} · {building} {elevator}",
       "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
-      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})"
+      "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
+      "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1560,6 +1564,7 @@
     "unauthorized": "Your session has expired. Please sign in again.",
     "forbidden": "You don't have permission to do this.",
     "not_found": "Record not found.",
+    "search_required": "Type at least 2 letters to search, or scan the elevator's QR code.",
     "bad_request": "The request couldn't be processed.",
     "validation": "Please correct the highlighted fields.",
     "csrf": "Security check failed. Refresh the page and try again.",
@@ -2768,6 +2773,43 @@
       "lineCount": "{count} items in total",
       "request": "Please deliver the items above to the address given and quote the order number on the delivery note and invoice.",
       "footer": "This document was generated electronically by Artlift."
+    },
+    "contract": {
+      "title": "ELEVATOR MAINTENANCE CONTRACT",
+      "number": "Contract no",
+      "date": "Date",
+      "status_EXPIRED": "Expired",
+      "status_TERMINATED": "Terminated",
+      "statusTerminated": "Terminated ({date})",
+      "contractor": "Contractor (maintenance company)",
+      "client": "Client (building / account)",
+      "taxOffice": "Tax office",
+      "taxNumber": "Tax no",
+      "term": "Contract term",
+      "termText": "From {start} to {end}.",
+      "autoRenewYes": "Renews automatically on the same terms unless either party terminates.",
+      "autoRenewNo": "Does not renew automatically.",
+      "elevators": "Elevators covered ({count})",
+      "code": "Elevator code",
+      "identityNo": "Identity (reg.) no",
+      "elevator": "Elevator / building",
+      "address": "Address",
+      "monthlyPrice": "Monthly fee",
+      "monthlyNet": "Monthly maintenance fee (excl. VAT)",
+      "monthlyGross": "Monthly maintenance fee (incl. VAT)",
+      "net": "VAT base",
+      "vat": "VAT",
+      "withholding": "VAT withholding",
+      "payable": "MONTHLY PAYABLE",
+      "vatExcludedHint": "Fees exclude VAT; VAT is added at the rate in force on the invoice date.",
+      "vatIncludedHint": "Fees include VAT.",
+      "payment": "Payment",
+      "terms": "Terms",
+      "contractorSignature": "Contractor stamp / signature",
+      "clientSignature": "Client stamp / signature",
+      "signatureHint": "Name, date",
+      "draft": "DRAFT",
+      "draftBanner": "DRAFT: This contract is not yet in force."
     }
   },
   "maintenance": {
@@ -3049,7 +3091,8 @@
       },
       "unanswered": "Not marked",
       "allNa": "Not on this elevator",
-      "faultCount": "{count} not OK"
+      "faultCount": "{count} not OK",
+      "okOf": "{ok}/{total} OK"
     },
     "scanButton": "Start maintenance with QR",
     "start": "Start",
@@ -3149,7 +3192,8 @@
       "oneElevator": "Selected elevator",
       "counted": "counted only",
       "clearElevator": "Remove elevator filter",
-      "urgent": "Urgent only"
+      "urgent": "Urgent only",
+      "overdue": "Overdue"
     },
     "emptyOpen": "No open faults.",
     "empty": "No faults found.",
@@ -3464,7 +3508,17 @@
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
     },
-    "customerHistoryEmpty": "No resolved faults for this customer."
+    "customerHistoryEmpty": "No resolved faults for this customer.",
+    "target": {
+      "remaining": "{duration} left",
+      "overdue": "Overdue {duration}",
+      "onTime": "Arrived on target",
+      "late": "Arrived {duration} late",
+      "min": "{minutes} min",
+      "hourMin": "{hours} h {minutes} min",
+      "hour": "{hours} h",
+      "title": "On-site arrival target: {target} (from opening)"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3529,7 +3583,12 @@
     "partsEscalation": "Urgent part request repeat alert (minutes)",
     "partsEscalationHint": "If a part request from the field is not priced within this time, managers are alerted once more.",
     "partsSilent": "Customer did not respond alert (minutes)",
-    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours)."
+    "partsSilentHint": "If the customer does not respond to a part quote within this time, the office is told to call them (during working hours).",
+    "targets": "Target times (on-site arrival)",
+    "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
+    "targetTrapped": "Trapped passenger (min)",
+    "targetUrgent": "Urgent (min)",
+    "targetNormal": "Normal (min)"
   },
   "register": {
     "title": "Customer portal registration",
@@ -4827,8 +4886,8 @@
       "uncovered": "Elevators without contract",
       "liftdesk": "Create from Liftdesk",
       "new": "New contract",
-      "expiring": "Ending soon (30 days)",
-      "expiringHint": "Active contracts ending within 30 days. Select them to prepare renewal quotes in bulk.",
+      "expiring": "Ending soon",
+      "expiringHint": "Active contracts ending within {days} days. Select them to prepare renewal quotes in bulk.",
       "status": "Status",
       "allStatuses": "All statuses",
       "source": "Source",
@@ -4842,7 +4901,11 @@
       "perMonth": "per month",
       "selected": "{count, plural, one {# contract} other {# contracts}} selected",
       "ended": "ended {date}",
-      "endsIn": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}"
+      "endsIn": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
+      "expiringDays": "Within {days} days",
+      "expiringChip": "Ends within {days} days",
+      "expiringWithin": "Time to end",
+      "expiringAll": "All"
     },
     "renewal": {
       "button": "Prepare renewal quote",
@@ -4943,7 +5006,17 @@
       "archiveText": "You can archive elevators you no longer maintain. They can be restored from the archive.",
       "archiveSkip": "Don't archive",
       "archivedToast": "{count, plural, one {# elevator} other {# elevators}} archived",
-      "archiveConfirm": "Archive {count, plural, one {# elevator} other {# elevators}}"
+      "archiveConfirm": "Archive {count, plural, one {# elevator} other {# elevators}}",
+      "pdf": "Contract PDF",
+      "pdfPreview": "PDF preview (draft)",
+      "identityMissing": "{count, plural, one {# elevator has} other {# elevators have}} no identity (registration) number; it will be blank in the contract PDF. Add it on the elevator card.",
+      "renew": "Renew",
+      "renewOpen": "Open renewal quote",
+      "renewTitle": "Renew contract",
+      "renewText": "A draft renewal quote for the new period is prepared with the current elevators and period-end fees. When the quote is sent, the customer receives a price change notice with the new fee and its effective date.",
+      "renewCreate": "Prepare quote",
+      "renewDone": "Renewal quote {number} prepared",
+      "renewExists": "This contract already has an open renewal quote; opening it."
     },
     "prices": {
       "title": "Price change",
@@ -6667,6 +6740,7 @@
       "PORTAL_REJECTED": "{company}: your customer portal registration was not approved. Please call us for details.",
       "PORTAL_ADDED": "{company}: you have been added to the customer portal. Set your password and sign in: {link}",
       "QUOTE_SENT": "{company}: our quote {number} for {building} is ready. Review and approve: {link}",
+      "QUOTE_RENEWAL_SENT": "{company}: the renewal quote ({number}) for your {building} maintenance contract is ready. From {date} the monthly maintenance fee will be {amount}. Review and approve: {link}",
       "WORK_ORDER_CUSTOMER_WAIT": "{company}: for job {number} at {building} we are waiting for: {tasks}. Please let us know when done. {link}",
       "WORK_ORDER_DELIVERED": "{company}: job {number} at {building} was handed over on {date}. Handover report: {link}",
       "WORK_ORDER_DELIVERED_UNSIGNED": "{company}: job {number} at {building} was handed over on {date}; no signature was obtained. Report: {pdf} Confirm receipt in the portal: {link}",
@@ -6702,6 +6776,10 @@
       "QUOTE_SENT": {
         "subject": "{company}: quote for {building} ({number})",
         "body": "Hello,\n\nOur quote {number} for {building} is attached. Review and approve:\n{link}\n\n{company}"
+      },
+      "QUOTE_RENEWAL_SENT": {
+        "subject": "{company}: {building} maintenance fee renewal notice ({number})",
+        "body": "Hello,\n\nOur renewal quote {number} for the new period of your {building} maintenance contract is attached.\n\nFrom {date} the monthly maintenance fee will be {amount}.\n\nReview and approve:\n{link}\n\n{company}"
       },
       "WORK_ORDER_CUSTOMER_WAIT": {
         "subject": "{company}: what we need from you for job {number}",
@@ -6777,6 +6855,7 @@
       "PORTAL_REJECTED": "Portal registration not approved",
       "PORTAL_ADDED": "Added to portal",
       "QUOTE_SENT": "Quote sent",
+      "QUOTE_RENEWAL_SENT": "Price change notice (renewal quote)",
       "WORK_ORDER_CUSTOMER_WAIT": "Work order: waiting for customer",
       "WORK_ORDER_DELIVERED": "Work order handover (signed)",
       "WORK_ORDER_DELIVERED_UNSIGNED": "Work order handover (unsigned)",
@@ -7089,6 +7168,10 @@
     "ATTENDANCE_REMINDERS": {
       "title": "Working hours reminders",
       "description": "Morning \"start your day\" and evening \"end your day\" reminders."
+    },
+    "FAULT_OVERDUE": {
+      "title": "Faults past target time",
+      "description": "One alert when a fault passes its on-site arrival target (if it is assigned to you or you dispatch faults)."
     }
   },
   "unsubscribe": {

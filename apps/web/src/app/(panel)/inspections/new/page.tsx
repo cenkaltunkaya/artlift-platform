@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import type { InspectionDetail, InspectionPage } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
+import { useMe } from '@/lib/session';
 import type { Elevator, Page } from '@/lib/types';
 
 /** Asansör seçimi: kod, asansör, bina veya cari adıyla arar. */
@@ -26,10 +27,12 @@ function ElevatorPicker({ value, onChange }: { value: Elevator | null; onChange:
   const tc = useTranslations('common');
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
+  const scoped = useMe().dataScope === 'ASSIGNED';
   const list = useQuery({
     queryKey: ['elevator-pick', query],
     queryFn: () => api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
-    enabled: !value,
+    // Ar-Ge tur 8: teknisyen (ASSIGNED) en az 2 harfle arar.
+    enabled: !value && (!scoped || query.length >= 2),
   });
   if (value)
     return (

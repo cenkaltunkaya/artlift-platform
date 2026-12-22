@@ -100,7 +100,7 @@ describe('Cari > Bina > Asansör', () => {
   it('teknisyen yalnızca okuyabilir; ekleme, düzenleme, arşivleme, etiket ve içe aktarma yapamaz', async () => {
     const { customer, elevator } = await seedTree(owner);
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
-    expect((await tech.client.get('/elevators')).status).toBe(200);
+    expect((await tech.client.get('/elevators?q=asans%C3%B6r')).status).toBe(200);
     expect((await tech.client.post('/customers', { name: 'X' })).status).toBe(403);
     expect((await tech.client.patch(`/customers/${customer.id}`, { version: 1, name: 'X' })).status).toBe(403);
     expect((await tech.client.post(`/elevators/${elevator.id}/archive`)).status).toBe(403);

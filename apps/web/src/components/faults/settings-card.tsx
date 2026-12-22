@@ -1,6 +1,6 @@
 'use client';
 import { TriangleAlert } from 'lucide-react';
-import type { FaultSettings } from '@artlift/shared';
+import { DEFAULT_FAULT_TARGETS, type FaultSettings, type FaultTargets } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -27,6 +27,11 @@ function Editor({ initial }: { initial: FaultSettings }) {
   // Ek istekler 1: acil parça talebi tekrar uyarısı ve "müşteri cevap vermedi" süreleri
   const [partsMinutes, setPartsMinutes] = useState(String(initial.partsEscalationMinutes ?? 15));
   const [silentMinutes, setSilentMinutes] = useState(String(initial.partsCustomerSilentMinutes ?? 120));
+  // Ar-Ge tur 8: sahaya varış hedef süreleri (dk)
+  const [targets, setTargets] = useState<Record<keyof FaultTargets, string>>(() => {
+    const v = { ...DEFAULT_FAULT_TARGETS, ...initial.targets };
+    return { trappedMinutes: String(v.trappedMinutes), urgentMinutes: String(v.urgentMinutes), normalMinutes: String(v.normalMinutes) };
+  });
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
@@ -46,7 +51,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
       });
     setBusy(true);
     try {
-      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes), partsEscalationMinutes: Number(partsMinutes), partsCustomerSilentMinutes: Number(silentMinutes) });
+      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes), partsEscalationMinutes: Number(partsMinutes), partsCustomerSilentMinutes: Number(silentMinutes), targets: { trappedMinutes: Number(targets.trappedMinutes), urgentMinutes: Number(targets.urgentMinutes), normalMinutes: Number(targets.normalMinutes) } });
       qc.setQueryData(['fault-settings'], saved);
       setDirty(false);
       toast.success(t('saved'));
@@ -129,6 +134,36 @@ function Editor({ initial }: { initial: FaultSettings }) {
               />
             )}
           </Field>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">{t('targets')}</p>
+          <p className="mb-2 text-[13px] text-muted">{t('targetsHint')}</p>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {(
+              [
+                ['trappedMinutes', 'targetTrapped', 5, 1440],
+                ['urgentMinutes', 'targetUrgent', 10, 2880],
+                ['normalMinutes', 'targetNormal', 30, 10080],
+              ] as const
+            ).map(([k, label, min, max]) => (
+              <Field key={k} label={t(label)}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="number"
+                    min={min}
+                    max={max}
+                    value={targets[k]}
+                    onChange={(e) => {
+                      setTargets({ ...targets, [k]: e.target.value });
+                      setDirty(true);
+                    }}
+                    className="w-28!"
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
         </div>
         <Field label={t('checklist')} hint={t('checklistHint')}>
           {(id, d) => (

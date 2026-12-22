@@ -424,7 +424,11 @@ export class MessageService {
       const side = await this.side(tx, auth.userId);
       const saved = await tx.notificationPreference.findMany({ where: { userId: auth.userId } });
       // Mesai hatırlatmaları yalnız "Günü başlat / bitir" kullanan personelde listelenir.
-      const shown = (c: NotificationCategory) => NOTIFICATION_CATEGORIES[c].side === side && (c !== 'ATTENDANCE_REMINDERS' || auth.permissions.has('attendance.record'));
+      // Ar-Ge tur 8: "Hedef süre aşıldı" yalnız arıza atayan veya arıza üstlenen personelde listelenir.
+      const shown = (c: NotificationCategory) =>
+        NOTIFICATION_CATEGORIES[c].side === side &&
+        (c !== 'ATTENDANCE_REMINDERS' || auth.permissions.has('attendance.record')) &&
+        (c !== 'FAULT_OVERDUE' || auth.permissions.has('fault.assign') || auth.permissions.has('fault.claim'));
       const items = NOTIFICATION_CATEGORY_KEYS.filter(shown).map((category) => {
         const def = NOTIFICATION_CATEGORIES[category];
         const p = saved.find((s) => s.category === category && s.channel === def.channel);

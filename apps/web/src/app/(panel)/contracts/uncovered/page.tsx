@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Search, Unlink } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue } from 'react';
 import { ContractStatusBadge } from '@/components/quotes/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { LinkButton } from '@/components/ui/button';
@@ -14,13 +14,14 @@ import { useDay, type UncoveredElevator } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { LoadError } from '@/components/ui/load-error';
 import { ContractsTabs } from '@/components/section-tabs';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Sözleşmesi olmayan veya sözleşmesi bitmiş aktif asansörler (bakım yine açılır; burada işaretlenir). */
 export default function UncoveredElevatorsPage() {
   const t = useTranslations('contracts.uncovered');
   const can = useCan();
   const day = useDay();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ['contracts', 'uncovered', query],

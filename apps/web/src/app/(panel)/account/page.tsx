@@ -18,6 +18,7 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
@@ -43,7 +44,7 @@ function AccountBalances() {
   const money = useMoney();
   const day = useDay();
   const errorText = useErrorText();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>(initialFilter);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);

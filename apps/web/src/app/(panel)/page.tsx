@@ -148,8 +148,6 @@ export default function DashboardPage() {
       {fieldUser && <TodayWork />}
       {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
       {!isCustomer && can('task.read') && <TodayTasks />}
-      {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). */}
-      {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
       {!isCustomer && <DashboardOverview afterTiles={
             can('report.dashboard') ? (
@@ -159,6 +157,8 @@ export default function DashboardPage() {
               </div>
             ) : undefined
           } />}
+      {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). Telefonda sayı kutularını aşağı itmesin diye onların altında. */}
+      {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}

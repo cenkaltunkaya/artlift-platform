@@ -29,7 +29,8 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 - [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
-- [ ] 📱 **Karar ver (basılı tutma menüsü, 22.12.2026):** arızada "Ertele" istiyor muyuz? Bugün arızanın bir planlanan tarihi yok. Öneri: açık arızaya "gidiş tarihi" (gün + isteğe bağlı saat) verilir, arıza listede "Ertelendi · 23 Ara 10:00" rozetiyle kalır; o güne kadar "Gecikenler"e ve hedef süre kırmızısına girmez; mahsur arıza ertelenemez; o sabah atanan teknisyene (yoksa ofise) hatırlatma gider. "Evet" dersen Claude ekler.
+- [x] 📱 **Karar verildi (23.12.2026):** arızada "Ertele" olsun, tarih açılan takvimden seçilsin. Claude ekledi (kurallar docs/01 "Arıza erteleme").
+- [ ] 📱 **Dene (arıza erteleme, 23.12.2026):** Arızalar listesinde mahsur olmayan açık bir arızaya basılı tut → **Ertele** → takvimden bir gün seç → listede "Ertelendi: …" rozeti çıkıyor mu? Arıza sayfasından **Ertelemeyi kaldır**'ı da dene.
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.

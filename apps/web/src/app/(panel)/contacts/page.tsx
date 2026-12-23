@@ -22,6 +22,7 @@ import { cn } from '@/lib/cn';
 import type { Contact, ContactList } from '@/lib/contacts';
 import { displayPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 type Archived = 'false' | 'true';
 
@@ -33,7 +34,7 @@ export default function ContactsPage() {
   const router = useRouter();
   const [archived, setArchived] = useState<Archived>('false');
   const [kind, setKind] = useState<ContactKind | ''>('');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
   const qc = useQueryClient();
@@ -48,9 +49,11 @@ export default function ContactsPage() {
   const manage = can('contact.manage');
   // Hızlı oluştur "Kişi ekle" bu sayfayı ?new=1 ile açar.
   useEffect(() => {
-    if (manage && new URLSearchParams(window.location.search).get('new') === '1') {
+    const p = new URLSearchParams(window.location.search);
+    if (manage && p.get('new') === '1') {
       setAdding(true);
-      window.history.replaceState(null, '', '/contacts');
+      p.delete('new');
+      window.history.replaceState(null, '', `/contacts${p.size ? `?${p}` : ''}`);
     }
   }, [manage]);
 

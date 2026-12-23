@@ -1177,7 +1177,8 @@
         "deletion_requested": "Hesap silme talep edildi",
         "self_deleted": "Kullanıcı kendi hesabını sildi",
         "photo": "Profil fotoğrafı yüklendi",
-        "photo_remove": "Profil fotoğrafı kaldırıldı"
+        "photo_remove": "Profil fotoğrafı kaldırıldı",
+        "photo_purge": "Profil fotoğrafı silindi (arşivde 30 gün doldu)"
       },
       "role": {
         "create": "Rol oluşturuldu",

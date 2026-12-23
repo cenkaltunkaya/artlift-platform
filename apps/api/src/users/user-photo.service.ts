@@ -1,11 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { Errors } from '../common/errors.js';
 import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
 import type { AuthContext } from '../common/request.js';
 import { ENV, type Env } from '../config/env.js';
-import { PrismaService } from '../db/prisma.service.js';
+import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { storeUpload } from '../field/uploads.js';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -16,6 +16,25 @@ export const USER_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 export const userPhotoUrl = (u: { id: string; photoFileId: string | null }) => (u.photoFileId ? `/api/v1/users/${u.id}/photo?v=${u.photoFileId}` : null);
 
 const DAY_S = 86_400;
+
+/** İşten ayrılan / pasife alınan kişinin fotoğrafı bu kadar gün sonra silinir (docs/01 "Profil fotoğrafı"; geri alınırsa kalır). */
+export const ARCHIVED_PHOTO_KEEP_DAYS = 30;
+
+/** Profil fotoğrafı dosyalarının depo klasörü (`<firma>/avatars/<dosya>`). */
+const AVATAR_FOLDER = 'avatars';
+
+/**
+ * Artık kullanılmayan profil fotoğrafı dosyalarını işlem içinde "silindi" diye işaretler ve depo anahtarlarını döner.
+ * Diskten silme işlem kesinleşince yapılır (`StorageService.remove`); işlem geri alınırsa dosya da işaret de kalır.
+ * stored_file satırı silinmez (kayıt silinmez kuralı); yalnız dosyanın içeriği diskten gider.
+ */
+export async function releasePhotoFiles(tx: Tx, fileIds: (string | null | undefined)[], now = new Date()): Promise<string[]> {
+  const ids = [...new Set(fileIds.filter((x): x is string => !!x))];
+  if (!ids.length) return [];
+  const rows = await tx.storedFile.findMany({ where: { id: { in: ids }, removedAt: null, storageKey: { contains: `/${AVATAR_FOLDER}/` } }, select: { id: true, storageKey: true } });
+  if (rows.length) await tx.storedFile.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { removedAt: now } });
+  return rows.map((r) => r.storageKey);
+}
 
 /** İmzalı adresin imzası: firma + bakan kişi + fotoğrafın sahibi + dosya kimliği + bitiş anı (saniye). */
 function photoSignature(secret: string, p: { tenantId: string; viewerId: string; userId: string; fileId: string; exp: number }) {
@@ -64,6 +83,8 @@ const canManageOthers = (auth: AuthContext) => auth.permissions.has('user.update
  */
 @Injectable()
 export class UserPhotoService {
+  private readonly logger = new Logger('Profil fotoğrafı');
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
@@ -78,11 +99,18 @@ export class UserPhotoService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { id: true, photoFileId: true } });
       // Dosya adı sunucuda üretilir (yüklenen adın hiçbir parçası depoya girmez).
-      const fileId = await storeUpload(tx, this.storage, auth, 'avatars', file, 'profil-fotografi');
+      const fileId = await storeUpload(tx, this.storage, auth, AVATAR_FOLDER, file, 'profil-fotografi');
       const after = await tx.user.update({ where: { id: auth.userId }, data: { photoFileId: fileId }, select: { id: true, photoFileId: true } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.photo', entityType: 'user', entityId: auth.userId, before, after, ip });
-      return { photoUrl: userPhotoUrl(after) };
-    });
+      // Değiştirilen eski fotoğraf diskte bırakılmaz (23.12.2026).
+      return { result: { photoUrl: userPhotoUrl(after) }, discard: await releasePhotoFiles(tx, [before.photoFileId]) };
+    }).then((r) => this.discard(r));
+  }
+
+  /** İşlem kesinleştikten sonra dosyaları diskten siler; silinemeyen dosya günlüğe yazılır (iş akışı bozulmaz). */
+  async discard<T>(r: { result: T; discard: string[] }): Promise<T> {
+    for (const key of r.discard) await this.storage.remove(key).catch((e: Error) => this.logger.error(`Fotoğraf silinemedi (${key}): ${e.message}`));
+    return r.result;
   }
 
   async remove(auth: AuthContext, userId: string, ip: string) {
@@ -91,11 +119,37 @@ export class UserPhotoService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.user.findUnique({ where: { id: userId }, select: { id: true, photoFileId: true } });
       if (!before) throw Errors.notFound();
-      if (!before.photoFileId) return { photoUrl: null };
+      if (!before.photoFileId) return { result: { photoUrl: null }, discard: [] };
       const after = await tx.user.update({ where: { id: userId }, data: { photoFileId: null }, select: { id: true, photoFileId: true } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.photo_remove', entityType: 'user', entityId: userId, before, after, ip });
-      return { photoUrl: null };
+      return { result: { photoUrl: null }, discard: await releasePhotoFiles(tx, [before.photoFileId]) };
+    }).then((r) => this.discard(r));
+  }
+
+  /**
+   * Gece taraması (personel taraması içinde): (1) 30 günden uzun süredir arşivde olan kişinin fotoğrafı kaldırılır ve
+   * işlem geçmişine "sistem" olarak yazılır; (2) hiçbir kişide kullanılmayan, henüz silinmemiş eski fotoğraf dosyaları
+   * (bu özellikten önce değiştirilmiş olanlar) diskten silinir. Tekrar çalışmak bir şey değiştirmez.
+   */
+  /** Diskten silinen dosya sayısını döner. */
+  async purge(tenantId: string, now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - ARCHIVED_PHOTO_KEEP_DAYS * DAY_S * 1000);
+    const r = await this.prisma.tx(tenantId, async (tx) => {
+      const archived = await tx.user.findMany({ where: { archivedAt: { lte: cutoff }, photoFileId: { not: null } }, select: { id: true, photoFileId: true } });
+      for (const u of archived) {
+        await tx.user.update({ where: { id: u.id }, data: { photoFileId: null } });
+        await this.audit.log(tx, { tenantId, userId: null, action: 'user.photo_purge', entityType: 'user', entityId: u.id, before: u, after: { id: u.id, photoFileId: null, reason: 'ARCHIVED_30_DAYS' } });
+      }
+      // Bir saatten eski olanlar: yükleme işlemi sürerken yeni dosyaya dokunulmaz.
+      const inUse = (await tx.user.findMany({ where: { photoFileId: { not: null } }, select: { photoFileId: true } })).map((u) => u.photoFileId!);
+      const orphans = await tx.storedFile.findMany({
+        where: { removedAt: null, storageKey: { contains: `/${AVATAR_FOLDER}/` }, id: { notIn: inUse }, createdAt: { lte: new Date(now.getTime() - 3_600_000) } },
+        select: { id: true },
+      });
+      const keys = await releasePhotoFiles(tx, orphans.map((o) => o.id), now);
+      return { result: keys.length, discard: keys };
     });
+    return this.discard(r);
   }
 
   /**

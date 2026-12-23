@@ -18,6 +18,7 @@ import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import { flushOutbox, outbox, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
 import { UseAppNotice } from '@/components/app-download';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 type Mine = { period: string; items: MaintenanceRow[]; active: MaintenanceRow | null };
 type Tab = 'todo' | 'done' | 'all';
@@ -64,7 +65,7 @@ export default function FieldPage() {
   const { confirm, dialog } = useConfirm();
   const [tab, setTab] = useState<Tab>('todo');
   const [region, setRegion] = useState('');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const cfg = useMaintenanceSettings().data;
   const mine = useQuery({

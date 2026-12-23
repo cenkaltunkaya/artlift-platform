@@ -6,6 +6,8 @@ SHA="${1:?sürüm}"
 REL="/opt/artlift/releases/$SHA"
 YEDEK=/opt/artlift/bin/yedek
 cd /opt/artlift
+# Önceki ayar dosyaları saklanır: yayın, hiçbir kapsayıcı değişmeden önce durursa (ör. uygulama rolü denetimi) geri konur.
+for f in docker-compose.yml Caddyfile; do if [ -f "$f" ]; then cp -p "$f" "$f.onceki"; fi; done
 cp "$REL"/deploy/{docker-compose.yml,Caddyfile,postgres-init.sh} .
 chmod +x postgres-init.sh
 rm -f backup.sh  # Aşama 15 öncesi yedek betiği (yerini bin/yedek/ aldı)
@@ -47,6 +49,43 @@ fi
 echo "== Veritabanı"
 docker compose up -d --wait postgres
 
+# Güvenlik incelemesi madde 12 (docs/02-mimari.md §11): çalışan API yalnız artlift_app rolüyle bağlanır; ana şifre
+# yalnız tek seferlik `migrate` kapsayıcısında. Önce rol hazırlanır (yoksa oluşturulur, süper kullanıcı/RLS aşma
+# yetkisi kapatılır, şifresi .env'deki APP_DB_PASSWORD'e eşitlenir) ve YENİ bağlantı denenir. Deneme başarısızsa
+# yayın burada durur: hiçbir kapsayıcı değişmemiştir, eski ayar dosyaları geri konur, canlı sürüm aynen çalışır.
+ayarlari_geri_koy() {
+  for f in docker-compose.yml Caddyfile; do if [ -f "$f.onceki" ]; then cp -p "$f.onceki" "$f"; fi; done
+}
+uygulama_rolu_hazirla() {
+  docker compose exec -T -e PW="$APP_DB_PASSWORD" postgres sh -c \
+    'psql -v ON_ERROR_STOP=1 -q -U artlift -d artlift -v pw="$PW"' <<'SQL'
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'artlift_app') AS yeni \gset
+\if :yeni
+  \echo '   artlift_app rolü yoktu; oluşturuluyor'
+  CREATE ROLE artlift_app LOGIN;
+  GRANT USAGE ON SCHEMA public TO artlift_app;
+  GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO artlift_app;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO artlift_app;
+  GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO artlift_app;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE ON TABLES TO artlift_app;
+\endif
+ALTER ROLE artlift_app WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'pw';
+GRANT CONNECT ON DATABASE artlift TO artlift_app;
+SQL
+}
+uygulama_rolu_dene() { # API'nin kullanacağı adresle (TCP + şifre) bağlanır; rol RLS'i aşamıyorsa "f" yazar.
+  docker compose exec -T -e PGPASSWORD="$APP_DB_PASSWORD" postgres psql -h 127.0.0.1 -U artlift_app -d artlift -At -c \
+    "SELECT r.rolsuper OR r.rolbypassrls OR EXISTS (SELECT 1 FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND pg_has_role(current_user, c.relowner, 'USAGE')) FROM pg_roles r WHERE r.rolname = current_user"
+}
+echo "== Uygulama veritabanı rolü"
+if ! uygulama_rolu_hazirla || [ "$(uygulama_rolu_dene 2>&1 | tail -n 1)" != f ]; then
+  echo "!! artlift_app rolü hazırlanamadı ya da bağlantı denemesi başarısız; yayın durduruldu (canlı sürüm değişmedi)"
+  uygulama_rolu_dene || true
+  ayarlari_geri_koy
+  exit 1
+fi
+echo "   artlift_app bağlantısı denendi: süper kullanıcı değil, satır kilidine (RLS) tabi"
+
 # Yayın öncesi yedek (ilk kurulumda veritabanı boştur, atlanır). Yedek alınamazsa yayın yapılmaz.
 YAYIN_YEDEGI=""
 if [ "$(docker compose exec -T postgres psql -U artlift -d artlift -At -c "SELECT to_regclass('public._prisma_migrations') IS NOT NULL" 2>/dev/null || true)" = t ]; then
@@ -82,7 +121,8 @@ geri_don() {
   exit 1
 }
 
-if ! docker compose run --rm --no-deps -T api sh -c \
+# Migration ve ilk kurulum: ana (tablo sahibi) şifre yalnız bu tek seferlik kapsayıcıda; iş bitince silinir.
+if ! docker compose run --rm --no-deps -T migrate sh -c \
   'node_modules/.bin/prisma migrate deploy && if [ -n "$SEED_OWNER_PHONE" ]; then node dist/seed.js; fi'; then
   geri_don "Veritabanı güncellemesi (migration) başarısız"
 fi

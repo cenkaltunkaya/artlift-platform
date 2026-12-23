@@ -18,7 +18,7 @@ import { REFRESH_TTL_SEC, TokenService } from './token.service.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
 import { newTotpSecret, totpUri, verifyTotp } from './totp.js';
 import { randomBytes } from 'node:crypto';
-import { enqueue } from '../messaging/outbox.js';
+import { enqueue, notifyUsers } from '../messaging/outbox.js';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
@@ -377,13 +377,36 @@ export class AuthService {
     });
   }
 
-  async totpDisable(tenantId: string, userId: string, password: string, ip: string) {
-    await this.prisma.tx(tenantId, async (tx) => {
+  /**
+   * Güvenlik incelemesi madde 15: kapatmak için mevcut şifre + doğrulama uygulamasındaki geçerli kod. Başarısız deneme
+   * de işlem geçmişine yazılır (ayrı işlemde; asıl işlem geri alınsa da kayıt kalır). Başarılı kapatmada kişiye zil
+   * bildirimi ve SMS gider: "siz yapmadıysanız şifrenizi değiştirin".
+   */
+  async totpDisable(tenantId: string, userId: string, input: { password: string; code: string }, ip: string) {
+    const failure = await this.prisma.tx(tenantId, async (tx) => {
       const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-      if (!(await verifyPassword(user.passwordHash, password)))
-        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      if (!user.totpEnabled || !user.totpSecretEnc) throw Errors.conflict('TOTP_NOT_ENABLED');
+      if (!(await verifyPassword(user.passwordHash, input.password))) return 'password' as const;
+      if (!verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.code)) return 'code' as const;
       await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null } });
       await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_disabled', entityType: 'user', entityId: userId, ip });
+      await notifyUsers(tx, tenantId, [userId], 'security.two_factor_disabled', {});
+      await enqueue(tx, tenantId, {
+        kind: 'SECURITY_2FA_DISABLED',
+        channels: ['SMS'],
+        target: { type: 'USER', userId },
+        urgent: true,
+        ref: { type: 'user', id: userId },
+      });
+      return null;
     });
+    if (failure) {
+      await this.prisma.tx(tenantId, (tx) =>
+        this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_disable_failed', entityType: 'user', entityId: userId, ip, after: { reason: failure } }),
+      );
+      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
+        fields: failure === 'password' ? { password: 'errors.wrong_password' } : { code: 'errors.invalid_totp' },
+      });
+    }
   }
 }

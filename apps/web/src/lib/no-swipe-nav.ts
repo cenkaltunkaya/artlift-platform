@@ -48,6 +48,8 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
       mode = null;
       start = null;
       if (!t || e.touches.length > 1) return;
+      // Fotoğraf görüntüleyici açıkken çekme hareketi görüntüleyicinindir (kapatır / sonraki görsel), sayfadan çıkılmaz.
+      if (document.querySelector('[data-media-viewer]')) return;
       // Menü sayfasında üst sayfa yok: soldan çekme yalnız tarayıcı hareketini engeller.
       if (t.clientX < EDGE) mode = backRef.current ? 'undecided' : 'block';
       else if (t.clientX > width() - EDGE) mode = 'block';

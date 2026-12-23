@@ -73,7 +73,19 @@
     "stepOf": "Step {n} of {total}",
     "stepBack": "Back",
     "next": "Next",
-    "nextTo": "Next: {title}"
+    "nextTo": "Next: {title}",
+    "viewer": {
+      "counter": "{n} / {total}",
+      "hint": "Tap Close, swipe down or go back to close. Double-tap to zoom.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "share": "Share",
+      "download": "Download",
+      "prev": "Previous",
+      "next": "Next",
+      "failed": "The file could not be opened. Check your connection and try again.",
+      "shareAgain": "The file is ready. Tap Share once more to send it."
+    }
   },
   "locale": {
     "choose": "Choose language",

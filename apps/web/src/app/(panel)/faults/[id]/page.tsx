@@ -35,6 +35,7 @@ import { useCan } from '@/lib/session';
 import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
 import { FaultSurveyCard } from '@/components/faults/survey-card';
+import { MediaLink } from '@/components/ui/media-viewer';
 import { canMarkRescued, RescueButton, RescuedNote } from '@/components/faults/rescue';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
@@ -447,10 +448,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               {f.photoFileIds.length > 0 && (
                 <div className="grid grid-cols-3 gap-2">
                   {f.photoFileIds.map((fid, i) => (
-                    <a key={fid} href={file(fid)} target="_blank" rel="noreferrer">
+                    <MediaLink key={fid} items={f.photoFileIds.map((x, k) => ({ url: file(x), label: t('photo', { n: k + 1 }) }))} index={i}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
-                    </a>
+                    </MediaLink>
                   ))}
                 </div>
               )}

@@ -123,6 +123,8 @@ function useCanShareFiles() {
 }
 
 const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+const isStandalone = () =>
+  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 const coarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 type Busy = 'share' | 'download' | 'print' | null;
@@ -374,6 +376,8 @@ function PdfViewer({
 }) {
   const t = useTranslations('common.pdf');
   const [file, setFile] = useState<File | null>(null);
+  const [standalone, setStandalone] = useState(false);
+  useEffect(() => setStandalone(isStandalone()), []);
   /** pdf.js açılamazsa tarayıcının kendi PDF görünümüne (iframe) dönülür. */
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -449,10 +453,13 @@ function PdfViewer({
           </div>
           <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-surface px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[12px] text-muted">
             <span className="min-w-0 flex-1">{t('viewerHint')}</span>
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-11 shrink-0 items-center gap-1 font-medium text-brand">
-              <ExternalLink className="size-4" aria-hidden />
-              {t('openTab')}
-            </a>
+            {/* Ana ekran uygulamasında yeni sekme düğmesiz bir sayfa açıyor (Cenk 23.12): orada gösterilmez. */}
+            {!standalone && (
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex h-11 shrink-0 items-center gap-1 font-medium text-brand">
+                <ExternalLink className="size-4" aria-hidden />
+                {t('openTab')}
+              </a>
+            )}
           </div>
         </D.Content>
       </D.Portal>

@@ -16,6 +16,7 @@ import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { errorReason, extractId, targetHref, unprocessedCountKey, UNPROCESSED_TONE, type UnprocessedDetail, type UnprocessedRelated } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -381,10 +382,10 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
             ) : (
               <div className="grid grid-cols-3 gap-2 p-5">
                 {r.files.map((f, i) => (
-                  <a key={f.id} href={file(f.id)} target="_blank" rel="noreferrer">
+                  <MediaLink key={f.id} items={r.files.map((x, k) => ({ url: file(x.id), label: t('photo', { n: k + 1 }) }))} index={i}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={file(f.id)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
-                  </a>
+                  </MediaLink>
                 ))}
               </div>
             )}

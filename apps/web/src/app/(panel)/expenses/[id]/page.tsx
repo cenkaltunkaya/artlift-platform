@@ -13,6 +13,7 @@ import { fullName, useDate } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { fileUrl, type Expense } from '@/lib/staff';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** Harcama kaydı: fiş, tutar, ödeme şekli; onaylayan burada onaylar/reddeder. */
 export default function ExpenseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -91,14 +92,14 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
           <CardHeader title={t('receipt')} />
           <div className="grid grid-cols-3 gap-2 p-4">
             {e.fileIds.map((fid, i) => (
-              <a key={fid} href={fileUrl.expense(e.id, fid)} target="_blank" rel="noreferrer">
+              <MediaLink key={fid} items={e.fileIds.map((x, k) => ({ url: fileUrl.expense(e.id, x), label: t('photoAlt', { n: k + 1 }) }))} index={i}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={fileUrl.expense(e.id, fid)}
                   alt={t('photoAlt', { n: i + 1 })}
                   className="aspect-square w-full rounded-lg border border-line object-cover"
                 />
-              </a>
+              </MediaLink>
             ))}
           </div>
         </Card>

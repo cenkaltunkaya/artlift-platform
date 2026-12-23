@@ -13,6 +13,7 @@ import { useErrorText } from '@/lib/errors';
 import { compressImage } from '@/lib/maintenance';
 import { useDay } from '@/lib/quotes';
 import { fileUrl, type StaffDocument } from '@/lib/staff';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** Personel belgeleri: süresi geçmiş belge kırmızı, 60 günden az kalan sarı. */
 export function DocumentRows({ items }: { items: StaffDocument[] }) {
@@ -49,15 +50,14 @@ export function DocumentRows({ items }: { items: StaffDocument[] }) {
           {d.fileIds.length > 0 && (
             <div className="flex gap-2">
               {d.fileIds.map((f, i) => (
-                <a
+                <MediaLink
                   key={f}
-                  href={fileUrl.document(d.id, f)}
-                  target="_blank"
-                  rel="noreferrer"
+                  items={d.fileIds.map((x, k) => ({ url: fileUrl.document(d.id, x), label: t('photo', { n: k + 1 }), kind: 'file' as const }))}
+                  index={i}
                   className="text-sm text-brand hover:underline"
                 >
                   {t('photo', { n: i + 1 })}
-                </a>
+                </MediaLink>
               ))}
             </div>
           )}

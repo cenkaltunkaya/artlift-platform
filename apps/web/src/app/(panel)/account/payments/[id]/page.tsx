@@ -16,6 +16,7 @@ import { fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** Tahsilat ayrıntısı: makbuz PDF'i, eşleştirmeler, dekontlar, gerekçeli ters kayıt. */
 export default function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -131,9 +132,9 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
               <ul className="flex flex-wrap gap-2 p-5">
                 {p.fileIds.map((f, i) => (
                   <li key={f}>
-                    <a href={`/api/v1/payments/${id}/files/${f}`} target="_blank" rel="noreferrer" className="text-sm text-brand hover:underline">
+                    <MediaLink items={p.fileIds.map((x, k) => ({ url: `/api/v1/payments/${id}/files/${x}`, label: t('payments.fileN', { n: k + 1 }), kind: 'file' as const }))} index={i} className="text-sm text-brand hover:underline">
                       {t('payments.fileN', { n: i + 1 })}
-                    </a>
+                    </MediaLink>
                   </li>
                 ))}
               </ul>

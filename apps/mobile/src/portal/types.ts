@@ -24,8 +24,21 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
   identityNo: string | null;
   building: { id: string; name: string; address: string | null; district: string | null; city: string | null; customer: { name: string } };
   inspectionAppointment?: { plannedOn: string; timeWindow: string } | null;
-  maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
-  faults: { id: string; number: string; status: FaultStatus; trapped: boolean; description: string; createdAt: string; resolvedAt: string | null; runState: RunState | null }[];
+  /** `technician`: bakımı yapan ("Emre K."); `technicianPhotoUrl`: yalnız bu kişi için imzalı fotoğraf adresi (23.12.2026). */
+  maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean; technician?: string | null; technicianPhotoUrl?: string | null }[];
+  faults: {
+    id: string;
+    number: string;
+    status: FaultStatus;
+    trapped: boolean;
+    description: string;
+    createdAt: string;
+    resolvedAt: string | null;
+    runState: RunState | null;
+    /** "Hakan D." (yalnız ad ve soyadın baş harfi); atanmadıysa null. */
+    technician?: string | null;
+    technicianPhotoUrl?: string | null;
+  }[];
 };
 
 /** Hesabım (portal cari ekranı; müşteri DTO'su). */

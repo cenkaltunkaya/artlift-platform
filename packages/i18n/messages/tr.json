@@ -10239,7 +10239,7 @@
   "mobile": {
     "appName": "Artlift",
     "permissions": {
-      "camera": "Asansör QR etiketini okutmak ve iş fotoğrafı çekmek için kamera kullanılır. Fotoğraflar galerinize kaydedilmez.",
+      "camera": "Asansör QR etiketini okutmak, iş fotoğrafı ve profil fotoğrafı çekmek için kamera kullanılır. Fotoğraflar galerinize kaydedilmez.",
       "location": "Konum yalnız QR okuttuğunuzda, bakımı başlattığınızda veya sahaya vardığınızda alınır. Arka planda konum takibi yapılmaz.",
       "faceId": "Uygulamayı yüz tanıma ile açmak için kullanılır. Yüz bilginiz sunucuya gönderilmez."
     },
@@ -10693,6 +10693,11 @@
       "confirmRequest": "Silme talebi gönder",
       "doneAnonymized": "Hesabınız silindi.",
       "doneRequest": "Talebiniz firmanıza iletildi."
+    },
+    "photo": {
+      "camera": "Fotoğraf çek",
+      "gallery": "Galeriden seç",
+      "cameraDenied": "Kamera izni verilmedi. Telefonun Ayarlar bölümünden Artlift'e kamera izni verebilir ya da galeriden seçebilirsiniz."
     }
   },
   "quickCreate": {

@@ -154,7 +154,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Arapçanın kaldırılması ve canlı test düzeltmeleri (PR #25)
 - [x] Aşama 6, 7, 8 canlı uçtan uca testi (16.12.2026)
 - [x] Aşama 9: yıllık denetim takibi (PR #25)
-- [ ] Aşama 9 canlı uçtan uca testi
+- [x] Aşama 9 canlı uçtan uca testi (23.12.2026: DNT-2026-0002 test kaydı AL-00001 üzerinde; sarı etiket 120 gün, kusur giderildi. Denetim silinmez, yalnız "Düzeltme yap"; ayrı denetim PDF'i yok, yüklenen rapor belgedir)
 - [x] Aşama 10 sunucu (cari, tahsilat, kasa/banka, çek, Açılış Fişi, online ödeme altyapısı, BAYT aktarımı)
 - [x] Aşama 10 web ekranları: ofis (Cari ve tahsilat menüsü), saha (Tahsilatlarım / Tahsilat al), portal (Hesabım); sahibin telefondan bakıp onaylaması bekleniyor
 - [x] Aşama 11 sunucu (giden kutusu, e-posta, anlık bildirim, mesaj geçmişi, mesaj metinleri, bildirim tercihleri; WhatsApp kapalı yer tutucu)

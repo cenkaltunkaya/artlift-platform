@@ -34,6 +34,11 @@ test('gün sonu özeti: telefonda taşmaz, geçmiş gün başlıkları, görüş
   await expect(page.getByText('Bugün açılan arızalar')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  // Telefonda gün seçimi başlıkta kalır; Kopyala / Yazdır "Diğer işlemler" altındadır.
+  await expect(page.getByRole('button', { name: 'Kopyala' })).toBeHidden();
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await expect(page.getByRole('button', { name: 'Kopyala' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Yazdır' })).toBeVisible();
   await page.getByLabel('Gün').fill('2026-01-05');
   await expect(page.getByText('O gün açılan arızalar')).toBeVisible();
   await expect(page.getByText('O güne planlı, yapılmadı')).toBeVisible();

@@ -52,6 +52,17 @@ Roller şablondur; kişi bazında yetki eklenip çıkarılabilir. Web ve mobil y
 - Silme yetkisi o bölümün iptal/ters kayıt yetkisiyle aynıdır. Onay penceresi sorar ("Silinsin mi? Listelerden kalkar; Yönetim > Silinenler'den geri getirilebilir"), gerekçe isteğe bağlıdır. İşlem geçmişine yazılır.
 - **Yönetim > Silinenler:** silinen kayıtlar (tür, numara, başlık, kim, ne zaman); "Geri getir" kaydı listelere döndürür (iptal edilmiş haliyle; stok/para etkisi yeniden oluşmaz). Sayfayı işlem geçmişini görme yetkisi olan görür; geri getirmek için o bölümün silme yetkisi gerekir.
 - Silinmiş kaydın adresi açılırsa "Bu kayıt silindi" bandı ve "Geri getir" görünür. Müşteri portalı silinen kaydı hiç görmez.
+- **Ek (22.12.2026):** parça talebi silinince iptal edilen bağlı teklifi de birlikte gizlenir; talep geri getirilince teklif de döner. Cari hareketi (borç/alacak satırı) ve denetim randevusunun da ayrıntı sayfası vardır; Sil ve Geri getir orada da durur.
+
+### Bağlı kayıtlar ve zincirle iptal (22.12.2026, Cenk isteği)
+Cenk: "Teklife bağlı iş emri, teslim, borç var; nereden başlayacağımı bilemiyorum, iptal edemiyorum." Kural:
+- **Bağlı kayıtlar bandı:** teklif, iş emri, sözleşme, parça talebi, arıza ve bakım ayrıntısının üstünde, kayda bağlı her şey numarası, durumu ve bağlantısıyla görünür: *Kaynak* (bu kaydın geldiği yer: teklifin arızası/parça talebi, iş emrinin teklifi, sözleşmenin teklifi), *Bağlı* (bu kayıttan doğan: iş emri, sözleşme, teslim stok çıkışı, cari borcu, ek teklif) ve *İlgili*. Bağlı kaydı olmayan sayfada bant görünmez. Tutarlar yalnız cari görme yetkisi olana görünür.
+- **"Hangi sırayla geri alınır?"**: kayıt tek başına iptal/silinemiyorsa önce geri alınacak halkalar sırasıyla listelenir (önce en uçtaki: stok çıkışı → borç → iş emri → teklif).
+- **"Zincirle iptal et / sil":** onay penceresi her adımı tek tek gösterir: hangi kayıt iptal edilip listelerden kalkar, hangi stok hangi depoya kaç adet geri girer, hangi borcun/alacağın ters kaydı kaç TL yazılır, hangi sözleşme feshedilir. Onaylanınca **tek seferde** yapılır: ya hepsi ya hiçbiri.
+- Para ve stok kuralları aynıdır: **kayıt silinmez**; ters kayıt + iptal + listelerden kaldırma (Sil düğmesinin kuralı). Hiç gönderilmemiş taslak teklif yine tamamen silinir. Sözleşme silinmez, **bugünden feshedilir**. İşe dönüşmüş teklif, bağlı halkaları geri alındıktan sonra iptal edilip gizlenebilir (yalnız bu akışta).
+- **Geri alınamayan halka varsa akış durur ve nedenini söyler:** teslim edilmiş iş emri (imzalı tutanak), kapanmış arıza, tamamlanmış bakım, takılmış parça, BAYT'a aktarılmış/faturası kesilmiş borç ("önce muhasebede iade faturası"), tahsilat eşleşmiş borç ("önce MKB-… tahsilatını geri alın", bağlantısıyla), sözleşmeye işlenmiş yenileme teklifi. Hiçbir şey değişmez.
+- **Yetki:** her halkanın kendi iptal/silme yetkisi gerekir (teklif, iş emri, sözleşme, stok hareketi, cari hareketi, tahsilat…). Eksikse pencere hangi yetkinin eksik olduğunu yazar, onay düğmesi kapalıdır; sunucu da reddeder.
+- Pencere açıkken başkası zinciri değiştirirse işlem yapılmaz ("Bağlı kayıtlar siz bakarken değişti"). Her adım ve zincirin kendisi işlem geçmişine yazılır. Geri getirme Silinenler'den her kayıt için ayrı yapılır (iptal edilmiş haliyle).
 
 ### Basılı tutma menüsü (22.12.2026, Cenk isteği)
 - Listelerde bir kaydın (satır/kart) üzerine **parmakla basılı tutunca** (~0,45 sn) telefonun kendi "Aç / Okuma Listesine Ekle / Bağlantıyı Kopyala / Paylaş" menüsü yerine o kayda ait **hızlı işlemler** alttan açılan sayfada çıkar; üstte kaydın adı ve numarası yazar, telefon destekliyorsa hafif titreşir. Parmak kayarsa (liste kaydırılırken) menü açılmaz; kısa dokunma kaydı açmaya devam eder.
@@ -1465,10 +1476,20 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 - **Saha kopyaları:** Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Aracımdaki stok (ve Tahsilatlarım) yalnız ofis listesini görmeyen kişinin menüsünde durur. Ofis listesini de gören kişi (yetkili) bunlara **Benim işlerim → Saha işlerim** bölümünden gider (her bağlantı kendi izniyle).
 - **Onaylar'a taşınanlar:** İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden kalktı; Onaylar kutusundan açılır (Onaylar maddesi bu sayfalarda seçili görünür, rozet aynı).
 - **Birleşmeler (sayfa üstünde sekme):** Ay sonu = Borç yazılacaklar + Faturalanacaklar / BAYT; Personel = Personel kartları + Giriş ve rol (kullanıcılar); Avans ve harcamalar = Avanslar + Harcamalar (yalnız harcama izni olan ofiste madde "Harcamalar" adıyla görünür); Raporlar'ın ilk sekmesi Yönetim paneli (izni olana); Sözleşmeler içinde Sözleşmesiz asansörler sekmesi. Yetkisi olmayan sekme görünmez.
-- **Ayarlar içinde "Yönetim ve veri" bölümü:** Roller ve yetkiler, Veri aktarımı, Açılış Fişi yükle, Yedekler, Veri temizliği (her biri kendi izniyle). Ayarlar maddesi bu sayfalarda seçili görünür; Ayarlar'ı görme izni olmayan ama bunlardan birine izni olan kişide madde ilk izinli sayfaya gider.
+- **Ayarlar içinde "Yönetim ve veri" bölümü:** Roller ve yetkiler, Veri aktarımı, Açılış Fişi yükle, Yedekler, Veri temizliği, Sorunları tara (21.12.2026; her biri kendi izniyle). Ayarlar maddesi bu sayfalarda seçili görünür; Ayarlar'ı görme izni olmayan ama bunlardan birine izni olan kişide madde ilk izinli sayfaya gider.
 - **Teknisyen menüsü:** grup başlığı yok, tek düz liste: Ana sayfa, QR okut, Arızalarım, Bakımlarım, İş emirlerim, Denetimlerim, Tahsilatlarım, Aracımdaki stok, Nöbet takvimi, Benim işlerim. Cariler ve Asansörler teknisyen menüsünde gösterilmez (taslaktaki öneri); yetkileri değişmedi, sayfalar QR, arama ve iş kayıtlarından açılır.
 - **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
 - **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
+
+### Geri düğmesi: gelinen yere dönüş (22.12.2026, Cenk'in ekran videosu)
+
+> Cenk (22.12.2026): "Carilere gidiyorum, bir cariye giriyorum, onu pasif ediyorum… Oradan geri gelmek istediğimde beni Tekliflere gönderiyor. Halbuki carilere geri gelmesi lazım." (17.12'deki "telefonda sayfalardan geri dönmek zahmetli" kaydının devamı.)
+
+- **Geri = gelinen sayfa:** "‹ Geri" (telefonda üst çubuk, bilgisayarda sayfanın üstündeki düğme) ve soldan çekme, kullanıcıyı bu sayfaya uygulama içinde hangi sayfadan geldiyse oraya, kaldığı yerden (süzgeç, sekme, kaydırma) döndürür. Düğmenin üstündeki ad gidilecek sayfanın adıdır (ör. "‹ Cariler", "‹ TKL-2026-0012").
+- **Aynı sayfadaki işlemler hedefi değiştirmez:** pasife al, arşivle, kaydet, sekme/süzgeç değiştir, sayfayı yenile.
+- **Form kaydedilince** açılan ayrıntıdan geri, formdan önceki sayfaya döner (kaydedilmiş forma değil).
+- **Döngü olmaz:** bir sayfaya gezinirken yeniden gelindiyse (cari → bina → aynı cari) geri, o sayfaya ilk gelinen yere döner.
+- **Doğrudan adres / bildirim / yeni sekme** ile açılan sayfada uygulama içi geçmiş yoktur; geri sayfanın sabit üst sayfasına gider (ör. cari → Cariler). Soldan çekme yalnız "‹ Geri"si olan alt sayfada çalışır (19.12 kararı) ve aynı hedefe gider.
 
 ### Ar-Ge tur 8 (satış tamamlama) (22.12.2026, Ar-Ge satış incelemesi; proje sahibi onayı)
 
@@ -1579,6 +1600,7 @@ Kararlar (22.12):
 - Yöntem: önce yalnız okuyan bir tarama listesi çıkarılır (hiçbir şey silinmez; tarama listesi panelde **Yönetim > Veri temizliği** sayfasındadır, yalnız "Yedekleri yönetme" yetkisi olan görür) → sahip telefondan onaylar (şüpheli kayıt silinmez, sorulur) → tam yedek → tek işlemde bağımlılık sırasıyla silme → tutar özetleri (cari bakiyeleri, stok) önce/sonra karşılaştırılır → tek bir `audit_log` kaydı ("veri temizliği: N kayıt, liste dosyası").
 - Gerçek belge varsa belge numarası sayaçları geri alınmaz (numara boşlukları kabul edilir). Gerçek kayıt yoksa veritabanı sıfırlanır (Karar 6).
 - Apple/Google incelemesi ve sonraki denemeler **ayrı test firmasında** yapılır; canlı firmada test kaydı açılmaz.
+- **Toplu temizlik (22.12.2026, Cenk isteği: "Bunları deneme için kurduk, çöp haline geldi"):** Yönetim > Veri temizliği sayfasında tarama sonucundaki cariler, arızalar, teklifler ve iş emirleri seçilir (grup başına "Tümünü seç"). **"Önizle ve temizle"** önce bağlı her şeyi sırayla listeler (tahsilat ters kaydı, stok geri girişi, borç ters kaydı, iptal, gizleme, sözleşme feshi, carinin binaları ve asansörleriyle arşivi); onaylamadan hiçbir şey değişmez. Onaylanınca tek seferde yapılır (hepsi ya da hiçbiri) ve işlem geçmişine tek "Test verisi toplu temizliği" kaydı + her adımın kendi kaydı yazılır. Yalnız "Yedekleri yönetme" yetkisi olan (yetkili) kullanır. Bu akışta kayıtlar yine silinmez (iptal + ters kayıt + gizleme); test verisi olduğu için **kapanmış arıza, tamamlanmış bakım, teslim edilmiş iş emri ve takılmış parça talebi durumu değişmeden gizlenir** (parası ve stoğu önce geri alınır). Seçilen carinin tahsilatları da ters kaydedilir. BAYT'a aktarılmış/faturalanmış borç ve tahsilat, kartla online ödeme yine durdurur. Kullanıcılar, malzemeler ve depolar bu akışa girmez (kendi sayfalarından pasife alınır). Canlıya geçişteki gerçek silme (yukarıdaki yöntem) ayrıca geçerlidir.
 
 ##### B.6 Canlıya geçiş günü kontrol listesi
 **Bir hafta önce:** B.1–B.3 tamam; "Yedekler" sayfasından bir geri dönüş denemesi yapıldı (test sırasında); test verisi listesi onaylandı; personel hesapları ve teknisyen telefonlarında uygulama hazır; KVKK metinleri avukattan döndü; Verimor bakiyesi ve Google Haritalar bütçe uyarısı hazır.
@@ -1604,6 +1626,21 @@ Kararlar (22.12):
 8. `DEPLOY_MODE=nightly` iken yayın yalnız 22:30'da (yeni değişiklik varsa) veya `canli` ortam onayıyla elle çalışıyor.
 9. Web sayfalarında güvenlik başlıkları var; Docker kayıtları sınırlı; güvenlik güncellemeleri açık; telefon bildirimi ve sürüm denetimi canlıda çalışıyor.
 10. Test verisi temizliğinden sonra önek/sahte telefon taraması sıfır sonuç veriyor; gerçek kayıt sayıları ve tutar özetleri onaylı listeyle birebir; temizlik `audit_log`'da.
+
+### Sorunları tara (21.12.2026, Cenk isteği: "sorun giderme ekibi")
+- **Yer ve yetki:** Ayarlar > Yönetim ve veri > **Sorunları tara** (`/system/diagnostics`). Yalnız **Yetkili** görür ve kullanır (yetki: "Sorunları tarama ve güvenli düzeltmeler"; hazır rollerden yalnız yetkilide). Ofis, teknisyen, depo ve müşteri tarafı rolleri görmez; sunucu da reddeder. **Sunucu** bölümü ayrıca "Yedekleri yönetme" yetkisi ister: yalnız sistem firmasının (ana firma) yetkilisi görür; başka firmalar yalnız kendi verilerini tarar.
+- **Tarama:** "Tümünü tara" ya da bölüm seçerek tarama (Sunucu, Arıza ve iş emirleri, Bakım ve sözleşme, Stok, Finans, Bildirimler, Kullanıcılar). Tarama **yalnız bakar**; birkaç saniye sürer. Her kontrolün sonucu: **Sorun yok / Uyarı / Sorun** (ya da "Ölçülemedi" ve nedeni), sade bir açıklama, **"Ne yapmalı?"**, etkilenen kayıtlar (en çok 20; her biri kayda bağlantı) ve gerekiyorsa ilgili ekrana bağlantı. Sorunsuz kontroller bölümün altında kapalı bir listede durur.
+- **Kontroller (yalnız gerçekten ölçülebilenler):**
+  - Sunucu: veritabanı bağlantısı ve hızı, program güncellemesinin (veritabanı) uygulanıp uygulanmadığı, disk doluluğu, bellek, son gece yedeği ve "Doğrulandı" olup olmadığı, zamanlanmış işlerin (mesaj gönderimi, sözleşme taraması, hatırlatmalar…) zamanında çalışıp çalışmadığı, SMS sağlayıcısı ve bakiyesi. Programın parçalarının (kapsayıcılar) durumu ve hata kayıtları panelden görünmez; bunun için GitHub'daki "Sunucu bakımı → teshis" kullanılır.
+  - Arıza ve iş emirleri: ayrılmış (arşivlenmiş/pasif) personele atanmış açık arıza; arşivdeki asansörde açık arıza; "Çalışmıyor" görünen ama açık arızası olmayan asansör; sorumlusu/ekibinde ayrılmış personel olan açık iş emri.
+  - Bakım ve sözleşme: kartında ayrılmış teknisyen yazan asansör; bakım teknisyeni seçilmemiş asansör; bitişi geçtiği hâlde "Aktif" kalan sözleşme (günlük tarama çalışmamış); sözleşmesi bitmiş ama bu ayın bakım listesinde olan asansör; konumu girilmemiş bina.
+  - Stok: depo miktarının hareketlerin toplamıyla uyuşmaması; eksiye düşmüş stok (eksi stok kapalıyken).
+  - Finans: cari hareketi olmayan/tutarı farklı tahsilat; kendi tutarından fazla kapatılmış borç/alacak.
+  - Bildirimler: takılı kalmış giden mesajlar; son 3 günde gidemeyen mesajlar; e-posta ve anlık bildirim ayarı eksik.
+  - Kullanıcılar: ayrılmış kişilerin açık kalmış oturumları; iki adımlı doğrulaması kapalı yetkili hesapları; eski telefon uygulaması sürümü.
+- **"Düzelt" düğmesi** yalnız güvenli ve zararsız işlemlerde vardır; basınca önce **önizleme** (ne yapılacak, hangi kayıtlar) açılır, "Onayla ve düzelt" denmeden bir şey olmaz; yapılan düzeltme işlem geçmişine kişinin adıyla yazılır. Düzeltmeler: bekleyen mesajların gönderimini hemen başlatmak; geçici hatayla gidemeyen mesajları yeniden göndermek (Mesaj geçmişindeki "Yeniden gönder" ile aynı; o bölümün yetkisi de gerekir); ayrılmış kişilerin açık oturumlarını kapatmak; günlük sözleşme taramasını hemen çalıştırmak.
+- **Para ve stok verisi hiçbir zaman kendiliğinden "düzeltilmez":** bu kontrollerde yalnız açıklama, ne yapılması gerektiği ve ilgili ekrana bağlantı vardır. Kişi atama, asansör durumu, sözleşme yenileme gibi iş kararları da kendiliğinden yapılmaz.
+- **Sunucuyu yormaz:** her sorgu en çok 5 saniye çalışır (aşarsa o kontrol "Ölçülemedi" olur), kontroller sırayla yürür, aynı anda tek tarama yapılabilir (ikincisine "Şu anda başka bir tarama sürüyor" denir), dakikada en çok 6 tarama.
 
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.

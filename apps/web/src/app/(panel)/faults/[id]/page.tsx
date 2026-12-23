@@ -17,6 +17,7 @@ import { FaultTargetBadge } from '@/components/faults/target-badge';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { FaultCancelDialog } from '@/components/faults/cancel-dialog';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -197,6 +198,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
       <DeletedBanner record={f} path={`/faults/${f.id}`} canRestore={can('fault.manage')} />
+      <LinkedRecordsBand type="fault" id={f.id} listHref="/faults" />
 
       <FactStrip
         items={[

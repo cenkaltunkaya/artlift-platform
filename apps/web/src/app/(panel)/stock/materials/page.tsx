@@ -4,8 +4,9 @@ import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, Histor
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useEffect, useState } from 'react';
-import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
@@ -18,11 +19,19 @@ import { useStockFormat, type Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 import { ScanButton } from '@/components/stock/scan-dialog';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SortTh } from '@/components/ui/sort-th';
-import type { MaterialSort } from '@artlift/shared';
+import { MATERIAL_SORTS, type MaterialSort } from '@artlift/shared';
 
 export default function MaterialsPage() {
+  return (
+    <Suspense>
+      <MaterialsList />
+    </Suspense>
+  );
+}
+
+function MaterialsList() {
   const t = useTranslations('stock.materials');
   const tc = useTranslations('common');
   const can = useCan();
@@ -30,15 +39,14 @@ export default function MaterialsPage() {
   const f = useStockFormat();
   const d = useDate();
   const withCost = can('stock.view_cost');
-  const [archived, setArchived] = useState<ArchiveFilter>('false');
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
-  const [critical, setCritical] = useState(false);
-  const [sort, setSort] = useState<MaterialSort>('name');
-  // Kritik stok bildiriminden gelindiyse (?belowCritical=true) kritik görünümü açık gelir.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('belowCritical') === 'true') setCritical(true);
-  }, []);
+  // 22.12.2026: süzgeçler adreste tutulur (malzemeye girip geri dönünce kaybolmaz). Kritik stok bildiriminden
+  // gelindiyse (?belowCritical=true) kritik görünümü açık gelir.
+  const params = useSearchParams();
+  const [archived, setArchived] = useState<ArchiveFilter>(() => pickParam(params, 'archived', ARCHIVE_FILTERS) || 'false');
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const [category, setCategory] = useState(params.get('category') ?? '');
+  const [critical, setCritical] = useState(params.get('belowCritical') === 'true');
+  const [sort, setSort] = useState<MaterialSort>(() => pickParam(params, 'sort', MATERIAL_SORTS) || 'name');
   const query = useDeferredValue(q.trim());
   const tm = useTranslations('recordMenu');
   // Basılı tutma menüsü (Cenk 22.12): malzeme kartındaki "Stok hareketi" ve "QR etiketi" ile aynı izinler.
@@ -58,6 +66,13 @@ export default function MaterialsPage() {
       ],
     };
   });
+  const urlFilters = new URLSearchParams();
+  if (archived !== 'false') urlFilters.set('archived', archived);
+  if (category) urlFilters.set('category', category);
+  if (critical) urlFilters.set('belowCritical', 'true');
+  if (sort !== 'name') urlFilters.set('sort', sort);
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
 
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000 });
   const list = useInfiniteQuery({

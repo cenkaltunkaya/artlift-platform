@@ -1,15 +1,26 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
-import type { CleanupReason, DataCleanupScan, TestWord } from '@artlift/shared';
-import { Building2, ClipboardList, Eraser, FileText, Package, ShieldCheck, Siren, TriangleAlert, Users, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CleanupPreview, CleanupReason, CleanupSelection, DataCleanupScan, TestWord } from '@artlift/shared';
+import { Building2, ClipboardList, Eraser, FileText, ListChecks, Package, ShieldCheck, Siren, TriangleAlert, Unlink, Users, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { BalanceText } from '@/components/account/parts';
+import { ChainPlanList, useChainText } from '@/components/chain/linked-records';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
+
+/** Toplu temizlikte seçilebilen gruplar (docs/01 B.5 "Toplu temizlik"). */
+type SelKey = 'customerIds' | 'quoteIds' | 'workOrderIds' | 'faultIds';
+type Sel = Record<SelKey, string[]>;
+const EMPTY: Sel = { customerIds: [], quoteIds: [], workOrderIds: [], faultIds: [] };
 
 /**
  * Aşama 15 (gereksinimler B.5, Karar 6; mimari 15.9): test verisi tarama listesi. YALNIZ GÖSTERİR, hiçbir şey silinmez.
@@ -30,10 +41,21 @@ function CountsText({ counts }: { counts: Record<string, number> }) {
   return <span className="ltr-nums">{parts.map(([k, n]) => t(k, { n })).join(' · ')}</span>;
 }
 
-function Row({ href, title, badges, reasons, children }: { href: string; title: ReactNode; badges?: ReactNode; reasons: CleanupReason[]; children?: ReactNode }) {
+function Row({ href, title, badges, reasons, children, select }: { href: string; title: ReactNode; badges?: ReactNode; reasons: CleanupReason[]; children?: ReactNode; select?: { checked: boolean; toggle: () => void; label: string } }) {
   const reason = useReasonText();
   return (
-    <li className="px-5 py-3.5">
+    <li className="flex gap-3 px-5 py-3.5">
+      {select && (
+        <input
+          type="checkbox"
+          className="mt-1 size-5 shrink-0 accent-[var(--color-brand)]"
+          checked={select.checked}
+          onChange={select.toggle}
+          aria-label={select.label}
+          data-testid="cleanup-select"
+        />
+      )}
+      <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link href={href} className="min-w-0 text-[15px] font-semibold break-words text-brand-strong hover:underline">
           {title}
@@ -48,16 +70,30 @@ function Row({ href, title, badges, reasons, children }: { href: string; title: 
         ))}
       </div>
       {children && <div className="mt-1.5 text-[13px] text-muted">{children}</div>}
+      </div>
     </li>
   );
 }
 
-function Group({ id, icon: Icon, title, total, shown, children }: { id: string; icon: LucideIcon; title: string; total: number; shown: number; children: ReactNode }) {
+function Group({ id, icon: Icon, title, total, shown, children, selectAll }: { id: string; icon: LucideIcon; title: string; total: number; shown: number; children: ReactNode; selectAll?: { all: boolean; toggle: () => void } }) {
   const t = useTranslations('dataCleanup');
   return (
     <AccordionItem id={id}>
       <Card>
-        <CardHeader icon={<Icon />} title={title} summary={t('groupCount', { n: total })} description={t('groupCount', { n: total })} />
+        <CardHeader
+          icon={<Icon />}
+          title={title}
+          summary={t('groupCount', { n: total })}
+          description={t('groupCount', { n: total })}
+          actions={
+            selectAll && shown > 0 ? (
+              <Button size="sm" variant="secondary" onClick={selectAll.toggle} data-testid={`cleanup-select-all-${id}`}>
+                <ListChecks className="size-4" aria-hidden />
+                {selectAll.all ? t('bulk.clearGroup') : t('bulk.selectGroup')}
+              </Button>
+            ) : undefined
+          }
+        />
         {total === 0 ? (
           <p className="px-5 py-4 text-sm text-muted">{t('groupEmpty')}</p>
         ) : (
@@ -89,11 +125,36 @@ export default function DataCleanupPage() {
   const q = useQuery({ queryKey: ['system', 'data-cleanup'], queryFn: () => api<DataCleanupScan>('/system/data-cleanup/scan'), staleTime: 30_000 });
   const s = q.data;
   const archived = (a: boolean) => (a ? <Badge>{t('archived')}</Badge> : null);
+  const [sel, setSel] = useState<Sel>(EMPTY);
+  const [preview, setPreview] = useState(false);
+  const count = sel.customerIds.length + sel.quoteIds.length + sel.workOrderIds.length + sel.faultIds.length;
+  const pick = (k: SelKey, id: string, label: string) => ({
+    checked: sel[k].includes(id),
+    toggle: () => setSel((x) => ({ ...x, [k]: x[k].includes(id) ? x[k].filter((v) => v !== id) : [...x[k], id] })),
+    label: t('bulk.selectOne', { name: label }),
+  });
+  const pickAll = (k: SelKey, ids: string[]) => ({
+    all: ids.length > 0 && ids.every((id) => sel[k].includes(id)),
+    toggle: () => setSel((x) => ({ ...x, [k]: ids.every((id) => x[k].includes(id)) ? x[k].filter((v) => !ids.includes(v)) : [...new Set([...x[k], ...ids])] })),
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Eraser />} title={t('title')} description={t('description')} />
       <Alert tone="brand">{t('notice')}</Alert>
+      {count > 0 && (
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-lg" data-testid="cleanup-bar">
+          <span className="min-w-0 flex-1 text-sm font-medium whitespace-nowrap max-sm:basis-full">{t('bulk.selected', { n: count })}</span>
+          <Button size="sm" variant="secondary" onClick={() => setSel(EMPTY)}>
+            {t('bulk.clear')}
+          </Button>
+          <Button size="sm" variant="danger" onClick={() => setPreview(true)} data-testid="cleanup-preview">
+            <Unlink className="size-4" aria-hidden />
+            {t('bulk.preview')}
+          </Button>
+        </div>
+      )}
+      {preview && <CleanupDialog selection={sel} onClose={() => setPreview(false)} onDone={() => setSel(EMPTY)} />}
 
       {q.isLoading ? (
         <Skeleton className="h-48" />
@@ -128,9 +189,9 @@ export default function DataCleanupPage() {
 
           <AccordionGroup mobileOnly>
             <div className="flex flex-col gap-6">
-              <Group id="customers" icon={Users} title={t('group.customers')} total={s.summary.matched.customers} shown={s.customers.length}>
+              <Group id="customers" icon={Users} title={t('group.customers')} total={s.summary.matched.customers} shown={s.customers.length} selectAll={pickAll('customerIds', s.customers.map((c) => c.id))}>
                 {s.customers.map((c) => (
-                  <Row key={c.id} href={`/customers/${c.id}`} title={c.code ? `${c.name} (${c.code})` : c.name} badges={archived(c.archived)} reasons={c.reasons}>
+                  <Row key={c.id} href={`/customers/${c.id}`} title={c.code ? `${c.name} (${c.code})` : c.name} badges={archived(c.archived)} reasons={c.reasons} select={pick('customerIds', c.id, c.name)}>
                     <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <CountsText counts={c.counts} />
                       <span aria-hidden>·</span>
@@ -190,25 +251,25 @@ export default function DataCleanupPage() {
                 ))}
               </Group>
 
-              <Group id="faults" icon={Siren} title={t('group.faults')} total={s.summary.matched.faults} shown={s.faults.length}>
+              <Group id="faults" icon={Siren} title={t('group.faults')} total={s.summary.matched.faults} shown={s.faults.length} selectAll={pickAll('faultIds', s.faults.map((x) => x.id))}>
                 {s.faults.map((f) => (
-                  <Row key={f.id} href={`/faults/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons}>
+                  <Row key={f.id} href={`/faults/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons} select={pick('faultIds', f.id, f.number)}>
                     {f.context}
                   </Row>
                 ))}
               </Group>
 
-              <Group id="quotes" icon={FileText} title={t('group.quotes')} total={s.summary.matched.quotes} shown={s.quotes.length}>
+              <Group id="quotes" icon={FileText} title={t('group.quotes')} total={s.summary.matched.quotes} shown={s.quotes.length} selectAll={pickAll('quoteIds', s.quotes.map((x) => x.id))}>
                 {s.quotes.map((f) => (
-                  <Row key={f.id} href={`/quotes/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons}>
+                  <Row key={f.id} href={`/quotes/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons} select={pick('quoteIds', f.id, f.number)}>
                     {f.context}
                   </Row>
                 ))}
               </Group>
 
-              <Group id="workOrders" icon={ClipboardList} title={t('group.workOrders')} total={s.summary.matched.workOrders} shown={s.workOrders.length}>
+              <Group id="workOrders" icon={ClipboardList} title={t('group.workOrders')} total={s.summary.matched.workOrders} shown={s.workOrders.length} selectAll={pickAll('workOrderIds', s.workOrders.map((x) => x.id))}>
                 {s.workOrders.map((f) => (
-                  <Row key={f.id} href={`/work-orders/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons}>
+                  <Row key={f.id} href={`/work-orders/${f.id}`} title={`${f.number} · ${f.text}`} reasons={f.reasons} select={pick('workOrderIds', f.id, f.number)}>
                     {f.context}
                   </Row>
                 ))}
@@ -218,5 +279,81 @@ export default function DataCleanupPage() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Toplu temizlik önizlemesi ve onayı (docs/01 B.5 "Toplu temizlik"): seçilen test kayıtlarına bağlı her halka sırayla
+ * listelenir (stok geri girişi, borç ters kaydı, iptal, gizleme, cari arşivi). Onaylanınca tek işlemde yapılır.
+ */
+function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations('dataCleanup');
+  const tc = useTranslations('common');
+  const c = useChainText();
+  const errorText = useErrorText();
+  const qc = useQueryClient();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const body: CleanupSelection = selection;
+  const pv = useQuery({ queryKey: ['system', 'data-cleanup', 'preview', body], queryFn: () => post<CleanupPreview>('/system/data-cleanup/preview', { selection: body }), retry: false, gcTime: 0 });
+  const plan = pv.data;
+  const run = async () => {
+    if (!plan) return;
+    setBusy(true);
+    try {
+      const r = await post<{ steps: number }>('/system/data-cleanup/run', { selection: body, planHash: plan.planHash, reason: reason.trim() });
+      await qc.invalidateQueries();
+      toast.success(t('bulk.doneToast', { n: r.steps }));
+      onDone();
+      onClose();
+    } catch (e) {
+      toast.error(errorText(e));
+      void pv.refetch();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !busy && !o && onClose()}
+      tone="danger"
+      size="lg"
+      icon={<Unlink />}
+      title={t('bulk.dialogTitle')}
+      description={t('bulk.dialogText')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            {tc('cancel')}
+          </Button>
+          <Button variant="danger" loading={busy} disabled={!plan?.canRun} onClick={run} data-testid="cleanup-confirm">
+            {t('bulk.confirm', { n: plan?.steps.length ?? 0 })}
+          </Button>
+        </>
+      }
+    >
+      {pv.isLoading ? (
+        <Skeleton className="h-40" />
+      ) : pv.error ? (
+        <Alert>{errorText(pv.error)}</Alert>
+      ) : plan ? (
+        <div className="flex flex-col gap-4" data-testid="cleanup-plan">
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(plan.summary.byType).map(([k, n]) => (
+              <Badge key={k} tone="warning">
+                {c.type(k as 'quote')}: {n}
+              </Badge>
+            ))}
+          </div>
+          {plan.steps.length === 0 ? <Alert tone="success">{t('bulk.nothing')}</Alert> : <ChainPlanList plan={plan} compact />}
+          {plan.canRun && (
+            <Field label={c.t('reason')} hint={c.t('reasonHint')}>
+              {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
+            </Field>
+          )}
+        </div>
+      ) : null}
+    </Dialog>
   );
 }

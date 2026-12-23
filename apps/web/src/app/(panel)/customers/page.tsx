@@ -7,8 +7,9 @@ import { useRecordMenu } from '@/components/ui/record-menu';
 import { useErrorText } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useState } from 'react';
-import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
@@ -16,18 +17,36 @@ import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/c
 import { api, post } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import type { Customer, Page } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
 
 export default function CustomersPage() {
+  return (
+    <Suspense>
+      <CustomersList />
+    </Suspense>
+  );
+}
+
+const CSTATUS = ['PROSPECT', 'all'] as const;
+
+function CustomersList() {
   const t = useTranslations('customers');
   const tc = useTranslations('common');
   const tn = useTranslations('nav');
   const can = useCan();
-  const [archived, setArchived] = useState<ArchiveFilter>('false');
-  const [q, setQ] = useState('');
-  const [cstatus, setCstatus] = useState<'ACTIVE' | 'PROSPECT' | 'all'>('ACTIVE');
+  // 22.12.2026: süzgeçler adreste tutulur; cariye girip "‹ Cariler" ile dönünce aynı süzgeç açılır.
+  const params = useSearchParams();
+  const [archived, setArchived] = useState<ArchiveFilter>(() => pickParam(params, 'archived', ARCHIVE_FILTERS) || 'false');
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const [cstatus, setCstatus] = useState<'ACTIVE' | 'PROSPECT' | 'all'>(() => pickParam(params, 'status', CSTATUS) || 'ACTIVE');
   const query = useDeferredValue(q.trim());
+  const urlFilters = new URLSearchParams();
+  if (archived !== 'false') urlFilters.set('archived', archived);
+  if (cstatus !== 'ACTIVE') urlFilters.set('status', cstatus);
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
 
   const list = useInfiniteQuery({
     queryKey: ['customers', archived, query, cstatus],

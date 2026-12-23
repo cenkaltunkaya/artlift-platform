@@ -20,6 +20,7 @@ import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
@@ -284,6 +285,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
         </div>
       </div>
       <DeletedBanner record={w as typeof w & DeletedFields} path={`/work-orders/${w.id}`} canRestore={w.permissions.manage} />
+      <LinkedRecordsBand type="work_order" id={w.id} listHref="/work-orders" />
 
       {w.status === 'ON_HOLD' && (
         <Alert tone="warning">

@@ -11,7 +11,8 @@ import { AssignTechnicianDialog } from '@/components/registry/assign-technician-
 import { RunStateBadge } from '@/components/faults/badges';
 import { ElevatorTile } from '@/components/registry/elevator-tile';
 import { LabelBadge } from '@/components/registry/label-badge';
-import { ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Checkbox, Select } from '@/components/ui/field';
@@ -28,25 +29,31 @@ function ElevatorsList() {
   const tc = useTranslations('common');
   const can = useCan();
   const router = useRouter();
-  const [archived, setArchived] = useState<ArchiveFilter>('false');
-  const [q, setQ] = useState('');
-  const [region, setRegion] = useState('');
-  const [label, setLabel] = useState('');
-  const [tech, setTech] = useState('');
   // 18.12 (Cenk): "Parça bekleyen asansörler" / servis dışı süzgeci; ana sayfa kartından adresle gelir.
+  // 22.12.2026: bütün süzgeçler adreste tutulur (asansöre girip geri dönünce kaybolmaz).
   const params = useSearchParams();
+  const [archived, setArchived] = useState<ArchiveFilter>(() => pickParam(params, 'archived', ARCHIVE_FILTERS) || 'false');
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const [region, setRegion] = useState(params.get('region') ?? '');
+  const [label, setLabel] = useState(params.get('labelColor') ?? '');
+  const [tech, setTech] = useState(params.get('technicianId') ?? '');
   const [runState, setRunState] = useState(() => (['WAITING_PARTS', 'NOT_WORKING'].includes(params.get('runState') ?? '') ? (params.get('runState') as string) : ''));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const query = useDeferredValue(q.trim());
+  const urlFilters = new URLSearchParams();
+  if (archived !== 'false') urlFilters.set('archived', archived);
+  if (region) urlFilters.set('region', region);
+  if (label) urlFilters.set('labelColor', label);
+  if (tech) urlFilters.set('technicianId', tech);
+  if (runState) urlFilters.set('runState', runState);
+  if (query) urlFilters.set('q', query);
+  useFiltersInUrl(urlFilters);
   const canPrint = can('elevator.print_label');
   const canAssign = can('elevator.assign_technician');
   const canSelect = canPrint || canAssign;
   const [assignOpen, setAssignOpen] = useState(false);
   const qc = useQueryClient();
-  const clearRunState = () => {
-    setRunState('');
-    window.history.replaceState(window.history.state, '', window.location.pathname);
-  };
+  const clearRunState = () => setRunState('');
 
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
@@ -165,10 +172,7 @@ function ElevatorsList() {
           <Select
             aria-label={t('filter.runState')}
             value={runState}
-            onChange={(e) => {
-              setRunState(e.target.value);
-              window.history.replaceState(window.history.state, '', e.target.value ? `?runState=${e.target.value}` : window.location.pathname);
-            }}
+            onChange={(e) => setRunState(e.target.value)}
             className="h-9 w-auto! min-w-36 text-sm"
           >
             <option value="">

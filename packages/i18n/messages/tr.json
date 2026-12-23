@@ -16,6 +16,7 @@
     "archived": "Arşivde",
     "search": "Ara",
     "loadMore": "Daha fazla göster",
+    "moreActions": "Diğer işlemler",
     "all": "Tümü",
     "yes": "Evet",
     "no": "Hayır",
@@ -195,7 +196,8 @@
     "purchaseOrdersTab": "Siparişler",
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
-    "portalScorecard": "Performans karnesi"
+    "portalScorecard": "Performans karnesi",
+    "diagnostics": "Sorunları tara"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -770,7 +772,8 @@
     },
     "system": {
       "_title": "Sistem",
-      "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme"
+      "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme",
+      "diagnose": "Sorunları tarama ve güvenli düzeltmeler (yalnız yetkili)"
     }
   },
   "settings": {
@@ -819,7 +822,8 @@
       "import": "Cari, asansör ve sözleşme listelerini Excel’den yükleyin",
       "opening": "Devir bakiyelerini tek seferde yazın",
       "backups": "Günlük yedekler ve geri dönüş",
-      "dataCleanup": "Canlıya geçmeden önce test kayıtları"
+      "dataCleanup": "Canlıya geçmeden önce test kayıtları",
+      "diagnostics": "Sistemi kontrol et, sorunları tek düğmeyle düzelt"
     },
     "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz."
   },
@@ -1223,7 +1227,8 @@
         "backup_restored": "Sistem yedeğe geri döndürüldü",
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
         "backup_restore_rejected": "Yedeğe dönüş isteği reddedildi",
-        "backup_alert": "Yedek veya disk uyarısı gönderildi"
+        "backup_alert": "Yedek veya disk uyarısı gönderildi",
+        "diagnostic_fix": "Sorun giderme: düzeltme yapıldı"
       },
       "account": {
         "charge_maintenance": "Bakım ücreti cariye borç yazıldı",
@@ -1484,6 +1489,12 @@
         "create": "Görüşme notu yazıldı",
         "done": "Görüşmeye geri dönüldü",
         "archive": "Görüşme notu arşivlendi"
+      },
+      "chain": {
+        "run": "Bağlı kayıtlarla birlikte iptal edildi"
+      },
+      "data_cleanup": {
+        "run": "Test verisi toplu temizliği"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1532,7 +1543,9 @@
       "purchase_order": "Satın alma siparişi",
       "supplier": "Tedarikçi",
       "contact": "Kişi",
-      "call": "Görüşme notu"
+      "call": "Görüşme notu",
+      "chain": "Bağlı kayıtlar",
+      "data_cleanup": "Veri temizliği"
     },
     "filters": {
       "person": "Kişi",
@@ -1891,7 +1904,7 @@
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
     "already_in_portal": "Bu kişi bu yerde zaten portalda.",
-    "record_not_deletable": "Bu kayıt bu durumda silinemez (iptal edilemeyen kayıt silinmez).",
+    "record_not_deletable": "Bu kayıt bu durumda tek başına silinemez. Bağlı kayıtları varsa üstteki \"Bağlı kayıtlar\" bandından \"Zincirle iptal et / sil\"i kullanın.",
     "record_already_deleted": "Bu kayıt zaten silinmiş.",
     "record_not_deleted": "Bu kayıt silinmemiş.",
     "maintenance_deleted": "Bu ayın bakımı ofiste silindi. Yeniden açılması için ofise haber verin.",
@@ -1899,7 +1912,15 @@
     "call_note_who": "Arayanın adını ya da telefonunu yazın veya bir cari seçin.",
     "call_note_link": "Seçilen cari, bina veya kişi bulunamadı.",
     "call_note_not_open": "Bu not geri dönülecekler listesinde değil.",
-    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok."
+    "fault_sms_no_phone": "Seçilen kişinin telefon numarası yok.",
+    "chain_plan_changed": "Bağlı kayıtlar siz bakarken değişti. Pencereyi kapatıp listeye yeniden bakın.",
+    "chain_blocked": "Bu zincirde geri alınamayan bir kayıt var; hiçbir şey değiştirilmedi.",
+    "chain_permission_missing": "Bu zincirin bazı halkaları için yetkiniz yok; hiçbir şey değiştirilmedi.",
+    "chain_nothing_to_do": "Geri alınacak bir şey kalmamış.",
+    "diagnostics_busy": "Şu anda başka bir tarama sürüyor. Biraz sonra yeniden deneyin.",
+    "diagnostic_not_fixable": "Bu kontrol için otomatik düzeltme yok.",
+    "diagnostic_nothing_to_fix": "Düzeltilecek kayıt seçilmedi.",
+    "diagnostic_not_measurable": "Bu kontrol şu anda ölçülemiyor."
   },
   "customers": {
     "title": "Cariler",
@@ -2715,7 +2736,9 @@
       "payment": "Tahsilat {number}",
       "online": "Online ödeme {number}",
       "reversal": "Ters kayıt: {number} – {text}",
-      "bounced": "Karşılıksız çek {chequeNo}"
+      "bounced": "Karşılıksız çek {chequeNo}",
+      "chainCancel": "Bağlı kayıtlarla birlikte iptal: {number}",
+      "testCleanup": "Test verisi temizliği"
     },
     "asset": {
       "title": "Zimmet Tutanağı",
@@ -6171,6 +6194,14 @@
     "dashboard": {
       "title": "Etiket durumu",
       "open": "Denetim takibi"
+    },
+    "appointmentPage": {
+      "notFound": "Randevu bulunamadı.",
+      "back": "Denetimler",
+      "title": "Denetim randevusu · {date}",
+      "cancelled": "Randevu iptal edildi: {reason}",
+      "details": "Ayrıntılar",
+      "inspection": "Denetim kaydı:"
     }
   },
   "account": {
@@ -6844,7 +6875,27 @@
       "hasOpening": "Bu carinin Açılış Fişi zaten var; ikinci Açılış Fişi yazılmaz. Devir tutarı değişecekse mevcut Açılış Fişini ters kaydedip doğru tutarla yeniden girin.",
       "toOpening": "Açılış Fişi olarak gir"
     },
-    "deleteEntry": "{number} hareketini sil"
+    "deleteEntry": "{number} hareketini sil",
+    "entryPage": {
+      "notFound": "Cari hareketi bulunamadı.",
+      "reverse": "Ters kayıt",
+      "date": "Tarih",
+      "dueDate": "Vade",
+      "total": "Toplam",
+      "invoice": "Fatura",
+      "amounts": "Tutarlar",
+      "net": "Matrah",
+      "vat": "KDV",
+      "withholding": "Tevkifat",
+      "open": "Açık kalan",
+      "invoiceNo": "Fatura no",
+      "reason": "Gerekçe",
+      "original": "Asıl hareketi aç",
+      "source": "Kaynak kaydı aç",
+      "reversal": "Ters kaydını aç",
+      "allocations": "Eşleştirmeler",
+      "allocationsHint": "Bu satırı kapatan ya da bu satırın kapattığı hareketler."
+    }
   },
   "messageTemplates": {
     "sms": {
@@ -10464,7 +10515,7 @@
   "dataCleanup": {
     "title": "Veri temizliği",
     "description": "Test ve deneme kayıtlarının listesi (canlıya geçiş için).",
-    "notice": "Bu liste yalnız gösterir, hiçbir şey silinmez. Canlıya geçiş günü onayına sunulur.",
+    "notice": "Tarama yalnız gösterir. Temizlemek istediğiniz test kayıtlarını seçin: önce bağlı her şey sırayla önizlenir, onaylamadan hiçbir şey değişmez. Kayıtlar silinmez; iptal edilip listelerden kalkar.",
     "loadError": "Liste yüklenemedi. Sayfayı yenileyin.",
     "summary": {
       "matchedTitle": "Test kaydı gibi görünenler",
@@ -10530,6 +10581,19 @@
       "workOrders": "{n} iş emri",
       "payments": "{n} tahsilat",
       "accountEntries": "{n} cari hareket"
+    },
+    "bulk": {
+      "selectGroup": "Tümünü seç",
+      "clearGroup": "Seçimi kaldır",
+      "selectOne": "{name} seç",
+      "selected": "{n, plural, other {# kayıt seçildi}}",
+      "clear": "Seçimi temizle",
+      "preview": "Önizle ve temizle",
+      "dialogTitle": "Test kayıtlarını temizle",
+      "dialogText": "Seçtiğiniz kayıtlara bağlı her şey aşağıda sırayla listelenir. Onaylamadan hiçbir şey değişmez; onaylayınca tek seferde yapılır (hepsi ya da hiçbiri).",
+      "confirm": "{n, plural, other {# adımı onayla}}",
+      "nothing": "Seçilen kayıtlarda yapılacak bir şey kalmamış (zaten iptal ve gizli).",
+      "doneToast": "{n, plural, other {Temizlendi: # adım yapıldı.}}"
     }
   },
   "firstLocation": {
@@ -10615,6 +10679,398 @@
     "restore": "Geri getir",
     "restoredToast": "Kayıt geri getirildi.",
     "loadMore": "Daha fazla göster"
+  },
+  "chain": {
+    "title": "Bağlı kayıtlar ({count})",
+    "summary": "{count, plural, one {Bu kaydı iptal etmeden önce # bağlı kayıt geri alınır.} other {Bu kaydı iptal etmeden önce # bağlı kayıt sırayla geri alınır.}}",
+    "summaryBlocked": "Geri alınamayan bir bağlı kayıt var; sıraya bakın.",
+    "summaryNone": "Bu kayda bağlı, önce geri alınması gereken kayıt yok.",
+    "rootDeleted": "Bu kayıt silindi; bağlı kayıtlar aşağıda.",
+    "open": "Zincirle iptal et / sil",
+    "showOrder": "Hangi sırayla geri alınır?",
+    "hideOrder": "Sırayı gizle",
+    "deleted": "Silindi",
+    "relation": {
+      "source": "Kaynak",
+      "dependent": "Bağlı",
+      "related": "İlgili"
+    },
+    "type": {
+      "quote": "Teklif",
+      "work_order": "İş emri",
+      "contract": "Sözleşme",
+      "part_request": "Parça talebi",
+      "fault": "Arıza",
+      "maintenance": "Bakım",
+      "stock_movement": "Stok hareketi",
+      "account_entry": "Cari hareketi",
+      "payment": "Tahsilat",
+      "customer": "Cari",
+      "inspection": "Denetim"
+    },
+    "status": {
+      "REVERSED": "Ters kaydı yapıldı",
+      "ARCHIVED": "Arşivde",
+      "ACTIVE": "Geçerli"
+    },
+    "effect": {
+      "stockBack": "{depot}: {qty} {unit} {name} depoya geri girer",
+      "stockOut": "{depot}: {qty} {unit} {name} depodan geri çıkar",
+      "debtBack": "{customer}: {amount} borcun ters kaydı yazılır (bakiye düşer)",
+      "creditBack": "{customer}: {amount} alacağın ters kaydı yazılır (bakiye artar)",
+      "paymentBack": "{customer}: {amount} tahsilat ters kaydedilir (borç yeniden açılır, para kasadan çıkar)",
+      "moneyHidden": "Cari tutarı ters kaydedilir (tutarı görme yetkiniz yok)"
+    },
+    "action": {
+      "REVERSE_HIDE": "Ters kayıt yazılır, sonra listelerden kalkar",
+      "CANCEL_HIDE": "İptal edilir, sonra listelerden kalkar",
+      "HIDE": "Zaten iptal; yalnız listelerden kalkar",
+      "HIDE_CLOSED": "Kapanmış kayıt: durumu değişmeden listelerden kalkar",
+      "HARD_DELETE": "Hiç gönderilmemiş taslak: tamamen silinir",
+      "TERMINATE": "Sözleşme bugünden feshedilir (sözleşme silinmez)",
+      "ARCHIVE": "Cari, binaları ve asansörleriyle arşive alınır"
+    },
+    "blockedTitle": "Bu zincir geri alınamıyor:",
+    "blocker": {
+      "WORK_ORDER_DELIVERED": "{number} iş emri teslim edildi (tutanak imzalı); iptal edilemez.",
+      "FAULT_RESOLVED": "{number} arıza kapandı; iptal edilemez.",
+      "MAINTENANCE_COMPLETED": "{number} bakım tamamlandı; geri alınamaz.",
+      "PART_INSTALLED": "{number} arızasındaki parça takıldı; talep iptal edilemez.",
+      "ENTRY_INVOICED": "{number} borcu BAYT'a aktarıldı ya da faturası kesildi; önce muhasebede iade faturası gerekir.",
+      "ENTRY_PAID": "{number} borcuna {ref} tahsilatı eşleşmiş; önce tahsilatı geri alın.",
+      "PAYMENT_EXPORTED": "{number} tahsilatı BAYT'a aktarıldı; geri alınamaz.",
+      "PAYMENT_ONLINE": "{number} kartla online ödeme; iade ödeme sağlayıcısından yapılır.",
+      "RENEWAL_APPLIED": "{number} yenileme teklifi {ref} sözleşmesine işlendi; fiyatı sözleşmeden düzeltin."
+    },
+    "openRef": "{number} aç",
+    "missingPermissions": "Bu zincirin bazı halkaları için yetkiniz yok. Eksik yetki:",
+    "permission": {
+      "quote_create": "Teklif hazırlama",
+      "workorder_manage": "İş emri yönetme",
+      "contract_manage": "Sözleşme yönetme",
+      "fault_manage": "Arıza yönetme",
+      "maintenance_manage": "Bakım yönetme",
+      "stock_move": "Stok hareketi girme",
+      "account_manage": "Cari hesap yönetme",
+      "payment_manage": "Tahsilat yönetme",
+      "customer_archive": "Cari arşivleme"
+    },
+    "dialogTitle": "{number}: zincirle iptal et / sil",
+    "dialogText": "{count, plural, one {Aşağıdaki # adım} other {Aşağıdaki # adım}} bu sırayla, tek seferde yapılır: ya hepsi yapılır ya hiçbiri.",
+    "dialogBlocked": "Aşağıdaki nedenle bu zincir şu an geri alınamıyor.",
+    "confirm": "{count, plural, one {# adımı onayla} other {# adımı onayla}}",
+    "restoreHint": "Kayıtlar silinmez: listelerden kalkar, Yönetim > Silinenler'den geri getirilebilir (iptal edilmiş haliyle; stok ve para yeniden değişmez).",
+    "reason": "Gerekçe",
+    "reasonHint": "İsteğe bağlı. İşlem geçmişine ve iptal nedenine yazılır.",
+    "doneToast": "{count, plural, one {# kayıt geri alındı.} other {# kayıt sırayla geri alındı.}}",
+    "baytWarning": "BAYT'a aktarılmış bir borcun ters kaydı yazıldı: muhasebede iade/düzeltme faturası gerekir."
+  },
+  "diagnostics": {
+    "title": "Sorunları tara",
+    "description": "Programı, verileri ve sunucuyu kontrol eder; güvenli olanları tek düğmeyle düzeltir.",
+    "intro": "Tarama yalnız bakar, hiçbir şeyi değiştirmez. “Düzelt” düğmesi önce ne yapılacağını gösterir; siz onaylamadan bir şey olmaz. Para ve stok kayıtları hiçbir zaman kendiliğinden düzeltilmez: orada ne yapmanız gerektiği yazar.",
+    "chooseSections": "Hangi bölümler taransın?",
+    "chooseHint": "Hiçbirini seçmezseniz hepsi taranır.",
+    "scanAll": "Tümünü tara",
+    "scanSelected": "Seçilenleri tara ({n})",
+    "scanning": "Taranıyor…",
+    "rescan": "Yeniden tara",
+    "lastScan": "Son tarama {at} · {seconds} sn sürdü",
+    "empty": "Taramayı başlatmak için düğmeye basın. Birkaç saniye sürer.",
+    "allGood": "Hiç sorun bulunmadı.",
+    "busy": "Şu anda başka bir tarama sürüyor. Biraz sonra yeniden deneyin.",
+    "summary": {
+      "ERROR": "Sorun",
+      "WARN": "Uyarı",
+      "OK": "Sorun yok",
+      "SKIPPED": "Ölçülemedi"
+    },
+    "status": {
+      "ERROR": "Sorun",
+      "WARN": "Uyarı",
+      "OK": "Sorun yok",
+      "SKIPPED": "Ölçülemedi"
+    },
+    "sections": {
+      "server": "Sunucu",
+      "faults": "Arıza ve iş emirleri",
+      "maintenance": "Bakım ve sözleşme",
+      "stock": "Stok",
+      "finance": "Finans",
+      "notifications": "Bildirimler",
+      "users": "Kullanıcılar"
+    },
+    "serverOnly": "Sunucu bölümü yalnız sistem firmasının yetkilisine açıktır.",
+    "serverMore": "Programın parçalarının (kapsayıcılar) durumu ve hata kayıtları buradan görünmez: GitHub’da “Sunucu bakımı” işinde “teshis” seçilerek alınır.",
+    "whatToDo": "Ne yapmalı?",
+    "affected": "Etkilenen kayıtlar",
+    "more": "+{n} kayıt daha",
+    "openPage": "İlgili ekranı aç",
+    "fix": "Düzelt",
+    "fixTitle": "Düzeltmeden önce bakın",
+    "fixCount": "{n} kayıt etkilenecek.",
+    "fixConfirm": "Onayla ve düzelt",
+    "fixCancel": "Vazgeç",
+    "fixDone": "Tamam: {n} kayıt düzeltildi.",
+    "fixNothing": "Düzeltilecek kayıt kalmamış.",
+    "fixAudit": "Bu işlem işlem geçmişine adınızla yazılır.",
+    "fixes": {
+      "notifications": {
+        "outbox_stuck": "Bekleyen mesajların gönderimi hemen başlatılır. Mesajların metni ve alıcısı değişmez.",
+        "failed": "Aşağıdaki mesajlar yeniden sıraya konur ve gönderilir (Mesaj geçmişindeki “Yeniden gönder” gibi). Eski mesaj olduğu gibi kayıtta kalır."
+      },
+      "users": {
+        "orphan_sessions": "Programdan çıkarılmış (arşivlenmiş/pasif) kişilerin açık kalmış oturumları kapatılır. Bu kişiler zaten giriş yapamaz; yalnız temizlik yapılır, telefonlarındaki program verisi silinir."
+      },
+      "maintenance": {
+        "contract_scan_late": "Günlük sözleşme taraması bu firma için şimdi çalıştırılır: kendiliğinden uzayan sözleşmeler bir yıl uzar, uzamayanlar “Süresi doldu” olur. Gece kendiliğinden yapılan işin aynısıdır."
+      }
+    },
+    "skipped": {
+      "TIMEOUT": "Bu kontrol çok uzun sürdü ve sunucuyu yormamak için durduruldu. Daha sonra yeniden tarayın.",
+      "FAILED": "Bu kontrol yapılamadı. Sorun sürerse teknik destek ekibine haber verin.",
+      "NOT_MEASURABLE": "Bu sunucuda ölçülemiyor.",
+      "NOT_INSTALLED": "Bu sunucuda gece yedeği kurulu değil (deneme ortamı olabilir). Canlı sunucuda bu kontrol çalışır.",
+      "NO_JOBS": "Zamanlanmış işler bu ortamda çalışmıyor (deneme/test ortamı)."
+    },
+    "jobs": {
+      "messages": "Mesaj gönderimi (SMS, e-posta, bildirim)",
+      "fault_escalation": "Mahsur kalma tekrar uyarısı",
+      "part_requests": "Parça talebi hatırlatmaları",
+      "quotes": "Teklif süre dolumu ve hatırlatma",
+      "contracts": "Sözleşme uzatma ve süre dolumu",
+      "account": "Cari hatırlatmaları",
+      "inspections": "Denetim hatırlatmaları",
+      "staff": "Personel taramaları",
+      "work_orders": "İş emri hatırlatmaları",
+      "reports": "Rapor özetleri",
+      "report_exports": "Excel dosyası hazırlama",
+      "backup_results": "Yedeğe dönüş sonuçları",
+      "backup_alerts": "Yedek ve disk uyarıları"
+    },
+    "jobHealth": {
+      "LATE": "{minutes} dakikadır çalışmadı",
+      "FAILED": "Son çalışması hata verdi",
+      "STUCK": "{minutes} dakikadır sürüyor, takılmış olabilir"
+    },
+    "migration": {
+      "FAILED": "Yarım kalmış güncelleme",
+      "PENDING": "Uygulanmamış güncelleme",
+      "NEWER": "Veritabanında var, programda yok"
+    },
+    "checks": {
+      "server": {
+        "database": {
+          "title": "Veritabanı bağlantısı",
+          "OK": "Veritabanı hızlı yanıt veriyor ({ms} ms). Açık bağlantı: {connections}/{max}.",
+          "WARN": "Veritabanı yavaş yanıt veriyor ({ms} ms) ya da bağlantılar doluyor ({connections}/{max}).",
+          "ERROR": "Veritabanı çok yavaş ({ms} ms) ya da bağlantılar neredeyse dolu ({connections}/{max}).",
+          "action": "Kısa süreliyse bekleyin ve yeniden tarayın. Sürerse sunucu yoğun demektir: teknik destek “Sunucu bakımı → teshis” raporuna bakmalı; gerekirse sunucu bir üst pakete geçirilir."
+        },
+        "migrations": {
+          "title": "Program güncellemesi (veritabanı)",
+          "OK": "Veritabanı programın bu sürümüyle uyumlu ({applied} güncelleme uygulanmış).",
+          "WARN": "Veritabanında bu programda olmayan {newer} güncelleme var. Genellikle “önceki sürüme dönüş” yapıldıktan sonra görülür; program çalışır.",
+          "ERROR": "{pending} güncelleme uygulanmamış, {failed} güncelleme yarım kalmış. Program bazı ekranlarda hata verebilir.",
+          "action": "Kendi başına düzeltilmez. Teknik destek yayını yeniden çalıştırmalı; yarım kalan güncelleme varsa yedekten dönüş gerekebilir."
+        },
+        "disk": {
+          "title": "Disk doluluğu",
+          "OK": "Disk %{percent} dolu, {free} GB boş.",
+          "WARN": "Disk %{percent} dolu ({free} GB boş). Dolmaya yaklaşıyor.",
+          "ERROR": "Disk %{percent} dolu ({free} GB boş). Dolarsa yedek alınamaz ve fotoğraf yüklenemez.",
+          "action": "Teknik destek eski yedekleri ve kayıt dosyalarını temizlemeli ya da sunucunun diskini büyütmeli (bulut sağlayıcısında birkaç dakikalık iş, aylık küçük bir ek ücret)."
+        },
+        "memory": {
+          "title": "Bellek (RAM)",
+          "OK": "Belleğin %{freePercent} kadarı boş ({freeMb} MB / {totalMb} MB). Program {apiMb} MB kullanıyor.",
+          "WARN": "Bellek azalıyor: yalnız %{freePercent} boş ({freeMb} MB / {totalMb} MB).",
+          "ERROR": "Bellek neredeyse dolu: yalnız %{freePercent} boş ({freeMb} MB / {totalMb} MB). Program yavaşlayabilir veya kendini yeniden başlatabilir.",
+          "action": "Tek seferlikse önemli değil. Sık görülürse sunucu bir üst pakete (daha fazla RAM) geçirilmeli."
+        },
+        "backup": {
+          "title": "Gece yedeği",
+          "OK": "Son yedek {at} alındı ({hours} saat önce) ve doğrulandı.",
+          "WARN": "Son gece yedeği alındı ama henüz “Doğrulandı” değil.",
+          "ERROR": "{failed, select, 1 {Son yedek denemesi başarısız oldu.} other {Son {hours} saattir başarılı gece yedeği yok.}}",
+          "action": "Yönetim > Yedekler sayfasına bakın. Sorun sürerse teknik destek sunucudaki yedek kaydını incelemeli; çoğu zaman disk doluluğu ya da sunucu dışı kopya bağlantısıdır."
+        },
+        "jobs": {
+          "title": "Zamanlanmış işler",
+          "OK": "{total} zamanlanmış işin hepsi zamanında çalışıyor.",
+          "WARN": "{count} iş son çalışmasında hata verdi; bir sonraki çalışmada kendiliğinden yeniden dener.",
+          "ERROR": "{count} iş zamanında çalışmıyor. Hatırlatmalar, mesajlar ya da sözleşme uzatmaları gecikiyor olabilir.",
+          "action": "Programın yeniden başlatılması çoğu zaman çözer (teknik destek). Mesaj gönderimi takıldıysa Bildirimler bölümündeki “Düzelt” ile hemen başlatabilirsiniz."
+        },
+        "sms_provider": {
+          "title": "SMS sağlayıcısı",
+          "OK": "SMS sağlayıcısı bağlı. Kalan bakiye: {balance}.",
+          "WARN": "{provider, select, console {SMS sağlayıcısı bağlı değil: SMS’ler gerçekten gönderilmiyor.} other {SMS bakiyesi azalıyor ({balance}) ya da okunamadı.}}",
+          "ERROR": "{provider, select, console {Canlı sunucuda SMS sağlayıcısı bağlı değil: hiçbir SMS gitmiyor.} other {SMS bakiyesi bitmek üzere ({balance}).}}",
+          "action": "Bakiye azsa SMS sağlayıcısının (Verimor) sitesinden kredi yükleyin. Sağlayıcı bağlı değilse teknik destek sunucu ayarına SMS bilgilerini girmeli."
+        }
+      },
+      "faults": {
+        "archived_assignee": {
+          "title": "Ayrılmış personele atanmış açık arıza",
+          "OK": "Açık arızaların hepsi çalışan personelde.",
+          "ERROR": "{count} açık arıza programdan çıkarılmış (arşivlenmiş/pasif) bir personelde duruyor. Kimse ilgilenmiyor olabilir.",
+          "action": "Arızayı açıp başka bir teknisyene atayın ya da havuza bırakın.",
+          "WARN": "{count} açık arıza ayrılmış personelde."
+        },
+        "archived_elevator": {
+          "title": "Arşivdeki asansörde açık arıza",
+          "OK": "Arşivdeki asansörlerde açık arıza yok.",
+          "WARN": "{count} açık arıza arşivlenmiş bir asansörde. Listelerde gözden kaçabilir.",
+          "ERROR": "{count} açık arıza arşivlenmiş bir asansörde.",
+          "action": "Arızayı açın: gerçekten yapılacaksa asansörü arşivden çıkarın, değilse arızayı iptal edin."
+        },
+        "run_state": {
+          "title": "“Çalışmıyor” görünen asansör",
+          "OK": "“Çalışmıyor” görünen her asansörün açık arızası var.",
+          "WARN": "{count} asansör “Çalışmıyor” görünüyor ama açık arızası yok. Kırmızı etiket ya da servis dışı kararı olabilir; değilse durum eski kalmıştır.",
+          "ERROR": "{count} asansör “Çalışmıyor” görünüyor ama açık arızası yok.",
+          "action": "Asansör kartını açıp kontrol edin. Asansör çalışıyorsa bir arıza kaydıyla durumu güncelleyin; doğruysa bir şey yapmanıza gerek yok."
+        },
+        "workorder_archived": {
+          "title": "Ayrılmış personelde açık iş emri",
+          "OK": "Açık iş emirlerinde ayrılmış personel yok.",
+          "ERROR": "{count} açık iş emrinin sorumlusu ya da ekibinde programdan çıkarılmış personel var.",
+          "WARN": "{count} açık iş emrinde ayrılmış personel var.",
+          "action": "İş emrini açıp sorumluyu ve ekibi güncelleyin."
+        }
+      },
+      "maintenance": {
+        "archived_technician": {
+          "title": "Ayrılmış bakım/arıza teknisyeni",
+          "OK": "Asansör kartlarındaki teknisyenlerin hepsi çalışıyor.",
+          "ERROR": "{count} asansörün kartında programdan çıkarılmış bir teknisyen yazıyor. Bu asansörlerin bakımları ve arızaları kimseye düşmüyor olabilir.",
+          "WARN": "{count} asansörde ayrılmış teknisyen.",
+          "action": "Asansör kartlarını açıp yeni teknisyeni seçin (Asansörler listesinde toplu atama da yapılabilir)."
+        },
+        "no_technician": {
+          "title": "Bakım teknisyeni seçilmemiş asansör",
+          "OK": "Her etkin asansörün bakım teknisyeni var.",
+          "WARN": "{count} etkin asansörde bakım teknisyeni seçilmemiş. Bakımları “Teknisyen yok” olarak listede kalır.",
+          "ERROR": "{count} asansörde bakım teknisyeni yok.",
+          "action": "Asansörler listesinden teknisyen atayın."
+        },
+        "contract_scan_late": {
+          "title": "Sözleşme süre dolumu taraması",
+          "OK": "Bitiş tarihi geçmiş “Aktif” sözleşme yok.",
+          "ERROR": "{count} sözleşmenin bitiş tarihi geçmiş ama hâlâ “Aktif”. Günlük tarama çalışmamış: uzaması ya da “Süresi doldu” olması gerekiyordu.",
+          "WARN": "{count} sözleşmenin bitişi geçmiş.",
+          "action": "“Düzelt” ile taramayı şimdi çalıştırabilirsiniz. Sorun her gün tekrar ediyorsa teknik destek programı yeniden başlatmalı."
+        },
+        "contract_ended": {
+          "title": "Sözleşmesi bitmiş ama bakımda olan asansör",
+          "OK": "Bu ayın bakım listesinde sözleşmesi bitmiş asansör yok.",
+          "WARN": "{count} asansörün sözleşmesi bitmiş (süresi doldu/feshedildi) ama bu ayın bakım listesinde. Bakım yapılırsa ücret sözleşmesiz yazılır.",
+          "ERROR": "{count} asansörün sözleşmesi bitmiş ama bakım listesinde.",
+          "action": "Sözleşmeyi yenileyin ya da bakımı durdurulacaksa asansörü arşive alın. Sözleşmesiz asansörler “Sözleşmesizler” sayfasında da görünür."
+        },
+        "location_missing": {
+          "title": "Konumu girilmemiş bina",
+          "OK": "Etkin asansörü olan her binanın konumu var.",
+          "WARN": "{count} binanın haritadaki konumu yok. Teknisyenin “binadayım” kontrolü ve harita bu binalarda çalışmaz.",
+          "ERROR": "{count} binanın konumu yok.",
+          "action": "Bina kartında haritadan konumu işaretleyin ya da teknisyen ilk ziyarette telefondan kaydetsin."
+        }
+      },
+      "stock": {
+        "balance_mismatch": {
+          "title": "Stok miktarı hareketlerle uyuşuyor mu",
+          "OK": "Tüm depolardaki miktarlar stok hareketlerinin toplamıyla aynı.",
+          "ERROR": "{count} malzemede depodaki miktar, giriş-çıkış hareketlerinin toplamından farklı. Bu kendiliğinden olmaz; teknik bir hata olabilir.",
+          "WARN": "{count} malzemede miktar farkı var.",
+          "action": "Stok kendiliğinden değiştirilmez. Malzemeyi açıp hareketlerine bakın; doğru miktarı sayım fişiyle girin ve teknik desteğe haber verin.",
+          "item": "Depoda {balance}, hareketlerin toplamı {movements}"
+        },
+        "negative": {
+          "title": "Eksiye düşmüş stok",
+          "OK": "{allowed, select, 1 {Eksi stoka izin veriliyor (Ayarlar > Stok); bu kontrol yapılmadı.} other {Eksiye düşmüş stok yok.}}",
+          "WARN": "{count} malzeme bir depoda eksiye düşmüş (çoğunlukla sahada kullanılan ama girişi yapılmamış malzeme).",
+          "ERROR": "{count} malzeme eksiye düşmüş.",
+          "action": "Malzemeyi açın: eksik girişi yapın ya da sayım fişiyle gerçek miktarı yazın.",
+          "item": "Miktar {quantity}"
+        }
+      },
+      "finance": {
+        "payment_entry": {
+          "title": "Tahsilatlar cariye işlenmiş mi",
+          "OK": "Her tahsilatın cari hareketi doğru tutarla var.",
+          "ERROR": "{count} tahsilatın cari hareketi yok ya da tutarı farklı. Carinin bakiyesi yanlış görünebilir.",
+          "WARN": "{count} tahsilatta tutarsızlık var.",
+          "action": "Para kayıtları kendiliğinden düzeltilmez. Tahsilatı açıp kontrol edin; gerekirse ters kayıt yapıp yeniden girin ve teknik desteğe haber verin.",
+          "item": "Tutar {amount}"
+        },
+        "allocation_over": {
+          "title": "Fazla kapatılmış borç/alacak",
+          "OK": "Hiçbir borç ya da alacak kendi tutarından fazla kapatılmamış.",
+          "ERROR": "{count} cari hareketinin kapatılan (eşleştirilen) tutarı kendi tutarından fazla. Açık borç listesi yanlış görünebilir.",
+          "WARN": "{count} cari hareketinde fazla kapatma var.",
+          "action": "Para kayıtları kendiliğinden düzeltilmez. Carinin ekstresini açıp eşleştirmeyi kontrol edin ve teknik desteğe haber verin.",
+          "item": "Tutar {amount}, kapatılan {allocated}"
+        }
+      },
+      "notifications": {
+        "outbox_stuck": {
+          "title": "Gönderilmeyi bekleyen mesajlar",
+          "OK": "Bekleyip takılı kalan mesaj yok.",
+          "ERROR": "{count} mesaj gönderilmeyi bekliyor; en eskisi {minutes} dakikadır sırada. Mesaj gönderimi durmuş olabilir.",
+          "WARN": "{count} mesaj bekliyor.",
+          "action": "“Düzelt” ile gönderimi hemen başlatın. Birkaç dakika sonra yeniden tarayın; hâlâ bekliyorsa teknik destek programı yeniden başlatmalı."
+        },
+        "failed": {
+          "title": "Gidemeyen mesajlar (son 3 gün)",
+          "OK": "Son 3 günde gidemeyen mesaj yok.",
+          "WARN": "{count} mesaj geçici bir hatayla dört denemede de gidemedi. {permanent, plural, =0 {} other {Ayrıca # mesaj kalıcı hatayla gidemedi (numara/adres yanlış olabilir).}}",
+          "ERROR": "{count} mesaj gidemedi.",
+          "action": "Geçici hatayla gidemeyenleri “Düzelt” ile yeniden gönderebilirsiniz. Kalıcı hatalar için Mesaj geçmişinde numarayı/adresi kontrol edin.",
+          "item": "{at}"
+        },
+        "email": {
+          "title": "E-posta gönderimi",
+          "OK": "E-posta gönderimi açık.",
+          "WARN": "E-posta gönderimi ayarlanmamış: müşterilere ve personele e-posta gitmiyor. Son 7 günde {skipped} e-posta gönderilemedi.",
+          "ERROR": "E-posta gönderimi ayarlanmamış.",
+          "action": "Teknik destek sunucuya e-posta hizmeti (Brevo) bilgilerini girmeli. Gönderen adı ve yanıt adresi Ayarlar > Bildirim kanalları’ndan yazılır."
+        },
+        "push": {
+          "title": "Anlık bildirim",
+          "OK": "Tarayıcı ve telefon uygulaması bildirimleri açık.",
+          "WARN": "{web, select, 1 {} other {Tarayıcı bildirimi ayarlanmamış. }}{app, select, 1 {} other {Telefon uygulaması bildirimi ayarlanmamış.}}",
+          "ERROR": "Anlık bildirim ayarlanmamış.",
+          "action": "Teknik destek sunucu ayarına bildirim anahtarlarını girmeli. O zamana kadar bildirimler zil simgesinde ve SMS ile gelir."
+        }
+      },
+      "users": {
+        "orphan_sessions": {
+          "title": "Ayrılmış kişilerin açık oturumları",
+          "OK": "Programdan çıkarılmış kişilerin açık oturumu yok.",
+          "WARN": "Programdan çıkarılmış kişilere ait {count} oturum açık görünüyor. Bu kişiler giriş yapamaz ama kayıt temizlenmemiş.",
+          "ERROR": "{count} açık oturum.",
+          "action": "“Düzelt” ile bu oturumları kapatın.",
+          "item": "Son kullanım {at}"
+        },
+        "owner_2fa": {
+          "title": "Yetkili hesaplarında iki adımlı doğrulama",
+          "OK": "Tüm yetkili hesaplarında iki adımlı doğrulama açık.",
+          "WARN": "{count} yetkili hesabında iki adımlı doğrulama kapalı. Şifre ele geçerse her şeye erişilebilir.",
+          "ERROR": "{count} yetkili hesabı korumasız.",
+          "action": "Profil > Güvenlik’ten iki adımlı doğrulamayı açın (telefona doğrulama uygulaması kurulur)."
+        },
+        "app_versions": {
+          "title": "Telefon uygulaması sürümü",
+          "OK": "Son 30 günde kullanılan {devices} telefonun hepsinde uygulama güncel (en düşük {min}).",
+          "WARN": "{count} telefonda uygulama eski sürümde (en düşük {min}, en yeni {latest}). Bu kişiler güncellemeden giriş yapamaz.",
+          "ERROR": "{count} telefonda eski uygulama.",
+          "action": "Kişilere uygulamayı App Store / Google Play’den güncellemelerini söyleyin.",
+          "item": "Sürüm {version}"
+        }
+      }
+    },
+    "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
   },
   "recordMenu": {
     "more": "Diğer işlemler: {name}",

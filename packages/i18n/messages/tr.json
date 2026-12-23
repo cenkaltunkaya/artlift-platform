@@ -3831,7 +3831,7 @@
   },
   "dispatch": {
     "title": "Dağıtım panosu",
-    "description": "Açık arızalar, günün bakımları ve teknisyenler tek ekranda. Atama arızanın kendi sayfasından yapılır.",
+    "description": "Açık arızalar, günün bakımları ve teknisyenler tek ekranda. İşi teknisyene sürükleyerek ya da “Ata” ile verin.",
     "emptyTitle": "Panoda gösterilecek iş yok.",
     "updated": "Son yenileme {time} · dakikada bir yenilenir",
     "pastDay": "Geçmiş gün: arızalar şu anki açık arızalardır; bakımlar, mesai ve konumlar o güne aittir.",
@@ -3927,6 +3927,19 @@
         "MAINTENANCE": "Bakım",
         "TECH": "Teknisyen"
       }
+    },
+    "assign": {
+      "toTechnician": "Teknisyene ata",
+      "saving": "kaydediliyor…",
+      "pending": "atanıyor…",
+      "hint": "Kartı bir teknisyenin üstüne sürükleyip bırakın ya da karttaki “Ata”ya basın. 5 saniye içinde geri alabilirsiniz.",
+      "done": "{job} → {name} atandı",
+      "undo": "Geri al",
+      "undone": "{job}: atama geri alındı",
+      "tooLate": "Atama kaydedildi; değiştirmek için işi yeniden atayın.",
+      "notSaved": "{job} atanamadı.",
+      "onLeaveToday": "{name} bugün izinde",
+      "onLeaveDay": "{name} bu gün izinde"
     }
   },
   "calendar": {

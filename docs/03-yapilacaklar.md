@@ -145,7 +145,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
 - [x] 💻 Portala ekleme (20.12.2026, Cenk onayı; PR 108 canlıda): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
 - [x] 💻 Geri düğmesi gelinen yere döner (22.12.2026, Cenk'in videosu: cariden çekince Tekliflere atıyordu; çift geri adımı giderildi, tüm alt sayfalar ortak yapıda)
-- [ ] 💻 Arama kutusu ekranda kalan listelerde aramayı adrese yaz (geri dönünce boşalmasın): Personel, Giriş ve rol, Cari bakiyeleri, Demirbaş, Denetim ve etiketler, Mesaj geçmişi, Portal kullanıcıları, Satın alma, Tedarikçiler, Bakımlarım, Denetimlerim, Aracımdaki stok
+- [x] 💻 (23.12.2026, ortak `useSearchInUrl`; Kişiler, Görüşme notları, Müşteri mesajları, Sözleşmesiz asansörler de eklendi) Arama kutusu ekranda kalan listelerde aramayı adrese yaz (geri dönünce boşalmasın): Personel, Giriş ve rol, Cari bakiyeleri, Demirbaş, Denetim ve etiketler, Mesaj geçmişi, Portal kullanıcıları, Satın alma, Tedarikçiler, Bakımlarım, Denetimlerim, Aracımdaki stok
 - [ ] 📱 Geri düğmesini telefonda dene: Cariler → cari → Pasife al → soldan çek; teklif içinden açılan cari → üst çubukta teklif numarası
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
@@ -155,7 +155,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] Arapçanın kaldırılması ve canlı test düzeltmeleri (PR #25)
 - [x] Aşama 6, 7, 8 canlı uçtan uca testi (16.12.2026)
 - [x] Aşama 9: yıllık denetim takibi (PR #25)
-- [ ] Aşama 9 canlı uçtan uca testi
+- [x] Aşama 9 canlı uçtan uca testi (23.12.2026: DNT-2026-0002 test kaydı AL-00001 üzerinde; sarı etiket 120 gün, kusur giderildi. Denetim silinmez, yalnız "Düzeltme yap"; ayrı denetim PDF'i yok, yüklenen rapor belgedir)
 - [x] Aşama 10 sunucu (cari, tahsilat, kasa/banka, çek, Açılış Fişi, online ödeme altyapısı, BAYT aktarımı)
 - [x] Aşama 10 web ekranları: ofis (Cari ve tahsilat menüsü), saha (Tahsilatlarım / Tahsilat al), portal (Hesabım); sahibin telefondan bakıp onaylaması bekleniyor
 - [x] Aşama 11 sunucu (giden kutusu, e-posta, anlık bildirim, mesaj geçmişi, mesaj metinleri, bildirim tercihleri; WhatsApp kapalı yer tutucu)
@@ -175,13 +175,14 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Aşama 15 kod (18.12.2026): şifreli gece yedeği + doğrulama, "Yedekler" sayfası ve tek tuşla geri dönüş, yedek uyarıları, yayın öncesi yedek ve başarısız yayında geri dönüş, anahtarlı yayına kilitlenmesiz geçiş, güvenlik duvarı/fail2ban/otomatik güncelleme/kayıt sınırları, güvenlik başlıkları, eksik ortam değişkenleri, 22:30 toplu yayın seçeneği
 - [ ] 💻 Aşama 15 sunucuda ilk çalıştırma sonrası kontrol: gece yedeği "Doğrulandı" mı, `systemctl list-timers` çıktısı, güvenlik başlıkları dış testi, disk durumu
 - [x] 💻 Aşama 15: UptimeRobot izleme adreslerini sahibe ver; SSH anahtarı üretme adımlarını telefon/bilgisayar ekranına göre yaz (19.12.2026, el kitabında)
-- [ ] 💻 Aşama 15: test verisi tarama betiği (yalnız liste) ve sahibe onay tablosu; geçiş günü sıfırlama/temizlik
+- [x] 💻 Aşama 15: test verisi tarama listesi (yalnız okur; PR 74) ve sahibe onay tablosu (Ayarlar > Veri temizliği: seç, önizle, onayla; PR 126)
+- [ ] 💻 Aşama 15 geçiş günü: veritabanını sıfırlama ya da Veri temizliği'nden onaylı test temizliği (Cenk'in "gerçek iş girildi mi" cevabına göre; geçiş günü yapılır)
 - [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)
 - [x] 💻 Cenk 22.12.2026 üç istek: dil seçimi Ayarlar > Dil ve Profilim > Dil'e (üst çubuk ve kişi menüsünden kalktı, hesaba kaydedilir), Profilim'den profil fotoğrafı, avatardan açılan Profilim'de "‹ Geri"
 - [ ] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (web'de var; dil seçimi uygulamada zaten "Ben" ekranında)
 - [x] 💻 Cenk 23.12.2026: portalda (arıza, bakım, Mesajlar) personelin fotoğrafı; müşteri yalnız kendi kaydındaki personelin fotoğrafını imzalı adresle görür
 - [ ] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza) personel fotoğrafı (portal yanıtındaki `photoUrl`; uygulamada henüz yuvarlak resim bileşeni yok)
-- [ ] 💻 Profil fotoğrafı: hesap silme / işten ayrılışta eski fotoğraf dosyalarının diskten temizlenmesi (saklama süresi kararıyla)
+- [x] 💻 Profil fotoğrafı dosya temizliği (23.12.2026): değiştirince/kaldırınca ve hesap silinince hemen; işten ayrılışta 30 gün sonra gece taraması (30 gün varsayım, avukat metniyle teyit)
 - [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
 - [x] 💻 Cenk 23.12.2026: Dağıtım panosu ikinci adım: işi teknisyene sürükle-bırak (masaüstü) / "Ata" seçici (telefon, klavye, harita), 5 sn "Geri al"
 - [ ] 💻 Dağıtım panosu üçüncü adım: zaman çizelgesi (teknisyen başına saat şeridi) ve harita işaretini listeye sürükleme (Cenk isterse)

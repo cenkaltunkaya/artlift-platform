@@ -17,6 +17,7 @@ import { recipientText, type MessageRow, type MessageUsage } from '@/lib/message
 import { useCan } from '@/lib/session';
 import type { Page } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Bu ayın kullanım özeti: SMS (parça), sınır yüzdesi, e-posta ve anlık bildirim. */
 function UsageTiles() {
@@ -79,7 +80,7 @@ function MessagesList() {
   const [kind, setKind] = useState<MessageKind | ''>((params.get('kind') as MessageKind) ?? '');
   const [from, setFrom] = useState(params.get('from') ?? '');
   const [to, setTo] = useState(params.get('to') ?? '');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(params.get('customerId') ? { id: params.get('customerId')!, name: params.get('customerName') ?? '' } : null);
   const recipient = useDeferredValue(q.trim());
 

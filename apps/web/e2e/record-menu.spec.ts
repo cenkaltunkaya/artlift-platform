@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, withOpenHours } from './helpers';
 
 /**
  * Basılı tutma menüsü, masaüstü (Cenk 22.12): sağ tık imlecin yanında, "⋯" düğmesi ve klavye (Shift+F10) aynı menüyü
@@ -41,7 +41,8 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
   const c = await mk(page, '/api/v1/customers', { name: `E2E Sağ Tık Cari ${tag}`, phone: randomPhone() });
   const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Sağ Tık Blok ${tag}` });
   const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: `Sağ ${tag}` });
-  const f = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: `E2E sağ tık ${tag}` });
+  // Mesai dışında (CI akşam da çalışır) arıza nöbetçiye atanır; menü havuzdaki arızanın işlemlerini bekler.
+  const f = await withOpenHours(page, () => mk(page, '/api/v1/faults', { elevatorId: e.id, description: `E2E sağ tık ${tag}` }));
 
   // 1) Sağ tık: imlecin yanında menü; kayıt açılmaz.
   await page.goto(`/faults?q=${tag}`);

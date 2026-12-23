@@ -1173,7 +1173,8 @@
         "deletion_requested": "Account deletion requested",
         "self_deleted": "User deleted their own account",
         "photo": "Profile photo uploaded",
-        "photo_remove": "Profile photo removed"
+        "photo_remove": "Profile photo removed",
+        "photo_purge": "Profile photo deleted (30 days after archiving)"
       },
       "role": {
         "create": "Role created",

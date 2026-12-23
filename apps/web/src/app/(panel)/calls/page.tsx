@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import type { CallNoteList } from '@/lib/calls';
 import { cn } from '@/lib/cn';
 import { useCan } from '@/lib/session';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 type Status = 'open' | 'all';
 
@@ -26,7 +27,7 @@ export default function CallsPage() {
   const can = useCan();
   const [status, setStatus] = useState<Status>('all');
   const [topic, setTopic] = useState<CallTopic | ''>('');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [adding, setAdding] = useState(false);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const query = useDeferredValue(q.trim());

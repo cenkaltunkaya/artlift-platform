@@ -97,6 +97,8 @@ test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', asyn
   await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.goto('/settings');
+  // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
+  await page.getByRole('button', { name: 'Dil', exact: true }).click();
   const group = page.getByRole('radiogroup', { name: 'Dil' });
   await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
   await group.locator('label', { hasText: 'English' }).click();

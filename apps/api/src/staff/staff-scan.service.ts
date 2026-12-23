@@ -11,6 +11,7 @@ import { LeaveService } from './leave.service.js';
 import { StaffAccountService } from './staff-account.service.js';
 import { dayText, fullName, remember, toDay, userRef } from './common.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { UserPhotoService } from '../users/user-photo.service.js';
 
 export type StaffScanResult = {
   accruals: number;
@@ -25,6 +26,7 @@ export type StaffScanResult = {
   lockReminders: number;
   deductionReminders: number;
   expenseDigests: number;
+  photosPurged: number;
 };
 
 /**
@@ -47,6 +49,7 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
     private readonly expenses: ExpenseService,
     private readonly accounts: StaffAccountService,
     private readonly maintenance: MaintenanceService,
+    private readonly photos: UserPhotoService,
   ) {}
 
   onModuleInit() {
@@ -87,7 +90,7 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
    * (belge/demirbaş bitişi, yarın izne çıkacaklar, harcama özeti, ay sonu) Türkiye saatiyle 08:00'den sonra.
    */
   async scan(now = new Date()): Promise<StaffScanResult> {
-    const r: StaffScanResult = { accruals: 0, leaveTomorrow: 0, onCallUnresolved: 0, documents: 0, assets: 0, forgot: 0, startReminders: 0, endReminders: 0, autoClosed: 0, lockReminders: 0, deductionReminders: 0, expenseDigests: 0 };
+    const r: StaffScanResult = { accruals: 0, leaveTomorrow: 0, onCallUnresolved: 0, documents: 0, assets: 0, forgot: 0, startReminders: 0, endReminders: 0, autoClosed: 0, lockReminders: 0, deductionReminders: 0, expenseDigests: 0, photosPurged: 0 };
     const daytime = localParts(now).minutes >= 8 * 60;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     for (const t of tenants) {
@@ -99,7 +102,11 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
         r.startReminders += await this.attendance.startReminders(t.id, now);
         r.endReminders += await this.attendance.endReminders(t.id, now);
         r.forgot += await this.attendance.forgotReminders(t.id, now);
-        if (!daytime) continue;
+        // Gece (08.00 öncesi): arşivde 30 günü dolan kişinin ve kullanılmayan eski profil fotoğrafları diskten silinir.
+        if (!daytime) {
+          r.photosPurged += await this.photos.purge(t.id, now);
+          continue;
+        }
         r.leaveTomorrow += await this.leaveTomorrow(t.id, now);
         r.onCallUnresolved += await this.onCallUnresolved(t.id, now);
         r.documents += await this.documents(t.id, now);

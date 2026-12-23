@@ -18,6 +18,7 @@ import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
 import { StaffTabs } from '@/components/section-tabs';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Anlık bildirim açık/kapalı göstergesi (yalnızca personel; portal kullanıcılarında push yok). */
 function PushIndicator({ user, push }: { user: User; push: Map<string, PushSummaryRow> | null }) {
@@ -58,7 +59,7 @@ export default function UsersPage() {
   const can = useCan();
   const d = useDate();
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('ACTIVE');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
 
   const list = useInfiniteQuery({

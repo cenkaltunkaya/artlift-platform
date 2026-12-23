@@ -6,6 +6,7 @@ import type {
   InspectionResult,
   StepStatus,
   StockUnit,
+  WorkOrderPriority,
   WorkOrderStatus,
   WorkOrderType,
 } from '@artlift/shared';
@@ -22,6 +23,8 @@ export type WorkOrderListItem = {
   number: string;
   type: WorkOrderType;
   status: WorkOrderStatus;
+  /** Aktif şantiye önceliği (24.12.2026). */
+  priority: WorkOrderPriority;
   holdReason: HoldReason | null;
   title: string;
   customer: { id: string; name: string };
@@ -33,6 +36,8 @@ export type WorkOrderListItem = {
   plannedEnd: string | null;
   overdue: boolean;
   daysOverdue: number;
+  /** Planlanan bitişe kalan gün (bugün 0, geçmişte eksi); bitiş yoksa null. */
+  daysLeft: number | null;
   startedAt: string | null;
   completedAt: string | null;
   deliveredAt: string | null;
@@ -52,6 +57,8 @@ export type WorkOrderPage = {
   items: WorkOrderListItem[];
   nextCursor: string | null;
   counts: Record<string, number>;
+  /** Bölüm (`section`) verilince toplam kayıt. */
+  total?: number;
 };
 
 export type WorkOrderStep = {
@@ -143,6 +150,7 @@ export type WorkOrderDetail = {
   number: string;
   type: WorkOrderType;
   status: WorkOrderStatus;
+  priority: WorkOrderPriority;
   holdReason: HoldReason | null;
   holdNote: string;
   heldAt: string | null;
@@ -290,6 +298,10 @@ export const fileUrl = (workOrderId: string, fileId: string) =>
 
 /** Teslimden önce saha işlemlerine açık durumlar. */
 export const FIELD_OPEN: WorkOrderStatus[] = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'];
+
+/** Şantiye ertelenebilir mi (sunucuyla aynı kural): planlanmış ya da beklemede, hiç başlamamış, başlangıç tarihi var. */
+export const canPostponeWorkOrder = (w: { status: WorkOrderStatus; startedAt: string | null; plannedStart: string | null }) =>
+  (w.status === 'PLANNED' || w.status === 'ON_HOLD') && !w.startedAt && !!w.plannedStart;
 
 // ---------------------------------------------------------------- Çevrimdışı gönderim kuyruğu
 

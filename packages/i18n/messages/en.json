@@ -995,7 +995,8 @@
       "overdue": "Planned end passed: {number} ({building}), end {plannedEnd}",
       "quote_pending": "Approved quote not converted to a work order for {days} days: {number} ({customer})",
       "material_missing": "Material missing: {number} ({building}) — {material}",
-      "extra_work": "Extra work needed: {number} ({building}) — {text}"
+      "extra_work": "Extra work needed: {number} ({building}) — {text}",
+      "rescheduled": "Site postponed: {number} ({building}), new start {plannedStart}"
     },
     "inspection": {
       "label_due": "{count, plural, one {# elevator's} other {# elevators'}} inspection label is expiring or expired",
@@ -1564,7 +1565,8 @@
         "usage": "Material used on work order",
         "steps_office_done": "Remaining work order steps marked done by the office",
         "delete": "Work order deleted",
-        "restore": "Work order restored"
+        "restore": "Work order restored",
+        "postpone": "Site postponed"
       },
       "purchase_order": {
         "create": "Purchase order placed",
@@ -2063,7 +2065,10 @@
     "fault_not_trapped": "No one is trapped in this fault.",
     "qr_permission_invalid": "The QR permission is not valid (used, expired or not for this job). Scan the QR or ask again.",
     "qr_permission_not_needed": "No QR permission needed: you can start this job with the code.",
-    "qr_permission_decided": "This request has already been decided."
+    "qr_permission_decided": "This request has already been decided.",
+    "work_order_postpone_range": "The new start must be between tomorrow and 90 days from today.",
+    "work_order_postpone_started": "Only planned sites that have not started can be postponed. Extend a started job with \"Change dates\".",
+    "work_order_postpone_not_later": "The new start must be after the current planned start."
   },
   "customers": {
     "title": "Customers",
@@ -5668,9 +5673,9 @@
     "callManager": "Call manager",
     "noManagerPhone": "The building manager's phone is not on file.",
     "list": {
-      "title": "Work orders",
-      "description": "Modernization and installation jobs: planning, team, materials and delivery.",
-      "new": "Work order without quote",
+      "title": "Active sites",
+      "description": "Approved revision and installation jobs: planning, team, priority, materials and handover.",
+      "new": "Site without a quote",
       "tabs": "Work order view",
       "tab": {
         "open": "Open",
@@ -5682,7 +5687,9 @@
         "COMPLETED": "Completed",
         "DELIVERED": "Delivered",
         "all": "All",
-        "quotes": "Quotes awaiting work order"
+        "quotes": "Quotes awaiting work order",
+        "board": "Overview",
+        "ending": "Ending soon"
       },
       "type": "Type",
       "allTypes": "All types",
@@ -5690,9 +5697,9 @@
       "allResponsible": "Everyone",
       "holdReason": "Hold reason",
       "allHoldReasons": "All reasons",
-      "search": "Work order no, customer, building…",
-      "empty": "No work orders in this view",
-      "emptySearch": "No work orders match your search",
+      "search": "Site no, customer, building…",
+      "empty": "No sites in this view",
+      "emptySearch": "No sites match the search",
       "noTeam": "No team assigned",
       "notPlanned": "Not planned",
       "planned": "{start} – {end}",
@@ -5702,7 +5709,14 @@
       "pendingQuotesHint": "Approved modernization and installation quotes. With \"Open work order\" the steps, materials and customer tasks come from the quote.",
       "openWorkOrder": "Open work order",
       "approvedOn": "approved {date}",
-      "materialMissing": "Material missing"
+      "materialMissing": "Material missing",
+      "kinds": "Site type",
+      "kind": {
+        "all": "All",
+        "REVISION": "Revision",
+        "INSTALLATION": "Installation",
+        "REPAIR_PARTS": "Repair / Parts"
+      }
     },
     "open": {
       "fromQuoteTitle": "Work order for {number}",
@@ -5731,7 +5745,7 @@
       "reasonHint": "Why is it opened without a quote (at least 3 letters)."
     },
     "detail": {
-      "back": "Work orders",
+      "back": "Active sites",
       "notFound": "Work order not found",
       "plan": "Plan",
       "replan": "Team and dates",
@@ -5784,8 +5798,8 @@
       }
     },
     "plan": {
-      "title": "Team and dates",
-      "text": "The responsible technician completes and delivers; everyone in the team records steps, photos and materials.",
+      "title": "Plan the job",
+      "text": "Dates, team and priority. The responsible technician completes and hands over; everyone in the team records steps, photos and materials.",
       "responsible": "Responsible technician",
       "responsibleHint": "Everyone added to the team is notified.",
       "choose": "Choose",
@@ -5796,7 +5810,8 @@
       "confirm": "Save",
       "saved": "Plan saved",
       "savedOnLeave": "Plan saved. {count, plural, one {# team member is} other {# team members are}} on leave on these days.",
-      "onLeaveWarning": "On leave on these days: {names}. You can still save."
+      "onLeaveWarning": "On leave on these days: {names}. You can still save.",
+      "priority": "Priority"
     },
     "holdDialog": {
       "title": "Put on hold",
@@ -6084,6 +6099,70 @@
       "down": "Move {title} down",
       "remove": "Delete {title}",
       "save": "Save"
+    },
+    "board": {
+      "ending": {
+        "title": "Ending soon",
+        "hint": "Less than 10 days to the planned end, or past it"
+      },
+      "started": {
+        "title": "Started",
+        "hint": "Start day has come; urgent first"
+      },
+      "to_plan": {
+        "title": "To plan",
+        "hint": "Waiting for dates and a team"
+      },
+      "upcoming": {
+        "title": "Upcoming",
+        "hint": "Planned jobs starting later"
+      },
+      "showAll": "Show all ({count})",
+      "empty": "No active sites",
+      "emptySearch": "No sites match the search",
+      "emptyHint": "Approved revision and installation quotes appear here as \"To plan\"."
+    },
+    "repairParts": {
+      "empty": "No repair / parts jobs to plan",
+      "hint": "Approved repair and spare-part quotes not linked to a fault. \"Plan the job\" opens a fault record for a technician; parts are handed over from the quote page.",
+      "ordered": "Ordered: {date}",
+      "approvedOn": "approved {date}",
+      "schedule": "Plan the job"
+    },
+    "priority": {
+      "URGENT": "Urgent",
+      "IMPORTANT": "Important",
+      "NORMAL": "Normal"
+    },
+    "daysLeft": {
+      "late": "{days, plural, one {1 day late} other {# days late}}",
+      "today": "ends today",
+      "left": "{days, plural, one {1 day left} other {# days left}}"
+    },
+    "menu": {
+      "assign": "Assign staff",
+      "dates": "Change dates",
+      "postpone": "Postpone",
+      "delete": "Delete"
+    },
+    "postpone": {
+      "title": "Postpone site",
+      "confirm": "Postpone",
+      "description": "The chosen day becomes the new start. The team is notified.",
+      "descriptionEnd": "The chosen day becomes the new start; the end moves by the same number of days. The team is notified.",
+      "done": "Site postponed to {date}"
+    },
+    "endingCard": {
+      "title": "Sites ending soon",
+      "seeAll": "Show all ({count})"
+    },
+    "customerSites": {
+      "activeTitle": "Active sites",
+      "doneTitle": "Completed sites",
+      "count": "{count, plural, =0 {no sites} one {1 site} other {# sites}}",
+      "activeEmpty": "No active sites.",
+      "doneEmpty": "No completed sites.",
+      "plan": "Plan the job"
     }
   },
   "inspections": {

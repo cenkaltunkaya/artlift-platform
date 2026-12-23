@@ -11,6 +11,7 @@ import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { TodayWork } from '@/components/field/today-work';
 import { TodayTasks } from '@/components/tasks/today-tasks';
+import { EndingSitesCard } from '@/components/work-orders/site-cards';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -147,6 +148,8 @@ export default function DashboardPage() {
       {fieldUser && <TodayWork />}
       {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
       {!isCustomer && can('task.read') && <TodayTasks />}
+      {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). */}
+      {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
       {!isCustomer && <DashboardOverview afterTiles={
             can('report.dashboard') ? (

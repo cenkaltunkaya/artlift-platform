@@ -11,6 +11,7 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
+import { CustomerSitesCard } from '@/components/work-orders/site-cards';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
@@ -314,6 +315,17 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
+      {/* 24.12.2026 (Cenk): onaylanan teklif carinin içine "aktif şantiye" olarak düşer; bitenler ayrı bölümde. */}
+      {!prospect && (can('workorder.read') || can('workorder.manage')) && (
+        <>
+          <AccordionItem id="activeSites">
+            <CustomerSitesCard customerId={id} />
+          </AccordionItem>
+          <AccordionItem id="doneSites">
+            <CustomerSitesCard customerId={id} done />
+          </AccordionItem>
+        </>
+      )}
       {can('quote.read') && (
         <AccordionItem id="quotes">
           <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />

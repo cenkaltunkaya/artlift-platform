@@ -120,10 +120,23 @@ interface CreateOptions {
   renewalPeriodStart?: string | null;
 }
 
+/** Onay kancası: teklif "Onaylandı" olduğunda aynı işlemde çalışır (ör. iş emri kendiliğinden açılır; döngüsel bağımlılık olmasın diye kayıtla). */
+export type QuoteApprovalHook = (tx: Tx, ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL' }, quoteId: string) => Promise<unknown>;
+
 @Injectable()
 export class QuoteService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Teklif');
   private timer: NodeJS.Timeout | null = null;
+  private readonly approvalHooks: QuoteApprovalHook[] = [];
+
+  /** 24.12.2026: onaylanan revizyon/montaj teklifinden kendiliğinden şantiye (WorkOrderService kaydeder). */
+  onApproved(hook: QuoteApprovalHook) {
+    this.approvalHooks.push(hook);
+  }
+
+  private async approved(tx: Tx, ctx: Parameters<QuoteApprovalHook>[1], quoteId: string) {
+    for (const h of this.approvalHooks) await h(tx, ctx, quoteId);
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -182,6 +195,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
       if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null });
       if (q.view === 'approved_work') Object.assign(where, { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] } });
+      // Aktif şantiyeler "Tamirat / Parça" sekmesi (24.12.2026): arızaya bağlı olmayan, işe dönüşmemiş onaylı tamirat/parça.
+      if (q.view === 'unplanned_work') Object.assign(where, { status: 'APPROVED', type: q.type && ['REPAIR', 'PARTS'].includes(q.type) ? q.type : { in: ['REPAIR', 'PARTS'] }, faultId: null, workOrderId: null });
       if (q.view === 'not_started') Object.assign(where, NOT_STARTED_WHERE);
       if (q.q) {
         const words = searchKey(q.q).split(' ').filter(Boolean);
@@ -961,6 +976,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         createdById: auth.userId,
       });
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: input.decision });
+      if (input.decision === 'APPROVED' && !q.workOrderId) await this.approved(tx, { tenantId: auth.tenantId, userId: auth.userId, ip, source: 'OFFICE' }, id);
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -1367,6 +1383,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (approve && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id);
       // Ek istekler 1: talep onaylandı/reddedildi → teknisyene bildirim, ofis şeridi ve arıza rozeti kalkar (aynı işlemde).
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id, { type: approve ? 'APPROVED' : 'REJECTED' });
+      if (approve && !q.workOrderId) await this.approved(tx, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip, source: 'PORTAL' }, id);
       const office = await usersWithPermission(tx, 'quote.send');
       await notifyUsers(tx, auth.tenantId, [q.createdBy.id, ...office], 'quote.decided', {
         quoteId: id,

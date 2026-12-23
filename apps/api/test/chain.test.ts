@@ -3,7 +3,7 @@ import { randomUUID as uuid } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client, workOrderOf } from './helpers.js';
 
 /**
  * Bağlı kayıtlar ve "Zincirle iptal et / sil" (docs/01 "Bağlı kayıtlar ve zincirle iptal", Cenk 20.12.2026):
@@ -202,7 +202,7 @@ describe('Bağlı kayıtlar: teklif → iş emri (TKL-2026-0004 → RVZ-2026-000
   it('iş emri (sevk edilen malzemeyle) önce iptal edilir, sonra teklif; teslim edilmiş iş emri durdurur', async () => {
     const s = await setup('Gerçek Sitesi');
     const q = await approve({ type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kabin revizyonu', lines: [{ materialId: s.m.id, quantity: 2 }, { name: 'İşçilik', unit: 'HOUR', quantity: '10', unitPrice: '1000' }] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     expect(w.number).toMatch(/^RVZ-/);
     expect((await owner.post(`/work-orders/${w.id}/dispatch`, { lines: [{ materialId: s.m.id, quantity: '2' }] })).status).toBe(201);
     expect(await stockOf(s.m.id, s.depot)).toBe(3);
@@ -233,7 +233,7 @@ describe('Bağlı kayıtlar: teklif → iş emri (TKL-2026-0004 → RVZ-2026-000
   it('teslim edilmiş iş emri: WORK_ORDER_DELIVERED ile durur', async () => {
     const s = await setup('Gerçek Sitesi');
     const q = await approve({ type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], lines: [{ name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '1000' }] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await sql(`update work_order set status = 'DELIVERED', delivered_at = now() where id = $1`, [w.id]);
     const plan = (await owner.get(`/chain/quote/${q.id}`)).body.plan as Plan;
     expect(plan.blockers).toEqual([expect.objectContaining({ type: 'work_order', code: 'WORK_ORDER_DELIVERED' })]);

@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_EN81_ITEMS, istanbulDate } from '@artlift/shared';
-import { createStaff, loginAs, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OWNER, resetData, sms, startApp, type Client, workOrderOf } from './helpers.js';
 
 /**
  * 19.12.2026 "ofisin günlük hızı" (Ar-Ge hızlı kazanımlar 4-7): teknisyen "Gördüm", tek teknisyen seçicinin iş yükü/izin
@@ -188,7 +188,7 @@ async function revisionWorkOrder(s: Awaited<ReturnType<typeof setup>>) {
   if (q.status !== 201) throw new Error(JSON.stringify(q.body));
   await owner.post(`/quotes/${q.body.id}/send`);
   await owner.post(`/quotes/${q.body.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
-  const w = (await owner.post(`/work-orders/from-quote/${q.body.id}`, {})).body;
+  const w = (await workOrderOf(owner, q.body.id)).body;
   return w as { id: string; version: number };
 }
 

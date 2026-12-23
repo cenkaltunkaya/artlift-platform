@@ -81,8 +81,11 @@ function QuoteDetailView({ id }: { id: string }) {
   useEffect(() => {
     const want = params.get('open');
     const st = q.data?.status;
-    if (!st || (want !== 'share' && want !== 'decision')) return;
-    if (want === 'share' ? st === 'SENT' : (st === 'SENT' || st === 'EXPIRED') && can('quote.record_decision')) setDialog(want);
+    if (!st || (want !== 'share' && want !== 'decision' && want !== 'schedule')) return;
+    // 24.12.2026: Aktif şantiyeler "Tamirat / Parça" sekmesinden "İşi planla" → "İşi teknisyene ver" penceresi.
+    if (want === 'schedule') {
+      if (st === 'APPROVED' && can('fault.open')) setDialog('schedule');
+    } else if (want === 'share' ? st === 'SENT' : (st === 'SENT' || st === 'EXPIRED') && can('quote.record_decision')) setDialog(want);
     router.replace(`/quotes/${id}`, { scroll: false });
   }, [params, q.data?.status, id, router, can]);
 

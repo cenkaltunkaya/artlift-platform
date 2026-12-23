@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, DEFAULT_WORK_HOURS, istanbulDate } from '@artlift/shared';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
 import { contentDisposition } from '../src/common/send-file.js';
-import { client, createStaff, loginAs, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OWNER, resetData, sentSms, sms, startApp, type Client, workOrderOf } from './helpers.js';
 
 /**
  * 18.12.2026 kullanıcı denemesinde (8 kişi) bulunan sunucu hatalarının regresyon testleri.
@@ -209,8 +209,9 @@ describe('(5) EN81-20 maddesi silinen kalemle düşer; tekliften açılan iş em
 
     await owner.post(`/quotes/${q.id}/send`);
     await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
-    const w = await owner.post(`/work-orders/from-quote/${q.id}`, {});
-    expect(w.status).toBe(201);
+    // 24.12.2026: onayla birlikte iş emri kendiliğinden açılır.
+    const w = await workOrderOf(owner, q.id);
+    expect(w.status).toBe(200);
     const en81Steps = w.body.steps.filter((x: { source: string }) => x.source === 'EN81').map((x: { title: string }) => x.title);
     expect(en81Steps).toEqual(['Kumanda panosu topraklama', 'Işık perdesi yok', 'Kuyu aydınlatması']);
 

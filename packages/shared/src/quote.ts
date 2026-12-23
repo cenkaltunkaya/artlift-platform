@@ -460,7 +460,7 @@ export const quoteDeliverSchema = z
 export const quoteOrderedSchema = z.object({ ordered: z.boolean(), version: z.number().int().positive() });
 
 
-export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive'] as const;
+export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive', 'unplanned_work'] as const;
 /** 19.12.2026 Cenk: süresi dolan teklif bu kadar gün sonra kendiliğinden arşive düşer (durumu değişmez, onay hâlâ işlenebilir). */
 export const QUOTE_ARCHIVE_EXPIRED_DAYS = 30;
 export const quoteListSchema = z.object({
@@ -473,6 +473,7 @@ export const quoteListSchema = z.object({
   /**
    * awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça;
    * not_started: onaylandı ama işe dönüşmedi (sözleşme/iş emri açılmamış, tamirat/parçada arıza kaydı açılmamış);
+   * unplanned_work: arızaya bağlı olmayan, işe dönüşmemiş onaylı tamirat/parça (Aktif şantiyeler "Tamirat / Parça" sekmesi, 24.12.2026);
    * archive: iptal ve reddedilenler + geçerliliği 30 günden uzun süre önce dolmuş teklifler (19.12.2026 Cenk)
    */
   view: z.enum(QUOTE_VIEWS).optional(),

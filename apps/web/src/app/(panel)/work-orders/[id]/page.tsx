@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Ban,
+  CalendarClock,
   CalendarRange,
   CheckCircle2,
   FilePlus2,
@@ -30,6 +31,7 @@ import { useCan } from '@/lib/session';
 import {
   ElevatorWorkBadge,
   StepProgress,
+  WorkOrderPriorityBadge,
   WorkOrderStatusBadge,
   WorkOrderTypeBadge,
 } from '@/components/work-orders/badges';
@@ -49,11 +51,12 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
-import { FIELD_OPEN, type WorkOrderDetail } from '@/lib/work-orders';
+import { canPostponeWorkOrder, FIELD_OPEN, type WorkOrderDetail } from '@/lib/work-orders';
+import { WorkOrderPostponeDialog } from '@/components/work-orders/work-order-menu';
 import { PdfButton } from '@/components/pdf-actions';
 
 type Tab = 'steps' | 'materials' | 'tasks' | 'inspection' | 'entries' | 'delivery';
-type DialogKind = 'plan' | 'hold' | 'cancel' | 'deliver' | 'addendum' | 'complete' | null;
+type DialogKind = 'plan' | 'postpone' | 'hold' | 'cancel' | 'deliver' | 'addendum' | 'complete' | null;
 
 /** Ofisten kapatma: kalan zorunlu adımlar listelenir; "yapıldı say" işaretli gelir (kapatanın adıyla yazılır). */
 function OfficeCompleteDialog({ pending, onOpenChange, onConfirm }: { pending: string[]; onOpenChange: (o: boolean) => void; onConfirm: (markRemainingDone: boolean) => Promise<void> }) {
@@ -177,6 +180,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               <span className="font-mono">{w.number}</span>
               <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
               <WorkOrderTypeBadge type={w.type} />
+              <WorkOrderPriorityBadge priority={w.priority} />
             </h1>
             {w.title && <p className="mt-1 font-medium">{w.title}</p>}
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
@@ -217,6 +221,12 @@ function Detail({ w }: { w: WorkOrderDetail }) {
               >
                 <CalendarRange className="size-4" aria-hidden />
                 {w.status === 'TO_PLAN' ? t('plan') : t('replan')}
+              </Button>
+            )}
+            {manage && canPostponeWorkOrder(w) && (
+              <Button variant="secondary" onClick={() => setDialog('postpone')}>
+                <CalendarClock className="size-4" aria-hidden />
+                {tw('menu.postpone')}
               </Button>
             )}
             {((w.permissions.deliver && w.status === 'IN_PROGRESS') || (manage && (w.status === 'PLANNED' || w.status === 'IN_PROGRESS'))) && (
@@ -437,6 +447,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
       </div>
 
       {dialog === 'plan' && <PlanDialog w={w} open onOpenChange={(o) => !o && setDialog(null)} />}
+      {dialog === 'postpone' && <WorkOrderPostponeDialog w={w} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog === 'hold' && <HoldDialog w={w} open onOpenChange={(o) => !o && setDialog(null)} />}
       {dialog === 'complete' && (
         <OfficeCompleteDialog

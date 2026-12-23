@@ -92,6 +92,13 @@ async function approvedQuote(owner: Page, body: object) {
   return q as { id: string; displayNumber: string };
 }
 
+/** Onaylanan teklifin kendiliğinden açılan iş emri (24.12.2026). */
+async function workOrderOf(owner: Page, quoteId: string) {
+  const q = await (await owner.request.get(`/api/v1/quotes/${quoteId}`, { headers: H })).json();
+  expect(q.sourceOfWorkOrder?.id, JSON.stringify(q.status)).toBeTruthy();
+  return (await (await owner.request.get(`/api/v1/work-orders/${q.sourceOfWorkOrder.id}`, { headers: H })).json()) as { id: string; number: string; version: number; createdElevatorId: string | null };
+}
+
 async function userIdByPhoneName(owner: Page, firstName: string) {
   const staff = (await (
     await owner.request.get('/api/v1/elevators/staff-options', { headers: H })
@@ -158,11 +165,10 @@ test('revizyon: teklif → iş emri aç → planla → sahada adımlar → tamam
   await expect(page.getByText(en81.title).first()).toBeVisible();
   await expect(page.getByText(`Kuyu boyası ${tag}`)).toBeVisible();
 
-  // İş emri bekleyen teklifler → İş emri aç.
-  await page.goto('/work-orders?tab=quotes');
-  const row = page.getByRole('listitem').filter({ hasText: customer });
-  await row.getByRole('button', { name: 'İş emri aç' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'İş emrini aç' }).click();
+  // 24.12.2026: onayla birlikte "Planlanacak" şantiye açılır (Aktif şantiyeler > Planlanacaklar).
+  await page.goto('/work-orders');
+  await page.getByPlaceholder('Şantiye no, cari, bina…').fill(customer);
+  await page.getByTestId('wo-section-to_plan').getByRole('listitem').filter({ hasText: customer }).getByRole('link').first().click();
   await page.waitForURL(/\/work-orders\/[0-9a-f-]{36}$/);
   const woUrl = page.url();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -174,7 +180,7 @@ test('revizyon: teklif → iş emri aç → planla → sahada adımlar → tamam
   await expect(page.getByText('Maliyet').first()).toBeVisible();
 
   // Planla: sorumlu teknisyen ve tarihler.
-  await page.getByRole('button', { name: 'Planla' }).click();
+  await page.getByRole('button', { name: 'Planla', exact: true }).click();
   const plan = page.getByRole('dialog');
   await pickTechnician(page, plan.getByLabel('Sorumlu teknisyen'), tech.name);
   await plan.getByLabel('Planlanan bitiş').fill(isoDay(10));
@@ -183,7 +189,7 @@ test('revizyon: teklif → iş emri aç → planla → sahada adımlar → tamam
 
   // Listede de "Malzeme eksik" etiketi görünür (merkez depoda motor yok).
   await page.goto('/work-orders');
-  await page.getByPlaceholder('İş emri no, cari, bina…').fill(customer);
+  await page.getByPlaceholder('Şantiye no, cari, bina…').fill(customer);
   await expect(page.getByRole('listitem').filter({ hasText: customer }).getByText('Malzeme eksik')).toBeVisible();
 
   // Portal: müşteriden beklenen iş görünür.
@@ -262,10 +268,11 @@ test('montaj: "Uygun değil" madde tamamlamayı durdurur; ofis gerekçeyle onayl
     lines: [{ name: 'Montaj', unitPrice: '750000' }],
   });
   const tech = await staffPage(page, browser, 'Teknisyen', `Mnt${tag}`);
-  const w = await mk(page, `/api/v1/work-orders/from-quote/${q.id}`, {
-    elevatorName: `C Blok ${tag}`,
-    driveType: 'HYDRAULIC',
-  });
+  // 24.12.2026: onayla birlikte açılan şantiye (asansör adı teklifin konusundan; tahrik tipi muayeneden önce sorulur).
+  const w = await workOrderOf(page, q.id);
+  const el = await (await page.request.get(`/api/v1/elevators/${w.createdElevatorId}`, { headers: H })).json();
+  const upd = await page.request.patch(`/api/v1/elevators/${w.createdElevatorId}`, { headers: H, data: { name: `C Blok ${tag}`, driveType: 'HYDRAULIC', version: el.version } });
+  expect(upd.status(), await upd.text()).toBe(200);
   const techId = await userIdByPhoneName(page, `Mnt${tag}`);
   const plan = await page.request.put(`/api/v1/work-orders/${w.id}/plan`, {
     headers: H,

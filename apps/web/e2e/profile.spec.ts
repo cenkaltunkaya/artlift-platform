@@ -62,6 +62,8 @@ test('dil Ayarlar > Dil bölümünden değişir; hesapta kalır, başka cihazda 
   // Üst çubukta dil düğmesi yok.
   await expect(page.locator('header').getByRole('button', { name: /Dil|TR/ })).toHaveCount(0);
   await page.goto('/settings');
+  // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
+  await page.getByRole('button', { name: 'Dil', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Dil' }).locator('label', { hasText: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.reload();

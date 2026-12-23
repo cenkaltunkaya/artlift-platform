@@ -272,15 +272,6 @@ export default function SettingsPage() {
   return (
     <div className="pb-20">
       <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
-      {/* Cenk 22.12.2026: dil kişiseldir (yalnız giren kişinin ekranı); firma ayarlarından önce, "Dil" başlığında. */}
-      <section aria-labelledby="settings-personal" className="mb-6 flex flex-col gap-3">
-        <div>
-          <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
-          <p className="text-[13px] text-muted">{t('personal.text')}</p>
-        </div>
-        <LanguageCard />
-        <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
-      </section>
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>
@@ -306,6 +297,22 @@ export default function SettingsPage() {
       ) : (
         <Skeleton className="h-96" />
       )}
+      {/*
+        Kişisel ayarlar en altta (Cenk 23.12.2026: dil bir kez seçilir, sık kullanılmaz; ortalıkta durmasın).
+        Dil kapalı açılır-kapanır bölüm; yalnız giren kişinin ekranını etkiler.
+      */}
+      <section aria-labelledby="settings-personal" className="mt-8 flex flex-col gap-3">
+        <div>
+          <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
+          <p className="text-[13px] text-muted">{t('personal.text')}</p>
+        </div>
+        <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
+        <AccordionGroup>
+          <AccordionItem id="language">
+            <LanguageCard />
+          </AccordionItem>
+        </AccordionGroup>
+      </section>
     </div>
   );
 }

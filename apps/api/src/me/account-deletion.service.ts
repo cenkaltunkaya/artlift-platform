@@ -18,6 +18,7 @@ import { hashPassword, verifyPassword } from '../auth/password.js';
 import { verifyTotp } from '../auth/totp.js';
 import { notifyUsers } from '../messaging/outbox.js';
 import { usersWithPermission } from '../contracts/common.js';
+import { releasePhotoFiles, UserPhotoService } from '../users/user-photo.service.js';
 
 /** Anonimleştirilen kişinin görünen adı ve arızalardaki bildiren adı (iş kaydı silinmez). */
 const DELETED_FIRST = 'Silinmiş';
@@ -35,6 +36,7 @@ export class AccountDeletionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly photos: UserPhotoService,
     @Inject(ENV) env: Env,
   ) {
     this.cipher = new FieldCipher(env.ENCRYPTION_KEY);
@@ -96,7 +98,9 @@ export class AccountDeletionService {
   }
 
   async delete(auth: AuthContext, input: z.output<typeof deleteAccountSchema>, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    // Silinen hesabın profil fotoğrafı işlem kesinleşince diskten de silinir (docs/01 "Profil fotoğrafı").
+    let photoKeys: string[] = [];
+    const result = await this.prisma.tx(auth.tenantId, async (tx) => {
       const user = await tx.user.findUniqueOrThrow({ where: { id: auth.userId } });
       if (!(await verifyPassword(user.passwordHash, input.password)))
         throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
@@ -158,9 +162,11 @@ export class AccountDeletionService {
           lockedUntil: null,
           status: 'INACTIVE',
           archivedAt: now,
+          photoFileId: null,
           version: { increment: 1 },
         },
       });
+      photoKeys = await releasePhotoFiles(tx, [user.photoFileId], now);
       await tx.session.updateMany({
         where: { userId: auth.userId, revokedAt: null },
         data: { revokedAt: now, revokeReason: 'ACCOUNT_DELETED' },
@@ -209,6 +215,7 @@ export class AccountDeletionService {
       }
       return { mode: 'ANONYMIZE' as const, lastManager: sole.length > 0 };
     });
+    return this.photos.discard({ result, discard: photoKeys });
   }
 
   // ---------- Ofis: personel silme talepleri ----------

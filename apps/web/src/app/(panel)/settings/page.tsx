@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Upload } from 'lucide-react';
+import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -245,6 +245,7 @@ function AdminLinks() {
     can('account.manage') && { href: '/account/opening', icon: <ScrollText />, title: tn('opening'), text: t('opening') },
     can('system.backup') && { href: '/system/backups', icon: <DatabaseBackup />, title: tn('backups'), text: t('backups') },
     can('system.backup') && { href: '/system/data-cleanup', icon: <Eraser />, title: tn('dataCleanup'), text: t('dataCleanup') },
+    can('system.diagnose') && { href: '/system/diagnostics', icon: <Stethoscope />, title: tn('diagnostics'), text: t('diagnostics') },
   ].filter((x) => !!x);
   if (!links.length) return null;
   return (

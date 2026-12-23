@@ -289,6 +289,36 @@ export class MaintenanceService {
     });
   }
 
+  /**
+   * Ar-Ge tur 10 (dağıtım panosu): bir günün bakımları — planlanan günü o gün olanlar ve o gün (Türkiye saati)
+   * tamamlananlar. Satırlar ofis listesiyle aynı görünümdedir (sorumlu, gecikti, bina konumu). Bugünse `overdue`
+   * listenin "Gecikti" sayısıdır (önceki aydan kalanlar dahil); diğer günlerde `null`.
+   */
+  async day(auth: AuthContext, date: string) {
+    const period = date.slice(0, 7);
+    if (plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
+    const start = new Date(`${date}T00:00:00+03:00`);
+    const end = new Date(start.getTime() + 86_400_000);
+    const today = istanbulDate();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.maintenance.findMany({
+        where: {
+          deletedAt: null,
+          AND: [
+            { OR: [{ plannedDate: new Date(`${date}T00:00:00Z`) }, { completedAt: { gte: start, lt: end } }] },
+            // Liste kuralı: arşivlenen / montaja alınan asansörün yapılmamış bakımı görünmez.
+            { OR: [{ status: 'COMPLETED' }, { elevator: { archivedAt: null, lifecycle: 'ACTIVE' } }] },
+          ],
+        },
+        select: listSelect,
+        orderBy: [{ status: 'asc' }, { id: 'asc' }],
+        take: 1000,
+      });
+      const overdue = date === today ? await tx.maintenance.count({ where: this.where({ period: periodOf(new Date()), when: 'OVERDUE', limit: 1 } as ListQuery, { carryOver: true }) }) : null;
+      return { items: rows.map((r) => listView(r, today)), overdue };
+    });
+  }
+
   /** Teknisyenin bu ayki listesi: kendisine atanmış asansörler + kendi başlattıkları. */
   async mine(auth: AuthContext, q: { region?: string; q?: string }) {
     const period = periodOf(new Date());
@@ -663,17 +693,21 @@ export class MaintenanceService {
    * bakım yalnız gizlenir (o ayın bakımı listelerden ve sayılardan kalkar). Tamamlanmış bakım geri alınamadığı için silinemez.
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    await this.prisma.tx(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
-      const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
-      if (!m) throw Errors.notFound();
-      this.assertCanCancel(auth, m);
-      if (m.deletedAt) throw alreadyDeleted();
-      if (m.status === 'COMPLETED') throw notDeletable();
-      if (m.status === 'IN_PROGRESS') await this.cancelIn(tx, auth, m, ip);
-      await tx.maintenance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.delete', entityType: 'maintenance', entityId: id, before: { status: m.status, elevator: m.elevator.code, period: periodText(m.period) }, after: { reason }, ip });
-    });
+    await this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+    return { ok: true };
+  }
+
+  /** İşlem içi silme. `closed`: yalnız test verisi temizliği; tamamlanmış bakım durumu değişmeden gizlenir. */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+    const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
+    if (!m) throw Errors.notFound();
+    this.assertCanCancel(auth, m);
+    if (m.deletedAt) throw alreadyDeleted();
+    if (m.status === 'COMPLETED' && !opts.closed) throw notDeletable();
+    if (m.status === 'IN_PROGRESS') await this.cancelIn(tx, auth, m, ip);
+    await tx.maintenance.update({ where: { id }, data: { ...deleteStamp(auth.userId), version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.delete', entityType: 'maintenance', entityId: id, before: { status: m.status, elevator: m.elevator.code, period: periodText(m.period) }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
     return { ok: true };
   }
 

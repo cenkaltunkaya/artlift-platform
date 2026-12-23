@@ -42,15 +42,17 @@ test('avatar → Profilim → üstteki Geri ile gelinen sayfaya dönülür; men�
   await page.getByTestId('user-menu').click();
   await page.getByRole('menuitem', { name: 'Profilim' }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  const back = page.locator('header').getByRole('link', { name: 'Geri' });
-  await expect(back).toBeVisible();
+  // Geri gelinen sayfanın adını taşır (lib/nav-stack).
+  const back = page.getByTestId('header-back');
+  await expect(back).toHaveText('Teklifler');
   await back.click();
   await expect(page).toHaveURL(/\/quotes$/);
 
   // Yeni sekmede doğrudan açılan Profilim'de de Geri var (gelinen sayfa yok: ana sayfaya döner).
   const tab = await ctx.newPage();
   await tab.goto('/profile');
-  await tab.locator('header').getByRole('link', { name: 'Geri' }).click();
+  await expect(tab.getByTestId('header-back')).toHaveText('Ana sayfa');
+  await tab.getByTestId('header-back').click();
   await expect(tab).toHaveURL(/:\d+\/$/);
   await ctx.close();
 });

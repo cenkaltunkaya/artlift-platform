@@ -1,0 +1,195 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { Alert } from '@/components/ui/misc';
+import { DEFAULT_CENTER, hasMapsKey, loadMaps } from '@/components/registry/location-picker';
+
+/** Ar-Ge tur 10: işaret renkleri (lejant da bunları kullanır). Mahsur kırmızı, acil turuncu, normal sarı, bakım mavi, teknisyen yeşil. */
+export const DISPATCH_COLORS = {
+  TRAPPED: '#dc2626',
+  URGENT: '#ea580c',
+  NORMAL: '#eab308',
+  MAINTENANCE: '#2563eb',
+  TECH: '#16a34a',
+} as const;
+export type MapPointKind = keyof typeof DISPATCH_COLORS;
+
+export type MapPoint = {
+  id: string;
+  kind: MapPointKind;
+  lat: number;
+  lng: number;
+  title: string;
+  lines: string[];
+  href?: string;
+  linkLabel?: string;
+  /** Teknisyen dairesindeki baş harfler. */
+  initials?: string;
+};
+
+/** Çizim sırası: mahsur en üstte. */
+const Z: Record<MapPointKind, number> = { TRAPPED: 50, URGENT: 40, TECH: 35, NORMAL: 30, MAINTENANCE: 20 };
+
+function icon(maps: typeof google.maps, p: MapPoint, selected: boolean): google.maps.Symbol {
+  const base = p.kind === 'TECH' ? 13 : 9;
+  return {
+    path: maps.SymbolPath.CIRCLE,
+    scale: selected ? base + 5 : base,
+    fillColor: DISPATCH_COLORS[p.kind],
+    fillOpacity: 1,
+    strokeColor: selected ? '#111827' : '#ffffff',
+    strokeWeight: selected ? 3 : 2,
+    ...(p.kind === 'TECH' ? { labelOrigin: new maps.Point(0, 0) } : {}),
+  };
+}
+
+/** Bilgi penceresinin içeriği: metinler DOM düğümü olarak (kullanıcı verisi HTML olarak yorumlanmaz). */
+function infoContent(p: MapPoint) {
+  const root = document.createElement('div');
+  root.style.cssText = 'font: 13px/1.4 system-ui, sans-serif; color: #111827; max-inline-size: 240px';
+  const title = document.createElement('strong');
+  title.textContent = p.title;
+  root.appendChild(title);
+  for (const l of p.lines) {
+    const d = document.createElement('div');
+    d.textContent = l;
+    root.appendChild(d);
+  }
+  if (p.href && p.linkLabel) {
+    const a = document.createElement('a');
+    a.href = p.href;
+    a.textContent = p.linkLabel;
+    a.style.cssText = 'display: inline-block; margin-block-start: 6px; color: #2563eb; font-weight: 600';
+    root.appendChild(a);
+  }
+  return root;
+}
+
+/**
+ * Dağıtım panosunun haritası (salt okunur). Konum seçicideki yükleyiciyle aynı Google Haritalar betiği. Anahtar yoksa
+ * ya da harita yüklenemezse bilgi kutusu gösterir; sayfanın geri kalanı çalışır. `selectedId` değişince harita oraya
+ * gider, işaret büyür ve bilgi penceresi açılır.
+ */
+export function DispatchMap({
+  points,
+  selectedId,
+  onSelect,
+  locale,
+  visible,
+  noKeyText,
+  failedText,
+}: {
+  points: MapPoint[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  locale: string;
+  /** Telefonda harita sekmesi açılınca true: gizliyken kurulan harita yeniden sığdırılır. */
+  visible: boolean;
+  noKeyText: string;
+  failedText: string;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const infoRef = useRef<google.maps.InfoWindow | null>(null);
+  const markers = useRef(new Map<string, { marker: google.maps.Marker; point: MapPoint }>());
+  const fitted = useRef(false);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const key = hasMapsKey();
+
+  useEffect(() => {
+    if (!key || !el.current) return;
+    let cancelled = false;
+    (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => !cancelled && setFailed(true);
+    loadMaps(locale)
+      .then((maps) => {
+        if (cancelled || !el.current) return;
+        mapRef.current = new maps.Map(el.current, { center: DEFAULT_CENTER, zoom: 11, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, clickableIcons: false });
+        infoRef.current = new maps.InfoWindow();
+        setReady(true);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [key, locale]);
+
+  const fit = () => {
+    const map = mapRef.current;
+    if (!map || !markers.current.size) return;
+    const bounds = new google.maps.LatLngBounds();
+    for (const { point } of markers.current.values()) bounds.extend({ lat: point.lat, lng: point.lng });
+    if (markers.current.size === 1) {
+      map.setCenter(bounds.getCenter());
+      map.setZoom(15);
+    } else map.fitBounds(bounds, 48);
+  };
+
+  // İşaretleri verilerle eşitle (dakikada bir yenilenir; var olan işaret yerinde güncellenir).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const seen = new Set<string>();
+    for (const p of points) {
+      seen.add(p.id);
+      const cur = markers.current.get(p.id);
+      const opts: google.maps.MarkerOptions = {
+        position: { lat: p.lat, lng: p.lng },
+        title: p.title,
+        icon: icon(google.maps, p, p.id === selectedId),
+        zIndex: Z[p.kind] + (p.id === selectedId ? 100 : 0),
+        label: p.initials ? { text: p.initials, color: '#ffffff', fontSize: '11px', fontWeight: '700' } : null,
+      };
+      if (cur) {
+        cur.marker.setOptions(opts);
+        cur.point = p;
+      } else {
+        const marker = new google.maps.Marker({ ...opts, map });
+        marker.addListener('click', () => onSelectRef.current(p.id));
+        markers.current.set(p.id, { marker, point: p });
+      }
+    }
+    for (const [id, m] of markers.current) {
+      if (!seen.has(id)) {
+        m.marker.setMap(null);
+        markers.current.delete(id);
+      }
+    }
+    if (!fitted.current && markers.current.size) {
+      fitted.current = true;
+      fit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, points, selectedId]);
+
+  // Seçilen işarete git ve bilgi penceresini aç.
+  useEffect(() => {
+    const map = mapRef.current;
+    const info = infoRef.current;
+    if (!ready || !map || !info) return;
+    const m = selectedId ? markers.current.get(selectedId) : undefined;
+    if (!m) {
+      info.close();
+      return;
+    }
+    map.panTo({ lat: m.point.lat, lng: m.point.lng });
+    if ((map.getZoom() ?? 0) < 14) map.setZoom(15);
+    info.setContent(infoContent(m.point));
+    info.open({ map, anchor: m.marker });
+  }, [ready, selectedId, visible]);
+
+  // Gizli sekmede kurulan harita görünür olunca sığdırılır.
+  useEffect(() => {
+    if (visible && ready && !selectedId) fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, ready]);
+
+  if (!key || failed)
+    return (
+      <div data-testid="dispatch-map-info">
+        <Alert tone="brand">{failed ? failedText : noKeyText}</Alert>
+      </div>
+    );
+  return <div ref={el} data-testid="dispatch-map" className="h-[65dvh] w-full overflow-hidden rounded-xl bg-canvas lg:h-[calc(100dvh-15rem)]" />;
+}

@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { DeleteAccountCard } from '@/components/delete-account';
 import { LanguageCard } from '@/components/locale-switcher';
 import { ProfilePhoto } from '@/components/profile-photo';
-import { BackToPrevious } from '@/components/registry/back-link';
+import { BackLink } from '@/components/registry/back-link';
 import { PasswordInput } from '@/components/password-input';
 import { SessionList } from '@/components/session-list';
 import { Button } from '@/components/ui/button';
@@ -335,13 +335,13 @@ function IdentityCard() {
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
-  const tc = useTranslations('common');
+  const tn = useTranslations('nav');
   const me = useMe();
   return (
     <div className="flex flex-col gap-6">
-      {/* Cenk 22.12.2026: avatardan açılınca geri dönüş yolu (telefonda üst çubukta "‹ Geri"). */}
+      {/* Cenk 22.12.2026: avatardan açılınca geri dönüş yolu; geri gelinen sayfaya (lib/nav-stack), doğrudan açılınca Ana sayfa. */}
       <div className="-mb-6">
-        <BackToPrevious fallback="/" label={tc('back')} />
+        <BackLink href="/">{tn('dashboard')}</BackLink>
       </div>
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
       <IdentityCard />

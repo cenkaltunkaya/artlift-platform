@@ -29,6 +29,7 @@ import { vehicleDepotOf } from '../stock/depots.service.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createPartRequestSchema>;
 type ListQuery = z.output<typeof partRequestListSchema>;
@@ -142,7 +143,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
   /** 15 dk tekrar uyarısı ve "müşteri cevap vermedi" taraması dakikada bir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.scan().catch((e) => this.logger.error(e)), 60_000);
+    registerJob('part_requests', 60_000);
+    this.timer = setInterval(() => void trackJob('part_requests', () => this.scan()).catch((e) => this.logger.error(e)), 60_000);
   }
 
   onModuleDestroy() {
@@ -781,26 +783,63 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
    * Reddedilmiş/geri çekilmiş/iptal talep yalnız gizlenir. Takılmış (INSTALLED) parça talebi iptal edilemediği için silinemez.
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    await this.prisma.tx(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM fault_part_request WHERE id = ${id}::uuid FOR UPDATE`;
-      const r = await this.load(tx, id);
-      if (!r) throw Errors.notFound();
-      if (r.deletedAt) throw alreadyDeleted();
-      if (r.status === 'INSTALLED') throw notDeletable();
-      if ((['AWAITING_PRICE', 'QUOTED', 'APPROVED'] as PartRequestStatus[]).includes(r.status)) await this.cancelIn(tx, auth, r, reason, ip);
-      await tx.faultPartRequest.update({ where: { id }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.delete', entityType: 'fault_part_request', entityId: id, before: { status: r.status, fault: r.fault.number }, after: { reason }, ip });
+    await this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+    return { ok: true };
+  }
+
+  /**
+   * Silmenin işlem içi hali. Bağlı teklif iptal edilmiş haldeyse (talep iptaliyle ya da önceden) aynı anda gizlenir
+   * (22.12.2026): aynı silinme anı yazılır, geri getirme ikisini birlikte döndürür. `closed`: yalnız test verisi
+   * temizliği; takılmış (INSTALLED) talep durumu değişmeden gizlenir.
+   */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM fault_part_request WHERE id = ${id}::uuid FOR UPDATE`;
+    const r = await this.load(tx, id);
+    if (!r) throw Errors.notFound();
+    if (r.deletedAt) throw alreadyDeleted();
+    if (r.status === 'INSTALLED' && !opts.closed) throw notDeletable();
+    if ((['AWAITING_PRICE', 'QUOTED', 'APPROVED'] as PartRequestStatus[]).includes(r.status)) await this.cancelIn(tx, auth, r, reason, ip);
+    const stamp = deleteStamp(auth.userId);
+    await tx.faultPartRequest.update({ where: { id }, data: stamp });
+    let quoteHidden: string | null = null;
+    if (r.quoteId) {
+      const q = await tx.quote.findUnique({ where: { id: r.quoteId }, select: { number: true, status: true, deletedAt: true } });
+      if (q && !q.deletedAt && q.status === 'CANCELLED') {
+        await tx.quote.updateMany({ where: { number: q.number, deletedAt: null }, data: stamp });
+        quoteHidden = q.number;
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.delete', entityType: 'quote', entityId: r.quoteId, before: { number: q.number, status: q.status }, after: { reason, partRequestId: id }, ip });
+      }
+    }
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'fault_part_request.delete',
+      entityType: 'fault_part_request',
+      entityId: id,
+      before: { status: r.status, fault: r.fault.number },
+      after: { reason, quote: quoteHidden, ...(opts.chain ? { chain: true } : {}) },
+      ip,
     });
     return { ok: true };
   }
 
+  /** Geri getir: talep ve onunla birlikte (aynı anda) gizlenen teklif birlikte döner. */
   async restore(auth: AuthContext, id: string, ip: string) {
     await this.prisma.tx(auth.tenantId, async (tx) => {
       const r = await this.load(tx, id);
       if (!r) throw Errors.notFound();
       if (!r.deletedAt) throw notDeleted();
       await tx.faultPartRequest.update({ where: { id }, data: RESTORE_STAMP });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.restore', entityType: 'fault_part_request', entityId: id, after: { fault: r.fault.number }, ip });
+      let quote: string | null = null;
+      if (r.quoteId) {
+        const q = await tx.quote.findUnique({ where: { id: r.quoteId }, select: { number: true, deletedAt: true } });
+        if (q?.deletedAt && q.deletedAt.getTime() === r.deletedAt.getTime()) {
+          await tx.quote.updateMany({ where: { number: q.number, deletedAt: q.deletedAt }, data: RESTORE_STAMP });
+          quote = q.number;
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.restore', entityType: 'quote', entityId: r.quoteId, after: { number: q.number, partRequestId: id }, ip });
+        }
+      }
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.restore', entityType: 'fault_part_request', entityId: id, after: { fault: r.fault.number, quote }, ip });
     });
     return this.get(auth, id);
   }

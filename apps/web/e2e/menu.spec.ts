@@ -53,7 +53,7 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(nav.getByRole('link', { name: 'Benim işlerim' })).toBeVisible();
 
   const items: Record<string, string[]> = {
-    'Saha işleri': ['Arızalar', 'Bakım planı', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
+    'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
     Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Asansörler', 'Portal kullanıcıları'],
     Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
@@ -127,7 +127,7 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
   // Ayarlar içindeki yönetim bölümü.
   await page.goto('/settings');
   const hub = page.getByRole('region', { name: 'Yönetim ve veri' });
-  await expect(hub.getByRole('link')).toHaveText([/Roller ve yetkiler/, /Veri aktarımı/, /Açılış Fişi yükle/, /Yedekler/, /Veri temizliği/]);
+  await expect(hub.getByRole('link')).toHaveText([/Roller ve yetkiler/, /Veri aktarımı/, /Açılış Fişi yükle/, /Yedekler/, /Veri temizliği/, /Sorunları tara/]);
 });
 
 test('Ctrl+K eski adlarla ve menüde olmayan sayfaları da bulur', async ({ page }) => {
@@ -167,6 +167,9 @@ test('ofis telefonda: çekmecede 9 grup, Harcamalar, Profilim, Bildirim tercihle
     const nav = drawer.getByRole('navigation', { name: 'Ana menü' });
     await expect(groupTitles(nav)).toHaveText(ALL_GROUPS);
     await expect(nav.locator('button[aria-expanded] > span:first-child')).toHaveText(GROUPS);
+    // Ar-Ge tur 10: ofis (arıza atama izni) dağıtım panosunu görür.
+    await nav.getByRole('button', { name: 'Saha işleri', exact: true }).click();
+    await expect(nav.getByRole('link', { name: 'Dağıtım panosu' })).toHaveAttribute('href', '/dispatch');
     await nav.getByRole('button', { name: 'Personel', exact: true }).click();
     await expect(nav.getByRole('link', { name: 'Harcamalar', exact: true })).toHaveAttribute('href', '/staff/expenses');
     await expect(nav.getByRole('link', { name: 'Avans ve harcamalar' })).toHaveCount(0);
@@ -216,7 +219,8 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
     await expect(t).toHaveURL(/\/field\/scan$/);
     await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
     // Ar-Ge tur 8 (22.12): cari ve asansör listeleri adresle de açılmaz (sunucu da aramasız listeyi vermez).
-    for (const path of ['/customers', '/elevators']) {
+    // Ar-Ge tur 10: dağıtım panosu teknisyende menüde yok (yukarıdaki tam liste) ve adresle de açılmaz.
+    for (const path of ['/customers', '/elevators', '/dispatch']) {
       await t.goto(path);
       await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
     }

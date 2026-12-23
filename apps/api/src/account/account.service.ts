@@ -43,6 +43,7 @@ import {
   ZERO,
   type Dec,
 } from './ledger.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ManualInput = z.output<typeof manualEntrySchema>;
 type OpeningInput = z.output<typeof singleOpeningSchema>;
@@ -144,9 +145,12 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   /** Günlük taramalar saatte bir denenir, Türkiye saatiyle 08:00'den sonra çalışır (testte kapalı, elle çağrılır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('account', 60 * 60_000, 50_000);
     const run = () => {
       const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-      if (hour >= 8) void this.scan().catch((e) => this.logger.error(e));
+      void trackJob('account', async () => {
+        if (hour >= 8) await this.scan();
+      }).catch((e) => this.logger.error(e));
     };
     setTimeout(run, 50_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
@@ -451,22 +455,24 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
    */
   async deleteEntry(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.locale(auth.tenantId);
-    return this.run(auth.tenantId, async (tx) => {
-      const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
-      if (!e) throw Errors.notFound();
-      if (e.deletedAt) throw alreadyDeleted();
-      if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
-      let warning: string | null = null;
-      let reversalId = e.reversedById;
-      if (!reversalId) {
-        const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
-        reversalId = r.reversal.id;
-        if (r.baytCorrection) warning = 'BAYT_CORRECTION_REQUIRED';
-      }
-      await tx.accountEntry.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.delete', entityType: 'account_entry', entityId: id, before: { number: e.number, reversed: Boolean(e.reversedById) }, after: { reversalId, reason }, ip });
-      return { ok: true, warning };
-    });
+    return this.run(auth.tenantId, (tx) => this.deleteEntryInTx(tx, auth, locale, id, reason, ip));
+  }
+
+  async deleteEntryInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
+    const e = await tx.accountEntry.findUnique({ where: { id }, select: { id: true, number: true, kind: true, reversedById: true, deletedAt: true } });
+    if (!e) throw Errors.notFound();
+    if (e.deletedAt) throw alreadyDeleted();
+    if (e.kind === 'PAYMENT' || e.kind === 'REVERSAL') throw notDeletable();
+    let warning: string | null = null;
+    let reversalId = e.reversedById;
+    if (!reversalId) {
+      const r = await this.reverseIn(tx, auth, locale, id, reason, ip);
+      reversalId = r.reversal.id;
+      if (r.baytCorrection) warning = 'BAYT_CORRECTION_REQUIRED';
+    }
+    await tx.accountEntry.updateMany({ where: { id: { in: [id, reversalId] } }, data: deleteStamp(auth.userId) });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.delete', entityType: 'account_entry', entityId: id, before: { number: e.number, reversed: Boolean(e.reversedById) }, after: { reversalId, reason, ...(opts.chain ? { chain: true } : {}) }, ip });
+    return { ok: true, warning };
   }
 
   async restoreEntry(auth: AuthContext, id: string, ip: string) {

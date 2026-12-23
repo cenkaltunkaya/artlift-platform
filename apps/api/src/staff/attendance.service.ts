@@ -136,6 +136,31 @@ export class AttendanceService {
     });
   }
 
+  /**
+   * Ar-Ge tur 10 (dağıtım panosu): kişilerin bir günkü mesai durumu — `today()` ile aynı kural (düzeltilmiş kayıtlar,
+   * gece yarısını geçen giriş önceki günden). Konumlu kayıtlar "son bilinen konum" için ayrıca döner (yalnız o günün).
+   */
+  async dayStatus(tx: Tx, userIds: string[], date: string) {
+    const out = new Map<string, { checkedIn: boolean; startedAt: Date | null; endedAt: Date | null; located: { latitude: number; longitude: number; at: Date; kind: 'CHECK_IN' | 'CHECK_OUT' }[] }>();
+    if (!userIds.length) return out;
+    const rows = await effective(tx, { userId: { in: userIds }, workDate: { in: [toDay(date), toDay(addDays(date, -1))] } });
+    for (const id of userIds) {
+      const mine = rows.filter((r) => r.userId === id);
+      const open = [...mine].reverse().find((r) => r.kind === 'CHECK_IN');
+      const closedAfter = open ? mine.some((r) => r.kind === 'CHECK_OUT' && r.at >= open.at) : true;
+      const todays = mine.filter((r) => dayText(r.workDate) === date);
+      out.set(id, {
+        checkedIn: Boolean(open && !closedAfter),
+        startedAt: todays.find((r) => r.kind === 'CHECK_IN')?.at ?? null,
+        endedAt: [...todays].reverse().find((r) => r.kind === 'CHECK_OUT')?.at ?? null,
+        located: todays
+          .filter((r) => r.latitude !== null && r.longitude !== null)
+          .map((r) => ({ latitude: Number(r.latitude), longitude: Number(r.longitude), at: r.locationCapturedAt ?? r.at, kind: r.kind })),
+      });
+    }
+    return out;
+  }
+
   /** Bir kişinin bir günlük kayıtları (puantaj satırına dokununca). */
   async day(auth: AuthContext, userId: string, date: string) {
     assertSelfOr(auth, userId, 'attendance.read', 'attendance.manage');

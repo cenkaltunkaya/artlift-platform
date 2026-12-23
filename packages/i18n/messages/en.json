@@ -16,6 +16,7 @@
     "archived": "Archived",
     "search": "Search",
     "loadMore": "Show more",
+    "moreActions": "More actions",
     "all": "All",
     "yes": "Yes",
     "no": "No",
@@ -114,6 +115,7 @@
     "maintenance": "Maintenance plan",
     "fieldFaults": "My faults",
     "faults": "Faults",
+    "dispatch": "Dispatch board",
     "portalHome": "My buildings",
     "portalApprovals": "Pending approvals",
     "portalUsers": "Portal users",
@@ -198,6 +200,7 @@
     "suppliersTab": "Suppliers",
     "deleted": "Deleted records",
     "portalScorecard": "Performance scorecard",
+    "diagnostics": "Find problems",
     "userMenu": "Account menu: {name}"
   },
   "auth": {
@@ -777,7 +780,8 @@
     },
     "system": {
       "_title": "System",
-      "backup": "View backups and restore the system to a backup"
+      "backup": "View backups and restore the system to a backup",
+      "diagnose": "Find problems and safe fixes (owner only)"
     }
   },
   "settings": {
@@ -826,7 +830,8 @@
       "import": "Upload customer, elevator and contract lists from Excel",
       "opening": "Write opening balances in one go",
       "backups": "Daily backups and restore",
-      "dataCleanup": "Test records before going live"
+      "dataCleanup": "Test records before going live",
+      "diagnostics": "Check the system, fix problems with one button"
     },
     "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped.",
     "personal": {
@@ -1252,7 +1257,8 @@
         "backup_restored": "System restored to a backup",
         "backup_restore_failed": "Restore failed",
         "backup_restore_rejected": "Restore request rejected",
-        "backup_alert": "Backup or disk alert sent"
+        "backup_alert": "Backup or disk alert sent",
+        "diagnostic_fix": "Troubleshooting: fix applied"
       },
       "account": {
         "charge_maintenance": "Maintenance fee charged to customer",
@@ -1513,6 +1519,12 @@
         "create": "Call note written",
         "done": "Call returned",
         "archive": "Call note archived"
+      },
+      "chain": {
+        "run": "Cancelled together with linked records"
+      },
+      "data_cleanup": {
+        "run": "Bulk test data cleanup"
       }
     },
     "generic": "{module}: other action",
@@ -1561,7 +1573,9 @@
       "purchase_order": "Purchase order",
       "supplier": "Supplier",
       "contact": "Contact",
-      "call": "Call note"
+      "call": "Call note",
+      "chain": "Linked records",
+      "data_cleanup": "Data cleanup"
     },
     "filters": {
       "person": "Person",
@@ -1920,7 +1934,7 @@
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
     "already_in_portal": "This contact is already in the portal for this place.",
-    "record_not_deletable": "This record cannot be deleted in its current state (records that cannot be cancelled cannot be deleted).",
+    "record_not_deletable": "This record cannot be deleted on its own in this state. If it has linked records, use \"Cancel / delete with links\" in the \"Linked records\" band at the top.",
     "record_already_deleted": "This record is already deleted.",
     "record_not_deleted": "This record is not deleted.",
     "maintenance_deleted": "This month's maintenance was deleted by the office. Ask the office to restore it.",
@@ -1928,7 +1942,15 @@
     "call_note_who": "Type the caller's name or phone, or pick a customer.",
     "call_note_link": "The selected customer, building or contact was not found.",
     "call_note_not_open": "This note is not in the call-back list.",
-    "fault_sms_no_phone": "The selected person has no phone number."
+    "fault_sms_no_phone": "The selected person has no phone number.",
+    "chain_plan_changed": "Linked records changed while you were looking. Close the window and check the list again.",
+    "chain_blocked": "A record in this chain cannot be undone; nothing was changed.",
+    "chain_permission_missing": "You lack permission for some links of this chain; nothing was changed.",
+    "chain_nothing_to_do": "Nothing left to undo.",
+    "diagnostics_busy": "Another scan is running right now. Try again shortly.",
+    "diagnostic_not_fixable": "There is no automatic fix for this check.",
+    "diagnostic_nothing_to_fix": "No records selected to fix.",
+    "diagnostic_not_measurable": "This check cannot be measured right now."
   },
   "customers": {
     "title": "Customers",
@@ -2741,7 +2763,9 @@
       "payment": "Payment {number}",
       "online": "Online payment {number}",
       "reversal": "Reversal: {number} – {text}",
-      "bounced": "Bounced cheque {chequeNo}"
+      "bounced": "Bounced cheque {chequeNo}",
+      "chainCancel": "Cancelled with linked records: {number}",
+      "testCleanup": "Test data cleanup"
     },
     "asset": {
       "title": "Asset Handover Record",
@@ -3625,6 +3649,106 @@
     "targetTrapped": "Trapped passenger (min)",
     "targetUrgent": "Urgent (min)",
     "targetNormal": "Normal (min)"
+  },
+  "dispatch": {
+    "title": "Dispatch board",
+    "description": "Open faults, the day's maintenance and technicians on one screen. Assignment is done on the fault's own page.",
+    "emptyTitle": "Nothing to show on the board.",
+    "updated": "Last refresh {time} · refreshes every minute",
+    "pastDay": "Past day: faults are the currently open faults; maintenance, attendance and locations belong to that day.",
+    "futureDay": "Tomorrow: faults are the currently open faults; there is no attendance yet, locations are from today.",
+    "privacy": "Technician location comes only from work moments the person taps themselves (arrival on site, starting maintenance, Start / End day); there is no continuous tracking. If there is no record that day, the location of the last building they worked at is shown.",
+    "day": {
+      "label": "Day",
+      "yesterday": "Yesterday",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "tabs": {
+      "label": "Board sections",
+      "list": "List",
+      "technicians": "Technicians",
+      "map": "Map"
+    },
+    "band": {
+      "trapped": "Trapped",
+      "pool": "In pool",
+      "open": "Open faults",
+      "maintenance": "Maintenance today",
+      "overdue": "Overdue maintenance"
+    },
+    "faults": {
+      "title": "Open faults",
+      "empty": "No open faults.",
+      "unassigned": "Not assigned",
+      "open": "Open fault",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "noLocation": "Building location not entered",
+      "truncated": "Too many open faults; showing the first 1000."
+    },
+    "stage": {
+      "POOL": "In pool",
+      "ASSIGNED": "Assigned",
+      "EN_ROUTE": "On the way",
+      "ON_SITE": "On site"
+    },
+    "priority": {
+      "TRAPPED": "Trapped",
+      "URGENT": "Urgent",
+      "NORMAL": "Normal"
+    },
+    "maintenance": {
+      "title": "Maintenance of the day",
+      "marker": "Maintenance",
+      "empty": "No maintenance planned for this day.",
+      "open": "Open maintenance",
+      "noTechnician": "No technician",
+      "overdueLink": "{count} overdue maintenance (from earlier days) — open list"
+    },
+    "mstate": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "Started",
+      "OVERDUE": "Overdue",
+      "DONE": "Done"
+    },
+    "tech": {
+      "title": "Technicians",
+      "empty": "No field staff.",
+      "onCall": "On call",
+      "onLeave": "On leave",
+      "checkedIn": "At work",
+      "notStarted": "Day not started",
+      "dayEnded": "Day ended",
+      "onSite": "On site",
+      "counts": "{faults} open faults · {maintenances} maintenance ({done} done)",
+      "jobs": "Current jobs",
+      "lastLocation": "Last location: {source} · {time}",
+      "lastLocationBuilding": "Last location: {source} · {building} · {time}",
+      "noLocation": "No location information",
+      "showOnMap": "Show on map",
+      "call": "Call"
+    },
+    "source": {
+      "FAULT_ARRIVAL": "Arrival on site",
+      "MAINTENANCE_START": "Maintenance start",
+      "CHECK_IN": "Start day",
+      "CHECK_OUT": "End day",
+      "LAST_BUILDING": "Last building worked at"
+    },
+    "map": {
+      "legend": "Map colours",
+      "noKey": "Map is off: no Google Maps key has been entered. The list and technicians keep working.",
+      "failed": "The map could not be loaded. The list and technicians keep working.",
+      "unplaced": "{count} records are not on the map because their building has no location.",
+      "legendItem": {
+        "TRAPPED": "Trapped",
+        "URGENT": "Urgent",
+        "NORMAL": "Normal fault",
+        "MAINTENANCE": "Maintenance",
+        "TECH": "Technician"
+      }
+    }
   },
   "register": {
     "title": "Customer portal registration",
@@ -6092,6 +6216,14 @@
     "dashboard": {
       "title": "Label status",
       "open": "Inspection tracking"
+    },
+    "appointmentPage": {
+      "notFound": "Appointment not found.",
+      "back": "Inspections",
+      "title": "Inspection appointment · {date}",
+      "cancelled": "Appointment cancelled: {reason}",
+      "details": "Details",
+      "inspection": "Inspection record:"
     }
   },
   "account": {
@@ -6765,7 +6897,27 @@
       "hasOpening": "This account already has an Opening Entry; a second one cannot be posted. If the carried-over amount must change, reverse the existing Opening Entry and post it again with the correct amount.",
       "toOpening": "Post as Opening Entry"
     },
-    "deleteEntry": "Delete entry {number}"
+    "deleteEntry": "Delete entry {number}",
+    "entryPage": {
+      "notFound": "Account entry not found.",
+      "reverse": "Reverse",
+      "date": "Date",
+      "dueDate": "Due date",
+      "total": "Total",
+      "invoice": "Invoice",
+      "amounts": "Amounts",
+      "net": "Net",
+      "vat": "VAT",
+      "withholding": "Withholding",
+      "open": "Open amount",
+      "invoiceNo": "Invoice no",
+      "reason": "Reason",
+      "original": "Open original entry",
+      "source": "Open source record",
+      "reversal": "Open reversal",
+      "allocations": "Allocations",
+      "allocationsHint": "Entries that settle this line or that this line settles."
+    }
   },
   "messageTemplates": {
     "sms": {
@@ -10385,7 +10537,7 @@
   "dataCleanup": {
     "title": "Data cleanup",
     "description": "List of test and trial records (for go-live).",
-    "notice": "This list only shows records; nothing is deleted. It is presented for your approval on go-live day.",
+    "notice": "The scan only shows records. Select the test records to clean up: everything linked is previewed in order first, and nothing changes until you confirm. Records are not deleted; they are cancelled and leave the lists.",
     "loadError": "The list could not be loaded. Refresh the page.",
     "summary": {
       "matchedTitle": "Records that look like tests",
@@ -10451,6 +10603,19 @@
       "workOrders": "{n, plural, one {# work order} other {# work orders}}",
       "payments": "{n, plural, one {# payment} other {# payments}}",
       "accountEntries": "{n, plural, one {# account entry} other {# account entries}}"
+    },
+    "bulk": {
+      "selectGroup": "Select all",
+      "clearGroup": "Clear selection",
+      "selectOne": "Select {name}",
+      "selected": "{n, plural, one {# record selected} other {# records selected}}",
+      "clear": "Clear selection",
+      "preview": "Preview and clean up",
+      "dialogTitle": "Clean up test records",
+      "dialogText": "Everything linked to the selected records is listed below in order. Nothing changes until you confirm; then it is done at once (all or nothing).",
+      "confirm": "{n, plural, one {Confirm # step} other {Confirm # steps}}",
+      "nothing": "Nothing left to do for the selected records (already cancelled and hidden).",
+      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}"
     }
   },
   "firstLocation": {
@@ -10536,5 +10701,397 @@
     "restore": "Restore",
     "restoredToast": "Record restored.",
     "loadMore": "Show more"
+  },
+  "chain": {
+    "title": "Linked records ({count})",
+    "summary": "{count, plural, one {# linked record is undone before this record is cancelled.} other {# linked records are undone in order before this record is cancelled.}}",
+    "summaryBlocked": "A linked record cannot be undone; see the order.",
+    "summaryNone": "No linked record needs to be undone first.",
+    "rootDeleted": "This record was deleted; linked records are listed below.",
+    "open": "Cancel / delete with links",
+    "showOrder": "In what order are they undone?",
+    "hideOrder": "Hide order",
+    "deleted": "Deleted",
+    "relation": {
+      "source": "Source",
+      "dependent": "Linked",
+      "related": "Related"
+    },
+    "type": {
+      "quote": "Quote",
+      "work_order": "Work order",
+      "contract": "Contract",
+      "part_request": "Part request",
+      "fault": "Fault",
+      "maintenance": "Maintenance",
+      "stock_movement": "Stock movement",
+      "account_entry": "Account entry",
+      "payment": "Payment",
+      "customer": "Customer",
+      "inspection": "Inspection"
+    },
+    "status": {
+      "REVERSED": "Reversed",
+      "ARCHIVED": "Archived",
+      "ACTIVE": "Valid"
+    },
+    "effect": {
+      "stockBack": "{depot}: {qty} {unit} {name} goes back into stock",
+      "stockOut": "{depot}: {qty} {unit} {name} goes back out of stock",
+      "debtBack": "{customer}: a reversal of the {amount} charge is posted (balance goes down)",
+      "creditBack": "{customer}: a reversal of the {amount} credit is posted (balance goes up)",
+      "paymentBack": "{customer}: the {amount} payment is reversed (debt reopens, money leaves the cash account)",
+      "moneyHidden": "The account amount is reversed (you cannot see amounts)"
+    },
+    "action": {
+      "REVERSE_HIDE": "A reversal is posted, then it leaves the lists",
+      "CANCEL_HIDE": "Cancelled, then leaves the lists",
+      "HIDE": "Already cancelled; only leaves the lists",
+      "HIDE_CLOSED": "Closed record: leaves the lists without a status change",
+      "HARD_DELETE": "Never-sent draft: deleted completely",
+      "TERMINATE": "Contract is terminated as of today (not deleted)",
+      "ARCHIVE": "Customer is archived with its buildings and elevators"
+    },
+    "blockedTitle": "This chain cannot be undone:",
+    "blocker": {
+      "WORK_ORDER_DELIVERED": "Work order {number} was delivered (signed report); it cannot be cancelled.",
+      "FAULT_RESOLVED": "Fault {number} is closed; it cannot be cancelled.",
+      "MAINTENANCE_COMPLETED": "Maintenance {number} is completed; it cannot be undone.",
+      "PART_INSTALLED": "The part for fault {number} was installed; the request cannot be cancelled.",
+      "ENTRY_INVOICED": "Charge {number} was exported to BAYT or invoiced; a credit note is needed in accounting first.",
+      "ENTRY_PAID": "Payment {ref} is matched to charge {number}; reverse the payment first.",
+      "PAYMENT_EXPORTED": "Payment {number} was exported to BAYT; it cannot be undone.",
+      "PAYMENT_ONLINE": "Payment {number} is an online card payment; refunds go through the payment provider.",
+      "RENEWAL_APPLIED": "Renewal quote {number} was applied to contract {ref}; correct the price on the contract."
+    },
+    "openRef": "Open {number}",
+    "missingPermissions": "You lack permission for some links of this chain. Missing:",
+    "permission": {
+      "quote_create": "Prepare quotes",
+      "workorder_manage": "Manage work orders",
+      "contract_manage": "Manage contracts",
+      "fault_manage": "Manage faults",
+      "maintenance_manage": "Manage maintenance",
+      "stock_move": "Post stock movements",
+      "account_manage": "Manage customer accounts",
+      "payment_manage": "Manage payments",
+      "customer_archive": "Archive customers"
+    },
+    "dialogTitle": "{number}: cancel / delete with links",
+    "dialogText": "{count, plural, one {The # step below is} other {The # steps below are}} done in this order, at once: all or nothing.",
+    "dialogBlocked": "This chain cannot be undone right now, for the reason below.",
+    "confirm": "{count, plural, one {Confirm # step} other {Confirm # steps}}",
+    "restoreHint": "Records are not deleted: they leave the lists and can be restored from Admin > Deleted (as cancelled; stock and money do not change again).",
+    "reason": "Reason",
+    "reasonHint": "Optional. Written to the history and as the cancel reason.",
+    "doneToast": "{count, plural, one {# record undone.} other {# records undone in order.}}",
+    "baytWarning": "A reversal was posted for a charge already exported to BAYT: a credit/correction invoice is needed in accounting."
+  },
+  "diagnostics": {
+    "title": "Find problems",
+    "description": "Checks the program, the data and the server; fixes the safe ones with one button.",
+    "intro": "The scan only looks; it changes nothing. The “Fix” button first shows what will be done; nothing happens until you confirm. Money and stock records are never fixed automatically: you are told what to do instead.",
+    "chooseSections": "Which sections should be scanned?",
+    "chooseHint": "If you select none, all are scanned.",
+    "scanAll": "Scan everything",
+    "scanSelected": "Scan selected ({n})",
+    "scanning": "Scanning…",
+    "rescan": "Scan again",
+    "lastScan": "Last scan {at} · took {seconds} s",
+    "empty": "Press the button to start the scan. It takes a few seconds.",
+    "allGood": "No problems found.",
+    "busy": "Another scan is running right now. Try again shortly.",
+    "summary": {
+      "ERROR": "Problem",
+      "WARN": "Warning",
+      "OK": "No problem",
+      "SKIPPED": "Not measured"
+    },
+    "status": {
+      "ERROR": "Problem",
+      "WARN": "Warning",
+      "OK": "No problem",
+      "SKIPPED": "Not measured"
+    },
+    "sections": {
+      "server": "Server",
+      "faults": "Faults and work orders",
+      "maintenance": "Maintenance and contracts",
+      "stock": "Stock",
+      "finance": "Finance",
+      "notifications": "Notifications",
+      "users": "Users"
+    },
+    "serverOnly": "The server section is only available to the owner of the system company.",
+    "serverMore": "The status of the program parts (containers) and error logs are not visible here: run “teshis” in the “Sunucu bakımı” job on GitHub.",
+    "whatToDo": "What to do?",
+    "affected": "Affected records",
+    "more": "+{n} more",
+    "openPage": "Open the related page",
+    "fix": "Fix",
+    "fixTitle": "Review before fixing",
+    "fixCount": "{n} records will be affected.",
+    "fixConfirm": "Confirm and fix",
+    "fixCancel": "Cancel",
+    "fixDone": "Done: {n} records fixed.",
+    "fixNothing": "Nothing left to fix.",
+    "fixAudit": "This action is written to the activity log under your name.",
+    "fixes": {
+      "notifications": {
+        "outbox_stuck": "Sending of waiting messages starts right away. Message text and recipients do not change.",
+        "failed": "The messages below are queued and sent again (like “Resend” in message history). The old message stays in the log as it is."
+      },
+      "users": {
+        "orphan_sessions": "Open sessions of people removed from the program (archived/inactive) are closed. They cannot sign in anyway; this is only cleanup, and program data on their phones is wiped."
+      },
+      "maintenance": {
+        "contract_scan_late": "The daily contract scan runs now for this company: auto-renewing contracts are extended by one year, others become “Expired”. It is the same job that normally runs on its own."
+      }
+    },
+    "skipped": {
+      "TIMEOUT": "This check took too long and was stopped so as not to overload the server. Scan again later.",
+      "FAILED": "This check could not be done. If it continues, tell technical support.",
+      "NOT_MEASURABLE": "Cannot be measured on this server.",
+      "NOT_INSTALLED": "Nightly backup is not installed on this server (it may be a trial environment). This check works on the live server.",
+      "NO_JOBS": "Scheduled jobs do not run in this environment (trial/test)."
+    },
+    "jobs": {
+      "messages": "Message sending (SMS, e-mail, notifications)",
+      "fault_escalation": "Trapped passenger repeat alert",
+      "part_requests": "Part request reminders",
+      "quotes": "Quote expiry and reminders",
+      "contracts": "Contract renewal and expiry",
+      "account": "Account reminders",
+      "inspections": "Inspection reminders",
+      "staff": "Staff scans",
+      "work_orders": "Work order reminders",
+      "reports": "Report digests",
+      "report_exports": "Excel file preparation",
+      "backup_results": "Backup restore results",
+      "backup_alerts": "Backup and disk alerts"
+    },
+    "jobHealth": {
+      "LATE": "Has not run for {minutes} minutes",
+      "FAILED": "Its last run failed",
+      "STUCK": "Running for {minutes} minutes, may be stuck"
+    },
+    "migration": {
+      "FAILED": "Half-finished update",
+      "PENDING": "Update not applied",
+      "NEWER": "In the database, not in the program"
+    },
+    "checks": {
+      "server": {
+        "database": {
+          "title": "Database connection",
+          "OK": "The database answers quickly ({ms} ms). Open connections: {connections}/{max}.",
+          "WARN": "The database answers slowly ({ms} ms) or connections are filling up ({connections}/{max}).",
+          "ERROR": "The database is very slow ({ms} ms) or connections are almost full ({connections}/{max}).",
+          "action": "If short-lived, wait and scan again. If it continues the server is busy: technical support should check the “Sunucu bakımı → teshis” report; the server may need a bigger plan."
+        },
+        "migrations": {
+          "title": "Program update (database)",
+          "OK": "The database matches this program version ({applied} updates applied).",
+          "WARN": "The database has {newer} updates this program does not have. Usually seen after “return to previous version”; the program works.",
+          "ERROR": "{pending} updates are not applied and {failed} are half-finished. Some pages may show errors.",
+          "action": "Cannot be fixed here. Technical support should rerun the release; a half-finished update may need a backup restore."
+        },
+        "disk": {
+          "title": "Disk usage",
+          "OK": "Disk is {percent}% full, {free} GB free.",
+          "WARN": "Disk is {percent}% full ({free} GB free). It is getting full.",
+          "ERROR": "Disk is {percent}% full ({free} GB free). When full, backups and photo uploads stop.",
+          "action": "Technical support should clean old backups and logs or enlarge the server disk (a few minutes at the cloud provider, a small monthly extra)."
+        },
+        "memory": {
+          "title": "Memory (RAM)",
+          "OK": "{freePercent}% of memory is free ({freeMb} MB / {totalMb} MB). The program uses {apiMb} MB.",
+          "WARN": "Memory is getting low: only {freePercent}% free ({freeMb} MB / {totalMb} MB).",
+          "ERROR": "Memory is almost full: only {freePercent}% free ({freeMb} MB / {totalMb} MB). The program may slow down or restart.",
+          "action": "A one-off is not important. If frequent, the server should move to a bigger plan (more RAM)."
+        },
+        "backup": {
+          "title": "Nightly backup",
+          "OK": "The last backup was taken {at} ({hours} hours ago) and verified.",
+          "WARN": "The last nightly backup was taken but is not “Verified” yet.",
+          "ERROR": "{failed, select, 1 {The last backup attempt failed.} other {No successful nightly backup for {hours} hours.}}",
+          "action": "Check Administration > Backups. If it continues, technical support should look at the backup log on the server; usually disk space or the off-site copy connection."
+        },
+        "jobs": {
+          "title": "Scheduled jobs",
+          "OK": "All {total} scheduled jobs run on time.",
+          "WARN": "{count} jobs failed on their last run; they retry on the next run.",
+          "ERROR": "{count} jobs are not running on time. Reminders, messages or contract renewals may be delayed.",
+          "action": "Restarting the program usually solves it (technical support). If message sending is stuck, start it now with “Fix” in Notifications."
+        },
+        "sms_provider": {
+          "title": "SMS provider",
+          "OK": "The SMS provider is connected. Remaining balance: {balance}.",
+          "WARN": "{provider, select, console {No SMS provider connected: SMS are not really sent.} other {SMS balance is getting low ({balance}) or could not be read.}}",
+          "ERROR": "{provider, select, console {No SMS provider on the live server: no SMS goes out.} other {SMS balance is almost used up ({balance}).}}",
+          "action": "If the balance is low, top up on the SMS provider’s (Verimor) site. If no provider is connected, technical support should enter the SMS settings on the server."
+        }
+      },
+      "faults": {
+        "archived_assignee": {
+          "title": "Open fault assigned to departed staff",
+          "OK": "All open faults are with active staff.",
+          "ERROR": "{count} open faults sit with a staff member removed from the program (archived/inactive). Nobody may be handling them.",
+          "action": "Open the fault and assign it to another technician or release it to the pool.",
+          "WARN": "{count} open faults are with departed staff."
+        },
+        "archived_elevator": {
+          "title": "Open fault on an archived elevator",
+          "OK": "No open faults on archived elevators.",
+          "WARN": "{count} open faults are on an archived elevator. They may be missed in lists.",
+          "ERROR": "{count} open faults are on an archived elevator.",
+          "action": "Open the fault: if the work is real, unarchive the elevator; otherwise cancel the fault."
+        },
+        "run_state": {
+          "title": "Elevator shown as “Not working”",
+          "OK": "Every elevator shown as “Not working” has an open fault.",
+          "WARN": "{count} elevators show “Not working” but have no open fault. It may be a red label or out-of-service decision; otherwise the status is outdated.",
+          "ERROR": "{count} elevators show “Not working” without an open fault.",
+          "action": "Open the elevator card and check. If it works, update the status with a fault record; if correct, nothing to do."
+        },
+        "workorder_archived": {
+          "title": "Open work order with departed staff",
+          "OK": "No departed staff on open work orders.",
+          "ERROR": "{count} open work orders have a responsible person or team member removed from the program.",
+          "WARN": "{count} open work orders have departed staff.",
+          "action": "Open the work order and update the responsible person and team."
+        }
+      },
+      "maintenance": {
+        "archived_technician": {
+          "title": "Departed maintenance/fault technician",
+          "OK": "All technicians on elevator cards are active.",
+          "ERROR": "{count} elevator cards name a technician removed from the program. Their maintenance and faults may not reach anyone.",
+          "WARN": "{count} elevators have a departed technician.",
+          "action": "Open the elevator cards and choose the new technician (bulk assignment is possible in the Elevators list)."
+        },
+        "no_technician": {
+          "title": "Elevator without a maintenance technician",
+          "OK": "Every active elevator has a maintenance technician.",
+          "WARN": "{count} active elevators have no maintenance technician. Their maintenance stays as “No technician” in the list.",
+          "ERROR": "{count} elevators have no maintenance technician.",
+          "action": "Assign technicians from the Elevators list."
+        },
+        "contract_scan_late": {
+          "title": "Contract expiry scan",
+          "OK": "No “Active” contract is past its end date.",
+          "ERROR": "{count} contracts are past their end date but still “Active”. The daily scan did not run: they should have been renewed or become “Expired”.",
+          "WARN": "{count} contracts are past their end date.",
+          "action": "Run the scan now with “Fix”. If it repeats every day, technical support should restart the program."
+        },
+        "contract_ended": {
+          "title": "Elevator in maintenance with an ended contract",
+          "OK": "No elevator with an ended contract is in this month’s maintenance list.",
+          "WARN": "{count} elevators have an ended contract (expired/terminated) but are in this month’s maintenance list. If maintained, the fee is charged without a contract.",
+          "ERROR": "{count} elevators have an ended contract but are in the maintenance list.",
+          "action": "Renew the contract, or archive the elevator if maintenance stops. Elevators without a contract are also shown on the “Uncovered” page."
+        },
+        "location_missing": {
+          "title": "Building without a location",
+          "OK": "Every building with an active elevator has a location.",
+          "WARN": "{count} buildings have no map location. The technician’s “on site” check and the map do not work for them.",
+          "ERROR": "{count} buildings have no location.",
+          "action": "Mark the location on the map in the building card, or let the technician save it from the phone on the first visit."
+        }
+      },
+      "stock": {
+        "balance_mismatch": {
+          "title": "Does stock match the movements",
+          "OK": "Quantities in all depots equal the sum of stock movements.",
+          "ERROR": "{count} materials have a depot quantity different from the sum of in/out movements. This does not happen on its own; it may be a technical error.",
+          "WARN": "{count} materials have a quantity difference.",
+          "action": "Stock is never changed automatically. Open the material and check its movements; enter the correct quantity with a stock count and tell technical support.",
+          "item": "In depot {balance}, movements total {movements}"
+        },
+        "negative": {
+          "title": "Negative stock",
+          "OK": "{allowed, select, 1 {Negative stock is allowed (Settings > Stock); this check was not run.} other {No negative stock.}}",
+          "WARN": "{count} materials are negative in a depot (usually used in the field but never entered).",
+          "ERROR": "{count} materials are negative.",
+          "action": "Open the material: enter the missing receipt or write the real quantity with a stock count.",
+          "item": "Quantity {quantity}"
+        }
+      },
+      "finance": {
+        "payment_entry": {
+          "title": "Are payments posted to the account",
+          "OK": "Every payment has an account entry with the correct amount.",
+          "ERROR": "{count} payments have no account entry or a different amount. The customer balance may look wrong.",
+          "WARN": "{count} payments are inconsistent.",
+          "action": "Money records are never fixed automatically. Open the payment and check; reverse and re-enter if needed, and tell technical support.",
+          "item": "Amount {amount}"
+        },
+        "allocation_over": {
+          "title": "Over-allocated debit/credit",
+          "OK": "No debit or credit is allocated beyond its amount.",
+          "ERROR": "{count} account entries have an allocated amount greater than their own amount. The open items list may look wrong.",
+          "WARN": "{count} account entries are over-allocated.",
+          "action": "Money records are never fixed automatically. Open the customer statement, check the allocation and tell technical support.",
+          "item": "Amount {amount}, allocated {allocated}"
+        }
+      },
+      "notifications": {
+        "outbox_stuck": {
+          "title": "Messages waiting to be sent",
+          "OK": "No messages stuck waiting.",
+          "ERROR": "{count} messages are waiting to be sent; the oldest has waited {minutes} minutes. Message sending may have stopped.",
+          "WARN": "{count} messages are waiting.",
+          "action": "Start sending right away with “Fix”. Scan again in a few minutes; if they still wait, technical support should restart the program."
+        },
+        "failed": {
+          "title": "Messages that failed (last 3 days)",
+          "OK": "No failed messages in the last 3 days.",
+          "WARN": "{count} messages failed all four attempts with a temporary error. {permanent, plural, =0 {} other {Also # messages failed permanently (wrong number/address).}}",
+          "ERROR": "{count} messages failed.",
+          "action": "Resend the temporarily failed ones with “Fix”. For permanent errors check the number/address in message history.",
+          "item": "{at}"
+        },
+        "email": {
+          "title": "E-mail sending",
+          "OK": "E-mail sending is on.",
+          "WARN": "E-mail sending is not set up: no e-mails go to customers or staff. {skipped} e-mails could not be sent in the last 7 days.",
+          "ERROR": "E-mail sending is not set up.",
+          "action": "Technical support should enter the e-mail service (Brevo) settings on the server. Sender name and reply address are set in Settings > Notification channels."
+        },
+        "push": {
+          "title": "Push notifications",
+          "OK": "Browser and phone app notifications are on.",
+          "WARN": "{web, select, 1 {} other {Browser notifications are not set up. }}{app, select, 1 {} other {Phone app notifications are not set up.}}",
+          "ERROR": "Push notifications are not set up.",
+          "action": "Technical support should enter the notification keys on the server. Until then notifications arrive in the bell and by SMS."
+        }
+      },
+      "users": {
+        "orphan_sessions": {
+          "title": "Open sessions of departed people",
+          "OK": "People removed from the program have no open sessions.",
+          "WARN": "{count} sessions of people removed from the program still look open. They cannot sign in, but the record was not cleaned.",
+          "ERROR": "{count} open sessions.",
+          "action": "Close these sessions with “Fix”.",
+          "item": "Last used {at}"
+        },
+        "owner_2fa": {
+          "title": "Two-step verification on owner accounts",
+          "OK": "Two-step verification is on for all owner accounts.",
+          "WARN": "{count} owner accounts have two-step verification off. If the password leaks, everything is accessible.",
+          "ERROR": "{count} owner accounts are unprotected.",
+          "action": "Turn on two-step verification in Profile > Security (an authenticator app is installed on the phone)."
+        },
+        "app_versions": {
+          "title": "Phone app version",
+          "OK": "All {devices} phones used in the last 30 days have an up-to-date app (minimum {min}).",
+          "WARN": "{count} phones have an old app version (minimum {min}, latest {latest}). These people cannot sign in until they update.",
+          "ERROR": "{count} phones have an old app.",
+          "action": "Ask them to update the app from the App Store / Google Play.",
+          "item": "Version {version}"
+        }
+      }
+    },
+    "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   }
 }

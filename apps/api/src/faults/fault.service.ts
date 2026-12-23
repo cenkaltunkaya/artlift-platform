@@ -42,6 +42,7 @@ import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } f
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -172,8 +173,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('fault_escalation', 60_000);
     this.timer = setInterval(() => {
-      void this.escalate().catch((e) => this.logger.error(e));
+      void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e));
       // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
       void this.targetAlerts().catch((e) => this.logger.error(e));
     }, 60_000);
@@ -773,17 +775,20 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * asansör durumu geri döner), sonra gizlenir. Giderilmiş (kapanmış) arıza iptal edilemediği için silinemez.
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
-      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
-      const f = await tx.fault.findUnique({ where: { id } });
-      if (!f) throw Errors.notFound();
-      if (f.deletedAt) throw alreadyDeleted();
-      if (f.status === 'RESOLVED') throw notDeletable();
-      if (f.status !== 'CANCELLED') await this.cancelIn(tx, auth, f, reason, ip);
-      await tx.fault.update({ where: { id }, data: deleteStamp(auth.userId) });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.delete', entityType: 'fault', entityId: id, before: { number: f.number, status: f.status }, after: { reason }, ip });
-      return { ok: true };
-    });
+    return this.prisma.tx(auth.tenantId, (tx) => this.deleteInTx(tx, auth, id, reason, ip));
+  }
+
+  /** İşlem içi silme. `closed`: yalnız test verisi temizliği; giderilmiş arıza durumu değişmeden gizlenir. */
+  async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
+    await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
+    const f = await tx.fault.findUnique({ where: { id } });
+    if (!f) throw Errors.notFound();
+    if (f.deletedAt) throw alreadyDeleted();
+    if (f.status === 'RESOLVED' && !opts.closed) throw notDeletable();
+    if (f.status !== 'CANCELLED' && f.status !== 'RESOLVED') await this.cancelIn(tx, auth, f, reason, ip);
+    await tx.fault.update({ where: { id }, data: deleteStamp(auth.userId) });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.delete', entityType: 'fault', entityId: id, before: { number: f.number, status: f.status }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
+    return { ok: true };
   }
 
   /** Geri getir: iptal edilmiş haliyle listelere döner (asansör durumu yeniden değişmez). */

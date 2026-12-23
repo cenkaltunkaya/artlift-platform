@@ -22,6 +22,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
 - [ ] 📱 **Karar ver (profil fotoğrafı, 22.12.2026):** teknisyen fotoğrafı müşteriye (portalda "teknisyen yolda" vb.) gösterilsin mi? Şimdilik gösterilmiyor.
 - [ ] 📱 Profilim'den kendi fotoğrafını yükle, Ayarlar > Kişisel > Dil'i dene; avatardan Profilim'e girip üstteki "‹ Geri" ile çık (22.12.2026)
+- [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
@@ -134,6 +135,9 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 ## Claude'un yapacakları
 - [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
 - [x] 💻 Portala ekleme (20.12.2026, Cenk onayı; PR 108 canlıda): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
+- [x] 💻 Geri düğmesi gelinen yere döner (22.12.2026, Cenk'in videosu: cariden çekince Tekliflere atıyordu; çift geri adımı giderildi, tüm alt sayfalar ortak yapıda)
+- [ ] 💻 Arama kutusu ekranda kalan listelerde aramayı adrese yaz (geri dönünce boşalmasın): Personel, Giriş ve rol, Cari bakiyeleri, Demirbaş, Denetim ve etiketler, Mesaj geçmişi, Portal kullanıcıları, Satın alma, Tedarikçiler, Bakımlarım, Denetimlerim, Aracımdaki stok
+- [ ] 📱 Geri düğmesini telefonda dene: Cariler → cari → Pasife al → soldan çek; teklif içinden açılan cari → üst çubukta teklif numarası
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
 - [x] Yayın iş akışında sunucu SSH anahtarı sabitlendi
 - [x] Aşama 6: malzeme ve stok (PR #14, 15.12.2026; ekran görüntüleri ve Excel gelince uyarlanacak)

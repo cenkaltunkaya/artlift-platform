@@ -1,61 +1,66 @@
 'use client';
-import { usePathname } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { ALL_PAGES } from '@/components/nav';
+import { backEntry, installNavStack, navVersion, pathOf, subscribeNav } from './nav-stack';
 
 /**
- * Telefonda geri dönüş: sayfanın BackLink'i hedefini buraya bildirir, üst çubuk onu her zaman görünür
- * "‹ Arıza listesi" düğmesi olarak gösterir (sayfa aşağı kaydırılınca da kaybolmaz).
+ * Telefonda geri dönüş: sayfanın BackLink'i SABİT üst sayfasını buraya bildirir (doğrudan adresle açılınca kullanılır),
+ * üst çubuk onu her zaman görünür "‹ Cariler" düğmesi olarak gösterir (sayfa aşağı kaydırılınca da kaybolmaz).
+ * Asıl hedef uygulama içi gezinme yığınından gelir (lib/nav-stack.ts): kullanıcı bu sayfaya nereden geldiyse oraya.
  */
 export type BackTarget = { href: string; label: string };
-type Ctx = { back: BackTarget | null; setBack: (b: BackTarget | null) => void; previous: string | null };
+type Ctx = { back: BackTarget | null; setBack: (b: BackTarget | null) => void };
 const BackNav = createContext<Ctx | null>(null);
 
-const STACK_KEY = 'artlift.nav.stack';
-const MAX = 30;
-
-function readStack(): string[] {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(STACK_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-const pathOf = (url: string) => url.split('?')[0];
-
-/**
- * Uygulama içinde gezilen sayfaların kısa listesi (sekme kapanınca silinir). Avatardan açılan Profilim gibi menü
- * dışı sayfalarda "‹ Geri" düğmesi gelinen sayfaya döner (Cenk 22.12.2026: "oradan hiçbir yerden geri gidemiyorum").
- */
-function useNavStack() {
-  const pathname = usePathname();
-  const [previous, setPrevious] = useState<string | null>(null);
-  useEffect(() => {
-    const url = pathname + location.search;
-    const stack = readStack();
-    if (stack.length >= 2 && pathOf(stack[stack.length - 2]!) === pathname) stack.pop();
-    else if (stack.length && pathOf(stack[stack.length - 1]!) === pathname) stack[stack.length - 1] = url;
-    else stack.push(url);
-    while (stack.length > MAX) stack.shift();
-    try {
-      sessionStorage.setItem(STACK_KEY, JSON.stringify(stack));
-    } catch {
-      /* gizli sekme: yalnız bu sayfada bilinir */
-    }
-    setPrevious(stack.length >= 2 ? stack[stack.length - 2]! : null);
-  }, [pathname]);
-  return previous;
-}
-
 export function BackNavProvider({ children }: { children: ReactNode }) {
-  const [back, setBackState] = useState<BackTarget | null>(null);
-  const setBack = useCallback((b: BackTarget | null) => setBackState(b), []);
-  const previous = useNavStack();
-  return <BackNav.Provider value={{ back, setBack, previous }}>{children}</BackNav.Provider>;
+  const [back, setBack] = useState<BackTarget | null>(null);
+  useEffect(() => installNavStack(), []);
+  return <BackNav.Provider value={{ back, setBack }}>{children}</BackNav.Provider>;
 }
 
 export const useBackNav = () => useContext(BackNav);
 
-/** Gelinen bir önceki sayfa (uygulama içi); yoksa null (sayfa doğrudan açıldı). */
-export const usePreviousPage = () => useContext(BackNav)?.previous ?? null;
+const PAGE_KEYS = new Map(ALL_PAGES.map((p) => [p.href, p.key]));
+
+/** Geri düğmesinin gerçek hedefi ve etiketi; `go` tıklamada (ve soldan çekmede) hedefe döner. */
+export function useBackTarget(fallback: BackTarget | null) {
+  const t = useTranslations();
+  const router = useRouter();
+  useSyncExternalStore(subscribeNav, navVersion, () => 0);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const entry = mounted && fallback ? backEntry() : null;
+
+  let href = fallback?.href ?? '/';
+  let label = fallback?.label ?? '';
+  if (entry) {
+    href = entry.url;
+    const path = pathOf(entry.url);
+    const key = PAGE_KEYS.get(path);
+    // Sabit üst sayfaysa sayfanın kendi adı ("Arıza listesi"), menü sayfasıysa menüdeki adı, yoksa o sayfanın başlığı.
+    if (fallback && path === pathOf(fallback.href)) label = fallback.label;
+    else if (key) label = t(`nav.${key}` as 'nav.dashboard');
+    else label = entry.label ?? t('common.back');
+  }
+  const delta = entry?.delta ?? 0;
+
+  const go = useCallback(() => {
+    // Tıklama anında yeniden hesaplanır (bu arada süzgeç/sekme değişmiş olabilir).
+    const e = backEntry();
+    if (e) window.history.go(e.delta);
+    else if (fallback) router.replace(fallback.href);
+  }, [fallback, router]);
+
+  /** Bağlantı tıklaması: yeni sekmede açma (Ctrl/⌘, orta tık) olağan kalır. */
+  const onClick = useCallback(
+    (ev: MouseEvent<HTMLAnchorElement>) => {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      go();
+    },
+    [go],
+  );
+  return { href, label, delta, go, onClick };
+}

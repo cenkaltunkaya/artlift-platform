@@ -107,17 +107,18 @@ export default function DaySummaryPage() {
         title={t('title')}
         description={d ? dayName : t('description')}
         actions={
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center print:hidden">
-            <Input type="date" aria-label={t('date')} value={date || d?.date || ''} max={d?.today ? d.date : undefined} onChange={(e) => setDate(e.target.value)} className="col-span-2 h-10 sm:w-auto!" />
-            <Button variant="secondary" onClick={() => void copy()} disabled={!d}>
+          <>
+            {/* Gün seçimi sayfanın ana süzgecidir: telefonda başlık satırında kalır (bakım ay seçici gibi); Kopyala/Yazdır "Diğer işlemler"de. */}
+            <Input type="date" data-header-keep aria-label={t('date')} value={date || d?.date || ''} max={d?.today ? d.date : undefined} onChange={(e) => setDate(e.target.value)} className="h-10 w-auto! max-sm:h-9 print:hidden" />
+            <Button variant="secondary" onClick={() => void copy()} disabled={!d} className="print:hidden">
               <ClipboardCopy className="size-4" aria-hidden />
               {t('copyButton')}
             </Button>
-            <Button variant="secondary" onClick={() => window.print()} disabled={!d}>
+            <Button variant="secondary" onClick={() => window.print()} disabled={!d} className="print:hidden">
               <Printer className="size-4" aria-hidden />
               {t('print')}
             </Button>
-          </div>
+          </>
         }
       />
       {!d ? (

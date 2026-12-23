@@ -8,6 +8,7 @@ import { usersWithPermission } from '../contracts/common.js';
 import { notifyUsers } from '../messaging/outbox.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { BackupService } from './backup.service.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /**
@@ -51,8 +52,10 @@ export class BackupMonitorService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const results = () => void this.processResults().catch((e) => this.logger.error(e));
-    const alerts = () => void this.checkAlerts().catch((e) => this.logger.error(e));
+    registerJob('backup_results', 60_000, 15_000);
+    registerJob('backup_alerts', 10 * 60_000, 90_000);
+    const results = () => void trackJob('backup_results', () => this.processResults()).catch((e) => this.logger.error(e));
+    const alerts = () => void trackJob('backup_alerts', () => this.checkAlerts()).catch((e) => this.logger.error(e));
     setTimeout(results, 15_000).unref();
     setTimeout(alerts, 90_000).unref();
     this.timers.push(setInterval(results, 60_000), setInterval(alerts, 10 * 60_000));

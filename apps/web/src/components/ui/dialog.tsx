@@ -18,6 +18,10 @@ type Props = {
   size?: 'sm' | 'md' | 'lg';
   /** false: dışarı dokunma, Esc ve kapatma (X) çalışmaz; pencere yalnız alttaki düğmelerle kapanır. */
   dismissible?: boolean;
+  /** Açılınca odağın gideceği yeri seçmek için (ör. basılı tutma menüsünde ilk işlem). */
+  onOpenAutoFocus?: (e: Event) => void;
+  /** Kapanınca odağın döneceği yeri seçmek için. */
+  onCloseAutoFocus?: (e: Event) => void;
 };
 
 const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
@@ -26,13 +30,15 @@ const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
  * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
  * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
  */
-export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true }: Props) {
+export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true, onOpenAutoFocus, onCloseAutoFocus }: Props) {
   const t = useTranslations('common');
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm" />
         <D.Content
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
           onPointerDownOutside={dismissible ? undefined : (e) => e.preventDefault()}
           onInteractOutside={dismissible ? undefined : (e) => e.preventDefault()}

@@ -1,13 +1,14 @@
 'use client';
 import { FAULT_CAUSES, FAULT_TABS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BarChart3, ChevronRight, Plus, Search, TriangleAlert, X } from 'lucide-react';
+import { BarChart3, Plus, Search, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { FaultTargetBadge } from '@/components/faults/target-badge';
+import { useFaultMenu } from '@/components/faults/fault-menu';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
@@ -32,6 +33,7 @@ function FaultsList() {
   const tc = useTranslations('common');
   const can = useCan();
   const d = useDate();
+  const menu = useFaultMenu();
   // Adresten gelen süzgeçler ("En çok arıza" satırı: asansör + dönem + yalnız sayıma girenler).
   const params = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => ((FAULT_TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'open'));
@@ -382,8 +384,8 @@ function FaultsList() {
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((f) => (
-              <li key={f.id}>
-                <Link href={`/faults/${f.id}`} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft', f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && 'border-s-4 border-s-warning')}>
+              <li key={f.id} {...menu.bind(f)} className={cn('flex items-center hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft', f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && 'border-s-4 border-s-warning')}>
+                <Link href={`/faults/${f.id}`} className={cn('flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1')}>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{elevatorLabel(f.elevator)}</span>
@@ -396,12 +398,13 @@ function FaultsList() {
                       {[f.number, f.elevator.building.region, f.assignee ? fullName(f.assignee) : t('unassigned')].filter(Boolean).join(' · ')} · {d.relative(f.createdAt)}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                 </Link>
+                {menu.button(f, 'me-2')}
               </li>
             ))}
           </ul>
         )}
+        {menu.element}
         {list.hasNextPage && (
           <div className="border-t border-line p-3 text-center">
             <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>

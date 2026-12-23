@@ -1,6 +1,7 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, ClipboardList, Package, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Suspense, useDeferredValue, useState } from 'react';
@@ -47,6 +48,24 @@ function MaterialsList() {
   const [critical, setCritical] = useState(params.get('belowCritical') === 'true');
   const [sort, setSort] = useState<MaterialSort>(() => pickParam(params, 'sort', MATERIAL_SORTS) || 'name');
   const query = useDeferredValue(q.trim());
+  const tm = useTranslations('recordMenu');
+  // Basılı tutma menüsü (Cenk 22.12): malzeme kartındaki "Stok hareketi" ve "QR etiketi" ile aynı izinler.
+  const menu = useRecordMenu<Material>((m) => {
+    const live = !m.archivedAt;
+    const move = live && can('stock.move');
+    return {
+      title: m.name,
+      subtitle: [m.code, m.brand].filter(Boolean).join(' · '),
+      icon: <Package />,
+      actions: [
+        move && { key: 'in', label: tm('stockIn'), icon: <ArrowDownToLine />, href: `/stock/movements/new?type=IN&material=${m.id}` },
+        move && { key: 'out', label: tm('stockOut'), icon: <ArrowUpFromLine />, href: `/stock/movements/new?type=OUT&material=${m.id}` },
+        move && { key: 'transfer', label: tm('transfer'), icon: <ArrowLeftRight />, href: `/stock/movements/new?type=TRANSFER&material=${m.id}` },
+        { key: 'movements', label: tm('movements'), icon: <History />, href: `/stock/movements?material=${m.id}` },
+        live && can('stock.manage') && { key: 'qr', label: t('label'), icon: <QrCode />, href: `/stock/materials/labels?ids=${m.id}` },
+      ],
+    };
+  });
   const urlFilters = new URLSearchParams();
   if (archived !== 'false') urlFilters.set('archived', archived);
   if (category) urlFilters.set('category', category);
@@ -97,6 +116,7 @@ function MaterialsList() {
 
   return (
     <div>
+      {menu.element}
       <PageHeader
         icon={<Package />}
         title={t('title')}
@@ -247,7 +267,7 @@ function MaterialsList() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((m) => (
-                  <tr key={m.id} className="relative hover:bg-canvas/60">
+                  <tr key={m.id} {...menu.bind(m)} className="relative hover:bg-canvas/60">
                     <td className="px-4 py-3 font-mono text-[13px] whitespace-nowrap text-muted">{m.code}</td>
                     <td className="px-4 py-3">
                       <Link href={`/stock/materials/${m.id}`} className="font-medium after:absolute after:inset-0">
@@ -307,17 +327,15 @@ function MaterialsList() {
                         {withCost && <td className="px-4 py-3 text-end tabular-nums text-muted">{f.money(m.stockValue, m.currency)}</td>}
                       </>
                     )}
-                    <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                    </td>
+                    <td className="pe-2 text-muted">{menu.button(m)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((m) => (
-                <li key={m.id}>
-                  <Link href={`/stock/materials/${m.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                <li key={m.id} {...menu.bind(m)} className="flex items-center pe-2 active:bg-canvas">
+                  <Link href={`/stock/materials/${m.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{m.name}</span>
                       <span className="block truncate text-sm text-muted">
@@ -339,8 +357,8 @@ function MaterialsList() {
                         withCost && m.stockValue != null && <span className="text-xs text-muted tabular-nums">{f.money(m.stockValue, m.currency)}</span>
                       )}
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                   </Link>
+                  {menu.button(m)}
                 </li>
               ))}
             </ul>

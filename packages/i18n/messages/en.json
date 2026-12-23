@@ -2213,7 +2213,10 @@
       "placeLine": "{role} · {place}",
       "allBuildings": "all buildings",
       "autoHint": "When a maintenance, revision or installation quote is approved and the customer has nobody in the portal, the customer contact is added automatically."
-    }
+    },
+    "archiveConfirm": "Archive {name}?",
+    "archiveConfirmText": "The contact leaves the directory and stays in the Archive tab; you can restore it any time.",
+    "restoreConfirm": "Restore {name} from the archive?"
   },
   "calls": {
     "title": "Calls",
@@ -3691,7 +3694,12 @@
       "noComment": "No comment.",
       "waitingText": "The survey link was sent to the building manager on {date}; not answered yet.",
       "expiredText": "The survey link was sent on {date} and expired without an answer."
-    }
+    },
+    "menu": {
+      "callReporter": "Call reporter ({name})",
+      "delete": "Delete"
+    },
+    "cancelledToast": "Fault cancelled"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -11713,5 +11721,25 @@
     "saving": "Saving…",
     "saved": "Saved",
     "none": "There are no Quick create items for you."
+  },
+  "recordMenu": {
+    "more": "More actions: {name}",
+    "moreShort": "More actions (long-press or right-click)",
+    "label": "Quick actions for {name}",
+    "open": "Open",
+    "delete": "Delete",
+    "callManager": "Call building manager",
+    "elevatorCard": "Elevator card",
+    "call": "Call",
+    "copy": "Copy",
+    "newQuote": "Create quote",
+    "faultHistory": "Fault history",
+    "maintenanceHistory": "Maintenance history",
+    "editAndSend": "Edit and send",
+    "quoteNumber": "Quote {number}",
+    "stockIn": "Stock in",
+    "stockOut": "Stock out",
+    "transfer": "Transfer",
+    "movements": "Stock movements"
   }
 }

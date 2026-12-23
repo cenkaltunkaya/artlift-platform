@@ -1,7 +1,8 @@
 'use client';
 import { LABEL_COLORS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, ChevronRight, Plus, QrCode, UserCog } from 'lucide-react';
+import { ArrowUpDown, ClipboardCheck, Cpu, FilePlus2, History, Plus, QrCode, Siren, UserCog } from 'lucide-react';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -85,6 +86,33 @@ function ElevatorsList() {
       else n.delete(id);
       return n;
     });
+  const [assignOne, setAssignOne] = useState<string | null>(null);
+  const tm = useTranslations('recordMenu');
+  // Basılı tutma menüsü (Cenk 22.12): asansör kartındaki işlemlerle aynı izinler.
+  const menu = useRecordMenu<Elevator>((e) => {
+    const live = !e.archivedAt;
+    return {
+      title: e.name,
+      subtitle: [e.code, e.building.name].join(' · '),
+      icon: <Cpu />,
+      actions: [
+        live && can('fault.open') && { key: 'fault', label: t('openFault'), icon: <Siren />, href: `/faults/new?elevator=${e.id}` },
+        can('fault.read') && { key: 'faults', label: tm('faultHistory'), icon: <History />, href: `/elevators/${e.id}#faults` },
+        can('maintenance.read') && { key: 'maintenance', label: tm('maintenanceHistory'), icon: <ClipboardCheck />, href: `/elevators/${e.id}#maintenance` },
+        live && canPrint && {
+          key: 'qr',
+          label: t('printLabels'),
+          icon: <QrCode />,
+          onSelect: () => {
+            setLabelIds([e.id]);
+            router.push('/elevators/labels');
+          },
+        },
+        live && canAssign && { key: 'assign', label: t('assign.button'), icon: <UserCog />, onSelect: () => setAssignOne(e.id) },
+        live && can('quote.create') && { key: 'quote', label: tm('newQuote'), icon: <FilePlus2 />, href: `/quotes/new?customer=${e.building.customer.id}&building=${e.building.id}&elevator=${e.id}` },
+      ],
+    };
+  });
   const print = () => {
     setLabelIds(rows.filter((r) => selected.has(r.id)).map((r) => r.id));
     router.push('/elevators/labels');
@@ -228,7 +256,7 @@ function ElevatorsList() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((e) => (
-                  <tr key={e.id} className="relative hover:bg-canvas/60">
+                  <tr key={e.id} {...menu.bind(e)} className="relative hover:bg-canvas/60">
                     {canSelect && (
                       <td className="relative z-10 ps-4">
                         <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />
@@ -263,16 +291,14 @@ function ElevatorsList() {
                       <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
                     </td>
                     <td className="px-4 py-3 text-muted">{e.maintenanceTechnician ? fullName(e.maintenanceTechnician) : '—'}</td>
-                    <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                    </td>
+                    <td className="pe-2 text-muted">{menu.button(e)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 px-4 py-3">
+                <li key={e.id} {...menu.bind(e)} className="flex items-center gap-3 py-3 ps-4 pe-2">
                   {canSelect && <Checkbox aria-label={e.name} checked={selected.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} />}
                   <Link href={`/elevators/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                     <ElevatorTile type={e.type} runState={e.runState} />
@@ -288,8 +314,8 @@ function ElevatorsList() {
                         <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
                       </span>
                     </span>
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                   </Link>
+                  {menu.button(e)}
                 </li>
               ))}
             </ul>
@@ -303,6 +329,18 @@ function ElevatorsList() {
           </>
         )}
       </Card>
+      {menu.element}
+      {canAssign && assignOne && (
+        <AssignTechnicianDialog
+          ids={[assignOne]}
+          open
+          onOpenChange={(o) => !o && setAssignOne(null)}
+          onDone={() => {
+            setAssignOne(null);
+            void qc.invalidateQueries({ queryKey: ['elevators'] });
+          }}
+        />
+      )}
       {canAssign && (
         <AssignTechnicianDialog
           ids={[...selected]}

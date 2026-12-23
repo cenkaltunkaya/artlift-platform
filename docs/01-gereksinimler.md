@@ -64,6 +64,14 @@ Cenk: "Teklife bağlı iş emri, teslim, borç var; nereden başlayacağımı bi
 - **Yetki:** her halkanın kendi iptal/silme yetkisi gerekir (teklif, iş emri, sözleşme, stok hareketi, cari hareketi, tahsilat…). Eksikse pencere hangi yetkinin eksik olduğunu yazar, onay düğmesi kapalıdır; sunucu da reddeder.
 - Pencere açıkken başkası zinciri değiştirirse işlem yapılmaz ("Bağlı kayıtlar siz bakarken değişti"). Her adım ve zincirin kendisi işlem geçmişine yazılır. Geri getirme Silinenler'den her kayıt için ayrı yapılır (iptal edilmiş haliyle).
 
+### Basılı tutma menüsü (22.12.2026, Cenk isteği)
+- Listelerde bir kaydın (satır/kart) üzerine **parmakla basılı tutunca** (~0,45 sn) telefonun kendi "Aç / Okuma Listesine Ekle / Bağlantıyı Kopyala / Paylaş" menüsü yerine o kayda ait **hızlı işlemler** alttan açılan sayfada çıkar; üstte kaydın adı ve numarası yazar, telefon destekliyorsa hafif titreşir. Parmak kayarsa (liste kaydırılırken) menü açılmaz; kısa dokunma kaydı açmaya devam eder.
+- Bilgisayarda aynı menü **sağ tıkla** imlecin yanında, klavyede **Menü tuşu / Shift+F10** ile açılır; her satırdaki **"⋯" düğmesi** (telefonda da) aynı menüyü açar. Esc kapatır.
+- Menüde yalnız kaydın sayfasında da bulunan işlemler vardır; aynı yetki ve durum kurallarıyla görünür (ör. kapanmış arızada atama yok, mahsur arızanın önceliği değişmez). Yapabileceği işlem olmayan kişide menü ve "⋯" çıkmaz. Sunucu her işlemi yine kendisi denetler.
+- Geri dönülmez işlemler (Sil, İptal et, Arşivle, Pasife al, Kopyala) kayıt sayfasındaki onay penceresinin aynısıyla sorulur. Pencere isteyen bazı işlemler (teklifte Paylaş / Müşteri kararı, iş emrinde Planla) kaydın sayfasını o pencere açık olarak açar.
+- İlk sürümde menü olan listeler: Rehber, Arızalar, Bakım planı, Cariler, Asansörler, Teklifler, İş emirleri, Malzemeler, Personel, Tahsilatlar.
+- **Arızada "Ertele" yok:** arızanın planlanan/ertelenen bir tarihi tutulmuyor; ertelemenin hedef süre, "Gecikenler" sayımı ve nöbet/SMS uyarılarına etkisi proje sahibinin kararını bekliyor (docs/03).
+
 ### Kullanıcı gözüyle bakma (20.12.2026, kurucu isteği)
 - Programın kurucusu (Cenk Altunkaya; ana firmada yetkili rolündeki, sunucu ayarındaki kurucu telefonuyla eşleşen tek hesap) sağ üstteki profil menüsünden **"Kullanıcı gözüyle bak"** der, önce rolü (Yönetici, Teknisyen, Bina yöneticisi, Görevli, Sakin, İdari işler…), sonra o roldeki kişiyi seçer. Program o kişinin menüsü, yetkisi ve veri kapsamıyla açılır (ana sayfa, menü, listeler, portal).
 - Ekranın en üstünde sabit turuncu bant: "{Kişi} ({rol}) gözüyle bakıyorsunuz · Salt okunur · Kendi hesabıma dön".

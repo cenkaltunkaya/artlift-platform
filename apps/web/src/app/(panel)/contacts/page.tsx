@@ -1,18 +1,23 @@
 'use client';
 import { CONTACT_KINDS, type ContactKind } from '@artlift/shared';
-import { useQuery } from '@tanstack/react-query';
-import { BookUser, Plus, Search } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, ArchiveRestore, BookUser, Mail, MessageCircle, Pencil, Phone, Plus, Search } from 'lucide-react';
+import { whatsappLink } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { ContactDialog } from '@/components/contacts/contact-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton } from '@/components/ui/misc';
 import { LoadError } from '@/components/ui/load-error';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
 import { cn } from '@/lib/cn';
 import type { Contact, ContactList } from '@/lib/contacts';
 import { displayPhone } from '@/lib/format';
@@ -30,6 +35,10 @@ export default function ContactsPage() {
   const [kind, setKind] = useState<ContactKind | ''>('');
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Contact | null>(null);
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
   const query = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ['contacts', archived, kind, query],
@@ -45,6 +54,45 @@ export default function ContactsPage() {
     }
   }, [manage]);
 
+  // Basılı tutma menüsü (Cenk 22.12): kişi kartındaki düğmelerle aynı işlemler ve aynı yetki.
+  const menu = useRecordMenu<Contact>((c) => {
+    const wa = c.phone ? whatsappLink(c.phone) : null;
+    return {
+      title: c.name,
+      subtitle: [c.phone ? displayPhone(c.phone) : null, where(c)].filter(Boolean).join(' · '),
+      icon: <BookUser />,
+      actions: [
+        c.phone && { key: 'call', label: t('call'), icon: <Phone />, href: `tel:${c.phone.replace(/\s/g, '')}` },
+        wa && { key: 'wa', label: t('whatsapp'), icon: <MessageCircle />, href: wa, newTab: true },
+        c.email && { key: 'mail', label: t('mail'), icon: <Mail />, href: `mailto:${c.email}` },
+        manage && !c.archivedAt && { key: 'edit', label: tc('edit'), icon: <Pencil />, onSelect: () => setEditing(c) },
+        manage && {
+          key: 'archive',
+          label: c.archivedAt ? tc('restore') : tc('archive'),
+          icon: c.archivedAt ? <ArchiveRestore /> : <Archive />,
+          danger: !c.archivedAt,
+          onSelect: () =>
+            confirm({
+              title: c.archivedAt ? t('restoreConfirm', { name: c.name }) : t('archiveConfirm', { name: c.name }),
+              description: c.archivedAt ? undefined : t('archiveConfirmText'),
+              confirmLabel: c.archivedAt ? tc('restore') : tc('archive'),
+              danger: !c.archivedAt,
+              run: async () => {
+                try {
+                  await post(`/contacts/${c.id}/${c.archivedAt ? 'restore' : 'archive'}`, {});
+                  void qc.invalidateQueries({ queryKey: ['contacts'] });
+                  void qc.invalidateQueries({ queryKey: ['contact'] });
+                  toast.success(c.archivedAt ? t('restored') : t('archivedDone'));
+                } catch (e) {
+                  toast.error(errorText(e));
+                }
+              },
+            }),
+        },
+      ],
+    };
+  });
+
   const where = (c: Contact) => {
     const first = c.links[0];
     // Sıfat önce: telefonda uzun cari adı kesilse de sıfat görünsün.
@@ -56,6 +104,9 @@ export default function ContactsPage() {
 
   return (
     <div>
+      {menu.element}
+      {dialog}
+      {editing && <ContactDialog open onOpenChange={(o) => !o && setEditing(null)} contact={editing} />}
       {adding && <ContactDialog open onOpenChange={setAdding} initialKind={kind || undefined} onSaved={(c) => router.push(`/contacts/${c.id}`)} />}
       <PageHeader
         icon={<BookUser />}
@@ -124,7 +175,7 @@ export default function ContactsPage() {
         ) : (
           <ul className="divide-y divide-line" data-testid="contact-list">
             {items.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={c.id} {...menu.bind(c)} className="flex items-center gap-3 px-4 py-3">
                 <Link href={`/contacts/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:text-brand">
                   <InitialsTile name={c.name} />
                   <span className="min-w-0 flex-1">
@@ -140,7 +191,8 @@ export default function ContactsPage() {
                     )}
                   </span>
                 </Link>
-                <ContactActions compact name={c.name} phone={c.phone} email={c.email} className="shrink-0 flex-nowrap" />
+                <ContactActions compact mailOnWide={!!c.phone} name={c.name} phone={c.phone} email={c.email} className="shrink-0 flex-nowrap" />
+                {menu.button(c, '-me-2')}
               </li>
             ))}
           </ul>

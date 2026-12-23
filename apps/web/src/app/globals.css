@@ -203,6 +203,20 @@ html {
   .quick-sheet { animation: none !important; }
 }
 
+/* Basılı tutma menüsü olan satırlar (components/ui/record-menu.tsx): iPhone'un bağlantı önizleme / "Okuma Listesine
+   Ekle" menüsü ve metin seçimi çıkmasın; kısa dokunma bağlantıyı açmaya devam eder. */
+[data-record-menu],
+[data-record-menu] * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-record-menu] input,
+[data-record-menu] textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /*
  * Form bağlantısı (/belge/<anahtar>, Cenk 23.12): belge koyu temada da kâğıt gibi açık renkte görünür.
  * Yazdırınca A4, kenarlarda 12-14 mm boşluk; renkli şeritler kâğıda da basılır.

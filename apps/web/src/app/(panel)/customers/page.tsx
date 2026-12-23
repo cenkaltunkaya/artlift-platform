@@ -1,6 +1,10 @@
 'use client';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { Building, ChevronRight, Plus, Upload } from 'lucide-react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Banknote, Building, FilePlus2, FileText, PauseCircle, Phone, PlayCircle, Plus, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
+import { useRecordMenu } from '@/components/ui/record-menu';
+import { useErrorText } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -10,7 +14,7 @@ import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
@@ -56,9 +60,55 @@ function CustomersList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const ta = useTranslations('account');
+  const tm = useTranslations('recordMenu');
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const { confirm, dialog } = useConfirm();
+  const setActive = async (c: Customer, active: boolean) => {
+    try {
+      await post(`/customers/${c.id}/${active ? 'reactivate' : 'deactivate'}`);
+      toast.success(active ? ta('customer.reactivated') : ta('customer.deactivated'));
+      void qc.invalidateQueries({ queryKey: ['customers'] });
+      void qc.invalidateQueries({ queryKey: ['customer'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+  // Basılı tutma menüsü (Cenk 22.12): cari kartındaki ve cari hesabındaki düğmelerle aynı kurallar.
+  const menu = useRecordMenu<Customer>((c) => {
+    const prospect = c.status === 'PROSPECT';
+    const archived = !!c.archivedAt;
+    const inactive = !!c.deactivatedAt;
+    const phone = c.contact?.phone ?? c.phone;
+    return {
+      title: c.name,
+      subtitle: [c.code, c.contactName].filter(Boolean).join(' · ') || undefined,
+      icon: <Building />,
+      actions: [
+        phone && { key: 'call', label: tm('call'), icon: <Phone />, href: `tel:${phone}` },
+        !prospect && !archived && can('account.read') && { key: 'statement', label: ta('statement.title'), icon: <FileText />, href: `/account/customers/${c.id}` },
+        !prospect && !archived && can('payment.collect') && { key: 'collect', label: ta('payments.new'), icon: <Banknote />, href: `/account/payments/new?customer=${c.id}` },
+        !archived && can('quote.create') && { key: 'quote', label: tm('newQuote'), icon: <FilePlus2 />, href: `/quotes/new?customer=${c.id}` },
+        can('customer.archive') && !archived && !prospect && inactive && { key: 'reactivate', label: ta('customer.reactivate'), icon: <PlayCircle />, onSelect: () => void setActive(c, true) },
+        can('customer.archive') &&
+          !archived &&
+          !prospect &&
+          !inactive && {
+            key: 'deactivate',
+            label: ta('customer.deactivate'),
+            icon: <PauseCircle />,
+            danger: true,
+            onSelect: () => confirm({ title: ta('customer.deactivateTitle'), description: ta('customer.deactivateText'), confirmLabel: ta('customer.deactivate'), danger: true, run: () => setActive(c, false) }),
+          },
+      ],
+    };
+  });
 
   return (
     <div>
+      {menu.element}
+      {dialog}
       <PageHeader
         icon={<Building />}
         title={t('title')}
@@ -123,7 +173,7 @@ function CustomersList() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((c) => (
-                  <tr key={c.id} className="relative hover:bg-canvas/60">
+                  <tr key={c.id} {...menu.bind(c)} className="relative hover:bg-canvas/60">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <InitialsTile name={c.name} />
@@ -143,17 +193,15 @@ function CustomersList() {
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.buildingCount}</td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.elevatorCount}</td>
-                    <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                    </td>
+                    <td className="pe-2 text-muted">{menu.button(c)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/customers/${c.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                <li key={c.id} {...menu.bind(c)} className="flex items-center pe-2 active:bg-canvas">
+                  <Link href={`/customers/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{c.name}</span>
                       <span className="block truncate text-sm text-muted">
@@ -163,8 +211,8 @@ function CustomersList() {
                     </span>
                     <ProspectBadge status={c.status} />
                     {c.archivedAt && <Badge>{tc('archived')}</Badge>}
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
                   </Link>
+                  {menu.button(c)}
                 </li>
               ))}
             </ul>

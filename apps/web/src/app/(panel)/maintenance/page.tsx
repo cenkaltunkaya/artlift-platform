@@ -12,6 +12,7 @@ import { useCan } from '@/lib/session';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
 import { WorkloadCard } from '@/components/maintenance/workload';
+import { useMaintenanceMenu } from '@/components/maintenance/maintenance-menu';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
@@ -91,6 +92,7 @@ function MaintenanceList() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<PlanMode | null>(null);
   const planner = can('maintenance.manage');
+  const menu = useMaintenanceMenu();
 
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
@@ -357,7 +359,7 @@ function MaintenanceList() {
                   const b = m.elevator.building;
                   const who = m.responsible;
                   return (
-                    <tr key={m.id} className={cn('relative hover:bg-canvas/60', selected.has(m.id) && 'bg-brand-soft/40', m.overdue && 'shadow-[inset_3px_0_0_var(--color-danger)]')}>
+                    <tr key={m.id} {...menu.bind(m)} className={cn('relative hover:bg-canvas/60', selected.has(m.id) && 'bg-brand-soft/40', m.overdue && 'shadow-[inset_3px_0_0_var(--color-danger)]')}>
                       {planner && <td className="ps-4">{selectBox(m)}</td>}
                       <td className="px-4 py-3">
                         <Link href={`/maintenance/${m.id}`} className="font-medium after:absolute after:inset-0">
@@ -378,9 +380,7 @@ function MaintenanceList() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-muted tabular-nums">{m.completedAt ? d.dateTime(m.completedAt) : m.startedAt ? d.dateTime(m.startedAt) : '—'}</td>
-                      <td className="pe-3 text-muted">
-                        <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                      </td>
+                      <td className="pe-2 text-muted">{menu.button(m)}</td>
                     </tr>
                   );
                 })}
@@ -388,7 +388,7 @@ function MaintenanceList() {
             </table>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((m) => (
-                <li key={m.id} className={cn('relative flex items-start gap-3 px-4 py-3', selected.has(m.id) && 'bg-brand-soft/40', m.overdue && 'shadow-[inset_3px_0_0_var(--color-danger)]')}>
+                <li key={m.id} {...menu.bind(m)} className={cn('relative flex items-start gap-3 py-3 ps-4 pe-2', selected.has(m.id) && 'bg-brand-soft/40', m.overdue && 'shadow-[inset_3px_0_0_var(--color-danger)]')}>
                   {selectBox(m, 'mt-1')}
                   <Link href={`/maintenance/${m.id}`} className="flex min-w-0 flex-1 flex-col gap-1 after:absolute after:inset-0">
                     <span className="font-medium">{elevatorLabel(m.elevator)}</span>
@@ -401,6 +401,7 @@ function MaintenanceList() {
                       <MaintenanceFlags m={m} />
                     </span>
                   </Link>
+                  {menu.button(m, '-my-1')}
                 </li>
               ))}
             </ul>
@@ -438,6 +439,7 @@ function MaintenanceList() {
           </Button>
         </div>
       )}
+      {menu.element}
       <PlanDialog
         open={dialog !== null}
         onOpenChange={(v) => !v && setDialog(null)}

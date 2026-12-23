@@ -1,6 +1,7 @@
 import type { FaultStatus, PartRequestStatus, RunState, StockUnit } from '@artlift/shared';
 
-type UserRef = { id: string; firstName: string; lastName: string; phone?: string };
+/** `photoFileId`: profil fotoğrafı (sunucu gönderirse; yoksa baş harfler). */
+type UserRef = { id: string; firstName: string; lastName: string; phone?: string; photoFileId?: string | null };
 
 /** `GET /faults` satırı (web `lib/faults.ts` FaultRow'un ofis ekranında kullanılan kısmı). */
 export type OfficeFault = {
@@ -61,4 +62,4 @@ export type PartRequestDetail = {
   version: number;
 };
 
-export type StaffRef = { id: string; firstName: string; lastName: string };
+export type StaffRef = { id: string; firstName: string; lastName: string; photoFileId?: string | null };

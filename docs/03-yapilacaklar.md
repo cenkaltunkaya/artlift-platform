@@ -179,10 +179,10 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 💻 Aşama 15 geçiş günü: veritabanını sıfırlama ya da Veri temizliği'nden onaylı test temizliği (Cenk'in "gerçek iş girildi mi" cevabına göre; geçiş günü yapılır)
 - [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)
 - [x] 💻 Cenk 22.12.2026 üç istek: dil seçimi Ayarlar > Dil ve Profilim > Dil'e (üst çubuk ve kişi menüsünden kalktı, hesaba kaydedilir), Profilim'den profil fotoğrafı, avatardan açılan Profilim'de "‹ Geri"
-- [ ] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (web'de var; dil seçimi uygulamada zaten "Ben" ekranında)
+- [x] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (23.12.2026: "Ben"de kamera/galeri, kare, 512 px, kaldır; teknisyen seçici ve ofis arıza listesinde yuvarlak resim)
 - [x] 💻 Cenk 23.12.2026: portalda (arıza, bakım, Mesajlar) personelin fotoğrafı; müşteri yalnız kendi kaydındaki personelin fotoğrafını imzalı adresle görür
-- [ ] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza) personel fotoğrafı (portal yanıtındaki `photoUrl`; uygulamada henüz yuvarlak resim bileşeni yok)
+- [x] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza, bakım, yeni mesaj) personel fotoğrafı (23.12.2026, imzalı adresle)
 - [x] 💻 Profil fotoğrafı dosya temizliği (23.12.2026): değiştirince/kaldırınca ve hesap silinince hemen; işten ayrılışta 30 gün sonra gece taraması (30 gün varsayım, avukat metniyle teyit)
 - [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
 - [x] 💻 Cenk 23.12.2026: Hızlı menüye programdaki herhangi bir sayfayı ya da "yeni kayıt" işlemini ekleme (Sayfa ekle; arama, grup başlıkları, izne göre süzme, eklenen madde silinebilir)
-- [ ] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (web'de var; sunucuda hesaba kayıtlı)
+- [x] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (23.12.2026: üst çubukta "+"; uygulamada ekranı olmayan madde web'de açılır, bilinmeyen madde atlanır)

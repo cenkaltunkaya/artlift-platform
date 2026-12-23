@@ -7,8 +7,9 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { useErrorText } from '../../../src/i18n';
 import type { ConversationOptions, MyConversation } from '../../../src/portal/conversations';
+import { Avatar } from '../../../src/ui/avatar';
 import { T } from '../../../src/ui/theme';
-import { Banner, Button, Card, Field, H2, Loading, P, Screen } from '../../../src/ui/kit';
+import { Banner, Button, Card, Field, H2, Loading, P, Row, Screen } from '../../../src/ui/kit';
 
 /**
  * Yeni mesaj (22.12.2026, Cenk): kime (Yönetim / İdari işler / Teknik-usta), bina (birden çoksa), usta (binasına bakan),
@@ -74,13 +75,23 @@ export default function NewMessageScreen() {
         </View>
       )}
       {recipient === 'TECHNICIAN' && building && !techs.length && <Banner tone="warning" text={t('noTechnician')} />}
-      {recipient === 'TECHNICIAN' && techs.length === 1 && <P small muted>{t('technicianOne', { name: techs[0]!.name })}</P>}
+      {recipient === 'TECHNICIAN' && techs.length === 1 && (
+        <Row>
+          <Avatar user={techs[0]!} size="md" />
+          <View style={{ flex: 1 }}>
+            <P small muted>{t('technicianOne', { name: techs[0]!.name })}</P>
+          </View>
+        </Row>
+      )}
       {recipient === 'TECHNICIAN' && techs.length > 1 && (
         <View style={{ gap: T.space.sm }}>
           <H2>{t('technician')}</H2>
           {techs.map((u) => (
             <Card key={u.id} onPress={() => setTechnicianId(u.id)} tone={technicianId === u.id ? 'brand' : undefined}>
-              <P>{`${technicianId === u.id ? '● ' : '○ '}${u.name}`}</P>
+              <Row>
+                <Avatar user={u} size="md" />
+                <P>{`${technicianId === u.id ? '● ' : '○ '}${u.name}`}</P>
+              </Row>
             </Card>
           ))}
         </View>

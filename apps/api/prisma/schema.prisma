@@ -128,6 +128,12 @@ model User {
   workOrderMemberships  WorkOrderMember[]        @relation("WorkOrderMemberUser")
   workOrderStepsDone    WorkOrderStep[]          @relation("WorkOrderStepDoneBy")
   workOrderEntries      WorkOrderEntry[]         @relation("WorkOrderEntryCreator")
+  announcements         Announcement[]           @relation("AnnouncementCreator")
+  announcementInbox     AnnouncementRecipient[]  @relation("AnnouncementRecipientUser")
+  conversationsOpened   Conversation[]           @relation("ConversationCreator")
+  conversationsAssigned Conversation[]           @relation("ConversationAssignee")
+  conversationsAsTech   Conversation[]           @relation("ConversationTechnician")
+  conversationMessages  ConversationMessage[]    @relation("ConversationMessageAuthor")
 
   @@unique([tenantId, phone])
   @@index([tenantId, status])
@@ -367,6 +373,7 @@ model Customer {
   payments       Payment[]
   onlinePayments OnlinePayment[]
   callNotes      CallNote[]
+  conversations  Conversation[]
   tasks          Task[]
 
   @@index([tenantId, archivedAt])
@@ -516,6 +523,7 @@ model Building {
   quotes     Quote[]
   workOrders WorkOrder[]
   callNotes  CallNote[]
+  conversations Conversation[]
   surveys    FaultSurvey[]
 
   @@index([tenantId, customerId])
@@ -3002,4 +3010,110 @@ model AccountDeletionRequest {
   @@index([tenantId, status, createdAt])
   @@index([tenantId, userId])
   @@map("account_deletion_request")
+}
+
+/// 22.12.2026 (Cenk): panelden müşterilere duyuru. Hedef ve kanal kaydı; alıcılar announcement_recipient'ta.
+model Announcement {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  title          String
+  body           String
+  /// CRITICAL / URGENT / IMPORTANT
+  level          String
+  /// { mode, customerIds, buildingIds, userIds, districts, roleKeys } (packages/shared announcementTargetSchema)
+  target         Json      @default("{}")
+  /// İsteğe bağlı SMS gönderildi mi (uygulama bildirimi ve portal zili her zaman)
+  sms            Boolean   @default(false)
+  recipientCount Int       @default(0) @map("recipient_count")
+  smsCount       Int       @default(0) @map("sms_count")
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdBy      User      @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+
+  recipients AnnouncementRecipient[]
+
+  @@index([tenantId, createdAt])
+  @@map("announcement")
+}
+
+/// Duyurunun alıcısı (müşteri tarafı kişi). Müşteri yalnız kendi satırı olan duyuruyu görür; okundu bilgisi burada.
+model AnnouncementRecipient {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  announcementId String       @map("announcement_id") @db.Uuid
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("AnnouncementRecipientUser", fields: [userId], references: [id], onDelete: Restrict)
+  /// Eşleşen atamanın carisi / binası (geçmiş ekranında "nerede" sütunu)
+  customerId     String?      @map("customer_id") @db.Uuid
+  buildingId     String?      @map("building_id") @db.Uuid
+  /// building_manager / building_staff / resident (eşleşen atamanın rolü)
+  roleKey        String?      @map("role_key")
+  readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([announcementId, userId])
+  @@index([tenantId, userId, readAt])
+  @@map("announcement_recipient")
+}
+
+/// 22.12.2026 (Cenk): müşteri mesajları — müşteri tarafı kişinin açtığı konuşma (talep). Numara MS-YYYY-NNNN.
+model Conversation {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  tenantId              String    @map("tenant_id") @db.Uuid
+  number                String
+  subject               String
+  /// MANAGEMENT / OFFICE / TECHNICIAN
+  recipient             String
+  technicianId          String?   @map("technician_id") @db.Uuid
+  technician            User?     @relation("ConversationTechnician", fields: [technicianId], references: [id], onDelete: Restrict)
+  customerId            String    @map("customer_id") @db.Uuid
+  customer              Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId            String?   @map("building_id") @db.Uuid
+  building              Building? @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  /// Konuşmayı açan müşteri tarafı kişi (yalnız o görür)
+  createdById           String    @map("created_by_id") @db.Uuid
+  createdBy             User      @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assigneeId            String?   @map("assignee_id") @db.Uuid
+  assignee              User?     @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  /// OPEN / RESOLVED
+  status                String    @default("OPEN")
+  resolvedAt            DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolvedById          String?   @map("resolved_by_id") @db.Uuid
+  lastMessageAt         DateTime  @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  lastCustomerMessageAt DateTime? @map("last_customer_message_at") @db.Timestamptz(3)
+  /// Müşteriye görünen son personel yanıtı (iç not sayılmaz)
+  lastStaffMessageAt    DateTime? @map("last_staff_message_at") @db.Timestamptz(3)
+  customerReadAt        DateTime? @map("customer_read_at") @db.Timestamptz(3)
+  staffReadAt           DateTime? @map("staff_read_at") @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt            DateTime? @map("archived_at") @db.Timestamptz(3)
+  version               Int       @default(1)
+
+  messages ConversationMessage[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status, lastMessageAt])
+  @@index([tenantId, customerId])
+  @@index([tenantId, createdById])
+  @@map("conversation")
+}
+
+/// Konuşmadaki mesaj. internal = personelin iç notu (müşteriye hiçbir yanıtta dönmez).
+model ConversationMessage {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  authorId       String       @map("author_id") @db.Uuid
+  author         User         @relation("ConversationMessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  /// CUSTOMER / STAFF
+  side           String
+  internal       Boolean      @default(false)
+  body           String
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, conversationId, createdAt])
+  @@map("conversation_message")
 }

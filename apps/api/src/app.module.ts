@@ -31,6 +31,10 @@ import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
 import { ContactsService } from './registry/contacts.service.js';
 import { CallNotesController } from './calls/call-notes.controller.js';
+import { AnnouncementsController, PortalAnnouncementsController, PortalInboxController } from './announcements/announcement.controller.js';
+import { AnnouncementService } from './announcements/announcement.service.js';
+import { ConversationsController, PortalConversationsController } from './conversations/conversation.controller.js';
+import { ConversationService } from './conversations/conversation.service.js';
 import { CallNotesService } from './calls/call-notes.service.js';
 import { TasksController } from './tasks/tasks.controller.js';
 import { TasksService } from './tasks/tasks.service.js';
@@ -43,7 +47,8 @@ import { OnCallController } from './oncall/oncall.controller.js';
 import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
 import { MaintenancePdfService } from './maintenance/maintenance-pdf.service.js';
-import { FaultController, PublicFormsController } from './faults/fault.controller.js';
+import { FaultController } from './faults/fault.controller.js';
+import { PublicFormsController } from './common/public-forms.controller.js';
 import { DispatchController } from './faults/dispatch.controller.js';
 import { DispatchService } from './faults/dispatch.service.js';
 import { CalendarController } from './calendar/calendar.controller.js';
@@ -169,6 +174,11 @@ import { ChainService } from './chain/chain.service.js';
     CustomersController,
     ContactsController,
     CallNotesController,
+    AnnouncementsController,
+    PortalAnnouncementsController,
+    PortalInboxController,
+    ConversationsController,
+    PortalConversationsController,
     TasksController,
     BuildingsController,
     ElevatorsController,
@@ -266,6 +276,8 @@ import { ChainService } from './chain/chain.service.js';
     CustomersService,
     ContactsService,
     CallNotesService,
+    AnnouncementService,
+    ConversationService,
     TasksService,
     BuildingsService,
     ElevatorsService,

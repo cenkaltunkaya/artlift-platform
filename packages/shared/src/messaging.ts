@@ -155,6 +155,11 @@ export const MESSAGE_KINDS = {
   PAYMENT_RECEIPT: C(['SMS', 'EMAIL'], ['amount', 'number', 'link'], ['link']),
   PAYMENT_REMINDER: C(['SMS', 'EMAIL'], ['customer', 'amount', 'link'], ['link']),
   STATEMENT: C(['EMAIL'], ['customer', 'period']),
+  /**
+   * 22.12.2026: panelden duyurunun isteğe bağlı SMS'i (ücretli, varsayılan kapalı). Metin her duyuruda ofiste yazıldığı
+   * için şablonu düzenlenmez; başında firma adı vardır. Kritik duyuruda acil (sessiz saati aşar).
+   */
+  ANNOUNCEMENT: { ...C(['SMS'], ['title', 'body'], ['body']), editable: false },
   /** Aşama 13: bina yöneticisine aylık bakım özeti (ofis tek tıkla gönderir; fiyat/borç/maliyet yok). */
   MONTHLY_SUMMARY: C(['EMAIL'], ['building', 'period', 'link'], ['link']),
   /**
@@ -245,8 +250,8 @@ export const TEMPLATE_SAMPLE: Record<string, string> = {
   address: 'Nilüfer, Bursa',
   number: 'BK-2026-0123',
   date: '16.12.2026',
-  link: 'https://panel.artlift.com.tr/f/abcdefghijklmnop',
-  pdf: 'https://panel.artlift.com.tr/f/abcdefghijklmnop',
+  link: 'https://panel.artlift.com.tr/f/ornek-bakim-formu',
+  pdf: 'https://panel.artlift.com.tr/f/ornek-bakim-formu',
   tasks: 'Kuyu aydınlatması',
   amount: '₺2.500,00',
   customer: 'Yıldız Apt. Yönetimi',
@@ -376,6 +381,14 @@ export const CUSTOMER_NOTIFICATION_TYPES = [
   'portal.registration_approved',
   'portal.registration_rejected',
   'portal.payment_receipt',
+  /** 22.12.2026: ofisin elle gönderdiği ödeme hatırlatması (tutar bildirime girmez; dokununca ekstre açılır). */
+  'portal.payment_reminder',
+  /** 22.12.2026: panelden duyuru (seviyeye göre üç tür; kritik acil ve kapatılamaz). */
+  'portal.announcement_critical',
+  'portal.announcement_urgent',
+  'portal.announcement_important',
+  /** 22.12.2026: firmadan müşterinin konuşmasına yanıt geldi. */
+  'portal.message_reply',
 ] as const;
 export type CustomerNotificationType = (typeof CUSTOMER_NOTIFICATION_TYPES)[number];
 export const isCustomerNotification = (type: string): type is CustomerNotificationType => (CUSTOMER_NOTIFICATION_TYPES as readonly string[]).includes(type);
@@ -405,11 +418,13 @@ export type SurveyAnswerInput = z.input<typeof surveyAnswerSchema>;
 export const FAULT_OVERDUE_NOTIFICATION = 'fault.overdue';
 
 export function notificationCategory(type: string): NotificationCategory {
-  if (type === 'portal.fault_on_the_way') return 'CUSTOMER_URGENT';
+  if (type === 'portal.fault_on_the_way' || type === 'portal.announcement_critical') return 'CUSTOMER_URGENT';
   if (isCustomerNotification(type)) return 'CUSTOMER_UPDATES';
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
+  // 22.12.2026: müşteri mesajı kişiye/ekibine yazılmıştır (yeni, yanıt, atama).
+  if (type.startsWith('conversation.')) return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
   if (type === 'task.due') return 'TASK_REMINDERS';
@@ -421,7 +436,7 @@ export function notificationCategory(type: string): NotificationCategory {
 }
 /** Acil zil bildirimi (push sesli/öne çıkar). */
 export const isUrgentNotification = (type: string) =>
-  type === 'fault.trapped' || type === 'message.urgent_failed' || type === 'portal.fault_on_the_way' || URGENT_PART_NOTIFICATIONS.includes(type);
+  type === 'fault.trapped' || type === 'message.urgent_failed' || type === 'portal.fault_on_the_way' || type === 'portal.announcement_critical' || URGENT_PART_NOTIFICATIONS.includes(type);
 
 /**
  * Aşama 14: Android bildirim kanalları (uygulama açılışta kurar). Kategori adlarıyla birebir eşleşir; e-posta

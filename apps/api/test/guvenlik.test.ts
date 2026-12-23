@@ -11,7 +11,7 @@ let app: INestApplication;
 let owner: Client;
 let ownerId: string;
 
-const TECH_PERMS = ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own', 'task.read'];
+const TECH_PERMS = ['customer.read', 'building.read', 'elevator.read', 'oncall.read', 'maintenance.perform', 'fault.open', 'fault.claim', 'fault.request_parts', 'stock.read_own', 'workorder.perform', 'inspection.read', 'inspection.record', 'payment.collect', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own', 'task.read', 'conversation.reply'];
 const MANAGER_PERMS = ['user.read', 'user.create', 'user.update', 'user.archive', 'user.manage_sessions', 'user.reset_password', 'role.read', 'role.manage', ...TECH_PERMS];
 
 async function ownerDb<T>(fn: (c: pg.Client) => Promise<T>) {

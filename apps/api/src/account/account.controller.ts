@@ -25,6 +25,7 @@ import {
   paymentCreateSchema,
   paymentListSchema,
   paymentReminderSchema,
+  paymentReminderPreviewSchema,
   portalPaySchema,
   quoteWorkDoneSchema,
   reverseSchema,
@@ -304,6 +305,13 @@ export class AccountController {
   }
 
   // ----- Hatırlatma ve ayarlar
+
+  @Post('reminders/preview')
+  @RequirePermission('account.manage')
+  @HttpCode(200)
+  remindPreview(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(paymentReminderPreviewSchema)) body: z.output<typeof paymentReminderPreviewSchema>) {
+    return this.reminders.preview(auth, body.customerIds);
+  }
 
   @Post('reminders')
   @RequirePermission('account.manage')

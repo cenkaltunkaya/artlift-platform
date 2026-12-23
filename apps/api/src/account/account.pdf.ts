@@ -123,46 +123,66 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
 }
 
 /**
- * Tahsilat makbuzu: A5 dikey (tek tutarlı kısa belge; docs/02 "Evrak boyutu"). Yerleşim sayfa genişliğinden
- * hesaplanır; uzun cari/ödeyen adı sarılır, sayfaya sığmazsa yeni sayfaya geçer.
+ * Tahsilat makbuzu: A4 dikey (Cenk 23.12.2026: "normal A4 kâğıtta kaliteli, şık, kurumsal"). Tutar marka tonlu
+ * kutuda öne çıkar; altında bilgi satırları ve iki imza kutusu (tahsil eden / ödeyen). Uzun adlar sarılır.
  */
 export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   const t = pdfMessages(d.locale);
   const loc = d.locale === 'tr' ? 'tr' : 'en';
   const money = (v: string) => formatMoney(v, loc, d.currency);
-  const { doc, done, frame } = createPdf('A5', { Title: `${t.r_title} ${d.number}`, Author: d.company.name });
+  const { doc, done, frame } = createPdf('A4', { Title: `${t.r_title} ${d.number}`, Author: d.company.name });
   const W = frame.width;
   const L = frame.left;
-  let { y } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }]);
-  const ensure = (h: number) => {
-    if (y + h <= frame.bottom) return;
-    doc.addPage();
-    y = frame.top;
-  };
+  let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }]);
   if (d.reversed) {
-    doc.font('bold').fontSize(11).fillColor('#DC2626').text(pdfUpper(t.r_reversed!, loc), L, y, { width: W, align: 'center' });
-    y = doc.y + 8;
+    doc.roundedRect(L, y, W, 26, 4).fill('#FEF0EB');
+    doc.font('bold').fontSize(11).fillColor('#C4320A').text(pdfUpper(t.r_reversed!, loc), L, y + 7.5, { width: W, align: 'center' });
+    y += 36;
   }
+
+  // Tutar kutusu: solda etiket ve ödeme türü, sağda büyük tutar.
+  const boxH = 64;
+  doc.save().roundedRect(L, y, W, boxH, 6).fillOpacity(0.08).fill(brand).restore();
+  doc.roundedRect(L, y, 3, boxH, 1.5).fill(brand);
+  doc.font('regular').fontSize(8).fillColor(MUTED).text(pdfUpper(t.r_amount!, loc), L + 18, y + 16, { width: W / 2 });
+  doc.font('bold').fontSize(11).fillColor(INK).text(t[`r_method_${d.method}`] ?? d.method, L + 18, y + 31, { width: W / 2 });
+  doc.font('bold').fontSize(24).fillColor(d.reversed ? MUTED : brand).text(money(d.amount), L + W / 2, y + 19, { width: W / 2 - 18, align: 'right' });
+  if (d.reversed) {
+    const aw = doc.widthOfString(money(d.amount));
+    doc.moveTo(L + W - 18 - aw, y + 33).lineTo(L + W - 18, y + 33).strokeColor(MUTED).lineWidth(1).stroke();
+  }
+  y += boxH + 18;
+
   const [labelW, valueW] = splitWidths(W, [{ weight: 3 }, { weight: 7 }]) as [number, number];
-  const field = (label: string, value: string, big = false) => {
-    const size = big ? 12 : 9.5;
-    const h = Math.max(doc.font('bold').fontSize(size).heightOfString(value, { width: valueW }), 12) + 8;
-    ensure(h);
-    doc.font('regular').fontSize(7.5).fillColor(MUTED).text(label, L, y + (big ? 3 : 1.5), { width: labelW - 8 });
-    doc.font('bold').fontSize(size).fillColor(INK).text(value, L + labelW, y, { width: valueW });
+  const field = (label: string, value: string) => {
+    const h = Math.max(doc.font('bold').fontSize(10.5).heightOfString(value, { width: valueW }), 13) + 14;
+    doc.font('regular').fontSize(8.5).fillColor(MUTED).text(label, L, y + 8, { width: labelW - 8 });
+    doc.font('bold').fontSize(10.5).fillColor(INK).text(value, L + labelW, y + 7, { width: valueW });
     y += h;
-    doc.moveTo(L, y - 4).lineTo(L + W, y - 4).strokeColor(LINE).lineWidth(0.5).stroke();
+    doc.moveTo(L, y).lineTo(L + W, y).strokeColor(LINE).lineWidth(0.6).stroke();
   };
+  doc.moveTo(L, y).lineTo(L + W, y).strokeColor(LINE).lineWidth(0.6).stroke();
   field(t.r_customer!, d.customer);
   if (d.payerName) field(t.r_payer!, d.payerName);
-  field(t.r_amount!, money(d.amount), true);
   field(t.r_method!, t[`r_method_${d.method}`] ?? d.method);
   if (d.cheque) field(t.r_cheque!, `${d.cheque.bank} · ${d.cheque.chequeNo} · ${fmtDay(d.cheque.dueOn, loc)}`);
   if (d.collectedBy) field(t.r_collectedBy!, d.collectedBy);
-  y += 8;
-  doc.font('regular').fontSize(7.5);
-  ensure(doc.heightOfString(t.r_footer!, { width: W }));
-  doc.fillColor(MUTED).text(t.r_footer!, L, y, { width: W });
+
+  // İmza kutuları: kâğıda basılıp elle imzalanabilir.
+  y += 28;
+  const [boxW] = splitWidths(W, [{ weight: 1 }, { fixed: 16 }, { weight: 1 }]) as [number];
+  const sign = (x: number, label: string, name: string) => {
+    doc.roundedRect(x, y, boxW, 86, 5).strokeColor(LINE).lineWidth(0.8).stroke();
+    doc.font('regular').fontSize(8).fillColor(MUTED).text(pdfUpper(label, loc), x + 12, y + 10, { width: boxW - 24 });
+    doc.moveTo(x + 12, y + 62).lineTo(x + boxW - 12, y + 62).strokeColor(LINE).lineWidth(0.6).stroke();
+    if (name) doc.font('bold').fontSize(9.5).fillColor(INK).text(name, x + 12, y + 67, { width: boxW - 24, height: 14, ellipsis: true });
+  };
+  sign(L, t.r_collectedBy!, d.collectedBy);
+  sign(L + boxW + 16, t.r_payer!, d.payerName);
+  y += 86 + 18;
+
+  doc.font('regular').fontSize(8.5).fillColor(MUTED).text(t.r_footer!, L, y, { width: W });
+  drawFooter(doc, frame, () => d.company.name);
   doc.end();
   return done;
 }

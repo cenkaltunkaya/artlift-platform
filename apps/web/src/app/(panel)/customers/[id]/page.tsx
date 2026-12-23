@@ -18,6 +18,7 @@ import { CustomerForm, customerToForm } from '@/components/registry/customer-for
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { CustomerCallsCard } from '@/components/calls/customer-calls-card';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
+import { CustomerConversationsCard } from '@/components/conversations/customer-conversations-card';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -316,6 +317,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {can('quote.read') && (
         <AccordionItem id="quotes">
           <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />
+        </AccordionItem>
+      )}
+      {/* 22.12.2026: müşterinin portal/uygulamadan yazdığı mesajlar */}
+      {can('conversation.read') && (
+        <AccordionItem id="conversations">
+          <CustomerConversationsCard customerId={id} customerName={c.name} />
         </AccordionItem>
       )}
       <AccordionItem id="messages">

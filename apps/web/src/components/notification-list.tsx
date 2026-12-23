@@ -27,7 +27,7 @@ export type Notification = { id: string; type: string; title: string; body: stri
 export type NotificationGroup = Notification & { ids: string[]; count: number };
 
 /** Birleştirmede "aynı kayıt" sayılan kimlik alanları (sırayla ilk bulunan). */
-const REF_KEYS = ['faultId', 'workOrderId', 'quoteId', 'contractId', 'maintenanceId', 'partRequestId', 'inspectionId', 'leaveId', 'advanceId', 'expenseId', 'assignmentId', 'movementId', 'depotId', 'materialId', 'taskId'];
+const REF_KEYS = ['faultId', 'workOrderId', 'quoteId', 'contractId', 'maintenanceId', 'partRequestId', 'inspectionId', 'leaveId', 'advanceId', 'expenseId', 'assignmentId', 'movementId', 'depotId', 'materialId', 'taskId', 'conversationId'];
 /** Bu süre içinde gelen aynı tür + aynı kayıt bildirimleri tek satır olur. */
 const MERGE_WINDOW_MS = 60 * 60_000;
 
@@ -164,6 +164,8 @@ export function useNotificationView() {
   };
   const otherHref = (n: Notification): string | null => {
     const d = n.data ?? {};
+    // 22.12.2026: müşteri mesajı bildirimleri konuşmanın panel ekranını açar (müşteriye gidenler data.url taşır).
+    if (n.type.startsWith('conversation.') && str(d, 'conversationId')) return `/customer-messages/${str(d, 'conversationId')}`;
     if (n.type === 'portal.pending') return can('portal.manage') ? '/portal-users' : '/portal/approvals';
     if (str(d, 'workOrderId')) return can('workorder.read') ? `/work-orders/${str(d, 'workOrderId')}` : `/field/work-orders/${str(d, 'workOrderId')}`;
     if (str(d, 'faultId')) return can('fault.read') ? `/faults/${str(d, 'faultId')}` : `/field/faults/${str(d, 'faultId')}`;

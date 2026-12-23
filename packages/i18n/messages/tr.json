@@ -185,7 +185,9 @@
       "partRequests": "Acil parça talepleri",
       "inspections": "Denetim / Etiket takibi",
       "settings": "Firma ayarları",
-      "fieldWorkOrders": "İşlerim"
+      "fieldWorkOrders": "İşlerim",
+      "announcements": "Müşterilere duyuru",
+      "customerMessages": "Müşteri yazışmaları gelen kutusu"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -200,7 +202,10 @@
     "tasks": "Görevler",
     "calendar": "Takvim",
     "portalDocuments": "Belgelerim",
-    "diagnostics": "Sorunları tara"
+    "diagnostics": "Sorunları tara",
+    "announcements": "Duyurular",
+    "portalMessages": "Mesajlar",
+    "customerMessages": "Müşteri mesajları"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -664,7 +669,8 @@
       "inspection": "Portalda denetim geçmişini, raporları ve kusurları görme (bina yöneticisi)",
       "account": "Portalda cari bakiyesi, hareketler, makbuzlar ve ekstre (bina yöneticisi)",
       "pay": "Portaldan online ödeme (bina yöneticisi)",
-      "report_monthly": "Portalda aylık bakım özeti (bina yöneticisi)"
+      "report_monthly": "Portalda aylık bakım özeti (bina yöneticisi)",
+      "message": "Portaldan/uygulamadan firmaya mesaj yazma"
     },
     "stock": {
       "_title": "Malzeme ve stok",
@@ -782,6 +788,16 @@
       "_title": "Görevler",
       "read": "Görevleri görme ve kendisine atananı tamamlama",
       "manage": "Görev açma, düzenleme, iptal ve herkesin görevini tamamlama"
+    },
+    "announcement": {
+      "_title": "Duyurular",
+      "manage": "Müşterilere duyuru gönderme ve gönderim geçmişi"
+    },
+    "conversation": {
+      "_title": "Müşteri mesajları",
+      "read": "Tüm müşteri mesajlarını görme",
+      "reply": "Kendisine yazılan müşteri mesajlarını görme ve yanıtlama",
+      "manage": "Müşteri mesajlarını personele atama"
     }
   },
   "settings": {
@@ -921,7 +937,12 @@
       "registration_approved": "Kaydınız onaylandı",
       "registration_rejected": "Kaydınız onaylanmadı",
       "payment_receipt": "Ödemeniz alındı, makbuz hazır",
-      "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı"
+      "manager_left": "Bir bina yöneticisi hesabını sildi; binada başka yönetici kalmadı",
+      "payment_reminder": "Ödenmemiş bakiyeniz var. Hesap ekstrenizi görmek için dokunun.",
+      "announcement_critical": "Kritik duyuru: {title}",
+      "announcement_urgent": "Acil duyuru: {title}",
+      "announcement_important": "Duyuru: {title}",
+      "message_reply": "Mesajınıza yanıt geldi ({number})"
     },
     "stock": {
       "negative": "Stok eksiye düştü: {material} ({depot})",
@@ -997,7 +1018,10 @@
       "field_unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
       "user_deletion_requested": "Yeni hesap silme talebi var",
       "portal_manager_left": "Yöneticisi kalmayan bina var",
-      "task_due": "Bir görevinizin zamanı geldi"
+      "task_due": "Bir görevinizin zamanı geldi",
+      "conversation_new": "Yeni müşteri mesajı ({number})",
+      "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
+      "conversation_assigned": "Size müşteri mesajı atandı ({number})"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1076,6 +1100,11 @@
     },
     "elevator": {
       "warranty_expiring": "{code} garantisi {until} tarihinde bitiyor, bakım sözleşmesi teklif edin · {building} {elevator}"
+    },
+    "conversation": {
+      "new": "Yeni müşteri mesajı {number} ({building})",
+      "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
+      "assigned": "Size müşteri mesajı atandı {number} ({building})"
     }
   },
   "audit": {
@@ -1520,6 +1549,18 @@
         "update": "Görev düzenlendi",
         "complete": "Görev tamamlandı",
         "cancel": "Görev iptal edildi"
+      },
+      "announcement": {
+        "send": "Müşterilere duyuru gönderildi"
+      },
+      "conversation": {
+        "create": "Müşteri yeni mesaj açtı",
+        "customer_reply": "Müşteri mesaja yanıt yazdı",
+        "reply": "Müşteri mesajı yanıtlandı",
+        "note": "Müşteri mesajına iç not eklendi",
+        "resolve": "Müşteri mesajı çözüldü olarak işaretlendi",
+        "reopen": "Müşteri mesajı yeniden açıldı",
+        "assign": "Müşteri mesajı personele atandı"
       }
     },
     "generic": "{module}: diğer işlem",
@@ -1571,7 +1612,9 @@
       "call": "Görüşme notu",
       "chain": "Bağlı kayıtlar",
       "data_cleanup": "Veri temizliği",
-      "task": "Görev"
+      "task": "Görev",
+      "announcement": "Duyuru",
+      "conversation": "Müşteri mesajı"
     },
     "filters": {
       "person": "Kişi",
@@ -1954,7 +1997,12 @@
     "diagnostics_busy": "Şu anda başka bir tarama sürüyor. Biraz sonra yeniden deneyin.",
     "diagnostic_not_fixable": "Bu kontrol için otomatik düzeltme yok.",
     "diagnostic_nothing_to_fix": "Düzeltilecek kayıt seçilmedi.",
-    "diagnostic_not_measurable": "Bu kontrol şu anda ölçülemiyor."
+    "diagnostic_not_measurable": "Bu kontrol şu anda ölçülemiyor.",
+    "announcement_target_empty": "Duyurunun kime gideceğini seçin.",
+    "announcement_no_recipients": "Seçtiğiniz hedefte duyuruyu alacak müşteri kullanıcısı yok.",
+    "conversation_building_required": "Lütfen mesajın hangi binayla ilgili olduğunu seçin.",
+    "conversation_technician_invalid": "Seçtiğiniz usta bu binanın ustası değil. Listeden seçin.",
+    "conversation_assignee_invalid": "Bu kişiye müşteri mesajı atanamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -2599,7 +2647,10 @@
       "technicianSignature": "Bakımı yapan",
       "customerSignature": "Müşteri / yetkili",
       "unsigned": "İmza alınamadı",
-      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur.",
+      "view_okOf": "{ok}/{total} madde uygun",
+      "view_allOk": "Tüm maddeler uygun",
+      "view_faultCount": "{count} madde uygun değil"
     },
     "fault": {
       "title": "Arıza Formu",
@@ -6429,19 +6480,26 @@
         "SMS_DISABLED": "SMS ayarı kapalı",
         "NO_PHONE": "telefon yok",
         "EMAIL_DISABLED": "e-posta ayarı kapalı",
-        "NO_EMAIL": "e-posta yok"
+        "NO_EMAIL": "e-posta yok",
+        "NO_APP": "uygulama kurulu değil"
       },
       "channelTitle": "Hatırlatma nasıl gitsin?",
       "channelText": "{count} cari seçildi. Bakiye ve ödeme bağlantısı seçtiğiniz kanaldan gider.",
       "sendReminder": "Hatırlatmayı gönder",
       "channel": {
         "SMS": "SMS",
-        "EMAIL": "E-posta"
+        "EMAIL": "E-posta",
+        "APP": "Uygulama bildirimi"
       },
       "channelHint": {
         "SMS": "Carinin telefonuna (SMS ayarı açıksa)",
-        "EMAIL": "Carinin e-postasına (e-posta ayarı açıksa); SMS harcamaz"
-      }
+        "EMAIL": "Carinin e-postasına (e-posta ayarı açıksa); SMS harcamaz",
+        "APP": "Telefon uygulamasına giriş yapmış ödeme yetkilisine (bina yöneticisi); ücretsiz, tutar bildirimde görünmez"
+      },
+      "appCount": "{users, plural, one {# kişi} other {# kişi}} ({customers, plural, one {# cari} other {# cari}}) · {pushOn} telefonda bildirim açık",
+      "appUnavailable": "Pasif: seçili carilerin ödeme yetkililerinden kimse telefon uygulamasına giriş yapmamış (uygulama kurulu değil).",
+      "appNoProvider": "Telefon bildirim hesabı henüz açılmadı: hatırlatma uygulamanın Bildirimler bölümünde görünür, telefona bildirim sesi gelmez.",
+      "appChecking": "Uygulama durumu kontrol ediliyor…"
     },
     "summary": {
       "title": "Cari hesap",
@@ -7071,7 +7129,8 @@
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
       "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}",
       "FAULT_MANUAL": "{company}: {body}",
-      "FAULT_SURVEY": "{company}: {building} asansörünüzdeki arıza ({number}) giderildi. Hizmetimizi 1-5 arası puanlar mısınız? {link}"
+      "FAULT_SURVEY": "{company}: {building} asansörünüzdeki arıza ({number}) giderildi. Hizmetimizi 1-5 arası puanlar mısınız? {link}",
+      "ANNOUNCEMENT": "{company}: {title} - {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -7194,7 +7253,8 @@
       "BACKUP_FAILED": "Yedek alınamadı uyarısı",
       "DISK_FULL": "Disk doluyor uyarısı",
       "FAULT_MANUAL": "Arızadan elle SMS (ofis)",
-      "FAULT_SURVEY": "Memnuniyet anketi SMS'i"
+      "FAULT_SURVEY": "Memnuniyet anketi SMS'i",
+      "ANNOUNCEMENT": "Duyuru (müşterilere)"
     },
     "channel": {
       "PUSH": "Anlık bildirim",
@@ -10203,7 +10263,8 @@
       "parts": "Parça",
       "search": "Ara",
       "home": "Asansörlerim",
-      "report": "Arıza bildir"
+      "report": "Arıza bildir",
+      "messages": "Mesajlar"
     },
     "field": {
       "maintenances": "Bu ayın bakımları",
@@ -10533,7 +10594,19 @@
         "CANCELLED": "İptal"
       },
       "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
-      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır."
+      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
+      "account": {
+        "title": "Hesabım",
+        "none": "Görebileceğiniz bir hesap ekstresi yok.",
+        "owes": "Ödenmemiş bakiye",
+        "clear": "Borç yok",
+        "pay": "Öde",
+        "movements": "Son hareketler",
+        "movement": "Hareket",
+        "invoice": "Fatura {no}",
+        "openStatement": "Ekstrenin tamamı ve PDF (web)"
+      },
+      "accountLink": "Hesabım: bakiye ve ekstre"
     },
     "account": {
       "deleteTitle": "Hesabımı sil",
@@ -11358,5 +11431,227 @@
       }
     },
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
+  },
+  "formLink": {
+    "loading": "Belge yükleniyor",
+    "print": "Yazdır",
+    "pdf": "PDF",
+    "sample": "Bu bir örnek belgedir. Mesaj şablonu denemesinde gönderilen bağlantı gerçek bir kayda ait değildir.",
+    "notFoundTitle": "Bu belge açılamıyor",
+    "notFoundText": "Bağlantı geçerli değil ya da belge kaldırılmış. Bilgi almak için firmayı arayabilirsiniz.",
+    "errorTitle": "Belge şu an açılamadı",
+    "errorText": "Lütfen biraz sonra tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "faultCount": "{count} uygun değil"
+  },
+  "announcements": {
+    "title": "Duyurular",
+    "description": "Müşterilere (yönetici, görevli, sakin) anlık duyuru; kime gittiği ve kimin okuduğu.",
+    "new": "Yeni duyuru",
+    "empty": "Henüz duyuru gönderilmedi",
+    "emptyText": "Örneğin \"Bölgenizde elektrik kesintisi\" gibi bir duyuruyu müşterilerin telefonuna gönderin.",
+    "sentTo": "{count} kişiye",
+    "readBy": "{count} okudu",
+    "smsSent": "{count} SMS",
+    "sentBy": "Gönderen: {name}",
+    "sent": "Duyuru {count} kişiye gönderildi",
+    "recipients": "Alıcılar",
+    "readSummary": "{total} kişiden {read} kişi okudu",
+    "noRecipients": "Bu listede kimse yok.",
+    "readAt": "Okudu · {at}",
+    "notRead": "Okumadı",
+    "stat": {
+      "sent": "Gönderildi",
+      "read": "Okudu",
+      "unread": "Okumadı",
+      "sms": "SMS"
+    },
+    "filter": {
+      "all": "Tümü",
+      "read": "Okudu",
+      "unread": "Okumadı"
+    },
+    "level": {
+      "CRITICAL": "Kritik",
+      "URGENT": "Acil",
+      "IMPORTANT": "Önemli"
+    },
+    "roles": {
+      "building_manager": "Bina yöneticisi",
+      "building_staff": "Görevli (kapıcı)",
+      "resident": "Sakin",
+      "other": "Diğer"
+    },
+    "form": {
+      "description": "Müşterilerin telefonuna anlık bildirim ve portalda renkli duyuru kartı.",
+      "content": "Duyuru",
+      "title": "Başlık",
+      "titleHint": "Bildirimde görünen kısa başlık (en çok 80 harf).",
+      "titlePlaceholder": "Bölgenizde elektrik kesintisi",
+      "body": "Metin",
+      "bodyPlaceholder": "Yarın 09:00-12:00 arası planlı elektrik kesintisi var. Bu saatlerde asansörü kullanmayın.",
+      "level": "Önem seviyesi",
+      "levelHint": {
+        "CRITICAL": "Kırmızı; gece de hemen gider, kapatılamaz",
+        "URGENT": "Turuncu; gece 21:00 sonrası sabah gider",
+        "IMPORTANT": "Mavi; bilgi duyurusu"
+      },
+      "target": "Kime",
+      "targetHint": "Müşteri tarafı kişiler: bina yöneticisi, görevli, sakin.",
+      "targetRequired": "Duyurunun kime gideceğini seçin.",
+      "mode": {
+        "ALL": "Hepsi",
+        "SELECTED": "Seçilenler",
+        "DISTRICT": "İlçeye göre"
+      },
+      "picked": "Seçilenler",
+      "remove": "{name} kaldır",
+      "search": "Cari, bina veya kişi ara",
+      "searchPlaceholder": "Cari, bina veya kişi adı yazın",
+      "noMatch": "Eşleşen kayıt yok.",
+      "add": "Ekle",
+      "kind": {
+        "customer": "Cari (tüm binaları)",
+        "building": "Bina",
+        "user": "Kişi"
+      },
+      "districts": "İlçeler",
+      "buildingCount": "{count} bina",
+      "noDistricts": "Bina kartlarında ilçe yazılı değil.",
+      "roles": "Müşteri rolü",
+      "rolesHint": "Hiçbiri seçilmezse hepsine gider. Adıyla seçilen kişiye her zaman gider.",
+      "channels": "Kanal",
+      "channel": {
+        "APP": "Uygulama bildirimi",
+        "WEB": "Portal (web) bildirimi",
+        "SMS": "SMS de gönder"
+      },
+      "channelHint": {
+        "APP": "Telefon uygulamasına giriş yapmış kişilere; ücretsiz",
+        "WEB": "Portalın zilinde ve Mesajlar sayfasında renkli kart; ücretsiz",
+        "SMS": "Ücretlidir; carinin SMS ayarı kapalıysa gitmez. Varsayılan kapalı."
+      },
+      "preview": "Önizleme",
+      "recipients": "{count, plural, one {# kişiye gider} other {# kişiye gider}}",
+      "appSummary": "Uygulamada: {users} kişi ({pushOn} kişide telefon bildirimi açık)",
+      "smsSummary": "SMS: {count} kişi, yaklaşık {segments} SMS",
+      "noRecipients": "Bu hedefte duyuruyu alacak müşteri kullanıcısı yok.",
+      "looksLike": "Müşteri böyle görecek:",
+      "send": "Gönder",
+      "sendNow": "Şimdi gönder",
+      "confirmTitle": "{count} kişiye gönderilsin mi?",
+      "confirmText": "Gönderilen duyuru değiştirilemez. Uygulama ve portal bildirimi ücretsizdir.",
+      "confirmSms": "SMS de gidecek: {count} kişi, yaklaşık {segments} SMS (ücretli). Gönderilen duyuru değiştirilemez."
+    },
+    "new_badge": "Yeni"
+  },
+  "portalMessages": {
+    "title": "Mesajlar",
+    "description": "Firmanın duyuruları ve yazışmalarınız.",
+    "announcements": "Duyurular",
+    "announcementsHint": "Firmanın size gönderdiği duyurular.",
+    "unread": "{count} okunmamış duyuru",
+    "noAnnouncements": "Henüz duyuru yok.",
+    "newMessage": "Yeni mesaj",
+    "conversations": "Mesajlarım",
+    "conversationsHint": "Firmaya yazdığınız konular ve yanıtlar.",
+    "conversationsUnread": "{count, plural, one {# yeni yanıt} other {# yeni yanıt}}",
+    "noConversations": "Henüz mesajınız yok.",
+    "noConversationsHint": "Yönetime, idari işlere veya binanızın ustasına yazabilirsiniz.",
+    "newReply": "Yeni yanıt",
+    "resolved": "Çözüldü",
+    "resolvedHint": "Firma bu konuyu çözüldü olarak işaretledi. Yazarsanız yeniden açılır.",
+    "companyPrefix": "Firma:",
+    "youPrefix": "Siz:",
+    "to": {
+      "MANAGEMENT": "Yönetim",
+      "OFFICE": "İdari işler / muhasebe",
+      "TECHNICIAN": "Teknik / usta"
+    },
+    "new": {
+      "title": "Yeni mesaj",
+      "description": "Firmaya yazın; yanıt gelince bildirim alırsınız.",
+      "to": "Kime yazıyorsunuz?",
+      "hint": {
+        "MANAGEMENT": "Firma yetkilisi: sözleşme, şikâyet, öneri",
+        "OFFICE": "Fatura, ödeme, evrak, randevu",
+        "TECHNICIAN": "Binanıza bakan usta: teknik soru"
+      },
+      "pickRecipient": "Kime yazdığınızı seçin.",
+      "building": "Hangi bina?",
+      "pickBuilding": "Bina seçin",
+      "technician": "Usta",
+      "pickTechnician": "Usta seçin",
+      "technicianOne": "Mesajınız binanızın ustasına gider: {name}",
+      "noTechnician": "Binanıza tanımlı usta yok. İdari işlere yazabilirsiniz.",
+      "subject": "Konu",
+      "subjectPlaceholder": "Örn. Kapı sesli kapanıyor",
+      "body": "Mesajınız",
+      "bodyHint": "Arıza için \"Arıza bildir\"i kullanın; asansörde mahsur kalan varsa hemen firmayı arayın.",
+      "send": "Gönder",
+      "sent": "Mesajınız gönderildi"
+    }
+  },
+  "conversations": {
+    "title": "Müşteri mesajları",
+    "description": "Müşterilerin portal ve uygulamadan yazdığı mesajlar. Yanıtlayın, iç not ekleyin, çözüldü olarak işaretleyin.",
+    "filter": {
+      "unassigned": "Atanmamış",
+      "mine": "Bana atanan",
+      "open": "Açık",
+      "resolved": "Çözüldü",
+      "all": "Tümü"
+    },
+    "search": "Konu, numara, cari veya bina ara",
+    "customerFilterClear": "Cari: {name} ✕",
+    "emptySearch": "Aramaya uyan mesaj yok.",
+    "empty": {
+      "unassigned": "Atanmamış mesaj yok.",
+      "mine": "Size atanmış açık mesaj yok.",
+      "open": "Açık mesaj yok.",
+      "resolved": "Çözülmüş mesaj yok.",
+      "all": "Henüz müşteri mesajı yok."
+    },
+    "emptyHint": "Müşteriler portalda ve uygulamada Mesajlar sekmesinden yazar; burada görünür ve size bildirim gelir.",
+    "status": {
+      "OPEN": "Açık",
+      "RESOLVED": "Çözüldü"
+    },
+    "waiting": "Yanıt bekliyor",
+    "unreadLabel": "okunmamış",
+    "staffPrefix": "Siz:",
+    "recipient": {
+      "MANAGEMENT": "Yönetime",
+      "OFFICE": "İdari işlere",
+      "TECHNICIAN": "Ustaya"
+    },
+    "assignedTo": "Atanan: {name}",
+    "unassigned": "Atanmadı",
+    "assignee": "İlgilenen personel",
+    "assignedToast": "Atama kaydedildi",
+    "resolve": "Çözüldü",
+    "reopen": "Yeniden aç",
+    "resolvedToast": "Mesaj çözüldü olarak işaretlendi",
+    "reopenedToast": "Mesaj yeniden açıldı",
+    "resolvedHint": "Bu mesaj çözüldü. Yeni yazılan mesaj konuyu yeniden açar.",
+    "writer": "Yazan",
+    "customer": "Cari",
+    "building": "Bina",
+    "you": "Siz",
+    "internalBadge": "İç not · müşteri görmez",
+    "internalToggle": "İç not olarak kaydet (müşteriye gitmez)",
+    "replyPlaceholder": "Yanıtınızı yazın",
+    "notePlaceholder": "İç not yazın (yalnız personel görür)",
+    "send": "Gönder",
+    "saveNote": "Notu kaydet",
+    "sent": "Yanıt gönderildi; müşteriye bildirim gitti",
+    "noteSaved": "İç not kaydedildi",
+    "noAttachments": "Fotoğraf/dosya eki şimdilik yok; gerekirse müşteriyi arayın.",
+    "cardTitle": "Müşteri mesajları",
+    "cardOpen": "{count, plural, one {# açık mesaj} other {# açık mesaj}}",
+    "cardLast": "Son mesaj {when}",
+    "cardEmpty": "Mesaj yok",
+    "cardEmptyHint": "Bu carinin portal/uygulama kullanıcıları henüz mesaj yazmadı.",
+    "cardAll": "Tüm mesajları gör"
   }
 }

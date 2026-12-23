@@ -666,7 +666,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     expect((await getPdf(otherManager, `/portal/work-orders/${w.id}/delivery-pdf`)).status).toBe(404);
     expect((await getPdf(owner, `/work-orders/${w.id}/delivery-pdf`)).status).toBe(200);
     const token = (await sql(`SELECT public_token FROM work_order WHERE id = $1`, [w.id]))[0].public_token as string;
-    const pub = await getPdf(client(app), `/public/forms/${token}`);
+    const pub = await getPdf(client(app), `/public/forms/${token}/pdf`);
     expect(pub.status).toBe(200);
     expect(pub.headers['content-type']).toBe('application/pdf');
     const data = await app.get(WorkOrderPdfService).data(tenantId, { id: w.id });
@@ -708,7 +708,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     expect((await other.get(`/work-orders/${w.id}`)).status).toBe(404);
     expect((await other.get('/work-orders')).body.items).toHaveLength(0);
     expect((await getPdf(other, `/work-orders/${w.id}/delivery-pdf`)).status).toBe(404);
-    expect((await getPdf(client(app, 'baska'), `/public/forms/${token}`)).status).toBe(404);
+    expect((await getPdf(client(app, 'baska'), `/public/forms/${token}/pdf`)).status).toBe(404);
   });
 
   it('iptal: montajla açılan asansör arşivlenir; iptal edilen işte işlem yapılamaz', async () => {

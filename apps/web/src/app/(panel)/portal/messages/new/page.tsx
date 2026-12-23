@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, PageHeader, Skeleton } from '@/components/ui/misc';
 import { LoadError } from '@/components/ui/load-error';
+import { Avatar } from '@/components/ui/avatar';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { ConversationOptions, CustomerConversation } from '@/lib/conversations';
@@ -137,7 +138,10 @@ export default function NewPortalMessagePage() {
                 )}
               </Field>
             ) : building && techs.length === 1 ? (
-              <p className="text-sm text-muted" data-testid="message-technician">{t('technicianOne', { name: techs[0]!.name })}</p>
+              <p className="flex items-center gap-2 text-sm text-muted" data-testid="message-technician">
+                <Avatar user={techs[0]!} size="md" />
+                {t('technicianOne', { name: techs[0]!.name })}
+              </p>
             ) : null)}
           <Field label={t('subject')} error={tried && missing.subject ? 'errors.required' : undefined}>
             {(id, describedBy) => <Input id={id} aria-describedby={describedBy} maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={t('subjectPlaceholder')} data-testid="message-subject" />}

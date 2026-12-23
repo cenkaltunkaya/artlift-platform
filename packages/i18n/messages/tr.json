@@ -4045,7 +4045,9 @@
       "ASSIGNED": "Teknisyen görevlendirildi",
       "ON_THE_WAY": "Yola çıktı",
       "ON_SITE": "Binaya geldi",
-      "RESOLVED": "Giderildi"
+      "RESOLVED": "Giderildi",
+      "technician": "Teknisyeniniz",
+      "doneBy": "Yapan: {name}"
     },
     "call": {
       "button": "Firmayı ara",

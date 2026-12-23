@@ -29,7 +29,8 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
   building: { id: string; name: string; address: string | null; district: string | null; city: string | null; customer: { name: string } };
   /** Yalnızca bina yöneticisine gelir (alan yoksa görevli/sakin). */
   inspectionAppointment?: { plannedOn: string; timeWindow: string } | null;
-  maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean }[];
+  /** `technician`: bakımı yapan ("Emre K."); `technicianPhotoUrl`: yalnız bu kişi için imzalı fotoğraf adresi (23.12.2026). */
+  maintenances: { id: string; number: string | null; period: string; completedAt: string; faultCount: number; signed: boolean; technician?: string | null; technicianPhotoUrl?: string | null }[];
   /** Sakin, başkasının bildirdiği arızada açıklamayı görmez (null); `mine` kendi bildirdiği arıza. */
   faults: {
     id: string;
@@ -45,6 +46,8 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
     runState: RunState | null;
     /** "Hakan D." (yalnız ad ve soyadın baş harfi); atanmadıysa null. */
     technician: string | null;
+    /** Teknisyenin fotoğrafı (varsa): yalnız bu kişi için imzalı, 1–2 gün geçerli adres (23.12.2026). */
+    technicianPhotoUrl?: string | null;
     awaitingParts?: boolean;
     mine?: boolean;
   }[];

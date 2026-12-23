@@ -11,10 +11,11 @@ import { notifyUsers } from '../messaging/outbox.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { usersWithPermission } from '../contracts/common.js';
 import { PortalService } from '../portal/portal.service.js';
+import { StaffPhotoUrls } from '../users/user-photo.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`.trim();
-const userName = { select: { id: true, firstName: true, lastName: true } } as const;
+const userName = { select: { id: true, firstName: true, lastName: true, photoFileId: true } } as const;
 const preview = (s: string) => (s.length > 140 ? `${s.slice(0, 139)}…` : s);
 const after = (a: Date | null, b: Date | null) => !!a && (!b || a > b);
 
@@ -37,17 +38,17 @@ const convInclude = {
 
 /** Bina/asansör kartında bakım veya arıza teknisyeni olan etkin personel ("binasına bakan ustalar"). */
 export async function buildingTechnicians(tx: Tx, buildingIds: string[]) {
-  if (!buildingIds.length) return new Map<string, { id: string; firstName: string; lastName: string }[]>();
+  if (!buildingIds.length) return new Map<string, { id: string; firstName: string; lastName: string; photoFileId: string | null }[]>();
   const els = await tx.elevator.findMany({
     where: { buildingId: { in: buildingIds }, archivedAt: null },
-    select: { buildingId: true, maintenanceTechnician: { select: { id: true, firstName: true, lastName: true, status: true, archivedAt: true } }, faultTechnician: { select: { id: true, firstName: true, lastName: true, status: true, archivedAt: true } } },
+    select: { buildingId: true, maintenanceTechnician: { select: { id: true, firstName: true, lastName: true, photoFileId: true, status: true, archivedAt: true } }, faultTechnician: { select: { id: true, firstName: true, lastName: true, photoFileId: true, status: true, archivedAt: true } } },
   });
-  const out = new Map<string, { id: string; firstName: string; lastName: string }[]>();
+  const out = new Map<string, { id: string; firstName: string; lastName: string; photoFileId: string | null }[]>();
   for (const e of els) {
     for (const u of [e.maintenanceTechnician, e.faultTechnician]) {
       if (!u || u.status !== 'ACTIVE' || u.archivedAt) continue;
       const list = out.get(e.buildingId) ?? [];
-      if (!list.some((x) => x.id === u.id)) list.push({ id: u.id, firstName: u.firstName, lastName: u.lastName });
+      if (!list.some((x) => x.id === u.id)) list.push({ id: u.id, firstName: u.firstName, lastName: u.lastName, photoFileId: u.photoFileId });
       out.set(e.buildingId, list);
     }
   }
@@ -68,6 +69,7 @@ export class ConversationService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly portal: PortalService,
+    private readonly photos: StaffPhotoUrls,
   ) {}
 
   // ---------- Kapsam ----------
@@ -109,18 +111,19 @@ export class ConversationService {
       const buildings = await tx.building.findMany({ where: { id: { in: scope.buildingIds }, archivedAt: null }, select: { id: true, name: true, customer: { select: { id: true, name: true } } }, orderBy: { name: 'asc' } });
       const techs = await buildingTechnicians(tx, buildings.map((b) => b.id));
       return {
-        buildings: buildings.map((b) => ({ id: b.id, name: b.name, customer: b.customer, technicians: (techs.get(b.id) ?? []).map((u) => ({ id: u.id, name: shortPersonName(fullName(u)) })) })),
+        buildings: buildings.map((b) => ({ id: b.id, name: b.name, customer: b.customer, technicians: (techs.get(b.id) ?? []).map((u) => ({ id: u.id, name: shortPersonName(fullName(u)), photoUrl: this.photos.for(auth, u) })) })),
       };
     });
   }
 
-  private customerView(c: ConvRow, last?: { body: string; side: string } | null) {
+  /** Müşteri görünümü. Personelin fotoğraf adresi yalnız bu kişi için imzalıdır (23.12.2026, docs/01 "Profil fotoğrafı"). */
+  private customerView(auth: AuthContext, c: ConvRow, last?: { body: string; side: string } | null) {
     return {
       id: c.id,
       number: c.number,
       subject: c.subject,
       recipient: c.recipient,
-      technician: c.technician ? { name: shortPersonName(fullName(c.technician)) } : null,
+      technician: c.technician ? { name: shortPersonName(fullName(c.technician)), photoUrl: this.photos.for(auth, c.technician) } : null,
       building: c.building,
       status: c.status,
       createdAt: c.createdAt,
@@ -134,7 +137,7 @@ export class ConversationService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.conversation.findMany({ where: { createdById: auth.userId, archivedAt: null }, include: convInclude, orderBy: { lastMessageAt: 'desc' }, take: 100 });
       const lasts = await this.lastMessages(tx, rows.map((r) => r.id), false);
-      return { items: rows.map((r) => this.customerView(r, lasts.get(r.id))), unread: rows.filter((r) => after(r.lastStaffMessageAt, r.customerReadAt)).length };
+      return { items: rows.map((r) => this.customerView(auth, r, lasts.get(r.id))), unread: rows.filter((r) => after(r.lastStaffMessageAt, r.customerReadAt)).length };
     });
   }
 
@@ -184,7 +187,7 @@ export class ConversationService {
       await tx.conversationMessage.create({ data: { tenantId: auth.tenantId, conversationId: id, authorId: auth.userId, side: 'CUSTOMER', body: input.body, createdAt: now } });
       await notifyUsers(tx, auth.tenantId, await this.staffRecipients(tx, c), 'conversation.new', { conversationId: id, number, building: c.building?.name ?? c.customer.name });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'conversation.create', entityType: 'conversation', entityId: id, after: { number, subject: input.subject, recipient: input.recipient, technicianId, buildingId, customerId }, ip });
-      return this.customerView(c, { body: input.body, side: 'CUSTOMER' });
+      return this.customerView(auth, c, { body: input.body, side: 'CUSTOMER' });
     });
   }
 
@@ -195,9 +198,18 @@ export class ConversationService {
       const msgs = await tx.conversationMessage.findMany({ where: { conversationId: id, internal: false }, orderBy: { createdAt: 'asc' }, include: { author: userName } });
       if (!auth.viewAs && after(c.lastStaffMessageAt, c.customerReadAt)) await tx.conversation.update({ where: { id }, data: { customerReadAt: new Date() } });
       return {
-        ...this.customerView(c),
+        ...this.customerView(auth, c),
         unread: false,
-        messages: msgs.map((m) => ({ id: m.id, side: m.side, mine: m.authorId === auth.userId, author: m.side === 'STAFF' ? shortPersonName(fullName(m.author)) : fullName(m.author), body: m.body, createdAt: m.createdAt })),
+        messages: msgs.map((m) => ({
+          id: m.id,
+          side: m.side,
+          mine: m.authorId === auth.userId,
+          author: m.side === 'STAFF' ? shortPersonName(fullName(m.author)) : fullName(m.author),
+          // Yalnız personel yanıtında fotoğraf adresi (müşteri tarafı başka kişinin fotoğrafı bu yoldan verilmez).
+          authorPhotoUrl: m.side === 'STAFF' ? this.photos.for(auth, m.author) : null,
+          body: m.body,
+          createdAt: m.createdAt,
+        })),
       };
     });
   }

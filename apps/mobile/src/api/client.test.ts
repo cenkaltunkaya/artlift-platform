@@ -109,3 +109,14 @@ describe('ApiClient', () => {
     expect(tokens.refresh).toBe('R1');
   });
 });
+
+describe('ApiClient.imageHeaders', () => {
+  it('resim isteğinde Bearer ve firma başlığı gider, JSON accept gitmez', () => {
+    const { api } = makeApi(() => json(200, {}));
+    expect(api.imageHeaders().authorization).toBeUndefined();
+    api.setAccessToken('A1');
+    const h = api.imageHeaders();
+    expect(h).toMatchObject({ authorization: 'Bearer A1', 'x-tenant': 'artlift', 'x-client': 'mobile' });
+    expect(h.accept).toBeUndefined();
+  });
+});

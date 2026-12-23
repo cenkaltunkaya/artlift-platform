@@ -1,12 +1,13 @@
 'use client';
-import { QUICK_ITEMS, QUICK_MAX_SECTIONS, QUICK_TITLE_MAX, resolveQuickMenu, type QuickMenuConfig } from '@artlift/shared';
+import { isQuickPageItem, QUICK_ITEMS, QUICK_MAX_PAGES, QUICK_MAX_SECTIONS, QUICK_TITLE_MAX, resolveQuickMenu, type QuickMenuConfig } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, FilePlus2, GripVertical, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
+import { Dialog } from '@/components/ui/dialog';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { Switch } from '@/components/ui/switch';
 import { put } from '@/lib/api';
@@ -15,10 +16,13 @@ import { useErrorText } from '@/lib/errors';
 import { meQueryKey, useMe } from '@/lib/session';
 import type { Me } from '@/lib/types';
 import { quickSectionTitle, useQuickCreate, type QuickAction } from './quick-create';
+import type { QuickPage } from './quick-pages';
 
 /**
  * Ayarlar > Hızlı menü (Cenk 23.12): Hızlı oluştur menüsündeki maddeleri aç/kapat, kendi başlıklarını ekle, tutup
  * sürükleyerek (ya da oklarla) sırala. Düzen tek bir düz satır listesidir: başlık satırı + altındaki maddeler.
+ * "Sayfa ekle" ile programdaki herhangi bir sayfa (Çekler, Personel...) ya da "yeni kayıt" eylemi madde olarak eklenir;
+ * eklenen madde silinebilir, sabit maddeler yalnız kapatılır.
  * Değişiklik hemen hesaba kaydedilir (cihaz değişince de aynı). Alttaki sabit menü bu ayardan etkilenmez.
  */
 type Row = { type: 'section'; id: string; title: string | null } | { type: 'item'; key: string; off: boolean };
@@ -30,13 +34,25 @@ function toRows(config: QuickMenuConfig | null | undefined, allowed: string[]): 
   return resolveQuickMenu(config, allowed).flatMap((s): Row[] => [{ type: 'section', id: s.id, title: s.title }, ...s.items.map((i): Row => ({ type: 'item', key: i.key, off: i.off }))]);
 }
 
-function toConfig(rows: Row[]): QuickMenuConfig {
+function toConfig(rows: Row[], hidden: Hidden = []): QuickMenuConfig {
   const sections: QuickMenuConfig['sections'] = [];
   for (const r of rows) {
     if (r.type === 'section') sections.push({ id: r.id, title: r.title, items: [] });
     else sections[sections.length - 1]?.items.push(r.off ? { key: r.key, off: true } : { key: r.key });
   }
+  // İzni şimdilik kalkmış eklenen sayfalar kayıtta korunur (izin geri gelince yerinde görünür).
+  const placed = new Set(sections.flatMap((x) => x.items.map((i) => i.key)));
+  for (const h of hidden) {
+    if (placed.has(h.item.key)) continue;
+    (sections.find((x) => x.id === h.section) ?? sections[0])?.items.push(h.item);
+  }
   return { sections };
+}
+
+type Hidden = { section: string; item: { key: string; off?: boolean } }[];
+/** Kayıtta olup kişinin şu an göremediği (izni kalkmış) sayfa maddeleri. */
+function hiddenPages(config: QuickMenuConfig | null | undefined, allowed: Set<string>): Hidden {
+  return (config?.sections ?? []).flatMap((s) => s.items.filter((i) => isQuickPageItem(i.key) && !allowed.has(i.key)).map((item) => ({ section: s.id, item })));
 }
 
 /** Başlık satırının bloğu (başlık + altındaki maddeler) [başlangıç, bitiş]. */
@@ -65,12 +81,18 @@ export function QuickMenuEditor() {
   const qc = useQueryClient();
   const me = useMe();
   const quick = useQuickCreate();
-  const actions = useMemo(() => new Map((quick?.all ?? []).map((a) => [a.key, a])), [quick]);
+  const pages = useMemo(() => quick?.pages ?? [], [quick]);
+  const actions = useMemo(
+    () => new Map<string, QuickAction>([...(quick?.all ?? []), ...pages.map((p): QuickAction => ({ key: p.itemKey, href: p.href, icon: p.icon, label: p.label, page: true }))].map((a) => [a.key, a])),
+    [quick, pages],
+  );
   const allowed = useMemo(() => [...actions.keys()], [actions]);
   const [rows, setRows] = useState<Row[]>(() => toRows(me.user.quickMenu, allowed));
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const hidden = useMemo(() => hiddenPages(me.user.quickMenu, new Set(allowed)), [me.user.quickMenu, allowed]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const focusAfter = useRef<{ id: string; action: string } | null>(null);
@@ -117,7 +139,7 @@ export function QuickMenuEditor() {
   const update = (next: Row[], focus?: { id: string; action: string }) => {
     focusAfter.current = focus ?? null;
     setRows(next);
-    save(toConfig(next));
+    save(toConfig(next, hidden));
   };
 
   const sectionCount = rows.filter((r) => r.type === 'section').length;
@@ -166,6 +188,26 @@ export function QuickMenuEditor() {
     }
     update(next);
     toast.success(t('sectionDeleted', { name: titleOf(r) }));
+  };
+
+  const pageCount = rows.filter((r) => r.type === 'item' && isQuickPageItem(r.key)).length + hidden.length;
+  const added = new Set(rows.flatMap((r) => (r.type === 'item' ? [r.key] : [])));
+  /** Sayfa ekle: ilk başlığın sonuna açık olarak eklenir (Hızlı oluştur'da en üstte görünür). */
+  const addPage = (p: QuickPage) => {
+    if (added.has(p.itemKey) || pageCount >= QUICK_MAX_PAGES) return;
+    setPicking(false);
+    const [, end] = blockOf(rows, 0);
+    const next: Row[] = [...rows.slice(0, end + 1), { type: 'item', key: p.itemKey, off: false }, ...rows.slice(end + 1)];
+    update(next, { id: `i:${p.itemKey}`, action: 'remove' });
+    toast.success(t('pageAdded', { name: p.label }));
+  };
+  const removePage = (i: number) => {
+    const r = rows[i]!;
+    if (r.type !== 'item' || !isQuickPageItem(r.key)) return;
+    const next = rows.filter((_, j) => j !== i);
+    const neighbour = next[Math.min(i, next.length - 1)];
+    update(next, neighbour ? { id: rowId(neighbour), action: neighbour.type === 'item' && isQuickPageItem(neighbour.key) ? 'remove' : 'up' } : undefined);
+    toast.success(t('pageRemoved', { name: labelOf(r.key) }));
   };
 
   const rename = (i: number, title: string) => {
@@ -292,6 +334,10 @@ export function QuickMenuEditor() {
         }
       />
       <div className="flex flex-wrap gap-2 px-4 pt-4">
+        <Button size="sm" onClick={() => setPicking(true)} disabled={pageCount >= QUICK_MAX_PAGES || !pages.length} data-testid="quick-add-page">
+          <FilePlus2 className="size-4" aria-hidden />
+          {t('addPage')}
+        </Button>
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)} disabled={adding || sectionCount >= QUICK_MAX_SECTIONS}>
           <Plus className="size-4" aria-hidden />
           {t('addSection')}
@@ -301,7 +347,9 @@ export function QuickMenuEditor() {
           {t('reset')}
         </Button>
         {sectionCount >= QUICK_MAX_SECTIONS && <p className="w-full text-[13px] text-muted">{t('tooMany', { max: QUICK_MAX_SECTIONS })}</p>}
+        {pageCount >= QUICK_MAX_PAGES && <p className="w-full text-[13px] text-muted">{t('tooManyPages', { max: QUICK_MAX_PAGES })}</p>}
       </div>
+      <PagePicker open={picking} onOpenChange={setPicking} pages={pages} added={added} onPick={addPage} />
       {adding && (
         <div className="px-4 pt-3">
           <TitleForm label={t('sectionName')} initial={t('sectionNameExample')} onSave={addSection} onCancel={() => setAdding(false)} />
@@ -353,9 +401,15 @@ export function QuickMenuEditor() {
                 {grip(i, name)}
                 {a && <ItemIcon a={a} off={r.off} />}
                 <span className={cn('min-w-0 flex-1 ps-1', r.off && 'opacity-55')}>
-                  <span className="block truncate text-sm font-medium">{name}</span>
+                  <span className="line-clamp-2 block text-sm leading-5 font-medium break-words">{name}</span>
                   {a?.hint && <span className="block truncate text-[12px] text-muted">{a.hint}</span>}
+                  {a?.page && <span className="block truncate text-[12px] text-muted">{t('pageBadge')}</span>}
                 </span>
+                {a?.page && (
+                  <button type="button" data-action="remove" onClick={() => removePage(i)} aria-label={t('removePage', { name })} className={cn(ICON_BTN, 'size-9 hover:text-danger')}>
+                    <X className="size-4.5" aria-hidden />
+                  </button>
+                )}
                 <Switch checked={!r.off} onChange={() => toggle(i)} label={name} />
                 {arrows(i, name)}
               </li>
@@ -379,6 +433,90 @@ function FragmentRow({ indicator, children }: { indicator: ReactNode; children: 
     </>
   );
 }
+
+/** Sayfa seçici: programdaki tüm izinli sayfalar ve "yeni kayıt" eylemleri, menü gruplarıyla ve aramayla. */
+function PagePicker({ open, onOpenChange, pages, added, onPick }: { open: boolean; onOpenChange: (o: boolean) => void; pages: QuickPage[]; added: Set<string>; onPick: (p: QuickPage) => void }) {
+  const t = useTranslations('quickMenu');
+  const tn = useTranslations('nav');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (!open) setQ('');
+  }, [open]);
+  const needle = fold(q.trim());
+  const groups = useMemo(() => {
+    const hits = pages.filter((p) => !needle || fold(p.label).includes(needle) || fold(p.parent ?? '').includes(needle) || fold(tn(`group.${p.group}` as 'group.general')).includes(needle));
+    const out: { key: string; items: QuickPage[] }[] = [];
+    for (const p of hits) {
+      const g = out.find((x) => x.key === p.group);
+      if (g) g.items.push(p);
+      else out.push({ key: p.group, items: [p] });
+    }
+    return out;
+  }, [pages, needle, tn]);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('pickerTitle')}
+      description={t('pickerHint')}
+      icon={<FilePlus2 />}
+      size="md"
+      subheader={
+        <label className="relative block">
+          <span className="sr-only">{t('pickerSearch')}</span>
+          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('pickerSearch')} className="ps-9" data-testid="quick-page-search" autoFocus />
+        </label>
+      }
+    >
+      {groups.length ? (
+        <div className="-my-2 flex flex-col gap-3" data-testid="quick-page-picker">
+          {groups.map((g) => (
+            <section key={g.key} role="group" aria-label={tn(`group.${g.key}` as 'group.general')}>
+              <h3 className="pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{tn(`group.${g.key}` as 'group.general')}</h3>
+              <ul className="flex flex-col">
+                {g.items.map((p) => {
+                  const done = added.has(p.itemKey);
+                  return (
+                    <li key={p.itemKey}>
+                      <button
+                        type="button"
+                        disabled={done}
+                        onClick={() => onPick(p)}
+                        data-testid="quick-page-option"
+                        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-start transition-colors hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none disabled:cursor-default disabled:hover:bg-transparent"
+                      >
+                        <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4', done && 'opacity-50')}>
+                          <p.icon />
+                        </span>
+                        <span className={cn('min-w-0 flex-1', done && 'opacity-60')}>
+                          <span className="block truncate text-sm font-medium text-ink">{p.label}</span>
+                          {p.parent && <span className="block truncate text-[12px] text-muted">{p.parent}</span>}
+                        </span>
+                        {done ? (
+                          <span className="flex items-center gap-1 text-[12px] text-muted">
+                            <Check className="size-4" aria-hidden />
+                            {t('pickerAdded')}
+                          </span>
+                        ) : (
+                          <Plus className="size-5 shrink-0 text-brand" aria-hidden />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p className="py-6 text-center text-sm text-muted">{t('pickerEmpty')}</p>
+      )}
+    </Dialog>
+  );
+}
+
+const fold = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 function ItemIcon({ a, off }: { a: QuickAction; off: boolean }) {
   return (

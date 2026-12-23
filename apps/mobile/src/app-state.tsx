@@ -112,12 +112,14 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
 
   const refreshPush = useCallback(
     async (ask: boolean) => {
-      const info = await pushInfo(ask).catch(() => null);
+      const me = session.status === 'signedIn' ? session.me : null;
+      const staff = me ? me.roles.some((r) => r.side === 'COMPANY') : false;
+      const info = await pushInfo(ask, staff).catch(() => null);
       pushRef.current = info;
       setPush(info);
       await beat();
     },
-    [beat],
+    [beat, session],
   );
 
   // Gönderilen iş (bakım tamamlama, arıza kapatma…) sunucuda durumu değiştirir: paket hemen yeniden istenir (ETag'li).

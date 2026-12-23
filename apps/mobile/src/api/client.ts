@@ -91,6 +91,15 @@ export class ApiClient {
     this.access = token;
   }
 
+  /**
+   * Resim isteği başlıkları (profil fotoğrafı; `Image source.headers`). Fotoğraf ucu da giriş ister: Bearer ve firma
+   * başlığı gider, JSON `accept` gitmez. Token henüz yoksa (açılışta yenileme bitmeden) Bearer'sız döner.
+   */
+  imageHeaders(): Record<string, string> {
+    const { accept: _accept, ...h } = this.headers();
+    return h;
+  }
+
   private headers(extra?: Record<string, string>, withAuth = true): Record<string, string> {
     const h: Record<string, string> = {
       accept: 'application/json',

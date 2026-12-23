@@ -10,6 +10,7 @@ import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
+import { Avatar } from '../../../src/ui/avatar';
 
 /** Açık arızalar (ofis): mahsur kalma ve atanmamışlar önde. Çekim ister. */
 export default function OfficeFaults() {
@@ -38,9 +39,14 @@ export default function OfficeFaults() {
             <P small>
               {f.elevator.code} · {f.elevator.building.name}
             </P>
-            <P small muted>
-              {f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : t('office.unassigned')} · {dateTime(f.createdAt, locale)}
-            </P>
+            <Row>
+              {f.assignee && <Avatar user={f.assignee} size="sm" />}
+              <View style={{ flex: 1 }}>
+                <P small muted>
+                  {f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : t('office.unassigned')} · {dateTime(f.createdAt, locale)}
+                </P>
+              </View>
+            </Row>
           </Card>
         ))}
       </View>

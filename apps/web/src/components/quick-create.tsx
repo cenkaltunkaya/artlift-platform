@@ -10,11 +10,18 @@ import { cn } from '@/lib/cn';
 import { resolveQuickMenu } from '@artlift/shared';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { isFieldPerson } from './nav';
+import { useQuickPages, type QuickPage } from './quick-pages';
 
-export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger' };
+export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger'; /** Kişinin eklediği sayfa (Ayarlar > Hızlı menü > Sayfa ekle). */ page?: true };
 /** Ekranda görünen bir başlık ve altındaki açık maddeler (kişinin sırası, Ayarlar > Hızlı menü). */
 export type QuickSection = { id: string; title: string; items: QuickAction[] };
-export type QuickCreate = { sections: QuickSection[]; /** Kapatılanlar dahil tüm izinli maddeler (Ctrl+K araması ve ayar ekranı). */ all: QuickAction[] };
+export type QuickCreate = {
+  sections: QuickSection[];
+  /** Kapatılanlar dahil tüm izinli sabit oluştur maddeleri (Ctrl+K araması ve ayar ekranı). */
+  all: QuickAction[];
+  /** Eklenebilecek tüm izinli sayfalar (`p:...`; ayar ekranının "Sayfa ekle" seçicisi). */
+  pages: QuickPage[];
+};
 
 const QUOTE_ICONS: Record<QuoteType, LucideIcon> = {
   MAINTENANCE: ClipboardCheck,
@@ -46,6 +53,7 @@ export function useQuickCreate(): QuickCreate | null {
   const isCustomer = useIsCustomer();
   const me = useMe();
   const ctx = useContext();
+  const pages = useQuickPages();
   if (isCustomer) return null;
   const q = (k: string, v?: string) => (v ? `?${k}=${v}` : '');
   const main: (QuickAction | false)[] = [
@@ -75,12 +83,13 @@ export function useQuickCreate(): QuickCreate | null {
     can('expense.submit') && { key: 'expense', href: '/me/expenses/new', icon: ReceiptText, label: t('expense') },
   ];
   const all = [...main.filter((x): x is QuickAction => !!x), ...quotes, ...personal.filter((x): x is QuickAction => !!x)];
-  if (!all.length) return null;
-  const byKey = new Map(all.map((x) => [x.key, x]));
-  const sections = resolveQuickMenu(me.user.quickMenu, all.map((x) => x.key))
+  if (!all.length && !pages.length) return null;
+  const pageActions: QuickAction[] = pages.map((p) => ({ key: p.itemKey, href: p.href, icon: p.icon, label: p.label, page: true }));
+  const byKey = new Map([...all, ...pageActions].map((x) => [x.key, x]));
+  const sections = resolveQuickMenu(me.user.quickMenu, [...all, ...pageActions].map((x) => x.key))
     .map((s) => ({ id: s.id, title: quickSectionTitle(s, t), items: s.items.filter((i) => !i.off).map((i) => byKey.get(i.key)!) }))
     .filter((s) => s.items.length);
-  return { sections, all };
+  return { sections, all, pages };
 }
 
 /** Başlığın görünen adı: kişinin verdiği ad, yoksa sistem başlığının çevirisi. */

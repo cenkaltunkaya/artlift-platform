@@ -48,14 +48,15 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
     [t.f_resolvedAt!, fmt(d.resolvedAt, d.locale)],
     [t.technician!, d.technician],
   ];
-  const infoW = W / 4;
+  const infoW = (W - 16) / 4;
+  doc.roundedRect(40, y - 2, W, 2 * 34 + 6, 5).fill('#F6F7F9');
   info.forEach(([k, v], i) => {
-    const cx = 40 + (i % 4) * infoW;
-    const cy = y + Math.floor(i / 4) * 34;
+    const cx = 48 + (i % 4) * infoW;
+    const cy = y + 6 + Math.floor(i / 4) * 34;
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
     doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
   });
-  y += 2 * 34 + 6;
+  y += 2 * 34 + 14;
 
   const section = (title: string, body: () => void) => {
     doc.font('bold').fontSize(10).fillColor(ink).text(title, 40, y);

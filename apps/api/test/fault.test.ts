@@ -80,9 +80,21 @@ describe('Arıza: havuz, üstlenme, saha, kapatma', () => {
     const msg = (await outbox()).find((m) => m.phone === '+905329998877' && !/arıza kaydınız alındı/.test(m.text));
     expect(msg?.text).toMatch(/İmza alınamadı/);
     const token = /\/f\/([\w-]+)/.exec(msg!.text)![1]!;
-    const pub = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}`).set('x-tenant', 'artlift');
+    const pub = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}/pdf`).set('x-tenant', 'artlift');
     expect(pub.status).toBe(200);
     expect(pub.headers['content-type']).toBe('application/pdf');
+    // Kısa bağlantı telefonda okunur sayfaya yönlendirir; sayfanın verisinde iç bilgi yok (Cenk 23.12.2026).
+    const open = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}`).set('x-tenant', 'artlift');
+    expect(open.status).toBe(302);
+    expect(open.headers.location).toBe(`/belge/${token}`);
+    const view = await request(app.getHttpServer()).get(`/api/v1/public/forms/${token}/view`).set('x-tenant', 'artlift');
+    expect(view.status).toBe(200);
+    expect(view.body).toMatchObject({ kind: 'fault', number: f.body.number, title: 'Arıza Formu' });
+    expect(JSON.stringify(view.body)).not.toMatch(/internalNote|openedBy|\+90/);
+    // Bilinmeyen anahtar ve mesaj şablonu denemesindeki örnek bağlantı.
+    expect((await request(app.getHttpServer()).get('/api/v1/public/forms/abcdefghijklmnop/view').set('x-tenant', 'artlift')).status).toBe(404);
+    const sample = await request(app.getHttpServer()).get('/api/v1/public/forms/ornek-bakim-formu/view').set('x-tenant', 'artlift');
+    expect(sample.body).toMatchObject({ kind: 'maintenance', sample: true });
     expect((await owner.get(`/faults/${f.body.id}/pdf`)).status).toBe(200);
     expect(await pdfPaper(owner, `/faults/${f.body.id}/pdf`)).toBe('A4');
   });

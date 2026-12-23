@@ -330,7 +330,7 @@ describe('Tahsilat', () => {
     expect(msg[0]!.text).toContain('/f/');
     // Makbuz bağlantısı (oturumsuz) PDF döner.
     const token = msg[0]!.text.split('/f/')[1]!.trim();
-    const pub = await getBinary(client(app), `/public/forms/${token}`);
+    const pub = await getBinary(client(app), `/public/forms/${token}/pdf`);
     expect(pub.status).toBe(200);
     expect((pub.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
 
@@ -442,8 +442,8 @@ describe('Tahsilat', () => {
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['payment.create', 'payment.reverse']));
     const pdf = await getBinary(owner, `/payments/${p.id}/receipt.pdf`);
     expect(pdf.status).toBe(200);
-    // Evrak boyutu: tahsilat makbuzu A5 dikey.
-    expect(paperOf(pdf.body as Buffer)).toBe('A5');
+    // Evrak boyutu: tahsilat makbuzu A4 dikey (Cenk 23.12.2026).
+    expect(paperOf(pdf.body as Buffer)).toBe('A4');
     const data = await app.get(AccountPdfService).receiptData((await sql(`SELECT tenant_id FROM payment`))[0].tenant_id, { id: p.id });
     expect(data.reversed).toBe(true);
   });

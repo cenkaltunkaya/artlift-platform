@@ -99,8 +99,8 @@ test.describe('telefon (390 px)', () => {
     const sheet = page.getByRole('dialog', { name: 'PDF' });
     await expect(sheet.getByRole('button', { name: 'Görüntüle' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'İndir' })).toBeVisible();
-    // Paylaş menüsünde zaten Yazdır var: ayrıca gösterilmez.
-    await expect(sheet.getByRole('button', { name: 'Yazdır' })).toHaveCount(0);
+    // Cenk 23.12: Yazdır her zaman görünür (paylaş menüsü olan telefonda önizlemeyi açar, üstteki yazıcıyla basılır).
+    await expect(sheet.getByRole('button', { name: 'Yazdır' })).toBeVisible();
     const box = (await sheet.getByRole('button', { name: 'Görüntüle' }).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(48);
 
@@ -132,6 +132,16 @@ test.describe('telefon (390 px)', () => {
     // A4 dikey: yükseklik/genişlik ≈ 1.414
     expect(fit.height / fit.width).toBeGreaterThan(1.39);
     await expect(viewer.getByRole('button', { name: 'Paylaş' })).toBeVisible();
+    // Yazıcı simgesi (Cenk 23.12): yazdırırken yalnız sayfalar basılır.
+    await page.evaluate(() => {
+      (window as unknown as { __printed: number }).__printed = 0;
+      window.print = () => {
+        (window as unknown as { __printed: number }).__printed++;
+        if (!document.documentElement.classList.contains('print-pdf-pages')) throw new Error('sayfa sınıfı yok');
+      };
+    });
+    await viewer.getByRole('button', { name: 'Yazdır' }).click();
+    expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
     const download = page.waitForEvent('download');
     await viewer.getByRole('button', { name: 'İndir' }).click();
     expect((await download).suggestedFilename()).toBe(q.name);

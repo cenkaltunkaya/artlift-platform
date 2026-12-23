@@ -2045,7 +2045,8 @@
     "quick_menu_duplicate": "Aynı madde ya da başlık iki kez olamaz.",
     "fault_trapped_postpone": "Mahsur kalma olan arıza ertelenemez.",
     "fault_postpone_range": "Erteleme günü yarından başlayıp en çok 90 gün sonrası olabilir.",
-    "fault_postpone_started": "Yalnız açık ya da atanmış (sahaya gidilmemiş) arıza ertelenebilir."
+    "fault_postpone_started": "Yalnız açık ya da atanmış (sahaya gidilmemiş) arıza ertelenebilir.",
+    "quick_menu_too_many_pages": "En çok 40 sayfa eklenebilir."
   },
   "customers": {
     "title": "Cariler",
@@ -11732,7 +11733,7 @@
     "title": "Hızlı menü",
     "description": "Ortadaki + (ve Alt+N) ile açılan Hızlı oluştur menüsü. Yalnız senin ekranın; alttaki sabit menü değişmez.",
     "listTitle": "Başlıklar ve maddeler",
-    "hint": "Anahtarla aç/kapat. Tutup sürükleyerek ya da oklarla sırala; maddeyi başka başlığın altına da taşıyabilirsin.",
+    "hint": "Anahtarla aç/kapat. Tutup sürükleyerek ya da oklarla sırala; maddeyi başka başlığın altına da taşıyabilirsin. \"Sayfa ekle\" ile programdaki herhangi bir sayfayı ekleyebilirsin.",
     "addSection": "Başlık ekle",
     "reset": "Varsayılana dön",
     "resetDone": "Varsayılan düzene dönüldü",
@@ -11750,7 +11751,27 @@
     "tooMany": "En çok {max} başlık olabilir.",
     "saving": "Kaydediliyor…",
     "saved": "Kaydedildi",
-    "none": "Hızlı oluştur menüsünde senin için madde yok."
+    "none": "Hızlı oluştur menüsünde senin için madde yok.",
+    "addPage": "Sayfa ekle",
+    "pageAdded": "\"{name}\" Hızlı menüye eklendi",
+    "pageRemoved": "\"{name}\" Hızlı menüden çıkarıldı",
+    "pageBadge": "Sayfa",
+    "removePage": "Hızlı menüden çıkar: {name}",
+    "tooManyPages": "En çok {max} sayfa eklenebilir.",
+    "pickerTitle": "Sayfa ekle",
+    "pickerHint": "Programdaki bir sayfayı ya da \"yeni kayıt\" işlemini Hızlı menüne ekle. Yalnız açabildiğin sayfalar listede.",
+    "pickerSearch": "Sayfa ara (ör. çek, personel)",
+    "pickerAdded": "Eklendi",
+    "pickerEmpty": "Bu aramayla sayfa bulunamadı.",
+    "action": {
+      "newUser": "Yeni personel",
+      "newElevator": "Yeni asansör",
+      "newAnnouncement": "Yeni duyuru",
+      "newInspection": "Yeni denetim kaydı",
+      "newContract": "Yeni sözleşme",
+      "newMaterial": "Yeni malzeme",
+      "newPurchaseOrder": "Yeni satın alma siparişi"
+    }
   },
   "recordMenu": {
     "more": "Diğer işlemler: {name}",

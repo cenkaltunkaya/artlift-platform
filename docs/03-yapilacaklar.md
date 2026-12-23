@@ -26,6 +26,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Profilim'den kendi fotoğrafını yükle, Ayarlar > Kişisel > Dil'i dene; avatardan Profilim'e girip üstteki "‹ Geri" ile çık (22.12.2026)
 - [ ] 📱 Ayarlar > Roller ve yetkiler'e gir, üstteki "‹ Ayarlar" ya da soldan çekme ile dön (23.12.2026)
 - [ ] 📱 Ayarlar > Kişisel > Hızlı menü'yü dene: bir maddeyi kapat, "Sık kullanılanlar" başlığı ekle, maddeleri tutup sürükleyerek sırala, ortadaki + ile kontrol et (23.12.2026)
+- [ ] 📱 **Dene (Hızlı menüye sayfa ekleme, 23.12.2026):** Ayarlar > Kişisel > Hızlı menü > **Sayfa ekle**'ye bas, aramaya "çek" yaz, Çekler'i ekle (istersen "Yeni personel" gibi bir işlemi de); ortadaki + ile aç, Çekler'e dokununca Çekler sayfası açılıyor mu? Gereksizse satırdaki ✕ ile sil.
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 - [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
@@ -183,4 +184,5 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza) personel fotoğrafı (portal yanıtındaki `photoUrl`; uygulamada henüz yuvarlak resim bileşeni yok)
 - [x] 💻 Profil fotoğrafı dosya temizliği (23.12.2026): değiştirince/kaldırınca ve hesap silinince hemen; işten ayrılışta 30 gün sonra gece taraması (30 gün varsayım, avukat metniyle teyit)
 - [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
+- [x] 💻 Cenk 23.12.2026: Hızlı menüye programdaki herhangi bir sayfayı ya da "yeni kayıt" işlemini ekleme (Sayfa ekle; arama, grup başlıkları, izne göre süzme, eklenen madde silinebilir)
 - [ ] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (web'de var; sunucuda hesaba kayıtlı)

@@ -22,6 +22,10 @@ import {
   fieldUnprocessedLinkSchema,
   fieldUnprocessedListSchema,
   fieldUnprocessedSchema,
+  qrPermissionCreateSchema,
+  qrPermissionDecideSchema,
+  qrPermissionListSchema,
+  type QrPermissionCreateInput,
 } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -38,6 +42,7 @@ import { BuildingLocationService } from './building-location.service.js';
 import { FieldSyncService } from './sync.service.js';
 import { FieldUnprocessedService, PAYLOAD_MAX_BYTES } from './unprocessed.service.js';
 import { FILE_MAX_BYTES } from './uploads.js';
+import { QR_PERMISSION_APPROVER, QrPermissionService } from './qr-permission.service.js';
 
 const upload = FileFieldsInterceptor([{ name: 'files', maxCount: FIELD_UNPROCESSED_MAX_FILES }], {
   limits: {
@@ -75,6 +80,7 @@ export class FieldController {
     private readonly sync: FieldSyncService,
     private readonly unprocessed: FieldUnprocessedService,
     private readonly buildingLocation: BuildingLocationService,
+    private readonly qrPermissions: QrPermissionService,
   ) {}
 
   /**
@@ -172,5 +178,33 @@ export class FieldController {
     @Req() req: AppRequest,
   ) {
     return this.unprocessed.close(auth, id, body, requestMeta(req).ip);
+  }
+
+  /**
+   * Ar-Ge tur 6 kalanları: QR okunmuyor → ofisten izin. İstek: bakımda maintenance.perform, arızada fault.claim (serviste).
+   * Liste: `?mine=1` kendi istekleri; aksi ofis (maintenance.manage). Karar: yalnız maintenance.manage.
+   */
+  @Post('qr-permissions')
+  @AllowOutdatedApp()
+  requestQr(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(qrPermissionCreateSchema)) body: QrPermissionCreateInput, @Req() req: AppRequest) {
+    return this.qrPermissions.create(auth, body, requestMeta(req).ip);
+  }
+
+  @Get('qr-permissions')
+  @AllowOutdatedApp()
+  listQr(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(qrPermissionListSchema)) q: z.output<typeof qrPermissionListSchema>) {
+    return this.qrPermissions.list(auth, q);
+  }
+
+  @Post('qr-permissions/:id/approve')
+  @RequirePermission(QR_PERMISSION_APPROVER)
+  approveQr(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(qrPermissionDecideSchema)) body: z.output<typeof qrPermissionDecideSchema>, @Req() req: AppRequest) {
+    return this.qrPermissions.decide(auth, id, true, body.note, requestMeta(req).ip);
+  }
+
+  @Post('qr-permissions/:id/reject')
+  @RequirePermission(QR_PERMISSION_APPROVER)
+  rejectQr(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(qrPermissionDecideSchema)) body: z.output<typeof qrPermissionDecideSchema>, @Req() req: AppRequest) {
+    return this.qrPermissions.decide(auth, id, false, body.note, requestMeta(req).ip);
   }
 }

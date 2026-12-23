@@ -93,6 +93,8 @@ export const startMaintenanceSchema = z.object({
    * FAULT_ASSIGNED_ON_ELEVATOR döner (kullanıcı denemesi: arızaya giden teknisyen QR okutunca yanlışlıkla bakım başlıyordu).
    */
   confirmOpenFault: z.boolean().default(false),
+  /** Ar-Ge tur 6 kalanları: QR okunmadı, ofis izin verdi (tek seferlik izin kaydı; MANUAL ile birlikte). */
+  qrPermissionId: z.uuid().optional(),
 });
 
 /** Tamamlama verisi (fotoğraf ve imza dosya olarak ayrıca gelir). */

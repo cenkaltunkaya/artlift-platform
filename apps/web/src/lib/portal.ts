@@ -43,6 +43,8 @@ export type PortalElevatorDetail = Omit<PortalElevator, 'lastMaintenanceAt' | 'o
     departedAt: string | null;
     arrivedAt: string | null;
     resolvedAt: string | null;
+    /** Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" anı */
+    rescuedAt?: string | null;
     runState: RunState | null;
     /** "Hakan D." (yalnız ad ve soyadın baş harfi); atanmadıysa null. */
     technician: string | null;

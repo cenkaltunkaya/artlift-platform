@@ -26,12 +26,14 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Profilim'den kendi fotoğrafını yükle, Ayarlar > Kişisel > Dil'i dene; avatardan Profilim'e girip üstteki "‹ Geri" ile çık (22.12.2026)
 - [ ] 📱 Ayarlar > Roller ve yetkiler'e gir, üstteki "‹ Ayarlar" ya da soldan çekme ile dön (23.12.2026)
 - [ ] 📱 Ayarlar > Kişisel > Hızlı menü'yü dene: bir maddeyi kapat, "Sık kullanılanlar" başlığı ekle, maddeleri tutup sürükleyerek sırala, ortadaki + ile kontrol et (23.12.2026)
+- [ ] 📱 **Dene (dağıtım panosundan atama, 23.12.2026):** Saha işleri > Dağıtım panosu'nda havuzdaki bir arızada "Ata"ya bas, bir teknisyen seç; altta 5 saniye "Geri al" çıkar (basarsan hiçbir şey kaydedilmez, teknisyene bildirim gitmez). Bilgisayarda kartı tutup teknisyenin satırına sürükle. Günün bakımında da aynı "Ata".
 - [ ] 📱 **Dene (Hızlı menüye sayfa ekleme, 23.12.2026):** Ayarlar > Kişisel > Hızlı menü > **Sayfa ekle**'ye bas, aramaya "çek" yaz, Çekler'i ekle (istersen "Yeni personel" gibi bir işlemi de); ortadaki + ile aç, Çekler'e dokununca Çekler sayfası açılıyor mu? Gereksizse satırdaki ✕ ile sil.
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 - [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
 - [x] 📱 **Karar verildi (23.12.2026):** arızada "Ertele" olsun, tarih açılan takvimden seçilsin. Claude ekledi (kurallar docs/01 "Arıza erteleme").
 - [ ] 📱 **Dene (arıza erteleme, 23.12.2026):** Arızalar listesinde mahsur olmayan açık bir arızaya basılı tut → **Ertele** → takvimden bir gün seç → listede "Ertelendi: …" rozeti çıkıyor mu? Arıza sayfasından **Ertelemeyi kaldır**'ı da dene.
+- [ ] 📱 **Dene (saha kalanları, 23.12.2026):** (1) Mahsur bir arızada teknisyen olarak **Yolcular kurtarıldı**'ya bas; arıza sayfasının "Süreç" kısmında ve portalda "Yolcular kurtarıldı" satırı çıkıyor mu, tekrar eden mahsur uyarısı duruyor mu? (2) QR'ı zorunlu bir işte "QR okunmuyor → ofisten izin iste" de; **Onaylar** kutusunda "QR izni"ni onayla, teknisyen bir kez QR'sız başlatabiliyor mu? (3) Onaylı parçası olan arızayı telefonda kapatırken "Kullanılan malzeme" listesi dolu mu geliyor? (4) Başka arıza sürerken "Sahaya vardım" de: telefonda ne yapılacağı yazıyor, ofisin "İşlenemeyen saha kayıtları"na düşmüyor mu?
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
@@ -145,6 +147,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
 - [x] 💻 Portala ekleme (20.12.2026, Cenk onayı; PR 108 canlıda): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
 - [x] 💻 Geri düğmesi gelinen yere döner (22.12.2026, Cenk'in videosu: cariden çekince Tekliflere atıyordu; çift geri adımı giderildi, tüm alt sayfalar ortak yapıda)
+- [x] 💻 Ar-Ge tur 6 saha kalanları (23.12.2026, Cenk "bana kalan her şeyi bitir"): mahsur arızada "Yolcular kurtarıldı" (süreç, işlem geçmişi, portal, tekrar uyarısı durur), QR okunmuyorsa ofisten tek seferlik izin (Onaylar kutusu), onaylı parçalar telefonda kapanış formuna dolu gelir, beklenen kural retleri ofise düşmez (teknisyene açıklama)
 - [x] 💻 (23.12.2026, ortak `useSearchInUrl`; Kişiler, Görüşme notları, Müşteri mesajları, Sözleşmesiz asansörler de eklendi) Arama kutusu ekranda kalan listelerde aramayı adrese yaz (geri dönünce boşalmasın): Personel, Giriş ve rol, Cari bakiyeleri, Demirbaş, Denetim ve etiketler, Mesaj geçmişi, Portal kullanıcıları, Satın alma, Tedarikçiler, Bakımlarım, Denetimlerim, Aracımdaki stok
 - [ ] 📱 Geri düğmesini telefonda dene: Cariler → cari → Pasife al → soldan çek; teklif içinden açılan cari → üst çubukta teklif numarası
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)
@@ -184,5 +187,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza, bakım, yeni mesaj) personel fotoğrafı (23.12.2026, imzalı adresle)
 - [x] 💻 Profil fotoğrafı dosya temizliği (23.12.2026): değiştirince/kaldırınca ve hesap silinince hemen; işten ayrılışta 30 gün sonra gece taraması (30 gün varsayım, avukat metniyle teyit)
 - [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
+- [x] 💻 Cenk 23.12.2026: Dağıtım panosu ikinci adım: işi teknisyene sürükle-bırak (masaüstü) / "Ata" seçici (telefon, klavye, harita), 5 sn "Geri al"
+- [ ] 💻 Dağıtım panosu üçüncü adım: zaman çizelgesi (teknisyen başına saat şeridi) ve harita işaretini listeye sürükleme (Cenk isterse)
 - [x] 💻 Cenk 23.12.2026: Hızlı menüye programdaki herhangi bir sayfayı ya da "yeni kayıt" işlemini ekleme (Sayfa ekle; arama, grup başlıkları, izne göre süzme, eklenen madde silinebilir)
 - [x] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (23.12.2026: üst çubukta "+"; uygulamada ekranı olmayan madde web'de açılır, bilinmeyen madde atlanır)

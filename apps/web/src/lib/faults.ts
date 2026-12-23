@@ -33,6 +33,8 @@ export type FaultRow = {
   signed: boolean;
   managerInformed: boolean;
   alertCount: number;
+  /** Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" anı */
+  rescuedAt?: string | null;
   recentCount?: number;
   /** Ek istekler 1: "Parça onayı bekliyor" rozeti */
   awaitingParts?: boolean;
@@ -103,7 +105,13 @@ export type FaultDetail = FaultRow & {
   approvedParts?: ApprovedPart[];
   /** 19.12: ofisin arızadan doğrudan açtığı teklifler (fiyatsız) */
   faultQuotes?: FaultQuote[];
+  /** Ar-Ge tur 6 kalanları: kurtarmayı işaretleyen ve QR'sız varışın ofis izni */
+  rescuedBy?: { id: string; firstName: string; lastName: string } | null;
+  qrPermission?: QrPermissionInfo | null;
 };
+
+/** QR'sız başlatmanın ofis izni (bakım ve arıza ayrıntısı). */
+export type QrPermissionInfo = { id: string; reason: 'NO_LABEL' | 'DAMAGED' | 'CAMERA'; note: string; decidedAt: string | null; decidedBy: { id: string; firstName: string; lastName: string } | null };
 
 export type FaultQuote = {
   id: string;

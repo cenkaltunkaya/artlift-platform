@@ -36,6 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export default function MaintenanceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations('maintenance');
+  const tf = useTranslations('faults');
   const d = useDate();
   const can = useCan();
   const qc = useQueryClient();
@@ -191,6 +192,13 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             <Row label={t('field.receivedAt')}>{d.dateTime(m.receivedAt)}</Row>
           )}
         </dl>
+        {m.qrPermission && (
+          <div className="px-5 pb-5" data-testid="qr-permission-note">
+            <Alert tone="brand">
+              {tf('qrPermissionNote', { reason: tf(`qrReason.${m.qrPermission.reason}`), name: m.qrPermission.decidedBy ? `${m.qrPermission.decidedBy.firstName} ${m.qrPermission.decidedBy.lastName}` : '—' })}
+            </Alert>
+          </div>
+        )}
         {m.qrSkipReason && (
           <div className="px-5 pb-5">
             <Alert tone="warning">{t('qrSkipReason', { reason: m.qrSkipReason })}</Alert>

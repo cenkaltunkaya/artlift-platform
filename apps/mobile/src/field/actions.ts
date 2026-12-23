@@ -36,13 +36,13 @@ export function saveBuildingLocation(o: Outbox, a: { buildingId: string; label: 
 }
 
 /** `confirmOpenFault`: asansör kartında açık arıza önce gösterildi, usta yine de bakımı seçti (web QR akışındaki "Yine de bakımı başlat"). */
-export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; confirmOpenFault?: boolean }) {
+export function startMaintenance(o: Outbox, a: { maintenanceId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; confirmOpenFault?: boolean; qrPermissionId?: string }) {
   return o.enqueue({
     clientId: newClientId(),
     action: 'MAINTENANCE_START',
     method: 'POST',
     path: '/maintenance/start',
-    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at, ...(a.confirmOpenFault ? { confirmOpenFault: true } : {}) },
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, at: a.at, ...(a.confirmOpenFault ? { confirmOpenFault: true } : {}), ...(a.qrPermissionId ? { qrPermissionId: a.qrPermissionId } : {}) },
     multipart: false,
     files: [],
     label: a.label,
@@ -80,17 +80,22 @@ export function seenFault(o: Outbox, id: string, label: string) {
   return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/seen`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
 }
 
+/** Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" (an basılan andır; çekimsizde kuyrukta bekler). */
+export function rescueFault(o: Outbox, id: string, label: string, when = at()) {
+  return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/rescued`, body: { at: when }, multipart: false, files: [], label, refType: 'FAULT', refId: id });
+}
+
 export function departFault(o: Outbox, id: string, label: string) {
   return o.enqueue({ clientId: newClientId(), action: 'OTHER', method: 'POST', path: `/faults/${id}/depart`, body: {}, multipart: false, files: [], label, refType: 'FAULT', refId: id });
 }
 
-export function arriveFault(o: Outbox, a: { faultId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string }) {
+export function arriveFault(o: Outbox, a: { faultId: string; code: string; label: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; qrPermissionId?: string }) {
   return o.enqueue({
     clientId: newClientId(),
     action: 'FAULT_ARRIVE',
     method: 'POST',
     path: '/faults/arrive',
-    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, faultId: a.faultId, at: a.at, description: '' },
+    body: { code: a.code, method: a.method, qrSkipReason: a.qrSkipReason, location: a.location, faultId: a.faultId, at: a.at, description: '', ...(a.qrPermissionId ? { qrPermissionId: a.qrPermissionId } : {}) },
     multipart: false,
     files: [],
     label: a.label,

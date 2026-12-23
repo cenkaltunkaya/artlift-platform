@@ -1,4 +1,4 @@
-import type { BuildingLocationRefType, FieldLocation } from '@artlift/shared';
+import type { BuildingLocationRefType, FieldLocation, QrPermissionKind } from '@artlift/shared';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -6,9 +6,10 @@ import { useApp } from '../app-state';
 import { buildingLocationPath, saveBuildingLocation } from '../field/actions';
 import { useOutbox } from '../field/data';
 import { FirstLocationModal, type FirstLocationFix } from './first-location';
+import { QrPermissionBlock } from './qr-permission';
 import { Banner, Button, Card, Field, P } from '../ui/kit';
 
-export type StartArgs = { method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string };
+export type StartArgs = { method: 'QR' | 'MANUAL'; qrSkipReason: string; location: FieldLocation | null; at: string; qrPermissionId?: string };
 
 /**
  * Sahada başlatma/varış bloğu (bakım, arıza): QR'dan gelindiyse yöntem QR, yoksa kodla. "QR zorunlu" açıkken kodla
@@ -37,6 +38,7 @@ export function SiteStart({
   locationRef,
   onScan,
   autoStart,
+  qrPermission,
 }: {
   title: string;
   method: 'QR' | 'MANUAL';
@@ -50,6 +52,8 @@ export function SiteStart({
   locationRef?: { type: BuildingLocationRefType; id?: string };
   onScan?: () => void;
   autoStart?: boolean;
+  /** Ar-Ge tur 6 kalanları: QR okunmuyorsa ofisten izin (yalnız QR zorunlu + atlama yetkisi yokken görünür). */
+  qrPermission?: { kind: QrPermissionKind; code: string; faultId?: string };
 }) {
   const { services } = useApp();
   const outbox = useOutbox();
@@ -67,7 +71,11 @@ export function SiteStart({
   const [locText, setLocText] = useState<string | null>(null);
   const needReason = method === 'MANUAL' && qrRequired;
   const qrOnly = needReason && !canSkipQr;
-  const start = async () => {
+  // Ofis izniyle başlatma: izin kimliği konum penceresinden sonra da korunur.
+  const permission = useRef<string | undefined>(undefined);
+  const extra = () => (permission.current ? { method: 'MANUAL' as const, qrSkipReason: '', qrPermissionId: permission.current } : null);
+  const start = async (permissionId?: string) => {
+    permission.current = permissionId;
     if (needsBuildingLocation) {
       setLocating(true);
       return;
@@ -83,7 +91,7 @@ export function SiteStart({
             ? t('location.previous', { count: Math.max(0, Math.round((atMs - new Date(location.capturedAt ?? atMs).getTime()) / 60_000)) })
             : t('location.live'),
       );
-      await onStart({ method, qrSkipReason: needReason ? reason.trim() : '', location, at: new Date(atMs).toISOString() });
+      await onStart({ method, qrSkipReason: needReason ? reason.trim() : '', location, at: new Date(atMs).toISOString(), ...extra() });
     } finally {
       setBusy(false);
     }
@@ -95,7 +103,7 @@ export function SiteStart({
     setLocText(fix.source === 'PREVIOUS' ? t('location.previous', { count: Math.max(0, Math.round((Date.now() - new Date(fix.capturedAt ?? at).getTime()) / 60_000)) }) : t('location.live'));
     setBusy(true);
     try {
-      await onStart({ method, qrSkipReason: needReason ? reason.trim() : '', location: fix, at });
+      await onStart({ method, qrSkipReason: needReason ? reason.trim() : '', location: fix, at, ...extra() });
     } finally {
       setBusy(false);
     }
@@ -122,6 +130,8 @@ export function SiteStart({
         <>
           <Banner tone="warning" text={t('start.qrOnly')} testID={testID ? `${testID}-qr-only` : undefined} />
           {scan}
+          {qrPermission && <QrPermissionBlock kind={qrPermission.kind} code={qrPermission.code} faultId={qrPermission.faultId} onUse={(id) => void start(id)} />}
+          {locText && <P small tone="brand">{locText}</P>}
         </>
       ) : (
         <>

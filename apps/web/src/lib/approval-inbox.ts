@@ -10,6 +10,7 @@ import { APPROVAL_PERMS } from '@/components/nav';
 import { useCan } from '@/lib/session';
 import type { Approvals } from '@/lib/staff';
 import type { NotStartedQuotes } from '@/lib/quotes';
+import type { QrPermissionPage } from '@/lib/qr-permissions';
 
 const STALE = 30_000;
 const EVERY = 60_000;
@@ -27,6 +28,8 @@ export function useApprovalInbox() {
   const seeInspections = can('inspection.manage');
   const seeUnprocessed = can('field.unprocessed');
   const seeDeletion = can('user.archive');
+  // Ar-Ge tur 6 kalanları: QR okunmuyor → ofisten izin (bakım yönetimi yetkisi olan ofis onaylar).
+  const seeQr = can('maintenance.manage');
 
   const staff = useQuery({ queryKey: ['approvals'], queryFn: () => api<Approvals>('/staff/approvals'), enabled: seeStaff, staleTime: STALE, refetchInterval: EVERY });
   const parts = useQuery({
@@ -63,6 +66,8 @@ export function useApprovalInbox() {
     refetchInterval: EVERY,
   });
 
+  const qr = useQuery({ queryKey: ['approval-inbox', 'qr'], queryFn: () => api<QrPermissionPage>('/field/qr-permissions?status=PENDING&limit=20'), enabled: seeQr, staleTime: 10_000, refetchInterval: 20_000 });
+
   const s = staff.data;
   const counts = {
     staff: s ? s.leaves.length + s.advances.length + s.expenses.length + s.estimatedCheckOuts.length : 0,
@@ -72,8 +77,9 @@ export function useApprovalInbox() {
     inspections: inspections.data?.counts.pendingApproval ?? 0,
     unprocessed: unprocessed.data?.openCount ?? 0,
     deletion: deletion.data?.length ?? 0,
+    qr: qr.data?.count ?? 0,
   };
-  const visible = { staff: seeStaff, parts: seeParts, quotes: seeQuotes, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion };
+  const visible = { staff: seeStaff, parts: seeParts, quotes: seeQuotes, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion, qr: seeQr };
   const loading =
     (seeStaff && staff.isLoading) ||
     (seeParts && parts.isLoading) ||
@@ -81,7 +87,8 @@ export function useApprovalInbox() {
     (seePortal && portal.isLoading) ||
     (seeInspections && inspections.isLoading) ||
     (seeUnprocessed && unprocessed.isLoading) ||
-    (seeDeletion && deletion.isLoading);
+    (seeDeletion && deletion.isLoading) ||
+    (seeQr && qr.isLoading);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return {
     any: Object.values(visible).some(Boolean),
@@ -89,7 +96,7 @@ export function useApprovalInbox() {
     counts,
     total,
     loading,
-    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data },
+    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data },
     refetchStaff: staff.refetch,
   };
 }

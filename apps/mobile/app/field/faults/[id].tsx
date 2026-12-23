@@ -10,9 +10,9 @@ import { PhotoStrip } from '../../../src/components/photo-strip';
 import { SignaturePad } from '../../../src/components/signature-pad';
 import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
-import { arriveFault, completeFault, departFault, leaveSite, requestParts, seenFault, withdrawPartRequest } from '../../../src/field/actions';
+import { arriveFault, completeFault, departFault, leaveSite, requestParts, rescueFault, seenFault, withdrawPartRequest } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
-import { clearDraft, loadDraft, saveDraft, type Draft, type DraftPart } from '../../../src/field/drafts';
+import { clearDraft, loadDraft, saveDraft, withApprovedParts, type Draft, type DraftPart } from '../../../src/field/drafts';
 import {
   closedLocally,
   effectiveOps,
@@ -81,6 +81,15 @@ export default function FaultScreen() {
     if (draft && loaded.current) void saveDraft(services.db, 'fault', id, draft);
   }, [draft, services.db, id]);
 
+  // Ar-Ge tur 6 kalanları: onaylanan parçalar kapanış formuna hazır gelir (her onay bir kez; paket yenilenince yenisi).
+  const approved = p.data?.pkg?.faults.find((x) => x.id === id)?.approvedParts;
+  const approvedKey = (approved ?? []).map((a) => a.partRequestId).join(',');
+  const draftReady = draft !== null;
+  useEffect(() => {
+    if (draftReady) setDraft((d) => (d ? withApprovedParts(d, approved) : d));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onay kimlikleri değişince
+  }, [approvedKey, draftReady]);
+
   const v = p.data;
   const f = v?.pkg?.faults.find((x) => x.id === id);
   if (!v || !draft) return <Screen>{null}</Screen>;
@@ -131,6 +140,14 @@ export default function FaultScreen() {
   const rejected = partsRejected(f);
   const contacts = faultContacts(f, b);
   const label = `${f.number}`;
+  // Yolcular kurtarıldı: sunucudaki an ya da kuyruktaki kaydın anı (çekimsizde de hemen görünür).
+  const rescueOp = mine.find((o) => o.path.endsWith('/rescued'));
+  const rescuedAt = f.rescuedAt ?? (rescueOp ? ((rescueOp.body as { at?: string }).at ?? rescueOp.createdAt) : null);
+  const canRescue = f.trapped && !rescuedAt && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !closing;
+  const rescue = () =>
+    confirmThen(tm('rescue'), tm('rescueConfirm'), tm('rescue'), t('common.cancel'), () => {
+      void rescueFault(services.outbox, id, `${label} · ${tm('rescue')}`).then((item) => submit(item, { title: tm('rescue'), sentText: tm('rescueSent') }));
+    });
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const left = !!f.leftSiteAt || leftLocally;
   const statusLabel = arrived
@@ -232,6 +249,9 @@ export default function FaultScreen() {
       </Card>
 
       <RejectionBanner refId={id} />
+      {/* Mahsur arızada yasal ve müşteri açısından en önemli bilgi: kurtarma anı (docs/01 "Ar-Ge tur 6 kalanları"). */}
+      {canRescue && <Button variant="success" title={tm('rescue')} onPress={rescue} testID="fault-rescue" />}
+      {f.trapped && rescuedAt ? <Banner tone="success" text={tm('rescuedAt', { time: dateTime(rescuedAt, locale) })} testID="fault-rescued" /> : null}
 
       {closing ? (
         <>
@@ -274,6 +294,7 @@ export default function FaultScreen() {
             canSkipQr={canSkipQr}
             building={b}
             locationRef={{ type: 'fault', id }}
+            qrPermission={{ kind: 'FAULT', code: code ?? e?.code ?? '', faultId: id }}
             onStart={async (a) => {
               setStarting(true);
               try {
@@ -326,6 +347,7 @@ export default function FaultScreen() {
           </Collapsible>
 
           <H2>{t('field.maintenance.parts')}</H2>
+          {(f.approvedParts ?? []).length > 0 && <P small tone="success">{tm('approvedPrefilled', { count: (f.approvedParts ?? []).length })}</P>}
           <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} />
           {rejected && <Banner tone="warning" text={tp('rejectedNote')} />}
           <Field label={t('field.maintenance.note')} multiline value={draft.note} onChangeText={(note) => set({ note })} />

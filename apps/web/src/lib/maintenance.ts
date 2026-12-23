@@ -50,6 +50,8 @@ export type MaintenanceRow = {
 
 export type MaintenanceDetail = MaintenanceRow & {
   qrSkipReason: string;
+  /** Ar-Ge tur 6 kalanları: QR'sız başlatma ofis izniyle yapıldıysa (yalnız ofis görünümü). */
+  qrPermission?: import('./faults').QrPermissionInfo | null;
   latitude: number | null;
   longitude: number | null;
   accuracyM: number | null;

@@ -38,8 +38,10 @@ test('dağıtım panosu: mahsur en üstte, teknisyen satırı, anahtar yokken bi
   await expect(page.getByTestId('dispatch-tech').filter({ hasText: `Pano${stamp} Teknisyen` })).toBeVisible();
   await expect(page.getByTestId('dispatch-map-info')).toContainText('Google Haritalar anahtarı girilmemiş');
 
-  // Atama arızanın kendi sayfasındaki akışla.
-  await page.getByTestId('dispatch-fault').filter({ hasText: trapped.number }).getByRole('link', { name: 'Ata' }).click();
+  // Kartta "Ata" düğmesi (ikinci adım: dispatch-assign.spec.ts) ve arızanın kendi sayfasına bağlantı.
+  const trappedCard = page.getByTestId('dispatch-fault').filter({ hasText: trapped.number });
+  await expect(trappedCard.getByRole('button', { name: `Ata: ${trapped.number}` })).toBeVisible();
+  await trappedCard.getByRole('link', { name: 'Arızayı aç' }).click();
   await expect(page).toHaveURL(new RegExp(`/faults/${trapped.id}$`));
 
   // Telefonda sekmeli.

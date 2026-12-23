@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { QUICK_ITEM_KEYS, quickMenuSchema, resolveQuickMenu } from './quick-menu.js';
+import { QUICK_ITEM_KEYS, QUICK_MAX_PAGES, QUICK_PAGE_KEYS, quickMenuSchema, resolveQuickMenu } from './quick-menu.js';
 
 describe('Hızlı menü düzeni', () => {
   it('ayar yoksa varsayılan başlıklar ve izinli maddeler varsayılan sırada', () => {
@@ -21,5 +23,47 @@ describe('Hızlı menü düzeni', () => {
     expect(quickMenuSchema.safeParse({ sections: [{ id: 'main', items: [{ key: 'x' }] }] }).success).toBe(false);
     expect(quickMenuSchema.safeParse({ sections: [{ id: 'main', items: [{ key: 'fault' }, { key: 'fault' }] }] }).success).toBe(false);
     expect(quickMenuSchema.safeParse({ sections: [{ id: 'main', items: QUICK_ITEM_KEYS.map((key) => ({ key })) }] }).success).toBe(true);
+  });
+
+  it('sayfa maddesi (p:anahtar) kabul edilir; bilinmeyen sayfa, adres ya da betik reddedilir', () => {
+    const ok = (key: string) => quickMenuSchema.safeParse({ sections: [{ id: 'main', items: [{ key }] }] }).success;
+    expect(ok('p:cheques')).toBe(true);
+    expect(ok('p:newUser')).toBe(true);
+    expect(ok('p:yok')).toBe(false);
+    expect(ok('p:/account/cheques')).toBe(false);
+    expect(ok('p:https://kotu.example')).toBe(false);
+    expect(ok('p:<script>')).toBe(false);
+    expect(ok('cheques')).toBe(false);
+    // Müşteri (portal) sayfaları eklenemez.
+    expect(ok('p:portalHome')).toBe(false);
+  });
+  it(`en çok ${QUICK_MAX_PAGES} sayfa maddesi`, () => {
+    const pages = QUICK_PAGE_KEYS.slice(0, QUICK_MAX_PAGES).map((k) => ({ key: `p:${k}` }));
+    expect(quickMenuSchema.safeParse({ sections: [{ id: 'main', items: pages }] }).success).toBe(true);
+    const more = QUICK_PAGE_KEYS.slice(0, QUICK_MAX_PAGES + 1).map((k) => ({ key: `p:${k}` }));
+    expect(quickMenuSchema.safeParse({ sections: [{ id: 'main', items: more }] }).success).toBe(false);
+  });
+  it('sayfa maddesi yalnız ayardaysa ve izinliyse görünür; izin kalkınca gizlenir, bozuk madde düzeni bozmaz', () => {
+    const cfg = { sections: [{ id: 'main', items: [{ key: 'p:cheques' }, { key: 'fault' }, { key: 'p:artik-yok' }, { key: 'p:staffCards', off: true }] }] };
+    const r = resolveQuickMenu(cfg as never, ['fault', 'p:cheques', 'p:staffCards', 'p:timesheets']);
+    expect(r[0]!.items).toEqual([
+      { key: 'p:cheques', off: false },
+      { key: 'fault', off: false },
+      { key: 'p:staffCards', off: true },
+    ]);
+    // Ayarda olmayan izinli sayfa kendiliğinden eklenmez.
+    expect(r.flatMap((s) => s.items).some((i) => i.key === 'p:timesheets')).toBe(false);
+    // İzin kalktı: madde gizlenir.
+    expect(resolveQuickMenu(cfg as never, ['fault'])[0]!.items.map((i) => i.key)).toEqual(['fault']);
+  });
+  it('web menüsündeki (nav.ts) her şirket tarafı sayfa eklenebilir listede', () => {
+    const nav = readFileSync(fileURLToPath(new URL('../../../apps/web/src/components/nav.ts', import.meta.url)), 'utf8');
+    const keys = nav
+      .split('\n')
+      .filter((l) => !l.includes("audience: 'customer'"))
+      .flatMap((l) => [...l.matchAll(/href: '[^']*', key: '(\w+)'/g)].map((m) => m[1]!));
+    expect(keys.length).toBeGreaterThan(50);
+    const known = new Set<string>(QUICK_PAGE_KEYS);
+    expect(keys.filter((k) => !known.has(k))).toEqual([]);
   });
 });

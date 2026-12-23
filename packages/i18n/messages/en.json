@@ -2149,7 +2149,35 @@
     "converted": "This is now a customer",
     "prospectBanner": "This is a prospect. Quotes can be prepared; maintenance, portal and QR labels open once converted to a customer.",
     "convertDuplicates": "Similar customer records exist, avoid duplicates:",
-    "newDescription": "After saving the customer you can add its buildings and elevators."
+    "newDescription": "After saving the customer you can add its buildings and elevators.",
+    "history": {
+      "title": "Work history",
+      "description": "Active sites and all work done for this customer",
+      "summary": "{active, plural, =0 {No active sites} one {1 active site} other {# active sites}} · {done, plural, =0 {no past work} one {1 past job} other {# past jobs}}",
+      "empty": "No work has been done for this customer yet.",
+      "loadError": "Work history could not be loaded.",
+      "groups": {
+        "active": "Active sites",
+        "revisions": "Completed revisions",
+        "installations": "Completed installations",
+        "repairs": "Repair jobs",
+        "parts": "Part replacements",
+        "partSales": "Spare part sales"
+      },
+      "showAll": "Show all ({count})",
+      "showLess": "Show less",
+      "latestOnly": "Showing the latest {count} records.",
+      "deliveredOn": "Delivered: {date}",
+      "completedOn": "Completed: {date}",
+      "warrantyUntil": "Warranty: {date}",
+      "repairDone": "Done",
+      "repairPending": "To do",
+      "doneOn": "Done: {date}",
+      "approvedOn": "Approved: {date}",
+      "faultRef": "Fault {number}",
+      "fromFault": "Fault {number}",
+      "fromMaintenance": "Maintenance {number}"
+    }
   },
   "contacts": {
     "title": "Contacts",
@@ -6157,11 +6185,6 @@
       "seeAll": "Show all ({count})"
     },
     "customerSites": {
-      "activeTitle": "Active sites",
-      "doneTitle": "Completed sites",
-      "count": "{count, plural, =0 {no sites} one {1 site} other {# sites}}",
-      "activeEmpty": "No active sites.",
-      "doneEmpty": "No completed sites.",
       "plan": "Plan the job"
     }
   },

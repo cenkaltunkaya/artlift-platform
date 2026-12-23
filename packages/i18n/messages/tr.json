@@ -2149,7 +2149,35 @@
     "converted": "Cari artık müşteri",
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
     "convertDuplicates": "Benzer cari kayıtları var, mükerrer olmasın:",
-    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz."
+    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz.",
+    "history": {
+      "title": "İş geçmişi",
+      "description": "Aktif şantiyeler ve bu cariye yapılan bütün işler",
+      "summary": "{active, plural, =0 {Aktif şantiye yok} one {1 aktif şantiye} other {# aktif şantiye}} · {done, plural, =0 {geçmiş iş yok} one {1 geçmiş iş} other {# geçmiş iş}}",
+      "empty": "Bu cariye henüz yapılmış bir iş yok.",
+      "loadError": "İş geçmişi yüklenemedi.",
+      "groups": {
+        "active": "Aktif şantiyeler",
+        "revisions": "Tamamlanan revizyonlar",
+        "installations": "Tamamlanan montajlar",
+        "repairs": "Tamirat işleri",
+        "parts": "Parça değişimleri",
+        "partSales": "Yedek parça satışları"
+      },
+      "showAll": "Tümünü göster ({count})",
+      "showLess": "Daha az göster",
+      "latestOnly": "En yeni {count} kayıt gösteriliyor.",
+      "deliveredOn": "Teslim: {date}",
+      "completedOn": "Tamamlandı: {date}",
+      "warrantyUntil": "Garanti: {date}",
+      "repairDone": "Yapıldı",
+      "repairPending": "Yapılacak",
+      "doneOn": "Yapıldı: {date}",
+      "approvedOn": "Onay: {date}",
+      "faultRef": "Arıza {number}",
+      "fromFault": "Arıza {number}",
+      "fromMaintenance": "Bakım {number}"
+    }
   },
   "contacts": {
     "title": "Rehber",
@@ -6157,11 +6185,6 @@
       "seeAll": "Tümünü göster ({count})"
     },
     "customerSites": {
-      "activeTitle": "Aktif şantiyeler",
-      "doneTitle": "Tamamlanan şantiyeler",
-      "count": "{count, plural, =0 {kayıt yok} one {1 şantiye} other {# şantiye}}",
-      "activeEmpty": "Aktif şantiye yok.",
-      "doneEmpty": "Tamamlanan şantiye yok.",
       "plan": "İşi planla"
     }
   },

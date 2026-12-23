@@ -7,7 +7,6 @@ import { LinkButton } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDay } from '@/lib/quotes';
-import { useCan } from '@/lib/session';
 import type { WorkOrderListItem, WorkOrderPage } from '@/lib/work-orders';
 import { DaysLeftBadge, WorkOrderPriorityBadge, WorkOrderStatusBadge, WorkOrderTypeBadge } from './badges';
 
@@ -66,7 +65,9 @@ export function EndingSitesCard() {
   );
 }
 
-function SiteRow({ w, canPlan }: { w: WorkOrderListItem; canPlan: boolean }) {
+/** Cari kartı "İş geçmişi" > Aktif şantiyeler satırı: numara, tür, öncelik, durum, tarih; planlanacakta "İşi planla". */
+export type SiteRowItem = Pick<WorkOrderListItem, 'id' | 'number' | 'type' | 'status' | 'priority' | 'holdReason' | 'title' | 'plannedStart' | 'plannedEnd'> & { building: { name: string } };
+export function SiteRow({ w, canPlan }: { w: SiteRowItem; canPlan: boolean }) {
   const t = useTranslations('workOrders.customerSites');
   const tl = useTranslations('workOrders.list');
   const day = useDay();
@@ -90,34 +91,5 @@ function SiteRow({ w, canPlan }: { w: WorkOrderListItem; canPlan: boolean }) {
         </LinkButton>
       )}
     </li>
-  );
-}
-
-/** Cari kartı: "Aktif şantiyeler" (açık iş emirleri) veya "Tamamlanan şantiyeler" (tamamlanan + teslim edilen). */
-export function CustomerSitesCard({ customerId, done = false }: { customerId: string; done?: boolean }) {
-  const t = useTranslations('workOrders.customerSites');
-  const can = useCan();
-  const q = useQuery({
-    queryKey: ['work-orders', 'customer', customerId, done],
-    queryFn: () => api<WorkOrderPage>(`/work-orders?customerId=${customerId}&view=${done ? 'done' : 'active'}&limit=50`),
-  });
-  const items = q.data?.items ?? [];
-  return (
-    <Card data-testid={done ? 'customer-done-sites' : 'customer-active-sites'}>
-      <CardHeader
-        icon={<HardHat />}
-        title={t(done ? 'doneTitle' : 'activeTitle')}
-        summary={q.data ? t('count', { count: items.length }) : undefined}
-      />
-      {items.length ? (
-        <ul className="divide-y divide-line">
-          {items.map((w) => (
-            <SiteRow key={w.id} w={w} canPlan={can('workorder.manage')} />
-          ))}
-        </ul>
-      ) : (
-        <p className="px-5 py-4 text-sm text-muted">{q.isLoading ? '…' : t(done ? 'doneEmpty' : 'activeEmpty')}</p>
-      )}
-    </Card>
   );
 }

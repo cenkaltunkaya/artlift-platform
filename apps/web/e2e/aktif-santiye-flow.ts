@@ -93,8 +93,9 @@ export async function activeSiteFlow(page: Page, { mobile, shot }: { mobile: boo
 
   // Cari kartında "Aktif şantiyeler".
   await page.goto(`/customers/${c.id}`);
-  const sites = page.getByTestId('customer-active-sites');
-  if (mobile) await sites.getByRole('button').first().click();
+  const hist = page.getByTestId('customer-history');
+  if (mobile) await hist.getByRole('button', { name: 'İş geçmişi', exact: true }).click();
+  const sites = hist.getByTestId('history-active');
   await expect(sites.getByText('Acil', { exact: true })).toBeVisible();
   await sites.scrollIntoViewIfNeeded();
   await shot('5-cari-aktif-santiyeler');

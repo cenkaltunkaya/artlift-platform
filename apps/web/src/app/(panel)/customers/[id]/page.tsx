@@ -11,7 +11,7 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
-import { CustomerSitesCard } from '@/components/work-orders/site-cards';
+import { CustomerHistoryCard } from '@/components/registry/customer-history-card';
 import { ArchiveButton } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
@@ -257,6 +257,15 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       </Card>
       </AccordionItem>
 
+      {/* 24.12.2026 (Cenk): onaylanan teklif carinin içine "aktif şantiye" olarak düşer; aynı kartta carinin tüm iş
+          geçmişi (tamamlanan şantiyeler, tamirat, parça değişimleri, yedek parça satışları) açılır-kapanır gruplarla.
+          Gruplar sunucuda kendi okuma iznine bağlı; hiçbir grup izni yoksa kart hiç çizilmez. */}
+      {!prospect && (can('workorder.read') || can('workorder.manage') || can('fault.read') || can('maintenance.read') || can('quote.read')) && (
+        <AccordionItem id="history">
+          <CustomerHistoryCard customerId={id} />
+        </AccordionItem>
+      )}
+
       {/* Görüşme notları (20.12.2026): arıza dışı aramalar ve geri dönülecekler */}
       {can('call.read') && (
         <AccordionItem id="calls">
@@ -315,17 +324,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
-      {/* 24.12.2026 (Cenk): onaylanan teklif carinin içine "aktif şantiye" olarak düşer; bitenler ayrı bölümde. */}
-      {!prospect && (can('workorder.read') || can('workorder.manage')) && (
-        <>
-          <AccordionItem id="activeSites">
-            <CustomerSitesCard customerId={id} />
-          </AccordionItem>
-          <AccordionItem id="doneSites">
-            <CustomerSitesCard customerId={id} done />
-          </AccordionItem>
-        </>
-      )}
       {can('quote.read') && (
         <AccordionItem id="quotes">
           <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />

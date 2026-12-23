@@ -27,6 +27,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Ayarlar > Roller ve yetkiler'e gir, üstteki "‹ Ayarlar" ya da soldan çekme ile dön (23.12.2026)
 - [ ] 📱 Ayarlar > Kişisel > Hızlı menü'yü dene: bir maddeyi kapat, "Sık kullanılanlar" başlığı ekle, maddeleri tutup sürükleyerek sırala, ortadaki + ile kontrol et (23.12.2026)
 - [ ] 📱 **Dene (dağıtım panosundan atama, 23.12.2026):** Saha işleri > Dağıtım panosu'nda havuzdaki bir arızada "Ata"ya bas, bir teknisyen seç; altta 5 saniye "Geri al" çıkar (basarsan hiçbir şey kaydedilmez, teknisyene bildirim gitmez). Bilgisayarda kartı tutup teknisyenin satırına sürükle. Günün bakımında da aynı "Ata".
+- [ ] 📱 **Dene (Hızlı menüye sayfa ekleme, 23.12.2026):** Ayarlar > Kişisel > Hızlı menü > **Sayfa ekle**'ye bas, aramaya "çek" yaz, Çekler'i ekle (istersen "Yeni personel" gibi bir işlemi de); ortadaki + ile aç, Çekler'e dokununca Çekler sayfası açılıyor mu? Gereksizse satırdaki ✕ ile sil.
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 - [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
@@ -179,11 +180,12 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 💻 Aşama 15 geçiş günü: veritabanını sıfırlama ya da Veri temizliği'nden onaylı test temizliği (Cenk'in "gerçek iş girildi mi" cevabına göre; geçiş günü yapılır)
 - [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)
 - [x] 💻 Cenk 22.12.2026 üç istek: dil seçimi Ayarlar > Dil ve Profilim > Dil'e (üst çubuk ve kişi menüsünden kalktı, hesaba kaydedilir), Profilim'den profil fotoğrafı, avatardan açılan Profilim'de "‹ Geri"
-- [ ] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (web'de var; dil seçimi uygulamada zaten "Ben" ekranında)
+- [x] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (23.12.2026: "Ben"de kamera/galeri, kare, 512 px, kaldır; teknisyen seçici ve ofis arıza listesinde yuvarlak resim)
 - [x] 💻 Cenk 23.12.2026: portalda (arıza, bakım, Mesajlar) personelin fotoğrafı; müşteri yalnız kendi kaydındaki personelin fotoğrafını imzalı adresle görür
-- [ ] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza) personel fotoğrafı (portal yanıtındaki `photoUrl`; uygulamada henüz yuvarlak resim bileşeni yok)
+- [x] 💻 Mobil uygulamanın müşteri ekranlarında (Mesajlar, arıza, bakım, yeni mesaj) personel fotoğrafı (23.12.2026, imzalı adresle)
 - [x] 💻 Profil fotoğrafı dosya temizliği (23.12.2026): değiştirince/kaldırınca ve hesap silinince hemen; işten ayrılışta 30 gün sonra gece taraması (30 gün varsayım, avukat metniyle teyit)
 - [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
 - [x] 💻 Cenk 23.12.2026: Dağıtım panosu ikinci adım: işi teknisyene sürükle-bırak (masaüstü) / "Ata" seçici (telefon, klavye, harita), 5 sn "Geri al"
 - [ ] 💻 Dağıtım panosu üçüncü adım: zaman çizelgesi (teknisyen başına saat şeridi) ve harita işaretini listeye sürükleme (Cenk isterse)
-- [ ] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (web'de var; sunucuda hesaba kayıtlı)
+- [x] 💻 Cenk 23.12.2026: Hızlı menüye programdaki herhangi bir sayfayı ya da "yeni kayıt" işlemini ekleme (Sayfa ekle; arama, grup başlıkları, izne göre süzme, eklenen madde silinebilir)
+- [x] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (23.12.2026: üst çubukta "+"; uygulamada ekranı olmayan madde web'de açılır, bilinmeyen madde atlanır)

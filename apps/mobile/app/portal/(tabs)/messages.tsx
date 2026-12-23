@@ -9,6 +9,7 @@ import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import { AnnouncementCard, type MyAnnouncement } from '../../../src/portal/announcement-card';
 import type { MyConversation } from '../../../src/portal/conversations';
+import { Avatar } from '../../../src/ui/avatar';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen } from '../../../src/ui/kit';
 
@@ -64,7 +65,12 @@ export default function PortalMessagesScreen() {
                   {`${c.lastMessage.side === 'STAFF' ? t('companyPrefix') : t('youPrefix')} ${c.lastMessage.body}`}
                 </P>
               )}
-              <P small muted>{[t(`to.${c.recipient}`) + (c.technician ? ` (${c.technician.name})` : ''), c.building?.name, dateTime(c.lastMessageAt, locale)].filter(Boolean).join(' · ')}</P>
+              <Row>
+                {c.technician ? <Avatar user={c.technician} size="sm" /> : null}
+                <View style={{ flex: 1 }}>
+                  <P small muted>{[t(`to.${c.recipient}`) + (c.technician ? ` (${c.technician.name})` : ''), c.building?.name, dateTime(c.lastMessageAt, locale)].filter(Boolean).join(' · ')}</P>
+                </View>
+              </Row>
             </Card>
           ))}
         </View>

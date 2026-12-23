@@ -24,6 +24,10 @@ export type Me = {
     locale: string;
     totpEnabled: boolean;
     mustChangePassword: boolean;
+    /** Profil fotoğrafının dosya kimliği (23.12.2026); eski sunucu göndermezse yok. */
+    photoFileId?: string | null;
+    /** Ayarlar > Hızlı menü düzeni (ham; `lib/quick-menu.ts` güvenle okur). */
+    quickMenu?: unknown;
   };
   roles: { id: string; name: string; side: 'COMPANY' | 'CUSTOMER' }[];
   permissions: string[];

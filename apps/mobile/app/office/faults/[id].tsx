@@ -8,6 +8,7 @@ import { openWeb } from '../../../src/components/web-link';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import type { OfficeFault, StaffRef } from '../../../src/office/types';
+import { Avatar } from '../../../src/ui/avatar';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Button, Card, Empty, Field, H2, P, Row, Screen } from '../../../src/ui/kit';
 
@@ -55,7 +56,14 @@ export default function OfficeFaultDetail() {
         <P small muted>{[b.address, b.district, b.city].filter(Boolean).join(', ')}</P>
         {f.description ? <P>{f.description}</P> : null}
         <P small muted>{dateTime(f.createdAt, locale)}</P>
-        <P small>{f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : t('office.unassigned')}</P>
+        {f.assignee ? (
+          <Row>
+            <Avatar user={f.assignee} size="sm" />
+            <P small>{`${f.assignee.firstName} ${f.assignee.lastName}`}</P>
+          </Row>
+        ) : (
+          <P small>{t('office.unassigned')}</P>
+        )}
         <Row wrap>
           {f.reporterPhone ? <Button small variant="secondary" title={`${t('common.call')} ${f.reporterName}`} onPress={() => void Linking.openURL(`tel:${f.reporterPhone}`)} /> : null}
           {b.managerPhone && !sameCaller ? <Button small variant="secondary" title={`${t('common.call')} ${b.managerName ?? ''}`} onPress={() => void Linking.openURL(`tel:${b.managerPhone}`)} /> : null}
@@ -68,16 +76,19 @@ export default function OfficeFaultDetail() {
           <Field label={t('office.assignSearch')} value={who} onChangeText={setWho} autoCorrect={false} testID="assign-search" />
           <View style={{ gap: T.space.sm }}>
             {people.map((s) => (
-              <Button
-                key={s.id}
-                small
-                variant={f.assignee?.id === s.id ? 'primary' : 'secondary'}
-                title={`${s.firstName} ${s.lastName}`}
-                disabled={!online || f.assignee?.id === s.id}
-                disabledReason={!online ? t('common.needsConnection') : null}
-                loading={assign.isPending && assign.variables === s.id}
-                onPress={() => assign.mutate(s.id)}
-              />
+              <Row key={s.id}>
+                <Avatar user={s} size="lg" />
+                <Button
+                  flex
+                  small
+                  variant={f.assignee?.id === s.id ? 'primary' : 'secondary'}
+                  title={`${s.firstName} ${s.lastName}`}
+                  disabled={!online || f.assignee?.id === s.id}
+                  disabledReason={!online ? t('common.needsConnection') : null}
+                  loading={assign.isPending && assign.variables === s.id}
+                  onPress={() => assign.mutate(s.id)}
+                />
+              </Row>
             ))}
           </View>
         </>

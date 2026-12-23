@@ -2045,7 +2045,8 @@
     "quick_menu_duplicate": "The same item or heading cannot appear twice.",
     "fault_trapped_postpone": "A fault with someone trapped cannot be postponed.",
     "fault_postpone_range": "The postponement day must be between tomorrow and 90 days from today.",
-    "fault_postpone_started": "Only open or assigned faults (not yet on site) can be postponed."
+    "fault_postpone_started": "Only open or assigned faults (not yet on site) can be postponed.",
+    "quick_menu_too_many_pages": "You can add at most 40 pages."
   },
   "customers": {
     "title": "Customers",
@@ -11737,7 +11738,7 @@
     "title": "Quick menu",
     "description": "The Quick create menu opened with the middle + (and Alt+N). Only your screen; the bottom bar does not change.",
     "listTitle": "Headings and items",
-    "hint": "Turn items on/off with the switch. Drag or use the arrows to reorder; you can also move an item under another heading.",
+    "hint": "Turn items on/off with the switch. Drag or use the arrows to reorder; you can also move an item under another heading. Use \"Add page\" to add any page of the app.",
     "addSection": "Add heading",
     "reset": "Restore default",
     "resetDone": "Default layout restored",
@@ -11755,7 +11756,27 @@
     "tooMany": "At most {max} headings.",
     "saving": "Saving…",
     "saved": "Saved",
-    "none": "There are no Quick create items for you."
+    "none": "There are no Quick create items for you.",
+    "addPage": "Add page",
+    "pageAdded": "\"{name}\" added to the quick menu",
+    "pageRemoved": "\"{name}\" removed from the quick menu",
+    "pageBadge": "Page",
+    "removePage": "Remove from quick menu: {name}",
+    "tooManyPages": "You can add at most {max} pages.",
+    "pickerTitle": "Add page",
+    "pickerHint": "Add any page of the app, or a \"new record\" action, to your quick menu. Only pages you can open are listed.",
+    "pickerSearch": "Search pages (e.g. cheque, staff)",
+    "pickerAdded": "Added",
+    "pickerEmpty": "No page matches this search.",
+    "action": {
+      "newUser": "New staff member",
+      "newElevator": "New elevator",
+      "newAnnouncement": "New announcement",
+      "newInspection": "New inspection record",
+      "newContract": "New contract",
+      "newMaterial": "New material",
+      "newPurchaseOrder": "New purchase order"
+    }
   },
   "recordMenu": {
     "more": "More actions: {name}",

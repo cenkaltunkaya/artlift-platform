@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { QUICK_MAX_SECTIONS } from '@artlift/shared';
+import { QUICK_MAX_PAGES, QUICK_MAX_SECTIONS, QUICK_PAGE_KEYS } from '@artlift/shared';
 import { createStaff, loginAs, OWNER, resetData, startApp, STRONG, type Client } from './helpers.js';
 
 /** Cenk 23.12.2026: Hızlı oluştur menüsünün kişisel düzeni (aç/kapat, kişisel başlık, sıra) hesaba kaydedilir. */
@@ -62,5 +62,36 @@ describe('Hızlı menü tercihi', () => {
     expect((await tech.client.put('/me/quick-menu', { menu: { sections: [{ id: 'personal', items: [{ key: 'expense' }, { key: 'leave' }] }] } })).status).toBe(200);
     expect((await owner.get('/me')).body.user.quickMenu).toBeNull();
     expect((await tech.client.get('/me')).body.user.quickMenu.sections[0].items[0].key).toBe('expense');
+  });
+
+  it('programdaki sayfa (p:anahtar) eklenir ve kaydedilir; bilinmeyen sayfa, adres ve betik reddedilir', async () => {
+    const withPages = { sections: [{ id: 'main', items: [{ key: 'p:cheques' }, { key: 'fault' }, { key: 'p:newUser', off: true }] }] };
+    const saved = await owner.put('/me/quick-menu', { menu: withPages });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    expect((await owner.get('/me')).body.user.quickMenu.sections[0].items).toEqual([{ key: 'p:cheques' }, { key: 'fault' }, { key: 'p:newUser', off: true }]);
+
+    for (const key of ['p:yok', 'p:/account/cheques', 'p:https://kotu.example', 'p:javascript:alert(1)', 'p:<img src=x onerror=alert(1)>', 'p:portalHome', 'https://kotu.example']) {
+      const r = await owner.put('/me/quick-menu', { menu: { sections: [{ id: 'main', items: [{ key }] }] } });
+      expect(r.status, key).toBe(422);
+      expect(JSON.stringify(r.body)).toContain('errors.quick_menu_unknown_item');
+    }
+    // Madde nesnesine adres eklenemez (fazla alan atılır; kayıtta yalnız anahtar durur).
+    const extra = await owner.put('/me/quick-menu', { menu: { sections: [{ id: 'main', items: [{ key: 'p:cheques', href: 'https://kotu.example' }] }] } });
+    expect(extra.status).toBe(200);
+    expect(JSON.stringify(extra.body)).not.toContain('kotu.example');
+
+    const tooMany = QUICK_PAGE_KEYS.slice(0, QUICK_MAX_PAGES + 1).map((k) => ({ key: `p:${k}` }));
+    const r = await owner.put('/me/quick-menu', { menu: { sections: [{ id: 'main', items: tooMany }] } });
+    expect(r.status).toBe(422);
+    expect(JSON.stringify(r.body)).toContain('errors.quick_menu_too_many_pages');
+    await owner.put('/me/quick-menu', { menu: null });
+  });
+
+  it('izni olmayan sayfayı menüye eklemek o sayfanın verisini açmaz (teknisyen Çekler’i göremez)', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 620 00 02');
+    const saved = await tech.client.put('/me/quick-menu', { menu: { sections: [{ id: 'main', items: [{ key: 'p:cheques' }, { key: 'p:staffCards' }] }] } });
+    expect(saved.status).toBe(200);
+    expect((await tech.client.get('/cheques')).status).toBe(403);
+    expect((await tech.client.get('/staff')).status).toBe(403);
   });
 });

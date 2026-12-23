@@ -7,11 +7,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { useCan, useIsCustomer } from '@/lib/session';
+import { resolveQuickMenu } from '@artlift/shared';
+import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { isFieldPerson } from './nav';
 
 export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger' };
-export type QuickCreate = { main: QuickAction[]; quotes: QuickAction[]; personal: QuickAction[] };
+/** Ekranda görünen bir başlık ve altındaki açık maddeler (kişinin sırası, Ayarlar > Hızlı menü). */
+export type QuickSection = { id: string; title: string; items: QuickAction[] };
+export type QuickCreate = { sections: QuickSection[]; /** Kapatılanlar dahil tüm izinli maddeler (Ctrl+K araması ve ayar ekranı). */ all: QuickAction[] };
 
 const QUOTE_ICONS: Record<QuoteType, LucideIcon> = {
   MAINTENANCE: ClipboardCheck,
@@ -41,6 +44,7 @@ export function useQuickCreate(): QuickCreate | null {
   const tq = useTranslations('quotes.type');
   const can = useCan();
   const isCustomer = useIsCustomer();
+  const me = useMe();
   const ctx = useContext();
   if (isCustomer) return null;
   const q = (k: string, v?: string) => (v ? `?${k}=${v}` : '');
@@ -70,12 +74,19 @@ export function useQuickCreate(): QuickCreate | null {
     can('leave.request') && { key: 'leave', href: '/me/leave/new', icon: CalendarDays, label: t('leave') },
     can('expense.submit') && { key: 'expense', href: '/me/expenses/new', icon: ReceiptText, label: t('expense') },
   ];
-  const result = {
-    main: main.filter((x): x is QuickAction => !!x),
-    quotes,
-    personal: personal.filter((x): x is QuickAction => !!x),
-  };
-  return result.main.length + result.quotes.length + result.personal.length ? result : null;
+  const all = [...main.filter((x): x is QuickAction => !!x), ...quotes, ...personal.filter((x): x is QuickAction => !!x)];
+  if (!all.length) return null;
+  const byKey = new Map(all.map((x) => [x.key, x]));
+  const sections = resolveQuickMenu(me.user.quickMenu, all.map((x) => x.key))
+    .map((s) => ({ id: s.id, title: quickSectionTitle(s, t), items: s.items.filter((i) => !i.off).map((i) => byKey.get(i.key)!) }))
+    .filter((s) => s.items.length);
+  return { sections, all };
+}
+
+/** Başlığın görünen adı: kişinin verdiği ad, yoksa sistem başlığının çevirisi. */
+export function quickSectionTitle(s: { id: string; title: string | null }, t: (k: 'sectionMain' | 'sectionQuote' | 'sectionPersonal') => string) {
+  if (s.title) return s.title;
+  return t(s.id === 'quotes' ? 'sectionQuote' : s.id === 'personal' ? 'sectionPersonal' : 'sectionMain');
 }
 
 function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?: boolean }) {
@@ -107,7 +118,7 @@ function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="pt-4 first:pt-0">
+    <section className="pt-4 first:pt-0" data-testid="quick-section">
       <h3 className="pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">{title}</h3>
       {children}
     </section>
@@ -116,36 +127,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** Menünün gövdesi; masaüstünde açılır kutuda, telefonda alttan açılan sayfada aynıdır. */
 export function QuickCreatePanel({ data, onPick }: { data: QuickCreate; onPick: () => void }) {
-  const t = useTranslations('quickCreate');
   return (
     <div>
-      {data.main.length > 0 && (
-        <Section title={t('sectionMain')}>
+      {data.sections.map((sec) => (
+        <Section key={sec.id} title={sec.title}>
           <div className="grid grid-cols-2 gap-2">
-            {data.main.map((a) => (
-              <Tile key={a.key} a={a} onPick={onPick} />
+            {sec.items.map((a) => (
+              <Tile key={a.key} a={a} onPick={onPick} large={!!a.hint} />
             ))}
           </div>
         </Section>
-      )}
-      {data.quotes.length > 0 && (
-        <Section title={t('sectionQuote')}>
-          <div className="grid grid-cols-2 gap-2">
-            {data.quotes.map((a) => (
-              <Tile key={a.key} a={a} onPick={onPick} large />
-            ))}
-          </div>
-        </Section>
-      )}
-      {data.personal.length > 0 && (
-        <Section title={t('sectionPersonal')}>
-          <div className="grid grid-cols-2 gap-2">
-            {data.personal.map((a) => (
-              <Tile key={a.key} a={a} onPick={onPick} />
-            ))}
-          </div>
-        </Section>
-      )}
+      ))}
     </div>
   );
 }

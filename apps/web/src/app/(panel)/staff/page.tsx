@@ -8,9 +8,10 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/field';
-import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import type { StaffListRow } from '@/lib/staff';
 import { StaffTabs } from '@/components/section-tabs';
 
@@ -102,7 +103,7 @@ export default function StaffListPage() {
             {rows.map((r) => (
               <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 hover:bg-canvas">
                 <Link href={`/staff/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
-                  <InitialsTile name={fullName(r)} />
+                  <Avatar user={r} size="md" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{fullName(r)}</span>
                     <span className="block truncate text-[13px] text-muted">

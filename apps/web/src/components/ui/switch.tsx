@@ -46,3 +46,22 @@ export function SwitchRow({
     </button>
   );
 }
+
+/** Tek başına küçük anahtar (satırın başka düğmeleri olduğunda; ör. Ayarlar > Hızlı menü). `label` ekran okuyucu adıdır. */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25 disabled:opacity-60"
+    >
+      <span className={cn('relative h-6 w-11 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line')} aria-hidden>
+        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />
+      </span>
+    </button>
+  );
+}

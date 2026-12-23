@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload } from 'lucide-react';
+import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -20,6 +20,7 @@ import { SmsTestCard } from '@/components/settings/sms-test-card';
 import { ReportSettingsCard } from '@/components/reports/settings-card';
 import { MessagingSettingsCard } from '@/components/messages/settings-card';
 import { AccountSettingsCard, OnlinePaymentCard } from '@/components/account/settings-cards';
+import { LanguageCard } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
@@ -264,12 +265,22 @@ function AdminLinks() {
 
 export default function SettingsPage() {
   const t = useTranslations('settings');
+  const tn = useTranslations('nav');
   const can = useCan();
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings') });
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div className="pb-20">
       <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      {/* Cenk 22.12.2026: dil kişiseldir (yalnız giren kişinin ekranı); firma ayarlarından önce, "Dil" başlığında. */}
+      <section aria-labelledby="settings-personal" className="mb-6 flex flex-col gap-3">
+        <div>
+          <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
+          <p className="text-[13px] text-muted">{t('personal.text')}</p>
+        </div>
+        <LanguageCard />
+        <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
+      </section>
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>

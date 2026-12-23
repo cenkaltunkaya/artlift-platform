@@ -79,7 +79,10 @@
     "choose": "Dil seçin",
     "label": "Dil",
     "tr": "Türkçe",
-    "en": "English"
+    "en": "English",
+    "text": "Ekranların ve size gelen bildirimlerin dili. Seçiminiz hesabınıza kaydedilir; başka telefondan girdiğinizde de aynı kalır.",
+    "saved": "Dil kaydedildi: {locale}",
+    "switchTo": "Dili değiştir: {locale}"
   },
   "nav": {
     "main": "Ana menü",
@@ -205,7 +208,9 @@
     "diagnostics": "Sorunları tara",
     "announcements": "Duyurular",
     "portalMessages": "Mesajlar",
-    "customerMessages": "Müşteri mesajları"
+    "customerMessages": "Müşteri mesajları",
+    "userMenu": "Hesap menüsü: {name}",
+    "quickMenu": "Hızlı menü"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -529,7 +534,11 @@
       "dnd": "Sessizde de çalar",
       "web": "{count, plural, one {Tarayıcı: # cihaz} other {Tarayıcı: # cihaz}}",
       "pending": "{count, plural, one {# kayıt bekliyor} other {# kayıt bekliyor}}"
-    }
+    },
+    "removePhoto": "Fotoğrafı kaldır",
+    "removePhotoTitle": "{name} kişisinin fotoğrafı kaldırılsın mı?",
+    "removePhotoText": "Yerine baş harfler görünür. Kişi isterse yeni fotoğraf yükleyebilir.",
+    "photoRemoved": "Fotoğraf kaldırıldı."
   },
   "roles": {
     "title": "Roller ve yetkiler",
@@ -849,7 +858,12 @@
       "dataCleanup": "Canlıya geçmeden önce test kayıtları",
       "diagnostics": "Sistemi kontrol et, sorunları tek düğmeyle düzelt"
     },
-    "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz."
+    "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz.",
+    "personal": {
+      "title": "Kişisel",
+      "text": "Yalnız sizin ekranınızı etkiler.",
+      "quickMenu": "Ortadaki + ile açılan Hızlı oluştur'da neler, hangi sırada görünsün"
+    }
   },
   "profile": {
     "title": "Profilim",
@@ -894,7 +908,24 @@
     "identity": {
       "twoFactorOn": "İki adımlı doğrulama açık",
       "twoFactorOff": "İki adımlı doğrulama kapalı"
-    }
+    },
+    "photo": {
+      "upload": "Fotoğraf ekle",
+      "change": "Fotoğrafı değiştir",
+      "remove": "Kaldır",
+      "removeTitle": "Fotoğraf kaldırılsın mı?",
+      "removeText": "Fotoğrafınızın yerine adınızın baş harfleri görünür.",
+      "removed": "Fotoğraf kaldırıldı.",
+      "saved": "Fotoğrafınız kaydedildi.",
+      "cropTitle": "Fotoğrafı yerleştirin",
+      "cropArea": "Fotoğraf çerçevesi: sürükleyerek ya da ok tuşlarıyla kaydırın",
+      "cropHint": "Parmağınızla kaydırın, alttaki çubukla yakınlaştırın. Yuvarlak alan görünecek.",
+      "zoom": "Yakınlaştır",
+      "cancel": "Vazgeç",
+      "save": "Kaydet",
+      "notImage": "Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin."
+    },
+    "quickMenuText": "Hızlı oluştur'daki maddeleri aç/kapat, başlık ekle, sırala"
   },
   "sessions": {
     "none": "Açık oturum yok.",
@@ -1139,7 +1170,9 @@
         "revoke_sessions": "Personelin oturumları kapatıldı",
         "deletion_request_resolve": "Hesap silme talebi sonuçlandırıldı",
         "deletion_requested": "Hesap silme talep edildi",
-        "self_deleted": "Kullanıcı kendi hesabını sildi"
+        "self_deleted": "Kullanıcı kendi hesabını sildi",
+        "photo": "Profil fotoğrafı yüklendi",
+        "photo_remove": "Profil fotoğrafı kaldırıldı"
       },
       "role": {
         "create": "Rol oluşturuldu",
@@ -2002,7 +2035,10 @@
     "announcement_no_recipients": "Seçtiğiniz hedefte duyuruyu alacak müşteri kullanıcısı yok.",
     "conversation_building_required": "Lütfen mesajın hangi binayla ilgili olduğunu seçin.",
     "conversation_technician_invalid": "Seçtiğiniz usta bu binanın ustası değil. Listeden seçin.",
-    "conversation_assignee_invalid": "Bu kişiye müşteri mesajı atanamaz."
+    "conversation_assignee_invalid": "Bu kişiye müşteri mesajı atanamaz.",
+    "quick_menu_unknown_item": "Bilinmeyen bir hızlı menü maddesi var.",
+    "quick_menu_too_many": "Çok fazla başlık var.",
+    "quick_menu_duplicate": "Aynı madde ya da başlık iki kez olamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -11661,6 +11697,30 @@
     "cardEmpty": "Mesaj yok",
     "cardEmptyHint": "Bu carinin portal/uygulama kullanıcıları henüz mesaj yazmadı.",
     "cardAll": "Tüm mesajları gör"
+  },
+  "quickMenu": {
+    "title": "Hızlı menü",
+    "description": "Ortadaki + (ve Alt+N) ile açılan Hızlı oluştur menüsü. Yalnız senin ekranın; alttaki sabit menü değişmez.",
+    "listTitle": "Başlıklar ve maddeler",
+    "hint": "Anahtarla aç/kapat. Tutup sürükleyerek ya da oklarla sırala; maddeyi başka başlığın altına da taşıyabilirsin.",
+    "addSection": "Başlık ekle",
+    "reset": "Varsayılana dön",
+    "resetDone": "Varsayılan düzene dönüldü",
+    "sectionName": "Başlık adı",
+    "sectionNameExample": "Sık kullanılanlar",
+    "saveTitle": "Kaydet",
+    "cancel": "Vazgeç",
+    "rename": "Yeniden adlandır: {name}",
+    "deleteSection": "Başlığı sil: {name}",
+    "sectionDeleted": "\"{name}\" silindi; maddeleri eski yerine döndü",
+    "moveUp": "Yukarı taşı: {name}",
+    "moveDown": "Aşağı taşı: {name}",
+    "drag": "Tutup sürükle: {name}",
+    "emptySection": "Bu başlıkta madde yok; Hızlı oluştur'da görünmez.",
+    "tooMany": "En çok {max} başlık olabilir.",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "none": "Hızlı oluştur menüsünde senin için madde yok."
   },
   "recordMenu": {
     "more": "Diğer işlemler: {name}",

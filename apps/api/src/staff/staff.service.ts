@@ -78,7 +78,7 @@ export class StaffService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const users = await tx.user.findMany({
         where: q.archived ? { archivedAt: { not: null }, roleAssignments: { some: { role: { side: 'COMPANY' } } } } : staffWhere,
-        select: { id: true, firstName: true, lastName: true, phone: true, status: true, archivedAt: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, status: true, archivedAt: true, photoFileId: true },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       });
       const ids = users.map((u) => u.id);
@@ -101,7 +101,7 @@ export class StaffService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const u = await tx.user.findFirst({
         where: { id: userId, roleAssignments: { some: { role: { side: 'COMPANY' } } } },
-        select: { id: true, firstName: true, lastName: true, phone: true, email: true, status: true, archivedAt: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, email: true, status: true, archivedAt: true, photoFileId: true },
       });
       if (!u) throw Errors.notFound();
       const p = await tx.staffProfile.findUnique({ where: { tenantId_userId: { tenantId: auth.tenantId, userId } } });

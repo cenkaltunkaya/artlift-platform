@@ -8,11 +8,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { fullName, initials } from '@/lib/format';
+import { fullName } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
-export type StaffOption = { id: string; firstName: string; lastName: string; field?: boolean };
+export type StaffOption = { id: string; firstName: string; lastName: string; field?: boolean; photoFileId?: string | null };
 /** 19.12.2026: staff-options?workload=true — izin (aralıkla çakışan onaylı izin) ve üstündeki açık işler. */
 export type TechnicianOption = StaffOption & {
   onLeave?: boolean;
@@ -137,9 +138,7 @@ function TechnicianList({
           onClick={() => onPick(s.id)}
           className={cn('flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-canvas disabled:opacity-60', on && 'bg-brand-soft/60', s.onLeave && 'opacity-80')}
         >
-          <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold', s.field ? 'bg-brand-soft text-brand' : 'bg-canvas text-muted')}>
-            {initials(s)}
-          </span>
+          <Avatar user={s} size="md" tone={s.field ? 'soft' : 'muted'} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="truncate font-medium">{fullName(s)}</span>

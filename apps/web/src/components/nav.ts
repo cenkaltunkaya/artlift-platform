@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, type LucideIcon, ListTodo, FolderOpen } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Zap, FolderOpen, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -218,6 +218,8 @@ export const NAV: NavGroup[] = [
       },
       { href: '/messages', key: 'messages', icon: MessagesSquare, permission: 'message.read' },
       // Ar-Ge tur 7: Mesaj geçmişi ve Ayarlar'dan açılır; aramada "şablon" ile bulunur.
+      // 23.12.2026: Hızlı oluştur menüsünün kişisel düzeni; herkese (şirket tarafı) açık, Ayarlar ve Profilim'den açılır.
+      { href: '/settings/quick-menu', key: 'quickMenu', icon: Zap, when: () => true, menu: false, under: 'settings' },
       { href: '/settings/message-templates', key: 'messageTemplates', icon: MessageSquareText, when: (can) => can('message.settings'), menu: false, under: 'settings' },
       { href: '/audit', key: 'audit', icon: History, permission: 'audit.read' },
       // "Sil" düğmesi (20.12.2026): silinen kayıtlar ve "Geri getir".

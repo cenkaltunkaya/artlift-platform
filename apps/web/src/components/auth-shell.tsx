@@ -56,12 +56,15 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         <div className="flex items-center justify-between lg:justify-end">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={b?.logoUrl ?? '/logo.svg'} alt={b?.name ?? 'Artlift'} className="h-9 w-auto lg:hidden dark:h-11 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
-          <LocaleSwitcher />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>
+        </div>
+        {/* Cenk 22.12.2026: dil seçimi göze batmasın; girişten önce hesap bilinmediği için burada küçük bir bağlantı olarak kalır. */}
+        <div className="flex justify-center">
+          <LocaleSwitcher />
         </div>
       </main>
     </div>

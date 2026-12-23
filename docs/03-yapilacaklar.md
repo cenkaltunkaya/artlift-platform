@@ -22,6 +22,10 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Karar ver (ana sayfa, 19.12.2026):** "Günü başlat" kartı artık yalnız puantajı tutulanlarda çıkıyor; firma sahibinde (Yetkili) hiç çıkmıyor. Ofis çalışanlarının puantajı tutulacak mı? Tutulmayacaksa Roller > Ofis Personeli'nden "Kendi giriş-çıkışı" yetkisini kaldır; kart da sabah hatırlatması da kalkar. Yetkiliye giden sabah "mesaini başlat" hatırlatması da kapatılsın mı?
 - [ ] 📱 **Karar ver (memnuniyet anketi, Ar-Ge tur 11):** Ayarlar > Mesaj ayarları > "Memnuniyet anketi" varsayılan kapalı (her anket bir SMS; aynı binaya en çok 30 günde bir). Açmak istersen oradan aç; metni Ayarlar > Mesaj metinleri > "Memnuniyet anketi SMS'i"nden değiştirebilirsin.
 - [ ] 📱 **Kontrol et (garanti takibi, Ar-Ge tur 11):** Asansörler listesinde "Garanti: Garantisi bitenler (60 gün)" süzgecini aç; montajı teslim edilmiş asansörlerin "Montaj teslim tarihi" ve "Garanti bitişi" doğru mu? Garanti süresi İş emri ayarlarında (varsayılan 24 ay).
+- [ ] 📱 **Karar ver (profil fotoğrafı, 22.12.2026):** teknisyen fotoğrafı müşteriye (portalda "teknisyen yolda" vb.) gösterilsin mi? Şimdilik gösterilmiyor.
+- [ ] 📱 Profilim'den kendi fotoğrafını yükle, Ayarlar > Kişisel > Dil'i dene; avatardan Profilim'e girip üstteki "‹ Geri" ile çık (22.12.2026)
+- [ ] 📱 Ayarlar > Roller ve yetkiler'e gir, üstteki "‹ Ayarlar" ya da soldan çekme ile dön (23.12.2026)
+- [ ] 📱 Ayarlar > Kişisel > Hızlı menü'yü dene: bir maddeyi kapat, "Sık kullanılanlar" başlığı ekle, maddeleri tutup sürükleyerek sırala, ortadaki + ile kontrol et (23.12.2026)
 - [ ] 📱 **Dene ve karar ver (bağlı kayıtlar, 22.12.2026):** TKL-2026-0004 ve TKL-2026-0012 ayrıntısındaki "Bağlı kayıtlar" bandından "Zincirle iptal et / sil"i dene (pencere önce stok ve borç geri alımlarını gösterir, onaylamadan hiçbir şey değişmez). Karar: teslim edilmiş iş emri, çözülmüş arıza, tamamlanmış bakım ve takılmış parça normal kullanımda zinciri durduruyor; bunlar yalnız Veri temizliği > toplu temizlikte gizleniyor. Böyle kalsın mı?
 - [ ] 📱 **Dene (görevler, Ar-Ge tur 11):** bir teklifin ayrıntısında "Görevler > Görev ekle" ile kendine bugün için görev aç; ana sayfada "Bugünkü görevlerim" kutusunda görünüyor mu, saati gelince telefona bildirim geldi mi, "Tamamla" çalışıyor mu? Bir teknisyene görev verip onun yalnız kendi görevini gördüğünü kontrol et.
 
@@ -171,3 +175,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Aşama 15: UptimeRobot izleme adreslerini sahibe ver; SSH anahtarı üretme adımlarını telefon/bilgisayar ekranına göre yaz (19.12.2026, el kitabında)
 - [ ] 💻 Aşama 15: test verisi tarama betiği (yalnız liste) ve sahibe onay tablosu; geçiş günü sıfırlama/temizlik
 - [x] 💻 Aşama 15: el kitabı (1 sayfa): Turhost konsolu, yedekten dönüş, kimi aramalı, hangi parola nerede (19.12.2026: "Artlift acil durum el kitabı", https://claude.ai/artifact/RMc2V14rXLHFAszmUsLCJJ)
+- [x] 💻 Cenk 22.12.2026 üç istek: dil seçimi Ayarlar > Dil ve Profilim > Dil'e (üst çubuk ve kişi menüsünden kalktı, hesaba kaydedilir), Profilim'den profil fotoğrafı, avatardan açılan Profilim'de "‹ Geri"
+- [ ] 💻 Mobil uygulamada (apps/mobile) profil fotoğrafı yükleme ve fotoğrafların gösterimi (web'de var; dil seçimi uygulamada zaten "Ben" ekranında)
+- [ ] 💻 Profil fotoğrafı: hesap silme / işten ayrılışta eski fotoğraf dosyalarının diskten temizlenmesi (saklama süresi kararıyla)
+- [x] 💻 Cenk 23.12.2026: Ayarlar (ve Raporlar, Onaylar) alt sayfalarında üst çubukta "‹ Ayarlar" ve soldan çekme; Ayarlar > Hızlı menü (aç/kapat, kişisel başlık, sürükle-sırala, varsayılana dön)
+- [ ] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (web'de var; sunucuda hesaba kayıtlı)

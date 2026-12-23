@@ -81,8 +81,8 @@ function routes() {
   return out;
 }
 
-/** Müşteri tarafının kullanabildiği ortak uçlar: profil, oturumlar, 2FA, bildirimler, cihaz kaydı, hesap silme. */
-const CUSTOMER_COMMON = /^\/api\/v1\/(me|me\/(password|sessions|sessions\/:id|2fa\/.*|notification-preferences|push|push\/.*|delete-account)|notifications(\/.*)?|mobile\/devices\/.*)$/;
+/** Müşteri tarafının kullanabildiği ortak uçlar: profil (fotoğraf dahil, 22.12.2026), oturumlar, 2FA, bildirimler, cihaz kaydı, hesap silme. */
+const CUSTOMER_COMMON = /^\/api\/v1\/(me|me\/(password|sessions|sessions\/:id|2fa\/.*|notification-preferences|push|push\/.*|delete-account|photo)|notifications(\/.*)?|mobile\/devices\/.*)$/;
 const NOT_SWEPT = /^\/api\/v1\/(portal|public|auth|health)(\/|$)/;
 
 describe('(1) Müşteri tarafı personel ve ofis uçlarına erişemez', () => {

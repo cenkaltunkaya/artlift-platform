@@ -37,3 +37,4 @@ export * from './dispatch.js';
 export * from './task.js';
 export * from './calendar.js';
 export * from './portal-documents.js';
+export * from './quick-menu.js';

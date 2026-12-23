@@ -19,6 +19,8 @@ import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms/sms.provider.js';
 import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
 import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
+import { UserPhotoController } from './users/user-photo.controller.js';
+import { UserPhotoService } from './users/user-photo.service.js';
 import { UsersService } from './users/users.service.js';
 import { RolesController } from './roles/roles.controller.js';
 import { RolesService } from './roles/roles.service.js';
@@ -26,6 +28,7 @@ import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { StorageService } from './storage/storage.service.js';
 import { MeController } from './me/me.controller.js';
+import { QuickMenuController } from './me/quick-menu.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
@@ -164,7 +167,9 @@ import { ChainService } from './chain/chain.service.js';
     AuthController,
     ViewAsController,
     MeController,
+    QuickMenuController,
     UsersController,
+    UserPhotoController,
     RolesController,
     SettingsController,
     AuditController,
@@ -273,6 +278,7 @@ import { ChainService } from './chain/chain.service.js';
     RolesService,
     SettingsService,
     StorageService,
+    UserPhotoService,
     CustomersService,
     ContactsService,
     CallNotesService,

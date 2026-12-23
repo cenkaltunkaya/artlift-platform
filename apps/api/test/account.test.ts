@@ -618,7 +618,7 @@ describe('Online ödeme (deneme modu, sahte sağlayıcı)', () => {
 });
 
 describe('Portal kapsamı', () => {
-  it('K12: çok binalı caride tek bina yöneticisi bakiye/ekstre görmez, cari yöneticisi ile sakin görür, görevli görmez; iç alan yok', async () => {
+  it('K12: çok binalı caride blok (bina) yöneticisi, cari yöneticisi ve sakin carinin ekstresini görür, görevli görmez; iç alan yok', async () => {
     const s = await setup();
     const b2 = (await owner.post('/buildings', { customerId: s.c.id, name: 'B Blok' })).body;
     const d = await manualDebit(s.c.id, '1000');
@@ -627,10 +627,6 @@ describe('Portal kapsamı', () => {
     const site = await portalUser('CUSTOMER', s.c.id, 'building_manager', '0532 700 00 02');
     const resident = await portalUser('BUILDING', b2.id, 'resident', '0532 700 00 03');
     const staff = await portalUser('BUILDING', s.b.id, 'building_staff', '0532 700 00 04');
-
-    expect((await single.get('/portal/account')).body.customers).toEqual([]);
-    for (const url of [`/portal/account/${s.c.id}/statement`, `/portal/account/${s.c.id}/payments`, `/portal/account/${s.c.id}/statement.pdf`]) expect((await single.get(url)).status, url).toBe(404);
-    expect((await single.post('/portal/account/pay', { customerId: s.c.id })).status).toBe(404);
 
     const home = (await site.get('/portal/account')).body;
     expect(home.customers).toEqual([{ id: s.c.id, name: 'Gençsa Sitesi', balance: '600.00', level: 'FULL', payer: true, canPay: false }]);
@@ -648,7 +644,13 @@ describe('Portal kapsamı', () => {
     expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     expect((await getBinary(site, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
-    expect((await single.get(`/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(404);
+    // 23.12.2026 Cenk: çok binalı caride de her bina (blok) yöneticisi carinin ekstresini ve ayrıntılarını görür;
+    // yönetici olduğu için (rolünde portal.pay) ödeme yapan kişidir.
+    expect((await single.get('/portal/account')).body.customers).toEqual(home.customers);
+    expect((await single.get(`/portal/account/${s.c.id}/statement`)).body).toEqual(st);
+    expect((await single.get(`/portal/account/${s.c.id}/payments`)).body).toEqual(pays);
+    expect((await getBinary(single, `/portal/account/${s.c.id}/statement.pdf`)).status).toBe(200);
+    expect((await getBinary(single, `/portal/account/payments/${pays[0].id}/receipt.pdf`)).status).toBe(200);
     // Ekstre PDF verisi: iç gerekçe/not yok, fatura no var.
     const tenantId = (await sql(`SELECT tenant_id FROM customer WHERE id = $1`, [s.c.id]))[0].tenant_id;
     const data = await app.get(AccountPdfService).statementData(tenantId, s.c.id);

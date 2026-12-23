@@ -216,6 +216,8 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
       'Aracımdaki stok',
       'Müşteri mesajları',
       'Nöbet takvimi',
+      // 23.12.2026 Cenk: teknisyende de takvim (yalnız kendi bakım, denetim ve izinleri)
+      'Takvim',
       'Benim işlerim',
       // Ar-Ge tur 11: yalnız kendisine atanan görevler
       'Görevler',

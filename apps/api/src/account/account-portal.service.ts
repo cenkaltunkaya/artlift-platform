@@ -19,7 +19,9 @@ const NO_ACCOUNT_ROLES = new Set(['building_staff']);
 /**
  * Portal cari erişimi (Aşama 10; sakin görünürlüğü 19.12.2026). Bakiye cari düzeyindedir, bina başına bölünmez:
  * - `portal.account` izni olan rolün **cari** ataması → o cari.
- * - **Bina** ataması → yalnızca carinin tek (etkin) binası varsa; çok binalı caride tek bina yöneticisi görmez.
+ * - **Bina** ataması → binanın carisi. Çok binalı caride de her bina yöneticisi carinin tamamını görür (23.12.2026 Cenk:
+ *   "her binanın yöneticisi kendi carisine ait ekstre ya da diğer detayları görebilir"; her site ayrı cari olduğundan
+ *   carinin binaları aynı sitenin bloklarıdır).
  * - Sakin: binasının ayarı (residents_see_balance, varsayılan açık) açıksa carinin ekstresini görür; çok
  *   binalı caride (site) de tüm carinin ekstresini görür (19.12.2026 Cenk);
  *   yöneticiyle aynı ekstreyi görür ama hiçbir zaman ödeme yapamaz (rolde `portal.pay` olsa bile).
@@ -59,8 +61,8 @@ export class AccountPortalService {
         grant(a.scopeId, { level: 'FULL', pay: canPay });
         continue;
       }
-      // Bina ataması: yönetici için cari tek etkin binalı olmalı. Sakin çok binalı caride (site) de tüm
-      // carinin ekstresini görür (19.12.2026 Cenk), yeter ki kendi binasının ayarı açık olsun.
+      // Bina ataması: yönetici binanın carisini görür (23.12.2026: çok binalı caride de). Sakin çok binalı caride (site)
+      // de tüm carinin ekstresini görür (19.12.2026 Cenk), yeter ki kendi binasının ayarı açık olsun.
       const b =
         a.scopeType === 'BUILDING'
           ? await tx.building.findFirst({ where: { id: a.scopeId, archivedAt: null }, select: { customerId: true, residentsSeeBalance: true } })
@@ -68,10 +70,6 @@ export class AccountPortalService {
             ? await tx.building.findFirst({ where: { customerId: a.scopeId, archivedAt: null }, select: { customerId: true, residentsSeeBalance: true } })
             : null;
       if (!b) continue;
-      if (!buildingUser) {
-        const count = await tx.building.count({ where: { customerId: b.customerId, archivedAt: null } });
-        if (count !== 1) continue;
-      }
       if (buildingUser && !b.residentsSeeBalance) continue;
       grant(b.customerId, { level: 'FULL', pay: canPay });
     }

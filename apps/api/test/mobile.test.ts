@@ -357,7 +357,9 @@ describe('Aşama 14: saha paketi ve katalog', () => {
     const names = r.body.items.map((i: { name: string }) => i.name);
     expect(names).toContain('Halat 8mm');
     expect(findForbiddenKey(r.body)).toBeNull();
-    expect(JSON.stringify(r.body)).not.toMatch(/125\.5|210|iç not/);
+    // Fiyat değerleri (alış 125.5, satış 210) yanıtta olmamalı. Yalnız JSON değeri olarak aranır: rastgele kimlik ya da
+    // zaman damgası içinde geçen "210" yanlış alarm vermesin.
+    expect(JSON.stringify(r.body)).not.toMatch(/[:"]125\.50?[",}]|[:"]210(\.0+)?[",}]|iç not/);
     expect((await a.c.get('/field/sync/catalog', { 'if-none-match': r.headers.etag as string })).status).toBe(
       304,
     );

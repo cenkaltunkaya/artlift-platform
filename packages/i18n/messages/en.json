@@ -4072,7 +4072,9 @@
       "ASSIGNED": "Technician assigned",
       "ON_THE_WAY": "On the way",
       "ON_SITE": "Arrived",
-      "RESOLVED": "Fixed"
+      "RESOLVED": "Fixed",
+      "technician": "Your technician",
+      "doneBy": "By {name}"
     },
     "call": {
       "button": "Call the company",

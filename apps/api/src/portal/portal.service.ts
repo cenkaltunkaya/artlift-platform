@@ -24,6 +24,7 @@ import { FaultService } from '../faults/fault.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { notifyUsers } from '../messaging/outbox.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { StaffPhotoUrls } from '../users/user-photo.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type RegisterInput = z.output<typeof registerSchema>;
@@ -67,6 +68,7 @@ export class PortalService {
     private readonly faults: FaultService,
     private readonly notify: ManagerNotifyService,
     private readonly settings: SettingsService,
+    private readonly photos: StaffPhotoUrls,
   ) {}
 
   /** Etiket durumu (tüm müşteri rolleri): Geçerli / Yaklaşıyor / Süresi geçti / Yok — Türkiye gününe göre. */
@@ -608,7 +610,7 @@ export class PortalService {
             where: { status: 'COMPLETED' },
             orderBy: { completedAt: 'desc' },
             take: 24,
-            select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true },
+            select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true, performedBy: { select: { id: true, firstName: true, lastName: true, photoFileId: true } } },
           },
           faults: {
             where: { status: { not: 'CANCELLED' }, deletedAt: null },
@@ -628,7 +630,7 @@ export class PortalService {
               runState: true,
               awaitingParts: true,
               openedById: true,
-              assignee: { select: { firstName: true, lastName: true } },
+              assignee: { select: { id: true, firstName: true, lastName: true, photoFileId: true } },
             },
           },
         },
@@ -641,8 +643,14 @@ export class PortalService {
       // Sakin görünürlüğü (19.12.2026 Cenk; 18.12 "sakin yalnız kendi açıklamasını görür" kuralının yerine): tüm müşteri
       // rolleri binadaki tüm arızaların açıklamasını görür. Ofisin iç notu ayrı alandır ve seçilmez; bildirenin adı/telefonu
       // hiç dönmez. Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
+      // 23.12.2026 (Cenk): teknisyenin fotoğrafı da görünür; adres yalnız bu kişi için imzalıdır (docs/01 "Profil fotoğrafı").
       const faults = e.faults.map(({ awaitingParts, openedById, assignee, ...f }) => {
-        const row = { ...f, mine: openedById === auth.userId, technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null };
+        const row = {
+          ...f,
+          mine: openedById === auth.userId,
+          technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null,
+          technicianPhotoUrl: this.photos.for(auth, assignee),
+        };
         return seesParts ? { ...row, awaitingParts } : row;
       });
       const appointment = manager
@@ -657,7 +665,14 @@ export class PortalService {
         ...(manager
           ? { inspectionAppointment: appointment ? { plannedOn: appointment.plannedOn.toISOString().slice(0, 10), timeWindow: appointment.timeWindow } : null }
           : {}),
-        maintenances: e.maintenances.map(({ signatureFileId, period, ...m }) => ({ ...m, period: period.toISOString().slice(0, 7), signed: !!signatureFileId })),
+        // Bakımı yapan: arızadaki gibi "Emre K." ve (varsa) fotoğrafı (23.12.2026).
+        maintenances: e.maintenances.map(({ signatureFileId, period, performedBy, ...m }) => ({
+          ...m,
+          period: period.toISOString().slice(0, 7),
+          signed: !!signatureFileId,
+          technician: performedBy ? `${performedBy.firstName} ${performedBy.lastName.slice(0, 1)}.` : null,
+          technicianPhotoUrl: this.photos.for(auth, performedBy),
+        })),
         faults,
         ...(seesParts ? { awaitingParts: e.faults.some((f) => f.awaitingParts && f.status !== 'RESOLVED') } : {}),
       };

@@ -20,7 +20,7 @@ import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
 import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
 import { UserPhotoController } from './users/user-photo.controller.js';
-import { UserPhotoService } from './users/user-photo.service.js';
+import { StaffPhotoUrls, UserPhotoService } from './users/user-photo.service.js';
 import { UsersService } from './users/users.service.js';
 import { RolesController } from './roles/roles.controller.js';
 import { RolesService } from './roles/roles.service.js';
@@ -279,6 +279,7 @@ import { ChainService } from './chain/chain.service.js';
     SettingsService,
     StorageService,
     UserPhotoService,
+    StaffPhotoUrls,
     CustomersService,
     ContactsService,
     CallNotesService,

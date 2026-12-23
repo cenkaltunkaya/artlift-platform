@@ -31,8 +31,9 @@ export class UserPhotoController {
   }
 
   @Get('users/:id/photo')
-  async read(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Query('v') v: string | undefined, @Res() res: Response) {
-    const f = await this.photos.read(auth, id, typeof v === 'string' ? v : undefined);
+  async read(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Query() q: Record<string, unknown>, @Res() res: Response) {
+    const str = (x: unknown) => (typeof x === 'string' ? x : undefined);
+    const f = await this.photos.read(auth, id, str(q.v), { e: str(q.e), s: str(q.s) });
     res.setHeader('Content-Type', f.mime);
     // Adres dosya kimliğini taşır; içerik değişmez. Kişisel veri: yalnız tarayıcı önbelleği (private).
     res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');

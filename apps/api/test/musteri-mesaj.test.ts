@@ -48,7 +48,7 @@ describe('Müşteri mesajları: açma ve alıcılar', () => {
     const opt = await s.m1.web.get('/portal/conversations/options');
     expect(opt.status).toBe(200);
     const a = opt.body.buildings.find((b: { id: string }) => b.id === s.b1.id);
-    expect(a.technicians).toEqual([{ id: s.tech.id, name: 'Test T.' }]);
+    expect(a.technicians).toEqual([{ id: s.tech.id, name: 'Test T.', photoUrl: null }]);
     // Birden çok binası olan yönetici bina seçmeli.
     const noB = await s.m1.web.post('/portal/conversations', { subject: 'Kapı', body: 'Kapı sesli kapanıyor', recipient: 'OFFICE' });
     expect(noB.status).toBe(400);

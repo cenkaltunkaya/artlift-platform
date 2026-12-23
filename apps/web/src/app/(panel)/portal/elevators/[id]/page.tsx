@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
 import { toast } from 'sonner';
+import { Avatar } from '@/components/ui/avatar';
 import { AwaitingPartsBadge, RunStateBadge } from '@/components/faults/badges';
 import { CallCompany } from '@/components/portal/call-company';
 import { FaultStageText, FaultTimeline } from '@/components/portal/fault-progress';
@@ -231,6 +232,8 @@ function ElevatorPage({ id }: { id: string }) {
             <ul className="divide-y divide-line border-t border-line">
               {e.maintenances.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 px-5 py-3">
+                  {/* Bakımı yapan teknisyen: fotoğrafı (varsa) ve kısaltılmış adı (23.12.2026). */}
+                  {m.technician && <Avatar user={{ name: m.technician, photoUrl: m.technicianPhotoUrl }} size="md" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{d.date(m.completedAt)}</span>
                     <span className="block text-[13px] text-muted">
@@ -238,6 +241,7 @@ function ElevatorPage({ id }: { id: string }) {
                       {m.faultCount > 0 ? ` · ${t('faultItems', { count: m.faultCount })}` : ''}
                       {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
+                    {m.technician && <span className="block truncate text-[13px] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
                   </span>
                   {/* Tüm müşteri rolleri bakım formunu açar; sakine giden formda adlar kısaltılır (19.12.2026). */}
                   <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />

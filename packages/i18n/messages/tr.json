@@ -201,7 +201,8 @@
     "deleted": "Silinenler",
     "portalScorecard": "Performans karnesi",
     "diagnostics": "Sorunları tara",
-    "userMenu": "Hesap menüsü: {name}"
+    "userMenu": "Hesap menüsü: {name}",
+    "quickMenu": "Hızlı menü"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -836,7 +837,8 @@
     "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz.",
     "personal": {
       "title": "Kişisel",
-      "text": "Yalnız sizin ekranınızı etkiler."
+      "text": "Yalnız sizin ekranınızı etkiler.",
+      "quickMenu": "Ortadaki + ile açılan Hızlı oluştur'da neler, hangi sırada görünsün"
     }
   },
   "profile": {
@@ -898,7 +900,8 @@
       "cancel": "Vazgeç",
       "save": "Kaydet",
       "notImage": "Bu dosya fotoğraf olarak açılamadı. Başka bir fotoğraf seçin."
-    }
+    },
+    "quickMenuText": "Hızlı oluştur'daki maddeleri aç/kapat, başlık ekle, sırala"
   },
   "sessions": {
     "none": "Açık oturum yok.",
@@ -1950,7 +1953,10 @@
     "diagnostics_busy": "Şu anda başka bir tarama sürüyor. Biraz sonra yeniden deneyin.",
     "diagnostic_not_fixable": "Bu kontrol için otomatik düzeltme yok.",
     "diagnostic_nothing_to_fix": "Düzeltilecek kayıt seçilmedi.",
-    "diagnostic_not_measurable": "Bu kontrol şu anda ölçülemiyor."
+    "diagnostic_not_measurable": "Bu kontrol şu anda ölçülemiyor.",
+    "quick_menu_unknown_item": "Bilinmeyen bir hızlı menü maddesi var.",
+    "quick_menu_too_many": "Çok fazla başlık var.",
+    "quick_menu_duplicate": "Aynı madde ya da başlık iki kez olamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -11093,5 +11099,29 @@
       }
     },
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
+  },
+  "quickMenu": {
+    "title": "Hızlı menü",
+    "description": "Ortadaki + (ve Alt+N) ile açılan Hızlı oluştur menüsü. Yalnız senin ekranın; alttaki sabit menü değişmez.",
+    "listTitle": "Başlıklar ve maddeler",
+    "hint": "Anahtarla aç/kapat. Tutup sürükleyerek ya da oklarla sırala; maddeyi başka başlığın altına da taşıyabilirsin.",
+    "addSection": "Başlık ekle",
+    "reset": "Varsayılana dön",
+    "resetDone": "Varsayılan düzene dönüldü",
+    "sectionName": "Başlık adı",
+    "sectionNameExample": "Sık kullanılanlar",
+    "saveTitle": "Kaydet",
+    "cancel": "Vazgeç",
+    "rename": "Yeniden adlandır: {name}",
+    "deleteSection": "Başlığı sil: {name}",
+    "sectionDeleted": "\"{name}\" silindi; maddeleri eski yerine döndü",
+    "moveUp": "Yukarı taşı: {name}",
+    "moveDown": "Aşağı taşı: {name}",
+    "drag": "Tutup sürükle: {name}",
+    "emptySection": "Bu başlıkta madde yok; Hızlı oluştur'da görünmez.",
+    "tooMany": "En çok {max} başlık olabilir.",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "none": "Hızlı oluştur menüsünde senin için madde yok."
   }
 }

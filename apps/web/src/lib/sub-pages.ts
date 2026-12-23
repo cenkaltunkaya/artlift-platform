@@ -22,6 +22,7 @@ const EXACT: Record<string, HubParent> = {
   '/system/data-cleanup': SETTINGS,
   '/system/diagnostics': SETTINGS,
   '/settings/message-templates': SETTINGS,
+  '/settings/quick-menu': SETTINGS,
   // Onaylar kutusundan açılanlar
   '/field-unprocessed': APPROVALS,
   '/account-deletion-requests': APPROVALS,

@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePasswordSchema, updateProfileSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronRight, KeyRound, MonitorSmartphone, Shield, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, KeyRound, MonitorSmartphone, Shield, ShieldCheck, UserRound, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
@@ -13,6 +13,8 @@ import { z } from 'zod';
 import { DeleteAccountCard } from '@/components/delete-account';
 import { LanguageCard } from '@/components/locale-switcher';
 import { ProfilePhoto } from '@/components/profile-photo';
+import { useQuickCreate } from '@/components/quick-create';
+import { LinkTile } from '@/components/ui/link-tile';
 import { BackLink } from '@/components/registry/back-link';
 import { PasswordInput } from '@/components/password-input';
 import { SessionList } from '@/components/session-list';
@@ -336,6 +338,7 @@ function IdentityCard() {
 export default function ProfilePage() {
   const t = useTranslations('profile');
   const tn = useTranslations('nav');
+  const quick = useQuickCreate();
   const me = useMe();
   return (
     <div className="flex flex-col gap-6">
@@ -347,6 +350,7 @@ export default function ProfilePage() {
       <IdentityCard />
       <ProfileCard />
       <LanguageCard />
+      {quick && <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('quickMenuText')} />}
       <PasswordCard />
       <TwoFactorCard />
       <SessionsCard />

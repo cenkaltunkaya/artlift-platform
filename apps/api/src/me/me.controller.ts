@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { changePasswordSchema, isWorkingTime, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, isWorkingTime, quickMenuSchema, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { verifyPassword } from '../auth/password.js';
@@ -37,6 +37,7 @@ export class MeController {
           email: true,
           locale: true,
           photoFileId: true,
+          quickMenu: true,
           totpEnabled: true,
           mustChangePassword: true,
           version: true,
@@ -55,7 +56,8 @@ export class MeController {
       : null;
     return {
       // Gözüyle bakarken kişinin "şifreni değiştir" zorunluluğu kurucuyu o sayfaya kilitlemesin (salt okunur zaten).
-      user: { ...rest, locale: toLocale(rest.locale), ...(a.viewAs ? { mustChangePassword: false } : {}) },
+      // Bozuk/eski biçimli kayıt varsayılan düzene düşer.
+      user: { ...rest, locale: toLocale(rest.locale), quickMenu: quickMenuSchema.safeParse(rest.quickMenu).data ?? null, ...(a.viewAs ? { mustChangePassword: false } : {}) },
       roles: roleAssignments.map((r) => r.role),
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,

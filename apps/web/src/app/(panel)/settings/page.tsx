@@ -2,7 +2,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload } from 'lucide-react';
+import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -265,6 +265,7 @@ function AdminLinks() {
 
 export default function SettingsPage() {
   const t = useTranslations('settings');
+  const tn = useTranslations('nav');
   const can = useCan();
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings') });
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
@@ -278,6 +279,7 @@ export default function SettingsPage() {
           <p className="text-[13px] text-muted">{t('personal.text')}</p>
         </div>
         <LanguageCard />
+        <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
       </section>
       <AdminLinks />
       {settings.data && roles.data ? (

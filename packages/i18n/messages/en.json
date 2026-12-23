@@ -201,7 +201,8 @@
     "deleted": "Deleted records",
     "portalScorecard": "Performance scorecard",
     "diagnostics": "Find problems",
-    "userMenu": "Account menu: {name}"
+    "userMenu": "Account menu: {name}",
+    "quickMenu": "Quick menu"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -836,7 +837,8 @@
     "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped.",
     "personal": {
       "title": "Personal",
-      "text": "Only affects your own screen."
+      "text": "Only affects your own screen.",
+      "quickMenu": "Choose what appears in Quick create (the middle + button) and in which order"
     }
   },
   "profile": {
@@ -898,7 +900,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "notImage": "This file could not be opened as a photo. Choose another photo."
-    }
+    },
+    "quickMenuText": "Turn Quick create items on/off, add headings, reorder"
   },
   "sessions": {
     "none": "No open sessions.",
@@ -1950,7 +1953,10 @@
     "diagnostics_busy": "Another scan is running right now. Try again shortly.",
     "diagnostic_not_fixable": "There is no automatic fix for this check.",
     "diagnostic_nothing_to_fix": "No records selected to fix.",
-    "diagnostic_not_measurable": "This check cannot be measured right now."
+    "diagnostic_not_measurable": "This check cannot be measured right now.",
+    "quick_menu_unknown_item": "There is an unknown quick menu item.",
+    "quick_menu_too_many": "Too many headings.",
+    "quick_menu_duplicate": "The same item or heading cannot appear twice."
   },
   "customers": {
     "title": "Customers",
@@ -11093,5 +11099,29 @@
       }
     },
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
+  },
+  "quickMenu": {
+    "title": "Quick menu",
+    "description": "The Quick create menu opened with the middle + (and Alt+N). Only your screen; the bottom bar does not change.",
+    "listTitle": "Headings and items",
+    "hint": "Turn items on/off with the switch. Drag or use the arrows to reorder; you can also move an item under another heading.",
+    "addSection": "Add heading",
+    "reset": "Restore default",
+    "resetDone": "Default layout restored",
+    "sectionName": "Heading name",
+    "sectionNameExample": "Favourites",
+    "saveTitle": "Save",
+    "cancel": "Cancel",
+    "rename": "Rename: {name}",
+    "deleteSection": "Delete heading: {name}",
+    "sectionDeleted": "\"{name}\" deleted; its items went back to their places",
+    "moveUp": "Move up: {name}",
+    "moveDown": "Move down: {name}",
+    "drag": "Drag: {name}",
+    "emptySection": "No items under this heading; it is hidden in Quick create.",
+    "tooMany": "At most {max} headings.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "none": "There are no Quick create items for you."
   }
 }

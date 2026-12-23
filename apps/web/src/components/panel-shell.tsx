@@ -341,6 +341,7 @@ function pageWidth(pathname: string) {
     pathname === '/field' ||
     pathname.startsWith('/field/') ||
     pathname === '/profile' ||
+    pathname === '/settings/quick-menu' ||
     pathname === '/me' ||
     pathname.startsWith('/me/')
   )

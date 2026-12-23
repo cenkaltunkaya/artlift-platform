@@ -32,3 +32,4 @@ export * from './safe-path.js';
 export * from './diagnostics.js';
 export * from './scorecard.js';
 export * from './dispatch.js';
+export * from './quick-menu.js';

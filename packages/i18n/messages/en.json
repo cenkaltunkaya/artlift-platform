@@ -964,7 +964,8 @@
       "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
       "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}",
       "survey_low": "Low satisfaction rating ({rating}/5) · {number} · {building} {elevator}",
-      "postponed_due": "Postponed fault is due today: {number} · {building} {elevator}"
+      "postponed_due": "Postponed fault is due today: {number} · {building} {elevator}",
+      "rescued": "Passengers rescued: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1119,7 +1120,10 @@
       "export_burst": "Many exports: {name} downloaded {count} reports in the last hour."
     },
     "field": {
-      "unprocessed_created": "An unprocessed field record arrived"
+      "unprocessed_created": "An unprocessed field record arrived",
+      "qr_permission_requested": "QR not reading, permission requested: {elevator} · {building}",
+      "qr_permission_approved": "The office granted QR permission: {elevator}. You can start once without QR.",
+      "qr_permission_rejected": "The office did not grant QR permission: {elevator}"
     },
     "user": {
       "deletion_requested": "{name} asked for their account to be deleted"
@@ -1284,7 +1288,8 @@
         "survey_sent": "Satisfaction survey sent",
         "survey_answer": "Satisfaction survey answered",
         "postpone": "Fault postponed",
-        "unpostpone": "Fault postponement removed"
+        "unpostpone": "Fault postponement removed",
+        "rescued": "Passengers rescued"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1429,7 +1434,10 @@
         "unprocessed_attached": "Unprocessed field record attached to a record",
         "unprocessed_close": "Unprocessed field record closed",
         "unprocessed_create": "Field record could not be processed, sent to office",
-        "unprocessed_link": "Unprocessed field record linked to a record"
+        "unprocessed_link": "Unprocessed field record linked to a record",
+        "qr_permission_request": "QR not read, permission requested from office",
+        "qr_permission_approve": "QR permission granted",
+        "qr_permission_reject": "QR permission rejected"
       },
       "inspection": {
         "appointment_cancel": "Inspection appointment cancelled",
@@ -2058,7 +2066,11 @@
     "fault_trapped_postpone": "A fault with someone trapped cannot be postponed.",
     "fault_postpone_range": "The postponement day must be between tomorrow and 90 days from today.",
     "fault_postpone_started": "Only open or assigned faults (not yet on site) can be postponed.",
-    "quick_menu_too_many_pages": "You can add at most 40 pages."
+    "quick_menu_too_many_pages": "You can add at most 40 pages.",
+    "fault_not_trapped": "No one is trapped in this fault.",
+    "qr_permission_invalid": "The QR permission is not valid (used, expired or not for this job). Scan the QR or ask again.",
+    "qr_permission_not_needed": "No QR permission needed: you can start this job with the code.",
+    "qr_permission_decided": "This request has already been decided."
   },
   "customers": {
     "title": "Customers",
@@ -3411,7 +3423,10 @@
       "arrived": "Arrived on site",
       "resolved": "Resolved",
       "seen": "Technician saw it",
-      "departed": "On the way"
+      "departed": "On the way",
+      "rescued": "Passengers rescued",
+      "rescuedBy": "Passengers rescued · {name}",
+      "sinceOpened": "{d} after opening"
     },
     "total": "total {d}",
     "duration": {
@@ -3740,6 +3755,20 @@
       "weekend": "This weekend",
       "noDate": "No date",
       "confirm": "Postpone"
+    },
+    "rescue": {
+      "button": "Passengers rescued",
+      "confirmTitle": "Were the passengers rescued?",
+      "confirmText": "The time is recorded as now and trapped-passenger reminders stop. This cannot be undone.",
+      "done": "Recorded: passengers rescued.",
+      "doneAt": "Passengers rescued · {time}",
+      "doneAtBy": "Passengers rescued · {time} · {name}"
+    },
+    "qrPermissionNote": "QR could not be read; started without QR with office permission ({reason} · approved by {name}).",
+    "qrReason": {
+      "NO_LABEL": "No label",
+      "DAMAGED": "Label damaged / unreadable",
+      "CAMERA": "Camera not working"
     }
   },
   "fieldFaults": {
@@ -4101,7 +4130,8 @@
       "ON_SITE": "Arrived",
       "RESOLVED": "Fixed",
       "technician": "Your technician",
-      "doneBy": "By {name}"
+      "doneBy": "By {name}",
+      "rescued": "Passengers rescued"
     },
     "call": {
       "button": "Call the company",
@@ -7816,7 +7846,8 @@
       "maintenance": "Maintenance",
       "maintenancePeriod": "{period} maintenance",
       "workOrder": "Work order"
-    }
+    },
+    "ruleRejection": "Rejected by a rule; the technician was shown what to do, nothing for the office ({time})."
   },
   "accountDeletion": {
     "office": {
@@ -8753,7 +8784,8 @@
         "inspections": "Inspection records",
         "unprocessed": "Unprocessed field records",
         "deletion": "Account deletion requests",
-        "quotes": "Approved quotes not started"
+        "quotes": "Approved quotes not started",
+        "qr": "QR permission"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -10381,7 +10413,8 @@
         "rejected": "{label}: the server did not accept this record.\n\nReason: {reason}",
         "rejectedShort": "{label} could not be processed. Reason: {reason}",
         "forwarded": "The record was sent to the office; they will check it and call you if needed. Details are on the Uploads screen.",
-        "notForwarded": "The record will be sent to the office when there is signal. Details are on the Uploads screen."
+        "notForwarded": "The record will be sent to the office when there is signal. Details are on the Uploads screen.",
+        "ruleRejected": "This record was not sent to the office: you can fix it yourself."
       },
       "start": {
         "qrOnly": "QR is required in your company: scan the QR label on the lift. If the label cannot be read, call the office; they can temporarily turn off \"QR required\".",
@@ -10507,7 +10540,12 @@
         "closedSent": "The closing reached the office.",
         "closedQueued": "The closing is saved on the phone and will be sent when there is signal.",
         "backToday": "Back to Today",
-        "withdrawQueued": "Withdrawal will be sent"
+        "withdrawQueued": "Withdrawal will be sent",
+        "rescue": "Passengers rescued",
+        "rescueConfirm": "The time is recorded as now and the office is notified. Trapped reminders stop. This cannot be undone.",
+        "rescueSent": "Passengers rescued; the office was notified.",
+        "rescuedAt": "Passengers rescued · {time}",
+        "approvedPrefilled": "{count, plural, one {# approved part was} other {# approved parts were}} added; you can change the quantity or remove them."
       },
       "workOrder": {
         "title": "Work order",
@@ -10553,8 +10591,10 @@
           "PENDING": "Waiting",
           "SENDING": "Sending",
           "SENT": "Sent",
-          "UNPROCESSED": "Not processed"
-        }
+          "UNPROCESSED": "Not processed",
+          "RULE": "Needs your action"
+        },
+        "ruleRejected": "Not sent to the office; remove it from the list once fixed."
       },
       "me": {
         "profile": "Profile",
@@ -10623,6 +10663,53 @@
           "stock": "My vehicle stock",
           "otherWeb": "Advances, assets, documents, timesheet (web)"
         }
+      },
+      "qrPermission": {
+        "ask": "QR not reading? Ask the office",
+        "reasonTitle": "Why is it not reading?",
+        "reason": {
+          "NO_LABEL": "No label",
+          "DAMAGED": "Damaged",
+          "CAMERA": "Camera"
+        },
+        "note": "Note (optional)",
+        "send": "Ask for permission",
+        "needReason": "Choose a reason.",
+        "pending": "Request sent to the office. Waiting for approval…",
+        "refresh": "Refresh status",
+        "approved": "The office approved. You can start this job once without QR.",
+        "startWithout": "Start without QR",
+        "rejected": "The office did not approve. Scan the QR or call the office.",
+        "rejectedNote": "The office did not approve: {note}"
+      },
+      "ruleHint": {
+        "default": "Not accepted by a rule. Repeat the action according to the screen.",
+        "ANOTHER_FAULT_IN_PROGRESS": "You are still on site at fault {number}. First tap \"I will come back\" there or close it, then arrive at this fault again.",
+        "ANOTHER_MAINTENANCE_IN_PROGRESS": "You have another maintenance in progress. Finish it first, then start this one.",
+        "QR_REQUIRED": "Start again by scanning the QR. If the label does not read, tap \"Ask the office\".",
+        "QR_PERMISSION_INVALID": "The office permission was used or expired. Scan the QR or ask again.",
+        "LOCATION_REQUIRED": "Location could not be obtained. Turn on location and try again at the building.",
+        "LOCATION_TOO_FAR": "Get closer to the building and try again. If the building location is wrong, call the office.",
+        "BUILDING_LOCATION_REQUIRED": "The building has no saved location. Save it while at the building and start again.",
+        "LOCATION_REF_MISMATCH": "The location belonged to another job. Start again from the screen.",
+        "FAULT_NOT_ASSIGNED": "The fault status changed. Refresh the list and open the fault again.",
+        "FAULT_NOT_IN_PROGRESS": "You are not on site at this fault. Arrive first.",
+        "FAULT_ALREADY_TAKEN": "Another technician took this fault. Call the office if needed.",
+        "FAULT_CLOSED": "The fault is closed or cancelled. Nothing to do.",
+        "FAULT_NOT_TRAPPED": "No one is trapped in this fault. Nothing to do.",
+        "FAULT_ELEVATOR_MISMATCH": "The scanned label belongs to another elevator. Scan the right elevator's QR.",
+        "FAULT_ASSIGNED_ON_ELEVATOR": "A fault on this elevator is assigned to you. Arrive at the fault first or choose \"Start maintenance anyway\".",
+        "FAULT_HAS_PART_REQUEST": "Arrival cannot be undone on a fault with a part request.",
+        "NO_OPEN_PART_REQUEST": "No pending part request: you can close the fault.",
+        "MAINTENANCE_ALREADY_DONE": "This month's maintenance is already done. Nothing to do.",
+        "MAINTENANCE_IN_PROGRESS_BY_OTHER": "Another technician started this maintenance.",
+        "MAINTENANCE_DELETED": "The office deleted this maintenance. Call the office if needed.",
+        "ELEVATOR_CODE_NOT_FOUND": "Elevator code not found. Scan the label again.",
+        "ELEVATOR_ARCHIVED": "This elevator is archived. Call the office.",
+        "ELEVATOR_INSTALLING": "The elevator is being installed; maintenance cannot start.",
+        "CUSTOMER_IS_PROSPECT": "This customer is still a prospect; maintenance cannot start.",
+        "TIMESHEET_LOCKED": "This month's timesheet is locked. Write to the office for a correction.",
+        "LOCATION_INACCURATE": "The location is not precise enough. Wait a few seconds in the open and save the location again."
       }
     },
     "office": {
@@ -11828,5 +11915,34 @@
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today"
+  },
+  "qrPermission": {
+    "ask": "QR not reading? Ask the office",
+    "askTitle": "Ask the office for permission",
+    "askText": "If the office approves, you can start this job once without QR (valid for 12 hours). The location rule still applies.",
+    "code": "Elevator code",
+    "codeHint": "The code printed under the label (e.g. AL-00012).",
+    "reasonTitle": "Why is it not reading?",
+    "reason": {
+      "NO_LABEL": "No label",
+      "DAMAGED": "Label damaged / unreadable",
+      "CAMERA": "Camera not working"
+    },
+    "note": "Note (optional)",
+    "send": "Ask for permission",
+    "cancel": "Cancel",
+    "pending": "Request sent to the office. Waiting for approval…",
+    "approvedForYou": "The office approved. You can start this job once without QR.",
+    "startWithout": "Start without QR",
+    "rejectedForYou": "The office did not approve. Scan the QR or call the office.",
+    "rejectedNote": "The office did not approve: {note}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectTitle": "Reject the QR permission?",
+    "rejectNote": "Note to the technician (optional)",
+    "approved": "Permission granted; the technician was notified.",
+    "rejected": "Permission rejected; the technician was notified.",
+    "workFault": "Fault {number}",
+    "workMaintenance": "Maintenance"
   }
 }

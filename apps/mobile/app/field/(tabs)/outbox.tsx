@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
 import { useOutbox } from '../../../src/field/data';
-import { useLocale, useRejectionText } from '../../../src/i18n';
+import { useLocale, useRejectionText, useRuleHint } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import type { OutboxStatus } from '../../../src/offline/types';
 import { T } from '../../../src/ui/theme';
@@ -19,10 +19,11 @@ export default function OutboxScreen() {
   const tc = useTranslations('mobile.common');
   const { locale } = useLocale();
   const reasonText = useRejectionText();
+  const hint = useRuleHint();
   const ob = useOutbox();
   const [busy, setBusy] = useState(false);
   const items = [...(ob.data ?? [])].reverse();
-  const waiting = items.some((o) => o.status === 'PENDING' || (o.status === 'UNPROCESSED' && !o.reported));
+  const waiting = items.some((o) => o.status === 'PENDING' || (o.status === 'UNPROCESSED' && !o.reported && !o.ruleRejected));
   return (
     <Screen refreshing={busy} onRefresh={() => void flushNow()} testID="outbox-screen">
       <StatusBanners showPush={false} />
@@ -43,10 +44,10 @@ export default function OutboxScreen() {
       {items.length === 0 && <Empty text={t('empty')} />}
       <View style={{ gap: T.space.sm }}>
         {items.map((o) => (
-          <Card key={o.clientId} tone={o.status === 'UNPROCESSED' ? 'danger' : undefined}>
+          <Card key={o.clientId} tone={o.status === 'UNPROCESSED' ? (o.ruleRejected ? 'warning' : 'danger') : undefined}>
             <Row style={{ justifyContent: 'space-between' }}>
               <P bold>{o.label}</P>
-              <Badge label={t(`status.${o.status}`)} tone={TONE[o.status]} />
+              <Badge label={o.ruleRejected ? t('status.RULE') : t(`status.${o.status}`)} tone={o.ruleRejected ? 'warning' : TONE[o.status]} />
             </Row>
             <P small muted>
               {dateTime(o.createdAt, locale)}
@@ -57,12 +58,20 @@ export default function OutboxScreen() {
               <>
                 {/* Sunucunun ret sebebi anlaşılır metinle (ör. "QR gerekli", "binaya 7300 m uzaktasınız"). */}
                 <P small bold tone="danger">{t('reason', { reason: reasonText(o) })}</P>
-                <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>
+                {/* Ar-Ge tur 6 kalanları: kural reddi ofise gitmez; sebebe göre ne yapılacağı yazılır. */}
+                {o.ruleRejected ? (
+                  <>
+                    <P small>{hint(o)}</P>
+                    <P small muted>{t('ruleRejected')}</P>
+                  </>
+                ) : (
+                  <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>
+                )}
               </>
             ) : o.lastErrorCode && o.status !== 'SENT' ? (
               <P small muted>{t('lastError', { code: o.lastErrorCode })}</P>
             ) : null}
-            {(o.status === 'SENT' || (o.status === 'UNPROCESSED' && o.reported)) && (
+            {(o.status === 'SENT' || (o.status === 'UNPROCESSED' && (o.reported || o.ruleRejected))) && (
               <Button small variant="ghost" title={t('dismiss')} onPress={() => void services.outbox.dismiss(o.clientId)} />
             )}
           </Card>

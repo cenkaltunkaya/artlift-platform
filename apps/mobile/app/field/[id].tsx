@@ -200,6 +200,7 @@ export default function MaintenanceScreen() {
             canSkipQr={canSkipQr}
             building={b}
             locationRef={{ type: 'maintenance', id }}
+            qrPermission={e ? { kind: 'MAINTENANCE', code: e.code } : undefined}
             onScan={() => {
               setScanError(null);
               setScanOpen(true);

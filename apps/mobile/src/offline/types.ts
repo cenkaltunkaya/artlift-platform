@@ -47,6 +47,11 @@ export type OutboxItem = {
   ambiguous: boolean;
   /** İşlenemeyen kayıt ofise (`POST /field/unprocessed`) iletildi mi. */
   reported: boolean;
+  /**
+   * Ar-Ge tur 6 kalanları: kural reddi (form taşımayan işlem, bilinen kural kodu; `isRuleRejection`). Ofise iletilmez;
+   * teknisyen ne yapacağını görür ve kaydı kaldırabilir.
+   */
+  ruleRejected?: boolean;
   sentAt: string | null;
 };
 

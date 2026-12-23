@@ -48,3 +48,45 @@ export function outboxRetryDelayMs(attempt: number): number {
 export const OUTBOX_REMINDER_HOURS = 12;
 export const outboxReminderDue = (oldestPendingAt: Date | null, now: Date) =>
   !!oldestPendingAt && now.getTime() - oldestPendingAt.getTime() >= OUTBOX_REMINDER_HOURS * 3_600_000;
+
+/**
+ * Ar-Ge tur 6 kalanları (23.12.2026): kural retleri. Form taşımayan saha işlemleri (başlatma, varış, gördüm, yola çıktım,
+ * sonra döneceğim, kurtarıldı, ilk konum, giriş-çıkış) iş kuralı yüzünden reddedilirse ofisin yapacağı bir şey yoktur:
+ * kayıt ofise ("işlenemeyen saha kaydı") iletilmez, teknisyene ne yapacağı söylenir. Form taşıyan kayıtlar (bakım formu,
+ * arıza kapanışı, parça talebi …) veri kaybolmasın diye her zaman ofise gider. Bilinmeyen kodlar da ofise gider.
+ */
+export const RULE_REJECTION_ACTIONS = ['MAINTENANCE_START', 'FAULT_ARRIVE', 'ATTENDANCE', 'OTHER'] as const;
+export const RULE_REJECTION_CODES = [
+  'ANOTHER_FAULT_IN_PROGRESS',
+  'ANOTHER_MAINTENANCE_IN_PROGRESS',
+  'QR_REQUIRED',
+  'QR_PERMISSION_INVALID',
+  'LOCATION_REQUIRED',
+  'LOCATION_TOO_FAR',
+  'BUILDING_LOCATION_REQUIRED',
+  'LOCATION_REF_MISMATCH',
+  'LOCATION_INACCURATE',
+  'FAULT_NOT_ASSIGNED',
+  'FAULT_NOT_IN_PROGRESS',
+  'FAULT_ALREADY_TAKEN',
+  'FAULT_CLOSED',
+  'FAULT_NOT_TRAPPED',
+  'FAULT_ELEVATOR_MISMATCH',
+  'FAULT_ASSIGNED_ON_ELEVATOR',
+  'FAULT_HAS_PART_REQUEST',
+  'NO_OPEN_PART_REQUEST',
+  'MAINTENANCE_ALREADY_DONE',
+  'MAINTENANCE_IN_PROGRESS_BY_OTHER',
+  'MAINTENANCE_DELETED',
+  'ELEVATOR_CODE_NOT_FOUND',
+  'ELEVATOR_ARCHIVED',
+  'ELEVATOR_INSTALLING',
+  'CUSTOMER_IS_PROSPECT',
+  'TIMESHEET_LOCKED',
+] as const;
+export type RuleRejectionCode = (typeof RULE_REJECTION_CODES)[number];
+
+export function isRuleRejection(action: string | null | undefined, code: string | null | undefined): boolean {
+  if (!action || !code) return false;
+  return (RULE_REJECTION_ACTIONS as readonly string[]).includes(action) && (RULE_REJECTION_CODES as readonly string[]).includes(code);
+}

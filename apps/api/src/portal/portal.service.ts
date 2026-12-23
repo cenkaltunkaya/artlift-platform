@@ -627,6 +627,8 @@ export class PortalService {
               departedAt: true,
               arrivedAt: true,
               resolvedAt: true,
+              // Ar-Ge tur 6 kalanları: "Yolcular kurtarıldı" zaman çizelgesi satırı (işaretleyen kişi gitmez).
+              rescuedAt: true,
               runState: true,
               awaitingParts: true,
               openedById: true,

@@ -161,7 +161,48 @@ export const arriveFaultSchema = z.object({
   /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
   at: z.iso.datetime({ offset: true }).optional(),
   description: z.string().trim().max(1000, 'errors.too_long').default(''),
+  /** Ar-Ge tur 6 kalanları: QR okunmadı, ofis izin verdi (tek seferlik izin kaydı; MANUAL ile birlikte). */
+  qrPermissionId: z.uuid().optional(),
 });
+
+/** Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" (telefondaki an; boşsa sunucu anı). */
+export const rescueFaultSchema = z.object({ at: z.iso.datetime({ offset: true }).optional() });
+export type RescueFaultInput = z.output<typeof rescueFaultSchema>;
+/** Yolcular kurtarıldı bildirimi (ofise, uygulama içi; SMS yok). */
+export const FAULT_RESCUED_NOTIFICATION = 'fault.rescued';
+
+/** Ar-Ge tur 6 kalanları: QR okunmuyorsa ofisten izin (tek seferlik, kişi + asansör + iş için). */
+export const QR_PERMISSION_REASONS = ['NO_LABEL', 'DAMAGED', 'CAMERA'] as const;
+export type QrPermissionReason = (typeof QR_PERMISSION_REASONS)[number];
+export const QR_PERMISSION_KINDS = ['MAINTENANCE', 'FAULT'] as const;
+export type QrPermissionKind = (typeof QR_PERMISSION_KINDS)[number];
+export const QR_PERMISSION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'USED'] as const;
+export type QrPermissionStatus = (typeof QR_PERMISSION_STATUSES)[number];
+/** Onaydan sonra izin bu kadar saat geçerlidir. */
+export const QR_PERMISSION_VALID_HOURS = 12;
+export const QR_PERMISSION_REQUESTED_NOTIFICATION = 'field.qr_permission_requested';
+export const QR_PERMISSION_APPROVED_NOTIFICATION = 'field.qr_permission_approved';
+export const QR_PERMISSION_REJECTED_NOTIFICATION = 'field.qr_permission_rejected';
+export const qrPermissionCreateSchema = z
+  .object({
+    kind: z.enum(QR_PERMISSION_KINDS),
+    /** Asansör kodu (etiketteki AL-…); arızada boş bırakılabilir (arızanın asansörü alınır). */
+    code: z.string().trim().max(40).default(''),
+    faultId: z.uuid().optional(),
+    reason: z.enum(QR_PERMISSION_REASONS, 'errors.required'),
+    note: z.string().trim().max(300, 'errors.too_long').default(''),
+  })
+  .refine((v) => (v.kind === 'FAULT' ? !!v.faultId : v.code.length > 0), { message: 'errors.required', path: ['code'] });
+export type QrPermissionCreateInput = z.output<typeof qrPermissionCreateSchema>;
+export const qrPermissionListSchema = z.object({
+  mine: z.enum(['1', 'true', '0', 'false']).optional(),
+  status: z.enum([...QR_PERMISSION_STATUSES, 'ALL']).default('PENDING'),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export const qrPermissionDecideSchema = z.object({ note: z.string().trim().max(300, 'errors.too_long').default('') });
+/** İzin hâlâ kullanılabilir mi (onaylı, kullanılmamış, süresi dolmamış). */
+export const qrPermissionUsable = (r: { status: string; decidedAt: Date | string | null; usedAt?: Date | string | null }, now: Date) =>
+  r.status === 'APPROVED' && !r.usedAt && !!r.decidedAt && now.getTime() - new Date(r.decidedAt).getTime() <= QR_PERMISSION_VALID_HOURS * 3_600_000;
 
 export const completeFaultSchema = z.object({
   faultyItems: z.array(z.string().max(40)).max(100).default([]),

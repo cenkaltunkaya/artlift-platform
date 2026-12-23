@@ -403,9 +403,9 @@ test('işlenemeyen saha kaydı: değişkenler dolu, ham alanlar okunur, yöntem 
     await expect(main.getByText('QR okutulamama gerekçesi')).toBeVisible();
     await expect(main.getByRole('link', { name: fault.number }).first()).toBeVisible();
     await expect(main.getByRole('link', { name: new RegExp(e.code) }).first()).toBeVisible();
-    // "Kayda bağla" önceden doğru arızayla dolu gelir.
-    await page.getByRole('button', { name: 'Kayda bağla' }).first().click();
-    await expect(page.getByLabel('Kaydın sayfa adresi')).toHaveValue(fault.id);
+    // Uzaklık reddi bir kural reddidir (Ar-Ge tur 6 kalanları): kayıt saklanır ama ofise iş düşmez, kendiliğinden kapanır.
+    await expect(main).toContainText('Kural gereği reddedildi');
+    await expect(page.getByRole('button', { name: 'Kayda bağla' })).toHaveCount(0);
   } finally {
     await tech.ctx.close();
   }

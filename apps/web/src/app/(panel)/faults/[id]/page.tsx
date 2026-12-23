@@ -36,6 +36,7 @@ import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
 import { FaultSurveyCard } from '@/components/faults/survey-card';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { canMarkRescued, RescueButton, RescuedNote } from '@/components/faults/rescue';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
   const d = useDate();
@@ -186,6 +187,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
               </Button>
             )}
+            {/* Ar-Ge tur 6 kalanları: yolcuları itfaiye/bina görevlisi çıkardıysa ofis de işaretler. */}
+            {canMarkRescued(f) && can('fault.assign') && <RescueButton faultId={f.id} />}
             {canPostponeFault(f) && can('fault.assign') && (
               <Button variant="secondary" onClick={() => setPostponeOpen(true)}>
                 <CalendarClock className="size-4" aria-hidden />
@@ -244,7 +247,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         ]}
       />
 
-      {f.trapped && open && (
+      {f.trapped && f.rescuedAt && (
+        <Alert tone="success">
+          <RescuedNote at={f.rescuedAt} by={f.rescuedBy ? fullName(f.rescuedBy) : null} />
+        </Alert>
+      )}
+      {f.trapped && open && !f.rescuedAt && (
         <Alert>
           <span className="flex items-center gap-2 font-semibold">
             <TriangleAlert className="size-4" aria-hidden />
@@ -336,8 +344,20 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             {(f.seenAt || f.departedAt) && <Step label={t('step.seen')} time={f.seenAt ?? null} extra={dur(f.assignedAt, f.seenAt ?? null)} />}
             {f.departedAt && <Step label={t('step.departed')} time={f.departedAt} extra={dur(f.seenAt ?? f.assignedAt, f.departedAt)} />}
             <Step label={t('step.arrived')} time={f.arrivedAt} extra={dur(f.assignedAt ?? f.createdAt, f.arrivedAt)} />
+            {f.trapped && (
+              <Step
+                label={f.rescuedBy ? t('step.rescuedBy', { name: fullName(f.rescuedBy) }) : t('step.rescued')}
+                time={f.rescuedAt ?? null}
+                extra={f.rescuedAt ? t('step.sinceOpened', { d: dur(f.createdAt, f.rescuedAt) ?? '' }) : null}
+              />
+            )}
             <Step label={t('step.resolved')} time={f.resolvedAt} extra={f.resolvedAt ? t('total', { d: dur(f.createdAt, f.resolvedAt) ?? '' }) : null} />
           </ol>
+          {f.qrPermission && (
+            <p data-testid="qr-permission-note" className="border-t border-line px-5 py-3 text-[13px] text-muted">
+              {t('qrPermissionNote', { reason: t(`qrReason.${f.qrPermission.reason}`), name: f.qrPermission.decidedBy ? fullName(f.qrPermission.decidedBy) : '—' })}
+            </p>
+          )}
           {f.locationStatus && (
             <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
               {t(`location.${f.locationStatus}`, { distance: f.distanceM ?? 0 })}

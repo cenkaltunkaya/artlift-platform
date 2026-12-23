@@ -35,6 +35,7 @@ import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from
 import { PENDING_REQUEST } from '@/lib/part-requests';
 import { useCan, useMe } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
+import { canMarkRescued, RescueButton, RescuedNote } from '@/components/faults/rescue';
 
 /** Tekli seçim düğmeleri (asansör durumu, arıza sebebi). */
 function Choice<T extends string>({ label, options, value, onChange, text }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void; text: (v: T) => string }) {
@@ -250,6 +251,9 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
       </Card>
+      {/* Ar-Ge tur 6 kalanları: mahsur arızada en önemli bilgi; yalnız atanan teknisyen işaretler. */}
+      {mine && canMarkRescued(f) && <RescueButton faultId={f.id} big />}
+      {f.trapped && f.rescuedAt && <RescuedNote at={f.rescuedAt} />}
       {f.locationStatus === 'FAR' && <Alert tone="warning">{t('far', { distance: f.distanceM ?? 0 })}</Alert>}
       {can('payment.collect') && mine && (f.status === 'IN_PROGRESS' || f.status === 'RESOLVED') && (
         <LinkButton href={`/field/payments/new?faultId=${f.id}`} variant="secondary" className="h-12 w-full">

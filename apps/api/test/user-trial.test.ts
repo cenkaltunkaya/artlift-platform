@@ -475,8 +475,17 @@ describe('(1)(2)(11) QR okutma ve işlenemeyen saha kaydı', () => {
     expect(d.body.errorParams).toMatchObject({ radius: 150 });
     expect(d.body.errorParams.distance).toBeGreaterThan(6000);
     expect(d.body.related).toMatchObject({ elevator: { id: s.e.id, code: s.e.code, building: 'A Blok' }, fault: { id: f.body.id, number: f.body.number } });
-    // Ofisin zilindeki bildirimde asansör ve arıza numarası var.
-    const n = ((await s.office.client.get('/notifications')).body.items as { type: string; data: Record<string, unknown> }[]).find((x) => x.type === 'field.unprocessed_created');
-    expect(n?.data).toMatchObject({ elevator: s.e.code, number: f.body.number, errorCode: 'LOCATION_TOO_FAR', url: `/field-unprocessed/${r.body.id}` });
+    // Varışta uzaklık reddi beklenen bir kural reddidir: ofise düşmez, kendiliğinden kapanır (tur 6 kalanları).
+    expect(d.body.status).toBe('CLOSED');
+    const notes = () => s.office.client.get('/notifications').then((x) => x.body.items as { type: string; data: Record<string, unknown> }[]);
+    expect((await notes()).find((x) => x.type === 'field.unprocessed_created')).toBeUndefined();
+    // Form taşıyan kayıt (kapanış) ofise gider; zildeki bildirimde asansör ve arıza numarası var.
+    const r2 = await s.tech.client.agent
+      .post('/api/v1/field/unprocessed')
+      .set({ 'x-tenant': s.tech.client.tenant, 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ ...data, clientId: crypto.randomUUID(), action: 'FAULT_COMPLETE', path: `/faults/${f.body.id}/complete` }));
+    expect(r2.status).toBe(201);
+    const n = (await notes()).find((x) => x.type === 'field.unprocessed_created');
+    expect(n?.data).toMatchObject({ elevator: s.e.code, number: f.body.number, errorCode: 'LOCATION_TOO_FAR', url: `/field-unprocessed/${r2.body.id}` });
   });
 });

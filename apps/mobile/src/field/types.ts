@@ -46,7 +46,11 @@ export type SyncFault = {
   /** Ar-Ge tur 8: "Acil" öncelik ve sahaya varış hedefi (dk; eski sunucu göndermezse yok) */
   urgent?: boolean;
   targetMinutes?: number;
+  /** Ar-Ge tur 6 kalanları: "Yolcular kurtarıldı" anı ve kapanış formuna hazır gelecek onaylı parçalar (fiyatsız). */
+  rescuedAt?: string | null;
+  approvedParts?: SyncApprovedPart[];
 };
+export type SyncApprovedPart = { materialId: string | null; name: string; quantity: number; unit: StockUnit | null; partRequestId: string };
 export type SyncPartRequest = {
   id: string;
   status: PartRequestStatus;

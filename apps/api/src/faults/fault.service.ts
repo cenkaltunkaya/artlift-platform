@@ -12,6 +12,8 @@ import {
   postponeRange,
   postponeStartMs,
   type PostponeFaultInput,
+  type RescueFaultInput,
+  FAULT_RESCUED_NOTIFICATION,
   faultTargetMinutes,
   faultTargetStatus,
   type FaultTargets,
@@ -36,6 +38,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { OnCallService, staffWhere } from '../oncall/oncall.service.js';
 import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
+import { qrPermissionInfo, useQrPermission } from '../field/qr-permission.service.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from '../messaging/message.service.js';
@@ -45,6 +48,7 @@ import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../common/errors.js';
 import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
+import { approvedFaultParts } from './approved-parts.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
@@ -124,6 +128,7 @@ const listSelect = {
   signatureFileId: true,
   managerInformed: true,
   alertCount: true,
+  rescuedAt: true,
   awaitingParts: true,
   leftSiteAt: true,
   postponedUntil: true,
@@ -313,6 +318,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         // Ar-Ge tur 11: garanti uyarısı (yalnız uyarır, borç yazmayı engellemez) ve memnuniyet anketi (yalnız ofis).
         warranty: elevatorWarranty(f.elevator),
         survey: auth.permissions.has('fault.read') ? await this.surveys.forFault(tx, id) : null,
+        // Ar-Ge tur 6 kalanları: "Yolcular kurtarıldı"yı işaretleyen ve QR'sız varışın ofis izni.
+        rescuedBy: f.rescuedById ? await tx.user.findUnique({ where: { id: f.rescuedById }, select: closerRef.select }) : null,
+        qrPermission: f.qrPermissionId ? await qrPermissionInfo(tx, f.qrPermissionId) : null,
       };
     });
   }
@@ -324,15 +332,6 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   private async partsInfo(tx: Tx, faultId: string) {
     const rows = await tx.faultPartRequest.findMany({ where: { faultId, deletedAt: null }, select: partRequestSelect, orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }] });
-    const approved = rows.filter((r) => r.status === 'APPROVED' && r.quoteId);
-    const approvedParts: { materialId: string | null; name: string; quantity: number; unit: string | null; partRequestId: string }[] = [];
-    for (const r of approved) {
-      const lines = await tx.quoteLine.findMany({ where: { quoteId: r.quoteId! }, select: { materialId: true, name: true, quantity: true, unit: true }, orderBy: { position: 'asc' } });
-      const unregistered = new Set(r.lines.filter((l) => !l.materialId).map((l) => l.name.trim().toLocaleLowerCase('tr')));
-      for (const l of lines)
-        if (l.materialId || unregistered.has(l.name.trim().toLocaleLowerCase('tr')))
-          approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: r.id });
-    }
     // 19.12 (Cenk): ofisin arızadan doğrudan açtığı teklifler (parça talebine bağlı olmayanlar) de süreçle görünür.
     // Fiyat yok; onaylı teklifin malzeme kalemleri kapatma formuna hazır gelir (borç arıza kapanınca yazılır).
     const requestQuoteIds = rows.map((r) => r.quoteId).filter((v): v is string => Boolean(v));
@@ -352,10 +351,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       },
       orderBy: { createdAt: 'asc' },
     });
-    for (const q of quotes)
-      if (q.status === 'APPROVED' && !q.workDoneAt)
-        for (const l of q.lines)
-          if (l.materialId) approvedParts.push({ materialId: l.materialId, name: l.name, quantity: Number(l.quantity.toFixed(3)), unit: l.unit, partRequestId: `quote:${q.id}` });
+    const approvedParts = await approvedFaultParts(tx, faultId);
     return {
       partRequests: rows.map(partRequestFieldView),
       approvedParts,
@@ -681,6 +677,39 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Ar-Ge tur 6 kalanları (23.12.2026): mahsur arızada "Yolcular kurtarıldı". Atanan teknisyen (kendi arızası) ya da ofis
+   * (`fault.assign`) işaretler; an telefonun işlem anıdır ve [açılış, şimdi] aralığına çekilir. Bir kez yazılır (tekrar
+   * basış ilk anı döner). Kurtarılınca mahsur tekrar uyarıları ve "üstlenilmedi" SMS'i durur; ofise uygulama bildirimi.
+   */
+  async rescue(auth: AuthContext, id: string, input: RescueFaultInput, ip: string) {
+    const office = auth.permissions.has('fault.assign');
+    if (!office && !auth.permissions.has('fault.claim')) throw Errors.forbidden();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, trapped: true, assigneeId: true, createdAt: true, rescuedAt: true, deletedAt: true, elevator: { select: { name: true, building: { select: { name: true } } } } } });
+      if (!f || f.deletedAt) throw Errors.notFound();
+      // Teknisyen yalnız kendisine atanmış arızada işaretler; başkasınınki ona görünmez (404).
+      if (!office && f.assigneeId !== auth.userId) throw Errors.notFound();
+      if (f.rescuedAt) return { ok: true, rescuedAt: f.rescuedAt.toISOString() };
+      if (!f.trapped) throw Errors.conflict('FAULT_NOT_TRAPPED');
+      if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
+      const now = new Date();
+      const asked = input.at ? new Date(input.at) : now;
+      const rescuedAt = new Date(Math.min(now.getTime(), Math.max(f.createdAt.getTime(), asked.getTime())));
+      // Koşullu yazım: aynı anda iki basışta ilk an korunur.
+      const { count } = await tx.fault.updateMany({ where: { id, rescuedAt: null }, data: { rescuedAt, rescuedById: auth.userId, version: { increment: 1 } } });
+      if (!count) {
+        const again = await tx.fault.findUnique({ where: { id }, select: { rescuedAt: true } });
+        return { ok: true, rescuedAt: again!.rescuedAt!.toISOString() };
+      }
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.rescued', entityType: 'fault', entityId: id, after: { number: f.number, rescuedAt, byOffice: office && f.assigneeId !== auth.userId }, ip });
+      // Ofise uygulama bildirimi (SMS yok). İşaretleyen kendine bildirim almaz.
+      const officeIds = (await usersWithPermission(tx, 'fault.assign')).filter((u) => u !== auth.userId);
+      await this.notifyUsers(tx, auth.tenantId, officeIds, FAULT_RESCUED_NOTIFICATION, { faultId: id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name });
+      return { ok: true, rescuedAt: rescuedAt.toISOString() };
+    });
+  }
+
+  /**
    * 23.12.2026 (Cenk): arızayı bir güne ertele (docs/01 "Arıza erteleme"). Yalnız açık/atanmış, mahsur olmayan arıza;
    * gün yarından en çok 90 gün sonrasına (Türkiye günü). Hedef süre o günün 09:00'ından sayılır; önceki "hedef aşıldı"
    * ve "gün geldi" bildirim işaretleri sıfırlanır. Yeniden erteleme tarihi değiştirir.
@@ -994,6 +1023,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const site = checkSite({ ref: { type: 'fault', id: created ? null : f.id } }, cfg, e.building, loc);
       // Ek istekler 1: "Sonra döneceğim" sonrası yeniden varış — ilk varış anı ve kontrol listesi korunur.
       const returning = f.status === 'ASSIGNED' && Boolean(f.arrivedAt) && Boolean(f.leftSiteAt);
+      const permissionId = input.method === 'MANUAL' && cfg.qrRequired && input.qrPermissionId && !auth.permissions.has('maintenance.skip_qr') ? input.qrPermissionId : null;
+      if (permissionId) await useQrPermission(tx, auth, permissionId, { kind: 'FAULT', elevatorId: e.id, faultId: created ? null : f.id, refId: f.id });
       await tx.fault.update({
         where: { id: f.id },
         data: {
@@ -1006,6 +1037,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           arrivedAt: returning ? f.arrivedAt : now,
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
+          qrPermissionId: permissionId,
           ...locationData(loc),
           distanceM: site.distanceM,
           locationStatus: site.locationStatus,
@@ -1019,7 +1051,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         action: 'fault.arrive',
         entityType: 'fault',
         entityId: f.id,
-        after: { number: f.number, elevator: e.code, created, returning, method: input.method, ...site, locationRequired: cfg.locationRequired, qrRequired: cfg.qrRequired },
+        after: { number: f.number, elevator: e.code, created, returning, method: input.method, qrPermissionId: permissionId, ...site, locationRequired: cfg.locationRequired, qrRequired: cfg.qrRequired },
         ip,
       });
       if (f.trapped && f.status === 'OPEN') await this.notify.onTheWay(tx, auth.tenantId, f.id);
@@ -1044,6 +1076,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           arrivedAt: null,
           startMethod: null,
           qrSkipReason: '',
+          qrPermissionId: null,
           latitude: null,
           longitude: null,
           accuracyM: null,
@@ -1197,7 +1230,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const cfg = await this.settings.faultSettings(t.id);
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
-          where: { trapped: true, status: 'OPEN', alertCount: { lt: MAX_TRAPPED_ALERTS }, lastAlertAt: { lte: new Date(now.getTime() - cfg.escalationMinutes * 60_000) } },
+          where: { trapped: true, status: 'OPEN', rescuedAt: null, alertCount: { lt: MAX_TRAPPED_ALERTS }, lastAlertAt: { lte: new Date(now.getTime() - cfg.escalationMinutes * 60_000) } },
           select: { id: true, number: true, elevator: { select: { name: true, building: { select: { name: true, address: true } } } } },
         }),
       );
@@ -1319,7 +1352,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (!minutes) continue;
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
-          where: { trapped: true, status: 'OPEN', outOfHours: false, unclaimedSmsAt: null, createdAt: { lte: new Date(now.getTime() - minutes * 60_000) } },
+          where: { trapped: true, status: 'OPEN', rescuedAt: null, outOfHours: false, unclaimedSmsAt: null, createdAt: { lte: new Date(now.getTime() - minutes * 60_000) } },
           select: { id: true, number: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
         }),
       );
@@ -1328,7 +1361,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const origin = await this.notify.origin(t.id);
       for (const f of due) {
         sent += await this.prisma.tx(t.id, async (tx) => {
-          const { count } = await tx.fault.updateMany({ where: { id: f.id, status: 'OPEN', unclaimedSmsAt: null }, data: { unclaimedSmsAt: now } });
+          const { count } = await tx.fault.updateMany({ where: { id: f.id, status: 'OPEN', rescuedAt: null, unclaimedSmsAt: null }, data: { unclaimedSmsAt: now } });
           if (!count) return 0;
           const n = await this.notify.toStaff(
             tx,

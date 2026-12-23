@@ -38,7 +38,8 @@ services:
     command: ['node', 'dist/main.js']
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://artlift:${POSTGRES_PASSWORD}@postgres:5432/artlift
+      # Güvenlik incelemesi madde 12 (23.12.2026): çalışan API yalnız RLS'e tabi artlift_app rolünü bilir. Ana
+      # (tablo sahibi) şifre burada YOK; yalnız aşağıdaki tek seferlik `migrate` adımına verilir.
       APP_DATABASE_URL: postgresql://artlift_app:${APP_DB_PASSWORD}@postgres:5432/artlift
       PORT: '4000'
       DEFAULT_TENANT_SLUG: artlift
@@ -53,7 +54,6 @@ services:
       VERIMOR_PASSWORD: ${VERIMOR_PASSWORD:-}
       VERIMOR_SOURCE_ADDR: ${VERIMOR_SOURCE_ADDR:-}
       SEED_OWNER_PHONE: ${SEED_OWNER_PHONE:-}
-      SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-none}
       EMAIL_FROM: ${EMAIL_FROM:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
@@ -84,6 +84,28 @@ services:
       - storage:/data/storage
       - ./yedek-durum:/data/backup-state:ro
       - ./yedek-istek:/data/backup-requests
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Tek seferlik veritabanı güncellemesi (migration) ve ilk kurulum (seed). Sürekli çalışmaz: yalnız
+  # `docker compose run --rm migrate ...` ile (deploy.sh, geri-yukle.sh) başlar ve iş bitince silinir.
+  # Tablo sahibi rolün şifresini taşıyan tek kapsayıcı budur.
+  migrate:
+    <<: *guvenlik
+    restart: 'no'
+    profiles: ['araclar']
+    image: artlift-app:current
+    working_dir: /app/apps/api
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://artlift:${POSTGRES_PASSWORD}@postgres:5432/artlift
+      APP_DATABASE_URL: postgresql://artlift_app:${APP_DB_PASSWORD}@postgres:5432/artlift
+      DEFAULT_TENANT_SLUG: artlift
+      TENANT_DOMAINS: ${DOMAIN:?}
+      SEED_OWNER_PHONE: ${SEED_OWNER_PHONE:-}
+      SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

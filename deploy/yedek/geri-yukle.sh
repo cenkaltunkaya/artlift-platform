@@ -155,7 +155,11 @@ dosyalar_geri() {
 
 migration() {
   [ "$SERVIS_MODU" = yok ] && return 0
-  compose run --rm --no-deps -T api node_modules/.bin/prisma migrate deploy
+  # Güvenlik incelemesi madde 12: migration, tablo sahibi şifresini taşıyan tek seferlik `migrate` kapsayıcısında
+  # çalışır (api kapsayıcısında artık yok). Eski compose dosyasında `migrate` yoksa eski yol (api) kullanılır.
+  local servis=api
+  if grep -q '^  migrate:' "$ARTLIFT_DIR/docker-compose.yml" 2>/dev/null; then servis=migrate; fi
+  compose run --rm --no-deps -T "$servis" node_modules/.bin/prisma migrate deploy
 }
 
 uygula() {

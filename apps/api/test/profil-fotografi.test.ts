@@ -99,7 +99,7 @@ describe('Profil fotoğrafı', () => {
     expect((await t2.client.get('/me')).body.user.photoFileId).toBeNull();
   });
 
-  it('müşteri tarafı kişi kendi fotoğrafını yükler ama teknisyen fotoğrafını göremez', async () => {
+  it('müşteri tarafı kişi kendi fotoğrafını yükler; teknisyen fotoğrafını imzasız adresle göremez (imzalı adres: teknisyen-foto.test)', async () => {
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 610 00 05');
     const techPhoto = (await upload(tech.client, JPEG, 'image/jpeg')).body.photoUrl as string;
     const { c: resident, id } = await portalUser('0532 610 00 06');

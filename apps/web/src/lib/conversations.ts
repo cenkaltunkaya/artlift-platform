@@ -24,7 +24,8 @@ export type StaffConversation = {
   waiting: boolean;
   lastMessage: { body: string; side: 'CUSTOMER' | 'STAFF'; internal: boolean } | null;
 };
-export type ThreadMessage = { id: string; side: 'CUSTOMER' | 'STAFF'; internal?: boolean; mine: boolean; author: string; body: string; createdAt: string };
+/** `authorPhotoUrl`: yalnız portalda, personel yanıtında (müşteri için imzalı fotoğraf adresi; 23.12.2026). */
+export type ThreadMessage = { id: string; side: 'CUSTOMER' | 'STAFF'; internal?: boolean; mine: boolean; author: string; authorPhotoUrl?: string | null; body: string; createdAt: string };
 export type StaffConversationDetail = StaffConversation & { createdByRole: { key: string | null; name: string } | null; messages: ThreadMessage[] };
 export type ConversationSummary = Record<ConversationFilter, number> & { unread: number };
 
@@ -33,7 +34,7 @@ export type CustomerConversation = {
   number: string;
   subject: string;
   recipient: ConversationRecipient;
-  technician: { name: string } | null;
+  technician: { name: string; photoUrl?: string | null } | null;
   building: Ref | null;
   status: 'OPEN' | 'RESOLVED';
   createdAt: string;
@@ -42,7 +43,7 @@ export type CustomerConversation = {
   lastMessage: { body: string; side: 'CUSTOMER' | 'STAFF' } | null;
 };
 export type CustomerConversationDetail = CustomerConversation & { messages: ThreadMessage[] };
-export type ConversationOptions = { buildings: { id: string; name: string; customer: Ref; technicians: Ref[] }[] };
+export type ConversationOptions = { buildings: { id: string; name: string; customer: Ref; technicians: (Ref & { photoUrl?: string | null })[] }[] };
 
 /** Personel: "Müşteri mesajları" menü rozeti (okunmamış müşteri mesajı olan açık konuşmalar). */
 export function useConversationSummary(customerId?: string) {

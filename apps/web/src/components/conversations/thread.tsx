@@ -2,6 +2,7 @@
 import { Lock, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Textarea } from '@/components/ui/field';
 import { Badge } from '@/components/ui/misc';
@@ -27,6 +28,8 @@ export function Thread({ messages, ownSide }: { messages: ThreadMessage[]; ownSi
         return (
           <li key={m.id} className={cn('flex max-w-[85%] flex-col gap-1', own ? 'ms-auto items-end' : 'me-auto items-start')} data-side={m.side} data-internal={m.internal ? 'true' : undefined}>
             <span className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+              {/* Portalda personel yanıtı: yanıtlayanın fotoğrafı (yoksa baş harfler; 23.12.2026). */}
+              {!own && m.side === 'STAFF' && m.authorPhotoUrl !== undefined && <Avatar user={{ name: m.author, photoUrl: m.authorPhotoUrl }} size="sm" />}
               <span className="font-medium text-ink">{m.mine ? t('you') : m.author}</span>
               <span>{d.dateTime(m.createdAt)}</span>
               {m.internal && (

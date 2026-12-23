@@ -1436,7 +1436,38 @@ Teknisyenin telefon uygulaması, web saha ekranında olan her saha işini yapar;
 - **Arıza aç** (teknisyen): kısa form; önce kendi asansörleri, "Asansör çalışıyor mu?", "Ben bakıyorum" seçili. Numara sunucuda üretildiği için çekim ister.
 - Ben sekmesinde Araç stoğum, İzin iste, Harcama gir ayrı düğmeler; dokunma alanları en az 44 px.
 - Web saha arıza ekranında "Yola çıktım" sonrası rozet "Yolda" olur; başka arızada sahada uyarısı web'de de vardır.
-- Sonraki tura kalanlar: mahsur arızada "Yolcular kurtarıldı" + saat (sunucu alanı gerekir), QR okunmuyorsa "ofisten izin iste", onaylanan parçaların kapanış formuna hazır gelmesi, kural kaynaklı retlerin ofise "işlenemeyen kayıt" olarak düşmemesi.
+- Sonraki tura kalanlar (23.12.2026'da yapıldı, aşağıdaki "Ar-Ge tur 6 kalanları"): mahsur arızada "Yolcular kurtarıldı" + saat, QR okunmuyorsa "ofisten izin iste", onaylanan parçaların kapanış formuna hazır gelmesi, kural kaynaklı retlerin ofise "işlenemeyen kayıt" olarak düşmemesi.
+
+#### Ar-Ge tur 6 kalanları (23.12.2026, Cenk: "bana kalan her şeyi bitir")
+Yeni saha özellikleri önce telefon uygulamasındadır; web saha ekranı aynı işi yedek olarak yapar. Kurallar sunucuda ortaktır.
+
+**1. Mahsur arızada "Yolcular kurtarıldı" ve saati**
+- Yalnız mahsur kalma (`trapped`) arızasında, arıza açıkken (havuzda, atanmış veya sahada). Teknisyen uygulamada ve web saha arıza ekranında "Yolcular kurtarıldı" düğmesine basar; onay sorulur. Saat telefonun işlem anıdır (çekimsizde kuyruğa girer, saat yine basılan andır); sunucu saati arızanın açılışından önce ya da şimdiden sonra olamaz (sınıra çekilir).
+- Kim işaretler: arızanın **atanan teknisyeni** (yalnız kendi arızası; başkasınınkinde 404) ya da ofis (`fault.assign`; ör. yolcuları itfaiye/bina görevlisi çıkardıysa ofis telefonla öğrenip işaretler). Başka teknisyen ve müşteri işaretleyemez.
+- Bir kez işaretlenir; ikinci basış ilk saati korur. Geri alma yok (yanlışlıkla basılırsa ofis iç nota yazar).
+- Kurtarma işaretlenince mahsur tekrar uyarıları (uygulama bildirimi) ve "üstlenilmedi" SMS'i durur. Arıza mahsur arıza olarak kalır (rozet "Mahsur · kurtarıldı"); hedef süre ve sıra değişmez.
+- Ofise uygulama bildirimi: "AR-… yolcular kurtarıldı" (`fault.assign` sahiplerine, işaretleyen hariç). SMS gitmez.
+- Ofis arıza ayrıntısında zaman çizelgesinde "Yolcular kurtarıldı · saat · kim" satırı (açılıştan geçen süreyle); işlem geçmişine "Yolcular kurtarıldı" yazılır.
+- Portal (bina yöneticisi ve arızayı gören diğer müşteri rolleri): arızanın zaman çizelgesinde "Yolcular kurtarıldı" satırı ve saati. Teknisyen adı bu satırda yazmaz.
+
+**2. QR okunmuyorsa "Ofisten izin iste"**
+- Yalnız firma ayarında "QR zorunlu" açıkken ve kişide QR atlama yetkisi (`maintenance.skip_qr`) yokken görünür; bakım başlatma ve arızaya varışta, "Kodu elle yaz"ın yerinde: "QR okunmuyor mu? Ofisten izin iste" (yanında "Ofisi ara").
+- Teknisyen nedeni seçer: **Etiket yok**, **Etiket bozuk / okunmuyor**, **Kamera çalışmıyor**; isteğe bağlı kısa not. Çekim ister (ofisin cevabı da çekimle gelir).
+- İstek ofise uygulama bildirimi olarak gider ve **Onaylar** kutusunda "QR izni" satırı olarak düşer: kişi, asansör, iş (bakım / AR-…), neden, kaç dk önce; tek dokunuşla **Onayla** / **Reddet** (ret nedeni isteğe bağlı). Onaylayan: bakım yönetim yetkisi olan ofis (`maintenance.manage`); teknisyen onaylayamaz (403).
+- Onaylanınca teknisyene bildirim gider; ekranında "Ofis izin verdi → QR'sız başlat" çıkar. İzin **tek seferliktir**, yalnız o kişi, o asansör ve o iş (bakım ya da o arıza) için, onaydan sonra **12 saat** geçerlidir. Kullanılınca biter; ikinci başlatma yine QR ister. Başlatma çekimsizde kuyruğa girebilir (izin bir kez alınmışsa).
+- Konum kuralı değişmez: "Konum zorunlu" açıksa izinli başlatma da binada olmayı ister.
+- Aynı kişi aynı iş için bekleyen istek varken yeni istek açamaz (aynısı döner). Reddedilirse yeniden isteyebilir.
+- Ofis kayıtta görür: bakım/arıza ayrıntısında "QR'sız başlatıldı · ofis izniyle (neden, onaylayan)"; bakım raporlarındaki "QR'sız" sayısına girer.
+
+**3. Onaylanan parçalar kapanış formuna hazır gelir (telefon)**
+- Web saha ekranındaki kural telefona da gelir: arızada onaylanan parça talebinin (ve arızadan açılıp onaylanan teklifin) malzeme kalemleri "Kullanılan parçalar" listesine miktarıyla hazır eklenir; teknisyen miktarı değiştirir veya çıkarır. Her onay bir kez eklenir (teknisyen çıkardıysa geri gelmez); form açıkken onay gelirse paket yenilenince eklenir. Fiyat yoktur.
+
+**4. Kural retleri ofise "işlenemeyen kayıt" olarak düşmez**
+- Sorun (Ar-Ge tur 6, hata 1): teknisyenin başka arızada sahadayken bastığı "Sahaya vardım" sunucuda kural gereği reddediliyor ("Sahada devam eden başka arızanız var") ve kayıt ofise "işlenemeyen kayıt" olarak gidiyordu. Ofisin yapacağı bir şey yok; düzeltmeyi teknisyen yapar.
+- Kural: **form taşımayan saha işlemleri** (bakım başlatma, arızaya varış, gördüm, yola çıktım, sonra döneceğim, yolcular kurtarıldı, ilk konum kaydı, günü başlat/bitir) iş kuralı yüzünden reddedilirse kayıt ofise iletilmez. Teknisyen ret sebebini ve **ne yapacağını** görür (ör. "AR-0009'da sahadasınız: önce orada Sonra döneceğim'e basın", "QR okutun ya da ofisten izin isteyin", "Binaya yaklaşın"). Kayıt Gönderimler'de "Sizin düzeltmeniz gerekiyor" olarak durur, kaldırılabilir.
+- **Form taşıyan kayıtlar** (bakım formu, arıza kapanışı, parça talebi, iş emri kaydı, denetim, tahsilat, harcama, zimmet imzası) reddedilirse her zaman ofise gider (veri kaybolmasın).
+- Bilinmeyen hata kodları ve yetki/bulunamadı (403/404) hataları da ofise gider (gerçek hata sayılır).
+- Eski uygulama sürümü kural retlerini yine gönderirse sunucu kaydı saklar ama "kapalı (kural reddi)" olarak yazar; ofis listesine ve bildirimine düşmez.
 
 #### Ar-Ge tur 7 (hızlı kazanımlar, 19.12.2026)
 - Cari/Bina/Portal: Yeni bina caridan ön dolar: il, ilçe, yönetici adı (carinin yetkilisi) ve telefonu; ilk binada ad ("Yönetimi" eki atılarak) ve adres de gelir. Yalnız boş alan doldurulur, kullanıcı hepsini değiştirebilir.

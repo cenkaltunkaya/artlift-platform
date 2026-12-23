@@ -31,6 +31,7 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 
 - [x] 📱 **Karar verildi (23.12.2026):** arızada "Ertele" olsun, tarih açılan takvimden seçilsin. Claude ekledi (kurallar docs/01 "Arıza erteleme").
 - [ ] 📱 **Dene (arıza erteleme, 23.12.2026):** Arızalar listesinde mahsur olmayan açık bir arızaya basılı tut → **Ertele** → takvimden bir gün seç → listede "Ertelendi: …" rozeti çıkıyor mu? Arıza sayfasından **Ertelemeyi kaldır**'ı da dene.
+- [ ] 📱 **Dene (saha kalanları, 23.12.2026):** (1) Mahsur bir arızada teknisyen olarak **Yolcular kurtarıldı**'ya bas; arıza sayfasının "Süreç" kısmında ve portalda "Yolcular kurtarıldı" satırı çıkıyor mu, tekrar eden mahsur uyarısı duruyor mu? (2) QR'ı zorunlu bir işte "QR okunmuyor → ofisten izin iste" de; **Onaylar** kutusunda "QR izni"ni onayla, teknisyen bir kez QR'sız başlatabiliyor mu? (3) Onaylı parçası olan arızayı telefonda kapatırken "Kullanılan malzeme" listesi dolu mu geliyor? (4) Başka arıza sürerken "Sahaya vardım" de: telefonda ne yapılacağı yazıyor, ofisin "İşlenemeyen saha kayıtları"na düşmüyor mu?
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
@@ -144,6 +145,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Kişi rehberi (20.12.2026, Cenk isteği; PR 107 canlıda)
 - [x] 💻 Portala ekleme (20.12.2026, Cenk onayı; PR 108 canlıda): kişi kartından "Portala ekle" (onaysız, şifre SMS koduyla belirlenir) ve onaylanan bakım/revizyon/montaj teklifinde portalda kimsesi olmayan carinin yetkilisini kendiliğinden ekleme
 - [x] 💻 Geri düğmesi gelinen yere döner (22.12.2026, Cenk'in videosu: cariden çekince Tekliflere atıyordu; çift geri adımı giderildi, tüm alt sayfalar ortak yapıda)
+- [x] 💻 Ar-Ge tur 6 saha kalanları (23.12.2026, Cenk "bana kalan her şeyi bitir"): mahsur arızada "Yolcular kurtarıldı" (süreç, işlem geçmişi, portal, tekrar uyarısı durur), QR okunmuyorsa ofisten tek seferlik izin (Onaylar kutusu), onaylı parçalar telefonda kapanış formuna dolu gelir, beklenen kural retleri ofise düşmez (teknisyene açıklama)
 - [ ] 💻 Arama kutusu ekranda kalan listelerde aramayı adrese yaz (geri dönünce boşalmasın): Personel, Giriş ve rol, Cari bakiyeleri, Demirbaş, Denetim ve etiketler, Mesaj geçmişi, Portal kullanıcıları, Satın alma, Tedarikçiler, Bakımlarım, Denetimlerim, Aracımdaki stok
 - [ ] 📱 Geri düğmesini telefonda dene: Cariler → cari → Pasife al → soldan çek; teklif içinden açılan cari → üst çubukta teklif numarası
 - [x] Ayarlara "Deneme SMS'i gönder" düğmesi (Verimor hatasını ekranda gösterir)

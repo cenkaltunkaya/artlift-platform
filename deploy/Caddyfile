@@ -1,7 +1,8 @@
 # HTTPS sertifikası (Let's Encrypt) otomatik alınır ve yenilenir.
 {$DOMAIN} {
 	encode zstd gzip
-	# Aşama 15: güvenlik başlıkları. Tam CSP (Google Haritalar nedeniyle) ayrıca "yalnız raporla" ile denenecek.
+	# Aşama 15: güvenlik başlıkları. İçerik güvenlik politikasını (CSP) burada YAZMAYIN: web sayfalarınınki her istekte
+	# yeni anahtarla Next.js'ten (apps/web/src/proxy.ts), API'ninki helmet'ten gelir (docs/02-mimari.md §11).
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"

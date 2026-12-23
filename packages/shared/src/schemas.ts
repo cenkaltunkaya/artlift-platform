@@ -129,3 +129,12 @@ export const listQuerySchema = z.object({
 });
 
 export const totpEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'errors.code_format') });
+/**
+ * Güvenlik incelemesi madde 15 (23.12.2026): iki adımlı doğrulamayı kapatmak için mevcut şifre VE doğrulama
+ * uygulamasındaki geçerli 6 haneli kod. Yalnız şifreyi öğrenip açık oturuma erişen kişi kapatamaz.
+ * (Yedek/kurtarma kodu sistemi henüz yok; olursa buraya eklenir.)
+ */
+export const totpDisableSchema = z.object({
+  password: z.string().min(1, 'errors.required'),
+  code: z.string().regex(/^\d{6}$/, 'errors.code_format'),
+});

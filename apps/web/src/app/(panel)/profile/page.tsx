@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api, del, patch, post } from '@/lib/api';
+import { api, ApiError, del, patch, post } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
 import { meQueryKey, useMe } from '@/lib/session';
@@ -130,6 +130,7 @@ function PasswordCard() {
 
 function TwoFactorCard() {
   const t = useTranslations('profile.twoFactor');
+  const tAll = useTranslations();
   const me = useMe();
   const qc = useQueryClient();
   const errorText = useErrorText();
@@ -139,14 +140,19 @@ function TwoFactorCard() {
   const [disabling, setDisabling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Kapatma penceresi: şifre ve kod hatası kendi alanının altında gösterilir.
+  const [fieldErr, setFieldErr] = useState<{ password?: string; code?: string }>({});
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setErr(null);
+    setFieldErr({});
     try {
       await fn();
     } catch (e) {
-      setErr(errorText(e));
+      const fields = e instanceof ApiError ? e.body.fields : undefined;
+      if (fields && Object.keys(fields).length) setFieldErr(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, tAll.has(v) ? tAll(v) : v])));
+      else setErr(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -221,20 +227,21 @@ function TwoFactorCard() {
 
       <Dialog
         open={disabling}
-        onOpenChange={(o) => !o && (setDisabling(false), setPassword(''), setErr(null))}
+        onOpenChange={(o) => !o && (setDisabling(false), setPassword(''), setCode(''), setErr(null), setFieldErr({}))}
         title={t('disableTitle')}
         description={t('disableText')}
         footer={
           <Button
             variant="danger"
             loading={busy}
-            disabled={!password}
+            disabled={!password || code.length !== 6}
             onClick={() =>
               run(async () => {
-                await post('/me/2fa/disable', { password });
+                await post('/me/2fa/disable', { password, code });
                 await qc.invalidateQueries({ queryKey: meQueryKey });
                 setDisabling(false);
                 setPassword('');
+                setCode('');
                 toast.success(t('disabled'));
               })
             }
@@ -243,9 +250,16 @@ function TwoFactorCard() {
           </Button>
         }
       >
-        <Field label={t('password')} error={err ?? undefined}>
-          {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
-        </Field>
+        <div className="flex flex-col gap-4">
+          <Field label={t('password')} error={fieldErr.password ?? err ?? undefined}>
+            {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
+          </Field>
+          <Field label={t('code')} error={fieldErr.code}>
+            {(id) => (
+              <Input id={id} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" dir="ltr" className="text-center tracking-[0.4em]" />
+            )}
+          </Field>
+        </div>
       </Dialog>
     </Card>
   );

@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
+import { headers } from 'next/headers';
 import { getLocale } from 'next-intl/server';
 import { toLocale } from '@artlift/shared';
 import type { ReactNode } from 'react';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { Providers } from './providers';
+
+const ZOD_JITLESS_SCRIPT = 'globalThis.__zod_globalConfig=Object.assign(globalThis.__zod_globalConfig||{},{jitless:true})';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,11 +22,19 @@ export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width'
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = toLocale(await getLocale());
+  // İçerik güvenlik politikası (proxy.ts): satır içi betik yalnız bu isteğin anahtarıyla çalışır.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang={locale} dir="ltr" suppressHydrationWarning>
       <head>
         {/* Koyu/açık görünüm ilk boyamadan önce seçilir; aksi halde sayfa bir an beyaz yanıp söner. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/*
+          İçerik güvenlik politikası eval'e izin vermez. Zod şema kurulurken hızlandırma için `Function("")` dener;
+          yakalanan bu deneme bile tarayıcıda politika ihlali olarak görünür. Zod'un ortak ayarı her betikten önce
+          "hızlandırmasız" yapılır (sonuç aynı; zod bu ayarı globalThis.__zod_globalConfig'ten okur).
+        */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
         <NextIntlClientProvider>

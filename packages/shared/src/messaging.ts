@@ -179,6 +179,11 @@ export const MESSAGE_KINDS = {
   PASSWORD_RESET_EMAIL: { audience: 'SELF', channels: ['EMAIL'], vars: ['company', 'link', 'minutes'], required: [], editable: false, urgent: true },
   SMS_TEST: { audience: 'SELF', channels: ['SMS'], vars: [], required: [], editable: false, urgent: true },
   /**
+   * Güvenlik incelemesi madde 15 (23.12.2026): kişi kendi iki adımlı doğrulamasını kapattı (şifre + kod ile). Kişinin
+   * kendi telefonuna hemen gider; "siz yapmadıysanız" uyarısı. Kapatılamaz, düzenlenemez.
+   */
+  SECURITY_2FA_DISABLED: { audience: 'SELF', channels: ['SMS'], vars: ['company'], required: [], editable: false, urgent: true },
+  /**
    * Aşama 13: haftalık yönetim özeti (yalnız sayılar; kişi adı/telefonu ve ek yok). Alıcı: report.dashboard sahibi
    * personel; kişi "Profilim > Bildirimler"den kapatabilir (REPORT_DIGEST kategorisi).
    */

@@ -911,7 +911,7 @@
       "confirm": "Doğrula ve aç",
       "enabled": "İki adımlı doğrulama açıldı.",
       "disableTitle": "İki adımlı doğrulama kapatılsın mı?",
-      "disableText": "Onaylamak için şifrenizi girin.",
+      "disableText": "Onaylamak için şifrenizi ve doğrulama uygulamanızdaki 6 haneli kodu girin. Kapatınca telefonunuza bilgi SMS'i gelir.",
       "password": "Şifreniz",
       "disabled": "İki adımlı doğrulama kapatıldı."
     },
@@ -1153,6 +1153,9 @@
       "new": "Yeni müşteri mesajı {number} ({building})",
       "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
       "assigned": "Size müşteri mesajı atandı {number} ({building})"
+    },
+    "security": {
+      "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."
     }
   },
   "audit": {
@@ -1170,6 +1173,7 @@
         "refresh_reuse_detected": "Şüpheli oturum kullanımı: oturum kapatıldı",
         "2fa_enabled": "İki adımlı doğrulama açıldı",
         "2fa_disabled": "İki adımlı doğrulama kapatıldı",
+        "2fa_disable_failed": "İki adımlı doğrulama kapatma denemesi reddedildi",
         "password_reset_email": "Şifre e-postayla yenilendi",
         "view_as_start": "Kullanıcı gözüyle bakmaya başlandı",
         "view_as_stop": "Kullanıcı gözüyle bakma bitti"
@@ -1724,6 +1728,7 @@
     "totp_required": "Doğrulama kodu gerekli.",
     "invalid_totp": "Doğrulama kodu hatalı.",
     "totp_already_enabled": "İki adımlı doğrulama zaten açık.",
+    "totp_not_enabled": "İki adımlı doğrulama zaten kapalı.",
     "two_factor_setup_required": "Rolünüz gereği iki adımlı doğrulamayı açmanız gerekiyor.",
     "phone_taken": "Bu telefon numarası başka bir kişiye kayıtlı.",
     "version_conflict": "Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Güncel hali yüklendi, lütfen tekrar deneyin.",
@@ -7254,6 +7259,7 @@
       "FAULT_NO_ON_CALL": "Mesai dışı arıza, nöbetçi atanmamış: {building} {elevator}. Arıza {number}. {link}",
       "PASSWORD_RESET": "Artlift şifre sıfırlama kodunuz: {code}. 5 dakika geçerlidir. Kimseyle paylaşmayın.",
       "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor.",
+      "SECURITY_2FA_DISABLED": "{company}: hesabınızda iki adımlı doğrulama kapatıldı. Bunu siz yapmadıysanız hemen şifrenizi değiştirin ve yöneticinize haber verin.",
       "BACKUP_RESTORED": "Artlift: sistem {date} tarihli yedeğe geri döndürüldü. Ayrıntı: {link}",
       "BACKUP_RESTORE_FAILED": "Artlift UYARI: {date} tarihli yedeğe dönüş başarısız oldu, sistem eski hâlinde. Ayrıntı: {link}",
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
@@ -7374,6 +7380,7 @@
       "PASSWORD_RESET": "Şifre sıfırlama kodu",
       "PASSWORD_RESET_EMAIL": "Şifre sıfırlama e-postası",
       "SMS_TEST": "Deneme SMS'i",
+      "SECURITY_2FA_DISABLED": "İki adımlı doğrulama kapatıldı uyarısı",
       "QUOTE_OFFICE_APPROVED": "Teklif onayı (ofis kaydı)",
       "QUOTE_OFFICE_REJECTED": "Teklif reddi (ofis kaydı)",
       "MONTHLY_SUMMARY": "Aylık bakım özeti e-postası",

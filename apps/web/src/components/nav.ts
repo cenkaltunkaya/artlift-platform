@@ -116,7 +116,7 @@ export const NAV: NavGroup[] = [
       { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read', alias: ['maintenance'] },
       // Ar-Ge tur 11: tek takvim (bakım, denetim randevusu, izin, nöbet, tatil). Menüde yalnız ofiste; teknisyen kendi
       // takvimini adresle ve Ctrl+K aramasıyla açar (düz menüsü değişmedi).
-      { href: '/calendar', key: 'calendar', icon: CalendarRange, when: (can) => can('maintenance.read') || can('maintenance.perform'), inMenu: (can) => can('maintenance.read') },
+      { href: '/calendar', key: 'calendar', icon: CalendarRange, when: (can) => can('maintenance.read') || can('maintenance.perform') },
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
       { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: officeInspections, alias: ['inspections'] },
       // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
@@ -229,7 +229,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
-const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/me', '/tasks'];
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/calendar', '/me', '/tasks'];
 /**
  * Teknisyen menüsünde durmayan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). Ar-Ge tur 8 (22.12): ASSIGNED
  * kapsamlı kişi bu liste sayfalarını adresle de açamaz (yetki uyarısı; sunucu liste ucunda arama ister). Ayrıntı sayfaları açık.

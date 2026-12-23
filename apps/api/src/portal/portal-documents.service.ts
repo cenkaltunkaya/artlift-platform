@@ -54,7 +54,7 @@ export class PortalDocumentsService {
 
   /**
    * Bina yöneticisinin sözleşmesini görebileceği cariler (hesap ekstresiyle aynı kapsam): cari ataması → o cari;
-   * bina ataması → carinin tek etkin binası varsa. Aday/arşivli cari yok. `manager`: kişide yönetici ataması var mı.
+   * bina ataması → binanın carisi (23.12.2026 Cenk: çok binalı caride de her bina yöneticisi). Aday/arşivli cari yok. `manager`: kişide yönetici ataması var mı.
    */
   private async contractCustomers(tx: Tx, auth: AuthContext) {
     const rows = await tx.roleAssignment.findMany({
@@ -71,8 +71,7 @@ export class PortalDocumentsService {
       if (a.scopeType !== 'BUILDING') continue;
       const b = await tx.building.findFirst({ where: { id: a.scopeId, archivedAt: null }, select: { customerId: true } });
       if (!b) continue;
-      // Sözleşme carinin tüm binalarının ücretlerini içerir: çok binalı caride tek bina yöneticisi görmez.
-      if ((await tx.building.count({ where: { customerId: b.customerId, archivedAt: null } })) === 1) ids.add(b.customerId);
+      ids.add(b.customerId);
     }
     const active = ids.size ? await tx.customer.findMany({ where: { id: { in: [...ids] }, status: 'ACTIVE', archivedAt: null }, select: { id: true } }) : [];
     return { manager: rows.length > 0, customerIds: active.map((c) => c.id) };

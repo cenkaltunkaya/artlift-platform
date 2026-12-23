@@ -19,14 +19,14 @@ export type ReminderChannel = 'SMS' | 'EMAIL' | 'APP';
 
 /**
  * 22.12.2026 (Cenk): hatırlatmanın uygulama bildirimi alıcıları — carinin **ödeme yapan** portal kullanıcıları
- * (rolünde `portal.pay` olan, cariye ya da carinin tek etkin binasına atanmış; portal ekstre kuralıyla aynı) içinden
+ * (rolünde `portal.pay` olan, cariye ya da carinin herhangi bir etkin binasına atanmış; portal ekstre kuralıyla aynı, 23.12.2026) içinden
  * uygulamaya giriş yapmış (oturumu açık cihaz kaydı olan) kişiler. Sakin ve görevli borç hatırlatması almaz (ödeme
  * yöneticinin işidir). `pushOn`: telefon bildirimi izni ve anahtarı da olanlar (diğerleri hatırlatmayı uygulamanın
  * Bildirimler bölümünde görür).
  */
 export async function reminderAppRecipients(tx: Tx, customerId: string): Promise<{ userIds: string[]; pushOn: number }> {
   const buildings = await tx.building.findMany({ where: { customerId, archivedAt: null }, select: { id: true } });
-  const or = [{ scopeType: 'CUSTOMER' as const, scopeId: customerId }, ...(buildings.length === 1 ? [{ scopeType: 'BUILDING' as const, scopeId: buildings[0]!.id }] : [])];
+  const or = [{ scopeType: 'CUSTOMER' as const, scopeId: customerId }, ...(buildings.length ? [{ scopeType: 'BUILDING' as const, scopeId: { in: buildings.map((b) => b.id) } }] : [])];
   const users = await tx.user.findMany({
     where: {
       status: 'ACTIVE',

@@ -257,7 +257,7 @@ describe('Belgelerim: sözleşme', () => {
     expect((await bin(s.manager, `/portal/documents/contracts/${s.draft.id}/pdf`)).status).toBe(404);
   });
 
-  it('çok binalı caride tek bina yöneticisi sözleşmeyi görmez; cari yöneticisi görür', async () => {
+  it('çok binalı caride blok (bina) yöneticisi de cari yöneticisi de sözleşmeyi görür (23.12.2026); görevli görmez', async () => {
     const c = (await owner.post('/customers', { name: 'Yeşil Site' })).body as { id: string };
     const b1 = (await owner.post('/buildings', { customerId: c.id, name: 'A Blok' })).body as { id: string };
     const b2 = (await owner.post('/buildings', { customerId: c.id, name: 'B Blok' })).body as { id: string };
@@ -266,8 +266,11 @@ describe('Belgelerim: sözleşme', () => {
     const k = await contract(c.id, e1.id);
     const blockManager = await portalUser('BUILDING', b1.id, 'building_manager', '0532 720 00 01');
     const siteManager = await portalUser('CUSTOMER', c.id, 'building_manager', '0532 720 00 02');
-    expect((await blockManager.get(`/portal/documents?year=${Y}`)).body.contracts).toEqual([]);
-    expect((await bin(blockManager, `/portal/documents/contracts/${k.id}/pdf`)).status).toBe(404);
+    const blockStaff = await portalUser('BUILDING', b2.id, 'building_staff', '0532 720 00 03');
+    expect((await blockManager.get(`/portal/documents?year=${Y}`)).body.contracts.map((x: { id: string }) => x.id)).toEqual([k.id]);
+    expect((await bin(blockManager, `/portal/documents/contracts/${k.id}/pdf`)).status).toBe(200);
+    expect((await blockStaff.get(`/portal/documents?year=${Y}`)).body.contracts).toBeUndefined();
+    expect((await bin(blockStaff, `/portal/documents/contracts/${k.id}/pdf`)).status).toBe(403);
     expect((await siteManager.get(`/portal/documents?year=${Y}`)).body.contracts.map((x: { id: string }) => x.id)).toEqual([k.id]);
     expect((await bin(siteManager, `/portal/documents/contracts/${k.id}/pdf`)).status).toBe(200);
   });

@@ -1,6 +1,6 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, MessagesSquare, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
 import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -11,6 +11,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { useApprovalInbox } from '@/lib/approval-inbox';
+import { useConversationSummary } from '@/lib/conversations';
+import { usePortalInboxCount } from '@/lib/portal-inbox';
 import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { Avatar } from './ui/avatar';
@@ -54,7 +56,9 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
 function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
   // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
   const inbox = useApprovalInbox();
-  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total };
+  const portalMessages = usePortalInboxCount();
+  const conversations = useConversationSummary();
+  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages, customerMessages: conversations.data?.unread ?? 0 };
 }
 
 function CountBadge({ n, label }: { n: number; label: string }) {
@@ -233,9 +237,12 @@ export function useMobileTabs(): Tab[] | null {
   const t = useTranslations('nav');
   const can = useCan();
   const isCustomer = useIsCustomer();
+  const portalUnread = usePortalInboxCount();
   if (isCustomer) {
     const tabs: (Tab | false)[] = [
       { href: '/portal', label: t('tab.home'), icon: LayoutDashboard, also: ['/portal/elevators'] },
+      // 22.12.2026: Mesajlar (duyurular + konuşmalar), okunmamış sayısıyla.
+      { href: '/portal/messages', label: t('portalMessages'), icon: MessagesSquare, badge: portalUnread },
       can('portal.quote') && { href: '/portal/quotes', label: t('portalQuotes'), icon: FileText },
       can('portal.approve') && { href: '/portal/approvals', label: t('tab.approvals'), icon: UserCheck },
       can('portal.account') && { href: '/portal/account', label: t('portalAccount'), icon: Wallet },

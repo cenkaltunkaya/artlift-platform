@@ -453,9 +453,14 @@ export const paymentReminderSchema = z.object({
   customerIds: z.array(z.uuid()).min(1, 'errors.required').max(500),
   /** 7 gün içinde hatırlatma gönderilmiş carilere yine de gönder (uyarı onaylandı). */
   confirm: z.boolean().default(false),
-  /** Aşama 11: ofis gönderirken kanalı seçer (SMS ve/veya e-posta). */
-  channels: z.array(z.enum(['SMS', 'EMAIL'])).min(1, 'errors.required').max(2).default(['SMS']),
+  /**
+   * Aşama 11: ofis gönderirken kanalı seçer (SMS ve/veya e-posta). 22.12.2026: APP — carinin ödeme yapan portal
+   * kullanıcılarından uygulamaya giriş yapmış olanlara uygulama bildirimi (zil + telefon bildirimi).
+   */
+  channels: z.array(z.enum(['SMS', 'EMAIL', 'APP'])).min(1, 'errors.required').max(3).default(['SMS']),
 });
+/** Hatırlatma penceresi açılınca: seçili carilerde uygulama bildirimi alabilecek kişi sayısı. */
+export const paymentReminderPreviewSchema = z.object({ customerIds: z.array(z.uuid()).min(1, 'errors.required').max(500) });
 
 const serviceCodes = z.object(Object.fromEntries(SERVICE_CODE_KEYS.map((k) => [k, z.string().trim().max(40, 'errors.too_long').default('')])) as Record<(typeof SERVICE_CODE_KEYS)[number], z.ZodDefault<z.ZodString>>);
 

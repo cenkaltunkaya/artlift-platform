@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Zap, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, Zap, MessageCircle, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -33,7 +33,7 @@ export type NavItem = NavPage & {
   /** Yalnız teknisyenin düz menüsünde görünür (QR okut). */
   flatOnly?: true;
   /** Menüde sayı rozeti. */
-  count?: 'fieldUnprocessed' | 'approvals';
+  count?: 'fieldUnprocessed' | 'approvals' | 'portalMessages' | 'customerMessages';
   /**
    * Bu maddede birleşen sayfalar (sekme ya da alt bölüm). Madde ilk izinli sayfaya gider ve bunların hepsinde
    * seçili görünür. Verilirse maddenin kendi href/permission'ı yerine bunlar geçerlidir.
@@ -67,6 +67,8 @@ export const NAV: NavGroup[] = [
     key: 'portal',
     items: [
       { href: '/portal', key: 'portalHome', icon: Home, permission: 'portal.read', audience: 'customer' },
+      // 22.12.2026 (Cenk): Mesajlar — duyurular ve konuşmalar tek yerde; okunmamış sayısı rozette.
+      { href: '/portal/messages', key: 'portalMessages', icon: MessagesSquare, permission: 'portal.read', audience: 'customer', count: 'portalMessages' },
       { href: '/portal/quotes', key: 'portalQuotes', icon: FileText, permission: 'portal.quote', audience: 'customer' },
       { href: '/portal/work-orders', key: 'portalWorkOrders', icon: HardHat, permission: 'portal.workorder', audience: 'customer' },
       { href: '/portal/approvals', key: 'portalApprovals', icon: UserCheck, permission: 'portal.approve', audience: 'customer' },
@@ -122,8 +124,12 @@ export const NAV: NavGroup[] = [
       { href: '/contacts', key: 'contacts', icon: BookUser, permission: 'contact.read' },
       // Görüşme notları (20.12.2026): arıza dışı aramalar ve geri dönülecekler
       { href: '/calls', key: 'calls', icon: PhoneCall, permission: 'call.read' },
+      // 22.12.2026 (Cenk): müşterinin portal/uygulamadan yazdığı mesajlar; teknisyende yalnız kendisine yazılanlar.
+      { href: '/customer-messages', key: 'customerMessages', icon: MessageCircle, permission: 'conversation.reply', count: 'customerMessages', alias: ['customerMessages'] },
       { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
       { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
+      // 22.12.2026 (Cenk): müşterilere duyuru (uygulama bildirimi, isteğe bağlı SMS).
+      { href: '/announcements', key: 'announcements', icon: Megaphone, permission: 'announcement.manage', alias: ['announcements'] },
       // Ar-Ge tur 7: QR etiketi asansör listesinden seçilerek yazdırılır; aramada "etiket yazdır" buraya götürür.
       { href: '/elevators', key: 'labelPrint', icon: Tags, when: (can) => can('elevator.print_label'), menu: false, under: 'elevators' },
     ],
@@ -216,7 +222,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
-const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/on-call', '/me'];
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/me'];
 /**
  * Teknisyen menüsünde durmayan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). Ar-Ge tur 8 (22.12): ASSIGNED
  * kapsamlı kişi bu liste sayfalarını adresle de açamaz (yetki uyarısı; sunucu liste ucunda arama ister). Ayrıntı sayfaları açık.

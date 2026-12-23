@@ -188,7 +188,9 @@
       "partRequests": "Urgent part requests",
       "inspections": "Inspections / labels",
       "settings": "Company settings",
-      "fieldWorkOrders": "My jobs"
+      "fieldWorkOrders": "My jobs",
+      "announcements": "Customer announcement",
+      "customerMessages": "Customer conversations inbox"
     },
     "tabsLabel": "Tabs of this section",
     "notifications": "All notifications",
@@ -201,6 +203,9 @@
     "deleted": "Deleted records",
     "portalScorecard": "Performance scorecard",
     "diagnostics": "Find problems",
+    "announcements": "Announcements",
+    "portalMessages": "Messages",
+    "customerMessages": "Customer messages",
     "userMenu": "Account menu: {name}",
     "quickMenu": "Quick menu"
   },
@@ -670,7 +675,8 @@
       "inspection": "View inspection history, reports and defects in the portal (building manager)",
       "account": "View account balance, entries, receipts and statement in the portal (building manager)",
       "pay": "Pay online in the portal (building manager)",
-      "report_monthly": "Monthly maintenance summary in portal (building manager)"
+      "report_monthly": "Monthly maintenance summary in portal (building manager)",
+      "message": "Write messages to the company from the portal/app"
     },
     "stock": {
       "_title": "Materials and stock",
@@ -783,6 +789,16 @@
       "_title": "System",
       "backup": "View backups and restore the system to a backup",
       "diagnose": "Find problems and safe fixes (owner only)"
+    },
+    "announcement": {
+      "_title": "Announcements",
+      "manage": "Send announcements to customers and see history"
+    },
+    "conversation": {
+      "_title": "Customer messages",
+      "read": "See all customer messages",
+      "reply": "See and reply to customer messages addressed to them",
+      "manage": "Assign customer messages to staff"
     }
   },
   "settings": {
@@ -943,7 +959,12 @@
       "registration_approved": "Your registration was approved",
       "registration_rejected": "Your registration was not approved",
       "payment_receipt": "Your payment was received, the receipt is ready",
-      "manager_left": "A building manager deleted their account; the building has no manager left"
+      "manager_left": "A building manager deleted their account; the building has no manager left",
+      "payment_reminder": "You have an outstanding balance. Tap to see your account statement.",
+      "announcement_critical": "Critical announcement: {title}",
+      "announcement_urgent": "Urgent announcement: {title}",
+      "announcement_important": "Announcement: {title}",
+      "message_reply": "Your message has a reply ({number})"
     },
     "stock": {
       "negative": "Stock went negative: {material} ({depot})",
@@ -1018,7 +1039,10 @@
       "report_export_burst": "A staff member downloaded many reports in the last hour.",
       "field_unprocessed_created": "An unprocessed field record arrived",
       "user_deletion_requested": "New account deletion request",
-      "portal_manager_left": "A building has no manager left"
+      "portal_manager_left": "A building has no manager left",
+      "conversation_new": "New customer message ({number})",
+      "conversation_reply": "Customer replied ({number})",
+      "conversation_assigned": "Customer message assigned to you ({number})"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1091,7 +1115,12 @@
     "emptyUnread": "No unread notifications.",
     "loadMore": "Older notifications",
     "repeated": "×{count}",
-    "repeatedLabel": "received {count} times"
+    "repeatedLabel": "received {count} times",
+    "conversation": {
+      "new": "New customer message {number} ({building})",
+      "reply": "Customer replied {number} ({building})",
+      "assigned": "Customer message assigned to you {number} ({building})"
+    }
   },
   "audit": {
     "title": "Activity log",
@@ -1528,6 +1557,18 @@
       },
       "data_cleanup": {
         "run": "Bulk test data cleanup"
+      },
+      "announcement": {
+        "send": "Announcement sent to customers"
+      },
+      "conversation": {
+        "create": "Customer opened a new message",
+        "customer_reply": "Customer replied to a message",
+        "reply": "Customer message answered",
+        "note": "Internal note added to customer message",
+        "resolve": "Customer message marked resolved",
+        "reopen": "Customer message reopened",
+        "assign": "Customer message assigned"
       }
     },
     "generic": "{module}: other action",
@@ -1578,7 +1619,9 @@
       "contact": "Contact",
       "call": "Call note",
       "chain": "Linked records",
-      "data_cleanup": "Data cleanup"
+      "data_cleanup": "Data cleanup",
+      "announcement": "Announcement",
+      "conversation": "Customer message"
     },
     "filters": {
       "person": "Person",
@@ -1954,6 +1997,11 @@
     "diagnostic_not_fixable": "There is no automatic fix for this check.",
     "diagnostic_nothing_to_fix": "No records selected to fix.",
     "diagnostic_not_measurable": "This check cannot be measured right now.",
+    "announcement_target_empty": "Choose who the announcement goes to.",
+    "announcement_no_recipients": "There are no customer users in the chosen target.",
+    "conversation_building_required": "Please choose which building the message is about.",
+    "conversation_technician_invalid": "The selected technician does not serve this building. Choose from the list.",
+    "conversation_assignee_invalid": "This person cannot be assigned customer messages.",
     "quick_menu_unknown_item": "There is an unknown quick menu item.",
     "quick_menu_too_many": "Too many headings.",
     "quick_menu_duplicate": "The same item or heading cannot appear twice."
@@ -6315,19 +6363,26 @@
         "SMS_DISABLED": "SMS turned off",
         "NO_PHONE": "no phone",
         "EMAIL_DISABLED": "email disabled",
-        "NO_EMAIL": "no email"
+        "NO_EMAIL": "no email",
+        "NO_APP": "app not installed"
       },
       "channelTitle": "How should the reminder go?",
       "channelText": "{count} customers selected. The balance and a payment link are sent through the channels you choose.",
       "sendReminder": "Send reminder",
       "channel": {
         "SMS": "SMS",
-        "EMAIL": "Email"
+        "EMAIL": "Email",
+        "APP": "App notification"
       },
       "channelHint": {
         "SMS": "To the customer's phone (if SMS is enabled)",
-        "EMAIL": "To the customer's email (if email is enabled); uses no SMS credit"
-      }
+        "EMAIL": "To the customer's email (if email is enabled); uses no SMS credit",
+        "APP": "To the paying portal user (building manager) signed in to the phone app; free, the amount is not shown in the notification"
+      },
+      "appCount": "{users, plural, one {# person} other {# people}} ({customers, plural, one {# account} other {# accounts}}) · notifications on for {pushOn}",
+      "appUnavailable": "Unavailable: none of the paying users of the selected accounts is signed in to the phone app (app not installed).",
+      "appNoProvider": "Phone notification account not set up yet: the reminder appears in the app's Notifications, no phone alert is shown.",
+      "appChecking": "Checking app status…"
     },
     "summary": {
       "title": "Customer account",
@@ -6956,7 +7011,8 @@
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
       "DISK_FULL": "Artlift WARNING: the server disk is {percent}% full. Old backups were removed; the disk may need to be enlarged. {link}",
-      "FAULT_MANUAL": "{company}: {body}"
+      "FAULT_MANUAL": "{company}: {body}",
+      "ANNOUNCEMENT": "{company}: {title} - {body}"
     },
     "email": {
       "MAINTENANCE_FORM": {
@@ -7078,7 +7134,8 @@
       "BACKUP_RESTORE_FAILED": "Restore failed",
       "BACKUP_FAILED": "Backup failure alert",
       "DISK_FULL": "Disk almost full alert",
-      "FAULT_MANUAL": "Manual SMS from a fault (office)"
+      "FAULT_MANUAL": "Manual SMS from a fault (office)",
+      "ANNOUNCEMENT": "Announcement (customers)"
     },
     "channel": {
       "PUSH": "Push notification",
@@ -10071,7 +10128,8 @@
       "parts": "Parts",
       "search": "Search",
       "home": "My elevators",
-      "report": "Report fault"
+      "report": "Report fault",
+      "messages": "Messages"
     },
     "field": {
       "maintenances": "This month's maintenance",
@@ -10401,7 +10459,19 @@
         "CANCELLED": "Cancelled"
       },
       "pendingApprovals": "{count} records are waiting for your approval (open in web).",
-      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now."
+      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now.",
+      "account": {
+        "title": "My account",
+        "none": "There is no account statement you can view.",
+        "owes": "Outstanding balance",
+        "clear": "No debt",
+        "pay": "Pay",
+        "movements": "Recent entries",
+        "movement": "Entry",
+        "invoice": "Invoice {no}",
+        "openStatement": "Full statement and PDF (web)"
+      },
+      "accountLink": "My account: balance and statement"
     },
     "account": {
       "deleteTitle": "Delete my account",
@@ -11114,6 +11184,216 @@
     "errorText": "Please try again in a moment.",
     "retry": "Try again",
     "faultCount": "{count} not OK"
+  },
+  "announcements": {
+    "title": "Announcements",
+    "description": "Instant announcements to customers (managers, caretakers, residents); who got it and who read it.",
+    "new": "New announcement",
+    "empty": "No announcements sent yet",
+    "emptyText": "Send an announcement such as \"Power cut in your area\" to customers' phones.",
+    "sentTo": "To {count}",
+    "readBy": "{count} read",
+    "smsSent": "{count} SMS",
+    "sentBy": "Sent by {name}",
+    "sent": "Announcement sent to {count} people",
+    "recipients": "Recipients",
+    "readSummary": "{read} of {total} read",
+    "noRecipients": "No one in this list.",
+    "readAt": "Read · {at}",
+    "notRead": "Not read",
+    "stat": {
+      "sent": "Sent",
+      "read": "Read",
+      "unread": "Not read",
+      "sms": "SMS"
+    },
+    "filter": {
+      "all": "All",
+      "read": "Read",
+      "unread": "Not read"
+    },
+    "level": {
+      "CRITICAL": "Critical",
+      "URGENT": "Urgent",
+      "IMPORTANT": "Important"
+    },
+    "roles": {
+      "building_manager": "Building manager",
+      "building_staff": "Caretaker",
+      "resident": "Resident",
+      "other": "Other"
+    },
+    "form": {
+      "description": "Instant phone notification and a coloured announcement card in the portal.",
+      "content": "Announcement",
+      "title": "Title",
+      "titleHint": "Short title shown in the notification (max 80 characters).",
+      "titlePlaceholder": "Power cut in your area",
+      "body": "Text",
+      "bodyPlaceholder": "Planned power cut tomorrow 09:00-12:00. Please do not use the lift during these hours.",
+      "level": "Importance",
+      "levelHint": {
+        "CRITICAL": "Red; sent at once even at night, cannot be muted",
+        "URGENT": "Orange; after 21:00 it goes in the morning",
+        "IMPORTANT": "Blue; information"
+      },
+      "target": "Who",
+      "targetHint": "Customer-side people: building managers, caretakers, residents.",
+      "targetRequired": "Choose who the announcement goes to.",
+      "mode": {
+        "ALL": "Everyone",
+        "SELECTED": "Selected",
+        "DISTRICT": "By district"
+      },
+      "picked": "Selected",
+      "remove": "Remove {name}",
+      "search": "Search account, building or person",
+      "searchPlaceholder": "Type an account, building or person name",
+      "noMatch": "No match.",
+      "add": "Add",
+      "kind": {
+        "customer": "Account (all buildings)",
+        "building": "Building",
+        "user": "Person"
+      },
+      "districts": "Districts",
+      "buildingCount": "{count} buildings",
+      "noDistricts": "No district on building records.",
+      "roles": "Customer role",
+      "rolesHint": "If none is ticked it goes to all. People picked by name always get it.",
+      "channels": "Channels",
+      "channel": {
+        "APP": "App notification",
+        "WEB": "Portal (web) notification",
+        "SMS": "Also send SMS"
+      },
+      "channelHint": {
+        "APP": "To people signed in to the phone app; free",
+        "WEB": "In the portal bell and as a coloured card in Messages; free",
+        "SMS": "Paid; not sent if the account's SMS setting is off. Off by default."
+      },
+      "preview": "Preview",
+      "recipients": "{count, plural, one {Goes to # person} other {Goes to # people}}",
+      "appSummary": "In the app: {users} people (phone notifications on for {pushOn})",
+      "smsSummary": "SMS: {count} people, about {segments} SMS",
+      "noRecipients": "No customer users in this target.",
+      "looksLike": "Customers will see:",
+      "send": "Send",
+      "sendNow": "Send now",
+      "confirmTitle": "Send to {count} people?",
+      "confirmText": "A sent announcement cannot be edited. App and portal notifications are free.",
+      "confirmSms": "SMS will also go: {count} people, about {segments} SMS (paid). A sent announcement cannot be edited."
+    },
+    "new_badge": "New"
+  },
+  "portalMessages": {
+    "title": "Messages",
+    "description": "Company announcements and your conversations.",
+    "announcements": "Announcements",
+    "announcementsHint": "Announcements the company sent you.",
+    "unread": "{count} unread announcements",
+    "noAnnouncements": "No announcements yet.",
+    "newMessage": "New message",
+    "conversations": "My messages",
+    "conversationsHint": "Topics you wrote to the company and replies.",
+    "conversationsUnread": "{count, plural, one {# new reply} other {# new replies}}",
+    "noConversations": "You have no messages yet.",
+    "noConversationsHint": "You can write to management, the office or your building's technician.",
+    "newReply": "New reply",
+    "resolved": "Resolved",
+    "resolvedHint": "The company marked this as resolved. Writing again reopens it.",
+    "companyPrefix": "Company:",
+    "youPrefix": "You:",
+    "to": {
+      "MANAGEMENT": "Management",
+      "OFFICE": "Office / accounting",
+      "TECHNICIAN": "Technical / technician"
+    },
+    "new": {
+      "title": "New message",
+      "description": "Write to the company; you will be notified when they reply.",
+      "to": "Who are you writing to?",
+      "hint": {
+        "MANAGEMENT": "Company management: contract, complaint, suggestion",
+        "OFFICE": "Invoice, payment, documents, appointments",
+        "TECHNICIAN": "Your building's technician: technical question"
+      },
+      "pickRecipient": "Choose who you are writing to.",
+      "building": "Which building?",
+      "pickBuilding": "Choose a building",
+      "technician": "Technician",
+      "pickTechnician": "Choose a technician",
+      "technicianOne": "Your message goes to your building's technician: {name}",
+      "noTechnician": "No technician is assigned to your building. You can write to the office.",
+      "subject": "Subject",
+      "subjectPlaceholder": "e.g. Door closes noisily",
+      "body": "Your message",
+      "bodyHint": "For a breakdown use \"Report fault\"; if someone is trapped, call the company right away.",
+      "send": "Send",
+      "sent": "Your message was sent"
+    }
+  },
+  "conversations": {
+    "title": "Customer messages",
+    "description": "Messages customers write from the portal and app. Reply, add internal notes, mark resolved.",
+    "filter": {
+      "unassigned": "Unassigned",
+      "mine": "Assigned to me",
+      "open": "Open",
+      "resolved": "Resolved",
+      "all": "All"
+    },
+    "search": "Search subject, number, customer or building",
+    "customerFilterClear": "Customer: {name} ✕",
+    "emptySearch": "No messages match your search.",
+    "empty": {
+      "unassigned": "No unassigned messages.",
+      "mine": "No open messages assigned to you.",
+      "open": "No open messages.",
+      "resolved": "No resolved messages.",
+      "all": "No customer messages yet."
+    },
+    "emptyHint": "Customers write from the Messages tab in the portal and app; messages appear here and you get notified.",
+    "status": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "waiting": "Awaiting reply",
+    "unreadLabel": "unread",
+    "staffPrefix": "Staff:",
+    "recipient": {
+      "MANAGEMENT": "To management",
+      "OFFICE": "To office",
+      "TECHNICIAN": "To technician"
+    },
+    "assignedTo": "Assigned: {name}",
+    "unassigned": "Unassigned",
+    "assignee": "Assigned staff",
+    "assignedToast": "Assignment saved",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen",
+    "resolvedToast": "Marked as resolved",
+    "reopenedToast": "Message reopened",
+    "resolvedHint": "This message is resolved. A new message reopens it.",
+    "writer": "Written by",
+    "customer": "Customer",
+    "building": "Building",
+    "you": "You",
+    "internalBadge": "Internal note · hidden from customer",
+    "internalToggle": "Save as internal note (not sent to customer)",
+    "replyPlaceholder": "Write your reply",
+    "notePlaceholder": "Write an internal note (staff only)",
+    "send": "Send",
+    "saveNote": "Save note",
+    "sent": "Reply sent; customer notified",
+    "noteSaved": "Internal note saved",
+    "noAttachments": "Photo/file attachments are not available yet; call the customer if needed.",
+    "cardTitle": "Customer messages",
+    "cardOpen": "{count, plural, one {# open message} other {# open messages}}",
+    "cardLast": "Last message {when}",
+    "cardEmpty": "No messages",
+    "cardEmptyHint": "This customer's portal/app users have not written yet.",
+    "cardAll": "See all messages"
   },
   "quickMenu": {
     "title": "Quick menu",

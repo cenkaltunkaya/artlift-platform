@@ -202,6 +202,9 @@
     "suppliersTab": "Tedarikçiler",
     "deleted": "Silinenler",
     "portalScorecard": "Performans karnesi",
+    "tasks": "Görevler",
+    "calendar": "Takvim",
+    "portalDocuments": "Belgelerim",
     "diagnostics": "Sorunları tara",
     "announcements": "Duyurular",
     "portalMessages": "Mesajlar",
@@ -790,6 +793,11 @@
       "backup": "Yedekleri görme ve sistemi bir yedeğe geri döndürme",
       "diagnose": "Sorunları tarama ve güvenli düzeltmeler (yalnız yetkili)"
     },
+    "task": {
+      "_title": "Görevler",
+      "read": "Görevleri görme ve kendisine atananı tamamlama",
+      "manage": "Görev açma, düzenleme, iptal ve herkesin görevini tamamlama"
+    },
     "announcement": {
       "_title": "Duyurular",
       "manage": "Müşterilere duyuru gönderme ve gönderim geçmişi"
@@ -942,7 +950,8 @@
       "parts_rejected": "Müşteri parçayı onaylamadı · {number} · {building} {elevator}",
       "parts_customer_silent": "Müşteri {hours} saattir cevap vermedi — telefonla arayın · {number} · {building} {elevator}",
       "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})",
-      "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}"
+      "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}",
+      "survey_low": "Düşük memnuniyet puanı ({rating}/5) · {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -1040,6 +1049,7 @@
       "field_unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
       "user_deletion_requested": "Yeni hesap silme talebi var",
       "portal_manager_left": "Yöneticisi kalmayan bina var",
+      "task_due": "Bir görevinizin zamanı geldi",
       "conversation_new": "Yeni müşteri mesajı ({number})",
       "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
       "conversation_assigned": "Size müşteri mesajı atandı ({number})"
@@ -1116,6 +1126,12 @@
     "loadMore": "Daha eski bildirimler",
     "repeated": "×{count}",
     "repeatedLabel": "{count} kez geldi",
+    "task": {
+      "due": "Görevin zamanı geldi: {title}"
+    },
+    "elevator": {
+      "warranty_expiring": "{code} garantisi {until} tarihinde bitiyor, bakım sözleşmesi teklif edin · {building} {elevator}"
+    },
     "conversation": {
       "new": "Yeni müşteri mesajı {number} ({building})",
       "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
@@ -1211,7 +1227,8 @@
         "activate": "Asansör aktif edildi",
         "drive_type": "Asansörün tahrik tipi seçildi",
         "out_of_service": "Asansör kullanım dışı işaretlendi",
-        "run_state_restored": "Arıza iptaliyle asansör durumu geri alındı"
+        "run_state_restored": "Arıza iptaliyle asansör durumu geri alındı",
+        "warranty_notice": "Garanti bitiyor bildirimi gönderildi"
       },
       "import": {
         "run": "Toplu veri aktarımı yapıldı"
@@ -1249,7 +1266,9 @@
         "seen": "Teknisyen arızayı gördü",
         "delete": "Arıza silindi",
         "restore": "Arıza geri getirildi",
-        "sms": "Arızadan müşteriye SMS gönderildi"
+        "sms": "Arızadan müşteriye SMS gönderildi",
+        "survey_sent": "Memnuniyet anketi gönderildi",
+        "survey_answer": "Memnuniyet anketi yanıtlandı"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1558,6 +1577,12 @@
       "data_cleanup": {
         "run": "Test verisi toplu temizliği"
       },
+      "task": {
+        "create": "Görev açıldı",
+        "update": "Görev düzenlendi",
+        "complete": "Görev tamamlandı",
+        "cancel": "Görev iptal edildi"
+      },
       "announcement": {
         "send": "Müşterilere duyuru gönderildi"
       },
@@ -1620,6 +1645,7 @@
       "call": "Görüşme notu",
       "chain": "Bağlı kayıtlar",
       "data_cleanup": "Veri temizliği",
+      "task": "Görev",
       "announcement": "Duyuru",
       "conversation": "Müşteri mesajı"
     },
@@ -1993,6 +2019,14 @@
     "chain_blocked": "Bu zincirde geri alınamayan bir kayıt var; hiçbir şey değiştirilmedi.",
     "chain_permission_missing": "Bu zincirin bazı halkaları için yetkiniz yok; hiçbir şey değiştirilmedi.",
     "chain_nothing_to_do": "Geri alınacak bir şey kalmamış.",
+    "task_ref": "Bağlanan kayıt bulunamadı.",
+    "task_assignee": "Görev yalnız görevleri görebilen aktif personele verilebilir.",
+    "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş).",
+    "calendar_range_too_long": "En çok 62 günlük aralık seçilebilir.",
+    "survey_already_answered": "Bu anket daha önce yanıtlandı. Teşekkür ederiz.",
+    "survey_expired": "Bu anket bağlantısının süresi doldu.",
+    "invalid_year": "Geçerli bir yıl seçin.",
+    "archive_too_large": "Bu yılın belgeleri tek dosyaya sığmıyor; belgeleri tek tek indirin.",
     "diagnostics_busy": "Şu anda başka bir tarama sürüyor. Biraz sonra yeniden deneyin.",
     "diagnostic_not_fixable": "Bu kontrol için otomatik düzeltme yok.",
     "diagnostic_nothing_to_fix": "Düzeltilecek kayıt seçilmedi.",
@@ -2340,7 +2374,9 @@
       "technician": "Teknisyen",
       "runState": "Durum",
       "WAITING_PARTS": "Parça bekleyenler",
-      "NOT_WORKING": "Servis dışı"
+      "NOT_WORKING": "Servis dışı",
+      "warranty": "Garanti",
+      "warrantyExpiring": "Garantisi bitenler (60 gün)"
     },
     "selected": "{count} asansör seçili",
     "selectAll": "Görünenlerin hepsini seç",
@@ -2413,7 +2449,9 @@
       "maintenanceDayHint": "Her ay bakım bu güne planlanır. Ofis bakım listesinden değiştirebilir.",
       "maintenanceDayNone": "Gün yok (ofis planlar)",
       "maintenanceDayOption": "Her ayın {day}. günü",
-      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)"
+      "staffNotListed": "Kayıtlı kişi (personel listesinde yok)",
+      "handoverDate": "Montaj teslim tarihi",
+      "handoverDateHint": "Garanti bitişi boşsa teslim tarihi + ayardaki garanti süresi (varsayılan 24 ay) olarak doldurulur."
     },
     "archiveTitle": "Asansör arşivlensin mi?",
     "archiveText": "Asansör listelerden kalkar. Kayıt silinmez; arşivden geri alınabilir.",
@@ -2440,7 +2478,9 @@
       "choose": "Personel seçin"
     },
     "openFault": "Arıza aç",
-    "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez."
+    "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez.",
+    "warrantyInfo": "Garantide: {date} tarihine kadar ({days} gün kaldı).",
+    "warrantyOfferContract": "Bakım sözleşmesi teklif et"
   },
   "labels": {
     "title": "QR etiketleri",
@@ -3635,6 +3675,22 @@
       "hourMin": "{hours} sa {minutes} dk",
       "hour": "{hours} sa",
       "title": "Sahaya varış hedefi: {target} (açılıştan itibaren)"
+    },
+    "warranty": {
+      "alert": "Garanti kapsamında — ücret yazma.",
+      "alertUntil": "Garanti kapsamında ({date} tarihine kadar) — ücret yazma."
+    },
+    "survey": {
+      "title": "Memnuniyet anketi",
+      "status": {
+        "WAITING": "Yanıt bekleniyor",
+        "ANSWERED": "Yanıtlandı",
+        "EXPIRED": "Süresi doldu"
+      },
+      "ratingOf": "5 üzerinden {rating}",
+      "noComment": "Yorum yazılmadı.",
+      "waitingText": "Anket bağlantısı {date} tarihinde bina yöneticisine gönderildi; henüz yanıtlanmadı.",
+      "expiredText": "Anket bağlantısı {date} tarihinde gönderildi; yanıtlanmadan süresi doldu."
     }
   },
   "fieldFaults": {
@@ -3807,6 +3863,64 @@
       }
     }
   },
+  "calendar": {
+    "title": "Takvim",
+    "description": "Bakım planı, denetim randevuları, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
+    "selfNote": "Yalnız kendi bakımlarınızı, denetim randevularınızı, izninizi ve nöbetinizi görüyorsunuz.",
+    "view": {
+      "label": "Görünüm",
+      "month": "Ay",
+      "week": "Hafta"
+    },
+    "prev": {
+      "month": "Önceki ay",
+      "week": "Önceki hafta"
+    },
+    "next": {
+      "month": "Sonraki ay",
+      "week": "Sonraki hafta"
+    },
+    "today": "Bugün",
+    "filter": {
+      "technician": "Teknisyen",
+      "all": "Tüm teknisyenler"
+    },
+    "kind": {
+      "MAINTENANCE": "Bakım",
+      "INSPECTION": "Denetim randevusu",
+      "LEAVE": "İzin",
+      "ONCALL": "Nöbet",
+      "HOLIDAY": "Resmi tatil"
+    },
+    "legend": "Renk açıklaması",
+    "legendConflict": "Teknisyen o gün izinde",
+    "count": {
+      "maintenance": "{count, plural, one {# bakım} other {# bakım}}",
+      "inspection": "{count, plural, one {# denetim} other {# denetim}}"
+    },
+    "more": "+{count} daha",
+    "onCallLine": "Nöbetçi: {name}",
+    "onLeave": "İzinde",
+    "onLeaveWarning": "Teknisyen bu gün izinde",
+    "reassign": "Teknisyene ver",
+    "conflictHint": "{count, plural, one {# iş izindeki teknisyende.} other {# iş izindeki teknisyende.}} Güne basın ve \"Teknisyene ver\" ile bakım planından başka teknisyene verin.",
+    "leave": {
+      "pending": "Onay bekliyor",
+      "pendingShort": "onay bekliyor",
+      "half": "yarım gün"
+    },
+    "noTechnician": "Teknisyen yok",
+    "noItems": "Bu günde kayıt yok.",
+    "emptyRange": "Bu aralıkta kayıt yok.",
+    "pickDay": "Ayrıntı için bir güne basın.",
+    "truncated": "Çok fazla kayıt var; bir kısmı gösterilmiyor. Teknisyene göre süzün ya da hafta görünümüne geçin.",
+    "band": {
+      "maintenance": "Bakım",
+      "inspection": "Denetim",
+      "leave": "İzin",
+      "conflicts": "İzinle çakışan"
+    }
+  },
   "register": {
     "title": "Müşteri portalına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
@@ -3930,6 +4044,44 @@
       "urgent": "Firmayı şimdi ara",
       "nightLine": "Nöbet hattı"
     }
+  },
+  "portalDocuments": {
+    "title": "Belgelerim",
+    "description": "Sözleşme, denetim raporları, bakım ve arıza formları, makbuzlar ve karne tek yerde.",
+    "downloadAll": "{year} yılının tüm belgelerini indir",
+    "zipDone": "Belgeler indirildi.",
+    "nextMaintenance": "Sonraki bakım:",
+    "labelValid": "Etiket geçerlilik:",
+    "notPlanned": "Planlanmadı",
+    "noLabel": "Etiket yok",
+    "headerList": "Asansörlerin sonraki bakımı ve etiketi",
+    "kinds": "Belge türleri",
+    "year": "Yıl",
+    "kind": {
+      "contracts": "Sözleşme",
+      "inspections": "Denetim raporları",
+      "maintenance": "Bakım formları",
+      "faults": "Arıza formları",
+      "receipts": "Makbuzlar",
+      "scorecards": "Karne"
+    },
+    "empty": "{year} yılında bu türde belge yok.",
+    "emptyContracts": "Görüntülenecek sözleşme yok.",
+    "contractStatus": {
+      "ACTIVE": "Aktif",
+      "EXPIRED": "Süresi doldu",
+      "TERMINATED": "Feshedildi"
+    },
+    "openPdf": "{name} belgesini aç",
+    "openFile": "Dosyayı aç",
+    "reportNo": "Rapor no {no}",
+    "maintenanceTitle": "{month} bakım formu · {elevator}",
+    "faultTitle": "{number} servis formu · {elevator}",
+    "trapped": "Mahsur kalma",
+    "statementTitle": "{year} hesap ekstresi",
+    "reversed": "Ters kaydedildi",
+    "monthlyTitle": "{month} aylık bakım özeti",
+    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir."
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -4972,7 +5124,8 @@
       "copyText": "{number} teklifinin kalemleri, carisi, asansörleri, notları ve indirimi yeni bir taslağa kopyalanır. Yeni teklif kendi numarasını alır; tarih bugündür, geçerlilik süresi varsayılan olur. Durum, onay, gönderim ve arıza bağlantısı kopyalanmaz.",
       "copyConfirm": "Kopyala ve düzenle",
       "copied": "{number} taslağı açıldı; düzenleyip gönderebilirsiniz.",
-      "copyCancel": "Vazgeç"
+      "copyCancel": "Vazgeç",
+      "warrantyWarning": "Garanti kapsamında — ücret yazma. Garantideki asansör: {elevators}."
     },
     "settings": {
       "title": "Teklif ayarları",
@@ -7012,6 +7165,7 @@
       "BACKUP_FAILED": "Artlift UYARI: {hours} saattir başarılı gece yedeği yok. Lütfen teknik destekle görüşün. {link}",
       "DISK_FULL": "Artlift UYARI: sunucu diski %{percent} dolu. Eski yedekler temizlendi; disk büyütülmesi gerekebilir. {link}",
       "FAULT_MANUAL": "{company}: {body}",
+      "FAULT_SURVEY": "{company}: {building} asansörünüzdeki arıza ({number}) giderildi. Hizmetimizi 1-5 arası puanlar mısınız? {link}",
       "ANNOUNCEMENT": "{company}: {title} - {body}"
     },
     "email": {
@@ -7135,6 +7289,7 @@
       "BACKUP_FAILED": "Yedek alınamadı uyarısı",
       "DISK_FULL": "Disk doluyor uyarısı",
       "FAULT_MANUAL": "Arızadan elle SMS (ofis)",
+      "FAULT_SURVEY": "Memnuniyet anketi SMS'i",
       "ANNOUNCEMENT": "Duyuru (müşterilere)"
     },
     "channel": {
@@ -7318,7 +7473,11 @@
       "appText": "Müşteri telefon uygulamasını kullanıyorsa bildirimler ücretsiz gider. SMS'ler varsayılan olarak yine gönderilir.",
       "skipSmsWhenPush": "Uygulamada bildirimi açık olana SMS gönderme",
       "skipSmsWhenPushHint": "Açıksa, aynı numarayla uygulamada bildirimi açık olan kişiye acil olmayan SMS gitmez. Ekip yolda, mahsur kalma gibi acil SMS'ler her zaman gider.",
-      "appManagerCount": "{count, plural, =0 {Henüz uygulamayı kullanan bina yöneticisi yok} one {# bina yöneticisi uygulamada bildirim alıyor} other {# bina yöneticisi uygulamada bildirim alıyor}}"
+      "appManagerCount": "{count, plural, =0 {Henüz uygulamayı kullanan bina yöneticisi yok} one {# bina yöneticisi uygulamada bildirim alıyor} other {# bina yöneticisi uygulamada bildirim alıyor}}",
+      "surveyTitle": "Memnuniyet anketi",
+      "surveyText": "Arıza sahada kapanınca bina yöneticisinin telefonuna tek soruluk anket bağlantısı gider (1–5 yıldız ve isteğe bağlı yorum). Aynı binaya en çok {days} günde bir gider. Her anket bir SMS'tir.",
+      "surveyEnabled": "Arıza kapanınca memnuniyet anketi gönder",
+      "surveyEnabledHint": "Varsayılan kapalı (SMS ücreti). Yönetici telefonu girilmemiş binaya gönderilmez; sessiz saatte sabahı bekler. Metni Mesaj metinleri'nden değiştirebilirsiniz."
     },
     "templates": {
       "title": "Mesaj metinleri",
@@ -7427,6 +7586,10 @@
     "FAULT_OVERDUE": {
       "title": "Hedef süreyi aşan arızalar",
       "description": "Sahaya varış hedefi geçen arıza için bir kez uyarı (size atanmışsa ya da arıza atıyorsanız)."
+    },
+    "TASK_REMINDERS": {
+      "title": "Görev hatırlatmaları",
+      "description": "Size atanan görevin son zamanı geldiğinde bir kez uyarı."
     }
   },
   "unsubscribe": {
@@ -8731,7 +8894,8 @@
       "warning": {
         "NO_SMS_PHONE": "SMS gidemeyecek — müşteriyi telefonla arayın.",
         "LATE_REQUEST": "Geç gelen talep: arıza kapandıktan sonra ulaştı (teknisyen çekimsiz yerdeydi).",
-        "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin."
+        "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin.",
+        "IN_WARRANTY": "Garanti kapsamında — ücret yazma. Asansör garantide; teklif hazırlamadan önce kontrol edin."
       },
       "transfer": "Transfer yap",
       "requestTitle": "Teknisyenin talebi",
@@ -9467,7 +9631,12 @@
         "NONE": "Etiket yok"
       },
       "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
-      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır."
+      "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır.",
+      "survey": "Memnuniyet anketi",
+      "surveyValue": "{avg} / 5 ({n} yanıt)",
+      "surveyResponses": "{n} yanıt",
+      "surveyNone": "Yanıt yok",
+      "surveyShort": "Memnuniyet"
     }
   },
   "reportPages": {
@@ -9836,7 +10005,9 @@
       "report": {
         "dashboard": "Yönetim paneli",
         "monthly-summary": "Aylık bakım özeti",
-        "scorecard": "Performans karnesi"
+        "scorecard": "Performans karnesi",
+        "portal-documents": "Portal: yıllık belgeler",
+        "portal-contract": "Portal: sözleşme"
       },
       "noFilters": "Süzgeç yok",
       "personal": "Kişisel veri",
@@ -10865,6 +11036,130 @@
     "reasonHint": "İsteğe bağlı. İşlem geçmişine ve iptal nedenine yazılır.",
     "doneToast": "{count, plural, one {# kayıt geri alındı.} other {# kayıt sırayla geri alındı.}}",
     "baytWarning": "BAYT'a aktarılmış bir borcun ters kaydı yazıldı: muhasebede iade/düzeltme faturası gerekir."
+  },
+  "tasks": {
+    "title": "Görevler",
+    "description": "Kime, ne zaman, ne yapılacak: teklif takibi, tahsilat araması, yenileme görüşmesi.",
+    "descriptionScoped": "Size verilen görevler. Bitince \"Tamamla\"ya basın.",
+    "add": "Görev ekle",
+    "new": "Yeni görev",
+    "newHint": "Zamanı gelince görev verilen kişiye bildirim gider.",
+    "edit": "Düzenle",
+    "linkedTo": "{type}: {label}",
+    "created": "Görev eklendi.",
+    "updated": "Görev kaydedildi.",
+    "completed": "Görev tamamlandı.",
+    "cancelled": "Görev iptal edildi.",
+    "me": "{name} (ben)",
+    "field": {
+      "title": "Ne yapılacak",
+      "titlePlaceholder": "Ör. Teklifi telefonla sor",
+      "assignee": "Kime",
+      "when": "Ne zaman",
+      "date": "Gün",
+      "time": "Saat",
+      "timeHint": "Boş bırakılırsa 09:00",
+      "note": "Not",
+      "notePlaceholder": "İsteğe bağlı ayrıntı",
+      "result": "Sonuç notu",
+      "resultPlaceholder": "İsteğe bağlı: ne oldu?"
+    },
+    "quick": {
+      "today": "Bugün",
+      "tomorrow": "Yarın",
+      "week": "1 hafta sonra"
+    },
+    "refType": {
+      "CUSTOMER": "Cari",
+      "QUOTE": "Teklif",
+      "FAULT": "Arıza",
+      "CONTRACT": "Sözleşme",
+      "MAINTENANCE": "Bakım",
+      "CALL": "Görüşme"
+    },
+    "status": {
+      "OPEN": "Açık",
+      "DONE": "Tamamlandı",
+      "CANCELLED": "İptal"
+    },
+    "overdue": "Gecikti",
+    "due": "Son: {when}",
+    "toMe": "Bana",
+    "to": "Kime: {name}",
+    "doneBy": "{name} tamamladı · {when}",
+    "complete": "Tamamla",
+    "completeOne": "Tamamla: {title}",
+    "actions": "Görev işlemleri",
+    "cancel": "İptal et",
+    "cancelTitle": "Görev iptal edilsin mi?",
+    "cancelText": "Görev silinmez; iptal edildi olarak kalır ve artık bildirim gitmez.",
+    "cardTitle": "Görevler",
+    "cardOpen": "{count, plural, one {# açık görev} other {# açık görev}}",
+    "cardOverdue": "{count, plural, one {# görev gecikti} other {# görev gecikti}}",
+    "cardEmpty": "Görev yok",
+    "cardEmptyHint": "Açık görev yok.",
+    "cardAll": "Tüm görevler ({count})",
+    "todayTitle": "Bugünkü görevlerim",
+    "todayCount": "{count, plural, one {Bugün # görev} other {Bugün # görev}}",
+    "todayOverdue": "{total} görev, {count} tanesi gecikti",
+    "todayAll": "Tümü",
+    "stat": {
+      "open": "Açık",
+      "overdue": "Geciken"
+    },
+    "callbacks": "{count, plural, one {# geri dönülecek görüşme var} other {# geri dönülecek görüşme var}}",
+    "viewLabel": "Görünüm",
+    "view": {
+      "mine": "Bana atanan",
+      "created": "Benim açtıklarım",
+      "all": "Tümü"
+    },
+    "filterLabel": "Durum",
+    "filter": {
+      "open": "Açık",
+      "overdue": "Geciken",
+      "done": "Tamamlanan",
+      "cancelled": "İptal"
+    },
+    "recordFilterClear": "Kayıt süzgecini kaldır",
+    "empty": {
+      "open": "Açık görev yok.",
+      "overdue": "Geciken görev yok.",
+      "done": "Tamamlanan görev yok.",
+      "cancelled": "İptal edilen görev yok."
+    },
+    "emptyHint": "Cari, teklif, arıza ya da sözleşme sayfasından da görev ekleyebilirsiniz.",
+    "more": "İlk 200 görev gösteriliyor.",
+    "myTasks": "Görevlerim",
+    "myTasksCount": "{count, plural, =0 {Açık görev yok} one {# açık görev} other {# açık görev}}",
+    "myTasksOverdue": "{count} gecikti",
+    "fromCall": "Görev yap",
+    "fromCallTitle": "Geri dön: {who}"
+  },
+  "survey": {
+    "title": "Hizmetimizi değerlendirin",
+    "subtitle": "{company} — tek soru, 10 saniye.",
+    "faultOn": "Arıza {number} · {date} tarihinde giderildi",
+    "question": "Hizmetimizden ne kadar memnun kaldınız?",
+    "starLabel": "{n} yıldız",
+    "ratingText": {
+      "1": "Hiç memnun değilim",
+      "2": "Memnun değilim",
+      "3": "İdare eder",
+      "4": "Memnunum",
+      "5": "Çok memnunum"
+    },
+    "comment": "Yorumunuz (isteğe bağlı)",
+    "commentHint": "En çok 500 karakter.",
+    "pickRating": "Lütfen 1 ile 5 arasında bir yıldız seçin.",
+    "send": "Gönder",
+    "thanksTitle": "Teşekkür ederiz",
+    "thanksText": "Değerlendirmeniz {company} ekibine iletildi.",
+    "answered": "Bu anket yanıtlandı.",
+    "expiredTitle": "Bağlantının süresi doldu",
+    "expiredText": "Görüşleriniz için {company} firmasını arayabilirsiniz.",
+    "invalidTitle": "Bağlantı geçersiz",
+    "invalidText": "Bu anket bağlantısı bulunamadı. SMS'teki bağlantıyı eksiksiz açtığınızdan emin olun."
   },
   "diagnostics": {
     "title": "Sorunları tara",

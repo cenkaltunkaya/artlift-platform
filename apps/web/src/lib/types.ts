@@ -195,6 +195,9 @@ export type Elevator = {
   detectionReportDone: boolean;
   warrantyStatus: 'UNKNOWN' | 'IN_WARRANTY' | 'OUT_OF_WARRANTY';
   warrantyUntil: string | null;
+  /** Ar-Ge tur 11: montaj teslim tarihi ve sunucunun hesapladığı garanti durumu */
+  handoverDate: string | null;
+  warranty?: { active: boolean; until: string | null; daysLeft: number | null };
   /** Aşama 8 */
   driveType: 'HYDRAULIC' | 'TRACTION_MR' | 'TRACTION_MRL' | null;
   lifecycle: 'ACTIVE' | 'INSTALLING';

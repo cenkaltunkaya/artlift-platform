@@ -1,6 +1,6 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, Check, Ellipsis, PhoneIncoming, PhoneOutgoing } from 'lucide-react';
+import { Archive, Check, Ellipsis, ListTodo, PhoneIncoming, PhoneOutgoing } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -11,8 +11,9 @@ import { Field, Textarea } from '@/components/ui/field';
 import { Badge } from '@/components/ui/misc';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { useConfirm } from '@/components/confirm';
+import { TaskDialog } from '@/components/tasks/task-dialog';
 import { post } from '@/lib/api';
-import type { CallNote } from '@/lib/calls';
+import { callWho, type CallNote } from '@/lib/calls';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { displayPhone, useDate } from '@/lib/format';
@@ -27,6 +28,9 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
   const d = useDate();
   const can = useCan();
   const [done, setDone] = useState(false);
+  // Ar-Ge tur 11: "Görev yap" — geri dönüşü bir kişiye ve saate verir (görev bu görüşmeye bağlanır).
+  const [tasking, setTasking] = useState(false);
+  const tt = useTranslations('tasks');
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
@@ -120,6 +124,11 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
                 </Button>
               </MenuTrigger>
               <MenuContent>
+                {open && can('task.manage') && (
+                  <MenuItem icon={<ListTodo />} onSelect={() => setTasking(true)}>
+                    {tt('fromCall')}
+                  </MenuItem>
+                )}
                 <MenuItem danger icon={<Archive />} onSelect={archive}>
                   {t('archive')}
                 </MenuItem>
@@ -129,6 +138,14 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
         </div>
       )}
       {done && <DoneDialog id={n.id} onClose={() => setDone(false)} />}
+      {tasking && (
+        <TaskDialog
+          open
+          onOpenChange={setTasking}
+          refTo={{ type: 'CALL', id: n.id, label: callWho(n) || (phone ? displayPhone(phone) : null) }}
+          defaultTitle={tt('fromCallTitle', { who: callWho(n) || (phone ? displayPhone(phone) : '') })}
+        />
+      )}
       {dialog}
     </li>
   );
@@ -146,6 +163,7 @@ function DoneDialog({ id, onClose }: { id: string; onClose: () => void }) {
     try {
       await post(`/calls/${id}/done`, { result: result.trim() || null });
       void qc.invalidateQueries({ queryKey: ['calls'] });
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(t('doneSaved'));
       onClose();
     } catch (e) {

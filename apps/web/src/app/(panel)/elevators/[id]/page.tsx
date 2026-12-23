@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Navigation, QrCode, ArrowUpDown } from 'lucide-react';
+import { WARRANTY_NOTICE_DAYS } from '@artlift/shared';
+import { Building2, Navigation, QrCode, ArrowUpDown, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +27,7 @@ import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { setLabelIds } from '@/lib/labels';
 import { useCan } from '@/lib/session';
+import { useDay } from '@/lib/quotes';
 import type { Elevator } from '@/lib/types';
 
 export default function ElevatorDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,6 +39,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
   const qc = useQueryClient();
   const router = useRouter();
   const errorText = useErrorText();
+  const day = useDay();
 
   const key = ['elevator', id];
   const elevator = useQuery({ queryKey: key, queryFn: () => api<Elevator>(`/elevators/${id}`) });
@@ -101,6 +104,20 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
       </div>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {e.lifecycle === 'INSTALLING' && <Alert tone="brand">{t('installingInfo')}</Alert>}
+      {/* Ar-Ge tur 11: garanti takibi — garantideyken bilgi, bitişe 60 gün kala bakım sözleşmesi önerisi */}
+      {!archived && e.warranty?.active && e.warranty.until && (
+        <Alert tone={e.warranty.daysLeft !== null && e.warranty.daysLeft <= WARRANTY_NOTICE_DAYS ? 'warning' : 'brand'}>
+          <span data-testid="elevator-warranty" className="flex flex-wrap items-center gap-x-2">
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            {t('warrantyInfo', { date: day(e.warranty.until), days: e.warranty.daysLeft ?? 0 })}
+            {e.warranty.daysLeft !== null && e.warranty.daysLeft <= WARRANTY_NOTICE_DAYS && can('quote.create') && (
+              <Link href={`/quotes/new?customer=${b.customer.id}&building=${b.id}&elevator=${e.id}&type=MAINTENANCE`} className="font-medium underline">
+                {t('warrantyOfferContract')}
+              </Link>
+            )}
+          </span>
+        </Alert>
+      )}
 
       {/* Telefonda form bölümleri ve alttaki kartlar tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
       <AccordionGroup mobileOnly defaultOpen="el-identity">

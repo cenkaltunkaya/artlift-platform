@@ -55,6 +55,8 @@ export type ScorecardFault = {
   officeClosed: boolean;
   signed: boolean;
   photo: boolean;
+  /** Ar-Ge tur 11: yanıtlanmış memnuniyet anketinin puanı (1–5); anket yoksa / yanıtlanmadıysa boş. */
+  surveyRating?: number | null;
 };
 
 export type ScorecardMaintenance = {
@@ -115,10 +117,17 @@ export type ScorecardMetrics = {
   photoForms: number;
   signedPercent: number | null;
   photoPercent: number | null;
+  /** Ar-Ge tur 11: dönemde açılan arızaların yanıtlanmış memnuniyet anketleri ve ortalama puan (1 ondalık) */
+  surveyResponses: number;
+  avgSurveyRating: number | null;
   /** Toplamada ortalamayı doğru almak için (yanıtta da döner) */
   arrivalMinutesSum: number;
   trappedArrivalMinutesSum: number;
+  surveyRatingSum: number;
 };
+
+/** Ortalama puan, bir ondalık (yanıt yoksa boş). */
+export const surveyAverage = (sum: number, n: number): number | null => (n > 0 ? Math.round((sum / n) * 10) / 10 : null);
 
 /** Türkiye ayının bitişi (sonraki ayın ilk anı). */
 const monthEnd = (period: string) => Date.parse(`${addMonths(`${period.slice(0, 7)}-01`, 1)}T00:00:00+03:00`);
@@ -243,6 +252,8 @@ export function elevatorScorecard(i: ScorecardInput): ScorecardMetrics {
     if (f.photo) photo++;
   }
   const mDue = mOnTime + mLate + mMissed;
+  const rated = inPeriod.filter((f) => typeof f.surveyRating === 'number');
+  const ratingSum = rated.reduce((a, f) => a + (f.surveyRating as number), 0);
   return {
     monitoredMinutes: minutes(monitored),
     downtimeMinutes: minutes(down),
@@ -268,8 +279,11 @@ export function elevatorScorecard(i: ScorecardInput): ScorecardMetrics {
     photoForms: photo,
     signedPercent: scorecardPercent(signed, forms),
     photoPercent: scorecardPercent(photo, forms),
+    surveyResponses: rated.length,
+    avgSurveyRating: surveyAverage(ratingSum, rated.length),
     arrivalMinutesSum: minutes(arrivalSum),
     trappedArrivalMinutesSum: minutes(trappedSum),
+    surveyRatingSum: ratingSum,
   };
 }
 
@@ -307,7 +321,10 @@ export function sumScorecards(list: ScorecardMetrics[]): ScorecardMetrics {
     photoForms: s('photoForms'),
     signedPercent: scorecardPercent(s('signedForms'), forms),
     photoPercent: scorecardPercent(s('photoForms'), forms),
+    surveyResponses: s('surveyResponses'),
+    avgSurveyRating: surveyAverage(s('surveyRatingSum'), s('surveyResponses')),
     arrivalMinutesSum: s('arrivalMinutesSum'),
     trappedArrivalMinutesSum: s('trappedArrivalMinutesSum'),
+    surveyRatingSum: s('surveyRatingSum'),
   };
 }

@@ -209,7 +209,7 @@ export class MonthlySummaryService {
     };
   }
 
-  async pdf(auth: AuthContext, data: MonthlySummary, ip: string, portal: boolean) {
+  async pdf(auth: AuthContext, data: MonthlySummary, ip: string, portal: boolean, opts: { audit?: boolean } = {}) {
     const { company, locale: fallback } = await this.company(auth.tenantId);
     const user = await this.prisma.tx(auth.tenantId, (tx) =>
       tx.user.findUnique({ where: { id: auth.userId }, select: { locale: true } }),
@@ -293,7 +293,9 @@ export class MonthlySummaryService {
       blocks,
       footer: t(L, 'reports.monthly.footer'),
     });
-    await this.prisma.tx(auth.tenantId, (tx) =>
+    // Ar-Ge tur 11: portal "Belgelerim" ZIP'i içindeki belge ayrı kayıt düşmez (ZIP tek satırdır).
+    if (opts.audit !== false)
+      await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

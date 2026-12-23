@@ -9,7 +9,7 @@ import { CurrentAuth, CustomerAccess, type AuthContext } from '../common/request
 const isCustomerSide = (a: AuthContext) => !!a.customer || (a.permissions.size > 0 && [...a.permissions].every((p) => p.startsWith('portal.')));
 
 /** Personel ekranına götüren kayıt kimlikleri (müşteri yanıtında yer almaz). */
-const STAFF_REF_KEYS = ['faultId', 'quoteId', 'workOrderId', 'maintenanceId', 'partRequestId', 'contractId', 'inspectionId'];
+const STAFF_REF_KEYS = ['faultId', 'quoteId', 'workOrderId', 'maintenanceId', 'partRequestId', 'contractId', 'inspectionId', 'taskId'];
 
 /**
  * Müşteri tarafı kişiye bildirim: yönlendirme yalnız portal adresiyle (`data.url`). Kullanıcı denemesi (yonetici-nurten,

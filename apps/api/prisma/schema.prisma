@@ -118,6 +118,10 @@ model User {
   purchaseOrders        PurchaseOrder[]          @relation("PurchaseOrderCreator")
   callNotes             CallNote[]               @relation("CallNoteCreator")
   callNotesDone         CallNote[]               @relation("CallNoteDone")
+  assignedTasks         Task[]                   @relation("TaskAssignee")
+  createdTasks          Task[]                   @relation("TaskCreator")
+  completedTasks        Task[]                   @relation("TaskCompleter")
+  cancelledTasks        Task[]                   @relation("TaskCanceller")
   createdQuotes         Quote[]                  @relation("QuoteCreator")
   decidedQuotes         Quote[]                  @relation("QuoteDecider")
   partRequests          FaultPartRequest[]       @relation("PartRequester")
@@ -374,6 +378,7 @@ model Customer {
   onlinePayments OnlinePayment[]
   callNotes      CallNote[]
   conversations  Conversation[]
+  tasks          Task[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -447,6 +452,47 @@ model CallNote {
   @@map("call_note")
 }
 
+/// Ar-Ge tur 11: görev ve hatırlatma ("kime, ne zaman, ne yapılacak"). Silinmez: iptal ya da archived_at.
+model Task {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  title          String
+  note           String?
+  assigneeId     String    @map("assignee_id") @db.Uuid
+  assignee       User      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  dueAt          DateTime  @map("due_at") @db.Timestamptz(3)
+  /// CUSTOMER / QUOTE / FAULT / CONTRACT / MAINTENANCE / CALL (çok biçimli; yabancı anahtar yok)
+  refType        String?   @map("ref_type")
+  refId          String?   @map("ref_id") @db.Uuid
+  /// Bağlı kayıttan türetilen cari (cari kartı carinin bütün görevlerini gösterir).
+  customerId     String?   @map("customer_id") @db.Uuid
+  customer       Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// OPEN / DONE / CANCELLED
+  status         String    @default("OPEN")
+  /// Son zaman bildirimi gönderildi (son zaman değişince boşalır).
+  notifiedAt     DateTime? @map("notified_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by_id") @db.Uuid
+  createdBy      User      @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  completedById  String?   @map("completed_by_id") @db.Uuid
+  completedBy    User?     @relation("TaskCompleter", fields: [completedById], references: [id], onDelete: Restrict)
+  completionNote String?   @map("completion_note")
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById  String?   @map("cancelled_by_id") @db.Uuid
+  cancelledBy    User?     @relation("TaskCanceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+
+  @@index([tenantId, assigneeId, status, dueAt])
+  @@index([tenantId, status, dueAt])
+  @@index([tenantId, refType, refId])
+  @@index([tenantId, customerId])
+  @@index([tenantId, createdById])
+  @@map("task")
+}
+
 model Building {
   id           String    @id @default(uuid(7)) @db.Uuid
   tenantId     String    @map("tenant_id") @db.Uuid
@@ -482,6 +528,7 @@ model Building {
   workOrders WorkOrder[]
   callNotes  CallNote[]
   conversations Conversation[]
+  surveys    FaultSurvey[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])
@@ -514,6 +561,10 @@ model Elevator {
   detectionReportDone     Boolean            @default(false) @map("detection_report_done")
   warrantyStatus          String             @default("UNKNOWN") @map("warranty_status")
   warrantyUntil           DateTime?          @map("warranty_until") @db.Date
+  /// Ar-Ge tur 11: montaj teslim tarihi (montaj iş emri teslim edilince yazılır; elle de girilebilir).
+  handoverDate            DateTime?          @map("handover_date") @db.Date
+  /// Ar-Ge tur 11: "garantisi bitiyor" bildiriminin gönderildiği garanti bitişi (bitiş değişirse yeniden bir kez).
+  warrantyNoticeFor       DateTime?          @map("warranty_notice_for") @db.Date
   maintenanceTechnicianId String?            @map("maintenance_technician_id") @db.Uuid
   /// Bakım planlama: her ay bakımın varsayılan günü (1-28). Ay listesi açılırken bakımın planlanan gününe yazılır.
   maintenanceDay          Int?               @map("maintenance_day")
@@ -749,6 +800,7 @@ model Fault {
 
   quotes       Quote[]
   partRequests FaultPartRequest[]
+  survey       FaultSurvey?
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -756,6 +808,33 @@ model Fault {
   @@index([tenantId, createdAt, elevatorId])
   @@index([tenantId, assigneeId, status])
   @@map("fault")
+}
+
+/// Ar-Ge tur 11: arıza sonrası memnuniyet anketi (bina yöneticisine tek soruluk SMS bağlantısı). Arıza başına en çok
+/// bir anket; bağlantı tahmin edilemez anahtarlı, kısa ömürlü (expires_at) ve tek kez yanıtlanır. Kayıt silinmez.
+model FaultSurvey {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  faultId     String    @unique @map("fault_id") @db.Uuid
+  fault       Fault     @relation(fields: [faultId], references: [id], onDelete: Restrict)
+  buildingId  String    @map("building_id") @db.Uuid
+  building    Building  @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  token       String    @unique
+  /// SMS'in gittiği numara (bina yöneticisinin o anki telefonu)
+  phone       String
+  sentAt      DateTime  @default(now()) @map("sent_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  answeredAt  DateTime? @map("answered_at") @db.Timestamptz(3)
+  /// 1–5 yıldız (veritabanında da denetlenir)
+  rating      Int?      @db.SmallInt
+  comment     String    @default("")
+  /// Düşük puan (≤ 2) bildirimi gönderildi (bir kez)
+  lowAlertAt  DateTime? @map("low_alert_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, buildingId, sentAt])
+  @@map("fault_survey")
 }
 
 // ============================================================

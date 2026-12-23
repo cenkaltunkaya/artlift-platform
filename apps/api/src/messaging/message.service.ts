@@ -428,7 +428,9 @@ export class MessageService {
       const shown = (c: NotificationCategory) =>
         NOTIFICATION_CATEGORIES[c].side === side &&
         (c !== 'ATTENDANCE_REMINDERS' || auth.permissions.has('attendance.record')) &&
-        (c !== 'FAULT_OVERDUE' || auth.permissions.has('fault.assign') || auth.permissions.has('fault.claim'));
+        (c !== 'FAULT_OVERDUE' || auth.permissions.has('fault.assign') || auth.permissions.has('fault.claim')) &&
+        // Ar-Ge tur 11: "Görev hatırlatmaları" yalnız görevleri gören personelde.
+        (c !== 'TASK_REMINDERS' || auth.permissions.has('task.read'));
       const items = NOTIFICATION_CATEGORY_KEYS.filter(shown).map((category) => {
         const def = NOTIFICATION_CATEGORIES[category];
         const p = saved.find((s) => s.category === category && s.channel === def.channel);

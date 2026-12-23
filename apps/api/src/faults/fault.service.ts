@@ -42,6 +42,8 @@ import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } f
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
+import { SurveyService } from './survey.service.js';
+import { elevatorWarranty } from '../registry/warranty.service.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
@@ -66,6 +68,9 @@ const elevatorRef = {
     identityNo: true,
     runState: true,
     archivedAt: true,
+    // Ar-Ge tur 11: "Garanti kapsamında — ücret yazma" uyarısı
+    warrantyStatus: true,
+    warrantyUntil: true,
     // 33. tur: atama listesinde "Önerilen" (asansörün arıza/bakım teknisyeni)
     faultTechnicianId: true,
     maintenanceTechnicianId: true,
@@ -168,6 +173,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     private readonly stock: StockService,
     private readonly account: AccountService,
     private readonly messages: MessageService,
+    private readonly surveys: SurveyService,
   ) {}
 
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
@@ -282,7 +288,15 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, officeClosedBy: closerRef, elevator: elevatorRef } });
       if (!f) throw Errors.notFound();
       this.assertCanView(auth, f);
-      return { ...this.detail(f), targetMinutes: faultTargetMinutes(f, targets), ...(await this.partsInfo(tx, id)), ...(await deletedInfo(tx, f)) };
+      return {
+        ...this.detail(f),
+        targetMinutes: faultTargetMinutes(f, targets),
+        ...(await this.partsInfo(tx, id)),
+        ...(await deletedInfo(tx, f)),
+        // Ar-Ge tur 11: garanti uyarısı (yalnız uyarır, borç yazmayı engellemez) ve memnuniyet anketi (yalnız ofis).
+        warranty: elevatorWarranty(f.elevator),
+        survey: auth.permissions.has('fault.read') ? await this.surveys.forFault(tx, id) : null,
+      };
     });
   }
 
@@ -1080,6 +1094,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         });
         // Yöneticiye imzasızsa SMS, her durumda PDF ekli e-posta: aynı işlemde giden kutusuna (gönderim hatası kaydı bozmaz).
         await this.notify.formCompleted(tx, auth.tenantId, 'fault', id, Boolean(signature));
+        // Ar-Ge tur 11: ayar açıksa bina yöneticisine memnuniyet anketi (aynı binaya en çok 30 günde bir).
+        await this.surveys.afterFieldClose(tx, auth.tenantId, id);
         return { number: f.number, signed: Boolean(signature) };
       },
       { timeoutMs: 30_000 },

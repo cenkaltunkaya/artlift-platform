@@ -51,9 +51,11 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(0);
   await expect(nav.getByRole('link', { name: /^Onaylar/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Benim işlerim' })).toBeVisible();
+  // Ar-Ge tur 11: Görevler Genel'de, Benim işlerim'in altında.
+  await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 
   const items: Record<string, string[]> = {
-    'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
+    'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'Takvim', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
     Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Müşteri mesajları', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
     Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
@@ -215,6 +217,8 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
       'Müşteri mesajları',
       'Nöbet takvimi',
       'Benim işlerim',
+      // Ar-Ge tur 11: yalnız kendisine atanan görevler
+      'Görevler',
       'Profilim',
       'Bildirim tercihlerim',
     ]);

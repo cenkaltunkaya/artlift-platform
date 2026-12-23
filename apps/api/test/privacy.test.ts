@@ -124,7 +124,7 @@ describe('(1) Müşteri tarafı personel ve ofis uçlarına erişemez', () => {
     for (const url of ['/faults', '/staff', '/me/leave', '/leave', '/customer-users']) expect((await resident.get(url)).status, url).toBe(403);
     expect((await resident.post('/leave', { type: 'ANNUAL', startDate: TODAY, endDate: TODAY })).status).toBe(403);
     const me = (await resident.get('/me')).body;
-    expect(me.permissions).toEqual(['portal.account', 'portal.read', 'portal.report']);
+    expect(me.permissions).toEqual(['portal.account', 'portal.message', 'portal.read', 'portal.report']);
   });
 });
 

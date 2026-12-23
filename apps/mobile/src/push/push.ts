@@ -68,15 +68,16 @@ async function dndOverride(): Promise<boolean> {
 
 /**
  * İzin durumunu okur; `ask` true ise (ilk açılış veya kullanıcı "aç"a bastı) izin ister. iOS'ta kritik uyarı da istenir
- * (Apple izni yoksa sistem yok sayar).
+ * (Apple izni yoksa sistem yok sayar). Kritik uyarı yalnız personele (`staff`) sorulur: sunucu onu yalnız personele, mahsur
+ * kalmada gönderir; müşteri (sakin, yönetici) hesaplarında istenmez.
  */
-export async function pushInfo(ask: boolean): Promise<PushInfo> {
+export async function pushInfo(ask: boolean, staff = true): Promise<PushInfo> {
   const none: PushInfo = { pushStatus: 'UNSUPPORTED', pushToken: null, nativeToken: null, criticalAlerts: false, dndOverride: false };
   if (Platform.OS === 'web' || !Device.isDevice) return none;
   let perm = await Notifications.getPermissionsAsync();
   if (perm.status !== 'granted' && perm.canAskAgain && ask) {
     perm = await Notifications.requestPermissionsAsync({
-      ios: { allowAlert: true, allowBadge: true, allowSound: true, allowCriticalAlerts: true },
+      ios: { allowAlert: true, allowBadge: true, allowSound: true, allowCriticalAlerts: staff },
     });
   }
   const critical = Platform.OS === 'ios' && perm.ios?.allowsCriticalAlerts === true;

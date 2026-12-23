@@ -11,9 +11,10 @@ import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
 import { Badge, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
 import { StatusBanners } from './banners';
+import { ProfilePhoto } from './profile-photo';
 import { openWeb } from './web-link';
 
-/** "Ben": profil, dil, bildirim, yüz/parmak izi, taraf değiştirme, web bağlantıları, hesap silme, çıkış. */
+/** "Ben": profil (fotoğraf dahil), dil, bildirim, yüz/parmak izi, taraf değiştirme, web bağlantıları, hesap silme, çıkış. */
 export type AppLink = { label: string; onPress: () => void; testID?: string };
 
 /**
@@ -48,6 +49,7 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
     <Screen>
       <StatusBanners />
       <Card>
+        <ProfilePhoto />
         <P bold>
           {me.user.firstName} {me.user.lastName}
         </P>

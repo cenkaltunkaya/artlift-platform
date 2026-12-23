@@ -22,6 +22,8 @@ export type MapPoint = {
   lines: string[];
   href?: string;
   linkLabel?: string;
+  /** Verilirse bilgi penceresinde "Teknisyene ata" düğmesi (ikinci adım). */
+  assignLabel?: string;
   /** Teknisyen dairesindeki baş harfler. */
   initials?: string;
 };
@@ -43,7 +45,7 @@ function icon(maps: typeof google.maps, p: MapPoint, selected: boolean): google.
 }
 
 /** Bilgi penceresinin içeriği: metinler DOM düğümü olarak (kullanıcı verisi HTML olarak yorumlanmaz). */
-function infoContent(p: MapPoint) {
+function infoContent(p: MapPoint, onAssign: (id: string) => void) {
   const root = document.createElement('div');
   root.style.cssText = 'font: 13px/1.4 system-ui, sans-serif; color: #111827; max-inline-size: 240px';
   const title = document.createElement('strong');
@@ -61,11 +63,19 @@ function infoContent(p: MapPoint) {
     a.style.cssText = 'display: inline-block; margin-block-start: 6px; color: #2563eb; font-weight: 600';
     root.appendChild(a);
   }
+  if (p.assignLabel) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = p.assignLabel;
+    btn.style.cssText = 'display: block; margin-block-start: 8px; padding: 6px 10px; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; border: 0; cursor: pointer';
+    btn.addEventListener('click', () => onAssign(p.id));
+    root.appendChild(btn);
+  }
   return root;
 }
 
 /**
- * Dağıtım panosunun haritası (salt okunur). Konum seçicideki yükleyiciyle aynı Google Haritalar betiği. Anahtar yoksa
+ * Dağıtım panosunun haritası (işarete basınca bilgi penceresi; verilebilir işte "Teknisyene ata"). Konum seçicideki yükleyiciyle aynı Google Haritalar betiği. Anahtar yoksa
  * ya da harita yüklenemezse bilgi kutusu gösterir; sayfanın geri kalanı çalışır. `selectedId` değişince harita oraya
  * gider, işaret büyür ve bilgi penceresi açılır.
  */
@@ -73,6 +83,7 @@ export function DispatchMap({
   points,
   selectedId,
   onSelect,
+  onAssign,
   locale,
   visible,
   noKeyText,
@@ -81,6 +92,8 @@ export function DispatchMap({
   points: MapPoint[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Bilgi penceresindeki "Teknisyene ata". */
+  onAssign: (id: string) => void;
   locale: string;
   /** Telefonda harita sekmesi açılınca true: gizliyken kurulan harita yeniden sığdırılır. */
   visible: boolean;
@@ -94,6 +107,8 @@ export function DispatchMap({
   const fitted = useRef(false);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onAssignRef = useRef(onAssign);
+  onAssignRef.current = onAssign;
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const key = hasMapsKey();
@@ -175,7 +190,7 @@ export function DispatchMap({
     }
     map.panTo({ lat: m.point.lat, lng: m.point.lng });
     if ((map.getZoom() ?? 0) < 14) map.setZoom(15);
-    info.setContent(infoContent(m.point));
+    info.setContent(infoContent(m.point, (id) => onAssignRef.current(id)));
     info.open({ map, anchor: m.marker });
   }, [ready, selectedId, visible]);
 

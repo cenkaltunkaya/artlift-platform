@@ -44,6 +44,7 @@ import { formatMoney } from './quote.pdf.js';
 import { FaultService } from '../faults/fault.service.js';
 import { AccountService } from '../account/account.service.js';
 import { postMovement, type LedgerLine } from '../stock/ledger.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -136,7 +137,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   /** Süre dolumu ve cevapsız teklif hatırlatması: saatte bir taranır (tekrar çalıştırmak güvenli; testte kapalı). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.dailyScan().catch((e) => this.logger.error(e));
+    registerJob('quotes', 60 * 60_000, 20_000);
+    const run = () => void trackJob('quotes', () => this.dailyScan()).catch((e) => this.logger.error(e));
     setTimeout(run, 20_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }

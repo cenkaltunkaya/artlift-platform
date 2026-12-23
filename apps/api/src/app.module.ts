@@ -137,6 +137,8 @@ import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
+import { DiagnosticsController } from './system/diagnostics.controller.js';
+import { DiagnosticsService } from './system/diagnostics.service.js';
 import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
 import { ChainService } from './chain/chain.service.js';
 
@@ -222,6 +224,7 @@ import { ChainService } from './chain/chain.service.js';
     AccountDeletionRequestsController,
     // Aşama 15: yedekler ve tek tuşla geri dönüş
     BackupController,
+    DiagnosticsController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
     DataCleanupRunController,
@@ -325,6 +328,7 @@ import { ChainService } from './chain/chain.service.js';
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,
     DataCleanupService,
+    DiagnosticsService,
     ChainService,
     BackupMonitorService,
   ],

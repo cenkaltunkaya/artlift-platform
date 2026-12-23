@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { changePasswordSchema, isWorkingTime, quickMenuSchema, toLocale, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { limit } from '../common/throttle.js';
+import { changePasswordSchema, isWorkingTime, quickMenuSchema, toLocale, totpDisableSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { verifyPassword } from '../auth/password.js';
@@ -9,8 +11,6 @@ import { AllowPendingPassword, CurrentAuth, requestMeta, type AppRequest, type A
 import { AuditService } from '../audit/audit.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-
-const disableSchema = z.object({ password: z.string().min(1, 'errors.required') });
 
 /** Oturum açmış kullanıcının kendi bilgileri ve güvenlik ayarları. */
 @Controller('me')
@@ -159,13 +159,15 @@ export class MeController {
     await this.auth.totpEnable(a.tenantId, a.userId, body.code, requestMeta(req).ip);
   }
 
+  /** Şifre + geçerli doğrulama kodu; dakikada 5 deneme (kod tahminine karşı). */
   @Post('2fa/disable')
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
   @HttpCode(204)
   async totpDisable(
     @CurrentAuth() a: AuthContext,
-    @Body(new ZodPipe(disableSchema)) body: z.output<typeof disableSchema>,
+    @Body(new ZodPipe(totpDisableSchema)) body: z.output<typeof totpDisableSchema>,
     @Req() req: AppRequest,
   ) {
-    await this.auth.totpDisable(a.tenantId, a.userId, body.password, requestMeta(req).ip);
+    await this.auth.totpDisable(a.tenantId, a.userId, body, requestMeta(req).ip);
   }
 }

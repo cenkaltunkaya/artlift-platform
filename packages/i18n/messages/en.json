@@ -899,7 +899,7 @@
       "confirm": "Verify and turn on",
       "enabled": "Two-step verification is on.",
       "disableTitle": "Turn off two-step verification?",
-      "disableText": "Enter your password to confirm.",
+      "disableText": "To confirm, enter your password and the 6-digit code from your authenticator app. You'll get an SMS once it's off.",
       "password": "Your password",
       "disabled": "Two-step verification is off."
     },
@@ -1137,6 +1137,9 @@
       "new": "New customer message {number} ({building})",
       "reply": "Customer replied {number} ({building})",
       "assigned": "Customer message assigned to you {number} ({building})"
+    },
+    "security": {
+      "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
     }
   },
   "audit": {
@@ -1154,6 +1157,7 @@
         "refresh_reuse_detected": "Suspicious session use: session closed",
         "2fa_enabled": "Two-step verification turned on",
         "2fa_disabled": "Two-step verification turned off",
+        "2fa_disable_failed": "Attempt to turn off two-step verification rejected",
         "password_reset_email": "Password reset by email",
         "view_as_start": "Started viewing as user",
         "view_as_stop": "Stopped viewing as user"
@@ -1703,6 +1707,7 @@
     "totp_required": "Verification code required.",
     "invalid_totp": "Verification code is incorrect.",
     "totp_already_enabled": "Two-step verification is already on.",
+    "totp_not_enabled": "Two-step verification is already off.",
     "two_factor_setup_required": "Your role requires two-step verification to be turned on.",
     "phone_taken": "This phone number is already registered to someone else.",
     "version_conflict": "Someone else changed this record while you were editing. The latest version has been loaded; please try again.",
@@ -7197,6 +7202,7 @@
       "FAULT_NO_ON_CALL": "After-hours fault, no one on call: {building} {elevator}. Fault {number}. {link}",
       "PASSWORD_RESET": "Your Artlift password reset code: {code}. Valid for 5 minutes. Do not share it.",
       "SMS_TEST": "Artlift test SMS: your SMS settings are working.",
+      "SECURITY_2FA_DISABLED": "{company}: two-step verification was turned off on your account. If this wasn't you, change your password now and tell your manager.",
       "BACKUP_RESTORED": "Artlift: the system was restored to the backup from {date}. Details: {link}",
       "BACKUP_RESTORE_FAILED": "Artlift WARNING: restoring the backup from {date} failed; the system is unchanged. Details: {link}",
       "BACKUP_FAILED": "Artlift WARNING: no successful nightly backup for {hours} hours. Please contact technical support. {link}",
@@ -7317,6 +7323,7 @@
       "PASSWORD_RESET": "Password reset code",
       "PASSWORD_RESET_EMAIL": "Password reset e-mail",
       "SMS_TEST": "Test SMS",
+      "SECURITY_2FA_DISABLED": "Two-step verification turned off alert",
       "QUOTE_OFFICE_APPROVED": "Quote approval (recorded by office)",
       "QUOTE_OFFICE_REJECTED": "Quote rejection (recorded by office)",
       "MONTHLY_SUMMARY": "Monthly maintenance summary email",

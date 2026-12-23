@@ -1,9 +1,10 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { ALL_PAGES } from '@/components/nav';
 import { backEntry, installNavStack, navVersion, pathOf, subscribeNav } from './nav-stack';
+import { hubParent } from './sub-pages';
 
 /**
  * Telefonda geri dönüş: sayfanın BackLink'i SABİT üst sayfasını buraya bildirir (doğrudan adresle açılınca kullanılır),
@@ -15,9 +16,18 @@ type Ctx = { back: BackTarget | null; setBack: (b: BackTarget | null) => void };
 const BackNav = createContext<Ctx | null>(null);
 
 export function BackNavProvider({ children }: { children: ReactNode }) {
-  const [back, setBack] = useState<BackTarget | null>(null);
+  const [own, setBack] = useState<BackTarget | null>(null);
   useEffect(() => installNavStack(), []);
-  return <BackNav.Provider value={{ back, setBack }}>{children}</BackNav.Provider>;
+  // BackLink'i olmayan alt sayfalar (Ayarlar > Roller vb.) sabit üst sayfalarını lib/sub-pages.ts'ten alır.
+  const pathname = usePathname();
+  const tn = useTranslations('nav');
+  const auto = useMemo<BackTarget | null>(() => {
+    const h = hubParent(pathname);
+    return h ? { href: h.href, label: tn(h.key as 'settings') } : null;
+  }, [pathname, tn]);
+  const back = own ?? auto;
+  const value = useMemo(() => ({ back, setBack }), [back]);
+  return <BackNav.Provider value={value}>{children}</BackNav.Provider>;
 }
 
 export const useBackNav = () => useContext(BackNav);

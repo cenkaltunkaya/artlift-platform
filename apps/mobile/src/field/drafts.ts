@@ -25,6 +25,8 @@ export type Draft = {
   signatureMissingReason: string;
   managerInformed: boolean;
   closeWithPendingParts: boolean;
+  /** Ar-Ge tur 6 kalanları: kapanış formuna eklenmiş onaylar (talep/teklif kimliği); her onay bir kez eklenir. */
+  approvedPrefill?: string[];
 };
 
 export const emptyDraft = (): Draft => ({
@@ -54,6 +56,8 @@ export async function loadDraft(db: LocalDb, kind: string, id: string): Promise<
     return emptyDraft();
   }
 }
+
+export { withApprovedParts } from './approved-parts';
 
 export const saveDraft = (db: LocalDb, kind: string, id: string, d: Draft) => db.setMeta(key(kind, id), JSON.stringify(d));
 export const clearDraft = (db: LocalDb, kind: string, id: string) => db.setMeta(key(kind, id), null);

@@ -9,6 +9,8 @@ import {
   type FaultInternalNoteInput,
   faultPrioritySchema,
   postponeFaultSchema,
+  rescueFaultSchema,
+  type RescueFaultInput,
   type PostponeFaultInput,
   faultSmsSchema,
   type FaultSmsInput,
@@ -172,6 +174,16 @@ export class FaultController {
   @RequirePermission('fault.claim')
   seen(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     return this.faults.seen(auth, id, requestMeta(req).ip);
+  }
+
+  /**
+   * Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı". İzin serviste denetlenir: atanan teknisyen (fault.claim,
+   * yalnız kendi arızası) ya da ofis (fault.assign). Müşteri tarafı kişi guard'da 403 alır.
+   */
+  @AllowOutdatedApp()
+  @Post(':id/rescued')
+  rescued(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(rescueFaultSchema)) body: RescueFaultInput, @Req() req: AppRequest) {
+    return this.faults.rescue(auth, id, body, requestMeta(req).ip);
   }
 
   /** "Yola çıktım" (Aşama 12): nöbet çağrısının süresi buradan başlar. */

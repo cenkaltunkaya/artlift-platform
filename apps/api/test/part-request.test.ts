@@ -662,6 +662,11 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
       },
     ]);
     expect(hasKey(detail, ['unitPrice', 'grandTotal', 'netTotal'])).toBeNull();
+    // Ar-Ge tur 6 kalanları: telefonun saha paketi de aynı onaylı parçaları taşır (kapanış formuna hazır gelir; fiyatsız).
+    const pkg = (await s.tech.client.get('/field/sync')).body;
+    const pf = pkg.faults.find((x: { id: string }) => x.id === f.id);
+    expect(pf.approvedParts).toEqual(detail.approvedParts);
+    expect(hasKey(pf, ['unitPrice', 'grandTotal', 'netTotal'])).toBeNull();
     // Araçta parça var: "araçta yok" uyarısı gitmez.
     expect(await notes(owner, 'fault.parts_not_in_vehicle')).toHaveLength(0);
 

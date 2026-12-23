@@ -27,6 +27,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
+import { qrPermissionInfo, useQrPermission } from '../field/qr-permission.service.js';
 import { mineOr, periodDate, shiftPeriod } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
@@ -403,6 +404,8 @@ export class MaintenanceService {
         latitude: num(m.latitude),
         longitude: num(m.longitude),
         price: canSeePrice ? num(m.price) : undefined,
+        // Ar-Ge tur 6 kalanları: QR'sız başlatma ofis izniyle yapıldıysa (yalnız iç görünüm).
+        qrPermission: canSeePrice && m.qrPermissionId ? await qrPermissionInfo(tx, m.qrPermissionId) : null,
         elevator: { ...m.elevator, building: { ...b, latitude: num(b.latitude), longitude: num(b.longitude) } },
         ...(await deletedInfo(tx, m)),
       };
@@ -593,6 +596,9 @@ export class MaintenanceService {
       }
 
       const { locationStatus, distanceM: dist } = checkSite({ ref: { type: 'maintenance', id: m.id } }, cfg, m.elevator.building, loc);
+      // QR izni yalnız gerçekten gerektiğinde kullanılır (QR zorunlu + kodla başlatma + kişi atlayamıyor).
+      const permissionId = input.method === 'MANUAL' && cfg.qrRequired && input.qrPermissionId && !auth.permissions.has('maintenance.skip_qr') ? input.qrPermissionId : null;
+      if (permissionId) await useQrPermission(tx, auth, permissionId, { kind: 'MAINTENANCE', elevatorId: elevator.id, refId: m.id });
       const updated = await tx.maintenance.update({
         where: { id: m.id },
         data: {
@@ -601,6 +607,7 @@ export class MaintenanceService {
           startedAt: new Date(),
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
+          qrPermissionId: permissionId,
           ...locationData(loc),
           distanceM: dist,
           locationStatus,
@@ -618,6 +625,7 @@ export class MaintenanceService {
           elevator: m.elevator.code,
           method: input.method,
           qrSkipReason: updated.qrSkipReason,
+          qrPermissionId: permissionId,
           locationStatus,
           distanceM: dist,
           locationRequired: cfg.locationRequired,

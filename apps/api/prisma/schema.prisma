@@ -660,6 +660,8 @@ model Maintenance {
   receivedAt             DateTime?         @map("received_at") @db.Timestamptz(3)
   startMethod            String?           @map("start_method")
   qrSkipReason           String            @default("") @map("qr_skip_reason")
+  /// Ar-Ge tur 6 kalanları: QR'sız başlatma ofis izniyle yapıldıysa izin kaydı (qr_permission_request).
+  qrPermissionId         String?           @map("qr_permission_id") @db.Uuid
   latitude               Decimal?          @db.Decimal(10, 7)
   longitude              Decimal?          @db.Decimal(10, 7)
   accuracyM              Int?              @map("accuracy_m")
@@ -794,6 +796,11 @@ model Fault {
   postponeReason     String    @default("") @map("postpone_reason")
   /// Ertelenen gün geldi bildirimi gönderildi (erteleme başına bir kez; yeniden ertelemede sıfırlanır).
   postponeNotifiedAt DateTime? @map("postpone_notified_at") @db.Timestamptz(3)
+  /// Ar-Ge tur 6 kalanları (23.12.2026): mahsur arızada "Yolcular kurtarıldı" anı ve işaretleyen (tekrar uyarıları durur).
+  rescuedAt     DateTime? @map("rescued_at") @db.Timestamptz(3)
+  rescuedById   String?   @map("rescued_by_id") @db.Uuid
+  /// QR'sız varış ofis izniyle yapıldıysa izin kaydı (qr_permission_request).
+  qrPermissionId String?  @map("qr_permission_id") @db.Uuid
   /// Ek istekler 1: fiyat veya müşteri onayı bekleyen parça talebi var ("Parça onayı bekliyor" rozeti; talepten türetilir)
   awaitingParts   Boolean     @default(false) @map("awaiting_parts")
   /// Ek istekler 1: "Sonra döneceğim" ile sahadan son ayrılış (varış bilgisi silinmez; yeniden varışta ilk varış korunur)
@@ -3001,6 +3008,36 @@ model FieldUnprocessed {
   @@index([tenantId, status, createdAt])
   @@index([tenantId, userId, createdAt])
   @@map("field_unprocessed")
+}
+
+/// Ar-Ge tur 6 kalanları (23.12.2026): QR okunmuyor → ofisten izin. Tek seferlik; kişi + asansör + iş (bakım / arıza)
+/// için, onaydan sonra 12 saat geçerli. Kayıt silinmez (durum değişir).
+model QrPermissionRequest {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  /// İsteyen teknisyen
+  userId       String    @map("user_id") @db.Uuid
+  elevatorId   String    @map("elevator_id") @db.Uuid
+  /// MAINTENANCE / FAULT
+  kind         String
+  faultId      String?   @map("fault_id") @db.Uuid
+  /// NO_LABEL / DAMAGED / CAMERA
+  reason       String
+  note         String    @default("")
+  /// PENDING / APPROVED / REJECTED / USED
+  status       String    @default("PENDING")
+  decidedById  String?   @map("decided_by_id") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(3)
+  decisionNote String    @default("") @map("decision_note")
+  usedAt       DateTime? @map("used_at") @db.Timestamptz(3)
+  /// Başlatılan bakım / arıza kimliği
+  usedRefId    String?   @map("used_ref_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, userId, createdAt])
+  @@map("qr_permission_request")
 }
 
 /// Personelin hesap silme talebi (çalışan kaydı yasal saklama süreleri nedeniyle hemen silinmez).

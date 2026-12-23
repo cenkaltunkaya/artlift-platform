@@ -21,8 +21,10 @@ export type LocationStatus = 'VERIFIED' | 'FAR' | 'REFERENCE_SET' | 'MISSING';
  * Sahada başlatma kuralları (bakım ve arıza ortak). "QR zorunlu" açıkken kodla başlatma
  * `maintenance.skip_qr` yetkisi ve gerekçe ister; "Konum zorunlu" açıkken konum gerekir.
  */
-export function assertStartAllowed(auth: AuthContext, cfg: MaintenanceSettings, input: { method: 'QR' | 'MANUAL'; qrSkipReason: string; location: SiteLocation }) {
-  if (input.method === 'MANUAL' && cfg.qrRequired) {
+export function assertStartAllowed(auth: AuthContext, cfg: MaintenanceSettings, input: { method: 'QR' | 'MANUAL'; qrSkipReason: string; location: SiteLocation; qrPermissionId?: string }) {
+  // Ar-Ge tur 6 kalanları: ofisin verdiği tek seferlik QR izni varsa yetki ve gerekçe istenmez; izin iş işleminde
+  // `useQrPermission` ile doğrulanıp kullanılır (eşleşmezse QR_PERMISSION_INVALID).
+  if (input.method === 'MANUAL' && cfg.qrRequired && !input.qrPermissionId) {
     if (!auth.permissions.has('maintenance.skip_qr')) throw Errors.badRequest('QR_REQUIRED');
     if (input.qrSkipReason.length < 3) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { qrSkipReason: 'errors.reason_required' } });
   }

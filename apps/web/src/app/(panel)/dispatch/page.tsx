@@ -10,12 +10,15 @@ import {
   type FaultStatus,
 } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardCheck, MapPin, MapPinned, Phone, Siren } from 'lucide-react';
+import { ClipboardCheck, GripVertical, MapPin, MapPinned, Phone, Siren, UserRoundCog } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
 import { DISPATCH_COLORS, DispatchMap, type MapPoint } from '@/components/dispatch/dispatch-map';
+import { useBoardAssign, type AssignJob, type AssignTarget, type Overlay } from '@/components/dispatch/use-board-assign';
+import { AssignPicker, useTechnicianOptions } from '@/components/faults/assign-picker';
 import { FaultTargetBadge } from '@/components/faults/target-badge';
+import { Button } from '@/components/ui/button';
 import { NoAccess } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -87,12 +90,63 @@ const mTone: Record<DispatchMaintenanceState, 'neutral' | 'brand' | 'danger' | '
 const placeLine = (b: Place, e: { name: string }) => `${b.name} · ${e.name}`;
 const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
 
+/** Panodan verilebilir mi (docs/01 ikinci adım): sahadaki arıza ve başlamış/yapılmış bakım verilmez. */
+const faultAssignable = (f: BoardFault) => f.stage !== 'ON_SITE';
+const maintAssignable = (m: BoardMaintenance) => m.state === 'PLANNED' || m.state === 'OVERDUE';
+const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+
+/**
+ * Bekleyen/kaydedilen atamaları panoya bindirir: iş hemen yeni sahibinde görünür, teknisyen sayıları ona göre değişir.
+ * Sunucu verisi yenilenince bindirme kalkar.
+ */
+function applyOverlay(b: Board, overlay: Record<string, Overlay>): Board {
+  const keys = Object.keys(overlay);
+  if (!keys.length) return b;
+  const techRef = new Map(b.technicians.map((x) => [x.id, { id: x.id, firstName: x.firstName, lastName: x.lastName }]));
+  const moved = new Map<string, string>();
+  const faults = b.faults.map((f) => {
+    const o = overlay[`fault:${f.id}`];
+    const to = o && techRef.get(o.toId);
+    if (!o || !to) return f;
+    moved.set(`f:${f.id}`, o.toId);
+    return { ...f, assignee: to, status: 'ASSIGNED' as FaultStatus, stage: 'ASSIGNED' as DispatchFaultStage };
+  });
+  const maintenances =
+    b.maintenances?.map((m) => {
+      const o = overlay[`maintenance:${m.id}`];
+      const to = o && techRef.get(o.toId);
+      if (!o || !to) return m;
+      moved.set(`m:${m.id}`, o.toId);
+      return { ...m, technician: to };
+    }) ?? null;
+  if (!moved.size) return b;
+  const technicians = b.technicians.map((x) => {
+    const faultIds = x.faultIds.filter((id) => !moved.has(`f:${id}`) || moved.get(`f:${id}`) === x.id);
+    const maintenanceIds = x.maintenanceIds.filter((id) => !moved.has(`m:${id}`) || moved.get(`m:${id}`) === x.id);
+    for (const [k, to] of moved) {
+      if (to !== x.id) continue;
+      const id = k.slice(2);
+      if (k.startsWith('f:') && !faultIds.includes(id)) faultIds.push(id);
+      if (k.startsWith('m:') && !maintenanceIds.includes(id)) maintenanceIds.push(id);
+    }
+    return {
+      ...x,
+      faultIds,
+      maintenanceIds,
+      openFaults: x.openFaults + faultIds.length - x.faultIds.length,
+      maintenances: x.maintenances + maintenanceIds.length - x.maintenanceIds.length,
+    };
+  });
+  return { ...b, faults, maintenances, technicians };
+}
+
 function Dot({ color }: { color: string }) {
   return <span aria-hidden className="inline-block size-3 shrink-0 rounded-full ring-2 ring-white" style={{ backgroundColor: color }} />;
 }
 
 /**
- * Ar-Ge tur 10: ofisin dağıtım panosu (salt okunur). Solda açık arızalar (mahsur en üstte, kırmızı) ve günün bakımları,
+ * Ar-Ge tur 10: ofisin dağıtım panosu. İkinci adım (23.12.2026): kart teknisyen satırına sürükle-bırak (masaüstü, fare)
+ * ya da "Ata" düğmesi / harita penceresindeki "Teknisyene ata" ile verilir; var olan atama uçları, 5 sn "Geri al". Solda açık arızalar (mahsur en üstte, kırmızı) ve günün bakımları,
  * ortada teknisyen satırları, sağda harita. Telefonda üç sekme. Atama arızanın kendi sayfasındaki akışla yapılır.
  * Dakikada bir yenilenir; hedef süre rozeti sunucu saatine göre akar.
  */
@@ -102,6 +156,9 @@ export default function DispatchPage() {
   const can = useCan();
   const d = useDate();
   const allowed = can('fault.assign');
+  // Bakımı panodan vermek bakım planlama iznine bağlı (bakım planı "Teknisyen ver" ile aynı).
+  const canPlanMaintenance = can('maintenance.manage');
+  const tw = useTranslations('dispatch.assign');
   const [day, setDay] = useState<Day>('today');
   const [tab, setTab] = useState<Tab>('list');
   const [selected, setSelected] = useState<string | null>(null);
@@ -113,7 +170,68 @@ export default function DispatchPage() {
     enabled: allowed,
     refetchInterval: 60_000,
   });
-  const b = q.data;
+  const today_ = q.data?.today;
+  const leaveWarningFor = useCallback(
+    (job: AssignJob, to: AssignTarget) => {
+      if (!to.onLeave) return null;
+      // Arıza şimdi atanır: izin uyarısı yalnız bugün seçiliyken panodaki bilgiden; bakımda seçilen günün izni.
+      if (job.kind === 'fault') return q.data && q.data.date === today_ ? tw('onLeaveToday', { name: to.name }) : null;
+      return tw('onLeaveDay', { name: to.name });
+    },
+    [q.data, today_, tw],
+  );
+  const { assign, overlay } = useBoardAssign({ leaveWarningFor });
+  const b = useMemo(() => (q.data ? applyOverlay(q.data, overlay) : undefined), [q.data, overlay]);
+  const [picker, setPicker] = useState<AssignJob | null>(null);
+  const [dragging, setDragging] = useState<AssignJob | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const [canDrag, setCanDrag] = useState(false);
+  useEffect(() => setCanDrag(finePointer()), []);
+  const pickerOptions = useTechnicianOptions({ enabled: !!picker });
+
+  const faultJob = (f: BoardFault): AssignJob => ({ kind: 'fault', id: f.id, label: f.number, ownerId: q.data?.faults.find((x) => x.id === f.id)?.assignee?.id ?? null });
+  const maintJob = (m: BoardMaintenance): AssignJob => ({
+    kind: 'maintenance',
+    id: m.id,
+    label: `${t('maintenance.marker')} · ${m.building.name}`,
+    ownerId: q.data?.maintenances?.find((x) => x.id === m.id)?.technician?.id ?? null,
+  });
+  const targetOf = (id: string): AssignTarget | null => {
+    const x = b?.technicians.find((y) => y.id === id);
+    if (x) return { id, name: fullName(x), onLeave: x.onLeave };
+    const o = pickerOptions.data?.find((y) => y.id === id);
+    return o ? { id, name: fullName(o), onLeave: !!o.onLeave } : null;
+  };
+  const give = (job: AssignJob, techId: string) => {
+    const to = targetOf(techId);
+    if (to) assign(job, to);
+  };
+  const jobOfPoint = (pid: string): AssignJob | null => {
+    if (pid.startsWith('f:')) {
+      const f = b?.faults.find((x) => x.id === pid.slice(2));
+      return f && faultAssignable(f) ? faultJob(f) : null;
+    }
+    if (pid.startsWith('m:') && canPlanMaintenance) {
+      const m = b?.maintenances?.find((x) => x.id === pid.slice(2));
+      return m && maintAssignable(m) ? maintJob(m) : null;
+    }
+    return null;
+  };
+  const dragProps = (job: AssignJob, enabled: boolean) =>
+    enabled && canDrag
+      ? {
+          draggable: true,
+          onDragStart: (e: DragEvent) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `${job.kind}:${job.id}`);
+            setDragging(job);
+          },
+          onDragEnd: () => {
+            setDragging(null);
+            setOver(null);
+          },
+        }
+      : {};
 
   const faultsById = useMemo(() => new Map((b?.faults ?? []).map((f) => [f.id, f])), [b]);
   const maintById = useMemo(() => new Map((b?.maintenances ?? []).map((m) => [m.id, m])), [b]);
@@ -132,6 +250,7 @@ export default function DispatchPage() {
         lines: [placeLine(f.building, f.elevator), `${t(`stage.${f.stage}`)} · ${f.assignee ? fullName(f.assignee) : t('faults.unassigned')}`],
         href: `/faults/${f.id}`,
         linkLabel: t('faults.open'),
+        assignLabel: faultAssignable(f) ? t('assign.toTechnician') : undefined,
       });
     }
     for (const m of b.maintenances ?? []) {
@@ -145,6 +264,7 @@ export default function DispatchPage() {
         lines: [placeLine(m.building, m.elevator), m.technician ? fullName(m.technician) : t('maintenance.noTechnician')],
         href: `/maintenance/${m.id}`,
         linkLabel: t('maintenance.open'),
+        assignLabel: canPlanMaintenance && maintAssignable(m) ? t('assign.toTechnician') : undefined,
       });
     }
     for (const x of b.technicians) {
@@ -161,7 +281,7 @@ export default function DispatchPage() {
       });
     }
     return out;
-  }, [b, t, d]);
+  }, [b, t, d, canPlanMaintenance]);
   const placed = useMemo(() => new Set(points.map((p) => p.id)), [points]);
   const unplaced = b ? b.faults.length + (b.maintenances?.length ?? 0) - points.filter((p) => !p.id.startsWith('t:')).length : 0;
 
@@ -189,20 +309,28 @@ export default function DispatchPage() {
         {b?.faults.map((f) => {
           const id = `f:${f.id}`;
           const trapped = f.priority === 'TRAPPED';
+          const job = faultJob(f);
+          const movable = faultAssignable(f);
+          const o = overlay[`fault:${f.id}`];
           return (
             <li
               key={f.id}
               data-testid="dispatch-fault"
               data-priority={f.priority}
+              data-draggable={movable && canDrag ? 'true' : undefined}
+              {...dragProps(job, movable)}
               className={cn(
                 'rounded-xl border p-3 text-sm',
                 trapped ? 'border-danger bg-danger-soft' : 'border-line bg-surface',
                 selected === id && 'ring-2 ring-brand',
+                movable && canDrag && 'cursor-grab active:cursor-grabbing',
+                dragging?.kind === 'fault' && dragging.id === f.id && 'opacity-50',
               )}
               style={{ borderInlineStartWidth: 4, borderInlineStartColor: DISPATCH_COLORS[f.priority] }}
             >
               <button type="button" onClick={() => select(id)} className="flex w-full flex-col gap-1 text-start" aria-pressed={selected === id}>
                 <span className="flex flex-wrap items-center gap-1.5">
+                  {movable && canDrag && <GripVertical className="-ms-1 size-4 shrink-0 text-muted" aria-hidden />}
                   <Badge tone={priorityTone[f.priority]} className={trapped ? 'font-semibold' : undefined}>
                     {t(`priority.${f.priority}`)}
                   </Badge>
@@ -214,7 +342,10 @@ export default function DispatchPage() {
                   {f.customer.name}
                   {f.building.district ? ` · ${f.building.district}` : ''}
                 </span>
-                <span className="text-muted">{f.assignee ? fullName(f.assignee) : t('faults.unassigned')}</span>
+                <span className="text-muted">
+                  {f.assignee ? fullName(f.assignee) : t('faults.unassigned')}
+                  {o && <span className="ms-1.5 text-xs font-medium text-brand">{o.saving ? t('assign.saving') : t('assign.pending')}</span>}
+                </span>
                 {f.building.latitude === null && (
                   <span className="text-xs text-muted">
                     <MapPin className="me-1 inline size-3" aria-hidden />
@@ -224,9 +355,17 @@ export default function DispatchPage() {
               </button>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <FaultTargetBadge f={f} />
-                <Link href={`/faults/${f.id}`} className="ms-auto text-sm font-medium text-brand hover:underline">
-                  {f.stage === 'POOL' ? t('faults.assign') : f.stage === 'ASSIGNED' ? t('faults.reassign') : t('faults.open')}
-                </Link>
+                <span className="ms-auto flex items-center gap-3">
+                  <Link href={`/faults/${f.id}`} className="text-sm font-medium text-brand hover:underline">
+                    {t('faults.open')}
+                  </Link>
+                  {movable && (
+                    <Button size="sm" variant={f.assignee ? 'secondary' : 'primary'} onClick={() => setPicker(job)} aria-label={`${f.assignee ? t('faults.reassign') : t('faults.assign')}: ${f.number}`}>
+                      <UserRoundCog className="size-4" aria-hidden />
+                      {f.assignee ? t('faults.reassign') : t('faults.assign')}
+                    </Button>
+                  )}
+                </span>
               </div>
             </li>
           );
@@ -250,24 +389,44 @@ export default function DispatchPage() {
       <ul className="flex flex-col gap-2">
         {b.maintenances.map((m) => {
           const id = `m:${m.id}`;
+          const job = maintJob(m);
+          const movable = canPlanMaintenance && maintAssignable(m);
+          const o = overlay[`maintenance:${m.id}`];
           return (
             <li
               key={m.id}
               data-testid="dispatch-maintenance"
-              className={cn('rounded-xl border border-line bg-surface p-3 text-sm', selected === id && 'ring-2 ring-brand')}
+              data-draggable={movable && canDrag ? 'true' : undefined}
+              {...dragProps(job, movable)}
+              className={cn(
+                'rounded-xl border border-line bg-surface p-3 text-sm',
+                selected === id && 'ring-2 ring-brand',
+                movable && canDrag && 'cursor-grab active:cursor-grabbing',
+                dragging?.kind === 'maintenance' && dragging.id === m.id && 'opacity-50',
+              )}
               style={{ borderInlineStartWidth: 4, borderInlineStartColor: DISPATCH_COLORS.MAINTENANCE }}
             >
               <button type="button" onClick={() => select(id)} className="flex w-full flex-col gap-1 text-start" aria-pressed={selected === id}>
                 <span className="flex flex-wrap items-center gap-1.5">
+                  {movable && canDrag && <GripVertical className="-ms-1 size-4 shrink-0 text-muted" aria-hidden />}
                   <Badge tone={mTone[m.state]}>{t(`mstate.${m.state}`)}</Badge>
                   <span className="font-medium">{placeLine(m.building, m.elevator)}</span>
                 </span>
-                <span className="text-muted">{m.technician ? fullName(m.technician) : t('maintenance.noTechnician')}</span>
+                <span className="text-muted">
+                  {m.technician ? fullName(m.technician) : t('maintenance.noTechnician')}
+                  {o && <span className="ms-1.5 text-xs font-medium text-brand">{o.saving ? t('assign.saving') : t('assign.pending')}</span>}
+                </span>
               </button>
-              <div className="mt-1 flex justify-end">
+              <div className="mt-1 flex items-center justify-end gap-3">
                 <Link href={`/maintenance/${m.id}`} className="text-sm font-medium text-brand hover:underline">
                   {t('maintenance.open')}
                 </Link>
+                {movable && (
+                  <Button size="sm" variant="secondary" onClick={() => setPicker(job)} aria-label={`${m.technician ? t('faults.reassign') : t('faults.assign')}: ${job.label}`}>
+                    <UserRoundCog className="size-4" aria-hidden />
+                    {m.technician ? t('faults.reassign') : t('faults.assign')}
+                  </Button>
+                )}
               </div>
             </li>
           );
@@ -287,7 +446,37 @@ export default function DispatchPage() {
           const id = `t:${x.id}`;
           const l = x.lastLocation;
           return (
-            <li key={x.id} data-testid="dispatch-tech" className={cn('rounded-xl border border-line bg-surface p-3 text-sm', x.onLeave && 'opacity-70', selected === id && 'ring-2 ring-brand')}>
+            <li
+              key={x.id}
+              data-testid="dispatch-tech"
+              data-drop-over={over === x.id ? 'true' : undefined}
+              onDragOver={
+                dragging
+                  ? (e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (over !== x.id) setOver(x.id);
+                    }
+                  : undefined
+              }
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((v) => (v === x.id ? null : v));
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const job = dragging;
+                setDragging(null);
+                setOver(null);
+                if (job) give(job, x.id);
+              }}
+              className={cn(
+                'rounded-xl border border-line bg-surface p-3 text-sm transition-colors',
+                x.onLeave && 'opacity-70',
+                selected === id && 'ring-2 ring-brand',
+                dragging && 'outline-2 outline-offset-2 outline-brand/40 outline-dashed',
+                over === x.id && 'bg-brand-soft outline-brand outline-solid',
+              )}
+            >
               <div className="flex items-start gap-3">
                 <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: DISPATCH_COLORS.TECH }}>
                   {nameInitials(x.firstName, x.lastName)}
@@ -370,6 +559,18 @@ export default function DispatchPage() {
   );
 
   const loading = q.isPending && <Skeleton className="h-40" />;
+  const selectedJob = (() => {
+    if (!b || !selected) return null;
+    if (selected.startsWith('f:')) {
+      const f = b.faults.find((x) => x.id === selected.slice(2));
+      return f ? { title: `${f.number} · ${placeLine(f.building, f.elevator)}`, owner: f.assignee ? fullName(f.assignee) : t('faults.unassigned'), job: jobOfPoint(selected) } : null;
+    }
+    if (selected.startsWith('m:')) {
+      const m = b.maintenances?.find((x) => x.id === selected.slice(2));
+      return m ? { title: `${t('maintenance.marker')} · ${placeLine(m.building, m.elevator)}`, owner: m.technician ? fullName(m.technician) : t('maintenance.noTechnician'), job: jobOfPoint(selected) } : null;
+    }
+    return null;
+  })();
 
   return (
     <div className="flex flex-col gap-4">
@@ -410,6 +611,7 @@ export default function DispatchPage() {
         <span className="text-sm text-muted">{d.longDate(`${date}T12:00:00+03:00`)}</span>
         {b && <span className="text-xs text-muted">{t('updated', { time: d.time(b.generatedAt) })}</span>}
       </div>
+      {canDrag && b && (b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable))) && <p className="text-sm text-muted max-lg:hidden">{t('assign.hint')}</p>}
       {day !== 'today' && <Alert tone="brand">{day === 'yesterday' ? t('pastDay') : t('futureDay')}</Alert>}
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
 
@@ -434,12 +636,52 @@ export default function DispatchPage() {
         </Card>
         <Card className={cn('flex flex-col gap-2 p-3 lg:sticky lg:top-4', tab !== 'map' && 'max-lg:hidden')}>
           <h2 className="sr-only">{t('tabs.map')}</h2>
-          <DispatchMap points={points} selectedId={selected} onSelect={setSelected} locale={locale} visible={tab === 'map'} noKeyText={t('map.noKey')} failedText={t('map.failed')} />
+          <DispatchMap
+            points={points}
+            selectedId={selected}
+            onSelect={setSelected}
+            onAssign={(pid) => {
+              const job = jobOfPoint(pid);
+              if (job) setPicker(job);
+            }}
+            locale={locale}
+            visible={tab === 'map'}
+            noKeyText={t('map.noKey')}
+            failedText={t('map.failed')}
+          />
+          {selectedJob && (
+            <div data-testid="dispatch-selected" className="flex flex-wrap items-center gap-2 rounded-lg bg-canvas p-2 text-sm">
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{selectedJob.title}</span>
+                <span className="block text-xs text-muted">{selectedJob.owner}</span>
+              </span>
+              {selectedJob.job && (
+                <Button size="sm" onClick={() => setPicker(selectedJob.job)}>
+                  <UserRoundCog className="size-4" aria-hidden />
+                  {t('assign.toTechnician')}
+                </Button>
+              )}
+            </div>
+          )}
           {legend}
           {unplaced > 0 && <p className="text-xs text-muted">{t('map.unplaced', { count: unplaced })}</p>}
         </Card>
       </div>
       {b && !b.faults.length && !b.maintenances?.length && !b.technicians.length && <EmptyState icon={<MapPinned />} title={t('emptyTitle')} />}
+      {picker && (
+        <AssignPicker
+          open
+          onOpenChange={(o) => !o && setPicker(null)}
+          current={(() => {
+            const cur = picker.kind === 'fault' ? b?.faults.find((x) => x.id === picker.id)?.assignee : b?.maintenances?.find((x) => x.id === picker.id)?.technician;
+            return cur ? { id: cur.id } : null;
+          })()}
+          onPick={(uid) => {
+            give(picker, uid);
+            setPicker(null);
+          }}
+        />
+      )}
     </div>
   );
 }

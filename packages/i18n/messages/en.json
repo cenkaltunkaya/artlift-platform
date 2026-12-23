@@ -3800,7 +3800,7 @@
   },
   "dispatch": {
     "title": "Dispatch board",
-    "description": "Open faults, the day's maintenance and technicians on one screen. Assignment is done on the fault's own page.",
+    "description": "Open faults, the day's maintenance and technicians on one screen. Drag a job onto a technician or use “Assign”.",
     "emptyTitle": "Nothing to show on the board.",
     "updated": "Last refresh {time} · refreshes every minute",
     "pastDay": "Past day: faults are the currently open faults; maintenance, attendance and locations belong to that day.",
@@ -3896,6 +3896,19 @@
         "MAINTENANCE": "Maintenance",
         "TECH": "Technician"
       }
+    },
+    "assign": {
+      "toTechnician": "Assign to technician",
+      "saving": "saving…",
+      "pending": "assigning…",
+      "hint": "Drag a card onto a technician, or press “Assign” on the card. You can undo within 5 seconds.",
+      "done": "{job} → assigned to {name}",
+      "undo": "Undo",
+      "undone": "{job}: assignment undone",
+      "tooLate": "The assignment was saved; assign the job again to change it.",
+      "notSaved": "Could not assign {job}.",
+      "onLeaveToday": "{name} is on leave today",
+      "onLeaveDay": "{name} is on leave that day"
     }
   },
   "calendar": {

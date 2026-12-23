@@ -43,6 +43,7 @@ import {
   ZERO,
   type Dec,
 } from './ledger.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ManualInput = z.output<typeof manualEntrySchema>;
 type OpeningInput = z.output<typeof singleOpeningSchema>;
@@ -144,9 +145,12 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   /** Günlük taramalar saatte bir denenir, Türkiye saatiyle 08:00'den sonra çalışır (testte kapalı, elle çağrılır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('account', 60 * 60_000, 50_000);
     const run = () => {
       const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-      if (hour >= 8) void this.scan().catch((e) => this.logger.error(e));
+      void trackJob('account', async () => {
+        if (hour >= 8) await this.scan();
+      }).catch((e) => this.logger.error(e));
     };
     setTimeout(run, 50_000).unref();
     this.timer = setInterval(run, 60 * 60_000);

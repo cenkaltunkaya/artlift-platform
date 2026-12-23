@@ -25,6 +25,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, dayText, moneyText, notifyUsers, priceAt, toDay, today, usersWithPermission } from './common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ListQuery = z.output<typeof contractListSchema>;
 type CreateInput = z.output<typeof createContractSchema>;
@@ -137,7 +138,8 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   /** Kendiliğinden uzama, süre dolumu ve yenileme uyarısı: saatte bir taranır (tekrar çalıştırmak güvenli; testte kapalı). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.dailyScan().catch((e) => this.logger.error(e));
+    registerJob('contracts', 60 * 60_000, 30_000);
+    const run = () => void trackJob('contracts', () => this.dailyScan()).catch((e) => this.logger.error(e));
     setTimeout(run, 30_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }
@@ -718,40 +720,44 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
    */
   async dailyScan(now = new Date()) {
     const result = { renewed: 0, expired: 0, warned: 0 };
-    const day = istanbulDate(now);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
-      const cfg = await this.settings.contractSettings(t.id);
-      await this.prisma.tx(t.id, async (tx) => {
-        const ended = await tx.contract.findMany({ where: { status: 'ACTIVE', endDate: { lt: toDay(day) } }, select: { id: true, number: true, autoRenew: true, endDate: true } });
-        for (const c of ended) {
-          if (c.autoRenew) {
-            let end = dayText(c.endDate);
-            while (end < day) end = defaultContractEnd(addDays(end, 1));
-            await tx.contract.update({ where: { id: c.id }, data: { endDate: toDay(end), version: { increment: 1 } } });
-            await this.audit.log(tx, { tenantId: t.id, action: 'contract.auto_renew', entityType: 'contract', entityId: c.id, before: { endDate: dayText(c.endDate) }, after: { endDate: end } });
-            result.renewed++;
-          } else {
-            await tx.contract.update({ where: { id: c.id }, data: { status: 'EXPIRED', version: { increment: 1 } } });
-            await tx.contractElevator.updateMany({ where: { contractId: c.id }, data: { active: false } });
-            await this.audit.log(tx, { tenantId: t.id, action: 'contract.expire', entityType: 'contract', entityId: c.id, after: { number: c.number, endDate: dayText(c.endDate) } });
-            result.expired++;
-          }
+    for (const t of tenants) await this.scanTenant(t.id, now, result);
+    return result;
+  }
+
+  /** Tek firmanın günlük sözleşme taraması ("Sorunları tara" düzeltmesi de bunu çağırır; tekrar çalıştırmak güvenli). */
+  async scanTenant(tenantId: string, now = new Date(), result = { renewed: 0, expired: 0, warned: 0 }) {
+    const day = istanbulDate(now);
+    const cfg = await this.settings.contractSettings(tenantId);
+    await this.prisma.tx(tenantId, async (tx) => {
+      const ended = await tx.contract.findMany({ where: { status: 'ACTIVE', endDate: { lt: toDay(day) } }, select: { id: true, number: true, autoRenew: true, endDate: true } });
+      for (const c of ended) {
+        if (c.autoRenew) {
+          let end = dayText(c.endDate);
+          while (end < day) end = defaultContractEnd(addDays(end, 1));
+          await tx.contract.update({ where: { id: c.id }, data: { endDate: toDay(end), version: { increment: 1 } } });
+          await this.audit.log(tx, { tenantId: tenantId, action: 'contract.auto_renew', entityType: 'contract', entityId: c.id, before: { endDate: dayText(c.endDate) }, after: { endDate: end } });
+          result.renewed++;
+        } else {
+          await tx.contract.update({ where: { id: c.id }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+          await tx.contractElevator.updateMany({ where: { contractId: c.id }, data: { active: false } });
+          await this.audit.log(tx, { tenantId: tenantId, action: 'contract.expire', entityType: 'contract', entityId: c.id, after: { number: c.number, endDate: dayText(c.endDate) } });
+          result.expired++;
         }
-        const soon = await tx.contract.findMany({
-          where: { status: 'ACTIVE', endDate: { gte: toDay(day), lte: toDay(addDays(day, cfg.renewalWarningDays)) } },
-          select: { id: true, number: true, endDate: true, renewalWarnedFor: true, autoRenew: true, customer: { select: { name: true } } },
-        });
-        const due = soon.filter((c) => !c.renewalWarnedFor || c.renewalWarnedFor.getTime() !== c.endDate.getTime());
-        if (!due.length) return;
-        const recipients = await usersWithPermission(tx, 'contract.manage');
-        for (const c of due) {
-          await tx.contract.update({ where: { id: c.id }, data: { renewalWarnedFor: c.endDate } });
-          await notifyUsers(tx, t.id, recipients, 'contract.expiring', { contractId: c.id, number: c.number, customer: c.customer.name, endDate: dayText(c.endDate), autoRenew: c.autoRenew });
-          result.warned++;
-        }
+      }
+      const soon = await tx.contract.findMany({
+        where: { status: 'ACTIVE', endDate: { gte: toDay(day), lte: toDay(addDays(day, cfg.renewalWarningDays)) } },
+        select: { id: true, number: true, endDate: true, renewalWarnedFor: true, autoRenew: true, customer: { select: { name: true } } },
       });
-    }
+      const due = soon.filter((c) => !c.renewalWarnedFor || c.renewalWarnedFor.getTime() !== c.endDate.getTime());
+      if (!due.length) return;
+      const recipients = await usersWithPermission(tx, 'contract.manage');
+      for (const c of due) {
+        await tx.contract.update({ where: { id: c.id }, data: { renewalWarnedFor: c.endDate } });
+        await notifyUsers(tx, tenantId, recipients, 'contract.expiring', { contractId: c.id, number: c.number, customer: c.customer.name, endDate: dayText(c.endDate), autoRenew: c.autoRenew });
+        result.warned++;
+      }
+    });
     return result;
   }
 }

@@ -46,6 +46,7 @@ import {
   type ExportServices,
 } from './export-defs.js';
 import { fullName, label, requireAll, t } from './report-common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 /** İndirme geçmişine giren işlemler (B.9). */
 export const EXPORT_AUDIT_ACTIONS = ['report.export', 'report.pdf', 'report.download'] as const;
@@ -143,7 +144,8 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.tick().catch((e) => this.logger.error(e));
+    registerJob('report_exports', 30_000);
+    const run = () => void trackJob('report_exports', () => this.tick()).catch((e) => this.logger.error(e));
     this.timer = setInterval(run, 30_000);
     this.timer.unref();
   }

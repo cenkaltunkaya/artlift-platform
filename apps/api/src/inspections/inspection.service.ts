@@ -67,6 +67,7 @@ import {
   type DetailRow,
   type UserRef,
 } from './views.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createInspectionSchema>;
 type RecordInput = z.output<typeof recordInspectionSchema>;
@@ -151,9 +152,12 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
    */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('inspections', 60 * 60_000, 40_000);
     const run = () => {
       const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-      if (hour >= 8) void this.scan().catch((e) => this.logger.error(e));
+      void trackJob('inspections', async () => {
+        if (hour >= 8) await this.scan();
+      }).catch((e) => this.logger.error(e));
     };
     setTimeout(run, 40_000).unref();
     this.timer = setInterval(run, 60 * 60_000);

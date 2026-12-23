@@ -15,6 +15,7 @@ import { isSuppressed, notifyUsers, outboxSignal, smsUsedThisMonth, suppress, te
 import { emailHtml, emailText, unsubscribeToken } from './email-html.js';
 import { formatIcu, tr } from './texts.js';
 import { DEVICE_NOT_REGISTERED, MOBILE_PUSH_PROVIDER, type MobilePushProvider } from './mobile-push.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 /** Expo makbuzu (teslim sonucu) bu kadar sonra sorulur; 24 saatten eski bilet sorulmaz. */
 const RECEIPT_DELAY_MS = 15 * 60_000;
@@ -68,6 +69,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('messages', this.env.MESSAGE_WORKER_INTERVAL_SECONDS * 1000);
     this.timer = setInterval(this.kick, this.env.MESSAGE_WORKER_INTERVAL_SECONDS * 1000);
     outboxSignal.on('kick', this.kick);
   }
@@ -80,7 +82,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
   private async runSafe() {
     if (this.running) return;
     try {
-      await this.run();
+      await trackJob('messages', () => this.run());
     } catch (e) {
       this.logger.error((e as Error).message);
     }

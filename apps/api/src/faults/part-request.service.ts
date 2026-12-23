@@ -30,6 +30,7 @@ import { elevatorWarranty } from '../registry/warranty.service.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createPartRequestSchema>;
 type ListQuery = z.output<typeof partRequestListSchema>;
@@ -145,7 +146,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
   /** 15 dk tekrar uyarısı ve "müşteri cevap vermedi" taraması dakikada bir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.scan().catch((e) => this.logger.error(e)), 60_000);
+    registerJob('part_requests', 60_000);
+    this.timer = setInterval(() => void trackJob('part_requests', () => this.scan()).catch((e) => this.logger.error(e)), 60_000);
   }
 
   onModuleDestroy() {

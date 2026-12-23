@@ -44,6 +44,7 @@ import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
 import { SurveyService } from './survey.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -178,8 +179,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('fault_escalation', 60_000);
     this.timer = setInterval(() => {
-      void this.escalate().catch((e) => this.logger.error(e));
+      void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e));
       // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
       void this.targetAlerts().catch((e) => this.logger.error(e));
     }, 60_000);

@@ -129,14 +129,16 @@ export default function MonthOverviewPage() {
         title={t('title')}
         description={d ? monthName(d.month) : t('description')}
         actions={
-          <div data-header-keep className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <>
+            {/* Ay seçimi sayfanın ana süzgecidir: telefonda başlık satırında kalır (gün özeti gibi); Kopyala/PDF "Diğer işlemler"de. */}
             <Input
               type="month"
+              data-header-keep
               aria-label={t('month')}
               value={month || d?.month || ''}
               max={d?.current ? d.month : undefined}
               onChange={(e) => setMonth(e.target.value)}
-              className="col-span-2 h-10 sm:w-auto!"
+              className="h-10 w-auto! max-sm:h-9"
             />
             <Button variant="secondary" onClick={() => void copy()} disabled={!d}>
               <ClipboardCopy className="size-4" aria-hidden />
@@ -149,7 +151,7 @@ export default function MonthOverviewPage() {
               disabled={!d}
               icon={<FileDown className="size-4" aria-hidden />}
             />
-          </div>
+          </>
         }
       />
       {!d || !w || !m ? (

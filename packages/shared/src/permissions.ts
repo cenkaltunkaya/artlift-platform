@@ -91,8 +91,10 @@ export const PERMISSION_CATALOG = {
   /**
    * Aşama 15: backup — "Yedekler" sayfası, yedek listesi ve yedeğe geri dönüş. Yedek tüm sunucuyu kapsadığı için yalnız
    * ana firmada etkilidir (sunucu başka firmada bu izni etkin izinlerden çıkarır). Hazır rollerden yalnız yetkilide var.
+   * diagnose (21.12.2026): Ayarlar > "Sorunları tara" — firmanın verisinde tutarlılık ve bildirim kontrolleri, güvenli
+   * düzeltmeler. Her firmada geçerlidir; sunucu bölümü ayrıca `system.backup` ister. Hazır rollerden yalnız yetkilide var.
    */
-  system: ['backup'],
+  system: ['backup', 'diagnose'],
 } as const;
 
 type Catalog = typeof PERMISSION_CATALOG;

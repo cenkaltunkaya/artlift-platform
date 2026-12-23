@@ -6,6 +6,7 @@ import {
   fieldUnprocessedCloseSchema,
   fieldUnprocessedLinkSchema,
   fieldUnprocessedListSchema,
+  isRuleRejection,
   type FieldUnprocessedInput,
   type FieldUnprocessedTarget,
 } from '@artlift/shared';
@@ -31,6 +32,8 @@ export const FIELD_SUBMIT_PERMISSIONS = [
   'attendance.record',
   'expense.submit',
 ] as const;
+/** Kural reddi olarak kendiliğinden kapatılan kaydın çözüm notu (ofis ekranı çeviriyle gösterir). */
+export const RULE_REJECTION_NOTE = 'RULE_REJECTION';
 /** Gönderilen gövde en fazla 256 KB (fotoğraflar ayrı dosya olarak gelir). */
 export const PAYLOAD_MAX_BYTES = 256 * 1024;
 
@@ -204,6 +207,7 @@ export class FieldUnprocessedService {
             select: { id: true, userId: true },
           })
         : null;
+      const rule = isRuleRejection(input.action, input.errorCode);
       const target = targetFromPath(input.path);
       const resolved = target && (await targetExists(tx, target.type, target.id)) ? target : null;
       const fileIds: string[] = [];
@@ -234,6 +238,8 @@ export class FieldUnprocessedService {
           errorStatus: input.errorStatus,
           errorCode: input.errorCode,
           occurredAt: new Date(input.occurredAt),
+          // Ar-Ge tur 6 kalanları: kural reddi (eski uygulama sürümü yine gönderdiyse) saklanır ama ofise düşmez.
+          ...(rule ? { status: 'CLOSED', resolvedAt: new Date(), resolutionNote: RULE_REJECTION_NOTE } : {}),
         },
         select: listSelect,
       });
@@ -245,6 +251,7 @@ export class FieldUnprocessedService {
         entityId: row.id,
         after: {
           action: row.action,
+          ruleRejection: rule,
           path: row.path,
           errorStatus: row.errorStatus,
           errorCode: row.errorCode,
@@ -252,6 +259,7 @@ export class FieldUnprocessedService {
         },
         ip,
       });
+      if (rule) return { ...listView(row), duplicate: false, ruleRejection: true };
       // Ofise bildirim (OFFICE_ALERTS). Metinde kişi adı yok.
       const office = (await usersWithPermission(tx, 'field.unprocessed')).filter((id) => id !== auth.userId);
       // Hangi asansör olduğu da taşınır (kullanıcı denemesi: alt alta aynı metin, hangi iş belli değil). Kişi adı yok.

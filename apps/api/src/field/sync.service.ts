@@ -1,3 +1,4 @@
+import { approvedFaultParts } from '../faults/approved-parts.js';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { periodOf } from '@artlift/shared';
@@ -174,11 +175,14 @@ export class FieldSyncService {
           balance: money(b.get(r.id) ?? null) ?? '0.00',
         }));
       }
+      const faultViews = [];
+      for (const f of faults) faultViews.push({ ...syncFaultView(f, userId, fcfg.targets), approvedParts: await approvedFaultParts(tx, f.id) });
       return {
         userId,
         period,
         maintenances: maintenances.map((m) => syncMaintenanceView(m, userId)),
-        faults: faults.map((f) => syncFaultView(f, userId, fcfg.targets)),
+        // Ar-Ge tur 6 kalanları: onaylı parçalar kapatma formuna hazır gelsin (fiyatsız; web saha ekranıyla aynı işlev).
+        faults: faultViews,
         workOrders: workOrders.map((w) => syncWorkOrderView(w, userId)),
         inspectionAppointments: appointments.map(syncAppointmentView),
         elevators: elevators.map((e) => syncElevatorView(e, userId)),

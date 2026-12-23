@@ -1,6 +1,6 @@
 'use client';
 import type { FaultStatus } from '@artlift/shared';
-import { Check } from 'lucide-react';
+import { Check, LifeBuoy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
@@ -39,7 +39,7 @@ export function FaultStageText({ fault, className }: { fault: Progressish; class
 export function FaultTimeline({
   fault,
 }: {
-  fault: Progressish & { createdAt: string; assignedAt?: string | null; resolvedAt?: string | null; technician?: string | null; technicianPhotoUrl?: string | null };
+  fault: Progressish & { createdAt: string; assignedAt?: string | null; resolvedAt?: string | null; rescuedAt?: string | null; technician?: string | null; technicianPhotoUrl?: string | null };
 }) {
   const t = useTranslations('portal.timeline');
   const d = useDate();
@@ -51,6 +51,23 @@ export function FaultTimeline({
     ON_SITE: fault.arrivedAt,
     RESOLVED: fault.resolvedAt,
   };
+  // Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" satırı, gerçekleştiği andan önceki son adımın ardından.
+  const rescuedAt = fault.rescuedAt ?? null;
+  const rescueAfter = rescuedAt
+    ? FAULT_STAGES.reduce((k, s, i) => (i <= current && at[s] && new Date(at[s]!).getTime() <= new Date(rescuedAt).getTime() ? i : k), 0)
+    : -1;
+  const rescueRow = rescuedAt ? (
+    <li key="rescued" className="relative flex gap-3 pb-4" data-testid="timeline-rescued">
+      <span aria-hidden className="absolute start-[11px] top-6 bottom-0 w-0.5 bg-brand" />
+      <span aria-hidden className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-success bg-success text-on-brand">
+        <LifeBuoy className="size-3.5" strokeWidth={2.5} />
+      </span>
+      <div className="min-w-0 pt-0.5">
+        <p className="text-sm leading-5 font-semibold text-success">{t('rescued')}</p>
+        <p className="text-[13px] text-muted">{d.dateTime(rescuedAt)}</p>
+      </div>
+    </li>
+  ) : null;
   return (
     <div className="flex flex-col gap-3">
       {/* 23.12.2026 (Cenk): müşteri gelen teknisyeni yüzünden tanısın; fotoğraf yoksa baş harfler. */}
@@ -68,7 +85,7 @@ export function FaultTimeline({
           const done = i <= current;
           const now = i === current && s !== 'RESOLVED';
           const last = i === FAULT_STAGES.length - 1;
-          return (
+          const row = (
             <li key={s} className="relative flex gap-3 pb-4 last:pb-0" aria-current={now ? 'step' : undefined}>
               {!last && <span aria-hidden className={cn('absolute start-[11px] top-6 bottom-0 w-0.5', i < current ? 'bg-brand' : 'bg-line')} />}
               <span
@@ -91,6 +108,7 @@ export function FaultTimeline({
               </div>
             </li>
           );
+          return i === rescueAfter ? [row, rescueRow] : row;
         })}
       </ol>
     </div>

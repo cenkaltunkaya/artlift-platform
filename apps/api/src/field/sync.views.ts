@@ -49,6 +49,8 @@ export const syncFaultSelect = {
   arrivedAt: true,
   leftSiteAt: true,
   awaitingParts: true,
+  // Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" anı (kişi pakete girmez).
+  rescuedAt: true,
   // 23.12.2026: ertelenen gün (hedef süre o günün 09:00'ından sayılır; neden pakete girmez).
   postponedUntil: true,
   // Tur 6 (telefon arıza ekranı): bildiren kişi ve parça talepleri web saha ekranıyla aynı görünsün.

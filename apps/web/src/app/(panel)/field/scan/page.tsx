@@ -18,6 +18,7 @@ import { useErrorText } from '@/lib/errors';
 import { currentPosition } from '@/lib/maintenance';
 import { submitField } from '@/lib/work-orders';
 import { useCan } from '@/lib/session';
+import { QrPermissionRequest } from '@/components/field/qr-permission-request';
 
 type StartResult = { id: string; resumed: boolean; created?: boolean; locationStatus: string; distanceM: number | null };
 
@@ -34,7 +35,7 @@ type ScanContext = {
     | { action: 'NONE' };
 };
 
-type Scan = { code: string; method: 'QR' | 'MANUAL'; reason: string };
+type Scan = { code: string; method: 'QR' | 'MANUAL'; reason: string; qrPermissionId?: string };
 type Busy = null | 'checking' | 'location' | 'starting';
 
 function Scanner() {
@@ -107,7 +108,7 @@ function Scanner() {
     const location = await currentPosition();
     setBusy('starting');
     try {
-      const r = await post<StartResult>('/faults/arrive', { code: s.code, method: s.method, qrSkipReason: s.reason, location, faultId: fid });
+      const r = await post<StartResult>('/faults/arrive', { code: s.code, method: s.method, qrSkipReason: s.reason, location, faultId: fid, ...(s.qrPermissionId ? { qrPermissionId: s.qrPermissionId } : {}) });
       if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
       if (r.created) toast.info(t('faultCreated'));
       router.replace(`/field/faults/${r.id}`);
@@ -129,7 +130,7 @@ function Scanner() {
     const location = await currentPosition();
     setBusy('starting');
     try {
-      const r = await post<StartResult>('/maintenance/start', { code: s.code, method: s.method, qrSkipReason: s.reason, location, ...(confirmOpenFault ? { confirmOpenFault: true } : {}) });
+      const r = await post<StartResult>('/maintenance/start', { code: s.code, method: s.method, qrSkipReason: s.reason, location, ...(confirmOpenFault ? { confirmOpenFault: true } : {}), ...(s.qrPermissionId ? { qrPermissionId: s.qrPermissionId } : {}) });
       if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
       router.replace(`/field/${r.id}`);
     } catch (e) {
@@ -330,6 +331,17 @@ function Scanner() {
           <Keyboard className="size-4" aria-hidden />
           {t('manual')}
         </Button>
+      ) : !woId && (!faultMode || faultId) ? (
+        // Ar-Ge tur 6 kalanları: QR okunmuyorsa ofisten tek seferlik izin (iş emri varışı bu akışın dışında).
+        <QrPermissionRequest
+          kind={faultMode ? 'FAULT' : 'MAINTENANCE'}
+          faultId={faultMode ? faultId : undefined}
+          disabled={!!busy}
+          onUse={(r) => {
+            found.current = true;
+            run({ code: r.elevator?.code ?? '', method: 'MANUAL', reason: '', qrPermissionId: r.id });
+          }}
+        />
       ) : (
         <p className="text-center text-[13px] text-muted">{t('manualNotAllowed')}</p>
       )}

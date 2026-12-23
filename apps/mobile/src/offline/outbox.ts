@@ -1,5 +1,6 @@
 import {
   classifyOutboxResponse,
+  isRuleRejection,
   outboxReminderDue,
   outboxRetryDelayMs,
   type OutboxOutcome,
@@ -14,6 +15,7 @@ import type { FileStore, LocalDb, NewOutboxItem, OutboxItem } from './types';
  * - 401 → istemci token'ı yeniler; yine 401 ise beklenir (yeniden giriş), veri silinmez
  * - 401 SESSION_WIPE → yerel veri silinir
  * - 400/403/404/409/410/422 (ve diğer 4xx) → İŞLENEMEDİ: ham kayıt `POST /field/unprocessed`'e, kuyruk sıradakine geçer
+ *   (Ar-Ge tur 6 kalanları: form taşımayan işlemin kural reddi ofise iletilmez; `ruleRejected`, teknisyen düzeltir)
  * Sıra korunur; paralel gönderim yok.
  */
 
@@ -168,6 +170,7 @@ export class Outbox {
         return result;
       }
       if (outcome === 'UNPROCESSED') {
+        const ruleRejected = isRuleRejection(item.action, res.code);
         await this.d.db.outboxUpdate(item.clientId, {
           status: 'UNPROCESSED',
           attempts,
@@ -175,10 +178,12 @@ export class Outbox {
           lastErrorCode: res.code ?? null,
           lastErrorMessageKey: res.messageKey ?? null,
           lastErrorMeta: res.meta ?? null,
+          ruleRejected,
         });
         result.unprocessed++;
         triedReport.add(item.clientId);
-        await this.report(item.clientId);
+        // Kural reddinde ofisin yapacağı bir şey yok: kayıt ofise iletilmez (dosya da taşımaz).
+        if (!ruleRejected) await this.report(item.clientId);
         this.d.onChange?.();
         continue;
       }
@@ -199,7 +204,7 @@ export class Outbox {
 
     // Ofise iletilemeyen işlenemedi kayıtları (çekim yoktu) tekrar denenir; eski "gönderildi" satırları temizlenir.
     if (result.stopped !== 'RETRY') {
-      for (const u of await this.d.db.outboxList(['UNPROCESSED'])) if (!u.reported && !triedReport.has(u.clientId)) await this.report(u.clientId);
+      for (const u of await this.d.db.outboxList(['UNPROCESSED'])) if (!u.reported && !u.ruleRejected && !triedReport.has(u.clientId)) await this.report(u.clientId);
     }
     for (const s of await this.d.db.outboxList(['SENT']))
       if (s.sentAt && now.getTime() - new Date(s.sentAt).getTime() > SENT_RETENTION_MS) await this.d.db.outboxDelete(s.clientId);
@@ -208,7 +213,7 @@ export class Outbox {
 
   private async report(clientId: string) {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || item.reported) return;
+    if (!item || item.reported || item.ruleRejected) return;
     const at = this.now();
     if (item.reportAttemptAt && at.getTime() - new Date(item.reportAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) return;
     await this.d.db.outboxUpdate(clientId, { reportAttemptAt: at.toISOString() });
@@ -222,10 +227,10 @@ export class Outbox {
     }
   }
 
-  /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (yalnız ofise iletilmişse). */
+  /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse ya da kural reddiyse). */
   async dismiss(clientId: string): Promise<boolean> {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || (item.status === 'UNPROCESSED' && !item.reported) || item.status === 'PENDING' || item.status === 'SENDING')
+    if (!item || (item.status === 'UNPROCESSED' && !item.reported && !item.ruleRejected) || item.status === 'PENDING' || item.status === 'SENDING')
       return false;
     await this.d.db.outboxDelete(clientId);
     await this.d.files.remove(clientId);

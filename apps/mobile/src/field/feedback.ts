@@ -46,6 +46,17 @@ export function rejectionMessage(item: Pick<OutboxItem, 'lastErrorCode' | 'lastE
 }
 
 /**
+ * Ar-Ge tur 6 kalanları: kural reddinde teknisyenin ne yapacağı (`mobile.field.ruleHint.<KOD>`; yoksa genel metin).
+ * Parametreler sunucunun hata ayrıntısından (ör. diğer arızanın numarası, uzaklık).
+ */
+export function ruleHintMessage(item: Pick<OutboxItem, 'lastErrorCode' | 'lastErrorMeta'>): { key: string; fallback: string; params: Record<string, string | number> } {
+  const params: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(item.lastErrorMeta ?? {})) if (typeof v === 'number' || typeof v === 'string') params[k] = v;
+  const code = item.lastErrorCode && /^[A-Z0-9_]+$/.test(item.lastErrorCode) ? item.lastErrorCode : 'default';
+  return { key: `mobile.field.ruleHint.${code}`, fallback: 'mobile.field.ruleHint.default', params };
+}
+
+/**
  * Bu kayda (bakım/arıza/iş emri) ait, hâlâ geçerli son ret: aynı işlem (aynı uç) sonradan yeniden gönderildiyse eski ret
  * gösterilmez. Teknisyen kaydı Gönderimler ekranından kaldırınca da kaybolur.
  */

@@ -251,7 +251,7 @@ describe('döngü koruması ve ret sebebi', () => {
     expect(s.sent).toHaveLength(2);
   });
 
-  it('sunucu reddedince kayıt bir kez gönderilir, sebep (metin anahtarı + uzaklık) saklanır ve tekrar gönderilmez', async () => {
+  it('sunucu reddedince kayıt bir kez gönderilir, sebep (metin anahtarı + uzaklık) saklanır ve tekrar gönderilmez (kural reddi: ofise gitmez)', async () => {
     const s = setup({
       '/maintenance/start': { status: 400, code: 'LOCATION_TOO_FAR', messageKey: 'errors.location_too_far', meta: { distance: 7300, radius: 150 } } as never,
     });
@@ -261,11 +261,13 @@ describe('döngü koruması ve ret sebebi', () => {
       s.tick(MIN_ATTEMPT_GAP_MS);
     }
     expect(s.sent).toHaveLength(1);
-    expect(s.reported).toHaveLength(1);
+    // Ar-Ge tur 6 kalanları: başlatmanın kural reddi (binaya uzak) ofise iletilmez; teknisyen sebebi görür.
+    expect(s.reported).toHaveLength(0);
     const it = (await s.outbox.list())[0]!;
     expect(it).toMatchObject({
       status: 'UNPROCESSED',
-      reported: true,
+      reported: false,
+      ruleRejected: true,
       lastErrorCode: 'LOCATION_TOO_FAR',
       lastErrorMessageKey: 'errors.location_too_far',
       lastErrorMeta: { distance: 7300, radius: 150 },
@@ -283,7 +285,7 @@ describe('döngü koruması ve ret sebebi', () => {
     expect((await s.outbox.list()).map((i) => i.status)).toEqual(['SENT', 'SENT']);
   });
 
-  it('ilk konum kaydı reddedilirse (doğruluk) ofise işlenemedi olarak gider; ardından gelen başlatma da sunucunun kararıyla düşer', async () => {
+  it('ilk konum kaydı reddedilirse (doğruluk) ve ardından başlatma da düşerse ikisi de kural reddidir: ofise gitmez', async () => {
     const s = setup({
       '/field/buildings/b1/location': { status: 422, code: 'LOCATION_INACCURATE' },
       '/maintenance/start': { status: 400, code: 'BUILDING_LOCATION_REQUIRED' },
@@ -291,6 +293,34 @@ describe('döngü koruması ve ret sebebi', () => {
     await s.add(1, { action: 'OTHER', path: '/field/buildings/b1/location', multipart: false, files: [] });
     await s.add(2, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
     await s.outbox.flush();
-    expect(s.reported.map((i) => i.path)).toEqual(['/field/buildings/b1/location', '/maintenance/start']);
+    expect(s.reported).toHaveLength(0);
+    expect((await s.outbox.list()).map((i) => [i.status, i.ruleRejected])).toEqual([
+      ['UNPROCESSED', true],
+      ['UNPROCESSED', true],
+    ]);
+  });
+
+  it('Ar-Ge tur 6 kalanları: form taşımayan işlemin kural reddi ofise iletilmez, kaldırılabilir; form taşıyan ret iletilir', async () => {
+    const s = setup({
+      '/faults/arrive': { status: 409, code: 'ANOTHER_FAULT_IN_PROGRESS' },
+      '/faults/f1/complete': { status: 409, code: 'FAULT_NOT_IN_PROGRESS' },
+      '/faults/f2/depart': { status: 409, code: 'SOMETHING_NEW' },
+    });
+    await s.add(1, { action: 'FAULT_ARRIVE', path: '/faults/arrive', multipart: false, files: [] });
+    await s.add(2, { action: 'FAULT_COMPLETE', path: '/faults/f1/complete' });
+    await s.add(3, { action: 'OTHER', path: '/faults/f2/depart', multipart: false, files: [] });
+    const r = await s.outbox.flush();
+    expect(r.unprocessed).toBe(3);
+    // Yalnız form taşıyan kayıt ve bilinmeyen kod ofise gider.
+    expect(s.reported.map((x) => x.path)).toEqual(['/faults/f1/complete', '/faults/f2/depart']);
+    const rows = await s.outbox.list();
+    const arrive = rows.find((x) => x.path === '/faults/arrive')!;
+    expect(arrive).toMatchObject({ status: 'UNPROCESSED', ruleRejected: true, reported: false, lastErrorCode: 'ANOTHER_FAULT_IN_PROGRESS' });
+    // Sonraki turda da iletilmeye çalışılmaz.
+    s.tick(60_000);
+    await s.outbox.flush();
+    expect(s.reported).toHaveLength(2);
+    // Teknisyen kaldırabilir (ofise iletilmemiş olsa da).
+    expect(await s.outbox.dismiss(arrive.clientId)).toBe(true);
   });
 });

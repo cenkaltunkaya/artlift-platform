@@ -145,3 +145,15 @@ describe('Bugün listesinin yerel güncellenmesi', () => {
     expect(d.faults[1]).toMatchObject({ seenAt: '2026-12-18T08:05:00.000Z', departedAt: '2026-12-18T08:05:00.000Z' });
   });
 });
+
+describe('Ar-Ge tur 6 kalanları: kural reddi açıklaması', () => {
+  it('kodun "ne yapmalı" anahtarı ve parametreleri', async () => {
+    const { ruleHintMessage } = await import('./feedback');
+    expect(ruleHintMessage({ lastErrorCode: 'ANOTHER_FAULT_IN_PROGRESS', lastErrorMeta: { number: 'AR-2026-0009', faultId: 'x', nested: { a: 1 } } })).toEqual({
+      key: 'mobile.field.ruleHint.ANOTHER_FAULT_IN_PROGRESS',
+      fallback: 'mobile.field.ruleHint.default',
+      params: { number: 'AR-2026-0009', faultId: 'x' },
+    });
+    expect(ruleHintMessage({ lastErrorCode: null, lastErrorMeta: null }).key).toBe('mobile.field.ruleHint.default');
+  });
+});

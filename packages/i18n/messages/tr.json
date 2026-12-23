@@ -952,7 +952,8 @@
       "parts_not_in_vehicle": "Parça araçta yok — depodan transfer edin · {number} · {building} {elevator} ({depot})",
       "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}",
       "survey_low": "Düşük memnuniyet puanı ({rating}/5) · {number} · {building} {elevator}",
-      "postponed_due": "Ertelenen arıza bugün: {number} · {building} {elevator}"
+      "postponed_due": "Ertelenen arıza bugün: {number} · {building} {elevator}",
+      "rescued": "Yolcular kurtarıldı: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -1107,7 +1108,10 @@
       "export_burst": "Çok sayıda dışa aktarma: {name} son 1 saatte {count} rapor indirdi."
     },
     "field": {
-      "unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi"
+      "unprocessed_created": "Sahadan işlenemeyen bir kayıt geldi",
+      "qr_permission_requested": "QR okunmuyor, izin isteniyor: {elevator} · {building}",
+      "qr_permission_approved": "Ofis QR izni verdi: {elevator}. Bir kez QR'sız başlatabilirsiniz.",
+      "qr_permission_rejected": "Ofis QR izni vermedi: {elevator}"
     },
     "user": {
       "deletion_requested": "{name} hesabının silinmesini istedi"
@@ -1271,7 +1275,8 @@
         "survey_sent": "Memnuniyet anketi gönderildi",
         "survey_answer": "Memnuniyet anketi yanıtlandı",
         "postpone": "Arıza ertelendi",
-        "unpostpone": "Arıza ertelemesi kaldırıldı"
+        "unpostpone": "Arıza ertelemesi kaldırıldı",
+        "rescued": "Yolcular kurtarıldı"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1416,7 +1421,10 @@
         "unprocessed_attached": "İşlenemeyen saha kaydı bir kayda eklendi",
         "unprocessed_close": "İşlenemeyen saha kaydı kapatıldı",
         "unprocessed_create": "Saha kaydı işlenemedi, ofise düştü",
-        "unprocessed_link": "İşlenemeyen saha kaydı bir kayda bağlandı"
+        "unprocessed_link": "İşlenemeyen saha kaydı bir kayda bağlandı",
+        "qr_permission_request": "QR okunmadı, ofisten izin istendi",
+        "qr_permission_approve": "QR izni verildi",
+        "qr_permission_reject": "QR izni reddedildi"
       },
       "inspection": {
         "appointment_cancel": "Periyodik kontrol randevusu iptal edildi",
@@ -2044,7 +2052,11 @@
     "quick_menu_duplicate": "Aynı madde ya da başlık iki kez olamaz.",
     "fault_trapped_postpone": "Mahsur kalma olan arıza ertelenemez.",
     "fault_postpone_range": "Erteleme günü yarından başlayıp en çok 90 gün sonrası olabilir.",
-    "fault_postpone_started": "Yalnız açık ya da atanmış (sahaya gidilmemiş) arıza ertelenebilir."
+    "fault_postpone_started": "Yalnız açık ya da atanmış (sahaya gidilmemiş) arıza ertelenebilir.",
+    "fault_not_trapped": "Bu arızada mahsur kalan yok.",
+    "qr_permission_invalid": "QR izni geçerli değil (kullanılmış, süresi dolmuş ya da bu iş için değil). QR okutun ya da yeniden izin isteyin.",
+    "qr_permission_not_needed": "QR izni gerekmiyor: bu işi kodla başlatabilirsiniz.",
+    "qr_permission_decided": "Bu isteğe zaten karar verildi."
   },
   "customers": {
     "title": "Cariler",
@@ -3397,7 +3409,10 @@
       "arrived": "Sahaya varış",
       "resolved": "Çözüm",
       "seen": "Teknisyen gördü",
-      "departed": "Yola çıktı"
+      "departed": "Yola çıktı",
+      "rescued": "Yolcular kurtarıldı",
+      "rescuedBy": "Yolcular kurtarıldı · {name}",
+      "sinceOpened": "açılıştan {d} sonra"
     },
     "total": "toplam {d}",
     "duration": {
@@ -3726,6 +3741,20 @@
       "weekend": "Bu hafta sonu",
       "noDate": "Tarih yok",
       "confirm": "Ertele"
+    },
+    "rescue": {
+      "button": "Yolcular kurtarıldı",
+      "confirmTitle": "Yolcular kurtarıldı mı?",
+      "confirmText": "Saat şimdi olarak kaydedilir ve mahsur tekrar uyarıları durur. Bu işlem geri alınmaz.",
+      "done": "Yolcular kurtarıldı olarak kaydedildi.",
+      "doneAt": "Yolcular kurtarıldı · {time}",
+      "doneAtBy": "Yolcular kurtarıldı · {time} · {name}"
+    },
+    "qrPermissionNote": "QR okunmadı; ofis izniyle QR'sız başlatıldı ({reason} · onaylayan {name}).",
+    "qrReason": {
+      "NO_LABEL": "Etiket yok",
+      "DAMAGED": "Etiket bozuk / okunmuyor",
+      "CAMERA": "Kamera çalışmıyor"
     }
   },
   "fieldFaults": {
@@ -4074,7 +4103,8 @@
       "ON_SITE": "Binaya geldi",
       "RESOLVED": "Giderildi",
       "technician": "Teknisyeniniz",
-      "doneBy": "Yapan: {name}"
+      "doneBy": "Yapan: {name}",
+      "rescued": "Yolcular kurtarıldı"
     },
     "call": {
       "button": "Firmayı ara",
@@ -7789,7 +7819,8 @@
       "maintenance": "Bakım",
       "maintenancePeriod": "{period} bakımı",
       "workOrder": "İş emri"
-    }
+    },
+    "ruleRejection": "Kural gereği reddedildi; teknisyene ne yapacağı gösterildi, ofisin işi yok ({time})."
   },
   "accountDeletion": {
     "office": {
@@ -8726,7 +8757,8 @@
         "inspections": "Denetim kaydı",
         "unprocessed": "İşlenemeyen saha kaydı",
         "deletion": "Hesap silme talebi",
-        "quotes": "İşe dönüşmeyen onaylı teklifler"
+        "quotes": "İşe dönüşmeyen onaylı teklifler",
+        "qr": "QR izni"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -10354,7 +10386,8 @@
         "rejected": "{label}: sunucu bu kaydı kabul etmedi.\n\nSebep: {reason}",
         "rejectedShort": "{label} işlenemedi. Sebep: {reason}",
         "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Gönderimler ekranında.",
-        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında."
+        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında.",
+        "ruleRejected": "Bu kayıt ofise gönderilmedi: düzeltmeyi siz yapabilirsiniz."
       },
       "start": {
         "qrOnly": "Firmanızda QR zorunlu: asansördeki QR etiketini okutun. Etiket okunmuyorsa ofisi arayın; ofis \"QR zorunlu\" ayarını geçici kapatabilir.",
@@ -10480,7 +10513,12 @@
         "closedSent": "Kapatma ofise ulaştı.",
         "closedQueued": "Kapatma telefonda kayıtlı; çekim gelince gönderilecek.",
         "backToday": "Bugün'e dön",
-        "withdrawQueued": "Geri çekme gönderilecek"
+        "withdrawQueued": "Geri çekme gönderilecek",
+        "rescue": "Yolcular kurtarıldı",
+        "rescueConfirm": "Saat şimdi olarak kaydedilir ve ofise bildirilir. Mahsur uyarıları durur. Geri alınmaz.",
+        "rescueSent": "Yolcular kurtarıldı; ofise bildirildi.",
+        "rescuedAt": "Yolcular kurtarıldı · {time}",
+        "approvedPrefilled": "Onaylanan {count, plural, one {# parça} other {# parça}} listeye eklendi; miktarı değiştirebilir ya da çıkarabilirsiniz."
       },
       "workOrder": {
         "title": "İş emri",
@@ -10526,8 +10564,10 @@
           "PENDING": "Bekliyor",
           "SENDING": "Gönderiliyor",
           "SENT": "Gönderildi",
-          "UNPROCESSED": "İşlenemedi"
-        }
+          "UNPROCESSED": "İşlenemedi",
+          "RULE": "Sizin düzeltmeniz gerekiyor"
+        },
+        "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz."
       },
       "me": {
         "profile": "Profil",
@@ -10596,6 +10636,53 @@
           "stock": "Araç stoğum",
           "otherWeb": "Avans, zimmet, belgeler, puantaj (web)"
         }
+      },
+      "qrPermission": {
+        "ask": "QR okunmuyor mu? Ofisten izin iste",
+        "reasonTitle": "Neden okunmuyor?",
+        "reason": {
+          "NO_LABEL": "Etiket yok",
+          "DAMAGED": "Bozuk",
+          "CAMERA": "Kamera"
+        },
+        "note": "Not (isteğe bağlı)",
+        "send": "İzin iste",
+        "needReason": "Nedeni seçin.",
+        "pending": "İzin isteği ofise gitti. Onay bekleniyor…",
+        "refresh": "Durumu yenile",
+        "approved": "Ofis izin verdi. Bu işi bir kez QR'sız başlatabilirsiniz.",
+        "startWithout": "QR'sız başlat",
+        "rejected": "Ofis izin vermedi. QR okutun ya da ofisi arayın.",
+        "rejectedNote": "Ofis izin vermedi: {note}"
+      },
+      "ruleHint": {
+        "default": "Kural gereği kabul edilmedi. Ekrandaki duruma göre işlemi yeniden yapın.",
+        "ANOTHER_FAULT_IN_PROGRESS": "{number} arızasında hâlâ sahadasınız. Önce o arızada \"Sonra döneceğim\"e basın ya da onu kapatın, sonra bu arızaya yeniden varın.",
+        "ANOTHER_MAINTENANCE_IN_PROGRESS": "Süren başka bir bakımınız var. Önce onu tamamlayın, sonra bu bakımı başlatın.",
+        "QR_REQUIRED": "QR okutarak yeniden başlatın. Etiket okunmuyorsa \"Ofisten izin iste\"ye basın.",
+        "QR_PERMISSION_INVALID": "Ofis izni kullanılmış ya da süresi dolmuş. QR okutun ya da yeniden izin isteyin.",
+        "LOCATION_REQUIRED": "Konum alınamadı. Konumu açıp binada yeniden deneyin.",
+        "LOCATION_TOO_FAR": "Binaya yaklaşıp yeniden deneyin. Bina konumu yanlışsa ofisi arayın.",
+        "BUILDING_LOCATION_REQUIRED": "Binanın konumu kayıtlı değil. Binadayken konumu kaydedip yeniden başlatın.",
+        "LOCATION_REF_MISMATCH": "Konum başka bir işe bağlıydı. Ekrandan yeniden başlatın.",
+        "FAULT_NOT_ASSIGNED": "Arızanın durumu değişmiş. Listeyi yenileyip arızayı yeniden açın.",
+        "FAULT_NOT_IN_PROGRESS": "Arızada sahada görünmüyorsunuz. Önce arızaya varın.",
+        "FAULT_ALREADY_TAKEN": "Bu arızayı başka bir teknisyen almış. Gerekirse ofisi arayın.",
+        "FAULT_CLOSED": "Arıza kapanmış ya da iptal edilmiş. Yapacak bir şey yok.",
+        "FAULT_NOT_TRAPPED": "Bu arızada mahsur kalan yok. Yapacak bir şey yok.",
+        "FAULT_ELEVATOR_MISMATCH": "Okutulan etiket bu arızanın asansörüne ait değil. Doğru asansörün QR'ını okutun.",
+        "FAULT_ASSIGNED_ON_ELEVATOR": "Bu asansörde size atanmış arıza var. Önce arızaya varın ya da asansör kartından \"Yine de bakımı başlat\"ı seçin.",
+        "FAULT_HAS_PART_REQUEST": "Parça talebi açılmış arızada varış geri alınamaz.",
+        "NO_OPEN_PART_REQUEST": "Bekleyen parça talebi yok: arızayı kapatabilirsiniz.",
+        "MAINTENANCE_ALREADY_DONE": "Bu ayın bakımı zaten yapılmış. Yapacak bir şey yok.",
+        "MAINTENANCE_IN_PROGRESS_BY_OTHER": "Bu bakımı başka bir teknisyen başlatmış.",
+        "MAINTENANCE_DELETED": "Ofis bu bakımı silmiş. Gerekirse ofisi arayın.",
+        "ELEVATOR_CODE_NOT_FOUND": "Asansör kodu bulunamadı. Etiketi yeniden okutun.",
+        "ELEVATOR_ARCHIVED": "Bu asansör arşivlenmiş. Ofisi arayın.",
+        "ELEVATOR_INSTALLING": "Asansör montajda; bakım başlatılmaz.",
+        "CUSTOMER_IS_PROSPECT": "Bu müşteri henüz aday; bakım başlatılmaz.",
+        "TIMESHEET_LOCKED": "Bu ayın puantajı kilitli. Düzeltme için ofise yazın.",
+        "LOCATION_INACCURATE": "Konum yeterince net değil. Açık alanda birkaç saniye bekleyip konumu yeniden kaydedin."
       }
     },
     "office": {
@@ -11776,5 +11863,34 @@
     "prevMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
     "today": "Bugün"
+  },
+  "qrPermission": {
+    "ask": "QR okunmuyor mu? Ofisten izin iste",
+    "askTitle": "Ofisten izin iste",
+    "askText": "Ofis onaylarsa bu işi bir kez QR'sız başlatabilirsiniz (12 saat geçerli). Konum kuralı aynen geçerlidir.",
+    "code": "Asansör kodu",
+    "codeHint": "Etiketin altında yazan kod (ör. AL-00012).",
+    "reasonTitle": "Neden okunmuyor?",
+    "reason": {
+      "NO_LABEL": "Etiket yok",
+      "DAMAGED": "Etiket bozuk / okunmuyor",
+      "CAMERA": "Kamera çalışmıyor"
+    },
+    "note": "Not (isteğe bağlı)",
+    "send": "İzin iste",
+    "cancel": "Vazgeç",
+    "pending": "İzin isteği ofise gitti. Onay bekleniyor…",
+    "approvedForYou": "Ofis izin verdi. Bu işi bir kez QR'sız başlatabilirsiniz.",
+    "startWithout": "QR'sız başlat",
+    "rejectedForYou": "Ofis izin vermedi. QR okutun ya da ofisi arayın.",
+    "rejectedNote": "Ofis izin vermedi: {note}",
+    "approve": "Onayla",
+    "reject": "Reddet",
+    "rejectTitle": "QR izni reddedilsin mi?",
+    "rejectNote": "Teknisyene not (isteğe bağlı)",
+    "approved": "İzin verildi; teknisyene bildirildi.",
+    "rejected": "İzin reddedildi; teknisyene bildirildi.",
+    "workFault": "Arıza {number}",
+    "workMaintenance": "Bakım"
   }
 }

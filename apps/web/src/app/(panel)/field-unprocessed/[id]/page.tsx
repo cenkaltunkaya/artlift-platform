@@ -276,8 +276,11 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
               )}
             </span>
             <span className="text-[13px]">
-              {t('resolvedBy', { name: r.resolvedBy ? fullName(r.resolvedBy) : '—', time: d.dateTime(r.resolvedAt) })}
-              {r.resolutionNote ? ` · ${r.resolutionNote}` : ''}
+              {/* Ar-Ge tur 6 kalanları: kural reddi kendiliğinden kapanır (teknisyene gösterildi; ofisin işi yok). */}
+              {r.resolutionNote === 'RULE_REJECTION'
+                ? t('ruleRejection', { time: d.dateTime(r.resolvedAt) })
+                : t('resolvedBy', { name: r.resolvedBy ? fullName(r.resolvedBy) : '—', time: d.dateTime(r.resolvedAt) })}
+              {r.resolutionNote && r.resolutionNote !== 'RULE_REJECTION' ? ` · ${r.resolutionNote}` : ''}
             </span>
           </span>
         </Alert>

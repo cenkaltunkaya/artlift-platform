@@ -14,6 +14,7 @@ import { useCan, useMe } from '@/lib/session';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 import { LinkTile } from '@/components/ui/link-tile';
+import { QrPermissionDecisionRow } from '@/components/field/qr-permission-row';
 
 function Row({
   href,
@@ -53,9 +54,11 @@ function Row({
   );
 }
 
-type Kind = 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion';
-const KINDS: Kind[] = ['parts', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
+type Kind = 'qr' | 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion';
+// QR izni en üstte: teknisyen sahada bekliyor (Ar-Ge tur 6 kalanları).
+const KINDS: Kind[] = ['qr', 'parts', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
 const MORE: Record<Kind, string> = {
+  qr: '/staff/approvals',
   staff: '/staff/approvals',
   parts: '/part-requests?tab=AWAITING_PRICE',
   quotes: '/quotes?view=not_started',
@@ -76,7 +79,7 @@ function Section({ kind, count, shown, children, actions }: { kind: Kind; count:
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums">{count}</span>
         </h2>
         {actions}
-        {kind !== 'staff' && (
+        {kind !== 'staff' && kind !== 'qr' && (
           <Link href={MORE[kind]} className="text-sm font-medium text-brand hover:underline">
             {count > shown ? t('seeAllCount', { count }) : t('open')}
           </Link>
@@ -149,6 +152,13 @@ export default function ApprovalsPage() {
         </Card>
       ) : (
         <>
+          {counts.qr > 0 && inbox.data.qr && (
+            <Section kind="qr" count={counts.qr} shown={inbox.data.qr.items.length}>
+              {inbox.data.qr.items.map((r) => (
+                <QrPermissionDecisionRow key={r.id} r={r} />
+              ))}
+            </Section>
+          )}
           {counts.parts > 0 && inbox.data.parts && (
             <Section kind="parts" count={counts.parts} shown={inbox.data.parts.items.length}>
               {inbox.data.parts.items.map((r) => (

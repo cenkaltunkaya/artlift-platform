@@ -4,7 +4,7 @@ import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { kv, KV } from '../lib/kv';
-import { rejectionMessage } from '../field/feedback';
+import { rejectionMessage, ruleHintMessage } from '../field/feedback';
 import { TIME_ZONE } from '../lib/time';
 
 /**
@@ -74,6 +74,25 @@ export function useRejectionText() {
     (item: Parameters<typeof rejectionMessage>[0]): string => {
       const { key, params } = rejectionMessage(item);
       return t.has(key as never) ? t(key as never, params as never) : t('errors.bad_request');
+    },
+    [t],
+  );
+}
+
+/** Ar-Ge tur 6 kalanları: kural reddinde "ne yapmalı" metni. */
+export function useRuleHint() {
+  const t = useTranslations();
+  return useCallback(
+    (item: Parameters<typeof ruleHintMessage>[0]): string => {
+      const { key, fallback, params } = ruleHintMessage(item);
+      if (t.has(key as never)) {
+        try {
+          return t(key as never, params as never);
+        } catch {
+          return t(fallback as never);
+        }
+      }
+      return t(fallback as never);
     },
     [t],
   );

@@ -59,7 +59,7 @@ test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 
   const items: Record<string, string[]> = {
-    'İdari işler': ['Onaylar', 'Teklifler', 'Teklif takip', 'Sözleşmeler', 'Raporlar', 'Nöbet takvimi', 'Parça talepleri'],
+    'İdari işler': ['Onaylar', 'Parça talepleri', 'Teklif takip', 'Teklifler', 'Sözleşmeler', 'Nöbet takvimi', 'Raporlar'],
     'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'Takvim', 'Denetim ve etiketler'],
     Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Müşteri mesajları', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],

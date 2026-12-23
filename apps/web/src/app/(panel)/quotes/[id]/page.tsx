@@ -542,7 +542,7 @@ function QuoteDetailView({ id }: { id: string }) {
         onOpenChange={(o) => setDialog(o ? 'decision' : null)}
         onDone={(n) => {
           set(n);
-          toast.success(n.status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'));
+          toast.success(n.status !== 'REJECTED' ? t('approvedToast') : t('rejectedToast'));
         }}
       />
       <SimpleDialog

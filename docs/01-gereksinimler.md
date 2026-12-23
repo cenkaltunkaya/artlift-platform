@@ -1611,7 +1611,7 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 
 - **Gruplar ve sıra:** Genel · İdari işler · Saha işleri · Müşteriler · Finans · Stok · Personel · Ayarlar. "Satış" ve "Raporlar" grupları boşaldığı için kalktı.
 - **Genel:** Ana sayfa → **Aktif şantiyeler** (iş emirleri sayfası `/work-orders`, iş emri okuma izniyle; eski adı "İş emirleri", Ctrl+K eski adı da bulur) → Benim işlerim → Görevler. "İş emirleri" maddesi Saha işleri'nden kalktı (aynı sayfa).
-- **İdari işler:** Onaylar (Genel'den taşındı; sayı rozeti aynı, İşlenemeyen saha kayıtları ve Hesap silme talepleri yine Onaylar'dan açılır) · Teklifler · **Teklif takip** (yeni, aşağıda) · Sözleşmeler (Sözleşmesiz asansörler sekmesiyle) · Raporlar (ilk sekme Yönetim paneli; Dışa aktarımlarım yine Raporlar'ın altında) · Nöbet takvimi · Parça talepleri (ikisi Saha işleri'nden taşındı).
+- **İdari işler** (sıra Cenk 24.12.2026 01:50): Onaylar (Genel'den taşındı; sayı rozeti aynı, İşlenemeyen saha kayıtları ve Hesap silme talepleri yine Onaylar'dan açılır) · Parça talepleri · **Teklif takip** (yeni, aşağıda) · Teklifler · Sözleşmeler (Sözleşmesiz asansörler sekmesiyle) · Nöbet takvimi · Raporlar (ilk sekme Yönetim paneli; Dışa aktarımlarım yine Raporlar'ın altında). Parça talepleri ve Nöbet takvimi Saha işleri'nden taşındı.
 - **Saha işleri:** Arızalar · Dağıtım panosu · Bakım planı · Takvim · Denetim ve etiketler.
 - **Teknisyen menüsü değişmedi** (düz liste, aynı sıra). Teknisyende teklif ve rapor izni olmadığı için İdari işler grubunu görmez; Nöbet takvimi düz listedeki yerinde durur.
 - Hızlı menüye "Sayfa ekle" listesi ve Ctrl+K araması Teklif takip'i de bulur (teklif görme izni olana).

@@ -108,18 +108,19 @@ export const NAV: NavGroup[] = [
       // Menüde yok: Onaylar kutusundan açılır.
       { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
       { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
-      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
+      // 24.12.2026 01:50 Cenk sırası: Onaylar, Parça talepleri, Teklif takip, Teklifler, Sözleşmeler, Nöbet takvimi, Raporlar.
+      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
+      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
       // 24.12.2026 Cenk: bütün türlerin teklifleri tek tabloda, satırdan durum değiştirme (docs/01 "Teklif takip").
       { href: '/quotes/tracking', key: 'quoteTracking', icon: Table2, permission: 'quote.read' },
+      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
       // Sözleşmesiz asansörler Sözleşmeler'in ikinci sekmesi.
       { href: '/contracts', key: 'contracts', icon: FileSignature, pages: [{ href: '/contracts', key: 'contracts', permission: 'contract.read' }, { href: '/contracts/uncovered', key: 'uncoveredElevators', permission: 'contract.read' }] },
+      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
       // Raporlar'ın ilk sekmesi Yönetim paneli (izni olana).
       { href: '/reports', key: 'reports', icon: PieChart, pages: [{ href: '/reports/dashboard', key: 'reportsDashboard', permission: 'report.dashboard' }, { href: '/reports', key: 'reports', when: reportsAllowed }] },
       // Ar-Ge tur 7: arka planda hazırlanan Excel dosyaları (Excel penceresinden de açılır).
       { href: '/reports/exports', key: 'myExports', icon: FolderDown, when: (can) => can('report.export'), menu: false, under: 'reports' },
-      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
-      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
-      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
     ],
   },
   {

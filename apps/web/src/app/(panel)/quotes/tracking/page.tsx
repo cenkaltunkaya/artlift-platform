@@ -152,7 +152,7 @@ function Tracking() {
           open
           onOpenChange={(o) => !o && setDecide(null)}
           onDone={(n) => {
-            toast.success(n.status === 'APPROVED' ? tdt('approvedToast') : tdt('rejectedToast'));
+            toast.success(n.status !== 'REJECTED' ? tdt('approvedToast') : tdt('rejectedToast'));
             void refresh();
           }}
         />

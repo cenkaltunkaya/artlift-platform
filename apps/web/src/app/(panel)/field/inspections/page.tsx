@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ClipboardPen, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue } from 'react';
 import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { RecordSyncBanner } from '@/components/inspections/field';
 import { AppointmentList, RecordsList, SearchBox } from '@/components/inspections/lists';
@@ -11,6 +11,7 @@ import { Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components
 import { api } from '@/lib/api';
 import type { OverviewPage } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /**
  * Teknisyenin denetim ekranı (telefon): randevularım, onay bekleyen kayıtlarım ve "Denetim sonucu gir".
@@ -19,7 +20,7 @@ import { useDay } from '@/lib/quotes';
 export default function FieldInspectionsPage() {
   const t = useTranslations('inspections.field');
   const day = useDay();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const elevators = useQuery({
     queryKey: ['inspections', 'overview', 'mine', query],

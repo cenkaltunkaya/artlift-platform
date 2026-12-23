@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { ConversationRow } from '@/components/conversations/conversation-row';
 import { useConversationSummary, type StaffConversation } from '@/lib/conversations';
 import { useDate } from '@/lib/format';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /**
  * Müşteri mesajları (22.12.2026, Cenk): müşterilerin portal/uygulamadan yazdığı konular. Süzgeçler: atanmamış, bana
@@ -23,7 +24,7 @@ export default function CustomerMessagesPage() {
   const tc = useTranslations('common');
   const d = useDate();
   const [filter, setFilter] = useState<ConversationFilter>('open');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [customer, setCustomer] = useState<{ id: string; name: string | null } | null>(null);
   const query = useDeferredValue(q.trim());
   useEffect(() => {

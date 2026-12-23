@@ -13,12 +13,13 @@ import { useErrorText } from '@/lib/errors';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useStockFormat, type MyStock } from '@/lib/stock';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Teknisyen: kendi aracındaki stok (salt okunur, telefonda tek elle). */
 export default function MyStockPage() {
   const t = useTranslations('stock.my');
   const tc = useTranslations('common');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const f = useStockFormat();
   const my = useQuery({ queryKey: ['stock-my'], queryFn: () => api<MyStock>('/stock/my') });
   const words = searchKey(q).split(' ').filter(Boolean);

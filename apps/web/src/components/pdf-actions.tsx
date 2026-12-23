@@ -89,6 +89,22 @@ function printFile(file: File) {
   }, 60_000);
 }
 
+/**
+ * Telefonda önizlemedeki sayfaları yazdırır (iPhone'da PDF'i gizli çerçeveden yazdırmak çalışmıyor): yazdırma
+ * anında yalnız çizilmiş sayfalar görünür, her biri ayrı kâğıda (globals.css "print-pdf-pages").
+ */
+function printPages() {
+  const root = document.documentElement;
+  const done = () => {
+    root.classList.remove('print-pdf-pages');
+    window.removeEventListener('afterprint', done);
+  };
+  root.classList.add('print-pdf-pages');
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 60_000);
+}
+
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 const isNotAllowed = (e: unknown) => e instanceof DOMException && e.name === 'NotAllowedError';
 
@@ -248,11 +264,10 @@ export function PdfButton({ url, filename, label, variant = 'secondary', size = 
             <SheetAction icon={<Download />} onClick={() => void download()} loading={busy === 'download'} disabled={busy !== null}>
               {t('download')}
             </SheetAction>
-            {!canShare && (
-              <SheetAction icon={<Printer />} onClick={() => void print()} loading={busy === 'print'} disabled={busy !== null}>
-                {t('print')}
-              </SheetAction>
-            )}
+            {/* Cenk 23.12: Yazdır her yerde görünür. Paylaş menüsü olan telefonda önizleme açılır; üstteki yazıcıyla basılır. */}
+            <SheetAction icon={<Printer />} onClick={() => (canShare ? view() : void print())} loading={busy === 'print'} disabled={busy !== null}>
+              {t('print')}
+            </SheetAction>
           </div>
         </Dialog>
       )}
@@ -403,6 +418,16 @@ function PdfViewer({
                 {busy === 'share' ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Share2 className="size-5" aria-hidden />}
               </button>
             )}
+            <button
+              type="button"
+              className={bar}
+              onClick={() => (src || !file ? file && printFile(file) : printPages())}
+              disabled={!file}
+              aria-label={t('print')}
+              title={t('print')}
+            >
+              <Printer className="size-5" aria-hidden />
+            </button>
             <button type="button" className={bar} onClick={() => void download()} disabled={busy !== null} aria-label={t('download')}>
               {busy === 'download' ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Download className="size-5" aria-hidden />}
             </button>
@@ -412,7 +437,7 @@ function PdfViewer({
               <iframe title={t('viewerTitle', { label })} src={src} className="absolute inset-0 size-full border-0 bg-white" />
             ) : file ? (
               // Sayfalar ekran genişliğinde; yalnız dikey kaydırılır (yana taşma yok).
-              <div className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain p-2 sm:p-4">
+              <div data-pdf-print className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain p-2 sm:p-4">
                 <PdfPages file={file} label={label} onFail={fallback} />
               </div>
             ) : (

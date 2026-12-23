@@ -140,7 +140,7 @@ export function QuoteTotals({ totals, currency, addVat = true, withCost, classNa
  * Ar-Ge tur 7: gönderim ve karar pencerelerinde teklifin numarası/carisi ve sunucunun hesapladığı genel toplamı
  * (para birimiyle) gösterir; yanlış teklif gitmesin. Tevkifat varsa KDV dahil toplam da yazar. İç maliyet yoktur.
  */
-export function QuoteAmountBox({ quote, label }: { quote: { currency: string; addVat: boolean; totals: QuoteTotalsView }; label: string }) {
+export function QuoteAmountBox({ quote, label }: { quote: { currency: string; addVat: boolean; totals: Pick<QuoteTotalsView, 'grandTotal' | 'totalWithVat' | 'withholdingTenths'> }; label: string }) {
   const t = useTranslations('quotes.totals');
   const f = useQuoteFormat();
   const { totals, currency } = quote;

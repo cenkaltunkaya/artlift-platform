@@ -12,6 +12,8 @@ import {
   portalQuoteRejectSchema,
   quoteDecisionSchema,
   quoteListSchema,
+  quoteTrackingSchema,
+  markQuoteSentSchema,
   quoteScheduleFaultSchema,
   quoteDeliverSchema,
   quoteOrderedSchema,
@@ -46,6 +48,13 @@ export class QuoteController {
   @RequirePermission('quote.read')
   stats(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteStatsSchema)) q: z.output<typeof quoteStatsSchema>) {
     return this.quotes.stats(auth, q);
+  }
+
+  /** Teklif takip (24.12.2026): bütün türler tek tabloda, durum sekmeleriyle; maliyetsiz satırlar. */
+  @Get('tracking')
+  @RequirePermission('quote.read')
+  tracking(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteTrackingSchema)) q: z.output<typeof quoteTrackingSchema>) {
+    return this.quotes.tracking(auth, q);
   }
 
   /** İşe dönüşmemiş onaylı teklifler: sayı + en eski 5 (ana sayfa ve Onaylar). */
@@ -95,6 +104,13 @@ export class QuoteController {
   @RequirePermission('quote.send')
   send(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(sendQuoteSchema)) body: z.output<typeof sendQuoteSchema>, @Req() req: AppRequest) {
     return this.quotes.send(auth, id, body.validityDays, requestMeta(req).ip);
+  }
+
+  /** Teklif takip: "Elle gönderildi olarak işaretle" — gönderimle aynı izin ve kurallar, müşteriye mesaj gitmez. */
+  @Post(':id/mark-sent')
+  @RequirePermission('quote.send')
+  markSent(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(markQuoteSentSchema)) body: z.output<typeof markQuoteSentSchema>, @Req() req: AppRequest) {
+    return this.quotes.markSent(auth, id, body.validityDays, requestMeta(req).ip);
   }
 
   @Post(':id/extend')

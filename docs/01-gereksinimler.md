@@ -1579,6 +1579,43 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 - **Telefon çekmecesi:** listenin altında Profilim, Bildirim tercihlerim ve Çıkış (bütün personel). Alt çubuk ve "+" Hızlı oluştur değişmedi.
 - **Eski adresler:** hepsi aynen açılır; birleşen sayfada eski adres kendi sekmesini seçili açar (ör. `/account/invoicing` → Ay sonu, Faturalanacaklar sekmesi; `/users` → Personel, Giriş ve rol sekmesi).
 
+### Menü: Aktif şantiyeler ve İdari işler (24.12.2026, Cenk isteği, sözlü)
+
+> Cenk (24.12.2026): "Saha işlerinin hemen üstüne İdari işler başlığı atıyoruz ve altına onayları alıyoruz, raporları alıyoruz, nöbet takvimi, parça talepleri… Yine idari işlerin içine teklifler ve sözleşmeleri de alıyoruz. Hatta bunun altına Teklif takip ekleyelim." / "Ana sayfanın hemen altına Aktif şantiyeler ekleyeceğiz."
+
+"Menü sadeleştirme" (19.12) bölümündeki grup düzeninin yerine geçer; kalan kurallar (kapalı gruplar, tek açık grup, izinle süzme, eski adresler, teknisyenin düz menüsü) aynen geçerlidir. **Hiçbir sayfa, adres ve yetki kaldırılmadı.**
+
+- **Gruplar ve sıra:** Genel · İdari işler · Saha işleri · Müşteriler · Finans · Stok · Personel · Ayarlar. "Satış" ve "Raporlar" grupları boşaldığı için kalktı.
+- **Genel:** Ana sayfa → **Aktif şantiyeler** (iş emirleri sayfası `/work-orders`, iş emri okuma izniyle; eski adı "İş emirleri", Ctrl+K eski adı da bulur) → Benim işlerim → Görevler. "İş emirleri" maddesi Saha işleri'nden kalktı (aynı sayfa).
+- **İdari işler:** Onaylar (Genel'den taşındı; sayı rozeti aynı, İşlenemeyen saha kayıtları ve Hesap silme talepleri yine Onaylar'dan açılır) · Teklifler · **Teklif takip** (yeni, aşağıda) · Sözleşmeler (Sözleşmesiz asansörler sekmesiyle) · Raporlar (ilk sekme Yönetim paneli; Dışa aktarımlarım yine Raporlar'ın altında) · Nöbet takvimi · Parça talepleri (ikisi Saha işleri'nden taşındı).
+- **Saha işleri:** Arızalar · Dağıtım panosu · Bakım planı · Takvim · Denetim ve etiketler.
+- **Teknisyen menüsü değişmedi** (düz liste, aynı sıra). Teknisyende teklif ve rapor izni olmadığı için İdari işler grubunu görmez; Nöbet takvimi düz listedeki yerinde durur.
+- Hızlı menüye "Sayfa ekle" listesi ve Ctrl+K araması Teklif takip'i de bulur (teklif görme izni olana).
+
+### Teklif takip (24.12.2026, Cenk isteği, sözlü)
+
+> Cenk: "Bakım teklifleri, revizyon, montaj, tamirat, parça teklifleri… bütün tekliflerini tek ekranda alt alta, bir Excel düşün: carinin adı, teklif tarihi, asansör adedi, durak sayısı, kapasitesi, teklif numarası, teklif tutarı. Hemen sağında seçenekler: Beklemede, gönderildi, reddedildi, onaylandı, iptal edildi."
+
+- **Yer ve yetki:** İdari işler > Teklif takip (`/quotes/tracking`). Teklif görme izni (`quote.read`) olan açar; teknisyen ve müşteri tarafı açamaz (menüde yok, adresle "yetkiniz yok", sunucu 403). Satırdaki durum değiştirme seçenekleri kişinin ilgili iznine göre görünür; asıl denetim sunucudadır.
+- **Tablo:** bütün türler (bakım, revizyon, montaj, tamirat, parça) tek listede. Sütunlar: cari adı (bina ve teklif başlığı altında küçük), teklif tarihi (hazırlandığı gün; gönderildi sekmesinde gönderim günü ve kaç gündür beklediği de yazar), tür, asansör adedi, durak sayısı, kapasite, teklif no, toplam tutar (genel toplam, KDV dahil; tevkifat varsa düşülmüş) ve durum seçici. **İç maliyet ve kâr bu ekrana ve Excel'ine hiçbir yoldan girmez** (maliyet görme izni olan için de).
+- **Asansör bilgisi:** teklifin asansörlerinden (teklif başlığındaki ve kalemlerdeki asansör kayıtları; aynı asansör bir kez sayılır). Durak ve kapasite asansör kartından gelir. Birden çok asansörde farklı değerler "8/10 durak", "630/1000 kg" diye küçükten büyüğe yazılır; değeri girilmemiş asansör özetten çıkar. Asansör kaydı olmayan teklifte (aday müşteri, serbest kalem) "—".
+- **Süzgeçler:** üstte tür (Tümü / Bakım / Revizyon / Montaj / Tamirat / Parça) ve durum sekmeleri; her sekmede sayı:
+  - **Beklemede:** hazırlanmış, henüz gönderilmemiş (taslak).
+  - **Gönderildi:** müşteriye gönderilmiş, cevap bekleyen. Geçerlilik süresi dolmuş ama karar verilmemiş teklif de burada "Süresi doldu" rozetiyle kalır (geç gelen onay işlenebilir).
+  - **Reddedilenler** (arşiv): reddedilen teklifler; red gerekçesi satırda yazar.
+  - **İptal edilenler** (arşiv): iptal edilen teklifler; iptal gerekçesi satırda yazar.
+  - Onaylananlar bu ekrandan çıkar (iş emri, sözleşme veya arıza tarafına geçer); ayrı sekmesi yoktur. **Arama yazılınca** sekmeden bağımsız bütün durumlarda (onaylananlar ve işe dönüşenler dahil; eski revizyonlar hariç) arar; arama teklif no, başlık, cari ve bina adında yapılır ve adreste kalır.
+  - Eski revizyonlar ve silinen teklifler listede yoktur.
+- **Sıralama:** teklif tarihi (yeni → eski varsayılan, eski → yeni) ve tutar (büyükten küçüğe, küçükten büyüğe). Süzgeç, sekme ve sıralama adreste kalır (kayda girip geri dönünce aynı liste).
+- **Durum seçici (satırın sağında):** yalnız geçerli geçişler görünür, her değişiklik önce onay penceresi açar; kurallar teklif ayrıntısındakiyle aynıdır, her değişiklik işlem geçmişine yazılır.
+  - Beklemede → **Gönderildi (elle işaretle):** teklif müşteriye başka yoldan (elden, WhatsApp, e-posta) verildiyse. Pencere açıkça yazar: *müşteriye SMS, e-posta veya portal bildirimi gitmez*. Geçerlilik süresi teklifteki gün sayısıyla bugünden başlar. Teklif gönderme izni (`quote.send`) gerekir; gönderimdeki diğer kurallar aynıdır (kalemsiz teklif, asansörsüz bakım teklifi gönderilmiş sayılmaz). Kusurdan açılan teklifte kusurlar "Teklif verildi", parça talebinden açılan teklifte talep "Müşteri onayı bekliyor" olur. Seçicide ayrıca **"Müşteriye gönder (SMS / portal)"** bağlantısı teklif sayfasındaki olağan gönderime götürür.
+  - Gönderildi → **Onaylandı / Reddedildi:** ofisin müşteri adına karar kaydı (mevcut pencere: kanal, onay veren kişi ve sıfatı, not, belge). Reddedildi'de **red gerekçesi zorunlu** (en az 3 harf; not alanına yazılır). Teklif karar kaydetme izni (`quote.record_decision`) gerekir. Onaylanan teklifin sonrası (iş emri / sözleşme / arıza) mevcut kurallarla yürür.
+  - Beklemede veya Gönderildi → **İptal edildi:** gerekçe sorulur (mevcut iptal). Teklif hazırlama izni (`quote.create`) gerekir.
+  - Reddedilen, iptal edilen, onaylanan ve işe dönüşen teklifte seçici yoktur; durum rozeti görünür.
+- **Satırdan ayrıntı:** satıra (bilgisayarda satırın herhangi bir yerine, telefonda kart satırına) basınca teklif sayfası açılır.
+- **Telefon (390 px):** tablo yerine kart satırı: cari adı ve tutar üstte; teklif no, tür, tarih ve asansör özeti altta; durum seçici kartın altında tam genişlik, büyük dokunma alanıyla. Süzgeçler telefondaki ortak süzgeç çubuğunda.
+- **Excel:** ekrandaki sekme, tür, arama ve sıralamayla aynı satırlar ve sütunlar (maliyet/kâr yok). Mevcut dışa aktarım kuralları (rapor dışa aktarma izni, indirme geçmişi, büyük dosya arka planda) geçerlidir.
+
 ### Geri düğmesi: gelinen yere dönüş (22.12.2026, Cenk'in ekran videosu)
 
 > Cenk (22.12.2026): "Carilere gidiyorum, bir cariye giriyorum, onu pasif ediyorum… Oradan geri gelmek istediğimde beni Tekliflere gönderiyor. Halbuki carilere geri gelmesi lazım." (17.12'deki "telefonda sayfalardan geri dönmek zahmetli" kaydının devamı.)

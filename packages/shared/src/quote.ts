@@ -486,6 +486,44 @@ export const quoteListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+/**
+ * Teklif takip (24.12.2026 Cenk; docs/01 "Teklif takip"): bütün türler tek tabloda, durum sekmeleriyle.
+ * pending = taslak (hazırlandı, gönderilmedi); sent = gönderildi + süresi doldu (karar bekliyor); rejected / cancelled = arşiv.
+ * Onaylananların sekmesi yoktur; arama yazılınca sekme yok sayılır, eski revizyonlar dışındaki bütün durumlarda aranır.
+ */
+export const QUOTE_TRACKING_TABS = ['pending', 'sent', 'rejected', 'cancelled'] as const;
+export type QuoteTrackingTab = (typeof QUOTE_TRACKING_TABS)[number];
+export const QUOTE_TRACKING_TAB_STATUSES: Record<QuoteTrackingTab, QuoteStatus[]> = {
+  pending: ['DRAFT'],
+  sent: ['SENT', 'EXPIRED'],
+  rejected: ['REJECTED'],
+  cancelled: ['CANCELLED'],
+};
+export const QUOTE_TRACKING_SORTS = ['date_desc', 'date_asc', 'total_desc', 'total_asc'] as const;
+export type QuoteTrackingSort = (typeof QUOTE_TRACKING_SORTS)[number];
+export const quoteTrackingSchema = z.object({
+  tab: z.enum(QUOTE_TRACKING_TABS).default('pending'),
+  type: z.enum(QUOTE_TYPES).optional(),
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(QUOTE_TRACKING_SORTS).default('date_desc'),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+/** "Elle gönderildi olarak işaretle": müşteriye SMS / e-posta / portal bildirimi gitmez; geçerlilik bugünden başlar. */
+export const markQuoteSentSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
+
+/**
+ * Teklif takip satırındaki asansör özeti: "2 asansör · 8/10 durak · 630/1000 kg". Veri yoksa null (ekranda "—").
+ * stops / capacities tekil ve küçükten büyüğe (sunucu sıralar).
+ */
+export function elevatorSummaryParts(e: { count: number; stops: number[]; capacities: number[] }) {
+  return {
+    count: e.count > 0 ? e.count : null,
+    stops: e.stops.length ? e.stops.join('/') : null,
+    capacity: e.capacities.length ? e.capacities.join('/') : null,
+  };
+}
+
 // ---------------------------------------------------------------- Sözleşme şemaları
 
 const contractElevator = z.object({ elevatorId: z.uuid(), monthlyPrice: moneyText });

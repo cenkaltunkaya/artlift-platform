@@ -89,13 +89,12 @@
     "openMenu": "Menüyü aç",
     "group": {
       "general": "Genel",
+      "admin": "İdari işler",
       "field": "Saha işleri",
       "customers": "Müşteriler",
-      "sales": "Satış",
       "finance": "Finans",
       "stock": "Stok",
       "staff": "Personel",
-      "reports": "Raporlar",
       "settings": "Ayarlar",
       "portal": "Portal"
     },
@@ -128,10 +127,11 @@
     "movements": "Stok hareketleri",
     "stockCount": "Stok sayımı",
     "quotes": "Teklifler",
+    "quoteTracking": "Teklif takip",
     "contracts": "Sözleşmeler",
     "portalQuotes": "Teklifler",
     "fieldWorkOrders": "İş emirlerim",
-    "workOrders": "İş emirleri",
+    "workOrders": "Aktif şantiyeler",
     "portalWorkOrders": "İşler",
     "tab": {
       "label": "Hızlı geçiş",
@@ -190,7 +190,8 @@
       "settings": "Firma ayarları",
       "fieldWorkOrders": "İşlerim",
       "announcements": "Müşterilere duyuru",
-      "customerMessages": "Müşteri yazışmaları gelen kutusu"
+      "customerMessages": "Müşteri yazışmaları gelen kutusu",
+      "workOrders": "İş emirleri"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -1498,7 +1499,8 @@
         "ordered": "Yedek parça siparişi işaretlendi",
         "copy": "Teklif kopyalanarak yeni taslak açıldı",
         "delete": "Teklif silindi",
-        "restore": "Teklif geri getirildi"
+        "restore": "Teklif geri getirildi",
+        "mark_sent": "Teklif elle gönderildi olarak işaretlendi (mesaj gitmedi)"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -5127,7 +5129,11 @@
       "phone": "Aranan numara (isteğe bağlı)",
       "phoneHint": "Telefonla aradığınız numara; kayda geçer.",
       "personRequired": "Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunludur.",
-      "total": "Teklif tutarı"
+      "total": "Teklif tutarı",
+      "titleApproved": "Müşteri onayladı",
+      "titleRejected": "Müşteri reddetti",
+      "rejectReason": "Red gerekçesi",
+      "rejectReasonHint": "Zorunlu; arşivde satırda görünür."
     },
     "detail": {
       "notFound": "Teklif bulunamadı",
@@ -5324,6 +5330,84 @@
       "orderedUndo": "Geri al",
       "orderedSaved": "Sipariş verildi olarak işaretlendi.",
       "orderedUndone": "Sipariş işareti kaldırıldı."
+    },
+    "tracking": {
+      "title": "Teklif takip",
+      "description": "Bütün türlerin teklifleri tek tabloda. Durumu satırdan değiştirin; onaylananlar iş tarafına geçer.",
+      "tabs": "Durum",
+      "search": "Cari, bina veya teklif no ara",
+      "searchAll": "Arama bütün durumlarda yapılıyor (onaylananlar dahil).",
+      "sort": "Sıralama",
+      "sortBy": {
+        "date_desc": "Tarih (yeni → eski)",
+        "date_asc": "Tarih (eski → yeni)",
+        "total_desc": "Tutar (büyükten küçüğe)",
+        "total_asc": "Tutar (küçükten büyüğe)"
+      },
+      "tab": {
+        "pending": "Beklemede",
+        "sent": "Gönderildi",
+        "rejected": "Reddedilenler",
+        "cancelled": "İptal edilenler"
+      },
+      "hint": {
+        "pending": "Hazırlanmış, henüz müşteriye gönderilmemiş teklifler.",
+        "sent": "Müşteriye gönderilmiş, cevap bekleyen teklifler (süresi dolanlar dahil).",
+        "rejected": "Arşiv: müşterinin reddettiği teklifler.",
+        "cancelled": "Arşiv: iptal edilen teklifler."
+      },
+      "empty": {
+        "pending": "Bekleyen teklif yok.",
+        "sent": "Cevap bekleyen teklif yok.",
+        "rejected": "Reddedilen teklif yok.",
+        "cancelled": "İptal edilen teklif yok."
+      },
+      "col": {
+        "customer": "Cari",
+        "date": "Teklif tarihi",
+        "type": "Tür",
+        "elevators": "Asansör",
+        "stops": "Durak",
+        "capacity": "Kapasite",
+        "number": "Teklif no",
+        "total": "Tutar (KDV dahil)",
+        "status": "Durum"
+      },
+      "kg": "{kg} kg",
+      "elevatorCount": "{count, plural, one {# asansör} other {# asansör}}",
+      "stopsShort": "{stops} durak",
+      "capacityShort": "{kg} kg",
+      "sentWaiting": "Gönderim {date} · {days, plural, =0 {bugün} other {# gündür bekliyor}}",
+      "reason": "Gerekçe: {reason}",
+      "picker": "{number} durumu: {status}. Değiştir",
+      "state": {
+        "DRAFT": "Beklemede",
+        "SENT": "Gönderildi",
+        "EXPIRED": "Süresi doldu",
+        "APPROVED": "Onaylandı",
+        "REJECTED": "Reddedildi",
+        "CANCELLED": "İptal edildi",
+        "CONVERTED": "İşe dönüştü",
+        "SUPERSEDED": "Eski revizyon"
+      },
+      "action": {
+        "markSent": "Gönderildi olarak işaretle",
+        "send": "Müşteriye gönder (SMS / portal)",
+        "approve": "Onaylandı",
+        "reject": "Reddedildi",
+        "cancel": "İptal edildi"
+      },
+      "actionHint": {
+        "markSent": "Elden, WhatsApp veya e-postayla verdiyseniz; mesaj gitmez",
+        "send": "Teklif sayfasındaki olağan gönderim"
+      },
+      "markSentTitle": "Gönderildi olarak işaretlensin mi?",
+      "markSentText": "{number} ({customer}) \"Gönderildi\" sekmesine geçer.",
+      "markSentNoMessage": "Müşteriye SMS, e-posta veya portal bildirimi gitmez.",
+      "markSentValidity": "Geçerlilik bugünden itibaren {days} gün.",
+      "markSentConfirm": "Gönderildi olarak işaretle",
+      "markedSent": "{number} gönderildi olarak işaretlendi",
+      "cancelTitle": "{number} iptal edilsin mi?"
     }
   },
   "contracts": {
@@ -9475,7 +9559,10 @@
       "auditModule": "Bölüm",
       "recordNumber": "Kayıt no",
       "ipAddress": "IP adresi",
-      "onOrder": "Siparişte"
+      "onOrder": "Siparişte",
+      "quoteDate": "Teklif tarihi",
+      "stops": "Durak",
+      "capacityKg": "Kapasite (kg)"
     },
     "exports": {
       "faults": "Arızalar",
@@ -9503,7 +9590,8 @@
       "quote-conversion": "Teklif dönüşümü",
       "profit": "Kârlılık",
       "materialsOrder": "Sipariş listesi",
-      "audit": "İşlem geçmişi"
+      "audit": "İşlem geçmişi",
+      "quote-tracking": "Teklif takip"
     },
     "info": {
       "sheet": "Bilgi",
@@ -9642,7 +9730,8 @@
       "year": "Yıl",
       "number": "Kayıt no",
       "entityType": "Kayıt türü",
-      "entityId": "Kayıt"
+      "entityId": "Kayıt",
+      "tab": "Sekme"
     },
     "monthOverview": {
       "title": "Ay özeti",

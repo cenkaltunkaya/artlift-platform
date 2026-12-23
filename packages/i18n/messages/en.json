@@ -89,13 +89,12 @@
     "openMenu": "Open menu",
     "group": {
       "general": "General",
+      "admin": "Administration",
       "field": "Field work",
       "customers": "Customers",
-      "sales": "Sales",
       "finance": "Finance",
       "stock": "Stock",
       "staff": "Staff",
-      "reports": "Reports",
       "settings": "Settings",
       "portal": "Portal"
     },
@@ -128,10 +127,11 @@
     "movements": "Stock movements",
     "stockCount": "Stock count",
     "quotes": "Quotes",
+    "quoteTracking": "Quote tracking",
     "contracts": "Contracts",
     "portalQuotes": "Quotes",
     "fieldWorkOrders": "My work orders",
-    "workOrders": "Work orders",
+    "workOrders": "Active sites",
     "portalWorkOrders": "Jobs",
     "tab": {
       "label": "Quick navigation",
@@ -190,7 +190,8 @@
       "settings": "Company settings",
       "fieldWorkOrders": "My jobs",
       "announcements": "Customer announcement",
-      "customerMessages": "Customer conversations inbox"
+      "customerMessages": "Customer conversations inbox",
+      "workOrders": "Work orders"
     },
     "tabsLabel": "Tabs of this section",
     "notifications": "All notifications",
@@ -1498,7 +1499,8 @@
         "ordered": "Spare part order marked",
         "copy": "Quote copied into a new draft",
         "delete": "Quote deleted",
-        "restore": "Quote restored"
+        "restore": "Quote restored",
+        "mark_sent": "Quote manually marked as sent (no message sent)"
       },
       "report": {
         "export": "Report exported to Excel",
@@ -5127,7 +5129,11 @@
       "phone": "Number called (optional)",
       "phoneHint": "The number you called; it is recorded.",
       "personRequired": "For decisions taken by phone or in person, the name and role of the person are required.",
-      "total": "Quote amount"
+      "total": "Quote amount",
+      "titleApproved": "Customer approved",
+      "titleRejected": "Customer rejected",
+      "rejectReason": "Reason for rejection",
+      "rejectReasonHint": "Required; shown on the row in the archive."
     },
     "detail": {
       "notFound": "Quote not found",
@@ -5324,6 +5330,84 @@
       "orderedUndo": "Undo",
       "orderedSaved": "Marked as ordered.",
       "orderedUndone": "Order mark removed."
+    },
+    "tracking": {
+      "title": "Quote tracking",
+      "description": "Quotes of every type in one table. Change the status from the row; approved quotes move to the work side.",
+      "tabs": "Status",
+      "search": "Search customer, building or quote no",
+      "searchAll": "Search covers every status (approved included).",
+      "sort": "Sort",
+      "sortBy": {
+        "date_desc": "Date (newest first)",
+        "date_asc": "Date (oldest first)",
+        "total_desc": "Amount (highest first)",
+        "total_asc": "Amount (lowest first)"
+      },
+      "tab": {
+        "pending": "Pending",
+        "sent": "Sent",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      },
+      "hint": {
+        "pending": "Prepared quotes not yet sent to the customer.",
+        "sent": "Quotes sent to the customer and awaiting an answer (expired ones included).",
+        "rejected": "Archive: quotes the customer rejected.",
+        "cancelled": "Archive: cancelled quotes."
+      },
+      "empty": {
+        "pending": "No pending quotes.",
+        "sent": "No quotes awaiting an answer.",
+        "rejected": "No rejected quotes.",
+        "cancelled": "No cancelled quotes."
+      },
+      "col": {
+        "customer": "Customer",
+        "date": "Quote date",
+        "type": "Type",
+        "elevators": "Elevators",
+        "stops": "Stops",
+        "capacity": "Capacity",
+        "number": "Quote no",
+        "total": "Amount (incl. VAT)",
+        "status": "Status"
+      },
+      "kg": "{kg} kg",
+      "elevatorCount": "{count, plural, one {# elevator} other {# elevators}}",
+      "stopsShort": "{stops} stops",
+      "capacityShort": "{kg} kg",
+      "sentWaiting": "Sent {date} · {days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
+      "reason": "Reason: {reason}",
+      "picker": "{number} status: {status}. Change",
+      "state": {
+        "DRAFT": "Pending",
+        "SENT": "Sent",
+        "EXPIRED": "Expired",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled",
+        "CONVERTED": "Converted to work",
+        "SUPERSEDED": "Old revision"
+      },
+      "action": {
+        "markSent": "Mark as sent",
+        "send": "Send to customer (SMS / portal)",
+        "approve": "Approved",
+        "reject": "Rejected",
+        "cancel": "Cancelled"
+      },
+      "actionHint": {
+        "markSent": "If handed over, sent by WhatsApp or e-mail; no message is sent",
+        "send": "The usual send on the quote page"
+      },
+      "markSentTitle": "Mark as sent?",
+      "markSentText": "{number} ({customer}) moves to the \"Sent\" tab.",
+      "markSentNoMessage": "No SMS, e-mail or portal notification is sent to the customer.",
+      "markSentValidity": "Valid for {days} days from today.",
+      "markSentConfirm": "Mark as sent",
+      "markedSent": "{number} marked as sent",
+      "cancelTitle": "Cancel {number}?"
     }
   },
   "contracts": {
@@ -9475,7 +9559,10 @@
       "auditModule": "Section",
       "recordNumber": "Record no",
       "ipAddress": "IP address",
-      "onOrder": "On order"
+      "onOrder": "On order",
+      "quoteDate": "Quote date",
+      "stops": "Stops",
+      "capacityKg": "Capacity (kg)"
     },
     "exports": {
       "faults": "Faults",
@@ -9503,7 +9590,8 @@
       "quote-conversion": "Quote conversion",
       "profit": "Profitability",
       "materialsOrder": "Order list",
-      "audit": "Activity log"
+      "audit": "Activity log",
+      "quote-tracking": "Quote tracking"
     },
     "info": {
       "sheet": "Info",
@@ -9642,7 +9730,8 @@
       "year": "Year",
       "number": "Record no",
       "entityType": "Record type",
-      "entityId": "Record"
+      "entityId": "Record",
+      "tab": "Tab"
     },
     "monthOverview": {
       "title": "Month summary",

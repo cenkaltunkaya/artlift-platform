@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { MediaViewer, type MediaItem } from '@/components/ui/media-viewer';
 import { Dialog } from './dialog';
 
 /**
@@ -179,11 +180,19 @@ export function useRecordMenu<T>(spec: (row: T) => RecordMenuSpec) {
   };
 
   const close = () => setOpen(null);
-  const element = open ? <RecordMenuView open={open} onClose={close} /> : null;
+  // Telefonda PDF / dosya bağlantıları (ör. "PDF indir") yeni sekme yerine Kapat düğmeli görüntüleyicide açılır:
+  // ana ekran uygulamasında yeni sekme düğmesiz bir sayfaya düşürüyordu (Cenk 23.12).
+  const [viewing, setViewing] = useState<MediaItem | null>(null);
+  const element = (
+    <>
+      {open && <RecordMenuView open={open} onClose={close} onView={setViewing} />}
+      {viewing && <MediaViewer items={[viewing]} onClose={() => setViewing(null)} />}
+    </>
+  );
   return { bind, button, element, close };
 }
 
-function RecordMenuView({ open, onClose }: { open: Open; onClose: () => void }) {
+function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => void; onView: (item: MediaItem) => void }) {
   const t = useTranslations('recordMenu');
   const router = useRouter();
   const { spec } = open;
@@ -196,7 +205,8 @@ function RecordMenuView({ open, onClose }: { open: Open; onClose: () => void }) 
     if (a.onSelect) {
       // Menü kapanırken açılacak pencere odak kapanına takılmasın.
       setTimeout(a.onSelect, 0);
-    } else if (a.href && isInternal(a.href) && !a.newTab) router.push(a.href);
+    } else if (a.href && isInternal(a.href) && a.newTab) onView({ url: a.href, label: a.label, kind: 'file' });
+    else if (a.href && isInternal(a.href)) router.push(a.href);
   };
 
   if (open.mode === 'popup') {
@@ -314,12 +324,12 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
           armed.current = true;
         }} className="-mx-2 -my-2 flex flex-col pb-[env(safe-area-inset-bottom)]">
         {spec.actions.map((a) =>
-          a.href && (!isInternal(a.href) || a.newTab) ? (
+          a.href && !isInternal(a.href) ? (
             <a key={a.key} role="menuitem" href={a.href} onClick={(e) => guard(e) && onClose()} className={cls(a)} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {icon(a)}
               {a.label}
             </a>
-          ) : a.href ? (
+          ) : a.href && !a.newTab ? (
             <Link key={a.key} role="menuitem" href={a.href} onClick={(e) => guard(e) && onClose()} className={cls(a)}>
               {icon(a)}
               {a.label}

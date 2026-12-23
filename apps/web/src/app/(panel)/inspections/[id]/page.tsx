@@ -23,6 +23,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
 import { inspectionFileUrl, useInspectionSettings, type InspectionDetail } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 const toValues = (r: InspectionDetail): InspectionValues => ({
   inspectedOn: r.inspectedOn ?? '',
@@ -406,18 +407,18 @@ function Detail({ id }: { id: string }) {
             {images.length > 0 && (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {images.map((f, i) => (
-                  <a key={f.id} href={inspectionFileUrl(r.id, f.id)} target="_blank" rel="noreferrer" className="block">
+                  <MediaLink key={f.id} items={images.map((x, k) => ({ url: inspectionFileUrl(r.id, x.id), label: td('photoN', { n: k + 1 }) }))} index={i} className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
-                  </a>
+                  </MediaLink>
                 ))}
               </div>
             )}
             {docs.map((f) => (
-              <a key={f.id} href={inspectionFileUrl(r.id, f.id)} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-brand hover:underline">
+              <MediaLink key={f.id} items={[{ url: inspectionFileUrl(r.id, f.id), label: f.name || td('document'), kind: 'file' }]} className="flex items-center gap-2 text-sm text-brand hover:underline">
                 <FileText className="size-4" aria-hidden />
                 {f.name || td('document')}
-              </a>
+              </MediaLink>
             ))}
           </div>
         )}

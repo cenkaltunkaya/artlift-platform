@@ -21,6 +21,7 @@ import { inspectionFileUrl, type Defect, type InspectionDetail } from '@/lib/ins
 import { compressImage } from '@/lib/maintenance';
 import type { WorkOrderSettingsView } from '@/lib/work-orders';
 import { ColorName, ColorPicker, DefectStatusBadge, ResponsibilityBadge } from './badges';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 type Source = 'en81' | 'tasks' | 'free';
 
@@ -362,10 +363,10 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
                 {d.note && <p className="mt-0.5 text-[13px]">{d.note}</p>}
                 {d.status === 'DECLINED' && d.declineReason && <p className="mt-0.5 text-[13px] text-muted">{t('declineReasonShown', { reason: d.declineReason })}</p>}
                 {d.photoFileId && (
-                  <a href={inspectionFileUrl(inspection.id, d.photoFileId)} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+                  <MediaLink items={[{ url: inspectionFileUrl(inspection.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={inspectionFileUrl(inspection.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
-                  </a>
+                  </MediaLink>
                 )}
               </div>
               {can.defects && (

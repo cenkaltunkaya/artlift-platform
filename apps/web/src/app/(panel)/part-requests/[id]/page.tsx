@@ -56,6 +56,7 @@ import {
 } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 import { useStockFormat } from '@/lib/stock';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 type Line = {
   key: string;
@@ -530,7 +531,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                 {r.photoFileIds.length > 0 && (
                   <div className="grid grid-cols-3 gap-2">
                     {r.photoFileIds.map((fid, i) => (
-                      <a key={fid} href={photo(fid)} target="_blank" rel="noreferrer" className="relative">
+                      <MediaLink key={fid} items={r.photoFileIds.map((x, k) => ({ url: photo(x), label: t('photo', { n: k + 1 }) }))} index={i} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={photo(fid)}
@@ -541,7 +542,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                           className="absolute end-1.5 bottom-1.5 size-4 text-white drop-shadow"
                           aria-hidden
                         />
-                      </a>
+                      </MediaLink>
                     ))}
                   </div>
                 )}

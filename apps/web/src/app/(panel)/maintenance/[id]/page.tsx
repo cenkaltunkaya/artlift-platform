@@ -23,6 +23,7 @@ import { elevatorLabel, type MaintenanceDetail } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
 import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -219,10 +220,10 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               {m.photoFileIds.length > 0 && (
                 <div className="grid grid-cols-3 gap-2">
                   {m.photoFileIds.map((fid, i) => (
-                    <a key={fid} href={file(fid)} target="_blank" rel="noreferrer">
+                    <MediaLink key={fid} items={m.photoFileIds.map((x, k) => ({ url: file(x), label: t('photo', { n: k + 1 }) }))} index={i}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
-                    </a>
+                    </MediaLink>
                   ))}
                 </div>
               )}

@@ -73,7 +73,19 @@
     "stepOf": "Adım {n} / {total}",
     "stepBack": "Geri",
     "next": "İleri",
-    "nextTo": "İleri: {title}"
+    "nextTo": "İleri: {title}",
+    "viewer": {
+      "counter": "{n} / {total}",
+      "hint": "Kapatmak için Kapat'a dokunun, aşağı çekin veya geri gidin. Büyütmek için çift dokunun.",
+      "zoomIn": "Büyüt",
+      "zoomOut": "Küçült",
+      "share": "Paylaş",
+      "download": "İndir",
+      "prev": "Önceki",
+      "next": "Sonraki",
+      "failed": "Dosya açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+      "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun."
+    }
   },
   "locale": {
     "choose": "Dil seçin",

@@ -20,6 +20,7 @@ import { useDate } from '@/lib/format';
 import { portalInspectionFileUrl } from '@/lib/inspections';
 import { useMonthName } from '@/lib/reports';
 import { useCan } from '@/lib/session';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 type Elevator = { id: string; name: string; code: string; building: string };
 type Docs = {
@@ -237,10 +238,10 @@ function PortalDocuments() {
                       f.mime === 'application/pdf' ? (
                         <PdfButton iconOnly url={portalInspectionFileUrl(i.id, f.id)} filename={f.name || `${i.number}.pdf`} label={t('openPdf', { name: f.name || i.number })} />
                       ) : (
-                        <a href={portalInspectionFileUrl(i.id, f.id)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-brand hover:underline">
+                        <MediaLink items={[{ url: portalInspectionFileUrl(i.id, f.id), label: f.name || t('openFile'), kind: 'file' }]} className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-brand hover:underline">
                           <Paperclip className="size-4" aria-hidden />
                           {t('openFile')}
-                        </a>
+                        </MediaLink>
                       )
                     }
                   />

@@ -495,7 +495,7 @@ export class ChequeController {
   }
 }
 
-/** Portal cari ekranı (bina/cari yöneticisi; sakin ve görevli bina ayarı açıksa ve cari tek binalıysa, ödemesiz). */
+/** Portal cari ekranı (bina/cari yöneticisi; sakin ve görevli bina ayarı açıksa ödemesiz). */
 @Controller('portal/account')
 export class PortalAccountController {
   constructor(

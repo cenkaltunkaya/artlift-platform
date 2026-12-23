@@ -17,6 +17,7 @@ import { todayIso, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { Asset, AssetStatus, AssetType } from '@/lib/staff';
 import { ExportButton } from '@/components/reports/parts';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** En yakın kalibrasyon / muayene / sigorta / kasko bitişi (30 gün içinde veya geçmişse uyarı). */
 function nextExpiry(a: Asset): string | null {
@@ -37,7 +38,7 @@ export default function AssetsPage() {
   const router = useRouter();
   const [type, setType] = useState<AssetType | ''>('');
   const [status, setStatus] = useState<AssetStatus | ''>('');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const [add, setAdd] = useState(false);
   const list = useQuery({

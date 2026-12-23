@@ -298,6 +298,8 @@ model StoredFile {
   size       Int
   uploadedBy String?  @map("uploaded_by") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Dosya diskten silindi (kullanılmayan profil fotoğrafı); satır kayıt olarak kalır.
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(3)
 
   @@map("stored_file")
 }

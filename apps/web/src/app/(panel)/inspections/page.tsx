@@ -22,6 +22,7 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 const TABS = ['labels', 'records', 'pending', 'appointments'] as const;
 type Tab = (typeof TABS)[number];
@@ -117,7 +118,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
   const [color, setColor] = useState<LabelColor | ''>('');
   const [technician, setTechnician] = useState('');
   const [show, setShow] = useState<Show>(params.get('followUp') === 'true' ? 'followUp' : '');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const can = useCan();
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000, enabled: can('elevator.read') });
@@ -328,6 +329,9 @@ function InspectionsPage() {
     if (nt !== 'labels') p.set('tab', nt);
     const ls = next.labelStatus ?? (nt === 'labels' ? labelStatus : '');
     if (nt === 'labels' && ls) p.set('labelStatus', ls);
+    // Aynı sekmede kalınırsa arama kutusu adreste korunur; sekme değişince yeni sekme boş aramayla açılır.
+    const q = params.get('q');
+    if (nt === tab && q) p.set('q', q);
     router.replace(`/inspections${p.size ? `?${p}` : ''}`, { scroll: false });
   };
   return (

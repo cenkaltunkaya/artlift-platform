@@ -15,6 +15,7 @@ import { useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { useStockFormat, type PurchaseOrder } from '@/lib/stock';
 import type { Page } from '@/lib/types';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 type View = 'open' | 'all';
 
@@ -26,7 +27,7 @@ export default function PurchaseOrdersPage() {
   const f = useStockFormat();
   const withCost = can('stock.view_cost');
   const [view, setView] = useState<View>('open');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const list = useQuery({
     queryKey: ['purchase-orders', view, query],

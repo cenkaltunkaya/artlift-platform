@@ -14,12 +14,13 @@ import { fullName } from '@/lib/format';
 import { Avatar } from '@/components/ui/avatar';
 import type { StaffListRow } from '@/lib/staff';
 import { StaffTabs } from '@/components/section-tabs';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Personel kartları listesi: bugün izinde olanlar ve süresi geçmiş belgesi olanlar bir bakışta. */
 export default function StaffListPage() {
   const t = useTranslations('hr.staff');
   const [archived, setArchived] = useState(false);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const list = useQuery({
     queryKey: ['staff', 'list', archived],
     queryFn: () => api<StaffListRow[]>(`/staff?archived=${archived}`),

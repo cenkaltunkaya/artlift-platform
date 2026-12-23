@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { displayPhone, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import type { SupplierList, SupplierStats } from '@/lib/stock';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 type Archived = 'false' | 'true';
 
@@ -26,7 +27,7 @@ export default function SuppliersPage() {
   const d = useDate();
   const router = useRouter();
   const [archived, setArchived] = useState<Archived>('false');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const [dialog, setDialog] = useState<{ name?: string } | null>(null);
   const query = useDeferredValue(q.trim());
   const list = useQuery({

@@ -9,6 +9,7 @@ import { Card, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { CustomerUser } from '@/lib/portal';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 const TABS = ['PENDING', 'ACTIVE', 'INACTIVE'] as const;
 
@@ -16,7 +17,7 @@ const TABS = ['PENDING', 'ACTIVE', 'INACTIVE'] as const;
 export default function PortalUsersPage() {
   const t = useTranslations('portalUsers');
   const [tab, setTab] = useState<(typeof TABS)[number]>('PENDING');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const key = ['customer-users', tab, query];
   const list = useQuery({ queryKey: key, queryFn: () => api<CustomerUser[]>(`/customer-users?status=${tab}${query ? `&q=${encodeURIComponent(query)}` : ''}`) });

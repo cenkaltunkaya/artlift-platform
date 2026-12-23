@@ -399,6 +399,8 @@ export const REPORT_EXPORT_KEYS = [
   'maintenance-revenue',
   'quote-conversion',
   'profit',
+  // 24.12.2026: Teklif takip ekranı (maliyetsiz)
+  'quote-tracking',
   // Ar-Ge tur 7: işlem geçmişi (audit.read + report.export)
   'audit',
 ] as const;

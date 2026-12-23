@@ -148,7 +148,7 @@ test('menüde bir grup açılınca diğeri kapanır', async ({ page }) => {
   await page.goto('/customers');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
   const records = nav.getByRole('button', { name: 'Müşteriler' });
-  const sales = nav.getByRole('button', { name: 'Satış' });
+  const sales = nav.getByRole('button', { name: /^İdari işler/ });
   await expect(records).toHaveAttribute('aria-expanded', 'true');
   await expect(sales).toHaveAttribute('aria-expanded', 'false');
   await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();

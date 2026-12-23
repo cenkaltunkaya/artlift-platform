@@ -12,7 +12,7 @@ import { Alert } from '@/components/ui/misc';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { todayIso, type QuoteDetail } from '@/lib/quotes';
+import { todayIso, type QuoteDetail, type QuoteTotalsView } from '@/lib/quotes';
 import type { Customer } from '@/lib/types';
 
 /** Gönderilen teklifin paylaşımı: PDF indir, telefonun paylaş menüsü veya WhatsApp bağlantısı. SMS bilgisini de gösterir. */
@@ -71,7 +71,33 @@ export function ShareDialog({ quote, open, onOpenChange, justSent }: { quote: Qu
  * imzalı belge (fotoğraf/PDF). Ek istekler 1: telefon ve yüz yüze yolda ad ve sıfat zorunludur (sunucu da denetler).
  * Kaydeden kişi ve zaman sunucuda yazılır; kayıt sonradan değiştirilemez.
  */
-export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: QuoteDetail; open: boolean; onOpenChange: (o: boolean) => void; onDone: (q: QuoteDetail) => void }) {
+/** Karar penceresinin ihtiyaç duyduğu teklif bilgisi (ayrıntı sayfası ve Teklif takip satırı). */
+export type DecisionQuote = {
+  id: string;
+  displayNumber: string;
+  customer: { name: string };
+  currency: string;
+  addVat: boolean;
+  totals: Pick<QuoteTotalsView, 'grandTotal' | 'totalWithVat' | 'withholdingTenths'>;
+};
+
+/**
+ * `preset` (Teklif takip, 24.12.2026): karar satırdaki seçiciden gelir ve pencerede değiştirilmez. Reddedildi'de
+ * red gerekçesi zorunludur (not alanına yazılır; sunucu kuralı değişmedi).
+ */
+export function DecisionDialog({
+  quote,
+  open,
+  onOpenChange,
+  onDone,
+  preset,
+}: {
+  quote: DecisionQuote;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onDone: (q: QuoteDetail) => void;
+  preset?: 'APPROVED' | 'REJECTED';
+}) {
   const t = useTranslations('quotes.decision');
   const tch = useTranslations('quotes.channel');
   const trole = useTranslations('quotes.decisionByRole');
@@ -80,7 +106,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
   const [byRole, setByRole] = useState<DecisionByRole | null>(null);
   const [phone, setPhone] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | null>(null);
+  const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | null>(preset ?? null);
   const [channel, setChannel] = useState<DecisionChannel | null>(null);
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -90,9 +116,11 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
   // Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunlu (itirazda kanıt).
   const personRequired = channel === 'PHONE' || channel === 'IN_PERSON';
   const personMissing = personRequired && (byName.trim().length < 2 || !byRole);
+  const reasonRequired = preset === 'REJECTED';
+  const reasonMissing = reasonRequired && note.trim().length < 3;
 
   const submit = async () => {
-    if (!decision || !channel || personMissing) return;
+    if (!decision || !channel || personMissing || reasonMissing) return;
     setBusy(true);
     setError(null);
     setFields({});
@@ -125,14 +153,15 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('title')}
+      title={preset ? t(preset === 'APPROVED' ? 'titleApproved' : 'titleRejected') : t('title')}
       description={t('description', { number: quote.displayNumber })}
+      tone={preset === 'REJECTED' ? 'danger' : undefined}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
-          <Button loading={busy} disabled={!decision || !channel || personMissing} onClick={submit} variant={decision === 'REJECTED' ? 'danger' : 'primary'}>
+          <Button loading={busy} disabled={!decision || !channel || personMissing || reasonMissing} onClick={submit} variant={decision === 'REJECTED' ? 'danger' : 'primary'}>
             {t('save')}
           </Button>
         </>
@@ -140,6 +169,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
     >
       <div className="flex flex-col gap-4">
         <QuoteAmountBox quote={quote} label={`${t('total')} · ${quote.displayNumber} · ${quote.customer.name}`} />
+        {!preset && (
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">{t('decision')}</legend>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
@@ -153,6 +183,7 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
             </button>
           </div>
         </fieldset>
+        )}
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">{t('channel')}</legend>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
@@ -204,7 +235,9 @@ export function DecisionDialog({ quote, open, onOpenChange, onDone }: { quote: Q
           </Field>
           {personMissing && <p className="text-[13px] text-muted">{t('personRequired')}</p>}
         </div>
-        <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}</Field>
+        <Field label={reasonRequired ? t('rejectReason') : t('note')} hint={reasonRequired ? t('rejectReasonHint') : undefined}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} aria-required={reasonRequired || undefined} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}
+        </Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t('document')}</span>
           <label className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 text-sm text-muted hover:bg-canvas focus-within:ring-3 focus-within:ring-brand/15">

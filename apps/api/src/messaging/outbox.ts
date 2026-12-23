@@ -456,6 +456,8 @@ function pushUrl(data: Record<string, unknown>): string {
   // Aşama 14: müşteri bildirimleri kendi portal adresini taşır.
   if (typeof data.url === 'string' && data.url.startsWith('/')) return data.url;
   // Ek istekler 1: ofise giden acil parça bildirimleri talep ekranını açar (teknisyene gidenlerde talep kimliği yok → saha arızası).
+  // 22.12.2026: müşteri mesajı → panel konuşma ekranı (müşteriye gidenler kendi portal adresini taşır).
+  if (typeof data.conversationId === 'string') return `/customer-messages/${data.conversationId}`;
   if (typeof data.partRequestId === 'string') return `/part-requests/${data.partRequestId}`;
   if (typeof data.faultId === 'string') return `/field/faults/${data.faultId}`;
   if (typeof data.workOrderId === 'string') return `/work-orders/${data.workOrderId}`;

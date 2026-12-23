@@ -13,7 +13,8 @@ import { Badge, Banner, Card, Empty, H2, P, Row, Screen } from '../../../src/ui/
 
 /** Müşteri: asansörlerim (çalışma durumu, etiket, açık arızalar). Çekim ister. */
 export default function PortalHomeScreen() {
-  const { services } = useApp();
+  const { services, session } = useApp();
+  const canAccount = session.status === 'signedIn' && session.me.permissions.includes('portal.account');
   const t = useTranslations('mobile.portal');
   const tr = useTranslations('faults.runState');
   const tl = useTranslations('inspections.labelStatus');
@@ -26,6 +27,7 @@ export default function PortalHomeScreen() {
       {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
       {!!q.data?.pendingApprovals && <Banner tone="brand" text={t('pendingApprovals', { count: q.data.pendingApprovals })} onPress={() => void openWeb('/portal/approvals')} />}
       {q.data?.buildings.length === 0 && <Empty text={t('noElevators')} />}
+      {canAccount && <Banner tone="brand" text={`${t('accountLink')} ›`} onPress={() => router.push('/portal/account')} testID="portal-account-link" />}
       {q.data?.buildings.map((b) => (
         <View key={b.id} style={{ gap: T.space.sm }}>
           <H2>{b.name}</H2>

@@ -31,6 +31,10 @@ import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
 import { ContactsService } from './registry/contacts.service.js';
 import { CallNotesController } from './calls/call-notes.controller.js';
+import { AnnouncementsController, PortalAnnouncementsController, PortalInboxController } from './announcements/announcement.controller.js';
+import { AnnouncementService } from './announcements/announcement.service.js';
+import { ConversationsController, PortalConversationsController } from './conversations/conversation.controller.js';
+import { ConversationService } from './conversations/conversation.service.js';
 import { CallNotesService } from './calls/call-notes.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
@@ -162,6 +166,11 @@ import { ChainService } from './chain/chain.service.js';
     CustomersController,
     ContactsController,
     CallNotesController,
+    AnnouncementsController,
+    PortalAnnouncementsController,
+    PortalInboxController,
+    ConversationsController,
+    PortalConversationsController,
     BuildingsController,
     ElevatorsController,
     PublicElevatorController,
@@ -254,6 +263,8 @@ import { ChainService } from './chain/chain.service.js';
     CustomersService,
     ContactsService,
     CallNotesService,
+    AnnouncementService,
+    ConversationService,
     BuildingsService,
     ElevatorsService,
     ImportService,

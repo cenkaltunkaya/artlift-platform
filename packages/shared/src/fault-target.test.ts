@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { faultSettingsSchema } from './fault.js';
-import { clockOffsetFromDateHeader, DEFAULT_FAULT_TARGETS, faultTargetMinutes, faultTargetStatus, faultTargetsSchema, faultTargetTier, splitMinutes } from './fault-target.js';
+import { activePostponement, canPostponeFault, faultSettingsSchema, postponePresets, postponeRange } from './fault.js';
+import { clockOffsetFromDateHeader, DEFAULT_FAULT_TARGETS, faultTargetMinutes, faultTargetStart, faultTargetStatus, faultTargetsSchema, faultTargetTier, splitMinutes } from './fault-target.js';
 import { notificationCategory } from './messaging.js';
 
 const T = DEFAULT_FAULT_TARGETS;
@@ -63,5 +63,33 @@ describe('Arıza hedef süresi (Ar-Ge tur 8)', () => {
 
   it('bildirim kategorisi kendi başına kapatılabilir', () => {
     expect(notificationCategory('fault.overdue')).toBe('FAULT_OVERDUE');
+  });
+});
+
+describe('erteleme (23.12.2026)', () => {
+  const f = { status: 'ASSIGNED', createdAt: '2026-12-22T10:00:00Z', arrivedAt: null, postponedUntil: '2026-12-27' };
+  it('ertelenen günün 09:00\'ına kadar durum yok; sonra süre o andan sayılır', () => {
+    expect(faultTargetStart(f)).toBe(Date.parse('2026-12-27T06:00:00Z'));
+    expect(faultTargetStatus(f, 480, Date.parse('2026-12-26T12:00:00Z'))).toBeNull();
+    expect(faultTargetStatus(f, 480, Date.parse('2026-12-27T07:00:00Z'))).toMatchObject({ state: 'REMAINING', minutes: 420 });
+    expect(faultTargetStatus(f, 480, Date.parse('2026-12-27T14:05:00Z'))).toMatchObject({ state: 'OVERDUE', minutes: 5 });
+    // Prisma Date değeri de kabul edilir.
+    expect(faultTargetStart({ ...f, postponedUntil: new Date('2026-12-27T00:00:00Z') })).toBe(Date.parse('2026-12-27T06:00:00Z'));
+  });
+  it('ertelenen günden önce varılırsa hedefte sayılır', () => {
+    expect(faultTargetStatus({ ...f, arrivedAt: '2026-12-24T10:00:00Z' }, 480, Date.now())).toMatchObject({ state: 'ON_TIME' });
+  });
+  it('rozet yalnız açık/atanmış arızada ve gün geçmediyse; mahsur ertelenmez', () => {
+    expect(activePostponement(f, '2026-12-27')).toBe('2026-12-27');
+    expect(activePostponement(f, '2026-12-28')).toBeNull();
+    expect(activePostponement({ ...f, status: 'IN_PROGRESS' }, '2026-12-23')).toBeNull();
+    expect(canPostponeFault({ status: 'OPEN', trapped: true })).toBe(false);
+    expect(canPostponeFault({ status: 'IN_PROGRESS', trapped: false })).toBe(false);
+    expect(postponeRange('2026-12-23')).toEqual({ min: '2026-12-24', max: '2027-03-23' });
+    // 23.12.2026 Çarşamba → gelecek hafta = 28.12 Pazartesi
+    expect(postponePresets('2026-12-23')).toEqual({ tomorrow: '2026-12-24', thisWeek: '2026-12-25', weekend: '2026-12-26', nextWeek: '2026-12-28' });
+    // Cuma: "bu hafta içinde" yok; cumartesi/pazar: "bu hafta sonu" da yok.
+    expect(postponePresets('2026-12-25')).toEqual({ tomorrow: '2026-12-26', thisWeek: null, weekend: '2026-12-26', nextWeek: '2026-12-28' });
+    expect(postponePresets('2026-12-27')).toEqual({ tomorrow: '2026-12-28', thisWeek: null, weekend: null, nextWeek: '2026-12-28' });
   });
 });

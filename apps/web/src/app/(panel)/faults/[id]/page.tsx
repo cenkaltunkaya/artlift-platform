@@ -2,7 +2,7 @@
 import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Building2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, ShieldCheck, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Ban, Building2, CalendarClock, CalendarX2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, ShieldCheck, Siren, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker } from '@/components/faults/assign-picker';
@@ -14,6 +14,8 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { FaultTargetBadge } from '@/components/faults/target-badge';
+import { PostponeDialog, todayIstanbul, usePostponeDate, useUnpostpone } from '@/components/faults/postpone-dialog';
+import { activePostponement, canPostponeFault } from '@artlift/shared';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
@@ -63,6 +65,10 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const [cancelOpen, setCancelOpen] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [prioBusy, setPrioBusy] = useState(false);
+  const [postponeOpen, setPostponeOpen] = useState(false);
+  const tp = useTranslations('faults.postpone');
+  const pfmt = usePostponeDate();
+  const unpostpone = useUnpostpone();
   const router = useRouter();
   const q = useQuery({
     queryKey: ['faults', id],
@@ -83,6 +89,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const b = f.elevator.building;
   const open = f.status === 'OPEN' || f.status === 'ASSIGNED';
   const trappedOpen = f.trapped && open;
+  // 23.12.2026: ertelenmiş arıza (ertelenen gün bugün ya da sonra).
+  const postponed = activePostponement(f, todayIstanbul());
   // "Teknisyeni ara": atanmış teknisyenin telefonu varsa (arıza kapanana kadar).
   const callable = !!f.assignee?.phone && (open || f.status === 'IN_PROGRESS');
   const time = (v: string | null | undefined) => (v ? d.time(v) : '');
@@ -177,6 +185,18 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
               </Button>
             )}
+            {canPostponeFault(f) && can('fault.assign') && (
+              <Button variant="secondary" onClick={() => setPostponeOpen(true)}>
+                <CalendarClock className="size-4" aria-hidden />
+                {postponed ? tp('change') : tp('button')}
+              </Button>
+            )}
+            {postponed && can('fault.assign') && (
+              <Button variant="secondary" onClick={() => void unpostpone(f.id)}>
+                <CalendarX2 className="size-4" aria-hidden />
+                {tp('remove')}
+              </Button>
+            )}
             {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
               <Button variant="secondary" loading={quoting} onClick={partsQuote}>
                 <FilePlus2 className="size-4" aria-hidden />
@@ -231,6 +251,18 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           </span>
         </Alert>
       )}
+      {postponed && (
+        <Alert tone="brand">
+          <span data-testid="fault-postponed-alert" className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-2 font-medium">
+              <CalendarClock className="size-4 shrink-0" aria-hidden />
+              {tp('alert', { date: pfmt.long(postponed) })}
+            </span>
+            {f.postponeReason && <span className="ps-6 text-sm">{tp('reasonLine', { reason: f.postponeReason })}</span>}
+          </span>
+        </Alert>
+      )}
+      {postponeOpen && <PostponeDialog open onOpenChange={setPostponeOpen} faultId={f.id} current={f.postponedUntil} />}
       {f.warranty?.active && f.status !== 'CANCELLED' && (
         <Alert tone="warning">
           <span data-testid="fault-warranty" className="flex items-center gap-2">

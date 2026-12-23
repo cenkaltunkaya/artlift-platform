@@ -5,6 +5,13 @@ import {
   arriveFaultSchema,
   completeFaultSchema,
   FAULT_OVERDUE_NOTIFICATION,
+  FAULT_POSTPONED_DUE_NOTIFICATION,
+  canPostponeFault,
+  istanbulDate,
+  postponeDay,
+  postponeRange,
+  postponeStartMs,
+  type PostponeFaultInput,
   faultTargetMinutes,
   faultTargetStatus,
   type FaultTargets,
@@ -119,6 +126,8 @@ const listSelect = {
   alertCount: true,
   awaitingParts: true,
   leftSiteAt: true,
+  postponedUntil: true,
+  postponeReason: true,
   version: true,
   assignee: userRef,
   openedBy: userRef,
@@ -131,6 +140,7 @@ function view(f: ListRow, targets: FaultTargets) {
   const b = f.elevator.building;
   return {
     ...f,
+    postponedUntil: postponeDay(f.postponedUntil),
     signed: Boolean(f.signatureFileId),
     // Ar-Ge tur 8: sahaya varış hedefi (dk). İstemci kalan/gecikti sayacını açılış anı + bu süreyle, sunucu saatine göre hesaplar.
     targetMinutes: faultTargetMinutes(f, targets),
@@ -146,14 +156,19 @@ export const TARGET_ALERT_MAX_LATE_MS = 24 * 60 * 60_000;
  * Liste süzgeci ("Gecikenler") ve bildirim taraması aynı koşulu kullanır.
  */
 export function overdueWhere(targets: FaultTargets, now: Date): Prisma.FaultWhereInput {
-  const before = (m: number) => ({ lte: new Date(now.getTime() - m * 60_000) });
+  const cutoff = (m: number) => new Date(now.getTime() - m * 60_000);
+  // 23.12.2026: ertelenen arızada süre ertelenen günün 09:00'ından (06:00 UTC) sayılır: o gün kesimden önce başlamış olmalı.
+  const tier = (m: number): Prisma.FaultWhereInput => ({
+    createdAt: { lte: cutoff(m) },
+    OR: [{ postponedUntil: null }, { postponedUntil: { lte: new Date(`${new Date(cutoff(m).getTime() - 6 * 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`) } }],
+  });
   return {
     status: { in: [...OPEN_FAULT_STATUSES] },
     arrivedAt: null,
     OR: [
-      { trapped: true, createdAt: before(targets.trappedMinutes) },
-      { trapped: false, urgent: true, createdAt: before(targets.urgentMinutes) },
-      { trapped: false, urgent: false, createdAt: before(targets.normalMinutes) },
+      { trapped: true, ...tier(targets.trappedMinutes) },
+      { trapped: false, urgent: true, ...tier(targets.urgentMinutes) },
+      { trapped: false, urgent: false, ...tier(targets.normalMinutes) },
     ],
   };
 }
@@ -184,6 +199,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e));
       // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
       void this.targetAlerts().catch((e) => this.logger.error(e));
+      // 23.12.2026: ertelenen arızanın günü geldi hatırlatması (09:00'dan sonra, erteleme başına bir kez).
+      void this.postponedDue().catch((e) => this.logger.error(e));
     }, 60_000);
   }
 
@@ -362,7 +379,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -372,7 +389,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.status !== 'RESOLVED' || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -381,6 +398,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const b = f.elevator.building;
     return {
       ...f,
+      postponedUntil: postponeDay(f.postponedUntil),
       latitude: num(f.latitude),
       longitude: num(f.longitude),
       elevator: { ...f.elevator, building: { ...b, latitude: num(b.latitude), longitude: num(b.longitude) } },
@@ -659,6 +677,54 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       await tx.fault.update({ where: { id }, data: { urgent, version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.priority', entityType: 'fault', entityId: id, before: { urgent: f.urgent }, after: { number: f.number, urgent }, ip });
       return { ok: true, urgent };
+    });
+  }
+
+  /**
+   * 23.12.2026 (Cenk): arızayı bir güne ertele (docs/01 "Arıza erteleme"). Yalnız açık/atanmış, mahsur olmayan arıza;
+   * gün yarından en çok 90 gün sonrasına (Türkiye günü). Hedef süre o günün 09:00'ından sayılır; önceki "hedef aşıldı"
+   * ve "gün geldi" bildirim işaretleri sıfırlanır. Yeniden erteleme tarihi değiştirir.
+   */
+  async postpone(auth: AuthContext, id: string, input: PostponeFaultInput, ip: string, now = new Date()) {
+    const { min, max } = postponeRange(istanbulDate(now));
+    const until = input.until;
+    if (until < min || until > max) throw Errors.badRequest('FAULT_POSTPONE_RANGE', { max: String(max) });
+    const reason = (input.reason ?? '').trim();
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { number: true, status: true, trapped: true, postponedUntil: true, postponeReason: true, deletedAt: true } });
+      if (!f || f.deletedAt) throw Errors.notFound();
+      if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
+      if (f.trapped) throw Errors.badRequest('FAULT_TRAPPED_POSTPONE');
+      if (!canPostponeFault(f)) throw Errors.conflict('FAULT_POSTPONE_STARTED');
+      const { count } = await tx.fault.updateMany({
+        where: { id, status: { in: ['OPEN', 'ASSIGNED'] }, trapped: false },
+        data: { postponedUntil: new Date(`${until}T00:00:00Z`), postponeReason: reason, postponeNotifiedAt: null, targetAlertAt: null, version: { increment: 1 } },
+      });
+      if (!count) throw Errors.conflict('FAULT_POSTPONE_STARTED');
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'fault.postpone',
+        entityType: 'fault',
+        entityId: id,
+        before: { postponedUntil: postponeDay(f.postponedUntil), reason: f.postponeReason || undefined },
+        after: { number: f.number, postponedUntil: until, reason: reason || undefined },
+        ip,
+      });
+      return { ok: true, postponedUntil: until };
+    });
+  }
+
+  /** Ertelemeyi kaldır: hedef süre yine açılış anından sayılır. Ertelenmemiş arızada bir şey değişmez. */
+  async unpostpone(auth: AuthContext, id: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const f = await tx.fault.findUnique({ where: { id }, select: { number: true, status: true, postponedUntil: true, deletedAt: true } });
+      if (!f || f.deletedAt) throw Errors.notFound();
+      if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
+      if (!f.postponedUntil) return { ok: true, postponedUntil: null };
+      await tx.fault.update({ where: { id }, data: { postponedUntil: null, postponeReason: '', postponeNotifiedAt: null, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.unpostpone', entityType: 'fault', entityId: id, before: { postponedUntil: postponeDay(f.postponedUntil) }, after: { number: f.number }, ip });
+      return { ok: true, postponedUntil: null };
     });
   }
 
@@ -1167,7 +1233,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
           where: { AND: [overdueWhere(targets, now), { targetAlertAt: null, deletedAt: null }] },
-          select: { id: true, number: true, status: true, trapped: true, urgent: true, createdAt: true, arrivedAt: true, assigneeId: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+          select: { id: true, number: true, status: true, trapped: true, urgent: true, createdAt: true, arrivedAt: true, postponedUntil: true, assigneeId: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
           orderBy: { createdAt: 'asc' },
           take: 200,
         }),
@@ -1187,6 +1253,51 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             elevator: f.elevator.name,
             minutes: st.targetMinutes,
             trapped: f.trapped,
+          });
+          return 1;
+        });
+      }
+    }
+    return sent;
+  }
+
+  /**
+   * 23.12.2026: ertelenen günün 09:00'ı (Türkiye) geldiğinde atanmış teknisyene ve arıza atama yetkisi olanlara BİR KEZ
+   * uygulama içi + anlık bildirim ("Ertelenen arıza bugün"). SMS yok. İdempotent: `postpone_notified_at` koşullu
+   * güncellenir. Sahaya gidilmiş, kapanmış/iptal, silinmiş arızaya gitmez; günü 1 günden eski olanlar atlanır
+   * (sunucu kapalı kaldıysa eski hatırlatma yığılmasın). Dönen: hatırlatılan arıza sayısı.
+   */
+  async postponedDue(now = new Date()) {
+    const today = istanbulDate(now);
+    // 09:00'dan önce bugünkü ertelemeler beklenir; yalnız dünküler (kaçırılmışsa) gönderilir.
+    const latest = now.getTime() >= postponeStartMs(today) ? today : null;
+    const earliest = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000);
+    let sent = 0;
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      const due = await this.prisma.tx(t.id, (tx) =>
+        tx.fault.findMany({
+          where: {
+            postponeNotifiedAt: null,
+            postponedUntil: { gte: earliest, ...(latest ? { lte: new Date(`${latest}T00:00:00Z`) } : { lt: new Date(`${today}T00:00:00Z`) }) },
+            status: { in: ['OPEN', 'ASSIGNED'] },
+            deletedAt: null,
+          },
+          select: { id: true, number: true, assigneeId: true, postponedUntil: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+          take: 200,
+        }),
+      );
+      for (const f of due) {
+        sent += await this.prisma.tx(t.id, async (tx) => {
+          const { count } = await tx.fault.updateMany({ where: { id: f.id, postponeNotifiedAt: null, postponedUntil: f.postponedUntil, status: { in: ['OPEN', 'ASSIGNED'] } }, data: { postponeNotifiedAt: now } });
+          if (!count) return 0;
+          const ids = [...(f.assigneeId ? [f.assigneeId] : []), ...(await usersWithPermission(tx, 'fault.assign'))];
+          await this.notifyUsers(tx, t.id, ids, FAULT_POSTPONED_DUE_NOTIFICATION, {
+            faultId: f.id,
+            number: f.number,
+            building: f.elevator.building.name,
+            elevator: f.elevator.name,
+            date: postponeDay(f.postponedUntil),
           });
           return 1;
         });

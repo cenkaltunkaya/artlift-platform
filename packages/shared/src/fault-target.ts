@@ -38,24 +38,42 @@ export function faultTargetMinutes(f: TierInput, targets: FaultTargets): number 
 export type FaultTargetState = 'REMAINING' | 'OVERDUE' | 'ON_TIME' | 'LATE';
 export type FaultTargetStatus = { state: FaultTargetState; minutes: number; dueAt: number; targetMinutes: number };
 
-type StatusInput = { status: string; createdAt: TimeInput; arrivedAt?: TimeInput | null };
+type StatusInput = { status: string; createdAt: TimeInput; arrivedAt?: TimeInput | null; postponedUntil?: string | Date | null };
+
+/** 23.12.2026 (Cenk): ertelenen arızada hedef süre ertelenen günün bu saatinden (Türkiye) yeniden sayılır. */
+export const FAULT_POSTPONE_START = '09:00';
+
+/** 'YYYY-MM-DD' (Prisma `@db.Date` değeri UTC gece yarısıdır; ISO metni de kabul edilir). */
+export const postponeDay = (v: string | Date | null | undefined): string | null => (!v ? null : typeof v === 'string' ? v.slice(0, 10) : v.toISOString().slice(0, 10));
+
+/** Ertelenen günün başlangıcı (09:00 Türkiye, sabit UTC+3). */
+export const postponeStartMs = (day: string) => Date.parse(`${day}T${FAULT_POSTPONE_START}:00+03:00`);
+
+/** Hedef sürenin başladığı an: açılış anı; ertelenmişse ertelenen günün 09:00'ı (hangisi sonraysa). */
+export function faultTargetStart(f: { createdAt: TimeInput; postponedUntil?: string | Date | null }): number {
+  const created = ms(f.createdAt);
+  const day = postponeDay(f.postponedUntil);
+  return day ? Math.max(created, postponeStartMs(day)) : created;
+}
 
 /**
  * Arızanın hedef durumu; `now` sunucu saatine göre verilmelidir (istemci saat farkını düzeltir). İptal edilen
- * arızada ve sahaya varılmadan kapatılan (ofisten giderilen) arızada durum yoktur (`null`).
+ * arızada ve sahaya varılmadan kapatılan (ofisten giderilen) arızada durum yoktur (`null`). Ertelenen arızada süre
+ * ertelenen günün 09:00'ından sayılır; o ana kadar (varılmadıysa) durum yoktur (docs/01 "Arıza erteleme").
  */
 export function faultTargetStatus(f: StatusInput, targetMinutes: number | null | undefined, now: TimeInput): FaultTargetStatus | null {
   if (!targetMinutes || targetMinutes <= 0) return null;
   if (f.status === 'CANCELLED') return null;
-  const created = ms(f.createdAt);
-  if (!Number.isFinite(created)) return null;
-  const dueAt = created + targetMinutes * 60_000;
+  const start = faultTargetStart(f);
+  if (!Number.isFinite(start)) return null;
+  const dueAt = start + targetMinutes * 60_000;
   if (f.arrivedAt) {
     const late = ms(f.arrivedAt) - dueAt;
     if (late <= 0) return { state: 'ON_TIME', minutes: 0, dueAt, targetMinutes };
     return { state: 'LATE', minutes: Math.max(1, Math.ceil(late / 60_000)), dueAt, targetMinutes };
   }
   if (f.status === 'RESOLVED') return null;
+  if (ms(now) < start) return null;
   const left = dueAt - ms(now);
   if (left > 0) return { state: 'REMAINING', minutes: Math.max(1, Math.ceil(left / 60_000)), dueAt, targetMinutes };
   return { state: 'OVERDUE', minutes: Math.max(1, Math.floor(-left / 60_000)), dueAt, targetMinutes };

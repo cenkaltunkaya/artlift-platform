@@ -951,7 +951,8 @@
       "parts_customer_silent": "No answer from the customer for {hours} hours — call them · {number} · {building} {elevator}",
       "parts_not_in_vehicle": "Part not in the vehicle — transfer from the warehouse · {number} · {building} {elevator} ({depot})",
       "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}",
-      "survey_low": "Low satisfaction rating ({rating}/5) · {number} · {building} {elevator}"
+      "survey_low": "Low satisfaction rating ({rating}/5) · {number} · {building} {elevator}",
+      "postponed_due": "Postponed fault is due today: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1268,7 +1269,9 @@
         "restore": "Fault restored",
         "sms": "SMS sent to customer from a fault",
         "survey_sent": "Satisfaction survey sent",
-        "survey_answer": "Satisfaction survey answered"
+        "survey_answer": "Satisfaction survey answered",
+        "postpone": "Fault postponed",
+        "unpostpone": "Fault postponement removed"
       },
       "portal": {
         "register": "Registered to portal",
@@ -2038,7 +2041,10 @@
     "conversation_assignee_invalid": "This person cannot be assigned customer messages.",
     "quick_menu_unknown_item": "There is an unknown quick menu item.",
     "quick_menu_too_many": "Too many headings.",
-    "quick_menu_duplicate": "The same item or heading cannot appear twice."
+    "quick_menu_duplicate": "The same item or heading cannot appear twice.",
+    "fault_trapped_postpone": "A fault with someone trapped cannot be postponed.",
+    "fault_postpone_range": "The postponement day must be between tomorrow and 90 days from today.",
+    "fault_postpone_started": "Only open or assigned faults (not yet on site) can be postponed."
   },
   "customers": {
     "title": "Customers",
@@ -3324,7 +3330,8 @@
       "outOfHours": "After hours",
       "recurring": "{count} more in last 30 days",
       "awaitingParts": "Awaiting part approval",
-      "urgent": "Urgent"
+      "urgent": "Urgent",
+      "postponed": "Postponed: {date}"
     },
     "title": "Fault list",
     "description": "New faults go to the pool during working hours and to the on-call person after hours.",
@@ -3699,7 +3706,27 @@
       "callReporter": "Call reporter ({name})",
       "delete": "Delete"
     },
-    "cancelledToast": "Fault cancelled"
+    "cancelledToast": "Fault cancelled",
+    "postpone": {
+      "button": "Postpone",
+      "change": "Change postponement",
+      "remove": "Remove postponement",
+      "title": "Postpone fault",
+      "description": "Until that day it is left out of the target time and Overdue; a reminder goes out that day at 09:00.",
+      "quick": "Quick pick",
+      "tomorrow": "Tomorrow",
+      "nextWeek": "Next week",
+      "pickDay": "Pick a day",
+      "reason": "Reason (optional)",
+      "done": "Fault postponed to {date}.",
+      "removed": "Postponement removed.",
+      "alert": "This fault is postponed to {date}. The target time starts that day at 09:00.",
+      "reasonLine": "Reason: {reason}",
+      "thisWeek": "Later this week",
+      "weekend": "This weekend",
+      "noDate": "No date",
+      "confirm": "Postpone"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -11743,5 +11770,11 @@
     "stockOut": "Stock out",
     "transfer": "Transfer",
     "movements": "Stock movements"
+  },
+  "dateCalendar": {
+    "label": "Calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today"
   }
 }

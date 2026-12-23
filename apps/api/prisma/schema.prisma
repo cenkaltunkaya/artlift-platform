@@ -787,6 +787,11 @@ model Fault {
   unclaimedSmsAt  DateTime?   @map("unclaimed_sms_at") @db.Timestamptz(3)
   /// Ar-Ge tur 8: "hedef süreyi aştı" bildirimi gönderildi (arıza başına bir kez).
   targetAlertAt   DateTime?   @map("target_alert_at") @db.Timestamptz(3)
+  /// 23.12.2026 (Cenk): ofisin ertelediği gün (Türkiye günü). Hedef süre o günün 09:00'ından sayılır; boş = ertelenmedi.
+  postponedUntil     DateTime? @map("postponed_until") @db.Date
+  postponeReason     String    @default("") @map("postpone_reason")
+  /// Ertelenen gün geldi bildirimi gönderildi (erteleme başına bir kez; yeniden ertelemede sıfırlanır).
+  postponeNotifiedAt DateTime? @map("postpone_notified_at") @db.Timestamptz(3)
   /// Ek istekler 1: fiyat veya müşteri onayı bekleyen parça talebi var ("Parça onayı bekliyor" rozeti; talepten türetilir)
   awaitingParts   Boolean     @default(false) @map("awaiting_parts")
   /// Ek istekler 1: "Sonra döneceğim" ile sahadan son ayrılış (varış bilgisi silinmez; yeniden varışta ilk varış korunur)

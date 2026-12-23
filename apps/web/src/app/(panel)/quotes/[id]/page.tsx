@@ -28,6 +28,7 @@ import { formatPhone, fullName, useDate } from '@/lib/format';
 import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'copy' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
 
@@ -492,10 +493,10 @@ function QuoteDetailView({ id }: { id: string }) {
                       </div>
                     )}
                     {x.decision.hasFile && (
-                      <a href={`/api/v1/quotes/${id}/decision-file`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline">
+                      <MediaLink items={[{ url: `/api/v1/quotes/${id}/decision-file`, label: t('document'), kind: 'file' }]} className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline">
                         <Paperclip className="size-4" aria-hidden />
                         {t('document')}
-                      </a>
+                      </MediaLink>
                     )}
                   </dl>
                 </Card>

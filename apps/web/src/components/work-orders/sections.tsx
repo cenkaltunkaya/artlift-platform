@@ -57,6 +57,7 @@ import {
 } from '@/lib/work-orders';
 import { En81Dot } from './badges';
 import { PdfButton } from '@/components/pdf-actions';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** İş emrini sunucudan yeniden yükletir (ofis ve saha ekranı aynı anahtarı kullanır). */
 export function useRefreshWorkOrder(id: string) {
@@ -102,7 +103,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {ids.map((f, i) => (
-        <a key={f} href={fileUrl(workOrderId, f)} target="_blank" rel="noreferrer">
+        <MediaLink key={f} items={ids.map((x, k) => ({ url: fileUrl(workOrderId, x), label: t('photoN', { n: k + 1 }) }))} index={i}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={fileUrl(workOrderId, f)}
@@ -110,7 +111,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
             className="size-16 rounded-lg border border-line object-cover"
             loading="lazy"
           />
-        </a>
+        </MediaLink>
       ))}
       {local.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
@@ -719,14 +720,12 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
             </p>
             {ins.notifiedBody.note && <p>{ins.notifiedBody.note}</p>}
             {ins.notifiedBody.documentFileId && (
-              <a
-                href={fileUrl(w.id, ins.notifiedBody.documentFileId)}
-                target="_blank"
-                rel="noreferrer"
+              <MediaLink
+                items={[{ url: fileUrl(w.id, ins.notifiedBody.documentFileId), label: t('document'), kind: 'file' }]}
                 className="font-medium text-brand hover:underline"
               >
                 {t('document')}
-              </a>
+              </MediaLink>
             )}
           </div>
         ) : (

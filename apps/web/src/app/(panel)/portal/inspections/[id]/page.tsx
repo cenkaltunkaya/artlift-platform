@@ -10,6 +10,7 @@ import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { portalInspectionFileUrl, type PortalInspection } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** Bina yöneticisi: onaylı denetim kaydı, rapor/etiket dosyaları ve kusur listesi (iç notlar yok). */
 export default function PortalInspectionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -70,18 +71,18 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
             {images.length > 0 && (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {images.map((f, i) => (
-                  <a key={f.id} href={portalInspectionFileUrl(r.id, f.id)} target="_blank" rel="noreferrer">
+                  <MediaLink key={f.id} items={images.map((x, k) => ({ url: portalInspectionFileUrl(r.id, x.id), label: t('photoN', { n: k + 1 }) }))} index={i}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={portalInspectionFileUrl(r.id, f.id)} alt={t('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
-                  </a>
+                  </MediaLink>
                 ))}
               </div>
             )}
             {docs.map((f) => (
-              <a key={f.id} href={portalInspectionFileUrl(r.id, f.id)} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-brand hover:underline">
+              <MediaLink key={f.id} items={[{ url: portalInspectionFileUrl(r.id, f.id), label: f.name || t('document'), kind: 'file' }]} className="flex items-center gap-2 text-sm text-brand hover:underline">
                 <FileText className="size-4" aria-hidden />
                 {f.name || t('document')}
-              </a>
+              </MediaLink>
             ))}
           </div>
         )}
@@ -107,10 +108,10 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                 <p className="mt-1 text-sm font-medium">{d.title}</p>
                 {d.group && <p className="text-[13px] text-muted">{d.group}</p>}
                 {d.photoFileId && (
-                  <a href={portalInspectionFileUrl(r.id, d.photoFileId)} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+                  <MediaLink items={[{ url: portalInspectionFileUrl(r.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={portalInspectionFileUrl(r.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
-                  </a>
+                  </MediaLink>
                 )}
               </li>
             ))}

@@ -16,6 +16,7 @@ import { useDay } from '@/lib/quotes';
 import { AppointmentActions } from './appointment-dialogs';
 import { AppointmentStatusBadge, ColorName, FixStateBadge, InspectionStatusBadge, KindBadge } from './badges';
 import { ExportButton } from '@/components/reports/parts';
+import { useSearchInUrl } from '@/lib/url-filters';
 
 export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
@@ -36,7 +37,8 @@ export function RecordsList({ pendingOnly, elevatorId, limit = 50, compact }: { 
   const day = useDay();
   const [color, setColor] = useState<LabelColor | ''>('');
   const [extra, setExtra] = useState<'' | 'openDefects' | 'soon' | 'overdue'>('');
-  const [q, setQ] = useState('');
+  // Arama kutusu yalnız tam listede var; kısa listeler (asansör kartı, saha sayfası) adresi okumaz.
+  const [q, setQ] = useSearchInUrl(compact ? null : 'q');
   const query = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
     queryKey: ['inspections', 'records', pendingOnly, elevatorId, color, extra, query, limit],

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Sıra farkı önemsiz karşılaştırma için anahtar. */
 const key = (x: URLSearchParams) => [...x.entries()].map(([k, v]) => `${k}=${v}`).sort().join('&');
@@ -22,3 +22,27 @@ export const pickParam = <T extends string>(params: URLSearchParams | { get(k: s
   const v = params.get(k) ?? '';
   return (allowed as readonly string[]).includes(v) ? (v as T) : '';
 };
+
+/**
+ * Ekranda kalan listelerin arama kutusu (23.12.2026): değer adresteki `?q=` ile başlar, yazıldıkça adres geçmiş
+ * kaydı eklenmeden güncellenir; kayda girip geri dönünce arama kutusu dolu ve liste süzülü açılır. Adresteki diğer
+ * parametrelere (sekme, süzgeç) dokunmaz; açılışta adresi değiştirmez. `param` null ise düz durum gibi çalışır
+ * (aynı sayfada ikinci, arama kutusu gösterilmeyen liste için).
+ * Panel sayfaları oturum gelmeden sunucuda çizilmediği için ilk değer doğrudan adresten okunur.
+ */
+export function useSearchInUrl(param: string | null = 'q'): [string, (v: string) => void] {
+  const [value, setValue] = useState(() => (param && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get(param) ?? '' : ''));
+  const trimmed = value.trim();
+  const written = useRef(trimmed);
+  useEffect(() => {
+    if (!param || written.current === trimmed) return;
+    written.current = trimmed;
+    const cur = new URLSearchParams(window.location.search);
+    if ((cur.get(param) ?? '') === trimmed) return;
+    if (trimmed) cur.set(param, trimmed);
+    else cur.delete(param);
+    const s = cur.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${s ? `?${s}` : ''}${window.location.hash}`);
+  }, [param, trimmed]);
+  return [value, setValue];
+}

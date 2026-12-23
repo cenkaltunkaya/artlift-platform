@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, withOpenHours } from './helpers';
 
 /**
  * Basılı tutma menüsü (Cenk 22.12, iPhone ana ekran uygulaması): kayda basılı tutunca telefonun "Aç / Paylaş" menüsü
@@ -44,7 +44,8 @@ test('arıza satırına basılı tutunca menü açılır, "Acil yap" çalışır
   const c = await mk(page, '/api/v1/customers', { name: `E2E Basılı Cari ${tag}` });
   const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Basılı Blok ${tag}` });
   const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: `Basılı ${tag}` });
-  const f = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: `E2E basılı kapı ${tag}` });
+  // Mesai dışında (CI akşam da çalışır) arıza nöbetçiye atanır; menü havuzdaki arızanın işlemlerini bekler.
+  const f = await withOpenHours(page, () => mk(page, '/api/v1/faults', { elevatorId: e.id, description: `E2E basılı kapı ${tag}` }));
 
   await page.goto(`/faults?q=${tag}`);
   const row = page.locator('li', { hasText: `E2E basılı kapı ${tag}` });

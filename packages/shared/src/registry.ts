@@ -41,6 +41,31 @@ export type ElevatorLifecycle = (typeof ELEVATOR_LIFECYCLES)[number];
 export const WARRANTY_STATUSES = ['UNKNOWN', 'IN_WARRANTY', 'OUT_OF_WARRANTY'] as const;
 export type WarrantyStatus = (typeof WARRANTY_STATUSES)[number];
 
+/** Ar-Ge tur 11: garanti bitişine bu kadar gün kala ofise bir kez bildirim; listede "Garantisi bitenler" süzgeci. */
+export const WARRANTY_NOTICE_DAYS = 60;
+
+/**
+ * Asansör garantide mi (Ar-Ge tur 11). Garanti bitişi girilmişse bugün (Türkiye günü, YYYY-MM-DD) bitişten sonra
+ * değilse garantidedir; "Garanti dışı" elle seçilmişse garantide sayılmaz. Bitiş yoksa yalnız "Garantide" seçimi geçerli.
+ */
+export function warrantyInfo(e: { warrantyStatus: string; warrantyUntil: string | null }, today: string): { active: boolean; until: string | null; daysLeft: number | null } {
+  const until = e.warrantyUntil ? e.warrantyUntil.slice(0, 10) : null;
+  if (e.warrantyStatus === 'OUT_OF_WARRANTY') return { active: false, until, daysLeft: null };
+  if (!until) return { active: e.warrantyStatus === 'IN_WARRANTY', until: null, daysLeft: null };
+  const daysLeft = Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  return { active: daysLeft >= 0, until, daysLeft };
+}
+
+/** Garanti bitişi: teslim günü + ay (ay sonu taşmaz: 31.01 + 1 ay = 28/29.02). */
+export function warrantyEnd(handover: string, months: number): string {
+  const [y, m, d] = handover.slice(0, 10).split('-').map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
 /** Asansörün sisteme özel, değişmeyen kısa kodu: AL-00123. QR etiketine basılır. */
 export const ELEVATOR_CODE_PREFIX = 'AL-';
 export function formatElevatorCode(no: number): string {
@@ -248,6 +273,8 @@ const elevatorFields = {
   detectionReportDone: z.boolean(),
   warrantyStatus: z.enum(WARRANTY_STATUSES),
   warrantyUntil: optionalDate,
+  /** Ar-Ge tur 11: montaj teslim tarihi (montaj iş emri teslim edilince kendiliğinden yazılır; elle de girilebilir). */
+  handoverDate: optionalDate,
   maintenanceTechnicianId: z.uuid().nullish(),
   /** Bakım planlama: her ayın kaçında bakım yapılır (1-28; 29-31 her ayda olmadığı için yok). */
   maintenanceDay: optionalInt(1, 28),
@@ -282,6 +309,8 @@ export const registryListSchema = z.object({
   runState: z.enum(['WORKING', 'WAITING_PARTS', 'NOT_WORKING']).optional(),
   /** Cari durumu: varsayılan yalnızca müşteriler (aday cariler "PROSPECT" veya "all" ile). */
   customerStatus: z.enum(['ACTIVE', 'PROSPECT', 'all']).optional(),
+  /** Ar-Ge tur 11: "Garantisi bitenler (60 gün)" — garanti bitişi bugünden itibaren 60 gün içinde olanlar. */
+  warranty: z.enum(['EXPIRING']).optional(),
 });
 export type RegistryListQuery = z.input<typeof registryListSchema>;
 

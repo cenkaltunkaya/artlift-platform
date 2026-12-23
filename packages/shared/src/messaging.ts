@@ -162,6 +162,11 @@ export const MESSAGE_KINDS = {
   ANNOUNCEMENT: { ...C(['SMS'], ['title', 'body'], ['body']), editable: false },
   /** Aşama 13: bina yöneticisine aylık bakım özeti (ofis tek tıkla gönderir; fiyat/borç/maliyet yok). */
   MONTHLY_SUMMARY: C(['EMAIL'], ['building', 'period', 'link'], ['link']),
+  /**
+   * Ar-Ge tur 11 (memnuniyet anketi): sahada kapatılan arızadan sonra bina yöneticisinin telefonuna tek soruluk anket
+   * bağlantısı (1–5 yıldız + yorum). Yalnız "Mesaj ayarları > Memnuniyet anketi" açıksa; aynı binaya en çok 30 günde bir.
+   */
+  FAULT_SURVEY: C(['SMS'], ['building', 'number', 'link'], ['link']),
   // Personel (düzenlenemez)
   FAULT_TRAPPED: S(['SMS'], ['building', 'address', 'elevator', 'number', 'link']),
   FAULT_TRAPPED_UNCLAIMED: S(['SMS'], ['building', 'elevator', 'number', 'minutes', 'link']),
@@ -284,6 +289,11 @@ export const messagingSettingsSchema = z.object({
    * kullanıcısı varsa SMS atlanır (APP_PUSH_ACTIVE). Varsayılan kapalı; acil SMS hiçbir zaman atlanmaz.
    */
   skipSmsWhenPush: z.boolean().default(false),
+  /**
+   * Ar-Ge tur 11: arıza sahada kapanınca bina yöneticisine memnuniyet anketi SMS'i. SMS maliyeti nedeniyle varsayılan
+   * KAPALI; aynı binaya en çok `SURVEY_INTERVAL_DAYS` günde bir gider.
+   */
+  surveyEnabled: z.boolean().default(false),
 });
 export type MessagingSettings = z.output<typeof messagingSettingsSchema>;
 export const DEFAULT_MESSAGING_SETTINGS: MessagingSettings = messagingSettingsSchema.parse({});
@@ -332,6 +342,8 @@ export const NOTIFICATION_CATEGORIES = {
    * olanlara arıza başına bir kez gider. Kapatılabilir (zilde yine görünür).
    */
   FAULT_OVERDUE: { side: 'COMPANY', channel: 'PUSH', locked: false },
+  /** Ar-Ge tur 11: "Görevinizin zamanı geldi" (görev atanan kişiye son zamanında bir kez). Kapatılabilir (zilde yine görünür). */
+  TASK_REMINDERS: { side: 'COMPANY', channel: 'PUSH', locked: false },
 } as const;
 export type NotificationCategory = keyof typeof NOTIFICATION_CATEGORIES;
 export const NOTIFICATION_CATEGORY_KEYS = Object.keys(NOTIFICATION_CATEGORIES) as NotificationCategory[];
@@ -384,6 +396,24 @@ export const isCustomerNotification = (type: string): type is CustomerNotificati
 /** Mesai hatırlatmaları (sabah başlat, akşam bitir, geç "unuttun"). */
 export const ATTENDANCE_REMINDER_NOTIFICATIONS = ['attendance.start_reminder', 'attendance.end_reminder', 'attendance.forgot_checkout'] as const;
 
+// ---------- Memnuniyet anketi (Ar-Ge tur 11) ----------
+
+/** Aynı binaya iki anket arasında en az bu kadar gün. */
+export const SURVEY_INTERVAL_DAYS = 30;
+/** Anket bağlantısının ömrü (gün): sonra "süresi doldu". */
+export const SURVEY_LINK_DAYS = 14;
+/** Bu puan ve altı "düşük puan": arıza atama yetkisi olanlara bir kez bildirim. */
+export const SURVEY_LOW_RATING = 2;
+/** Düşük puan bildirimi (zil + anlık bildirim). */
+export const SURVEY_LOW_NOTIFICATION = 'fault.survey_low';
+/** Anket bağlantısı anahtarı: tahmin edilemez, URL'de güvenli karakterler. */
+export const SURVEY_TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+export const surveyAnswerSchema = z.object({
+  rating: z.coerce.number().int('errors.invalid_number').min(1, 'errors.invalid_number').max(5, 'errors.invalid_number'),
+  comment: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+export type SurveyAnswerInput = z.input<typeof surveyAnswerSchema>;
+
 /** Ar-Ge tur 8: hedef süre aşıldı bildirimi. */
 export const FAULT_OVERDUE_NOTIFICATION = 'fault.overdue';
 
@@ -397,6 +427,7 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type.startsWith('conversation.')) return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
+  if (type === 'task.due') return 'TASK_REMINDERS';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
   // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)
   if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
@@ -421,6 +452,7 @@ export function androidChannelFor(category: NotificationCategory): AndroidChanne
       return 'new_faults';
     case 'MY_WORK':
     case 'ATTENDANCE_REMINDERS':
+    case 'TASK_REMINDERS':
       return 'my_work';
     case 'CUSTOMER_UPDATES':
     case 'PORTAL_EMAILS':

@@ -86,6 +86,8 @@ export class ScorecardService {
             officeClosedById: true,
             signatureFileId: true,
             photoFileIds: true,
+            // Ar-Ge tur 11: yanıtlanmış memnuniyet anketinin puanı (yorum karneye girmez)
+            survey: { select: { rating: true } },
           },
         },
         maintenances: {
@@ -115,6 +117,7 @@ export class ScorecardService {
           officeClosed: !!f.officeClosedById,
           signed: !!f.signatureFileId,
           photo: f.photoFileIds.length > 0,
+          surveyRating: f.survey?.rating ?? null,
         })),
         maintenances: e.maintenances.map((x) => ({
           period: dayOrNull(x.period)!,
@@ -192,7 +195,7 @@ export class ScorecardService {
     });
   }
 
-  async pdf(auth: AuthContext, data: Scorecard, ip: string, portal: boolean) {
+  async pdf(auth: AuthContext, data: Scorecard, ip: string, portal: boolean, opts: { audit?: boolean } = {}) {
     const s = await this.settings.get(auth.tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
     const user = await this.prisma.tx(auth.tenantId, (tx) => tx.user.findUnique({ where: { id: auth.userId }, select: { locale: true } }));
@@ -207,6 +210,7 @@ export class ScorecardService {
       return x.hours ? k('hoursMinutes', { h: x.hours, m: x.minutes }) : k('minutes', { m: x.minutes });
     };
     const of = (n: number, d: number) => k('ofCount', { n, d });
+    const rating = (v: number | null) => (v === null ? '—' : v.toLocaleString(L === 'tr' ? 'tr-TR' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
     const T = data.totals;
     const blocks: PdfBlock[] = [
       { heading: k('summary') },
@@ -221,6 +225,7 @@ export class ScorecardService {
           [k('maintenanceOnTime'), `${pct(T.maintenanceOnTimePercent)} (${of(T.maintenanceOnTime, T.maintenanceDue)})`],
           [k('signedForms'), `${pct(T.signedPercent)} (${of(T.signedForms, T.forms)})`],
           [k('photoForms'), `${pct(T.photoPercent)} (${of(T.photoForms, T.forms)})`],
+          [k('survey'), T.surveyResponses ? k('surveyValue', { avg: rating(T.avgSurveyRating), n: T.surveyResponses }) : k('surveyNone')],
           [k('labels'), LABEL_STATUSES.filter((x) => T.labels[x]).map((x) => `${label(L, 'reports.scorecard.labelStatus', x)}: ${T.labels[x]}`).join(' · ') || '—'],
         ],
       },
@@ -235,6 +240,7 @@ export class ScorecardService {
             { label: k('targetShort'), width: 1.2, align: 'right' },
             { label: k('maintenanceShort'), width: 1.3, align: 'right' },
             { label: k('signedShort'), width: 1.1, align: 'right' },
+            { label: k('surveyShort'), width: 1.1, align: 'right' },
             { label: k('labelShort'), width: 2.2 },
           ],
           rows: data.elevators.map((e) => [
@@ -245,6 +251,7 @@ export class ScorecardService {
             pct(e.targetPercent),
             pct(e.maintenanceOnTimePercent),
             pct(e.signedPercent),
+            e.surveyResponses ? `${rating(e.avgSurveyRating)} (${e.surveyResponses})` : '—',
             `${label(L, 'inspections.labelColor', e.label.color)}${e.label.validUntil ? ` · ${fmtDay(e.label.validUntil)}` : ''}`,
           ]),
         },
@@ -258,7 +265,9 @@ export class ScorecardService {
       blocks,
       footer: k('footer'),
     });
-    await this.prisma.tx(auth.tenantId, (tx) =>
+    // Ar-Ge tur 11: portal "Belgelerim" ZIP'i içindeki belge ayrı kayıt düşmez (ZIP tek satırdır).
+    if (opts.audit !== false)
+      await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

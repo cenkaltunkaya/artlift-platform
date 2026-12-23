@@ -8,6 +8,7 @@ import {
   FileBadge,
   Hammer,
   HandCoins,
+  ListTodo,
   PackageCheck,
   ReceiptText,
   Siren,
@@ -24,10 +25,12 @@ import { Badge, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useCan } from '@/lib/session';
 import type { MyLeave } from '@/lib/staff';
+import { useTaskList } from '@/lib/tasks';
 
 /** Teknisyenin "Ben" ekranı: günü başlat/bitir ve kişisel işler; her biri tek ekran, büyük dokunma alanı. */
 export default function MePage() {
   const t = useTranslations('hr.me');
+  const tt = useTranslations('tasks');
   const tn = useTranslations('nav');
   const can = useCan();
   // Menü sadeleştirme (19.12.2026): yetkilinin menüsünden kalkan saha listeleri buradan açılır (her biri kendi izniyle).
@@ -53,6 +56,8 @@ export default function MePage() {
     queryFn: () => api<MyLeave>('/me/leave'),
     enabled: can('leave.request'),
   });
+  // Ar-Ge tur 11: kendisine atanmış açık görevler.
+  const tasks = useTaskList({ view: 'mine', status: 'open', limit: 1 }, can('task.read'));
   const assets = useQuery({
     queryKey: ['assets', 'mine'],
     queryFn: () => api<{ pendingSignature: number; open: unknown[] }>('/me/assets'),
@@ -64,6 +69,15 @@ export default function MePage() {
       {can('attendance.record') && <AttendanceCard />}
       {!fieldPerson && fieldSection}
       <div className="grid gap-3 sm:grid-cols-2">
+        {can('task.read') && (
+          <LinkTile
+            href="/tasks?view=mine"
+            icon={<ListTodo />}
+            title={tt('myTasks')}
+            text={tasks.data ? tt('myTasksCount', { count: tasks.data.counts.open }) : undefined}
+            badge={tasks.data?.counts.overdue ? <Badge tone="warning">{tt('myTasksOverdue', { count: tasks.data.counts.overdue })}</Badge> : undefined}
+          />
+        )}
         {can('leave.request') && (
           <LinkTile
             href="/me/leave"

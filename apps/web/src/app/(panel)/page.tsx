@@ -10,6 +10,7 @@ import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { TodayWork } from '@/components/field/today-work';
+import { TodayTasks } from '@/components/tasks/today-tasks';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -144,6 +145,8 @@ export default function DashboardPage() {
       )}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
+      {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
+      {!isCustomer && can('task.read') && <TodayTasks />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
       {!isCustomer && <DashboardOverview afterTiles={
             can('report.dashboard') ? (

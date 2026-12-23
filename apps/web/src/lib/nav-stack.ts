@@ -28,7 +28,7 @@ type State = { entries: NavEntry[]; pos: number };
 const KEY = 'artlift.navStack';
 const MAX = 60;
 /** Uygulama dışı sayfalar (giriş, şifre, herkese açık bağlantılar) geri hedefi olamaz. */
-const OUTSIDE = /^\/(login|register|forgot-password|reset-password|change-password|two-factor-setup|q|unsubscribe|hesap-silme|f)(\/|$)/;
+const OUTSIDE = /^\/(login|register|forgot-password|reset-password|change-password|two-factor-setup|q|unsubscribe|anket|hesap-silme|f)(\/|$)/;
 
 export const pathOf = (url: string) => url.split(/[?#]/)[0] || '/';
 const isForm = (url: string) => /\/(new|edit)$/.test(pathOf(url));

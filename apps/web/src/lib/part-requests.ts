@@ -76,7 +76,7 @@ export type PartRequestPage = {
 
 export type PartRequestStrip = { count: number; items: PartRequestListItem[] };
 
-export type PartRequestWarning = 'NO_SMS_PHONE' | 'LATE_REQUEST' | 'NOT_IN_VEHICLE';
+export type PartRequestWarning = 'NO_SMS_PHONE' | 'LATE_REQUEST' | 'NOT_IN_VEHICLE' | 'IN_WARRANTY';
 
 /** Ofis talep ekranı. */
 export type PartRequestDetail = Omit<FieldPartRequest, 'lines'> & {
@@ -102,7 +102,7 @@ export type PartRequestDetail = Omit<FieldPartRequest, 'lines'> & {
     leftSiteAt: string | null;
     assignee: UserRef | null;
   };
-  elevator: { id: string; code: string; name: string; runState: RunState };
+  elevator: { id: string; code: string; name: string; runState: RunState; warranty?: { active: boolean; until: string | null; daysLeft: number | null } };
   building: { id: string; name: string; region: string | null; managerName: string | null };
   customer: { id: string; name: string };
   recentFaults: {

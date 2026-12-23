@@ -14,6 +14,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { isAssignedScope } from '../field/assigned-scope.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 type CreateInput = z.output<typeof createCallNoteSchema>;
 type ListQuery = z.output<typeof callNoteListSchema>;
@@ -60,6 +61,7 @@ export class CallNotesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly tasks: TasksService,
   ) {}
 
   list(auth: AuthContext, q: ListQuery) {
@@ -183,6 +185,8 @@ export class CallNotesService {
         select: callNoteSelect,
       });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'call.done', entityType: 'call_note', entityId: id, after: { result: input.result }, ip });
+      // Ar-Ge tur 11: bu görüşmeye bağlı açık görevler de tamamlanır (tek kavram: geri dönüş).
+      await this.tasks.completeForCall(tx, auth, id, input.result, ip);
       return view(updated);
     });
   }

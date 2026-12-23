@@ -22,6 +22,7 @@ import {
   type QuoteType,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
+import { elevatorWarranty } from '../registry/warranty.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError, Errors } from '../common/errors.js';
 import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
@@ -45,6 +46,9 @@ import { FaultService } from '../faults/fault.service.js';
 import { AccountService } from '../account/account.service.js';
 import { postMovement, type LedgerLine } from '../stock/ledger.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
+
+/** Garanti uyarısı verilen teklif türleri (bakım ve montaj teklifi ücretlidir; uyarı gerekmez). */
+const WARRANTY_WARN_QUOTE_TYPES: string[] = ['REPAIR', 'PARTS', 'REVISION'];
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -255,10 +259,13 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
 
   private async detail(tx: Tx, auth: AuthContext, q: QuoteRow) {
     const revisions = await tx.quote.findMany({ where: { number: q.number }, select: { id: true, revision: true, status: true, createdAt: true }, orderBy: { revision: 'asc' } });
-    const elevators = q.elevatorIds.length
-      ? await tx.elevator.findMany({ where: { id: { in: q.elevatorIds } }, select: { id: true, code: true, name: true, building: { select: { id: true, name: true } } } })
+    const rows = q.elevatorIds.length
+      ? await tx.elevator.findMany({ where: { id: { in: q.elevatorIds } }, select: { id: true, code: true, name: true, warrantyStatus: true, warrantyUntil: true, building: { select: { id: true, name: true } } } })
       : [];
-    return { ...officeView(q, canViewCost(auth), today()), elevators, revisions, ...(await deletedInfo(tx, q)) };
+    // Ar-Ge tur 11: garantideki asansör (tamir/parça/revizyon teklifinde "Garanti kapsamında — ücret yazma" uyarısı; engellemez).
+    const elevators = rows.map(({ warrantyStatus, warrantyUntil, ...e }) => ({ ...e, warranty: elevatorWarranty({ warrantyStatus, warrantyUntil }) }));
+    const warrantyWarning = WARRANTY_WARN_QUOTE_TYPES.includes(q.type) && elevators.some((e) => e.warranty.active);
+    return { ...officeView(q, canViewCost(auth), today()), elevators, warrantyWarning, revisions, ...(await deletedInfo(tx, q)) };
   }
 
   /** PDF ve portal için maliyetsiz görünüm (kapsam denetimi çağırandadır). */

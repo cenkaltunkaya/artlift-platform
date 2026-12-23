@@ -91,24 +91,19 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
 
 test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context }) => {
   await loginOwner(page);
-  // Ar-Ge tur 8 (22.12): dil seçici üst çubukta yok; kullanıcı menüsünde (Görünüm'ün altında) ve Profilim'de.
+  // Cenk 22.12.2026: dil seçimi üst çubukta da kişi menüsünde de yok; Ayarlar > Kişisel > Dil ve Profilim > Dil'de.
   await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
   await page.getByTestId('user-menu').click();
-  await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(2);
-  await expect(page.getByRole('menuitemradio', { name: 'Türkçe' })).toHaveAttribute('aria-checked', 'true');
-  // Seçim menüsü açık kalır (Görünüm gibi); menü kapanınca yeni dil görünür.
-  await page.getByRole('menuitemradio', { name: 'English' }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'Home', exact: true }).first()).toBeVisible();
-  await page.getByTestId('user-menu').click();
-  await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
-  await expect(page.getByRole('menuitemradio', { name: 'Türkçe' })).toHaveAttribute('aria-checked', 'true');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'Ana sayfa', exact: true }).first()).toBeVisible();
-  // Profilim'de de dil seçimi var.
+  await page.goto('/settings');
+  const group = page.getByRole('radiogroup', { name: 'Dil' });
+  await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
+  await group.locator('label', { hasText: 'English' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.goto('/profile');
-  await expect(page.getByLabel('Dil')).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
   await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');

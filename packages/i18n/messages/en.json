@@ -79,7 +79,10 @@
     "choose": "Choose language",
     "label": "Language",
     "tr": "Türkçe",
-    "en": "English"
+    "en": "English",
+    "text": "Language of your screens and the notifications you receive. Your choice is saved to your account and stays the same on other phones.",
+    "saved": "Language saved: {locale}",
+    "switchTo": "Change language: {locale}"
   },
   "nav": {
     "main": "Main menu",
@@ -205,7 +208,9 @@
     "diagnostics": "Find problems",
     "announcements": "Announcements",
     "portalMessages": "Messages",
-    "customerMessages": "Customer messages"
+    "customerMessages": "Customer messages",
+    "userMenu": "Account menu: {name}",
+    "quickMenu": "Quick menu"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -529,7 +534,11 @@
       "dnd": "Rings in silent mode",
       "web": "{count, plural, one {Browser: # device} other {Browser: # devices}}",
       "pending": "{count, plural, one {# record waiting} other {# records waiting}}"
-    }
+    },
+    "removePhoto": "Remove photo",
+    "removePhotoTitle": "Remove the photo of {name}?",
+    "removePhotoText": "Initials will be shown instead. The person can upload a new photo.",
+    "photoRemoved": "Photo removed."
   },
   "roles": {
     "title": "Roles & permissions",
@@ -849,7 +858,12 @@
       "dataCleanup": "Test records before going live",
       "diagnostics": "Check the system, fix problems with one button"
     },
-    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped."
+    "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped.",
+    "personal": {
+      "title": "Personal",
+      "text": "Only affects your own screen.",
+      "quickMenu": "Choose what appears in Quick create (the middle + button) and in which order"
+    }
   },
   "profile": {
     "title": "My profile",
@@ -894,7 +908,24 @@
     "identity": {
       "twoFactorOn": "Two-step verification on",
       "twoFactorOff": "Two-step verification off"
-    }
+    },
+    "photo": {
+      "upload": "Add photo",
+      "change": "Change photo",
+      "remove": "Remove",
+      "removeTitle": "Remove photo?",
+      "removeText": "Your initials will be shown instead.",
+      "removed": "Photo removed.",
+      "saved": "Your photo was saved.",
+      "cropTitle": "Position your photo",
+      "cropArea": "Photo frame: drag or use the arrow keys to move",
+      "cropHint": "Drag with your finger, zoom with the slider. The round area will be shown.",
+      "zoom": "Zoom",
+      "cancel": "Cancel",
+      "save": "Save",
+      "notImage": "This file could not be opened as a photo. Choose another photo."
+    },
+    "quickMenuText": "Turn Quick create items on/off, add headings, reorder"
   },
   "sessions": {
     "none": "No open sessions.",
@@ -1139,7 +1170,9 @@
         "revoke_sessions": "Staff sessions closed",
         "deletion_request_resolve": "Account deletion request resolved",
         "deletion_requested": "Account deletion requested",
-        "self_deleted": "User deleted their own account"
+        "self_deleted": "User deleted their own account",
+        "photo": "Profile photo uploaded",
+        "photo_remove": "Profile photo removed"
       },
       "role": {
         "create": "Role created",
@@ -2002,7 +2035,10 @@
     "announcement_no_recipients": "There are no customer users in the chosen target.",
     "conversation_building_required": "Please choose which building the message is about.",
     "conversation_technician_invalid": "The selected technician does not serve this building. Choose from the list.",
-    "conversation_assignee_invalid": "This person cannot be assigned customer messages."
+    "conversation_assignee_invalid": "This person cannot be assigned customer messages.",
+    "quick_menu_unknown_item": "There is an unknown quick menu item.",
+    "quick_menu_too_many": "Too many headings.",
+    "quick_menu_duplicate": "The same item or heading cannot appear twice."
   },
   "customers": {
     "title": "Customers",
@@ -11653,5 +11689,29 @@
     "cardEmpty": "No messages",
     "cardEmptyHint": "This customer's portal/app users have not written yet.",
     "cardAll": "See all messages"
+  },
+  "quickMenu": {
+    "title": "Quick menu",
+    "description": "The Quick create menu opened with the middle + (and Alt+N). Only your screen; the bottom bar does not change.",
+    "listTitle": "Headings and items",
+    "hint": "Turn items on/off with the switch. Drag or use the arrows to reorder; you can also move an item under another heading.",
+    "addSection": "Add heading",
+    "reset": "Restore default",
+    "resetDone": "Default layout restored",
+    "sectionName": "Heading name",
+    "sectionNameExample": "Favourites",
+    "saveTitle": "Save",
+    "cancel": "Cancel",
+    "rename": "Rename: {name}",
+    "deleteSection": "Delete heading: {name}",
+    "sectionDeleted": "\"{name}\" deleted; its items went back to their places",
+    "moveUp": "Move up: {name}",
+    "moveDown": "Move down: {name}",
+    "drag": "Drag: {name}",
+    "emptySection": "No items under this heading; it is hidden in Quick create.",
+    "tooMany": "At most {max} headings.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "none": "There are no Quick create items for you."
   }
 }

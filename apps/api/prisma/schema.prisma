@@ -85,6 +85,10 @@ model User {
   passwordHash       String     @map("password_hash")
   mustChangePassword Boolean    @default(false) @map("must_change_password")
   locale             String     @default("tr")
+  /// Profil fotoğrafı (22.12.2026): stored_file kimliği; yalnız kişinin kendisi yükler, personel yöneticisi kaldırabilir.
+  photoFileId        String?    @map("photo_file_id") @db.Uuid
+  /// Hızlı oluştur menüsü kişisel düzeni (23.12.2026); null = varsayılan. Biçim: @artlift/shared quickMenuSchema.
+  quickMenu          Json?      @map("quick_menu")
   status             UserStatus @default(ACTIVE)
   totpSecretEnc      String?    @map("totp_secret_enc")
   totpEnabled        Boolean    @default(false) @map("totp_enabled")

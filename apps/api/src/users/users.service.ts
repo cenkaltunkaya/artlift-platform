@@ -22,6 +22,7 @@ const userSelect = {
   phone: true,
   email: true,
   locale: true,
+  photoFileId: true,
   status: true,
   totpEnabled: true,
   mustChangePassword: true,

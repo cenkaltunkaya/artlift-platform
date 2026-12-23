@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/field';
 import { Dialog } from '@/components/ui/dialog';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { fullName, initials } from '@/lib/format';
+import { fullName } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import type { Me } from '@/lib/types';
 
 type Candidate = {
@@ -115,7 +116,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     onClick={() => void start(u.id)}
                     className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-canvas disabled:opacity-60"
                   >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong">{initials(u)}</span>
+                    <Avatar user={u} />
                     <span className="flex-1 font-medium">{fullName(u)}</span>
                     {busy === u.id ? <span className="text-sm text-muted">{t('opening')}</span> : <Eye className="size-4 text-muted" aria-hidden />}
                   </button>

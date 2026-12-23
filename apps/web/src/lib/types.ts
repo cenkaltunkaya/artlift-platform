@@ -1,4 +1,4 @@
-import type { CustomerContactRole, Locale, Permission, RoleSide, ScopeType } from '@artlift/shared';
+import type { CustomerContactRole, Locale, Permission, QuickMenuConfig, RoleSide, ScopeType } from '@artlift/shared';
 
 export type RoleRef = { id: string; name: string; side: RoleSide; systemKey?: string | null };
 
@@ -10,6 +10,10 @@ export type Me = {
     phone: string;
     email: string | null;
     locale: Locale;
+    /** 22.12.2026: profil fotoğrafı (yoksa baş harfler). */
+    photoFileId?: string | null;
+    /** 23.12.2026: Hızlı oluştur menüsünün kişisel düzeni (null = varsayılan). */
+    quickMenu?: QuickMenuConfig | null;
     totpEnabled: boolean;
     mustChangePassword: boolean;
     version: number;
@@ -36,6 +40,7 @@ export type User = {
   phone: string;
   email: string | null;
   locale: Locale;
+  photoFileId?: string | null;
   status: UserStatus;
   totpEnabled: boolean;
   mustChangePassword: boolean;
@@ -167,7 +172,7 @@ export type Building = {
   elevatorCount?: number;
 };
 
-export type StaffRef = { id: string; firstName: string; lastName: string };
+export type StaffRef = { id: string; firstName: string; lastName: string; photoFileId?: string | null };
 
 export type Elevator = {
   id: string;

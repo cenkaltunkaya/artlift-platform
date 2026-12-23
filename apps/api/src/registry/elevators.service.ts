@@ -172,6 +172,7 @@ export class ElevatorsService {
           id: true,
           firstName: true,
           lastName: true,
+          photoFileId: true,
           roleAssignments: { where: { role: { archivedAt: null, permissions: { some: { permission: 'fault.claim' } } } }, select: { roleId: true }, take: 1 },
         },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],

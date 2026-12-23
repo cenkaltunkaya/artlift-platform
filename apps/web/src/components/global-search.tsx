@@ -185,9 +185,8 @@ function Palette({ onClose }: { onClose: () => void }) {
     if (!q || !quick) return [];
     const needle = fold(q);
     return [
-      ...quick.main,
-      ...quick.quotes.map((a) => ({ ...a, label: tqc('quoteTitle', { type: a.label }) })),
-      ...quick.personal,
+      // Kapatılan maddeler de aranır (yalnız Hızlı oluştur menüsünde gizlenir); sıra kişinin menü sırası.
+      ...[...quick.sections.flatMap((s) => s.items), ...quick.all].filter((a, i, arr) => arr.findIndex((x) => x.key === a.key) === i).map((a) => (a.key.startsWith('quote-') ? { ...a, label: tqc('quoteTitle', { type: a.label }) } : a)),
     ]
       .filter((a) => fold(a.label).includes(needle) || fold(a.hint ?? '').includes(needle))
       .map((a) => ({ id: a.key, href: a.href, icon: a.icon, title: a.label, meta: a.hint }))

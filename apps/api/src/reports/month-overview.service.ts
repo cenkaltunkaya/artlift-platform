@@ -202,6 +202,7 @@ export class MonthOverviewService {
         assignedAt: true,
         arrivedAt: true,
         resolvedAt: true,
+        postponedUntil: true,
         assignMethod: true,
         outOfHours: true,
       },

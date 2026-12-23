@@ -8,6 +8,8 @@ import {
   faultInternalNoteSchema,
   type FaultInternalNoteInput,
   faultPrioritySchema,
+  postponeFaultSchema,
+  type PostponeFaultInput,
   faultSmsSchema,
   type FaultSmsInput,
   officeResolveFaultSchema,
@@ -129,6 +131,19 @@ export class FaultController {
   @RequirePermission('fault.assign')
   priority(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(faultPrioritySchema)) body: { urgent: boolean }, @Req() req: AppRequest) {
     return this.faults.setPriority(auth, id, body.urgent, requestMeta(req).ip);
+  }
+
+  /** 23.12.2026 (Cenk): arızayı bir güne ertele / ertelemeyi kaldır (atama yetkisiyle; docs/01 "Arıza erteleme"). */
+  @Post(':id/postpone')
+  @RequirePermission('fault.assign')
+  postpone(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(postponeFaultSchema)) body: PostponeFaultInput, @Req() req: AppRequest) {
+    return this.faults.postpone(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/unpostpone')
+  @RequirePermission('fault.assign')
+  unpostpone(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.faults.unpostpone(auth, id, requestMeta(req).ip);
   }
 
   /** Arızadan müşteriye elle SMS (20.12.2026): hazır metin ya da yazılan metin; ofis (arıza yönetimi) gönderir. */

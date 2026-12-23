@@ -40,6 +40,9 @@ export type FaultRow = {
   targetMinutes?: number;
   /** Ek istekler 1: "Sonra döneceğim" anı (varış bilgisi korunur) */
   leftSiteAt?: string | null;
+  /** 23.12.2026: ertelenen gün ('YYYY-MM-DD'); hedef süre o günün 09:00'ından sayılır */
+  postponedUntil?: string | null;
+  postponeReason?: string;
   assignee: UserRef | null;
   openedBy: UserRef;
   elevator: {

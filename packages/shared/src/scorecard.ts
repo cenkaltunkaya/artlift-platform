@@ -47,6 +47,8 @@ export type ScorecardFault = {
   createdAt: T;
   arrivedAt: T | null;
   resolvedAt: T | null;
+  /** 23.12.2026: ertelenen gün (hedef süre o günün 09:00'ından sayılır) */
+  postponedUntil?: string | Date | null;
   /** Kapanışta seçilen çalışma durumu */
   runState: string | null;
   /** Arıza asansörü "Çalışmıyor" yaparak açıldıysa önceki durum (dolu = açılışta durduruldu) */

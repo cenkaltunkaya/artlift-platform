@@ -1,5 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import { faultTargetMinutes, type FaultTargets } from '@artlift/shared';
+import { faultTargetMinutes, postponeDay, type FaultTargets } from '@artlift/shared';
 
 /**
  * Aşama 14 (M.3): teknisyen saha paketi görünümleri. Mevcut görünüm fonksiyonları BİLEREK yeniden kullanılmaz; alanlar
@@ -49,6 +49,8 @@ export const syncFaultSelect = {
   arrivedAt: true,
   leftSiteAt: true,
   awaitingParts: true,
+  // 23.12.2026: ertelenen gün (hedef süre o günün 09:00'ından sayılır; neden pakete girmez).
+  postponedUntil: true,
   // Tur 6 (telefon arıza ekranı): bildiren kişi ve parça talepleri web saha ekranıyla aynı görünsün.
   reporterName: true,
   reporterPhone: true,
@@ -70,6 +72,7 @@ export const syncFaultView = (f: SyncFaultRow, userId: string, targets: FaultTar
   const { partRequests, ...rest } = f;
   return {
     ...rest,
+    postponedUntil: postponeDay(f.postponedUntil),
     // Ar-Ge tur 8: sahaya varış hedefi (dk); telefon "kalan / gecikti" rozetini bununla hesaplar.
     targetMinutes: faultTargetMinutes(f, targets),
     partRequests: partRequests.map((r) => ({

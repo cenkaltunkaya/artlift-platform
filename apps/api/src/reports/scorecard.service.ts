@@ -81,6 +81,7 @@ export class ScorecardService {
             createdAt: true,
             arrivedAt: true,
             resolvedAt: true,
+            postponedUntil: true,
             runState: true,
             priorRunState: true,
             officeClosedById: true,

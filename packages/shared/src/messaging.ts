@@ -428,6 +428,8 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
   if (type === 'task.due') return 'TASK_REMINDERS';
+  // 23.12.2026: ertelenen arızanın günü geldi (atanan teknisyen ve arızayı atayan ofis için kendi işi).
+  if (type === 'fault.postponed_due') return 'MY_WORK';
   if (['workorder.assigned', 'workorder.start_reminder', 'inspection.appointment_assigned', 'inspection.appointment_reminder'].includes(type)) return 'MY_WORK';
   // Aşama 12: kişinin kendi işleri (izin/avans/harcama kararı, zimmet imzası, bakım devri)
   if (STAFF_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';

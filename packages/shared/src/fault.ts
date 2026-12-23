@@ -3,7 +3,8 @@ import { fieldLocationSchema } from './location.js';
 import { fieldPartsSchema } from './stock.js';
 import { checklistSchema, type Checklist } from './maintenance.js';
 import { optionalPhoneSchema } from './registry.js';
-import { DEFAULT_FAULT_TARGETS, faultTargetsSchema } from './fault-target.js';
+import { DEFAULT_FAULT_TARGETS, faultTargetsSchema, postponeDay } from './fault-target.js';
+import { addDays, weekStartOf } from './workhours.js';
 
 /** Arıza yönetimi (Aşama 4). */
 export const FAULT_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CANCELLED'] as const;
@@ -86,6 +87,39 @@ export const createFaultSchema = z.object({
 
 export const assignFaultSchema = z.object({ userId: z.uuid() });
 export const faultPrioritySchema = z.object({ urgent: z.boolean() });
+
+// ---------- Erteleme (23.12.2026, Cenk kararı; docs/01 "Arıza erteleme") ----------
+
+/** Ertelenebilen durumlar: açık ve sahaya gidilmemiş. Mahsur arıza ertelenmez. */
+export const POSTPONABLE_FAULT_STATUSES = ['OPEN', 'ASSIGNED'] as const;
+/** En çok bu kadar gün sonrasına ertelenir (yarından başlayarak). */
+export const FAULT_POSTPONE_MAX_DAYS = 90;
+/** Gün gelince atanan teknisyene ve ofise giden bildirim. */
+export const FAULT_POSTPONED_DUE_NOTIFICATION = 'fault.postponed_due';
+
+export const postponeFaultSchema = z.object({
+  until: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date')
+    .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v, 'errors.invalid_date'),
+  reason: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+export type PostponeFaultInput = z.input<typeof postponeFaultSchema>;
+
+/** Seçilebilen ilk ve son gün (Türkiye günü `today`'e göre). */
+export const postponeRange = (today: string) => ({ min: addDays(today, 1), max: addDays(today, FAULT_POSTPONE_MAX_DAYS) });
+
+/** Hızlı seçimler: yarın, 3 gün sonra, gelecek hafta (gelecek pazartesi). */
+export const postponePresets = (today: string) => ({ tomorrow: addDays(today, 1), in3Days: addDays(today, 3), nextWeek: addDays(weekStartOf(today), 7) });
+
+type PostponeView = { status: string; trapped: boolean; postponedUntil?: string | Date | null };
+/** Ertele düğmesi görünür mü (yetki ayrıca: `fault.assign`). */
+export const canPostponeFault = (f: PostponeView) => !f.trapped && (POSTPONABLE_FAULT_STATUSES as readonly string[]).includes(f.status);
+/** "Ertelendi: 27 Ara" rozeti: açık (sahaya gidilmemiş) ve ertelenen gün bugün ya da sonra. */
+export function activePostponement(f: PostponeView, today: string): string | null {
+  const day = postponeDay(f.postponedUntil);
+  return day && day >= today && (POSTPONABLE_FAULT_STATUSES as readonly string[]).includes(f.status) ? day : null;
+}
 /** Ofisin iç notu (müşteri görmez); kapanmış arızada da güncellenebilir. */
 export const faultInternalNoteSchema = z.object({ internalNote: z.string().trim().max(1000, 'errors.too_long') });
 export type FaultInternalNoteInput = z.output<typeof faultInternalNoteSchema>;

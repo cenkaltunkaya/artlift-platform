@@ -70,6 +70,7 @@ import {
   type DetailRow,
   type InspectionAnswer,
 } from './views.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ListQuery = z.output<typeof workOrderListSchema>;
 type FromQuoteInput = z.output<typeof createFromQuoteSchema>;
@@ -147,7 +148,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   /** Hatırlatma ve uyarı taraması saatte bir (tekrar çalıştırmak güvenli; testte kapalı, elle çağrılır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.scan().catch((e) => this.logger.error(e));
+    registerJob('work_orders', 60 * 60_000, 30_000);
+    const run = () => void trackJob('work_orders', () => this.scan()).catch((e) => this.logger.error(e));
     setTimeout(run, 30_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }

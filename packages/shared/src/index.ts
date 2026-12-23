@@ -29,5 +29,6 @@ export * from './deletion.js';
 export * from './chain.js';
 export * from './call-note.js';
 export * from './safe-path.js';
+export * from './diagnostics.js';
 export * from './scorecard.js';
 export * from './dispatch.js';

@@ -10,6 +10,7 @@ import { ExpenseService } from './expense.service.js';
 import { LeaveService } from './leave.service.js';
 import { StaffAccountService } from './staff-account.service.js';
 import { dayText, fullName, remember, toDay, userRef } from './common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 export type StaffScanResult = {
   accruals: number;
@@ -50,7 +51,8 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.scan().catch((e) => this.logger.error(e));
+    registerJob('staff', 60 * 60_000, 50_000);
+    const run = () => void trackJob('staff', () => this.scan()).catch((e) => this.logger.error(e));
     setTimeout(run, 50_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
     // Mesai başlat/bitir hatırlatmaları hedef saatten en geç ~5 dakika sonra gitsin diye ayrı, hafif tarama.

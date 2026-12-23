@@ -11,6 +11,7 @@ import { formatMoney } from '../quotes/quote.pdf.js';
 import { DashboardService, type Compared } from './dashboard.service.js';
 import { ReportExportService } from './report-export.service.js';
 import { boundsOf, t, toDay } from './report-common.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 export type ReportScanResult = {
   digests: number;
@@ -46,7 +47,8 @@ export class ReportScanService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.scan().catch((e) => this.logger.error(e));
+    registerJob('reports', 30 * 60_000, 70_000);
+    const run = () => void trackJob('reports', () => this.scan()).catch((e) => this.logger.error(e));
     setTimeout(run, 70_000).unref();
     this.timer = setInterval(run, 30 * 60_000);
     this.timer.unref();

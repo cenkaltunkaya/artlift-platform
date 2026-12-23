@@ -127,7 +127,7 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
   // Ayarlar içindeki yönetim bölümü.
   await page.goto('/settings');
   const hub = page.getByRole('region', { name: 'Yönetim ve veri' });
-  await expect(hub.getByRole('link')).toHaveText([/Roller ve yetkiler/, /Veri aktarımı/, /Açılış Fişi yükle/, /Yedekler/, /Veri temizliği/]);
+  await expect(hub.getByRole('link')).toHaveText([/Roller ve yetkiler/, /Veri aktarımı/, /Açılış Fişi yükle/, /Yedekler/, /Veri temizliği/, /Sorunları tara/]);
 });
 
 test('Ctrl+K eski adlarla ve menüde olmayan sayfaları da bulur', async ({ page }) => {

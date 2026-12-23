@@ -14,7 +14,7 @@ import { renderWorkOrderPdf } from '../work-orders/work-order.pdf.js';
 import { PAPER, pageFrame, pdfPageSizes, splitWidths } from './pdf-paper.js';
 
 /**
- * Evrak boyutu (Cenk 22.12.2026): her belge dikey; büyük belgeler A4, küçük fişler/makbuzlar A5.
+ * Evrak boyutu (Cenk 22.12.2026): her belge dikey; büyük belgeler A4, küçük fişler A5. Makbuz 23.12.2026'dan beri A4.
  * Her üretici örnek veriyle çalıştırılır; sayfa boyutu (MediaBox) ve yönü doğrulanır.
  * PDF_SAMPLE_DIR verilirse örnek PDF'ler oraya yazılır (görsel kontrol için).
  */
@@ -183,7 +183,7 @@ const samples: { name: string; paper: keyof typeof PAPER; render: () => Promise<
   },
   {
     name: 'tahsilat-makbuzu',
-    paper: 'A5',
+    paper: 'A4',
     render: () =>
       renderReceiptPdf({
         locale: 'tr',

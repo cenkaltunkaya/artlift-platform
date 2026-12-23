@@ -9,7 +9,7 @@ export const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 
 /**
  * Evrak boyutu (Cenk 22.12.2026; docs/02 §"Evrak boyutu"): her belge dikey. Büyük belgeler A4, küçük fiş ve
- * makbuzlar A5. Ölçüler PDF noktası (1/72 inç); pdfkit'in A4/A5 ölçüleriyle aynı.
+ * fişler A5 (makbuz 23.12.2026'dan beri A4). Ölçüler PDF noktası (1/72 inç); pdfkit'in A4/A5 ölçüleriyle aynı.
  * Yerleşim sabit piksel yerine sayfa genişliğinden hesaplanır (pageFrame, splitWidths, drawHeader):
  * aynı çizim kodu A5'te taşmaz.
  */

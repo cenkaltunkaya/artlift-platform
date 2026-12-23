@@ -7,7 +7,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
 import { pdfMessages } from '../maintenance/maintenance.pdf.js';
 import { FaultService } from './fault.service.js';
-import { renderFaultPdf } from './fault.pdf.js';
+import { renderFaultPdf, type FaultPdfData } from './fault.pdf.js';
 
 export { shortPersonName };
 
@@ -32,7 +32,17 @@ export class FaultPdfService {
     return this.renderRecord(tenantId, await this.faults.getByPublicToken(tenantId, token));
   }
 
+  /** SMS bağlantısı: PDF ile aynı veri (telefonda okunur sayfa bundan kurulur). */
+  async publicData(tenantId: string, token: string) {
+    return this.data(tenantId, await this.faults.getByPublicToken(tenantId, token));
+  }
+
   private async renderRecord(tenantId: string, f: Awaited<ReturnType<FaultService['getInternal']>>, opts: { shortNames?: boolean } = {}) {
+    const d = await this.data(tenantId, f, opts);
+    return { buffer: await renderFaultPdf(d), filename: `${f.number}.pdf` };
+  }
+
+  private async data(tenantId: string, f: Awaited<ReturnType<FaultService['getInternal']>>, opts: { shortNames?: boolean } = {}): Promise<FaultPdfData> {
     const name = (full: string) => (opts.shortNames ? shortPersonName(full) : full);
     if (f.status !== 'RESOLVED') throw Errors.conflict('FAULT_NOT_RESOLVED');
     const s = await this.settings.get(tenantId);
@@ -40,7 +50,7 @@ export class FaultPdfService {
     const sig = f.signatureFileId ? await this.files.readFile(tenantId, f.signatureFileId) : null;
     const t = pdfMessages(s.defaultLocale);
     const b = f.elevator.building;
-    const buffer = await renderFaultPdf({
+    return {
       locale: s.defaultLocale,
       company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
       number: f.number,
@@ -61,7 +71,6 @@ export class FaultPdfService {
       note: f.note,
       signature: sig && (sig.mime === 'image/png' || sig.mime === 'image/jpeg') ? sig.buffer : null,
       signerName: name(f.signerName),
-    });
-    return { buffer, filename: `${f.number}.pdf` };
+    };
   }
 }

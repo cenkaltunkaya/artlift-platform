@@ -4,7 +4,7 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MaintenanceService } from './maintenance.service.js';
-import { pdfMessages, renderMaintenancePdf } from './maintenance.pdf.js';
+import { pdfMessages, renderMaintenancePdf, type MaintenancePdfData } from './maintenance.pdf.js';
 import { shortPersonName } from '../common/person-name.js';
 
 @Injectable()
@@ -28,7 +28,17 @@ export class MaintenancePdfService {
     return this.renderRecord(tenantId, await this.maintenance.getByPublicToken(tenantId, token));
   }
 
+  /** SMS bağlantısı: PDF ile aynı veri (telefonda okunur sayfa bundan kurulur). */
+  async publicData(tenantId: string, token: string) {
+    return this.data(tenantId, await this.maintenance.getByPublicToken(tenantId, token));
+  }
+
   private async renderRecord(tenantId: string, m: Awaited<ReturnType<MaintenanceService['get']>>, opts: { shortNames?: boolean } = {}) {
+    const d = await this.data(tenantId, m, opts);
+    return { buffer: await renderMaintenancePdf(d), filename: `${m.number}.pdf` };
+  }
+
+  private async data(tenantId: string, m: Awaited<ReturnType<MaintenanceService['get']>>, opts: { shortNames?: boolean } = {}): Promise<MaintenancePdfData> {
     const name = (full: string) => (opts.shortNames ? shortPersonName(full) : full);
     if (m.status !== 'COMPLETED') throw Errors.conflict('MAINTENANCE_NOT_COMPLETED');
     const s = await this.settings.get(tenantId);
@@ -36,7 +46,7 @@ export class MaintenancePdfService {
     const signature = m.signatureFileId ? await this.maintenance.readFile(tenantId, m.signatureFileId) : null;
     const t = pdfMessages(s.defaultLocale);
     const b = m.elevator.building;
-    const buffer = await renderMaintenancePdf({
+    return {
       locale: s.defaultLocale,
       company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
       number: m.number!,
@@ -55,7 +65,6 @@ export class MaintenancePdfService {
       signature: signature && (signature.mime === 'image/png' || signature.mime === 'image/jpeg') ? signature.buffer : null,
       signerName: name(m.signerName),
       signatureMissingReason: m.signatureMissingReason,
-    });
-    return { buffer, filename: `${m.number}.pdf` };
+    };
   }
 }

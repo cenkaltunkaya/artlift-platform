@@ -216,3 +216,56 @@ html {
   -webkit-user-select: text;
   user-select: text;
 }
+
+/*
+ * Form bağlantısı (/belge/<anahtar>, Cenk 23.12): belge koyu temada da kâğıt gibi açık renkte görünür.
+ * Yazdırınca A4, kenarlarda 12-14 mm boşluk; renkli şeritler kâğıda da basılır.
+ */
+.doc-paper {
+  color-scheme: light;
+  --color-ink: #231f20;
+  --color-surface: #ffffff;
+  --color-canvas: #f5f6f8;
+  --color-line: #e3e6eb;
+  --color-muted: #667085;
+  --color-danger: #c4320a;
+  --color-danger-soft: #fef0eb;
+  --color-success: #127a4b;
+  --color-success-soft: #e9f7ef;
+  --color-warning: #a15c07;
+  --color-warning-soft: #fdf4e3;
+  --color-info: #35577f;
+  --color-info-soft: #eaf0f6;
+  --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
+}
+@media print {
+  .doc-paper {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .doc-paper main {
+    padding: 10mm 14mm 0;
+  }
+}
+
+/* PDF önizlemesinden yazdırma (telefon): yalnız çizilmiş sayfalar, her biri ayrı A4 kâğıda. */
+@media print {
+  html.print-pdf-pages body > *:not(:has([data-pdf-print])),
+  html.print-pdf-pages [data-testid='pdf-viewer'] > *:not(:has([data-pdf-print])) {
+    display: none !important;
+  }
+  html.print-pdf-pages [data-testid='pdf-viewer'],
+  html.print-pdf-pages [data-testid='pdf-viewer'] > *,
+  html.print-pdf-pages [data-pdf-print] {
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  html.print-pdf-pages [data-pdf-print] canvas {
+    box-shadow: none;
+    break-after: page;
+  }
+}

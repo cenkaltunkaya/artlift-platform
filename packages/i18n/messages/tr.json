@@ -2562,7 +2562,10 @@
       "technicianSignature": "Bakımı yapan",
       "customerSignature": "Müşteri / yetkili",
       "unsigned": "İmza alınamadı",
-      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+      "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur.",
+      "view_okOf": "{ok}/{total} madde uygun",
+      "view_allOk": "Tüm maddeler uygun",
+      "view_faultCount": "{count} madde uygun değil"
     },
     "fault": {
       "title": "Arıza Formu",
@@ -11071,6 +11074,18 @@
       }
     },
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
+  },
+  "formLink": {
+    "loading": "Belge yükleniyor",
+    "print": "Yazdır",
+    "pdf": "PDF",
+    "sample": "Bu bir örnek belgedir. Mesaj şablonu denemesinde gönderilen bağlantı gerçek bir kayda ait değildir.",
+    "notFoundTitle": "Bu belge açılamıyor",
+    "notFoundText": "Bağlantı geçerli değil ya da belge kaldırılmış. Bilgi almak için firmayı arayabilirsiniz.",
+    "errorTitle": "Belge şu an açılamadı",
+    "errorText": "Lütfen biraz sonra tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "faultCount": "{count} uygun değil"
   },
   "recordMenu": {
     "more": "Diğer işlemler: {name}",

@@ -2562,7 +2562,10 @@
       "technicianSignature": "Performed by",
       "customerSignature": "Customer / representative",
       "unsigned": "Signature not obtained",
-      "footer": "This document was generated electronically with Artlift."
+      "footer": "This document was generated electronically with Artlift.",
+      "view_okOf": "{ok}/{total} items OK",
+      "view_allOk": "All items OK",
+      "view_faultCount": "{count} items not OK"
     },
     "fault": {
       "title": "Fault Report",
@@ -11071,6 +11074,18 @@
       }
     },
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
+  },
+  "formLink": {
+    "loading": "Loading document",
+    "print": "Print",
+    "pdf": "PDF",
+    "sample": "This is a sample document. The link sent in a template test does not belong to a real record.",
+    "notFoundTitle": "This document can't be opened",
+    "notFoundText": "The link is no longer valid or the document was removed. You can call the company for details.",
+    "errorTitle": "The document couldn't be opened",
+    "errorText": "Please try again in a moment.",
+    "retry": "Try again",
+    "faultCount": "{count} not OK"
   },
   "recordMenu": {
     "more": "More actions: {name}",

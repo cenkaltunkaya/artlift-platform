@@ -3715,16 +3715,17 @@
       "description": "Until that day it is left out of the target time and Overdue; a reminder goes out that day at 09:00.",
       "quick": "Quick pick",
       "tomorrow": "Tomorrow",
-      "in3Days": "In 3 days",
       "nextWeek": "Next week",
-      "selected": "Selected day: {date}",
-      "pickDay": "Pick a day from the calendar",
+      "pickDay": "Pick a day",
       "reason": "Reason (optional)",
-      "reasonPlaceholder": "E.g. the manager will be at the building on Monday",
       "done": "Fault postponed to {date}.",
       "removed": "Postponement removed.",
       "alert": "This fault is postponed to {date}. The target time starts that day at 09:00.",
-      "reasonLine": "Reason: {reason}"
+      "reasonLine": "Reason: {reason}",
+      "thisWeek": "Later this week",
+      "weekend": "This weekend",
+      "noDate": "No date",
+      "confirm": "Postpone"
     }
   },
   "fieldFaults": {

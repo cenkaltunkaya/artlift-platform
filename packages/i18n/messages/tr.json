@@ -3715,16 +3715,17 @@
       "description": "O güne kadar hedef süreye ve Gecikenler'e girmez; o gün 09:00'da hatırlatma gider.",
       "quick": "Hızlı seçim",
       "tomorrow": "Yarın",
-      "in3Days": "3 gün sonra",
       "nextWeek": "Gelecek hafta",
-      "selected": "Seçilen gün: {date}",
-      "pickDay": "Takvimden bir gün seçin",
+      "pickDay": "Gün seçin",
       "reason": "Neden (isteğe bağlı)",
-      "reasonPlaceholder": "Ör. Yönetici pazartesi binada olacak",
       "done": "Arıza {date} gününe ertelendi.",
       "removed": "Erteleme kaldırıldı.",
       "alert": "Bu arıza {date} gününe ertelendi. Hedef süre o gün saat 09:00'da başlar.",
-      "reasonLine": "Neden: {reason}"
+      "reasonLine": "Neden: {reason}",
+      "thisWeek": "Bu hafta içinde",
+      "weekend": "Bu hafta sonu",
+      "noDate": "Tarih yok",
+      "confirm": "Ertele"
     }
   },
   "fieldFaults": {

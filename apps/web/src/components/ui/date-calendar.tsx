@@ -14,6 +14,11 @@ type Props = {
   /** Seçilebilen ilk / son gün (iki uç dahil). Dışındakiler soluk ve seçilemez. */
   min?: string;
   max?: string;
+  /**
+   * true: oklu tek ay yerine aylar alt alta kayar (iOS düzeni; 23.12.2026 erteleme). `min`'in ayından `max`'ın ayına
+   * kadar (max yoksa 3 ay) gösterilir; gün başlıkları kaydırılan kutunun üstünde sabit (sticky) durur.
+   */
+  scroll?: boolean;
   className?: string;
 };
 
@@ -29,7 +34,7 @@ const shiftMonth = (month: string, n: number) => {
  * bugün çerçeveli, seçilen gün marka renginde dolu daire; aralık dışı günler soluk ve seçilemez. Önceki/sonraki ay
  * okları; klavyede ok tuşları gün/hafta, PageUp/PageDown ay değiştirir, Enter/Boşluk seçer. Dokunma hedefi 44 px.
  */
-export function DateCalendar({ value, onChange, today, min, max, className }: Props) {
+export function DateCalendar({ value, onChange, today, min, max, scroll = false, className }: Props) {
   const t = useTranslations('dateCalendar');
   const f = useFormatter();
   const [month, setMonth] = useState(() => monthOf(value ?? min ?? today));
@@ -40,16 +45,24 @@ export function DateCalendar({ value, onChange, today, min, max, className }: Pr
   // Dışarıdan (hızlı seçim) değişen gün görünür aya getirilir.
   useEffect(() => {
     if (value) {
-      setMonth(monthOf(value));
+      if (!scroll) setMonth(monthOf(value));
       setFocus(value);
     }
-  }, [value]);
+  }, [value, scroll]);
 
   const grid = useMemo(() => monthGrid(month), [month]);
   const allowed = (d: string) => (!min || d >= min) && (!max || d <= max);
   const canPrev = !min || shiftMonth(month, -1) >= monthOf(min);
   const canNext = !max || shiftMonth(month, 1) <= monthOf(max);
-  const weekdays = grid.weeks[0]!.map((d) => ({ short: f.dateTime(utc(d), { weekday: 'short', timeZone: 'UTC' }), long: f.dateTime(utc(d), { weekday: 'long', timeZone: 'UTC' }) }));
+  const months = useMemo(() => {
+    if (!scroll) return [month];
+    const first = monthOf(min ?? today);
+    const last = max ? monthOf(max) : shiftMonth(first, 2);
+    const out: string[] = [];
+    for (let m = first; m <= last && out.length < 24; m = shiftMonth(m, 1)) out.push(m);
+    return out;
+  }, [scroll, month, min, max, today]);
+  const weekdays = grid.weeks[0]!.map((d) => ({ short: f.dateTime(utc(d), { weekday: scroll ? 'narrow' : 'short', timeZone: 'UTC' }), long: f.dateTime(utc(d), { weekday: 'long', timeZone: 'UTC' }) }));
   const title = f.dateTime(utc(`${month}-01`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   // Odak klavyeyle taşındıysa yeni güne geçer (fareyle/parmakla seçimde odak zorlanmaz).
@@ -65,7 +78,7 @@ export function DateCalendar({ value, onChange, today, min, max, className }: Pr
     if (max && d > max) d = max;
     keyboard.current = true;
     setFocus(d);
-    if (monthOf(d) !== month) setMonth(monthOf(d));
+    if (!scroll && monthOf(d) !== month) setMonth(monthOf(d));
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
@@ -88,7 +101,85 @@ export function DateCalendar({ value, onChange, today, min, max, className }: Pr
     }
   };
   // Odaklanabilir tek gün: odaktaki gün görünen aydaysa o, değilse ayın seçilebilen ilk günü.
-  const tabDay = monthOf(focus) === month && allowed(focus) ? focus : (grid.weeks.flat().find((d) => monthOf(d) === month && allowed(d)) ?? null);
+  const tabDay = scroll
+    ? allowed(focus)
+      ? focus
+      : (min ?? today)
+    : monthOf(focus) === month && allowed(focus)
+      ? focus
+      : (grid.weeks.flat().find((d) => monthOf(d) === month && allowed(d)) ?? null);
+
+  const dayCell = (m: string, d: string) => {
+    const inMonth = monthOf(d) === m;
+    const ok = allowed(d);
+    const selected = d === value;
+    const isToday = d === today;
+    return (
+      <div role="gridcell" key={d} aria-selected={selected} className="flex items-center justify-center py-0.5">
+        {inMonth ? (
+          <button
+            type="button"
+            data-day={d}
+            disabled={!ok}
+            tabIndex={d === tabDay ? 0 : -1}
+            aria-pressed={selected}
+            aria-current={isToday ? 'date' : undefined}
+            aria-label={`${f.dateTime(utc(d), { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })}${isToday ? ` (${t('today')})` : ''}`}
+            onClick={() => {
+              setFocus(d);
+              onChange(d);
+            }}
+            className={cn(
+              'flex size-11 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              selected
+                ? 'bg-brand font-semibold text-on-brand shadow-sm'
+                : ok
+                  ? 'text-ink hover:bg-brand-soft hover:text-brand'
+                  : 'cursor-not-allowed text-muted/45',
+              isToday && !selected && 'font-semibold text-brand ring-[1.5px] ring-brand ring-inset',
+            )}
+          >
+            {Number(d.slice(8))}
+          </button>
+        ) : (
+          <span aria-hidden className="size-11" />
+        )}
+      </div>
+    );
+  };
+  const weekdayRow = (cls?: string) => (
+    <div role="row" className={cn('grid grid-cols-7 text-center text-xs font-medium text-muted', cls)}>
+      {weekdays.map((w, i) => (
+        <span key={i} role="columnheader" aria-label={w.long} className="py-1.5">
+          {w.short}
+        </span>
+      ))}
+    </div>
+  );
+
+  if (scroll) {
+    return (
+      <div className={cn('select-none', className)} data-testid="date-calendar" role="grid" aria-label={t('label')} ref={gridRef} onKeyDown={onKey}>
+        {weekdayRow('sticky top-0 z-10 border-b border-line bg-surface')}
+        {months.map((m) => {
+          const g = monthGrid(m);
+          return (
+            <div role="rowgroup" key={m} data-month={m} aria-label={f.dateTime(utc(`${m}-01`), { month: 'long', year: 'numeric', timeZone: 'UTC' })}>
+              <p aria-hidden className="px-3 pt-4 pb-1.5 text-[15px] font-semibold text-ink capitalize">
+                {f.dateTime(utc(`${m}-01`), { month: 'short', year: 'numeric', timeZone: 'UTC' })}
+              </p>
+              {/* Bugünden önce biten haftalar gösterilmez (iOS'taki gibi bu haftadan başlar). */}
+              {g.weeks.filter((week) => week[6]! >= today).map((week) => (
+                <div role="row" key={week[0]} className="grid grid-cols-7">
+                  {week.map((d) => dayCell(m, d))}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className={cn('select-none', className)} data-testid="date-calendar">
@@ -116,53 +207,10 @@ export function DateCalendar({ value, onChange, today, min, max, className }: Pr
         </button>
       </div>
       <div role="grid" aria-label={`${t('label')}: ${title}`} ref={gridRef} onKeyDown={onKey}>
-        <div role="row" className="grid grid-cols-7 text-center text-xs font-medium text-muted">
-          {weekdays.map((w, i) => (
-            <span key={i} role="columnheader" aria-label={w.long} className="py-1.5">
-              {w.short}
-            </span>
-          ))}
-        </div>
+        {weekdayRow()}
         {grid.weeks.map((week) => (
           <div role="row" key={week[0]} className="grid grid-cols-7">
-            {week.map((d) => {
-              const inMonth = monthOf(d) === month;
-              const ok = allowed(d);
-              const selected = d === value;
-              const isToday = d === today;
-              return (
-                <div role="gridcell" key={d} aria-selected={selected} className="flex items-center justify-center py-0.5">
-                  {inMonth ? (
-                    <button
-                      type="button"
-                      data-day={d}
-                      disabled={!ok}
-                      tabIndex={d === tabDay ? 0 : -1}
-                      aria-pressed={selected}
-                      aria-current={isToday ? 'date' : undefined}
-                      aria-label={`${f.dateTime(utc(d), { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })}${isToday ? ` (${t('today')})` : ''}`}
-                      onClick={() => {
-                        setFocus(d);
-                        onChange(d);
-                      }}
-                      className={cn(
-                        'flex size-11 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-                        selected
-                          ? 'bg-brand font-semibold text-on-brand shadow-sm'
-                          : ok
-                            ? 'text-ink hover:bg-brand-soft hover:text-brand'
-                            : 'cursor-not-allowed text-muted/45',
-                        isToday && !selected && 'font-semibold text-brand ring-1 ring-brand/60 ring-inset',
-                      )}
-                    >
-                      {Number(d.slice(8))}
-                    </button>
-                  ) : (
-                    <span aria-hidden className="size-11" />
-                  )}
-                </div>
-              );
-            })}
+            {week.map((d) => dayCell(month, d))}
           </div>
         ))}
       </div>

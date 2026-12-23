@@ -109,8 +109,21 @@ export type PostponeFaultInput = z.input<typeof postponeFaultSchema>;
 /** Seçilebilen ilk ve son gün (Türkiye günü `today`'e göre). */
 export const postponeRange = (today: string) => ({ min: addDays(today, 1), max: addDays(today, FAULT_POSTPONE_MAX_DAYS) });
 
-/** Hızlı seçimler: yarın, 3 gün sonra, gelecek hafta (gelecek pazartesi). */
-export const postponePresets = (today: string) => ({ tomorrow: addDays(today, 1), in3Days: addDays(today, 3), nextWeek: addDays(weekStartOf(today), 7) });
+/**
+ * Kısayollar (23.12.2026, Cenk'in iOS örneği): yarın; bu hafta içinde (bu haftanın cuması, bugün cuma ya da sonrasıysa yok);
+ * bu hafta sonu (cumartesi, bugün cumartesi/pazarsa yok); gelecek hafta (gelecek pazartesi).
+ */
+export const postponePresets = (today: string) => {
+  const monday = weekStartOf(today);
+  const friday = addDays(monday, 4);
+  const saturday = addDays(monday, 5);
+  return {
+    tomorrow: addDays(today, 1),
+    thisWeek: today < friday ? friday : null,
+    weekend: today < saturday ? saturday : null,
+    nextWeek: addDays(monday, 7),
+  };
+};
 
 type PostponeView = { status: string; trapped: boolean; postponedUntil?: string | Date | null };
 /** Ertele düğmesi görünür mü (yetki ayrıca: `fault.assign`). */

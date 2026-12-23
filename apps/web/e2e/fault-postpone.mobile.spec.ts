@@ -7,7 +7,8 @@ import { loginOwner } from './helpers';
  */
 const H = { 'x-requested-with': 'artlift' };
 const SHOTS = process.env.E2E_SHOT_DIR;
-test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: process.env.E2E_DARK ? 'dark' : 'light' });
+const DARK = !!process.env.E2E_DARK;
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: DARK ? 'dark' : 'light' });
 
 async function mk(page: Page, url: string, data: object) {
   const r = await page.request.post(url, { headers: H, data });
@@ -52,31 +53,63 @@ test('listede basılı tut → Ertele → takvimden gün seç → rozet; ayrınt
 
   await press(page, row);
   await page.getByRole('menuitem', { name: 'Ertele' }).click();
-  const dlg = page.getByRole('dialog', { name: 'Arızayı ertele' });
+  const dlg = page.getByRole('dialog', { name: 'Ertele' });
   await expect(dlg).toBeVisible();
   const cal = dlg.getByTestId('date-calendar');
   await expect(cal).toBeVisible();
-  // Bugün ve geçmiş seçilemez; Ertele düğmesi gün seçilmeden kapalı.
+  // Bugün ve geçmiş seçilemez; ✓ gün seçilmeden kapalı; ertelenmemiş arızada "Tarih yok" yok.
   await expect(cal.locator(`[data-day="${istanbulDay(0)}"]`)).toBeDisabled();
   await expect(dlg.getByTestId('postpone-confirm')).toBeDisabled();
-  // Pazartesi ile başlar.
+  await expect(dlg.getByTestId('postpone-selected')).toHaveText('Gün seçin');
+  await expect(dlg.getByTestId('postpone-clear')).toHaveCount(0);
+  // Pazartesi ile başlar; aylar alt alta (bu aydan 90. güne kadar), oklar yok.
   await expect(cal.getByRole('columnheader').first()).toHaveAttribute('aria-label', 'Pazartesi');
+  expect(await cal.locator('[data-month]').count()).toBeGreaterThanOrEqual(3);
+  await expect(cal.getByRole('button', { name: 'Sonraki ay' })).toHaveCount(0);
+  await expect(cal.locator(`[data-day="${istanbulDay(91)}"]`)).toBeDisabled();
 
-  // Hızlı seçim ve takvim aynı günü işaretler; sonra takvimden 4 gün sonrası seçilir (gerekirse sonraki ay).
-  await dlg.getByRole('button', { name: /^Yarın/ }).click();
+  // Kısayol satırı ve takvim aynı günü işaretler.
+  await dlg.getByTestId('postpone-quick-tomorrow').click();
+  await expect(dlg.getByTestId('postpone-quick-tomorrow')).toHaveAttribute('aria-pressed', 'true');
   await expect(cal.locator(`[data-day="${istanbulDay(1)}"]`)).toHaveAttribute('aria-pressed', 'true');
-  const target = istanbulDay(4);
-  if ((await cal.locator(`[data-day="${target}"]`).count()) === 0) await cal.getByRole('button', { name: 'Sonraki ay' }).click();
-  await cal.locator(`[data-day="${target}"]`).click();
-  await expect(cal.locator(`[data-day="${target}"]`)).toHaveAttribute('aria-pressed', 'true');
-  await expect(dlg.getByTestId('postpone-selected')).toContainText('Seçilen gün');
-  await dlg.getByRole('textbox').fill('Yönetici o gün binada');
-  // Düğmeler 40 px'ten küçük değil.
-  expect((await cal.locator(`[data-day="${target}"]`).boundingBox())!.height).toBeGreaterThanOrEqual(40);
-  if (SHOTS) {
-    await dlg.getByTestId('date-calendar').evaluate((el) => el.closest('.overflow-y-auto')?.scrollTo(0, 0));
-    await page.screenshot({ path: `${SHOTS}/ertele-takvim-acik.png` });
+  await expect(dlg.getByTestId('postpone-confirm')).toBeEnabled();
+  if (SHOTS && !DARK) await page.screenshot({ path: `${SHOTS}/yeni-takvim-acik.png` });
+
+  // Kayan takvimden ~5 hafta sonrası seçilir (sonraki ayda olabilir; kaydırarak).
+  const target = istanbulDay(35);
+  const cell = cal.locator(`[data-day="${target}"]`);
+  await cell.scrollIntoViewIfNeeded();
+  await cell.click();
+  await expect(cell).toHaveAttribute('aria-pressed', 'true');
+  await expect(dlg.getByTestId('postpone-quick-tomorrow')).toHaveAttribute('aria-pressed', 'false');
+  if (SHOTS && DARK) await page.screenshot({ path: `${SHOTS}/yeni-takvim-koyu.png` });
+  // Gün başlıkları kaydırınca üstte kalır.
+  const head = cal.getByRole('columnheader').first();
+  await cal.evaluate((el) => {
+    const box = el.closest('.overflow-y-auto')!;
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + 300;
+  });
+  const body = (await dlg.locator('.overflow-y-auto').boundingBox())!;
+  expect(Math.abs((await head.boundingBox())!.y - body.y)).toBeLessThan(4);
+  // Dokunma hedefleri 40 px'ten küçük değil.
+  expect((await cell.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  expect((await dlg.getByTestId('postpone-confirm').boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  if (SHOTS && !DARK) {
+    const jan = cal.locator('[data-month]').nth(1);
+    await jan.evaluate((el) => {
+      const box = el.closest('.overflow-y-auto')!;
+      box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 36;
+    });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/yeni-takvim-asagi.png` });
   }
+  // Neden kutusu en altta; odaklanınca görünür alanda, kesilmeden.
+  const reason = dlg.getByPlaceholder('Neden (isteğe bağlı)');
+  await reason.fill('Yönetici o gün binada');
+  await reason.scrollIntoViewIfNeeded();
+  const rb = (await reason.boundingBox())!;
+  const db = (await dlg.boundingBox())!;
+  expect(rb.y + rb.height).toBeLessThanOrEqual(db.y + db.height);
 
   await dlg.getByTestId('postpone-confirm').click();
   await expect(dlg).toHaveCount(0);
@@ -98,11 +131,24 @@ test('listede basılı tut → Ertele → takvimden gün seç → rozet; ayrınt
   await expect(page.getByText('Erteleme kaldırıldı.')).toBeVisible();
   await expect(page.getByTestId('fault-postponed')).toHaveCount(0);
 
-  // Ayrıntıdaki "Ertele" düğmesi aynı pencereyi açar.
+  // Ayrıntıdaki "Ertele" düğmesi aynı pencereyi açar; "Gelecek hafta" satırı + ✓.
   await page.getByRole('button', { name: 'Ertele', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Arızayı ertele' })).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: /^Gelecek hafta/ }).click();
-  await page.getByTestId('postpone-confirm').click();
+  const dlg2 = page.getByRole('dialog', { name: 'Ertele' });
+  await expect(dlg2).toBeVisible();
+  await dlg2.getByTestId('postpone-quick-nextWeek').click();
+  await dlg2.getByTestId('postpone-confirm').click();
+  await expect(dlg2).toHaveCount(0);
   await expect(page.getByTestId('fault-postponed')).toBeVisible();
+
+  // Ertelenmiş arızada pencerede "Tarih yok" satırı var ve ertelemeyi kaldırır.
+  await page.getByRole('button', { name: 'Ertelemeyi değiştir' }).click();
+  await expect(dlg2).toBeVisible();
+  await expect(dlg2.getByTestId('postpone-quick-nextWeek')).toHaveAttribute('aria-pressed', 'true');
+  await dlg2.getByTestId('postpone-clear').click();
+  await expect(dlg2).toHaveCount(0);
+  await expect(page.getByText('Erteleme kaldırıldı.').last()).toBeVisible();
+  await expect(page.getByTestId('fault-postponed')).toHaveCount(0);
+  const cleared = await (await page.request.get(`/api/v1/faults/${f.id}`, { headers: H })).json();
+  expect(cleared.postponedUntil).toBeNull();
   expect(trapped.id).toBeTruthy();
 });

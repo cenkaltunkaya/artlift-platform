@@ -87,6 +87,9 @@ describe('erteleme (23.12.2026)', () => {
     expect(canPostponeFault({ status: 'IN_PROGRESS', trapped: false })).toBe(false);
     expect(postponeRange('2026-12-23')).toEqual({ min: '2026-12-24', max: '2027-03-23' });
     // 23.12.2026 Çarşamba → gelecek hafta = 28.12 Pazartesi
-    expect(postponePresets('2026-12-23')).toEqual({ tomorrow: '2026-12-24', in3Days: '2026-12-26', nextWeek: '2026-12-28' });
+    expect(postponePresets('2026-12-23')).toEqual({ tomorrow: '2026-12-24', thisWeek: '2026-12-25', weekend: '2026-12-26', nextWeek: '2026-12-28' });
+    // Cuma: "bu hafta içinde" yok; cumartesi/pazar: "bu hafta sonu" da yok.
+    expect(postponePresets('2026-12-25')).toEqual({ tomorrow: '2026-12-26', thisWeek: null, weekend: '2026-12-26', nextWeek: '2026-12-28' });
+    expect(postponePresets('2026-12-27')).toEqual({ tomorrow: '2026-12-28', thisWeek: null, weekend: null, nextWeek: '2026-12-28' });
   });
 });

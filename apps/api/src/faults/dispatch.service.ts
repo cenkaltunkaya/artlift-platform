@@ -16,7 +16,7 @@ import type { AuthContext } from '../common/request.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { isAssignedScope } from '../field/assigned-scope.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
-import { OnCallService, staffWhere } from '../oncall/oncall.service.js';
+import { fieldStaffWhere, OnCallService } from '../oncall/oncall.service.js';
 import { assertCompanyUser } from '../staff/common.js';
 import { AttendanceService } from '../staff/attendance.service.js';
 import { FaultService } from './fault.service.js';
@@ -107,10 +107,7 @@ export class DispatchService {
     const technicians = await this.prisma.tx(auth.tenantId, async (tx) => {
       const extra = [...faults.map((f) => f.assignee?.id), ...(maintenances ?? []).map((m) => m.technician?.id)].filter((x): x is string => Boolean(x));
       const users = await tx.user.findMany({
-        where: {
-          ...staffWhere,
-          OR: [{ roleAssignments: { some: { role: { archivedAt: null, permissions: { some: { permission: { in: ['fault.claim', 'maintenance.perform'] } } } } } } }, { id: { in: [...new Set(extra)] } }],
-        },
+        where: fieldStaffWhere(extra),
         select: { id: true, firstName: true, lastName: true, phone: true },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       });

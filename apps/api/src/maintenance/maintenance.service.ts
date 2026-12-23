@@ -295,27 +295,47 @@ export class MaintenanceService {
    * listenin "Gecikti" sayısıdır (önceki aydan kalanlar dahil); diğer günlerde `null`.
    */
   async day(auth: AuthContext, date: string) {
-    const period = date.slice(0, 7);
-    if (plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
-    const start = new Date(`${date}T00:00:00+03:00`);
-    const end = new Date(start.getTime() + 86_400_000);
     const today = istanbulDate();
+    const { rows } = await this.rangeRows(auth, date, date, { take: 1000 });
+    const overdue =
+      date === today
+        ? await this.prisma.tx(auth.tenantId, (tx) => tx.maintenance.count({ where: this.where({ period: periodOf(new Date()), when: 'OVERDUE', limit: 1 } as ListQuery, { carryOver: true }) }))
+        : null;
+    return { items: rows.map((r) => listView(r, today)), overdue };
+  }
+
+  /**
+   * Ar-Ge tur 11 (takvim): [from, to] günlerindeki bakımlar, `day` ile aynı tanım (planlanan günü aralıkta olanlar ∪
+   * aralıkta Türkiye saatiyle tamamlananlar; liste kuralı). `technicianId` liste süzgeciyle aynı kural (`mineOr`).
+   * `truncated`: `take` sınırına ulaşıldı.
+   */
+  async range(auth: AuthContext, from: string, to: string, opts: { technicianId?: string; take?: number } = {}) {
+    const today = istanbulDate();
+    const { rows, truncated } = await this.rangeRows(auth, from, to, opts);
+    return { items: rows.map((r) => listView(r, today)), truncated };
+  }
+
+  private async rangeRows(auth: AuthContext, from: string, to: string, opts: { technicianId?: string; take?: number }) {
+    const take = opts.take ?? 1000;
+    for (let p = from.slice(0, 7); p <= to.slice(0, 7); p = shiftPeriod(p, 1)) if (plannablePeriod(p)) await this.ensurePeriod(auth.tenantId, p);
+    const start = new Date(`${from}T00:00:00+03:00`);
+    const end = new Date(new Date(`${to}T00:00:00+03:00`).getTime() + 86_400_000);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.maintenance.findMany({
         where: {
           deletedAt: null,
           AND: [
-            { OR: [{ plannedDate: new Date(`${date}T00:00:00Z`) }, { completedAt: { gte: start, lt: end } }] },
+            { OR: [{ plannedDate: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) } }, { completedAt: { gte: start, lt: end } }] },
             // Liste kuralı: arşivlenen / montaja alınan asansörün yapılmamış bakımı görünmez.
             { OR: [{ status: 'COMPLETED' }, { elevator: { archivedAt: null, lifecycle: 'ACTIVE' } }] },
+            ...(opts.technicianId ? [{ OR: mineOr(opts.technicianId) }] : []),
           ],
         },
         select: listSelect,
         orderBy: [{ status: 'asc' }, { id: 'asc' }],
-        take: 1000,
+        take: take + 1,
       });
-      const overdue = date === today ? await tx.maintenance.count({ where: this.where({ period: periodOf(new Date()), when: 'OVERDUE', limit: 1 } as ListQuery, { carryOver: true }) }) : null;
-      return { items: rows.map((r) => listView(r, today)), overdue };
+      return { rows: rows.slice(0, take), truncated: rows.length > take };
     });
   }
 

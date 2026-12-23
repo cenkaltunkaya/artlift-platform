@@ -27,6 +27,15 @@ export const staffWhere: Prisma.UserWhereInput = {
   roleAssignments: { some: { role: { side: 'COMPANY', archivedAt: null } } },
 };
 
+/**
+ * Saha personeli (dağıtım panosu ve takvimin teknisyen listesi): rolünde arıza üstlenme ya da bakım yapma izni olan
+ * aktif personel ∪ verilen kişiler (o işlerin sahibi olan başka personel).
+ */
+export const fieldStaffWhere = (extraIds: string[] = []): Prisma.UserWhereInput => ({
+  ...staffWhere,
+  OR: [{ roleAssignments: { some: { role: { archivedAt: null, permissions: { some: { permission: { in: ['fault.claim', 'maintenance.perform'] } } } } } } }, { id: { in: [...new Set(extraIds)] } }],
+});
+
 const userSelect = { id: true, firstName: true, lastName: true, phone: true } as const;
 const toDb = (d: string) => new Date(`${d}T00:00:00Z`);
 const fromDb = (d: Date) => d.toISOString().slice(0, 10);

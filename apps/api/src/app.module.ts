@@ -36,6 +36,8 @@ import { AnnouncementService } from './announcements/announcement.service.js';
 import { ConversationsController, PortalConversationsController } from './conversations/conversation.controller.js';
 import { ConversationService } from './conversations/conversation.service.js';
 import { CallNotesService } from './calls/call-notes.service.js';
+import { TasksController } from './tasks/tasks.controller.js';
+import { TasksService } from './tasks/tasks.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
@@ -49,6 +51,10 @@ import { FaultController } from './faults/fault.controller.js';
 import { PublicFormsController } from './common/public-forms.controller.js';
 import { DispatchController } from './faults/dispatch.controller.js';
 import { DispatchService } from './faults/dispatch.service.js';
+import { CalendarController } from './calendar/calendar.controller.js';
+import { CalendarService } from './calendar/calendar.service.js';
+import { PublicSurveyController, SurveyService } from './faults/survey.service.js';
+import { WarrantyService } from './registry/warranty.service.js';
 import { FaultService } from './faults/fault.service.js';
 import { FaultPdfService } from './faults/fault-pdf.service.js';
 import { FaultStatsService } from './faults/fault-stats.service.js';
@@ -57,6 +63,8 @@ import { PartRequestController } from './faults/part-request.controller.js';
 import { ManagerNotifyService } from './field/manager-notify.service.js';
 import { PortalAdminController, PortalController, PublicPortalController } from './portal/portal.controller.js';
 import { PortalService } from './portal/portal.service.js';
+import { PortalDocumentsController } from './portal/portal-documents.controller.js';
+import { PortalDocumentsService } from './portal/portal-documents.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
 import { DepotsController, MaterialsController, PurchaseOrdersController, StockController, SuppliersController } from './stock/stock.controller.js';
 import { PurchaseOrdersService } from './stock/purchase-orders.service.js';
@@ -171,6 +179,7 @@ import { ChainService } from './chain/chain.service.js';
     PortalInboxController,
     ConversationsController,
     PortalConversationsController,
+    TasksController,
     BuildingsController,
     ElevatorsController,
     PublicElevatorController,
@@ -180,8 +189,10 @@ import { ChainService } from './chain/chain.service.js';
     FaultController,
     // Ar-Ge tur 10: dağıtım panosu
     DispatchController,
+    CalendarController,
     PartRequestController,
     PublicFormsController,
+    PublicSurveyController,
     PublicPortalController,
     PortalController,
     PortalAdminController,
@@ -225,6 +236,8 @@ import { ChainService } from './chain/chain.service.js';
     PortalReportController,
     CustomerScorecardController,
     PortalScorecardController,
+    // Ar-Ge tur 11: portal Belgelerim
+    PortalDocumentsController,
     // Aşama 14: mobil uygulama
     PublicMobileController,
     MobileDevicesController,
@@ -265,6 +278,7 @@ import { ChainService } from './chain/chain.service.js';
     CallNotesService,
     AnnouncementService,
     ConversationService,
+    TasksService,
     BuildingsService,
     ElevatorsService,
     ImportService,
@@ -273,6 +287,9 @@ import { ChainService } from './chain/chain.service.js';
     MaintenancePdfService,
     FaultService,
     DispatchService,
+    CalendarService,
+    SurveyService,
+    WarrantyService,
     FaultPdfService,
     FaultStatsService,
     PartRequestService,
@@ -326,6 +343,7 @@ import { ChainService } from './chain/chain.service.js';
     ReportPdfService,
     MonthlySummaryService,
     ScorecardService,
+    PortalDocumentsService,
     DaySummaryService,
     MonthOverviewService,
     ReportScanService,

@@ -67,8 +67,15 @@ export type FaultRow = {
   };
 };
 
+/** Ar-Ge tur 11: asansörün garanti durumu (sunucu hesaplar, bugün Türkiye günü). */
+export type WarrantyView = { active: boolean; until: string | null; daysLeft: number | null };
+/** Ar-Ge tur 11: memnuniyet anketi (yalnız arıza okuma izni olan ofise gelir). */
+export type FaultSurveyView = { status: 'WAITING' | 'ANSWERED' | 'EXPIRED'; sentAt: string; answeredAt: string | null; rating: number | null; comment: string };
+
 export type FaultDetail = FaultRow & {
   version: number;
+  warranty?: WarrantyView;
+  survey?: FaultSurveyView | null;
   /** Ofisin iç notu (müşteri tarafına hiç gitmez). */
   internalNote: string;
   /** 18.12: ofisten "Arızayı gider" ile kapatan */

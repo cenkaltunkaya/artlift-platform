@@ -1,7 +1,7 @@
 'use client';
-import type { MessagingSettings } from '@artlift/shared';
+import { SURVEY_INTERVAL_DAYS, type MessagingSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Gauge, Mail, MessageCircle, MessagesSquare, Moon, Siren, Smartphone } from 'lucide-react';
+import { Check, Gauge, Mail, MessageCircle, MessageSquareHeart, MessagesSquare, Moon, Siren, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -92,6 +92,17 @@ function MessagingForm({ initial, editable, appManagerCount }: { initial: Messag
               />
             )}
           </Field>
+        </FormSection>
+
+        {/* Ar-Ge tur 11: memnuniyet anketi — SMS maliyeti nedeniyle varsayılan kapalı; aynı binaya en çok 30 günde bir */}
+        <FormSection icon={<MessageSquareHeart />} title={t('surveyTitle')} description={t('surveyText', { days: SURVEY_INTERVAL_DAYS })}>
+          <SwitchRow
+            label={t('surveyEnabled')}
+            description={t('surveyEnabledHint')}
+            checked={v.surveyEnabled}
+            disabled={!editable}
+            onChange={(surveyEnabled) => setV({ ...v, surveyEnabled })}
+          />
         </FormSection>
 
         {/* Aşama 14 (Karar 6): uygulamada bildirimi açık müşteriye SMS gönderme — varsayılan kapalı; acil SMS hiç atlanmaz */}

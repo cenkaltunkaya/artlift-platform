@@ -98,7 +98,9 @@ export type QuoteTotalsView = {
 export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'costTotal' | 'profit'> & {
   customer: { id: string; name: string; status: CustomerStatus; addVat: boolean };
   elevatorIds: string[];
-  elevators: { id: string; code: string; name: string; building: { id: string; name: string } }[];
+  elevators: { id: string; code: string; name: string; building: { id: string; name: string }; warranty?: { active: boolean; until: string | null; daysLeft: number | null } }[];
+  /** Ar-Ge tur 11: tamir/parça/revizyon teklifinde garantideki asansör var ("Garanti kapsamında — ücret yazma"; engellemez). */
+  warrantyWarning?: boolean;
   fault: { id: string; number: string; status: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'RESOLVED' | 'CANCELLED'; assignee: { id: string; firstName: string; lastName: string } | null } | null;
   note: string;
   terms: string;

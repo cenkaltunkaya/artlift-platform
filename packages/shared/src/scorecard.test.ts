@@ -73,3 +73,27 @@ describe('asansör karnesi', () => {
     expect(total.uptimePercent).toBe(m.uptimePercent);
   });
 });
+
+describe('karne: memnuniyet anketi (Ar-Ge tur 11)', () => {
+  it('dönemde açılan arızaların yanıtlanmış anketleri: sayı ve ortalama; toplamda yeniden hesaplanır', () => {
+    const now = Date.parse('2026-04-15T12:00:00+03:00');
+    const input = (ratings: (number | null)[]) =>
+      elevatorScorecard({
+        elevatorCreatedAt: '2025-01-01T00:00:00Z', runState: 'WORKING', start: base, end: Date.parse('2026-05-01T00:00:00+03:00'), now,
+        targets: { ...DEFAULT_FAULT_TARGETS },
+        faults: [
+          ...ratings.map((r, i) => f({ createdAt: base + i * H, arrivedAt: base + i * H + 60_000, resolvedAt: base + i * H + 120_000, surveyRating: r })),
+          // Dönem öncesi arızanın anketi girmez.
+          f({ createdAt: base - 24 * H, arrivedAt: base - 23 * H, resolvedAt: base - 22 * H, surveyRating: 1 }),
+        ],
+        maintenances: [],
+      });
+    const a = input([5, 4, null]);
+    expect([a.surveyResponses, a.avgSurveyRating]).toEqual([2, 4.5]);
+    const b = input([2]);
+    expect([b.surveyResponses, b.avgSurveyRating]).toEqual([1, 2]);
+    const total = sumScorecards([a, b]);
+    expect([total.surveyResponses, total.avgSurveyRating]).toEqual([3, 3.7]);
+    expect(input([]).avgSurveyRating).toBeNull();
+  });
+});

@@ -37,6 +37,8 @@ function ElevatorsList() {
   const [label, setLabel] = useState(params.get('labelColor') ?? '');
   const [tech, setTech] = useState(params.get('technicianId') ?? '');
   const [runState, setRunState] = useState(() => (['WAITING_PARTS', 'NOT_WORKING'].includes(params.get('runState') ?? '') ? (params.get('runState') as string) : ''));
+  // Ar-Ge tur 11: "Garantisi bitenler (60 gün)" (garanti bitişi bugünden itibaren 60 gün içinde)
+  const [warranty, setWarranty] = useState(() => (params.get('warranty') === 'EXPIRING' ? 'EXPIRING' : ''));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const query = useDeferredValue(q.trim());
   const urlFilters = new URLSearchParams();
@@ -45,6 +47,7 @@ function ElevatorsList() {
   if (label) urlFilters.set('labelColor', label);
   if (tech) urlFilters.set('technicianId', tech);
   if (runState) urlFilters.set('runState', runState);
+  if (warranty) urlFilters.set('warranty', warranty);
   if (query) urlFilters.set('q', query);
   useFiltersInUrl(urlFilters);
   const canPrint = can('elevator.print_label');
@@ -58,7 +61,7 @@ function ElevatorsList() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
 
   const list = useInfiniteQuery({
-    queryKey: ['elevators', archived, query, region, label, tech, runState],
+    queryKey: ['elevators', archived, query, region, label, tech, runState, warranty],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ archived, limit: '100' });
       if (query) p.set('q', query);
@@ -66,6 +69,7 @@ function ElevatorsList() {
       if (label) p.set('labelColor', label);
       if (tech) p.set('technicianId', tech);
       if (runState) p.set('runState', runState);
+      if (warranty) p.set('warranty', warranty);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Elevator>>(`/elevators?${p}`);
     },
@@ -112,12 +116,14 @@ function ElevatorsList() {
             ...(region ? [{ key: 'region', label: `${t('filter.region')}: ${region}`, onRemove: () => setRegion('') }] : []),
             ...(label ? [{ key: 'label', label: `${t('filter.label')}: ${t(`label.${label as (typeof LABEL_COLORS)[number]}`)}`, onRemove: () => setLabel('') }] : []),
             ...(runState ? [{ key: 'run', label: t(`filter.${runState as 'WAITING_PARTS' | 'NOT_WORKING'}`), onRemove: () => clearRunState() }] : []),
+            ...(warranty ? [{ key: 'warranty', label: t('filter.warrantyExpiring'), onRemove: () => setWarranty('') }] : []),
             ...(tech ? [{ key: 'tech', label: `${t('filter.technician')}: ${(() => { const x = staff.data?.find((s) => s.id === tech); return x ? fullName(x) : '…'; })()}`, onRemove: () => setTech('') }] : []),
           ]}
           onClear={() => {
             setRegion('');
             setLabel('');
             setTech('');
+            setWarranty('');
             clearRunState();
           }}
         >
@@ -152,6 +158,12 @@ function ElevatorsList() {
             </option>
             <option value="WAITING_PARTS">{t('filter.WAITING_PARTS')}</option>
             <option value="NOT_WORKING">{t('filter.NOT_WORKING')}</option>
+          </Select>
+          <Select aria-label={t('filter.warranty')} value={warranty} onChange={(e) => setWarranty(e.target.value)} className="h-9 w-auto! min-w-36 text-sm">
+            <option value="">
+              {t('filter.warranty')}: {tc('all')}
+            </option>
+            <option value="EXPIRING">{t('filter.warrantyExpiring')}</option>
           </Select>
           <Select aria-label={t('filter.technician')} value={tech} onChange={(e) => setTech(e.target.value)} className="h-9 w-auto! max-w-60 min-w-36 text-sm">
             <option value="">

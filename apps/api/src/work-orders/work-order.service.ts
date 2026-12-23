@@ -1350,9 +1350,9 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         for (const e of installing) {
           await tx.elevator.update({
             where: { id: e.id },
-            data: { lifecycle: 'ACTIVE', warrantyUntil: toDay(warrantyUntil), warrantyStatus: 'IN_WARRANTY', installYear: e.installYear ?? Number(day.slice(0, 4)), version: { increment: 1 } },
+            data: { lifecycle: 'ACTIVE', warrantyUntil: toDay(warrantyUntil), warrantyStatus: 'IN_WARRANTY', handoverDate: toDay(day), installYear: e.installYear ?? Number(day.slice(0, 4)), version: { increment: 1 } },
           });
-          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'elevator.activate', entityType: 'elevator', entityId: e.id, after: { lifecycle: 'ACTIVE', warrantyUntil, workOrderId: id }, ip });
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'elevator.activate', entityType: 'elevator', entityId: e.id, after: { lifecycle: 'ACTIVE', warrantyUntil, handoverDate: day, workOrderId: id }, ip });
         }
         const elevatorIds = installing.length ? installing.map((e) => e.id) : w.elevatorIds;
         const q = await this.quotes.createInTx(

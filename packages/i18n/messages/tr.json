@@ -7416,6 +7416,7 @@
       "dueToday": "Vadesi bugün gelen veya geçmiş"
     },
     "cash": {
+      "scopeNote": "Buradaki bakiyeler yalnız bu programa girilen tahsilat, virman, avans ve personel harcamalarını gösterir. Tedarikçi ödemesi, kira, yakıt, vergi gibi giderler burada tutulmaz; gerçek kasa ve banka bakiyesi için muhasebe programınıza (BAYT) bakın.",
       "chequeSplit": "Nakit {cash} · tahsil edilmemiş çek {cheque}",
       "title": "Kasa ve bankalar",
       "description": "Açıklama",

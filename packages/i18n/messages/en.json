@@ -7416,6 +7416,7 @@
       "dueToday": "Due today or overdue"
     },
     "cash": {
+      "scopeNote": "Balances here only reflect collections, transfers, advances and staff expenses entered in this program. Supplier payments, rent, fuel, taxes and similar expenses are not tracked here; check your accounting software (BAYT) for the real cash and bank balance.",
       "chequeSplit": "Cash {cash} · uncollected cheques {cheque}",
       "title": "Cash & banks",
       "description": "Description",

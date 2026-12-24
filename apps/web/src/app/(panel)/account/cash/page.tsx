@@ -9,7 +9,7 @@ import { MoneyInput, useMoney } from '@/components/account/parts';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fetchPage, type CashAccount, type CashAccountType, type CashMovement, type Payment } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -374,6 +374,10 @@ export default function CashPage() {
           )
         }
       />
+      {/* Denetim 24.12.2026 (urun-06): bu ekran gider tutmaz; bakiye gerçek kasa/banka ile aynı sanılmasın. */}
+      <div data-testid="cash-scope-note">
+        <Alert tone="brand">{t('scopeNote')}</Alert>
+      </div>
       {accounts.isLoading ? (
         <Skeleton className="h-48" />
       ) : (

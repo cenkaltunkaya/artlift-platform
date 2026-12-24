@@ -57,6 +57,18 @@ export type OutboxItem = {
    * (teknisyenin bildirdiği arıza sessizce telefonda kalmasın).
    */
   alwaysReport?: boolean;
+  /**
+   * 24.12.2026 denetim (mobil-03): art arda alınan sunucu hatası (5xx) sayısı ve ilkinin anı. Sınır aşılınca kayıt
+   * "işlenemedi" olur (`stuck`), ofise iletilir ve sıra devam eder (`outboxStuck`, packages/shared).
+   */
+  serverErrors?: number;
+  serverErrorSince?: string | null;
+  stuck?: boolean;
+  /**
+   * 24.12.2026 denetim (mobil-10): ofise iletme kalıcı hata aldı (ör. kayıt çok büyük). Yeniden denenmez; teknisyen
+   * içeriği görür ve onaylayarak listeden kaldırabilir.
+   */
+  reportFailed?: boolean;
   /** Sunucunun başarı yanıtından saklanan kısa özet (ör. açılan arızanın kimliği ve numarası). */
   result?: OutboxResult | null;
   sentAt: string | null;

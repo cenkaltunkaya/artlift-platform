@@ -1,6 +1,9 @@
 import {
   classifyOutboxResponse,
+  isOutboxServerError,
   isRuleRejection,
+  OUTBOX_HANDOVER_MIN_SERVER_ERRORS,
+  outboxStuck,
   outboxReminderDue,
   outboxRetryDelayMs,
   type OutboxOutcome,
@@ -16,6 +19,8 @@ import type { FileStore, LocalDb, NewOutboxItem, OutboxItem, OutboxResult } from
  * - 401 SESSION_WIPE → yerel veri silinir
  * - 400/403/404/409/410/422 (ve diğer 4xx) → İŞLENEMEDİ: ham kayıt `POST /field/unprocessed`'e, kuyruk sıradakine geçer
  *   (Ar-Ge tur 6 kalanları: form taşımayan işlemin kural reddi ofise iletilmez; `ruleRejected`, teknisyen düzeltir)
+ * - mobil-03 (24.12.2026): aynı kayıt art arda 10 kez 5xx alırsa ya da ilk 5xx'ten beri 2 saat geçtiyse "işlenemedi" olur,
+ *   ofise iletilir ve sıra devam eder (tek kayıt arkasındakileri sonsuza kadar bekletmez)
  * Sıra korunur; paralel gönderim yok.
  */
 
@@ -62,6 +67,13 @@ export type ResendResult = { kind: ResendKind; item: OutboxItem | null; blockedB
  */
 export const canResend = (item: Pick<OutboxItem, 'status' | 'reported'>) =>
   item.status === 'PENDING' || (item.status === 'UNPROCESSED' && !item.reported);
+
+/**
+ * mobil-03: bekleyen kayıt elle ofise devredilebilir mi ("Ofise ilet ve devam et"): sunucuya ulaşıp art arda en az 3 kez
+ * sunucu hatası almış olmalı. Çekimsizlik / oturum beklemesinde devredilmez (ofise de ulaşılamaz; kayıt zaten gidecek).
+ */
+export const canHandOver = (item: Pick<OutboxItem, 'status' | 'serverErrors'>) =>
+  item.status === 'PENDING' && (item.serverErrors ?? 0) >= OUTBOX_HANDOVER_MIN_SERVER_ERRORS;
 
 /**
  * İlk deneme sunucuya ulaşmış ama yanıt kaybolmuşsa, tekrar gönderimde gelen bu kodlar "zaten yapıldı" demektir:
@@ -170,7 +182,7 @@ export class Outbox {
     const item = await this.d.db.outboxGet(clientId);
     if (!item || !canResend(item)) return { kind: 'NOT_ALLOWED', item, blockedBy: null, sent: 0 };
     if (item.status === 'UNPROCESSED') {
-      await this.d.db.outboxUpdate(clientId, { status: 'PENDING', nextAttemptAt: null, ruleRejected: false });
+      await this.d.db.outboxUpdate(clientId, { status: 'PENDING', nextAttemptAt: null, ruleRejected: false, stuck: false, serverErrors: 0, serverErrorSince: null, reportFailed: false });
       this.d.onChange?.();
       await idle();
     }
@@ -261,12 +273,38 @@ export class Outbox {
       }
       // RETRY veya REFRESH (istemci yenilemeyi denedi, olmadı): kuyruk durur, artan aralıkla tekrar.
       const ambiguous = !res.status || res.status >= 500 || res.status === 408;
+      // mobil-03: kayda özel sunucu hatası sayılır; sınır aşılınca kayıt ofise devredilir ve sıra devam eder.
+      const serverError = isOutboxServerError(res);
+      const serverErrors = serverError ? (item.serverErrors ?? 0) + 1 : (item.serverErrors ?? 0);
+      const serverErrorSince = serverError ? (item.serverErrorSince ?? this.now().toISOString()) : (item.serverErrorSince ?? null);
+      if (serverError && outboxStuck({ serverErrors, since: serverErrorSince ? new Date(serverErrorSince) : null }, this.now())) {
+        await this.d.db.outboxUpdate(item.clientId, {
+          status: 'UNPROCESSED',
+          attempts,
+          ambiguous: true,
+          serverErrors,
+          serverErrorSince,
+          stuck: true,
+          ruleRejected: false,
+          lastErrorStatus: res.status ?? null,
+          lastErrorCode: res.code ?? null,
+          lastErrorMessageKey: res.messageKey ?? null,
+          lastErrorMeta: res.meta ?? null,
+        });
+        result.unprocessed++;
+        triedReport.add(item.clientId);
+        await this.report(item.clientId);
+        this.d.onChange?.();
+        continue;
+      }
       await this.d.db.outboxUpdate(item.clientId, {
         status: 'PENDING',
         attempts,
         ambiguous: item.ambiguous || ambiguous,
         lastErrorStatus: res.status ?? null,
         lastErrorCode: res.code ?? null,
+        serverErrors,
+        serverErrorSince,
         nextAttemptAt: new Date(this.now().getTime() + outboxRetryDelayMs(attempts)).toISOString(),
       });
       result.stopped = outcome;
@@ -297,6 +335,20 @@ export class Outbox {
     } else if (r === 'OK_NO_FILES') {
       await this.d.db.outboxUpdate(clientId, { reported: true });
     }
+  }
+
+  /**
+   * mobil-03 — "Ofise ilet ve devam et": art arda sunucu hatası alan bekleyen kayıt, otomatik sınırı (10 deneme / 2 saat)
+   * beklemeden "işlenemedi" yapılıp ofise iletilir; sıra arkadaki kayıtlarla devam eder. Kayıt silinmez.
+   */
+  async handOver(clientId: string): Promise<boolean> {
+    while (this.flushing) await this.flushing.catch(() => undefined);
+    const item = await this.d.db.outboxGet(clientId);
+    if (!item || !canHandOver(item)) return false;
+    await this.d.db.outboxUpdate(clientId, { status: 'UNPROCESSED', stuck: true, ruleRejected: false, lastErrorStatus: item.lastErrorStatus ?? 500 });
+    await this.report(clientId);
+    this.d.onChange?.();
+    return true;
   }
 
   /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse ya da kural reddiyse). */

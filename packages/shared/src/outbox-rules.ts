@@ -90,3 +90,20 @@ export function isRuleRejection(action: string | null | undefined, code: string 
   if (!action || !code) return false;
   return (RULE_REJECTION_ACTIONS as readonly string[]).includes(action) && (RULE_REJECTION_CODES as readonly string[]).includes(code);
 }
+
+/**
+ * 24.12.2026 denetim (mobil-03): sırada takılan kayıt. Kuyruk sırayla gider; en öndeki kayıt sunucuya ULAŞTIĞI hâlde
+ * sürekli sunucu hatası (5xx) alırsa arkasındaki kayıtları sonsuza kadar bekletmesin diye "işlenemedi" sayılıp ofise
+ * iletilir ve sıra devam eder. Ağ hatası, 401, 408, 426 ve 429 sayılmaz (kayda özel değil; hepsi için geçerli bekleme).
+ * - `OUTBOX_STUCK_MAX_SERVER_ERRORS` ardışık 5xx, ya da
+ * - ilk 5xx'ten beri `OUTBOX_STUCK_MAX_MS` geçti ve en az `OUTBOX_HANDOVER_MIN_SERVER_ERRORS` kez denendi.
+ * Teknisyen `OUTBOX_HANDOVER_MIN_SERVER_ERRORS` ardışık 5xx'ten sonra elle de devredebilir ("Ofise ilet ve devam et").
+ */
+export const OUTBOX_STUCK_MAX_SERVER_ERRORS = 10;
+export const OUTBOX_STUCK_MAX_MS = 2 * 3_600_000;
+export const OUTBOX_HANDOVER_MIN_SERVER_ERRORS = 3;
+export const isOutboxServerError = (r: OutboxResponse) => (r.status ?? 0) >= 500;
+export function outboxStuck(s: { serverErrors: number; since: Date | null }, now: Date): boolean {
+  if (s.serverErrors >= OUTBOX_STUCK_MAX_SERVER_ERRORS) return true;
+  return s.serverErrors >= OUTBOX_HANDOVER_MIN_SERVER_ERRORS && !!s.since && now.getTime() - s.since.getTime() >= OUTBOX_STUCK_MAX_MS;
+}

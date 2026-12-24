@@ -10994,7 +10994,11 @@
           "UNPROCESSED": "İşlenemedi",
           "RULE": "Sizin düzeltmeniz gerekiyor"
         },
-        "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz."
+        "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz.",
+        "handOver": "Ofise ilet ve devam et",
+        "handOverConfirm": "Sunucu bu kaydı art arda işleyemedi ve arkasındaki kayıtları bekletiyor. Kayıt fotoğraflarıyla ofise iletilecek; ofis elle işleyecek. Sıradaki kayıtlar gönderilmeye devam edecek.",
+        "handOverHint": "Bu kayıt sunucu hatası alıyor ve arkasındaki kayıtları bekletiyor.",
+        "stuckReason": "Sunucu bu kaydı art arda işleyemedi (sunucu hatası). Sıra bekletilmesin diye ofise devredildi."
       },
       "me": {
         "profile": "Profil",

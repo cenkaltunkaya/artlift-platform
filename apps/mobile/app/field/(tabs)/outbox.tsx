@@ -7,7 +7,8 @@ import { useOutbox } from '../../../src/field/data';
 import { supersededByLater, waitingReason } from '../../../src/field/feedback';
 import { useLocale, useRejectionText, useRuleHint } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
-import { canResend, type ResendResult } from '../../../src/offline/outbox';
+import { confirmThen } from '../../../src/field/fault-ui';
+import { canHandOver, canResend, type ResendResult } from '../../../src/offline/outbox';
 import type { OutboxStatus } from '../../../src/offline/types';
 import { T } from '../../../src/ui/theme';
 import { Badge, Button, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
@@ -77,7 +78,7 @@ export default function OutboxScreen() {
             {o.status === 'UNPROCESSED' ? (
               <>
                 {/* Sunucunun ret sebebi anlaşılır metinle (ör. "QR gerekli", "binaya 7300 m uzaktasınız"). */}
-                <P small bold tone="danger">{t('reason', { reason: reasonText(o) })}</P>
+                <P small bold tone="danger">{o.stuck ? t('stuckReason') : t('reason', { reason: reasonText(o) })}</P>
                 {/* Ar-Ge tur 6 kalanları: kural reddi ofise gitmez; sebebe göre ne yapılacağı yazılır. */}
                 {o.ruleRejected ? (
                   <>
@@ -110,6 +111,25 @@ export default function OutboxScreen() {
                 disabledReason={online ? undefined : tc('needsConnection')}
                 onPress={() => void resend(o.clientId)}
               />
+            )}
+            {/* mobil-03: sunucu hatasında takılan kayıt arkadakileri bekletmesin: ofise devredilir, sıra devam eder. */}
+            {canHandOver(o) && (
+              <>
+                <P small tone="warning">{t('handOverHint')}</P>
+                <Button
+                  small
+                  variant="secondary"
+                  title={t('handOver')}
+                  testID="outbox-hand-over"
+                  disabled={!online || busy || !!resending}
+                  disabledReason={online ? undefined : tc('needsConnection')}
+                  onPress={() =>
+                    confirmThen(t('handOver'), t('handOverConfirm'), t('handOver'), tc('cancel'), () => {
+                      void services.outbox.handOver(o.clientId).then(() => flushNow());
+                    })
+                  }
+                />
+              </>
             )}
             {(o.status === 'SENT' || (o.status === 'UNPROCESSED' && (o.reported || o.ruleRejected))) && (
               <Button small variant="ghost" title={t('dismiss')} onPress={() => void services.outbox.dismiss(o.clientId)} />

@@ -10994,7 +10994,11 @@
           "UNPROCESSED": "Not processed",
           "RULE": "Needs your action"
         },
-        "ruleRejected": "Not sent to the office; remove it from the list once fixed."
+        "ruleRejected": "Not sent to the office; remove it from the list once fixed.",
+        "handOver": "Hand over to office and continue",
+        "handOverConfirm": "The server could not process this record several times and it is holding up the records behind it. It will be handed over to the office with its photos; the office will process it manually. The remaining records will keep sending.",
+        "handOverHint": "This record keeps getting a server error and is holding up the records behind it.",
+        "stuckReason": "The server could not process this record after repeated tries (server error). It was handed over to the office so the queue is not held up."
       },
       "me": {
         "profile": "Profile",

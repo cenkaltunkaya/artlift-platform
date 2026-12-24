@@ -468,6 +468,26 @@ describe('Tahsilat', () => {
     expect(await notes(s.office.client, 'payment.cheque_bounced')).toHaveLength(1);
   });
 
+  it('backend-para-15: kasa bakiyesinde tahsil edilmemiş çek ayrı gösterilir; tahsil edilince ya da karşılıksız çıkınca ayrımdan düşer', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    await owner.post('/payments', { customerId: s.c.id, amount: '1000', method: 'CASH', payerName: 'Ceren' });
+    await owner.post('/payments', { customerId: s.c.id, amount: '1500', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'A-1', dueOn: addDays(TODAY, 30) } });
+    await owner.post('/payments', { customerId: s.c.id, amount: '700', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'A-2', dueOn: addDays(TODAY, 40) } });
+    const centralOf = async () => ((await owner.get('/cash-accounts')).body as { isDefault: boolean; balance: string; chequeBalance: string; cashBalance: string }[]).find((a) => a.isDefault)!;
+    expect(await centralOf()).toMatchObject({ balance: '3200.00', chequeBalance: '2200.00', cashBalance: '1000.00' });
+    const cheques = (await owner.get('/cheques')).body.items as { id: string; chequeNo: string }[];
+    const id = (no: string) => cheques.find((c) => c.chequeNo === no)!.id;
+    // Bankaya verilen çek hâlâ tahsil edilmemiştir.
+    await owner.post(`/cheques/${id('A-1')}/status`, { status: 'DEPOSITED' });
+    expect((await centralOf()).chequeBalance).toBe('2200.00');
+    await owner.post(`/cheques/${id('A-1')}/status`, { status: 'COLLECTED' });
+    expect(await centralOf()).toMatchObject({ balance: '3200.00', chequeBalance: '700.00', cashBalance: '2500.00' });
+    await owner.post(`/cheques/${id('A-2')}/status`, { status: 'DEPOSITED' });
+    await owner.post(`/cheques/${id('A-2')}/status`, { status: 'BOUNCED', note: 'Karşılıksız' });
+    expect(await centralOf()).toMatchObject({ balance: '2500.00', chequeBalance: '0.00', cashBalance: '2500.00' });
+  });
+
   it('kasa/banka: banka hesabı, virman, bakiyesi olan hesap arşivlenmez', async () => {
     const s = await setup();
     await manualDebit(s.c.id, '5000');

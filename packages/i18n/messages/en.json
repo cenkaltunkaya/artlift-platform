@@ -7118,6 +7118,7 @@
       "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt."
     },
     "cash": {
+      "chequeSplit": "Cash {cash} · uncollected cheques {cheque}",
       "title": "Cash & banks",
       "description": "Description",
       "addAccount": "Add account",

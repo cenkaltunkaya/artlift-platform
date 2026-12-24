@@ -7118,6 +7118,7 @@
       "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır."
     },
     "cash": {
+      "chequeSplit": "Nakit {cash} · tahsil edilmemiş çek {cheque}",
       "title": "Kasa ve bankalar",
       "description": "Açıklama",
       "addAccount": "Hesap ekle",

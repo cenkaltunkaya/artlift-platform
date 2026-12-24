@@ -248,6 +248,17 @@ export class PaymentService {
       const bal = new Map(sums.map((s) => [s.cashAccountId, s._sum.amount ?? ZERO]));
       const undelivered = await tx.payment.groupBy({ by: ['cashAccountId'], where: { reversedAt: null, handedOverAt: null, cashAccount: { type: 'STAFF' } }, _count: { _all: true } });
       const und = new Map(undelivered.map((u) => [u.cashAccountId, u._count._all]));
+      // Tahsil edilmemiş çekler (denetim backend-para-15): bakiyenin içindedir ama elde nakit değildir; ayrı gösterilir.
+      // Çek bulunduğu hesapta sayılır (teslim alındıysa teslim alınan hesap). Para hareketi kuralı değişmedi.
+      const cheques = await tx.payment.findMany({
+        where: { method: 'CHEQUE', reversedAt: null, cheque: { status: { in: ['IN_PORTFOLIO', 'DEPOSITED'] } } },
+        select: { amount: true, spentAmount: true, cashAccountId: true, handedOverAt: true, handoverAccountId: true },
+      });
+      const chq = new Map<string, Prisma.Decimal>();
+      for (const c of cheques) {
+        const at = c.handedOverAt && c.handoverAccountId ? c.handoverAccountId : c.cashAccountId;
+        chq.set(at, (chq.get(at) ?? ZERO).plus(c.amount.minus(c.spentAmount)));
+      }
       const users = await this.users(tx, rows.map((r) => r.userId));
       return rows.map((a) => ({
         id: a.id,
@@ -258,6 +269,9 @@ export class PaymentService {
         isDefault: a.isDefault,
         user: a.userId ? (users.get(a.userId) ?? null) : null,
         balance: money(bal.get(a.id) ?? ZERO),
+        /** Bakiyenin içindeki tahsil edilmemiş çek tutarı ve çek hariç (nakit/banka) kısım */
+        chequeBalance: money(chq.get(a.id) ?? ZERO),
+        cashBalance: money((bal.get(a.id) ?? ZERO).minus(chq.get(a.id) ?? ZERO)),
         undeliveredCount: und.get(a.id) ?? 0,
         archivedAt: a.archivedAt,
         version: a.version,

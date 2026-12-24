@@ -69,6 +69,7 @@ const toneDot: Record<Tone, string> = {
  */
 export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {}) {
   const t = useTranslations('dashboard.overview');
+  const tc = useTranslations('common');
   const can = useCan();
   const d = useDate();
   const day = useDay();
@@ -127,7 +128,15 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   const mTotal = mc ? mc.PLANNED + mc.IN_PROGRESS + mc.COMPLETED : 0;
   const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;
   const overdueMaintenance = maintenance.data?.when?.OVERDUE;
-  const n = (v: number | string | undefined) => (v === undefined ? '…' : v);
+  // Veri hiç alınamadıysa sayı yerinde sonsuza dek "…" kalmaz: "—" ve altında "Bilgi yüklenemedi" (denetim 24.12, gorsel-01).
+  const dead = (q: { isError: boolean; data: unknown; isFetching: boolean }) => q.isError && q.data === undefined && !q.isFetching;
+  const n = (v: number | string | undefined, q?: Parameters<typeof dead>[0]) => (v === undefined ? (q && dead(q) ? '—' : '…') : v);
+  const tileFailed = (q: Parameters<typeof dead>[0]) =>
+    dead(q) ? (
+      <span data-testid="tile-load-error" className="mt-1 block text-xs text-danger">
+        {tc('loadError.short')}
+      </span>
+    ) : null;
   // "Onay bekleyen iş": işe dönüşmeyen teklif ve işlenemeyen saha kaydı kendi satırlarında ayrı sayılır.
   const { counts: ic, visible: iv } = inbox;
   const pendingApprovals = ic.staff + ic.parts + ic.portal + ic.inspections + ic.deletion;
@@ -147,8 +156,11 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
     seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
-  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09).
-  const attentionFailed = [seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts].some((q) => q && q.isError && q.data === undefined);
+  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09). gorsel-01: kutuyu
+  // besleyen bütün kaynaklar sayılır (etiket, iş emri, stok, işe dönüşmeyen teklif de); bir kısmı geldiyse gelenler
+  // listelenir, altına "Bilgi yüklenemedi – Tekrar dene" satırı eklenir.
+  const attentionSources = [seeFaults && faults, seeQuotes && expiringQuotes, seeQuotes && notStarted, seeContracts && contracts, seeInspections && labels, seeWorkOrders && overdue, seeStock && critical];
+  const attentionFailed = attentionSources.some((q) => q && q.isError && q.data === undefined);
   const attentionLoading = (seeFaults && faults.isLoading) || (seeQuotes && expiringQuotes.isLoading) || (seeContracts && contracts.isLoading) || inbox.loading;
 
   // Yaklaşan bitişler: 7 gün içinde süresi dolacak teklifler + 30 gün içinde biten sözleşmeler, en yakın önce.
@@ -194,11 +206,14 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               tone="danger"
               alert={!!fc?.OPEN}
               label={t('tile.openFaults')}
-              value={n(openFaults)}
-            />
+              value={n(openFaults, faults)}
+            >
+              {tileFailed(faults)}
+            </StatTile>
           )}
           {seeMaintenance && (
-            <StatTile href="/maintenance" icon={<ClipboardCheck />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : '…'}>
+            <StatTile href="/maintenance" icon={<ClipboardCheck />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : n(undefined, maintenance)}>
+              {tileFailed(maintenance)}
               {mc && mTotal > 0 && (
                 <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
                   <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${mPct}%` }} />
@@ -213,10 +228,12 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               tone="danger"
               alert={!!overdueMaintenance}
               label={t('tile.overdueMaintenance')}
-              value={n(overdueMaintenance ?? (maintenance.data ? 0 : undefined))}
-            />
+              value={n(overdueMaintenance ?? (maintenance.data ? 0 : undefined), maintenance)}
+            >
+              {tileFailed(maintenance)}
+            </StatTile>
           )}
-          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.byStatus.SENT ?? (quoteStats.data ? 0 : undefined))} />}
+          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.byStatus.SENT ?? (quoteStats.data ? 0 : undefined), quoteStats)}>{tileFailed(quoteStats)}</StatTile>}
         </div>
       )}
       {afterTiles}
@@ -230,8 +247,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               <Skeleton className="h-11" />
               <Skeleton className="h-11" />
             </div>
-          ) : attentionFailed ? (
-            <QueryPending queries={[seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts]}>{null}</QueryPending>
+          ) : attentionFailed && attention.length === 0 ? (
+            <QueryPending queries={attentionSources}>{null}</QueryPending>
           ) : attention.length === 0 ? (
             <div className="flex items-center gap-3 px-5 py-6">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-success-soft text-success ring-1 ring-success/15 ring-inset">
@@ -253,6 +270,11 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                   </Link>
                 </li>
               ))}
+              {attentionFailed && (
+                <li>
+                  <QueryPending queries={attentionSources}>{null}</QueryPending>
+                </li>
+              )}
             </ul>
           )}
         </Card>

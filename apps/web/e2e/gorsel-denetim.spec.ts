@@ -1,0 +1,43 @@
+import { expect, test, type Page } from '@playwright/test';
+import { loginOwner } from './helpers';
+
+/** Denetim 24.12.2026, "görsel" grubu (gorsel-XX): vitrin alanları, boş/hata durumları, simge dili. */
+
+const fail500 = { status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'INTERNAL', messageKey: 'errors.internal' }) };
+const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+const emptyPage = { items: [], nextCursor: null };
+
+/** Panel verisini (oturum ve firma bilgisi hariç) sunucu hatasına çevirir. */
+const failData = (page: Page) => page.route(/\/api\/v1\/(?!me\b|auth\/|public\/)/, (route) => route.fulfill(fail500));
+
+test('gorsel-01: sunucu hatasında ana sayfa "dikkat isteyen iş yok" demez; sayı kutuları "yüklenemedi" der', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  await failData(page);
+  await page.goto('/');
+  const card = page.getByTestId('attention-card');
+  await expect(card.getByTestId('load-error-inline')).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText('Şu an dikkat isteyen bir iş yok.')).toHaveCount(0);
+  // Sayılar: sonsuz "…" yerine "—" (bilgisayarda karşılama kutusunda, telefonda kutuda "Bilgi yüklenemedi." ile).
+  const openFaults = page.getByRole('link', { name: /Açık arıza/ }).first();
+  await expect(openFaults).toContainText('—', { timeout: 40_000 });
+  await expect(openFaults).not.toContainText('…');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('tile-load-error').first()).toBeVisible();
+});
+
+test('gorsel-01: kaynaklardan yalnız biri (etiketler) alınamazsa da "iş yok" yazılmaz', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  await page.route(/\/api\/v1\/faults\?tab=open/, (r) => r.fulfill(json({ ...emptyPage, counts: { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0 } })));
+  await page.route(/\/api\/v1\/quotes\?view=expiring/, (r) => r.fulfill(json(emptyPage)));
+  await page.route(/\/api\/v1\/quotes\/not-started/, (r) => r.fulfill(json({ count: 0, items: [] })));
+  await page.route(/\/api\/v1\/contracts\?expiringWithin/, (r) => r.fulfill(json(emptyPage)));
+  await page.route(/\/api\/v1\/work-orders\?overdue/, (r) => r.fulfill(json(emptyPage)));
+  await page.route(/\/api\/v1\/materials\?/, (r) => r.fulfill(json(emptyPage)));
+  await page.route(/\/api\/v1\/inspections\/overview/, (r) => r.fulfill(fail500));
+  await page.goto('/');
+  const card = page.getByTestId('attention-card');
+  await expect(card.getByTestId('load-error-inline')).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText('Şu an dikkat isteyen bir iş yok.')).toHaveCount(0);
+});

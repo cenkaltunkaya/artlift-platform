@@ -7,6 +7,7 @@ import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { AppProvider, useApp } from '../src/app-state';
+import { gateRedirect } from '../src/auth/gate';
 import type { Side } from '../src/auth/session';
 import { openWeb } from '../src/components/web-link';
 import { I18nProvider } from '../src/i18n';
@@ -15,32 +16,16 @@ import { appRouteForUrl } from '../src/push/channels';
 import { Button, H1, Loading, P } from '../src/ui/kit';
 import { T, useColors } from '../src/ui/theme';
 
-/** Güncelleme ekranındayken bile açılabilen yollar (bekleyen kayıtlar gönderilebilsin). */
-const ALLOWED_WHEN_OUTDATED = new Set(['update', 'outbox']);
-
 function Gate() {
   const { session, update } = useApp();
   const segments = useSegments() as string[];
-  const first = segments[0] ?? '';
-  const last = segments[segments.length - 1] ?? '';
+  const path = segments.join('/');
 
+  // Nereye gidileceğine saf işlev karar verir (src/auth/gate.ts; birim testi yanında).
   useEffect(() => {
-    if (session.status === 'loading') return;
-    if (update && !ALLOWED_WHEN_OUTDATED.has(last)) {
-      router.replace('/update');
-      return;
-    }
-    if (session.status === 'signedOut') {
-      if (first !== 'login') router.replace('/login');
-      return;
-    }
-    if (!session.side) {
-      if (first !== 'choose-side') router.replace('/choose-side');
-      return;
-    }
-    const allowedRoots = new Set([session.side, 'account', 'q', 'update', 'choose-side']);
-    if (!allowedRoots.has(first)) router.replace(`/${session.side}` as never);
-  }, [session, update, first, last]);
+    const to = gateRedirect({ session, update: !!update, segments: path ? path.split('/') : [] });
+    if (to) router.replace(to as never);
+  }, [session, update, path]);
 
   // Bildirime dokunulunca ilgili ekran (uygulamada yoksa web). Web ön izlemesinde bildirim modülü yok.
   const side = session.status === 'signedIn' ? session.side : null;

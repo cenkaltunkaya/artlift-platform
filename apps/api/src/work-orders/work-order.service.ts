@@ -36,6 +36,8 @@ import {
   type DriveType,
   type WorkOrderSection,
   type WorkOrderType,
+  WORK_ORDER_CANCELLED_NOTIFICATION,
+  WORK_ORDER_REMOVED_NOTIFICATION,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber, reserveSequence } from '../db/document-sequence.js';
@@ -787,6 +789,10 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const leaveConflicts = await this.leaveConflicts(tx, [...wanted.keys()], input.plannedStart, input.plannedEnd ?? input.plannedStart);
       const newcomers = add.map(([u]) => u).filter((u) => !current.some((m) => m.userId === u));
       await notifyUsers(tx, auth.tenantId, newcomers, 'workorder.assigned', { workOrderId: id, number: w.number, building: w.building.name, plannedStart: input.plannedStart });
+      // Denetim 24.12.2026 (backend-saha-07): ekipten çıkarılan kişiye haber (rolü değişen çıkarılmış sayılmaz; işlemi
+      // yapanın kendisine gitmez). İş emrini artık açamayabileceği için bildirim kayda bağlanmaz.
+      const removed = current.map((m) => m.userId).filter((u) => !wanted.has(u) && u !== auth.userId);
+      await notifyUsers(tx, auth.tenantId, removed, WORK_ORDER_REMOVED_NOTIFICATION, { number: w.number, building: w.building.name });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -1660,6 +1666,9 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     }
     await tx.workOrder.update({ where: { id: w.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason, version: { increment: 1 } } });
     await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.cancel', entityType: 'work_order', entityId: w.id, before: { status: w.status }, after: { status: 'CANCELLED', reason }, ip });
+    // Denetim 24.12.2026 (backend-saha-07): ekibe "iptal edildi" bildirimi (iptal edenin kendisine gitmez).
+    const team = w.members.map((m) => m.userId).filter((u) => u !== auth.userId);
+    await notifyUsers(tx, auth.tenantId, team, WORK_ORDER_CANCELLED_NOTIFICATION, { workOrderId: w.id, number: w.number, building: w.building.name });
   }
 
   /**

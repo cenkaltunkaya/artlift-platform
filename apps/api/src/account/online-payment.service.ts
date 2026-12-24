@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import type { OnlinePaymentSettings } from '@artlift/shared';
@@ -12,19 +12,44 @@ import { SettingsService } from '../settings/settings.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { newPublicToken } from '../field/uploads.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { OnlinePayment, Prisma } from '../generated/prisma/client.js';
 import { AccountService } from './account.service.js';
 import { PaymentService } from './payment.service.js';
-import { PAYMENT_GATEWAY, type PaymentGateway } from './payment-provider.js';
+import { PAYMENT_GATEWAY, type CheckoutResult, type PaymentGateway, type PaymentQueryResult } from './payment-provider.js';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 import { balanceOf, D, lockCustomer, money, SEQ, todayIso } from './ledger.js';
+
+/** Bekleyen ödemeler bu aralıkla sağlayıcıya sorulur. */
+export const ONLINE_PAYMENT_POLL_MS = 5 * 60_000;
+/** Yeni başlatılan girişim bu süre dolmadan sorulmaz (müşteri formda; geri dönüş zaten gelecek). */
+export const ONLINE_PAYMENT_POLL_MIN_AGE_MS = 2 * 60_000;
+/**
+ * Ödeme formunun süresi (iyzico'da belirteç 30 dk geçerli; 3D doğrulaması için pay bırakılır). Bu süreden sonra hâlâ
+ * ödenmemiş girişim "süresi doldu" olarak kapanır; önce kapatılmaz (müşteri formda olabilir, kartı reddedilip yeniden deneyebilir).
+ */
+export const ONLINE_PAYMENT_EXPIRE_MS = 60 * 60_000;
+/** Bir turda firma başına en çok bu kadar girişim sorulur (en eskiden başlanır; kalan sonraki tura). */
+const POLL_BATCH = 100;
+
+export interface ReconcileResult {
+  checked: number;
+  succeeded: number;
+  failed: number;
+  expired: number;
+  /** Sağlayıcıya ulaşılamadı / sorgulanamadı: beklemede kaldı, sonraki turda yeniden denenecek */
+  errors: number;
+}
 
 /**
  * Online ödeme (Aşama 10): portal → sağlayıcının ödeme sayfası → geri dönüş → sunucudan sağlayıcıya doğrulama sorgusu →
  * tek tahsilat. Aynı geri dönüş ikinci kez gelse de `status = PENDING` koşullu güncelleme yalnızca bir kez başarır.
+ * Geri dönüş hiç gelmezse (müşteri sayfayı kapattı) arka plan işi bekleyen girişimi sağlayıcıya sorar (`reconcilePending`).
  */
 @Injectable()
-export class OnlinePaymentService {
+export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('OnlineÖdeme');
+  private timer?: NodeJS.Timeout;
+  private reconciling = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -36,6 +61,19 @@ export class OnlinePaymentService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** Bekleyen ödeme sorgusu 5 dakikada bir (testte kapalı, elle çağrılır). */
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    registerJob('online_payments', ONLINE_PAYMENT_POLL_MS, 70_000);
+    const run = () => void trackJob('online_payments', () => this.reconcilePending()).catch((e) => this.logger.error(e));
+    setTimeout(run, 70_000).unref();
+    this.timer = setInterval(run, ONLINE_PAYMENT_POLL_MS);
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
 
   // ---------- Ayarlar (payment.settings) ----------
 
@@ -178,19 +216,29 @@ export class OnlinePaymentService {
       this.logger.error(`Ödeme sonucu sorgulanamadı (${row.id}): ${(e as Error).message}`);
       return { redirect: portal('pending', row.id), outcome: 'FAILED' };
     }
+    const outcome = await this.settle(tenantId, row, result, tenant.defaultLocale, 'callback');
+    return { redirect: portal(outcome === 'FAILED' ? 'failed' : 'success', row.id), outcome };
+  }
+
+  /**
+   * Sağlayıcı sonucunu girişime işler (geri dönüş ve arka plan sorgusu aynı yolu kullanır). Başarı ancak konuşma kimliği,
+   * belirteç ve tutar tutuyorsa kabul edilir; tahsilat `status = PENDING` koşullu geçişiyle TEK kez yazılır
+   * (eşzamanlı geri dönüş + sorgu ya da iki sunucu aynı anda çalışsa da ikincisi ALREADY döner).
+   */
+  private async settle(tenantId: string, row: OnlinePayment, result: CheckoutResult, locale: string, via: 'callback' | 'poll'): Promise<'SUCCEEDED' | 'FAILED' | 'ALREADY'> {
     const amountOk = result.paidPrice !== null && D(result.paidPrice).eq(row.amount);
     const ok = result.success && result.conversationId === row.conversationId && (!result.token || result.token === row.providerToken) && amountOk;
     const raw = result.summary as Prisma.InputJsonValue;
     if (!ok) {
+      if (result.success) this.logger.error(`Sağlayıcı "ödendi" dedi ama kayıtla tutmuyor (${row.id}): tutar ${amountOk ? 'tutuyor' : 'TUTMUYOR'}; elle inceleyin`);
       await this.prisma.tx(tenantId, async (tx) => {
         const n = await tx.onlinePayment.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status: 'FAILED', errorCode: result.errorCode ?? (amountOk ? 'MISMATCH' : 'AMOUNT_MISMATCH'), rawResult: raw, completedAt: new Date() } });
-        if (n.count) await this.audit.log(tx, { tenantId, action: 'payment.online_failed', entityType: 'online_payment', entityId: row.id, after: { errorCode: result.errorCode, amountOk } });
+        if (n.count) await this.audit.log(tx, { tenantId, action: 'payment.online_failed', entityType: 'online_payment', entityId: row.id, after: { errorCode: result.errorCode, amountOk, via } });
       });
-      return { redirect: portal('failed', row.id), outcome: 'FAILED' };
+      return 'FAILED';
     }
-    const locale = tenant.defaultLocale;
     const created = await this.account.run(tenantId, async (tx) => {
-      // Koşullu geçiş: eşzamanlı iki geri dönüşten yalnızca biri tahsilat yazar.
+      // Koşullu geçiş: eşzamanlı iki geri dönüşten (ya da geri dönüş + arka plan sorgusundan) yalnızca biri tahsilat yazar.
       const n = await tx.onlinePayment.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status: 'SUCCEEDED', rawResult: raw, completedAt: new Date() } });
       if (!n.count) return null;
       const acc = await tx.cashAccount.findFirst({ where: { type: 'ONLINE', archivedAt: null } });
@@ -225,7 +273,7 @@ export class OnlinePaymentService {
         action: 'payment.online_succeeded',
         entityType: 'payment',
         entityId: id,
-        after: { number, customerId: row.customerId, amount: row.amount.toFixed(2), onlinePaymentId: row.id, mode: row.mode },
+        after: { number, customerId: row.customerId, amount: row.amount.toFixed(2), onlinePaymentId: row.id, mode: row.mode, via },
       });
       const c = await tx.customer.findUniqueOrThrow({ where: { id: row.customerId }, select: { name: true } });
       await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'payment.manage'), 'payment.online_received', {
@@ -237,7 +285,105 @@ export class OnlinePaymentService {
       await this.payments.queueReceipt(tx, tenantId, id);
       return { id };
     });
-    if (!created) return { redirect: portal('success', row.id), outcome: 'ALREADY' };
-    return { redirect: portal('success', row.id), outcome: 'SUCCEEDED' };
+    return created ? 'SUCCEEDED' : 'ALREADY';
+  }
+
+  // ---------- Geri dönüşü gelmeyen ödemeler (arka plan işi) ----------
+
+  /**
+   * Bekleyen girişimleri sağlayıcıya sorar (denetim 24.12.2026, backend-para-02): müşteri ödeyip sayfayı kapattıysa
+   * geri dönüş gelmez, para çekilmiş olur ama tahsilat yazılmazdı. Başarılıysa tahsilat `settle` ile tek kez yazılır;
+   * form süresi dolmadan "ödenmedi/red" yanıtı girişimi kapatmaz; süre dolunca son sorgudan sonra kapanır.
+   * Sağlayıcıya ulaşılamazsa girişim beklemede kalır. Tekrar çalıştırmak güvenlidir.
+   */
+  async reconcilePending(now = new Date()): Promise<ReconcileResult> {
+    const result: ReconcileResult = { checked: 0, succeeded: 0, failed: 0, expired: 0, errors: 0 };
+    // Önceki tur bitmediyse (sağlayıcı yavaş) üst üste binmez.
+    if (this.reconciling) return result;
+    this.reconciling = true;
+    try {
+      const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+      for (const t of tenants) {
+        try {
+          await this.reconcileTenant(t.id, now, result);
+        } catch (e) {
+          result.errors++;
+          this.logger.error(`Bekleyen ödemeler taranamadı (${t.id}): ${(e as Error).message}`);
+        }
+      }
+    } finally {
+      this.reconciling = false;
+    }
+    if (result.succeeded || result.failed || result.expired || result.errors) {
+      this.logger.log(`Bekleyen ödeme sorgusu: ${result.checked} soruldu, ${result.succeeded} tahsilat yazıldı, ${result.failed} başarısız, ${result.expired} süresi doldu, ${result.errors} sorgulanamadı`);
+    }
+    return result;
+  }
+
+  private async reconcileTenant(tenantId: string, now: Date, result: ReconcileResult) {
+    const rows = await this.prisma.tx(tenantId, (tx) =>
+      tx.onlinePayment.findMany({ where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - ONLINE_PAYMENT_POLL_MIN_AGE_MS) } }, orderBy: { createdAt: 'asc' }, take: POLL_BATCH }),
+    );
+    if (!rows.length) return;
+    const locale = (await this.settings.get(tenantId)).defaultLocale;
+    for (const row of rows) {
+      try {
+        await this.reconcileOne(tenantId, row, locale, now, result);
+      } catch (e) {
+        // Tek girişimdeki hata diğerlerini durdurmaz; girişim beklemede kalır.
+        result.errors++;
+        this.logger.error(`Bekleyen ödeme işlenemedi (${row.id}): ${(e as Error).message}`);
+      }
+    }
+  }
+
+  private async reconcileOne(tenantId: string, row: OnlinePayment, locale: string, now: Date, result: ReconcileResult) {
+    const expired = now.getTime() - row.createdAt.getTime() >= ONLINE_PAYMENT_EXPIRE_MS;
+    // Ödeme formu hiç açılamamış (belirteç yok): para çekilmiş olamaz; süre dolunca kapanır.
+    if (!row.providerToken) {
+      if (expired && (await this.close(tenantId, row, 'EXPIRED', 'NO_SESSION', null))) result.expired++;
+      return;
+    }
+    const provider = this.gateway.get(row.mode as 'SANDBOX' | 'LIVE');
+    if (!provider) {
+      // Anahtar kaldırılmış: sorulamıyor. Para çekilmiş olabilir; kapatılmaz, anahtar gelince sorulur.
+      result.errors++;
+      this.logger.warn(`Bekleyen ödeme sorulamıyor, ödeme anahtarı tanımlı değil (${row.id}, ${row.mode})`);
+      return;
+    }
+    result.checked++;
+    let q: PaymentQueryResult;
+    try {
+      q = await provider.query(row.providerToken, row.conversationId, locale);
+    } catch (e) {
+      result.errors++;
+      this.logger.error(`Bekleyen ödeme sorgulanamadı (${row.id}): ${(e as Error).message}`);
+      return;
+    }
+    if (q.state === 'SUCCESS') {
+      const outcome = await this.settle(tenantId, row, q, locale, 'poll');
+      if (outcome === 'SUCCEEDED') result.succeeded++;
+      else if (outcome === 'FAILED') result.failed++;
+      return;
+    }
+    // Süre dolmadan kapatılmaz: müşteri hâlâ formda olabilir, reddedilen kartla yeniden deneyebilir.
+    if (!expired) return;
+    const status = q.state === 'FAILURE' ? 'FAILED' : 'EXPIRED';
+    if (await this.close(tenantId, row, status, q.errorCode ?? 'EXPIRED', q.summary as Prisma.InputJsonValue)) {
+      if (status === 'FAILED') result.failed++;
+      else result.expired++;
+    }
+  }
+
+  /** Ödenmemiş girişimi kapatır (yalnız hâlâ bekliyorsa; araya geri dönüş girdiyse dokunmaz). */
+  private async close(tenantId: string, row: OnlinePayment, status: 'FAILED' | 'EXPIRED', errorCode: string, raw: Prisma.InputJsonValue | null) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const n = await tx.onlinePayment.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status, errorCode, ...(raw ? { rawResult: raw } : {}), completedAt: new Date() } });
+      if (!n.count) return false;
+      const after = { errorCode, customerId: row.customerId, amount: row.amount.toFixed(2), via: 'poll' };
+      if (status === 'EXPIRED') await this.audit.log(tx, { tenantId, action: 'payment.online_expired', entityType: 'online_payment', entityId: row.id, after });
+      else await this.audit.log(tx, { tenantId, action: 'payment.online_failed', entityType: 'online_payment', entityId: row.id, after });
+      return true;
+    });
   }
 }

@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { startDateBackfill } from '../account/start-date-backfill.js';
 import { z } from 'zod';
 import {
   reportSettingsSchema,
@@ -46,7 +47,7 @@ import {
   type StaffSettings,
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -296,13 +297,40 @@ export class SettingsService {
     return parsed.success ? parsed.data : DEFAULT_ACCOUNT_SETTINGS;
   }
 
-  /** Firma ayarı (settings.manage) veya cari yönetimi (account.manage) yetkisiyle değişir. */
-  async updateAccountSettings(auth: AuthContext, input: AccountSettings, ip: string) {
+  /**
+   * Firma ayarı (settings.manage) veya cari yönetimi (account.manage) yetkisiyle değişir.
+   * Başlangıç tarihi koruması (denetim backend-para-07): cari hesaplara ilk hareket yazıldıktan sonra tarihi yalnız firma
+   * sahibi değiştirir; tarih silinir ya da geri çekilirse ve bu eski işlere toplu borç yazdıracaksa açık onay
+   * (`confirmBackfill`) olmadan kaydedilmez (409 + kaç bakım / toplam tutar / kaç iş emri).
+   */
+  async updateAccountSettings(auth: AuthContext, input: AccountSettings, ip: string, opts: { confirmBackfill?: boolean } = {}) {
     if (!auth.permissions.has('settings.manage') && !auth.permissions.has('account.manage')) throw Errors.forbidden();
     const before = await this.accountSettings(auth.tenantId);
+    let backfill: Awaited<ReturnType<typeof startDateBackfill>> | null = null;
+    if (before.startDate !== input.startDate) {
+      const hasEntries = await this.prisma.tx(auth.tenantId, (tx) => tx.accountEntry.count({ take: 1 }));
+      if (hasEntries && !auth.isOwner) throw new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_START_DATE_OWNER_ONLY');
+      const oldStart = before.startDate;
+      if (oldStart && (input.startDate === null || input.startDate < oldStart)) {
+        const found = await this.prisma.tx(auth.tenantId, (tx) => startDateBackfill(tx, oldStart, input.startDate));
+        if (found.maintenances > 0 || found.workOrders > 0) {
+          if (!opts.confirmBackfill) throw new AppError(HttpStatus.CONFLICT, 'ACCOUNT_START_DATE_BACKFILL', { meta: found });
+          backfill = found;
+        }
+      }
+    }
     await this.writeKey(auth.tenantId, 'account', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
-      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.account', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
+      this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'settings.account',
+        entityType: 'tenant',
+        entityId: auth.tenantId,
+        before,
+        after: backfill ? { ...input, backfillConfirmed: backfill } : input,
+        ip,
+      }),
     );
     return this.accountSettings(auth.tenantId);
   }

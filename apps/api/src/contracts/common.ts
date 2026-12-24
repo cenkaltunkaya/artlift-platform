@@ -57,6 +57,23 @@ export async function contractPriceOn(tx: Tx, elevatorId: string, day: string): 
   return r ? { price: new Prisma.Decimal(r.monthly_price), currency: r.currency, contractId: r.contract_id } : null;
 }
 
+/**
+ * Asansör o güne kadar başlamış (taslak/iptal olmayan) bir sözleşmede yer aldı mı (denetim backend-para-06). Yer aldıysa
+ * ve o gün hiçbir sözleşme kapsamıyorsa (süresi doldu, feshedildi, asansör çıkarıldı) Liftdesk'ten aktarılan eski ücrete
+ * dönülmez; bakımın ücreti boş kalır ve ofisin "ücreti eksik bakımlar" listesine düşer.
+ */
+export async function hadContractBy(tx: Tx, elevatorId: string, day: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ one: number }[]>`
+    SELECT 1 AS one
+    FROM contract_elevator ce
+    JOIN contract c ON c.id = ce.contract_id
+    WHERE ce.elevator_id = ${elevatorId}::uuid
+      AND c.status IN ('ACTIVE', 'EXPIRED', 'TERMINATED')
+      AND c.start_date <= ${day}::date
+    LIMIT 1`;
+  return rows.length > 0;
+}
+
 /** Sözleşme satırının bir gündeki fiyatı (yüklenmiş fiyat listesinden). */
 export function priceAt<T extends { validFrom: Date; monthlyPrice: Prisma.Decimal }>(prices: T[], day: string): T | null {
   const sorted = [...prices].sort((a, b) => a.validFrom.getTime() - b.validFrom.getTime());

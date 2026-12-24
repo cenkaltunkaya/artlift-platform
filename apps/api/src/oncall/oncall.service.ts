@@ -37,6 +37,16 @@ export const fieldStaffWhere = (extraIds: string[] = []): Prisma.UserWhereInput 
 });
 
 const userSelect = { id: true, firstName: true, lastName: true, phone: true } as const;
+/** Nöbet satırındaki kişi + hâlâ nöbet tutabilir mi (pasif / arşivli değil). */
+const dutySelect = { ...userSelect, status: true, archivedAt: true } as const;
+type DutyUser = { id: string; firstName: string; lastName: string; phone: string; status: string; archivedAt: Date | null };
+const isInactive = (u: { status: string; archivedAt: Date | null }) => u.status !== 'ACTIVE' || u.archivedAt !== null;
+/** Takvim görünümü: pasif kişi gizlenmez, `inactive: true` ile işaretlenir (ofis görüp haftayı değiştirir). */
+const dutyView = (u: DutyUser | null) => {
+  if (!u) return null;
+  const { status: _s, archivedAt: _a, ...rest } = u;
+  return isInactive(u) ? { ...rest, inactive: true } : rest;
+};
 const toDb = (d: string) => new Date(`${d}T00:00:00Z`);
 const fromDb = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -54,28 +64,35 @@ export class OnCallService {
     const from = q.from ?? addDays(current, -14);
     const to = addDays(from, 7 * (q.weeks - 1));
     const rows = await this.prisma.tx(auth.tenantId, (tx) =>
-      tx.onCallWeek.findMany({ where: { weekStart: { gte: toDb(from), lte: toDb(to) } }, include: { user: { select: userSelect } } }),
+      tx.onCallWeek.findMany({ where: { weekStart: { gte: toDb(from), lte: toDb(to) } }, include: { user: { select: dutySelect } } }),
     );
     const byWeek = new Map(rows.map((r) => [fromDb(r.weekStart), r]));
     const weeks = Array.from({ length: q.weeks }, (_, i) => {
       const weekStart = addDays(from, 7 * i);
       const r = byWeek.get(weekStart);
-      return { weekStart, weekEnd: addDays(weekStart, 6), user: r?.user ?? null, note: r?.note ?? '', version: r?.version ?? null };
+      return { weekStart, weekEnd: addDays(weekStart, 6), user: dutyView(r?.user ?? null), note: r?.note ?? '', version: r?.version ?? null };
     });
     return { current, weeks };
   }
 
-  /** Şu an mesai içinde mi, değilse nöbetçi kim? (Arıza yönlendirmesi bunu kullanır.) */
+  /**
+   * Şu an mesai içinde mi, değilse nöbetçi kim? (Arıza yönlendirmesi bunu kullanır.)
+   * Denetim 24.12.2026 (backend-saha-03): pasif ya da arşivlenmiş kişi nöbetçi SAYILMAZ. Nöbet haftası üzerinde
+   * kalmış olsa bile `user: null` döner ("nöbetçi yok" kuralı işler: arıza havuza, SMS yetkililere);
+   * `inactiveUser: true` ekranda "nöbet pasif personelde kalmış" uyarısı içindir.
+   */
   async now(auth: AuthContext, now = new Date()) {
     const cfg = await this.settings.workHours(auth.tenantId);
     const weekStart = onCallWeekAt(now, cfg);
     const row = await this.prisma.tx(auth.tenantId, (tx) =>
-      tx.onCallWeek.findUnique({ where: { tenantId_weekStart: { tenantId: auth.tenantId, weekStart: toDb(weekStart) } }, include: { user: { select: userSelect } } }),
+      tx.onCallWeek.findUnique({ where: { tenantId_weekStart: { tenantId: auth.tenantId, weekStart: toDb(weekStart) } }, include: { user: { select: dutySelect } } }),
     );
     const localDate = localParts(now).date;
+    const inactiveUser = row?.user ? isInactive(row.user) : false;
+    const user = row?.user && !inactiveUser ? dutyView(row.user) : null;
     // Aşama 12: onaylı izindeki nöbetçiye iş gönderilmez; arıza yönlendirmesi onLeave=true ise nöbetçi yok sayar.
-    const onLeave = row?.user ? await this.onLeaveIds(auth.tenantId, localDate).then((s) => s.has(row.user!.id)) : false;
-    return { inWorkHours: isWorkingTime(now, cfg), localDate, weekStart, user: row?.user ?? null, onLeave };
+    const onLeave = user ? await this.onLeaveIds(auth.tenantId, localDate).then((s) => s.has(user.id)) : false;
+    return { inWorkHours: isWorkingTime(now, cfg), localDate, weekStart, user, onLeave, inactiveUser };
   }
 
   /** Belirli günde (Türkiye saati) onaylı izinde olan personel. */

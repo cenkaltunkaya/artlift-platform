@@ -112,6 +112,11 @@ export function useNotificationView() {
         return '/me/timesheet';
       case 'staff.documents_expiring':
         return can('staff.read') ? '/staff' : '/me/documents';
+      // Denetim 24.12.2026: ayrılan personelden kalan işler (ofise: sahipsiz kalanlar; devralana: kendi işleri).
+      case 'staff.handover_unowned':
+        return can('fault.read') ? '/faults' : null;
+      case 'staff.handover_received':
+        return can('fault.read') ? '/faults' : '/field';
       case 'asset.expiring':
         return '/staff/assets';
       case 'asset.signature_pending':

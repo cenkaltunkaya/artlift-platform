@@ -165,6 +165,7 @@ describe('dışa aktarma tanımları ve menü', () => {
       'report.profit',
       'stock.view_cost',
       'workorder.view_cost',
+      'quote.view_cost',
     ]);
   });
 

@@ -57,6 +57,65 @@ describe('iyzico sağlayıcısı (ağ yok, sahte fetch)', () => {
     expect(r2).toMatchObject({ success: false, errorCode: 'SIGNATURE_MISMATCH' });
   });
 
+  it('ödeme sorgulama (geri dönüş gelmeyen girişim): ödendi / reddedildi / henüz tamamlanmadı ayrılır; arıza "ödenmedi" sayılmaz', async () => {
+    const DETAIL = '/payment/iyzipos/checkoutform/auth/ecom/detail';
+    const paid = { status: 'success', paymentStatus: 'SUCCESS', paymentId: '22416035', currency: 'TRY', basketId: 'b1', conversationId: 'c1', paidPrice: 1000, price: 1000, token: 'tok1', lastFourDigits: '0008' };
+    const signed = { ...paid, signature: iyzicoResultSignature(SECRET, paid, (v) => iyziPrice(Number(v).toFixed(2))) };
+    const provider = (response: Record<string, unknown>) => {
+      const m = mockFetch({ [DETAIL]: response });
+      return { p: new IyzicoProvider(KEY, SECRET, 'https://sandbox-api.iyzipay.com', m.fn), calls: m.calls };
+    };
+
+    // Para çekilmiş: SUCCESS; istek ödeme formu sorgu ucuna belirteç + konuşma kimliğiyle ve imzalı başlıkla gider.
+    const ok = provider(signed);
+    const r = await ok.p.query('tok1', 'c1', 'tr');
+    expect(r).toMatchObject({ state: 'SUCCESS', success: true, conversationId: 'c1', token: 'tok1', paidPrice: '1000.00', providerPaymentId: '22416035', errorCode: null });
+    expect(new URL(ok.calls[0]!.url).pathname).toBe(DETAIL);
+    expect(JSON.parse(ok.calls[0]!.body)).toEqual({ locale: 'tr', conversationId: 'c1', token: 'tok1' });
+    expect(ok.calls[0]!.headers.Authorization).toMatch(/^IYZWSv2 /);
+    expect(JSON.stringify(r.summary)).not.toMatch(/0008/);
+
+    // Form tamamlanmamış / belirteç süresi dolmuş (paymentStatus yok; hata kodu örnektir): PENDING (başarısız değil).
+    expect(await provider({ status: 'failure', errorCode: '5122', errorMessage: 'Ödeme formu tamamlanmamış', conversationId: 'c1' }).p.query('tok1', 'c1', 'tr')).toMatchObject({
+      state: 'PENDING',
+      success: false,
+      errorCode: '5122',
+      paidPrice: null,
+    });
+    // 3D doğrulaması sürüyor: PENDING.
+    expect((await provider({ status: 'success', paymentStatus: 'INIT_THREEDS', conversationId: 'c1', token: 'tok1' }).p.query('tok1', 'c1', 'tr')).state).toBe('PENDING');
+    // Kart reddedildi: FAILURE.
+    expect(await provider({ status: 'failure', paymentStatus: 'FAILURE', errorCode: '10051', conversationId: 'c1', token: 'tok1' }).p.query('tok1', 'c1', 'tr')).toMatchObject({
+      state: 'FAILURE',
+      success: false,
+      errorCode: '10051',
+    });
+    // "Başarılı" ama imza tutmuyor: SUCCESS sayılmaz.
+    expect(await provider({ ...paid, signature: 'x' }).p.query('tok1', 'c1', 'tr')).toMatchObject({ state: 'FAILURE', success: false, errorCode: 'SIGNATURE_MISMATCH' });
+
+    // Sağlayıcı arızası (HTTP 503 ya da okunamayan yanıt): fırlatır; çağıran girişimi beklemede bırakır.
+    const down = (async () => ({ status: 503, json: async () => ({ status: 'failure', errorCode: '1' }) }) as Response) as unknown as typeof fetch;
+    await expect(new IyzicoProvider(KEY, SECRET, 'https://sandbox-api.iyzipay.com', down).query('tok1', 'c1', 'tr')).rejects.toThrow(/IYZICO_QUERY_UNAVAILABLE/);
+    const html = (async () => ({ status: 200, json: async () => Promise.reject(new Error('not json')) }) as unknown as Response) as unknown as typeof fetch;
+    await expect(new IyzicoProvider(KEY, SECRET, 'https://sandbox-api.iyzipay.com', html).query('tok1', 'c1', 'tr')).rejects.toThrow(/IYZICO_QUERY_UNAVAILABLE/);
+    const offline = (async () => Promise.reject(new Error('ECONNREFUSED'))) as unknown as typeof fetch;
+    await expect(new IyzicoProvider(KEY, SECRET, 'https://sandbox-api.iyzipay.com', offline).query('tok1', 'c1', 'tr')).rejects.toThrow(/ECONNREFUSED/);
+  });
+
+  it('sahte sağlayıcı: geri dönüşü gelmeyen girişim sorguda kendiliğinden "ödendi" olmaz', async () => {
+    const fake = new FakePaymentProvider();
+    const s = await fake.initialize({
+      conversationId: 'c1', amount: '250.00', currency: 'TRY', basketId: 'b1', callbackUrl: 'https://x/cb', locale: 'tr', itemName: 'Bakiye',
+      buyer: { id: 'u1', name: 'Ayşe', surname: 'Y', phone: '+905320000000', email: 'a@b.c', ip: '1.2.3.4', city: 'Bursa', address: 'Nilüfer' },
+    });
+    expect(await fake.query(s.token)).toMatchObject({ state: 'PENDING', success: false, paidPrice: null });
+    expect((await fake.query('bilinmeyen')).state).toBe('PENDING');
+    fake.complete(s.token, 'SUCCESS');
+    expect(await fake.query(s.token)).toMatchObject({ state: 'SUCCESS', success: true, conversationId: 'c1', paidPrice: '250.00' });
+    fake.complete(s.token, 'FAILURE');
+    expect(await fake.query(s.token)).toMatchObject({ state: 'FAILURE', success: false, errorCode: 'CARD_DECLINED' });
+  });
+
   it('anahtar ayar ucuna yalnızca son 4 haneyle yansır; anahtar yoksa sağlayıcı yok', () => {
     const env = { PAYMENT_PROVIDER: 'iyzico', IYZICO_SANDBOX_API_KEY: KEY, IYZICO_SANDBOX_SECRET_KEY: SECRET } as unknown as Env;
     const g = createPaymentGateway(env);

@@ -172,6 +172,10 @@ export const MESSAGE_KINDS = {
   FAULT_TRAPPED_UNCLAIMED: S(['SMS'], ['building', 'elevator', 'number', 'minutes', 'link']),
   FAULT_ON_CALL: S(['SMS'], ['building', 'elevator', 'number', 'link']),
   FAULT_NO_ON_CALL: S(['SMS'], ['building', 'elevator', 'number', 'link']),
+  /** Denetim 24.12.2026: mesai dışında elle atanan (mahsur olmayan) arızada atanan kişiye. */
+  FAULT_ASSIGNED: S(['SMS'], ['building', 'elevator', 'number', 'link']),
+  /** Denetim 24.12.2026: mesai dışı mahsur arızada atanan kişi (nöbetçi) süre içinde yanıt vermedi; yetkililere bir kez. */
+  FAULT_TRAPPED_UNSEEN: S(['SMS'], ['building', 'elevator', 'number', 'minutes', 'link']),
   /** Zil bildiriminin anlık bildirim (push) kopyası; metni `notifications.*` çevirisinden. */
   NOTIFICATION: { audience: 'STAFF', channels: [], vars: [], required: [], editable: false },
   // Kişinin kendisi
@@ -419,6 +423,23 @@ export const surveyAnswerSchema = z.object({
 });
 export type SurveyAnswerInput = z.input<typeof surveyAnswerSchema>;
 
+/**
+ * Denetim 24.12.2026 (backend-saha-07): işi üzerinden alınan kişiye giden bildirimler (arıza iptal / devir / ofisten
+ * kapatma; iş emri iptal / ekipten çıkarma). Uygulama bildirimi; acil değil, SMS yok; "Bana atanan işler" kategorisi.
+ */
+export const FAULT_CANCELLED_NOTIFICATION = 'fault.cancelled';
+export const FAULT_REASSIGNED_NOTIFICATION = 'fault.reassigned';
+export const FAULT_OFFICE_RESOLVED_NOTIFICATION = 'fault.office_resolved';
+export const WORK_ORDER_CANCELLED_NOTIFICATION = 'workorder.cancelled';
+export const WORK_ORDER_REMOVED_NOTIFICATION = 'workorder.removed';
+const TAKEN_WORK_NOTIFICATIONS: readonly string[] = [
+  FAULT_CANCELLED_NOTIFICATION,
+  FAULT_REASSIGNED_NOTIFICATION,
+  FAULT_OFFICE_RESOLVED_NOTIFICATION,
+  WORK_ORDER_CANCELLED_NOTIFICATION,
+  WORK_ORDER_REMOVED_NOTIFICATION,
+];
+
 /** Ar-Ge tur 8: hedef süre aşıldı bildirimi. */
 export const FAULT_OVERDUE_NOTIFICATION = 'fault.overdue';
 
@@ -428,6 +449,7 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.trapped' || type === 'fault.assigned' || type === 'message.urgent_failed') return 'URGENT_FAULTS';
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
+  if (TAKEN_WORK_NOTIFICATIONS.includes(type)) return 'MY_WORK';
   // 22.12.2026: müşteri mesajı kişiye/ekibine yazılmıştır (yeni, yanıt, atama).
   if (type.startsWith('conversation.')) return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';

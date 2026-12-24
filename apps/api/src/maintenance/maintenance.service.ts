@@ -28,14 +28,14 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
 import { qrPermissionInfo, useQrPermission } from '../field/qr-permission.service.js';
-import { mineOr, periodDate, shiftPeriod } from './scope.js';
+import { maintenancePriceDay, mineOr, periodDate, shiftPeriod } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { AccountService } from '../account/account.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { contractPriceOn } from '../contracts/common.js';
+import { contractPriceOn, hadContractBy, usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { notifyUsers } from '../messaging/outbox.js';
 
@@ -791,7 +791,7 @@ export class MaintenanceService {
     const result = await this.prisma.tx(
       auth.tenantId,
       async (tx) => {
-        const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, importData: true } } } });
+        const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, name: true, importData: true, building: { select: { name: true } } } } } });
         if (!m) throw Errors.notFound();
         if (m.performedById !== auth.userId) throw Errors.notFound();
         if (m.status === 'COMPLETED') throw Errors.conflict('MAINTENANCE_ALREADY_DONE');
@@ -810,13 +810,17 @@ export class MaintenanceService {
         for (const [i, p] of photos.entries()) photoIds.push(await store(p, `foto-${i + 1}`));
         const signatureFileId = signature ? await store(signature, 'imza') : null;
 
-        // Ücret: bakımın yapıldığı günde (Türkiye saati) geçerli sözleşme fiyatı; sözleşme yoksa
-        // geçiş dönemi için Liftdesk aktarımındaki değer (Aşama 7).
-        const contractPrice = await contractPriceOn(tx, m.elevatorId, istanbulDate(completedAt));
+        // Ücret: bakımın ücret gününde (Türkiye saati) geçerli sözleşme fiyatı. Ücret günü kendi ayında yapılan bakımda
+        // yapıldığı gün, geç yapılan bakımda ait olduğu ayın son günüdür (kendi ayının fiyatı; denetim backend-saha-05).
+        // O gün sözleşme yoksa: asansörün daha önce sözleşmesi olduysa ücret boş kalır ("ücreti eksik" listesi + ofise
+        // uyarı; denetim backend-para-06), hiç olmadıysa geçiş dönemi için Liftdesk aktarımındaki değer (Aşama 7).
+        const priceDay = maintenancePriceDay(periodText(m.period), istanbulDate(completedAt));
+        const contractPrice = await contractPriceOn(tx, m.elevatorId, priceDay);
+        const noContract = !contractPrice && (await hadContractBy(tx, m.elevatorId, priceDay));
         const priceRaw = ((m.elevator.importData ?? {}) as Record<string, unknown>).maintenancePrice;
         const price = contractPrice
           ? contractPrice.price
-          : typeof priceRaw === 'string' && /^\d+(\.\d{1,2})?$/.test(priceRaw)
+          : !noContract && typeof priceRaw === 'string' && /^\d+(\.\d{1,2})?$/.test(priceRaw)
             ? new Prisma.Decimal(priceRaw)
             : null;
         const number = await nextDocumentNumber(tx, auth.tenantId, 'MAINTENANCE', 'BK', completedAt);
@@ -851,9 +855,18 @@ export class MaintenanceService {
           action: 'maintenance.complete',
           entityType: 'maintenance',
           entityId: id,
-          after: { number, elevator: m.elevator.code, faultCount, signed: Boolean(signature), managerInformed: true, photos: photoIds.length, parts: input.parts.length },
+          after: { number, elevator: m.elevator.code, faultCount, signed: Boolean(signature), managerInformed: true, photos: photoIds.length, parts: input.parts.length, priceDay, ...(noContract ? { noContract: true } : {}) },
           ip,
         });
+        if (noContract) {
+          await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'account.manage'), 'account.maintenance_no_contract', {
+            maintenanceId: id,
+            number,
+            elevator: `${m.elevator.name} (${m.elevator.code})`,
+            building: m.elevator.building.name,
+            url: '/account/pending',
+          });
+        }
         // Yöneticiye: imza alınamadıysa forma bağlantılı SMS, her durumda PDF ekli e-posta. Aynı işlemde giden
         // kutusuna yazılır; gönderimi işçi yapar (hata bakımı bozmaz, istek beklemez).
         await this.notify.formCompleted(tx, auth.tenantId, 'maintenance', id, Boolean(signature));

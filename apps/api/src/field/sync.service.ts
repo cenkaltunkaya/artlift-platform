@@ -7,7 +7,7 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
-import { mineOr, periodDate } from '../maintenance/scope.js';
+import { fieldPeriodOr, mineOr } from '../maintenance/scope.js';
 import { balancesOf, money } from '../account/ledger.js';
 import { assignedElevatorIds } from './assigned-scope.js';
 import {
@@ -76,7 +76,8 @@ export class FieldSyncService {
       const [maintenances, faults, workOrders, appointments] = await Promise.all([
         auth.permissions.has('maintenance.perform')
           ? tx.maintenance.findMany({
-              where: { period: periodDate(period), deletedAt: null, OR: mineOr(userId), elevator: { archivedAt: null } },
+              // Önceki aylardan kalan yapılmamış bakımlar da pakete girer (web "Bakımlarım" ile aynı; ay/yıl dönümünde kaybolmaz).
+              where: { deletedAt: null, elevator: { archivedAt: null }, AND: [{ OR: mineOr(userId) }, { OR: fieldPeriodOr(period) }] },
               select: syncMaintenanceSelect,
               orderBy: { id: 'asc' },
             })

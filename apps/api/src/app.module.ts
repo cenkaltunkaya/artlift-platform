@@ -162,6 +162,8 @@ import { RetentionService } from './system/retention.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
+import { SetupController } from './system/setup.controller.js';
+import { SetupService } from './system/setup.service.js';
 import { DiagnosticsService } from './system/diagnostics.service.js';
 import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
 import { ChainService } from './chain/chain.service.js';
@@ -263,6 +265,7 @@ import { ChainService } from './chain/chain.service.js';
     // Aşama 15: yedekler ve tek tuşla geri dönüş
     BackupController,
     DiagnosticsController,
+    SetupController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
     DataCleanupRunController,
@@ -384,6 +387,7 @@ import { ChainService } from './chain/chain.service.js';
     BackupService,
     DataCleanupService,
     DiagnosticsService,
+    SetupService,
     ChainService,
     BackupMonitorService,
     RetentionService,

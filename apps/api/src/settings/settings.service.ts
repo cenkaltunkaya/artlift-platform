@@ -383,6 +383,17 @@ export class SettingsService {
     await this.writeKey(tenantId, 'openingMapping', mapping);
   }
 
+  /** urun-21: kurulum kartı durumu. Mesai "kaydedildi" = ayarlarda workHours anahtarı var (varsayılanla çalışılmıyor). */
+  async setupState(tenantId: string): Promise<{ dismissed: boolean; workHoursSaved: boolean }> {
+    const stored = await this.storedSettings(tenantId);
+    const setup = stored.setup as { dismissed?: unknown } | undefined;
+    return { dismissed: setup?.dismissed === true, workHoursSaved: stored.workHours !== undefined && stored.workHours !== null };
+  }
+
+  async writeSetupDismissed(tenantId: string, dismissed: boolean) {
+    await this.writeKey(tenantId, 'setup', { dismissed });
+  }
+
   /** Tek bir ayar anahtarını yazar (diğer ekranların anahtarları korunur). */
   private async writeKey(tenantId: string, key: string, value: unknown) {
     await this.prisma.client.$executeRaw`

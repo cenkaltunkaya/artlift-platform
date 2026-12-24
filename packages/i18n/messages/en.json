@@ -301,6 +301,33 @@
     "requestNewLink": "Request a new link"
   },
   "dashboard": {
+    "setup": {
+      "title": "Setup steps",
+      "description": "Enter your data in this order; otherwise, for example, maintenance on an elevator without a contract will not be charged.",
+      "progress": "{done} of {total} steps done",
+      "done": "Done",
+      "todo": "To do",
+      "optional": "optional",
+      "count": "{count} records",
+      "ofTotal": "{count} / {total}",
+      "hide": "Hide this card",
+      "hidden": "Card hidden. You can bring it back from Settings.",
+      "reopen": "Show setup steps on the home page",
+      "reopened": "Setup steps are visible on the home page again.",
+      "allDone": "All required steps are done. You can hide this card.",
+      "step": {
+        "company": "Company details (phone, address, tax number)",
+        "workHours": "Working hours and holidays",
+        "staff": "Staff",
+        "vehicles": "Vehicle depots",
+        "customers": "Customers",
+        "buildings": "Buildings",
+        "elevators": "Elevators",
+        "contracts": "Contracts (elevators under contract)",
+        "materials": "Materials and stock count",
+        "openingBalances": "Opening balances (customers with carried debt)"
+      }
+    },
     "greeting": {
       "morning": "Good morning, {name}",
       "afternoon": "Good afternoon, {name}",
@@ -1242,6 +1269,10 @@
   },
   "audit": {
     "action": {
+      "settings": {
+        "setup_dismiss": "Setup steps card dismissed",
+        "setup_reopen": "Setup steps card reopened"
+      },
       "building": {
         "rescue_training": "Rescue training recorded",
         "rescue_training_delete": "Rescue training record deleted"

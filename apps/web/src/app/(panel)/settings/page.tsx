@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
+import { SetupReopen } from '@/components/dashboard/setup-card';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
@@ -298,7 +299,7 @@ export default function SettingsPage() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div className="pb-20">
-      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} actions={can('settings.manage') ? <SetupReopen /> : undefined} />
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>

@@ -301,6 +301,33 @@
     "requestNewLink": "Yeni bağlantı iste"
   },
   "dashboard": {
+    "setup": {
+      "title": "Kurulum adımları",
+      "description": "Verileri bu sırayla girin; sıra karışırsa örneğin sözleşmesi girilmemiş asansörün bakımı borç yazmaz.",
+      "progress": "{done} / {total} adım tamam",
+      "done": "Tamam",
+      "todo": "Bekliyor",
+      "optional": "isteğe bağlı",
+      "count": "{count} kayıt",
+      "ofTotal": "{count} / {total}",
+      "hide": "Bu kartı gizle",
+      "hidden": "Kart gizlendi. Ayarlar sayfasından yeniden açabilirsiniz.",
+      "reopen": "Kurulum adımlarını ana sayfada göster",
+      "reopened": "Kurulum adımları ana sayfada yeniden görünüyor.",
+      "allDone": "Zorunlu adımların hepsi tamam. Kartı gizleyebilirsiniz.",
+      "step": {
+        "company": "Firma bilgileri (telefon, adres, vergi no)",
+        "workHours": "Mesai saatleri ve tatiller",
+        "staff": "Personel",
+        "vehicles": "Araç depoları",
+        "customers": "Cariler",
+        "buildings": "Binalar",
+        "elevators": "Asansörler",
+        "contracts": "Sözleşmeler (sözleşmesi olan asansör)",
+        "materials": "Malzemeler ve sayım",
+        "openingBalances": "Açılış bakiyeleri (borcu devreden cariler)"
+      }
+    },
     "greeting": {
       "morning": "Günaydın, {name}",
       "afternoon": "İyi günler, {name}",
@@ -1242,6 +1269,10 @@
   },
   "audit": {
     "action": {
+      "settings": {
+        "setup_dismiss": "Kurulum adımları kartı kapatıldı",
+        "setup_reopen": "Kurulum adımları kartı yeniden açıldı"
+      },
       "building": {
         "rescue_training": "Kurtarma eğitimi kaydedildi",
         "rescue_training_delete": "Kurtarma eğitimi kaydı silindi"

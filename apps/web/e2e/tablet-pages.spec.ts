@@ -124,3 +124,27 @@ test('ekran-tablet-08: dokunmatik ekranda pano "sürükleyin" demez', async ({ b
   expect(await touch.locator('[draggable=true]').count()).toBe(0);
   await ctx.close();
 });
+
+test('ekran-tablet-11: dokunmatik tablette düğmeler en az 44 px; fareli bilgisayarda ölçü değişmez', async ({ browser, page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/dispatch');
+  const dayBtn = (p: Page) => p.getByRole('button', { name: 'Yarın', exact: true });
+  // Fare: gün düğmesi 36 px (h-9).
+  expect((await dayBtn(page).boundingBox())!.height).toBe(36);
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, locale: 'tr-TR', serviceWorkers: 'block' });
+  const touch = await ctx.newPage();
+  await touch.goto('/dispatch');
+  await expect(dayBtn(touch)).toBeVisible();
+  // Görünen her düğme, sekme ve açılır kutu en az 44 px yüksek.
+  const small = await touch.evaluate(() =>
+    [...document.querySelectorAll('#main button, #main select, #main [role=tab], header button')]
+      .filter((e) => {
+        const b = e.getBoundingClientRect();
+        return b.width > 0 && b.height > 0 && b.height < 44 && !e.classList.contains('tap-inline') && e.getAttribute('role') !== 'switch';
+      })
+      .map((e) => `${(e as HTMLElement).innerText || e.getAttribute('aria-label')}: ${Math.round(e.getBoundingClientRect().height)}`),
+  );
+  expect(small).toEqual([]);
+  await ctx.close();
+});

@@ -198,6 +198,42 @@ html[data-theme='dark'] {
   }
 }
 
+/*
+ * Tablet (dokunmatik, 768 px ve üstü; denetim 24.12.2026 ekran-tablet-11): yatay tablette düğmeler fare ölçüsünde
+ * (32-36 px) kalıyordu. Parmakla kullanılan geniş ekranda düğme, sekme, açılır kutu ve menü satırı en az 44 px;
+ * onay kutuları 24 px (etiketiyle birlikte dokunulur). Telefon düzeni (ayrı ayarlı) ve fareli bilgisayar değişmez.
+ * `base` katmanında ve :where ile: sayfanın kendi `min-h-*` sınıfı her zaman kazanır. Anahtar (switch) hariç.
+ */
+@layer base {
+  @media (pointer: coarse) and (min-width: 48rem) {
+    :where(button, select, summary, [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='option']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-compact])) {
+      min-height: 2.75rem;
+    }
+    :where(button):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-compact])) {
+      min-width: 2.75rem;
+    }
+    /* Düğme görünümlü bağlantılar (sabit yükseklik sınıfı taşıyanlar). */
+    :where(a[class~='h-8'], a[class~='h-9'], a[class~='h-10']) {
+      min-height: 2.75rem;
+    }
+    :where(input[type='checkbox'], input[type='radio']) {
+      min-width: 1.5rem;
+      min-height: 1.5rem;
+    }
+    /* Satır içi yazı bağlantısı/düğmesi: görünüm aynı kalır, dokunma alanı dikeyde büyür. */
+    .tap-inline {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+    }
+    .tap-inline::before {
+      content: '';
+      position: absolute;
+      inset: -0.875rem -0.5rem;
+    }
+  }
+}
+
 /* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
 html {
   touch-action: manipulation;

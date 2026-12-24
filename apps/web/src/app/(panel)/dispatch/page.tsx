@@ -367,7 +367,7 @@ export default function DispatchPage() {
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <FaultTargetBadge f={f} />
                 <span className="ms-auto flex items-center gap-3">
-                  <Link href={`/faults/${f.id}`} className="text-sm font-medium text-brand hover:underline">
+                  <Link href={`/faults/${f.id}`} className="tap-inline text-sm font-medium text-brand hover:underline">
                     {t('faults.open')}
                   </Link>
                   {movable && (
@@ -392,7 +392,7 @@ export default function DispatchPage() {
         {t('maintenance.title')} <span className="text-muted tabular-nums">({b.maintenances.length})</span>
       </h2>
       {b.overdueMaintenances ? (
-        <Link href="/maintenance?when=OVERDUE" className="text-sm font-medium text-danger hover:underline">
+        <Link href="/maintenance?when=OVERDUE" className="tap-inline text-sm font-medium text-danger hover:underline">
           {t('maintenance.overdueLink', { count: b.overdueMaintenances })}
         </Link>
       ) : null}
@@ -429,7 +429,7 @@ export default function DispatchPage() {
                 </span>
               </button>
               <div className="mt-1 flex items-center justify-end gap-3">
-                <Link href={`/maintenance/${m.id}`} className="text-sm font-medium text-brand hover:underline">
+                <Link href={`/maintenance/${m.id}`} className="tap-inline text-sm font-medium text-brand hover:underline">
                   {t('maintenance.open')}
                 </Link>
                 {movable && (
@@ -538,12 +538,12 @@ export default function DispatchPage() {
                   </span>
                   <span className="flex flex-wrap gap-3">
                     {l && !x.onLeave && (
-                      <button type="button" onClick={() => select(id)} className="text-xs font-medium text-brand hover:underline">
+                      <button type="button" onClick={() => select(id)} className="tap-inline text-xs font-medium text-brand hover:underline">
                         {t('tech.showOnMap')}
                       </button>
                     )}
                     {x.phone && (
-                      <a href={`tel:${x.phone}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
+                      <a href={`tel:${x.phone}`} className="tap-inline inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
                         <Phone className="size-3.5" aria-hidden />
                         {t('tech.call')}
                       </a>

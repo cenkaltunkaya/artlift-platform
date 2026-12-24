@@ -2077,6 +2077,7 @@ model AccountEntry {
 model AccountAllocation {
   id            String    @id @default(uuid(7)) @db.Uuid
   tenantId      String    @map("tenant_id") @db.Uuid
+  /// Veritabanında account_entry(id) yabancı anahtarı var (migration 20261231241100_para_baglari; Prisma ilişkisi yok)
   creditEntryId String    @map("credit_entry_id") @db.Uuid
   debitEntryId  String    @map("debit_entry_id") @db.Uuid
   amount        Decimal   @db.Decimal(18, 2)
@@ -2121,6 +2122,7 @@ model CashMovement {
   cashAccount     CashAccount      @relation(fields: [cashAccountId], references: [id], onDelete: Restrict)
   amount          Decimal          @db.Decimal(18, 2)
   kind            CashMovementKind
+  /// Veritabanında payment(id) yabancı anahtarı (20261231241100_para_baglari)
   paymentId       String?          @map("payment_id") @db.Uuid
   transferGroupId String?          @map("transfer_group_id") @db.Uuid
   /// Aşama 12: kaynak kayıt (ADVANCE / EXPENSE / STAFF_LEDGER)
@@ -2159,6 +2161,7 @@ model Payment {
   fileIds           String[]      @default([]) @map("file_ids") @db.Uuid
   note              String        @default("")
   /// Cari hareketi (alacak) ve ters kaydı
+  /// entry_id ve reversal_entry_id: veritabanında account_entry(id) yabancı anahtarı (20261231241100_para_baglari)
   entryId           String?       @unique @map("entry_id") @db.Uuid
   reversalEntryId   String?       @unique @map("reversal_entry_id") @db.Uuid
   reversedAt        DateTime?     @map("reversed_at") @db.Timestamptz(3)

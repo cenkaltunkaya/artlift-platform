@@ -336,3 +336,15 @@ test('hiz-erisilebilirlik-05: menü rozet sorguları sayfanın kendi sorgusundan
   await page.waitForTimeout(5000);
   expect(seen.filter((s) => s.url.endsWith('/fault-part-requests/strip')).length).toBe(1);
 });
+
+test('hiz-erisilebilirlik-11: tarayıcı sekmesinin adı sayfaya göre değişir', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/login');
+  await expect(page).toHaveTitle(/.+ · Artlift$/, { timeout: 30_000 });
+  await loginOwner(page);
+  await page.goto('/faults');
+  await expect(page).toHaveTitle('Arıza listesi · Artlift', { timeout: 30_000 });
+  // Sayfa içi geçişte (tam yükleme olmadan) de değişir.
+  await page.getByRole('link', { name: 'Takvim', exact: true }).first().click();
+  await expect(page).toHaveTitle(/^Takvim.* · Artlift$/, { timeout: 30_000 });
+});

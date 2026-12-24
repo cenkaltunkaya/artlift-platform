@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
+import { DocumentTitle } from '@/components/document-title';
 import { OfflineWorker } from '@/components/offline-boot';
 import { ApiError, WRITE_EVENT } from '@/lib/api';
 
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
       <OfflineWorker />
+      <DocumentTitle />
       {children}
       {/* Bildirimler alttaki sabit Kaydet çubuğunun (ve telefonda alt menünün) üstünde çıksın; düğmeyi kapatmasın. */}
       <Toaster position="bottom-right" richColors closeButton offset={{ bottom: 88 }} mobileOffset={{ bottom: 'calc(8.5rem + env(safe-area-inset-bottom))' }} />

@@ -20,6 +20,7 @@ import { takePhoto } from '../../src/field/photos';
 import { QrScanSheet } from '../../src/field/qr-scan-sheet';
 import { signatureFile } from '../../src/field/signature-file';
 import { hasInk } from '../../src/lib/signature-png';
+import { useKeyboardScroll } from '../../src/ui/keyboard';
 import { T, useColors } from '../../src/ui/theme';
 import { Badge, Banner, Button, Card, Check, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
 
@@ -64,6 +65,8 @@ export default function MaintenanceScreen() {
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const [justCompleted, setJustCompleted] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  // mobil-07: klavye açılınca formun altındaki alanlar (not, imzalayan, gerekçe) görünür kalır.
+  const kb = useKeyboardScroll(scroll);
   const checklistY = useRef(0);
   const loaded = useRef(false);
 
@@ -155,10 +158,10 @@ export default function MaintenanceScreen() {
   const showForm = started && !done;
 
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen">
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen" onLayout={kb.onLayout}>
       <Stack.Screen options={{ title: e?.code ?? t('field.maintenance.title') }} />
       <QrScanSheet visible={scanOpen} error={scanError} onCode={onScanned} onClose={() => { setScanOpen(false); setScanError(null); }} />
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: T.space.lg, paddingBottom: showForm ? 140 : T.space.xxl, gap: T.space.md }}>
+      <ScrollView ref={scroll} {...kb.props} contentContainerStyle={{ padding: T.space.lg, paddingBottom: (showForm ? 140 : T.space.xxl) + kb.padBottom, gap: T.space.md }}>
         <Card>
           <P bold>{elevatorTitle(e, b)}</P>
           <P small muted>{addressOf(b)}</P>

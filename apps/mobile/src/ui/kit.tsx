@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useKeyboardScroll } from './keyboard';
 import { T, useColors } from './theme';
 
 /**
@@ -35,6 +36,8 @@ export function Screen({
   testID?: string;
 }) {
   const c = useColors();
+  // mobil-07: klavye açılınca yazılan alan görünür kalır (iOS: kaydırma alanı içeri çekilir; Android: alt boşluk).
+  const kb = useKeyboardScroll();
   if (!scroll)
     return (
       <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID}>
@@ -42,10 +45,11 @@ export function Screen({
       </SafeAreaView>
     );
   return (
-    <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID}>
+    <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID} onLayout={kb.onLayout}>
       <ScrollView
-        contentContainerStyle={[s.pad, { gap: T.space.md }]}
-        keyboardShouldPersistTaps="handled"
+        ref={kb.scrollRef}
+        contentContainerStyle={[s.pad, { gap: T.space.md }, kb.padBottom > 0 && { paddingBottom: T.space.xxl + kb.padBottom }]}
+        {...kb.props}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}
       >
         {children}

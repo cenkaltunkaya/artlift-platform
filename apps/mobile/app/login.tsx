@@ -1,6 +1,6 @@
 import { normalizePhone } from '@artlift/shared';
 import { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { Alert, Image, Platform, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../src/api/client';
 import { useApp } from '../src/app-state';
@@ -58,7 +58,8 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // mobil-07: klavye boşluğunu ortak ekran kalıbı (Screen) sağlar; burada ayrıca sarmalamak iki kez kaydırırdı.
+    <>
       <Screen edges={['top', 'bottom']} testID="login-screen">
         <View style={{ alignItems: 'center', paddingVertical: T.space.xl, backgroundColor: c.night, borderRadius: T.radius.lg }}>
           <Image source={require('../assets/icon.png')} style={{ width: 72, height: 72, borderRadius: 16 }} accessibilityIgnoresInvertColors />
@@ -82,6 +83,6 @@ export default function Login() {
           <Button variant="ghost" title={t('forgot')} onPress={() => void openWeb('/forgot-password')} />
         </Card>
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

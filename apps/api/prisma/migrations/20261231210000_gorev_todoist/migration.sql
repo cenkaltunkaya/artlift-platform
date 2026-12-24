@@ -3,6 +3,8 @@
 ALTER TABLE "task" ADD COLUMN "priority" TEXT NOT NULL DEFAULT 'NORMAL';
 ALTER TABLE "task" ADD CONSTRAINT "task_priority_check" CHECK ("priority" IN ('VERY_URGENT', 'URGENT', 'IMPORTANT', 'NORMAL'));
 ALTER TABLE "task" ALTER COLUMN "due_at" DROP NOT NULL;
+-- Saatsiz görev: yalnız gün verildi (due_at o günün 09:00'ı; bildirim 09:00'da). Ekranda saat yazmaz.
+ALTER TABLE "task" ADD COLUMN "all_day" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "task" ADD COLUMN "deleted_at" TIMESTAMPTZ(3), ADD COLUMN "deleted_by_id" UUID;
 -- Alt görev tek kademe: alt görevin alt görevi olmaz (sunucu denetler).
 ALTER TABLE "task" ADD COLUMN "parent_id" UUID;

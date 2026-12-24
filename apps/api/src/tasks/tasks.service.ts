@@ -6,6 +6,7 @@ import {
   istanbulDayEnd,
   snoozeTaskSchema,
   TASK_ALERT_MAX_LATE_MS,
+  TASK_ALL_DAY_GRACE_MS,
   TASK_DUE_NOTIFICATION,
   TASK_REF_PERMISSION,
   type CreateTaskInput,
@@ -34,6 +35,7 @@ const taskSelect = {
   title: true,
   note: true,
   dueAt: true,
+  allDay: true,
   priority: true,
   refType: true,
   refId: true,
@@ -134,8 +136,16 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         ? { OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { note: { contains: q.q, mode: 'insensitive' } }] }
         : {};
       const dueEnd = istanbulDayEnd(now);
+      // Saatsiz görev gün bitince gecikir.
+      const overdueWhere: Prisma.TaskWhereInput = {
+        status: 'OPEN',
+        OR: [
+          { allDay: false, dueAt: { lte: now } },
+          { allDay: true, dueAt: { lte: new Date(now.getTime() - TASK_ALL_DAY_GRACE_MS) } },
+        ],
+      };
       const dueWhere: Prisma.TaskWhereInput =
-        q.due === 'overdue' ? { status: 'OPEN', dueAt: { lte: now } } : q.due === 'today' ? { status: 'OPEN', dueAt: { lt: dueEnd } } : {};
+        q.due === 'overdue' ? overdueWhere : q.due === 'today' ? { status: 'OPEN', dueAt: { lt: dueEnd } } : {};
       // Açıkta en yakın son zaman önce, tarihsizler en sonda; aynı son zamanda öncelik sırası sayfada (byDueThenPriority).
       const orderBy: Prisma.TaskOrderByWithRelationInput[] =
         q.status === 'open'
@@ -146,8 +156,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       const [rows, open, overdue, today] = await Promise.all([
         tx.task.findMany({ where: { AND: [base, statusWhere, dueWhere, searchWhere] }, select: taskSelect, orderBy, take: q.limit + 1 }),
         tx.task.count({ where: { AND: [base, { status: 'OPEN' }] } }),
-        tx.task.count({ where: { AND: [base, { status: 'OPEN', dueAt: { lte: now } }] } }),
-        tx.task.count({ where: { AND: [base, { status: 'OPEN', dueAt: { gt: now, lt: dueEnd } }] } }),
+        tx.task.count({ where: { AND: [base, overdueWhere] } }),
+        tx.task.count({ where: { AND: [base, { status: 'OPEN', dueAt: { lt: dueEnd } }, { NOT: overdueWhere }] } }),
       ]);
       const page = rows.slice(0, q.limit);
       if (q.status === 'open') page.sort((a, b) => compareOpenTasks(a, b, now));
@@ -194,6 +204,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           assigneeId,
           dueAt: input.dueAt ? new Date(input.dueAt) : null,
           priority: input.priority,
+          allDay: !!input.dueAt && input.allDay,
           refType: input.ref?.type ?? null,
           refId: input.ref?.id ?? null,
           customerId,
@@ -251,6 +262,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           ...(assigneeId ? { assigneeId } : {}),
           ...(parentChange ? { parentId: parentChange.parentId, ...(parentChange.customerId !== undefined ? { customerId: parentChange.customerId } : {}) } : {}),
           ...(input.priority ? { priority: input.priority } : {}),
+          ...(input.allDay !== undefined ? { allDay: input.allDay } : {}),
+          ...(dueAt === null ? { allDay: false } : {}),
           // Son zaman değişince yeni zamanda yeniden bir kez bildirilir.
           ...(dueChanged ? { dueAt, notifiedAt: null } : {}),
           version: { increment: 1 },
@@ -349,7 +362,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       if (!this.isManager(auth) && before.assigneeId !== auth.userId) throw Errors.forbidden();
       if (before.status !== 'OPEN') throw Errors.conflict('TASK_NOT_OPEN');
       const dueAt = new Date(input.dueAt);
-      await tx.task.update({ where: { id }, data: { dueAt, notifiedAt: null, version: { increment: 1 } } });
+      await tx.task.update({ where: { id }, data: { dueAt, allDay: input.allDay, notifiedAt: null, version: { increment: 1 } } });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -533,7 +546,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       assignee: { id: assignee.id, name: fullName(assignee) },
       createdByName: fullName(createdBy),
       completedByName: fullName(completedBy),
-      overdue: r.status === 'OPEN' && !!r.dueAt && r.dueAt.getTime() <= now.getTime(),
+      overdue: r.status === 'OPEN' && !!r.dueAt && (r.allDay ? r.dueAt.getTime() + TASK_ALL_DAY_GRACE_MS : r.dueAt.getTime()) <= now.getTime(),
     };
   }
 }

@@ -11462,7 +11462,7 @@
       "when": "Ne zaman",
       "date": "Gün",
       "time": "Saat",
-      "timeHint": "Boş bırakılırsa 09:00",
+      "timeHint": "Boş bırakılırsa saatsiz (yalnız gün)",
       "note": "Not",
       "notePlaceholder": "İsteğe bağlı ayrıntı",
       "result": "Sonuç notu",
@@ -11597,7 +11597,8 @@
     "subtaskAddNote": "+ Açıklama ekle",
     "detach": "Ayrı görev yap",
     "detachOne": "Ayrı görev yap: {title}",
-    "deleteOne": "Sil: {title}"
+    "deleteOne": "Sil: {title}",
+    "allDay": "Saatsiz"
   },
   "survey": {
     "title": "Hizmetimizi değerlendirin",

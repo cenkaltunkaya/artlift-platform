@@ -1,5 +1,5 @@
 'use client';
-import { addDays, istanbulDate, taskDueIso, taskGroup, taskSnoozeOptions, TASK_DEFAULT_TIME, type TaskPriority } from '@artlift/shared';
+import { addDays, istanbulDate, taskDueIso, taskGroup, taskSnoozeOptions, TASK_DEFAULT_TIME, type TaskGroup, type TaskPriority } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlarmClock, Check, Ellipsis, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -76,9 +76,9 @@ export function useTaskActions(task: Task) {
       return false;
     }
   };
-  const snooze = async (dueAt: string) => {
+  const snooze = async (dueAt: string, allDay = false) => {
     try {
-      await post(`/tasks/${task.id}/snooze`, { dueAt });
+      await post(`/tasks/${task.id}/snooze`, { dueAt, allDay });
       refresh();
       toast.success(t('snoozed'));
       return true;
@@ -218,18 +218,18 @@ export function TaskMenuItems({ task, actions, onDetail, onEdit, onPickDate }: {
   );
 }
 
-/** "Tarih seç" ile erteleme: gün + saat (Türkiye saati; saat boşsa 09:00). */
-export function SnoozeDialog({ task, onClose, onSnooze }: { task: Task; onClose: () => void; onSnooze: (dueAt: string) => Promise<boolean> }) {
+/** "Tarih seç" ile erteleme: gün + isteğe bağlı saat (Türkiye saati; saat boşsa saatsiz görev). */
+export function SnoozeDialog({ task, onClose, onSnooze }: { task: Task; onClose: () => void; onSnooze: (dueAt: string, allDay?: boolean) => Promise<boolean> }) {
   const t = useTranslations('tasks');
   const tc = useTranslations('common');
   const today = istanbulDate(new Date(serverNow()));
   const [date, setDate] = useState(addDays(today, 1));
-  const [time, setTime] = useState(TASK_DEFAULT_TIME);
+  const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (!date) return;
     setBusy(true);
-    const ok = await onSnooze(taskDueIso(date, time));
+    const ok = await onSnooze(taskDueIso(date, time || TASK_DEFAULT_TIME), !time);
     setBusy(false);
     if (ok) onClose();
   };
@@ -274,11 +274,11 @@ export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
   // Telefonda soldaki saat bloğu yok (Cenk 24.12): saat bu satırda, öncelik yazısı gibi renkli ve kalın.
   const hasInlineTime = task.status === 'OPEN' && !!task.dueAt;
   if (task.status === 'OPEN' && task.dueAt) {
-    const g = taskGroup(task.dueAt, new Date(serverNow()));
-    const day = g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(task.dueAt, locale);
+    const g = taskGroup(task.dueAt, new Date(serverNow()), task.allDay);
+    const day = dayLabel(t, g, task.dueAt, locale);
     parts.push(
       <span key="time" className={cn('font-bold sm:hidden', g === 'OVERDUE' || g === 'TODAY' ? 'text-danger' : 'text-ink')} data-testid="task-time-inline">
-        {day} {hhmm(task.dueAt)}
+        {task.allDay ? day : `${day} ${hhmm(task.dueAt)}`}
       </span>,
     );
   }
@@ -346,38 +346,40 @@ const hhmm = (iso: string) =>
   new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
 const dayShort = (iso: string, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
 
-/** Soldaki saat bloğu (Cenk örneği): büyük, kalın saat; altında BUGÜN / YARIN / GECİKTİ / tarih. Tarihsizde "—". */
-function TimeBlock({ task }: { task: Task }) {
+type TFn = ReturnType<typeof useTranslations<'tasks'>>;
+/** Gün yazısı: Gecikti / Bugün / Yarın / "27 Ara". */
+const dayLabel = (t: TFn, g: TaskGroup, iso: string, locale: string) =>
+  g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(iso, locale);
+
+/**
+ * Masaüstünde sağda, üç noktanın solunda son zaman (Cenk 24.12): saatli görevde büyük, kalın saat ve altında gün;
+ * saatsiz görevde yalnız gün; tarihsiz ve kapalı görevde boş. Sağa yaslı olduğu için saati olmayanlarda boşluk
+ * düzeni bozmaz. Telefonda gizli (saat bilgi satırında).
+ */
+function DueSide({ task }: { task: Task }) {
   const t = useTranslations('tasks');
   const locale = useLocale();
-  const at = task.status === 'DONE' ? task.completedAt : task.status === 'OPEN' ? task.dueAt : null;
-  if (!at)
-    return (
-      <span className="hidden w-14 shrink-0 flex-col items-center justify-center self-center text-muted sm:flex" data-testid="task-time">
-        <span className="text-lg leading-6 font-bold">—</span>
-        <span className="text-[10px] font-semibold tracking-wider uppercase">{task.status === 'OPEN' ? t('noDateShort') : ''}</span>
-      </span>
-    );
-  const g = task.status === 'OPEN' ? taskGroup(at, new Date(serverNow())) : null;
-  const label = task.status === 'DONE' ? t('doneShort') : g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(at, locale);
+  if (task.status !== 'OPEN' || !task.dueAt) return null;
+  const g = taskGroup(task.dueAt, new Date(serverNow()), task.allDay);
+  const hot = g === 'OVERDUE' || g === 'TODAY';
+  const day = dayLabel(t, g, task.dueAt, locale);
   return (
-    <span className="hidden w-14 shrink-0 flex-col items-center justify-center self-center sm:flex" data-testid="task-time">
-      <span className={cn('text-[19px] leading-6 font-bold tracking-tight tabular-nums', task.status === 'DONE' ? 'text-muted' : 'text-ink')}>{hhmm(at)}</span>
-      <span
-        className={cn(
-          'mt-0.5 text-[10px] leading-3 font-semibold tracking-wider whitespace-nowrap uppercase',
-          task.status === 'DONE' ? 'text-success' : g === 'OVERDUE' || g === 'TODAY' ? 'text-danger' : 'text-muted',
-        )}
-      >
-        {label}
-      </span>
+    <span className="hidden shrink-0 flex-col items-end justify-center text-end sm:flex" data-testid="task-time">
+      {task.allDay ? (
+        <span className={cn('text-xs font-semibold tracking-wider uppercase', hot ? 'text-danger' : 'text-muted')}>{day}</span>
+      ) : (
+        <>
+          <span className={cn('text-lg leading-6 font-bold tracking-tight tabular-nums', g === 'OVERDUE' ? 'text-danger' : 'text-ink')}>{hhmm(task.dueAt)}</span>
+          <span className={cn('text-[10px] leading-3 font-semibold tracking-wider whitespace-nowrap uppercase', hot ? 'text-danger' : 'text-muted')}>{day}</span>
+        </>
+      )}
     </span>
   );
 }
 
 /**
  * Görev satırı (Todoist düzeni, 24.12.2026): çentik (öncelik renginde) | büyük saat + BUGÜN (telefonda yok) | başlık, alt
- * satır, kime, alt görev sayısı | üç nokta menüsü (Tamamla, Ertele, Düzenle, Sil). Satıra dokununca ayrıntı penceresi.
+ * satır, kime, alt görev sayısı | son zaman (masaüstünde sağda) | üç nokta menüsü (Tamamla, Ertele, Düzenle, Sil). Satıra dokununca ayrıntı penceresi.
  * Basılı tutup (fareyle tutup) başka görevin üstüne bırakınca alt görevi olur (görevler sayfasında). `hideRef`: kayıt
  * kartında kayıt tekrar yazılmaz. `compact`: not gösterilmez.
  */
@@ -457,7 +459,6 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
           setDetail(true);
         }}
       >
-        <TimeBlock task={task} />
         <span className="min-w-0 flex-1 self-center">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* Telefonda başlık tek satır (Cenk 24.12): tamamı ayrıntı penceresinde. */}
@@ -468,6 +469,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
           <TaskMeta task={task} hideRef={hideRef} />
         </span>
       </button>
+      <DueSide task={task} />
       {hasMenu && (
         <Menu open={menuOpen} onOpenChange={setMenuOpen}>
           <MenuTrigger asChild>

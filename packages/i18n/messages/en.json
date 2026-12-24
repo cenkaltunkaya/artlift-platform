@@ -11462,7 +11462,7 @@
       "when": "When",
       "date": "Day",
       "time": "Time",
-      "timeHint": "Defaults to 09:00",
+      "timeHint": "Leave empty for no time (day only)",
       "note": "Note",
       "notePlaceholder": "Optional details",
       "result": "Result note",
@@ -11597,7 +11597,8 @@
     "subtaskAddNote": "+ Add description",
     "detach": "Make separate task",
     "detachOne": "Make separate task: {title}",
-    "deleteOne": "Delete: {title}"
+    "deleteOne": "Delete: {title}",
+    "allDay": "No time"
   },
   "survey": {
     "title": "Rate our service",

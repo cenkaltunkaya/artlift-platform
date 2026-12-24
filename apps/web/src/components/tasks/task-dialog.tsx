@@ -55,7 +55,8 @@ export function TaskDialog({
   const [note, setNote] = useState(task?.note ?? '');
   const [assigneeId, setAssigneeId] = useState(task?.assignee.id ?? me.user.id);
   const [date, setDate] = useState(task ? (task.dueAt ? istanbulDate(new Date(task.dueAt)) : '') : today);
-  const [time, setTime] = useState(task?.dueAt ? istanbulTime(task.dueAt) : TASK_DEFAULT_TIME);
+  // Saat boşsa görev saatsizdir (yalnız gün; Cenk 24.12: görevlerin çoğunda saat olmayacak).
+  const [time, setTime] = useState(task?.dueAt && !task.allDay ? istanbulTime(task.dueAt) : '');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'NORMAL');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -75,10 +76,11 @@ export function TaskDialog({
     setErrors({});
     setBusy(true);
     try {
-      const dueAt = date ? taskDueIso(date, time) : null;
+      const dueAt = date ? taskDueIso(date, time || TASK_DEFAULT_TIME) : null;
+      const allDay = !!date && !time;
       const saved = task
-        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, priority })
-        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, priority, ref: ref ? { type: ref.type, id: ref.id } : null });
+        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority })
+        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ref: ref ? { type: ref.type, id: ref.id } : null });
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(task ? t('updated') : t('created'));
       onSaved?.(saved);

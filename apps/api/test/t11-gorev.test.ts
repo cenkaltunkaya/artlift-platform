@@ -403,3 +403,29 @@ describe('Alt görevler (24.12.2026)', () => {
     expect((await owner.get(`/tasks/${a.id}`)).body.subtaskCount.total).toBe(1);
   });
 });
+
+describe('Saatsiz görev (24.12.2026)', () => {
+  it('yalnız gün verilen görev 09:00\'da değil gün bitince gecikir; saat verilince saatli olur', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+    const yesterday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(Date.now() - 86_400_000));
+    const a = (await owner.post('/tasks', { title: 'Bugün saatsiz', assigneeId: meId, dueAt: `${today}T09:00:00+03:00`, allDay: true })).body;
+    const b = (await owner.post('/tasks', { title: 'Dün saatsiz', assigneeId: meId, dueAt: `${yesterday}T09:00:00+03:00`, allDay: true })).body;
+    expect(a).toMatchObject({ allDay: true });
+    const list = (await owner.get('/tasks?view=mine')).body;
+    const byTitle = (t: string) => list.items.find((x: { title: string }) => x.title === t);
+    expect(byTitle('Bugün saatsiz').overdue).toBe(false);
+    expect(byTitle('Dün saatsiz').overdue).toBe(true);
+    expect(list.counts.overdue).toBe(1);
+    expect(list.counts.today).toBe(1);
+    expect((await owner.get('/tasks?view=mine&due=overdue')).body.items.map((x: { id: string }) => x.id)).toEqual([b.id]);
+    // Saat verilince saatli olur; tarih kaldırılınca saatsiz işareti de kalkar.
+    const timed = await owner.patch(`/tasks/${a.id}`, { version: a.version, dueAt: `${today}T23:30:00+03:00`, allDay: false });
+    expect(timed.body.allDay).toBe(false);
+    const cleared = await owner.patch(`/tasks/${b.id}`, { version: b.version, dueAt: null });
+    expect(cleared.body).toMatchObject({ dueAt: null, allDay: false });
+    // Ertelemede saatsiz seçilebilir.
+    const sn = await owner.post(`/tasks/${a.id}/snooze`, { dueAt: `${today}T09:00:00+03:00`, allDay: true });
+    expect(sn.body.allDay).toBe(true);
+  });
+});

@@ -65,6 +65,8 @@ export const createTaskSchema = z.object({
     .nullish()
     .transform((v) => v ?? null),
   priority: z.enum(TASK_PRIORITIES).default('NORMAL'),
+  /** Saatsiz: yalnız gün verildi (dueAt o günün 09:00'ı olarak gönderilir). */
+  allDay: z.boolean().default(false),
   ref: refSchema,
   /** Alt görev: üst görev (kişisi üst görevden gelir; bağlı kayıt verilmez). */
   parentId: z
@@ -83,12 +85,13 @@ export const updateTaskSchema = z.object({
   /** null: tarihi kaldır (tarihsiz görev). */
   dueAt: z.iso.datetime({ offset: true, message: 'errors.invalid_date' }).nullable().optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
+  allDay: z.boolean().optional(),
   /** Başka görevin altına taşı (sürükle-bırak) ya da null: alt görevden çıkar. */
   parentId: z.uuid().nullable().optional(),
 });
 
 /** Ertele: yeni son zaman (atanan kişi de erteleyebilir). */
-export const snoozeTaskSchema = z.object({ dueAt: z.iso.datetime({ offset: true, message: 'errors.invalid_date' }) });
+export const snoozeTaskSchema = z.object({ dueAt: z.iso.datetime({ offset: true, message: 'errors.invalid_date' }), allDay: z.boolean().default(false) });
 
 export const completeTaskSchema = z.object({ note: text(500) });
 
@@ -131,6 +134,9 @@ export function taskDueState(t: { status: TaskStatus | string; dueAt: string | D
   return 'LATER';
 }
 
+/** Saatsiz görevin due_at'i o günün 09:00'ı; gecikme gün sonunda (09:00 + 15 saat = 24:00). */
+export const TASK_ALL_DAY_GRACE_MS = 15 * 60 * 60_000;
+
 export const TASK_GROUPS = ['OVERDUE', 'TODAY', 'TOMORROW', 'WEEK', 'LATER', 'NO_DATE'] as const;
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
@@ -138,10 +144,11 @@ export type TaskGroup = (typeof TASK_GROUPS)[number];
  * Açık görev listesinin başlığı (Todoist "Yaklaşan"): Gecikenler, Bugün, Yarın, Bu hafta (Pazar sonuna kadar), Daha
  * sonra, Tarihsiz. Türkiye saatine göre.
  */
-export function taskGroup(dueAt: string | Date | null, now: Date = new Date()): TaskGroup {
+export function taskGroup(dueAt: string | Date | null, now: Date = new Date(), allDay = false): TaskGroup {
   if (!dueAt) return 'NO_DATE';
   const due = new Date(dueAt).getTime();
-  if (due <= now.getTime()) return 'OVERDUE';
+  // Saatsiz görev günü bitince gecikir (09:00'da değil).
+  if ((allDay ? due + TASK_ALL_DAY_GRACE_MS : due) <= now.getTime()) return 'OVERDUE';
   const todayEnd = istanbulDayEnd(now).getTime();
   if (due < todayEnd) return 'TODAY';
   if (due < todayEnd + 86_400_000) return 'TOMORROW';
@@ -172,11 +179,11 @@ const GROUP_RANK: Record<TaskGroup, number> = { OVERDUE: 0, TODAY: 1, TOMORROW: 
  * üstte), sonra en yakın saat. Tarihsizler en sonda.
  */
 export function compareOpenTasks(
-  a: { dueAt: string | Date | null; priority: string },
-  b: { dueAt: string | Date | null; priority: string },
+  a: { dueAt: string | Date | null; priority: string; allDay?: boolean },
+  b: { dueAt: string | Date | null; priority: string; allDay?: boolean },
   now: Date = new Date(),
 ): number {
-  const g = GROUP_RANK[taskGroup(a.dueAt, now)] - GROUP_RANK[taskGroup(b.dueAt, now)];
+  const g = GROUP_RANK[taskGroup(a.dueAt, now, a.allDay)] - GROUP_RANK[taskGroup(b.dueAt, now, b.allDay)];
   if (g) return g;
   const p = (TASK_PRIORITY_RANK[a.priority as TaskPriority] ?? 3) - (TASK_PRIORITY_RANK[b.priority as TaskPriority] ?? 3);
   if (p) return p;

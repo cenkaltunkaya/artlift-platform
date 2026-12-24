@@ -204,7 +204,7 @@ function OpenGroups({ items }: { items: Task[] }) {
   const now = new Date(serverNow());
   const groups = new Map<TaskGroup, Task[]>();
   for (const task of items) {
-    const g = taskGroup(task.dueAt, now);
+    const g = taskGroup(task.dueAt, now, task.allDay);
     groups.set(g, [...(groups.get(g) ?? []), task]);
   }
   return (

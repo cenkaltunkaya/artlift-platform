@@ -9,6 +9,8 @@ export type Task = {
   note: string | null;
   /** Boş: tarihsiz görev. */
   dueAt: string | null;
+  /** Saatsiz: yalnız gün (dueAt o günün 09:00'ı). */
+  allDay: boolean;
   priority: TaskPriority;
   status: TaskStatus;
   createdAt: string;

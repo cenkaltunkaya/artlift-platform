@@ -126,7 +126,7 @@ export function TaskDetailDialog({ task, onClose }: { task: Task; onClose: () =>
         <TaskSubtasks task={task} manage={manage} canTick={manage || task.assignee.id === meId} />
         <dl className="mt-3 divide-y divide-line">
           <Row label={t('field.when')}>
-            <span className={cn(task.overdue && 'font-medium text-danger')}>{task.dueAt ? d.dateTime(task.dueAt) : t('noDate')}</span>
+            <span className={cn(task.overdue && 'font-medium text-danger')}>{task.dueAt ? (task.allDay ? `${d.date(task.dueAt)} · ${t('allDay')}` : d.dateTime(task.dueAt)) : t('noDate')}</span>
           </Row>
           <Row label={t('field.assignee')}>{task.assignee.name}</Row>
           {refText && (

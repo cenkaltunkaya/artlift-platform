@@ -16,7 +16,9 @@ export async function seedTasks(page: Page, tag: string) {
   const a = await mk({ title: `${tag} Buton siparişi`, note: 'Ametal Asansör · Efe Plaza', dueAt: due, priority: 'VERY_URGENT' });
   const b = await mk({ title: `${tag} Kapı kontağı fiyatı al`, dueAt: due, priority: 'IMPORTANT' });
   const c = await mk({ title: `${tag} Yönetici ile görüş`, note: 'Gökçe Apartmanı', dueAt: inMinutes(-30), priority: 'URGENT' });
-  const d = await mk({ title: `${tag} Muayene evrakını hazırla`, dueAt: inMinutes(60 * 26) });
+  // Saatsiz, yarın (yalnız gün).
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(Date.now() + 86_400_000));
+  const d = await mk({ title: `${tag} Muayene evrakını hazırla`, dueAt: `${tomorrow}T09:00:00+03:00`, allDay: true });
   const e = await mk({ title: `${tag} Halat ölçüsü sor`, dueAt: null });
   await mk({ title: 'Fiyat al', note: 'Ametal ve Yükseliş', parentId: a.id, dueAt: null });
   return { a, b, c, d, e, me };

@@ -464,6 +464,8 @@ model Task {
   assignee       User      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
   /// Boş: tarihsiz görev (24.12.2026; bildirim gitmez, gecikmez).
   dueAt          DateTime? @map("due_at") @db.Timestamptz(3)
+  /// Saatsiz görev (24.12.2026): yalnız gün; due_at o günün 09:00'ı, ekranda saat yazmaz.
+  allDay         Boolean   @default(false) @map("all_day")
   /// VERY_URGENT / URGENT / IMPORTANT / NORMAL (24.12.2026; satırdaki renkli çizgi, gün içinde sıra).
   priority       String    @default("NORMAL")
   /// Alt görev (tek kademe): üst görevin kişisini taşır, ana listelerde görünmez.

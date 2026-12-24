@@ -25,7 +25,9 @@ test('görevler: büyük saat, öncelik sırası, çentik + geri al, ertele, alt
   await expect(row(`${tag} Buton siparişi`)).toContainText('Çok acil');
   await expect(row(`${tag} Buton siparişi`).getByTestId('task-time')).toContainText(/\d\d:\d\d/);
   await expect(row(`${tag} Buton siparişi`).getByTestId('task-subtask-count')).toHaveText('0/1');
-  await expect(row(`${tag} Halat ölçüsü sor`).getByTestId('task-time')).toContainText('Tarihsiz');
+  // Tarihsizde sağda saat yok; saatsiz görevde yalnız gün yazar.
+  await expect(row(`${tag} Halat ölçüsü sor`).getByTestId('task-time')).toHaveCount(0);
+  await expect(row(`${tag} Muayene evrakını`).getByTestId('task-time')).toHaveText(/^Yarın$/i);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/masaustu-1-liste.png`, fullPage: true });
 
   // Ayrıntı penceresi + alt görev ekle.

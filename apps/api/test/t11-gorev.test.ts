@@ -234,3 +234,172 @@ describe('Ar-Ge tur 11: görüşme notuyla tek kavram', () => {
     expect(audit[0].after.via).toBe('call');
   });
 });
+
+describe('Görevler Todoist düzeni (24.12.2026)', () => {
+  it('tarihsiz görev ve öncelik: tarihsizler en sonda, aynı zamanda Acil önce; tarihsize bildirim gitmez', async () => {
+    const svc = app.get(TasksService);
+    const at = inMinutes(60);
+    const meId = (await owner.get('/me')).body.user.id as string;
+    await owner.post('/tasks', { title: 'Tarihsiz', assigneeId: meId, dueAt: null });
+    await owner.post('/tasks', { title: 'Normal', assigneeId: meId, dueAt: at });
+    await owner.post('/tasks', { title: 'Acil', assigneeId: meId, dueAt: at, priority: 'URGENT' });
+    await owner.post('/tasks', { title: 'Çok acil', assigneeId: meId, dueAt: inMinutes(120), priority: 'VERY_URGENT' });
+    await owner.post('/tasks', { title: 'Önce', assigneeId: meId, dueAt: inMinutes(10), priority: 'NORMAL' });
+    expect((await owner.post('/tasks', { title: 'x', assigneeId: meId, priority: 'P1' })).status).toBe(422);
+    const list = (await owner.get('/tasks?view=mine')).body;
+    // Aynı gün içinde öncelik saatten önce gelir (Çok acil 2 saat sonra olsa da en üstte).
+    const titles = list.items.map((x: { title: string }) => x.title);
+    if (new Date(inMinutes(120)).toLocaleDateString('tr', { timeZone: 'Europe/Istanbul' }) === new Date().toLocaleDateString('tr', { timeZone: 'Europe/Istanbul' }))
+      expect(titles).toEqual(['Çok acil', 'Acil', 'Önce', 'Normal', 'Tarihsiz']);
+    expect(titles.at(-1)).toBe('Tarihsiz');
+    const nodate = list.items.find((x: { title: string }) => x.title === 'Tarihsiz');
+    expect(nodate).toMatchObject({ dueAt: null, overdue: false, priority: 'NORMAL' });
+    // Tarih kaldırılabilir, sonra yeniden verilebilir.
+    const acil = list.items.find((x: { title: string }) => x.title === 'Acil');
+    const cleared = await owner.patch(`/tasks/${acil.id}`, { version: acil.version, dueAt: null, priority: 'IMPORTANT' });
+    expect(cleared.body).toMatchObject({ dueAt: null, priority: 'IMPORTANT' });
+    expect(await svc.dueAlerts(new Date(Date.now() + 365 * 86_400_000))).toBe(0);
+  });
+
+  it('çentik: tamamla → geri aç; teknisyen kendi görevini erteler, başkasınınkini erteleyemez/açamaz', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const tech2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const svc = app.get(TasksService);
+    const mine = (await office.client.post('/tasks', { title: 'Buton siparişi', assigneeId: tech.id, dueAt: inMinutes(-1) })).body;
+    const other = (await office.client.post('/tasks', { title: 'Başkasının', assigneeId: tech2.id, dueAt: inMinutes(30) })).body;
+
+    // Geri aç yalnız tamamlanmışta.
+    expect((await tech.client.post(`/tasks/${mine.id}/reopen`)).body.code).toBe('TASK_NOT_DONE');
+    expect((await tech.client.post(`/tasks/${mine.id}/complete`, { note: 'Sipariş geçildi' })).status).toBe(201);
+    const reopened = await tech.client.post(`/tasks/${mine.id}/reopen`);
+    expect(reopened.status).toBe(201);
+    expect(reopened.body).toMatchObject({ status: 'OPEN', completedAt: null, completionNote: null, completedByName: null });
+
+    // Erteleme: yeni zaman, bildirim yeniden kurulur.
+    await office.client.post(`/tasks/${other.id}/complete`);
+    expect(await svc.dueAlerts()).toBe(1);
+    const later = inMinutes(90);
+    const sn = await tech.client.post(`/tasks/${mine.id}/snooze`, { dueAt: later });
+    expect(sn.status).toBe(201);
+    expect(new Date(sn.body.dueAt).toISOString()).toBe(later);
+    expect(await svc.dueAlerts(new Date(Date.now() + 91 * 60_000))).toBe(1);
+    expect((await tech.client.post(`/tasks/${mine.id}/snooze`, { dueAt: '2026-12-25T09:00' })).status).toBe(422);
+
+    // Başkasının görevi teknisyene "bulunamadı".
+    expect((await tech.client.post(`/tasks/${other.id}/snooze`, { dueAt: later })).status).toBe(404);
+    expect((await tech.client.post(`/tasks/${other.id}/reopen`)).status).toBe(404);
+
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_type = 'task' AND entity_id = $1 ORDER BY created_at`, [mine.id]);
+    expect(audit.map((a) => a.action)).toEqual(['task.create', 'task.complete', 'task.reopen', 'task.snooze']);
+  });
+
+  it('Sil: yalnız görev yöneticisi; listeden kalkar, Silinenler\'de görünür, geri getirilir; silinene bildirim gitmez', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const svc = app.get(TasksService);
+    const task = (await office.client.post('/tasks', { title: 'Silinecek', assigneeId: tech.id, dueAt: inMinutes(-1) })).body;
+
+    // Teknisyen kendi görevini de silemez.
+    expect((await tech.client.post(`/tasks/${task.id}/delete`, {})).status).toBe(403);
+    expect((await office.client.post(`/tasks/${task.id}/delete`, { reason: 'Yanlış açıldı' })).status).toBe(201);
+    expect((await office.client.post(`/tasks/${task.id}/delete`, {})).body.code).toBe('RECORD_ALREADY_DELETED');
+    expect((await tech.client.get('/tasks?view=mine')).body.items).toHaveLength(0);
+    expect((await office.client.get('/tasks?view=all&status=done')).body.items).toHaveLength(0);
+    expect(await svc.dueAlerts()).toBe(0);
+    // Tamamlama / erteleme silinmiş görevde "bulunamadı".
+    expect((await tech.client.post(`/tasks/${task.id}/complete`)).status).toBe(404);
+
+    const deleted = (await owner.get('/deleted-records?type=task')).body.items;
+    expect(deleted).toMatchObject([{ type: 'task', id: task.id, number: 'Silinecek', canRestore: true }]);
+    // Ayrıntı açılır (silindi işaretiyle).
+    expect((await office.client.get(`/tasks/${task.id}`)).body.deletedAt).not.toBeNull();
+
+    expect((await tech.client.post(`/tasks/${task.id}/restore`)).status).toBe(403);
+    expect((await office.client.post(`/tasks/${task.id}/restore`)).status).toBe(201);
+    expect((await office.client.post(`/tasks/${task.id}/restore`)).body.code).toBe('RECORD_NOT_DELETED');
+    expect((await tech.client.get('/tasks?view=mine')).body.items).toHaveLength(1);
+    const audit = await sql(`SELECT action FROM audit_log WHERE entity_type = 'task' AND entity_id = $1 ORDER BY created_at`, [task.id]);
+    expect(audit.map((a) => a.action)).toEqual(['task.create', 'task.delete', 'task.restore']);
+    // Kayıt hiçbir zaman gerçekten silinmez.
+    expect((await sql(`SELECT count(*)::int AS n FROM task WHERE id = $1`, [task.id]))[0].n).toBe(1);
+  });
+
+  it('Tamamlananlar arşivi: iptal edilenler de görünür, en yeni önce, başlık/notta aranır; başka firmanın göremez', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    const a = (await owner.post('/tasks', { title: 'Ametal buton siparişi', note: 'Efe Plaza', assigneeId: meId, dueAt: inMinutes(5) })).body;
+    const b = (await owner.post('/tasks', { title: 'Yükseliş fiyat', assigneeId: meId, dueAt: inMinutes(5) })).body;
+    const c = (await owner.post('/tasks', { title: 'Eski iptal', assigneeId: meId, dueAt: inMinutes(5) })).body;
+    await owner.post(`/tasks/${a.id}/complete`);
+    await owner.post(`/tasks/${c.id}/cancel`);
+    await owner.post(`/tasks/${b.id}/complete`);
+    const done = (await owner.get('/tasks?view=all&status=done')).body.items.map((x: { title: string }) => x.title);
+    expect(done).toEqual(['Yükseliş fiyat', 'Ametal buton siparişi', 'Eski iptal']);
+    expect((await owner.get(`/tasks?view=all&status=done&q=${encodeURIComponent('efe plaza')}`)).body.items.map((x: { id: string }) => x.id)).toEqual([a.id]);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get('/tasks?view=all&status=done')).body.items).toHaveLength(0);
+    expect((await other.post(`/tasks/${a.id}/reopen`)).status).toBe(404);
+    expect((await other.post(`/tasks/${a.id}/delete`, {})).status).toBe(404);
+  });
+});
+
+describe('Alt görevler (24.12.2026)', () => {
+  it('alt görev üst görevin kişisini taşır, ana listede görünmez; üst görev tamamlanınca alt görevler de tamamlanır', async () => {
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const { customerId } = await customer(owner);
+    const parent = (await office.client.post('/tasks', { title: 'Buton siparişi', assigneeId: tech.id, dueAt: inMinutes(60), ref: { type: 'CUSTOMER', id: customerId } })).body;
+    const s1 = await office.client.post('/tasks', { title: 'Fiyat al', note: 'Ametal', assigneeId: office.id, parentId: parent.id });
+    expect(s1.status).toBe(201);
+    expect(s1.body).toMatchObject({ parentId: parent.id, assignee: { id: tech.id }, customer: { id: customerId } });
+    const s2 = (await office.client.post('/tasks', { title: 'Sipariş geç', assigneeId: office.id, parentId: parent.id })).body;
+    // Alt görevin altına görev olmaz; alt göreve ayrı kayıt bağlanmaz; teknisyen alt görev açamaz.
+    expect((await office.client.post('/tasks', { title: 'x', assigneeId: office.id, parentId: s2.id })).body.code).toBe('TASK_PARENT_IS_SUBTASK');
+    expect((await office.client.post('/tasks', { title: 'x', assigneeId: office.id, parentId: parent.id, ref: { type: 'CUSTOMER', id: customerId } })).body.code).toBe('TASK_SUBTASK_REF');
+    expect((await tech.client.post('/tasks', { title: 'x', assigneeId: tech.id, parentId: parent.id })).status).toBe(403);
+
+    const list = (await tech.client.get('/tasks?view=mine')).body;
+    expect(list.items.map((x: { id: string }) => x.id)).toEqual([parent.id]);
+    expect(list.counts.open).toBe(1);
+    expect(list.items[0].subtaskCount).toEqual({ done: 0, total: 2 });
+    // Teknisyen kendi alt görevini çentikler.
+    expect((await tech.client.post(`/tasks/${s1.body.id}/complete`)).status).toBe(201);
+    expect((await tech.client.get(`/tasks/${parent.id}`)).body.subtaskCount).toEqual({ done: 1, total: 2 });
+    // Kişi üst görevde değişir, alt görevler de geçer; alt görevde elle değişmez.
+    const cur = (await office.client.get(`/tasks/${parent.id}`)).body;
+    await office.client.patch(`/tasks/${parent.id}`, { version: cur.version, assigneeId: office.id });
+    expect((await office.client.get(`/tasks/${s2.id}`)).body.assignee.id).toBe(office.id);
+    const s2now = (await office.client.get(`/tasks/${s2.id}`)).body;
+    expect((await office.client.patch(`/tasks/${s2.id}`, { version: s2now.version, assigneeId: tech.id })).body.code).toBe('TASK_SUBTASK_ASSIGNEE');
+
+    await office.client.post(`/tasks/${parent.id}/complete`);
+    expect((await office.client.get(`/tasks/${s2.id}`)).body.status).toBe('DONE');
+  });
+
+  it('sürükle-bırak: görev başka görevin altına taşınır ve çıkarılır; alt görevi olan taşınmaz; silme alt görevleriyle', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    const a = (await owner.post('/tasks', { title: 'Efe Plaza işleri', assigneeId: meId, dueAt: inMinutes(60) })).body;
+    const b = (await owner.post('/tasks', { title: 'Kapı kontağı al', assigneeId: meId, dueAt: inMinutes(90) })).body;
+    const c = (await owner.post('/tasks', { title: 'Başka iş', assigneeId: meId, dueAt: null })).body;
+    const moved = await owner.patch(`/tasks/${b.id}`, { version: b.version, parentId: a.id });
+    expect(moved.status).toBe(200);
+    expect(moved.body.parentId).toBe(a.id);
+    expect((await owner.get('/tasks?view=mine')).body.items.map((x: { id: string }) => x.id)).toEqual([a.id, c.id]);
+    // Kendi altına ya da alt görevi olan görev taşınamaz.
+    const aNow = (await owner.get(`/tasks/${a.id}`)).body;
+    expect((await owner.patch(`/tasks/${a.id}`, { version: aNow.version, parentId: c.id })).body.code).toBe('TASK_HAS_SUBTASKS');
+    expect((await owner.patch(`/tasks/${c.id}`, { version: c.version, parentId: c.id })).body.code).toBe('TASK_PARENT');
+    expect((await owner.patch(`/tasks/${c.id}`, { version: c.version, parentId: b.id })).body.code).toBe('TASK_PARENT_IS_SUBTASK');
+    // Alt görevden çıkar.
+    const out = await owner.patch(`/tasks/${b.id}`, { version: moved.body.version, parentId: null });
+    expect(out.body.parentId).toBeNull();
+    await owner.patch(`/tasks/${b.id}`, { version: out.body.version, parentId: a.id });
+
+    // Üst görev silinince alt görevler de gizlenir; Silinenler'de yalnız üst görev; geri getirince birlikte gelir.
+    await owner.post(`/tasks/${a.id}/delete`, {});
+    expect((await owner.get(`/tasks/${b.id}`)).body.deletedAt).not.toBeNull();
+    expect((await owner.get('/deleted-records?type=task')).body.items.map((x: { id: string }) => x.id)).toEqual([a.id]);
+    await owner.post(`/tasks/${a.id}/restore`);
+    expect((await owner.get(`/tasks/${a.id}`)).body.subtaskCount.total).toBe(1);
+  });
+});

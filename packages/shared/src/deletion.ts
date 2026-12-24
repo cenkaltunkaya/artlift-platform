@@ -16,6 +16,7 @@ export const DELETABLE_TYPES = [
   'advance',
   'expense',
   'inspection_appointment',
+  'task',
 ] as const;
 export type DeletableType = (typeof DELETABLE_TYPES)[number];
 

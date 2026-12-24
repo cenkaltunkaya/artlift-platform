@@ -1,5 +1,5 @@
 'use client';
-import { addDays, istanbulDate, taskDueIso, TASK_DEFAULT_TIME } from '@artlift/shared';
+import { addDays, istanbulDate, taskDueIso, TASK_DEFAULT_TIME, TASK_PRIORITIES, type TaskPriority } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListTodo } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -14,6 +14,7 @@ import { useErrorText } from '@/lib/errors';
 import { serverNow } from '@/lib/server-clock';
 import { useMe } from '@/lib/session';
 import type { Task, TaskAssignee, TaskRef } from '@/lib/tasks';
+import { PRIORITY_BAR } from '@/components/tasks/task-row';
 
 const istanbulTime = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
@@ -26,7 +27,7 @@ const chip = (on: boolean) =>
 
 /**
  * Görev aç / düzenle (Ar-Ge tur 11). Kime (görevleri görebilen personel), ne zaman (gün + saat, Türkiye saati; saat boşsa
- * 09:00), ne yapılacak. Ayrıntı sayfasından açılınca bağlı kayıt hazır gelir ve değiştirilemez.
+ * 09:00; "Tarihsiz" de olur), öncelik (24.12.2026), ne yapılacak. Ayrıntı sayfasından açılınca bağlı kayıt hazır gelir ve değiştirilemez.
  */
 export function TaskDialog({
   open,
@@ -53,8 +54,9 @@ export function TaskDialog({
   const [title, setTitle] = useState(task?.title ?? defaultTitle ?? '');
   const [note, setNote] = useState(task?.note ?? '');
   const [assigneeId, setAssigneeId] = useState(task?.assignee.id ?? me.user.id);
-  const [date, setDate] = useState(task ? istanbulDate(new Date(task.dueAt)) : today);
-  const [time, setTime] = useState(task ? istanbulTime(task.dueAt) : TASK_DEFAULT_TIME);
+  const [date, setDate] = useState(task ? (task.dueAt ? istanbulDate(new Date(task.dueAt)) : '') : today);
+  const [time, setTime] = useState(task?.dueAt ? istanbulTime(task.dueAt) : TASK_DEFAULT_TIME);
+  const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'NORMAL');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const people = useQuery({ queryKey: ['tasks', 'assignees'], queryFn: () => api<TaskAssignee[]>('/tasks/assignees'), enabled: open, staleTime: 60_000 });
@@ -69,15 +71,14 @@ export function TaskDialog({
   const save = async () => {
     const next: Record<string, string> = {};
     if (!title.trim()) next.title = 'errors.required';
-    if (!date) next.dueAt = 'errors.required';
     if (Object.keys(next).length) return setErrors(next);
     setErrors({});
     setBusy(true);
     try {
-      const dueAt = taskDueIso(date, time);
+      const dueAt = date ? taskDueIso(date, time) : null;
       const saved = task
-        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt })
-        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, ref: ref ? { type: ref.type, id: ref.id } : null });
+        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, priority })
+        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, priority, ref: ref ? { type: ref.type, id: ref.id } : null });
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(task ? t('updated') : t('created'));
       onSaved?.(saved);
@@ -137,6 +138,9 @@ export function TaskDialog({
                 {t(`quick.${q.key}`)}
               </button>
             ))}
+            <button type="button" aria-pressed={!date} onClick={() => setDate('')} className={chip(!date)}>
+              {t('quick.none')}
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('field.date')} error={errors.dueAt}>
@@ -145,6 +149,19 @@ export function TaskDialog({
             <Field label={t('field.time')} hint={t('field.timeHint')}>
               {(id, dd) => <Input id={id} aria-describedby={dd} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
             </Field>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-ink" id="task-priority-label">
+            {t('field.priority')}
+          </span>
+          <div role="radiogroup" aria-labelledby="task-priority-label" className="flex flex-wrap gap-2">
+            {TASK_PRIORITIES.map((p) => (
+              <button key={p} type="button" role="radio" aria-checked={priority === p} onClick={() => setPriority(p)} className={chip(priority === p)}>
+                <span aria-hidden className={cn('me-1.5 inline-block size-2.5 rounded-full', p === 'NORMAL' ? 'bg-muted/60' : PRIORITY_BAR[p])} />
+                {t(`priority.${p}`)}
+              </button>
+            ))}
           </div>
         </div>
         <Field label={t('field.note')} error={errors.note}>

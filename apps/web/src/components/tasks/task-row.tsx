@@ -1,25 +1,29 @@
 'use client';
+import { addDays, istanbulDate, taskDueIso, taskGroup, taskSnoozeOptions, TASK_DEFAULT_TIME, type TaskPriority } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, Ellipsis, Pencil } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { AlarmClock, Check, Ellipsis, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { TaskDialog } from '@/components/tasks/task-dialog';
+import { TaskDetailDialog } from '@/components/tasks/task-detail';
+import { useTaskDnd } from '@/components/tasks/task-dnd';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Textarea } from '@/components/ui/field';
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
+import { Field, Input } from '@/components/ui/field';
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { Badge } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
+import { serverNow } from '@/lib/server-clock';
 import { useCan, useMe } from '@/lib/session';
 import { taskRefHref, type Task } from '@/lib/tasks';
 
-/** Kapsamı "kendi işleri" olan kişi (hazır Teknisyen): yalnız kendi görevleri, açma/düzenleme yok. */
+/** Kapsamı "kendi işleri" olan kişi (hazır Teknisyen): yalnız kendi görevleri, açma/düzenleme/silme yok. */
 export function useTaskScope() {
   const me = useMe();
   const can = useCan();
@@ -27,167 +31,452 @@ export function useTaskScope() {
   return { scoped, manage: can('task.manage') && !scoped, meId: me.user.id };
 }
 
+/** Çentiğin çerçeve rengi önceliğe göre (Todoist düzeni): Çok acil koyu kırmızı, Acil turuncu, Önemli mavi, Normal gri. */
+const PRIORITY_RING: Record<TaskPriority, string> = {
+  VERY_URGENT: 'border-prio-critical text-prio-critical',
+  URGENT: 'border-prio-urgent text-prio-urgent',
+  IMPORTANT: 'border-prio-important text-prio-important',
+  NORMAL: 'border-muted/60 text-muted',
+};
+
 /**
- * Görev satırı (Ar-Ge tur 11): başlık, not, son zaman (gecikti kırmızı), kime, bağlı kayıt. "Tamamla" atanan kişide ve
- * görev yöneticisinde; "Düzenle / İptal et" yalnız görev yöneticisinde. `hideRef`: kayıt kartında kayıt tekrar yazılmaz.
+ * Görev işlemleri (çentik, Geri al, ertele, sil) tek yerde: satır, ayrıntı penceresi ve menü aynısını kullanır.
+ * Tamamla/Geri aç/Ertele atanan kişide ve görev yöneticisinde; Düzenle/Sil yalnız görev yöneticisinde.
  */
-export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: boolean; compact?: boolean }) {
+export function useTaskActions(task: Task) {
   const t = useTranslations('tasks');
-  const d = useDate();
-  const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const { manage, meId } = useTaskScope();
-  const [completing, setCompleting] = useState(false);
-  const [editing, setEditing] = useState(false);
   const open = task.status === 'OPEN';
-  const canComplete = open && (manage || task.assignee.id === meId);
-  const refHref = taskRefHref(task.ref, can);
-  const refText = task.ref ? [t(`refType.${task.ref.type}`), task.ref.label].filter(Boolean).join(' · ') : null;
-  const cancel = () =>
+  const mine = manage || task.assignee.id === meId;
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['tasks'] });
+    // Görüşmeye bağlı görev görüşmeyi de kapatır.
+    if (task.ref?.type === 'CALL') void qc.invalidateQueries({ queryKey: ['calls'] });
+  };
+  const reopen = async () => {
+    try {
+      await post(`/tasks/${task.id}/reopen`);
+      refresh();
+      toast.success(t('reopened'));
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+  const complete = async () => {
+    try {
+      await post(`/tasks/${task.id}/complete`, { note: null });
+      refresh();
+      toast.success(t('completedToast', { title: task.title }), { action: { label: t('undo'), onClick: () => void reopen() }, duration: 6000 });
+      return true;
+    } catch (e) {
+      toast.error(errorText(e));
+      return false;
+    }
+  };
+  const snooze = async (dueAt: string) => {
+    try {
+      await post(`/tasks/${task.id}/snooze`, { dueAt });
+      refresh();
+      toast.success(t('snoozed'));
+      return true;
+    } catch (e) {
+      toast.error(errorText(e));
+      return false;
+    }
+  };
+  const remove = (after?: () => void) =>
     confirm({
-      title: t('cancelTitle'),
-      description: t('cancelText'),
-      confirmLabel: t('cancel'),
+      title: t('deleteTitle'),
+      description: t('deleteText'),
+      confirmLabel: t('delete'),
       danger: true,
       run: async () => {
         try {
-          await post(`/tasks/${task.id}/cancel`);
-          void qc.invalidateQueries({ queryKey: ['tasks'] });
-          toast.success(t('cancelled'));
+          await post(`/tasks/${task.id}/delete`, {});
+          refresh();
+          toast.success(t('deleted'));
+          after?.();
         } catch (e) {
           toast.error(errorText(e));
         }
       },
     });
+  return {
+    canComplete: open && mine,
+    canReopen: task.status === 'DONE' && mine,
+    canSnooze: open && mine,
+    canEdit: open && manage,
+    canDelete: manage && !task.deletedAt,
+    complete,
+    reopen,
+    snooze,
+    remove,
+    dialog,
+  };
+}
 
+/** Satırın başındaki yuvarlak çentik. Basınca tamamlanır (Geri al çıkar); tamamlanmışta basınca geri açılır. */
+export function TaskCheck({ task, actions, onDone }: { task: Task; actions: ReturnType<typeof useTaskActions>; onDone?: () => void }) {
+  const t = useTranslations('tasks');
+  const [busy, setBusy] = useState(false);
+  const done = task.status === 'DONE';
+  const cancelled = task.status === 'CANCELLED';
+  const enabled = done ? actions.canReopen : actions.canComplete;
+  const [ticked, setTicked] = useState(false);
+  const click = async () => {
+    if (!enabled || busy) return;
+    setBusy(true);
+    if (done) await actions.reopen();
+    else {
+      setTicked(true);
+      const ok = await actions.complete();
+      if (ok) onDone?.();
+      else setTicked(false);
+    }
+    setBusy(false);
+  };
+  const filled = done || ticked;
   return (
-    <li className="flex flex-wrap gap-x-3 gap-y-2 px-4 py-3" data-testid="task-row">
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={cn('font-medium', !open && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
-          {task.overdue && <Badge tone="danger">{t('overdue')}</Badge>}
-          {task.status === 'DONE' && <Badge tone="success">{t('status.DONE')}</Badge>}
-          {task.status === 'CANCELLED' && <Badge>{t('status.CANCELLED')}</Badge>}
-        </div>
-        {task.note && !compact && <p className="mt-1 text-sm whitespace-pre-line text-ink">{task.note}</p>}
-        <p className="mt-1 text-xs text-muted">
-          <span className={cn(task.overdue && 'font-medium text-danger')}>{t('due', { when: d.dateTime(task.dueAt) })}</span>
-          {' · '}
-          {task.assignee.id === meId ? t('toMe') : t('to', { name: task.assignee.name ?? '' })}
-          {!hideRef && refText && (
-            <>
-              {' · '}
-              {refHref ? (
-                <Link href={refHref} className="hover:text-brand hover:underline">
-                  {refText}
-                </Link>
-              ) : (
-                refText
-              )}
-            </>
-          )}
-          {!hideRef && task.customer && task.ref?.type !== 'CUSTOMER' && (
-            <>
-              {' · '}
-              {can('customer.read') ? (
-                <Link href={`/customers/${task.customer.id}`} className="hover:text-brand hover:underline">
-                  {task.customer.name}
-                </Link>
-              ) : (
-                task.customer.name
-              )}
-            </>
-          )}
-        </p>
-        {task.status === 'DONE' && task.completedAt && (
-          <p className="mt-1.5 flex items-start gap-1.5 text-xs text-success">
-            <Check className="mt-px size-3.5 shrink-0" aria-hidden />
-            <span>
-              {t('doneBy', { name: task.completedByName ?? '', when: d.dateTime(task.completedAt) })}
-              {task.completionNote && <span className="text-ink"> · {task.completionNote}</span>}
-            </span>
-          </p>
-        )}
-      </div>
-      {(canComplete || (manage && open)) && (
-        <div className="flex shrink-0 items-start gap-2">
-          {canComplete && (
-            <Button size="sm" variant="secondary" onClick={() => setCompleting(true)} aria-label={t('completeOne', { title: task.title })}>
-              <Check className="size-4" aria-hidden />
-              {t('complete')}
-            </Button>
-          )}
-          {manage && open && (
-            <Menu>
-              <MenuTrigger asChild>
-                <Button size="sm" variant="ghost" className="w-8 px-0!" aria-label={t('actions')}>
-                  <Ellipsis className="size-4" aria-hidden />
-                </Button>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuItem icon={<Pencil />} onSelect={() => setEditing(true)}>
-                  {t('edit')}
-                </MenuItem>
-                <MenuItem danger icon={<Ban />} onSelect={cancel}>
-                  {t('cancel')}
-                </MenuItem>
-              </MenuContent>
-            </Menu>
-          )}
-        </div>
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={filled}
+      aria-disabled={!enabled}
+      aria-label={done ? t('reopenOne', { title: task.title }) : t('completeOne', { title: task.title })}
+      data-testid="task-check"
+      onClick={(e) => {
+        e.stopPropagation();
+        void click();
+      }}
+      className={cn(
+        'group/check relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+        // Dokunma alanı 44 piksel; görünen halka 24 piksel.
+        'before:absolute before:-inset-2.5 before:content-[""]',
+        cancelled ? 'border-line text-muted' : filled ? 'border-success bg-success text-white' : PRIORITY_RING[task.priority],
+        !enabled && !filled && 'cursor-default opacity-60',
       )}
-      {completing && <CompleteDialog task={task} onClose={() => setCompleting(false)} />}
-      {editing && <TaskDialog open onOpenChange={setEditing} task={task} />}
-      {dialog}
-    </li>
+    >
+      <Check
+        className={cn('size-3.5 transition-opacity', filled ? 'opacity-100' : enabled ? 'opacity-0 group-hover/check:opacity-70' : 'opacity-0')}
+        strokeWidth={3}
+        aria-hidden
+      />
+    </button>
   );
 }
 
-function CompleteDialog({ task, onClose }: { task: Task; onClose: () => void }) {
+/** Menü içeriği (üç nokta ve basılı tutma aynı). */
+export function TaskMenuItems({ task, actions, onDetail, onEdit, onPickDate }: { task: Task; actions: ReturnType<typeof useTaskActions>; onDetail?: () => void; onEdit: () => void; onPickDate: () => void }) {
+  const t = useTranslations('tasks');
+  const options = taskSnoozeOptions(new Date(serverNow()));
+  return (
+    <>
+      {actions.canComplete && (
+        <MenuItem icon={<Check />} onSelect={() => void actions.complete()}>
+          {t('complete')}
+        </MenuItem>
+      )}
+      {actions.canReopen && (
+        <MenuItem icon={<RotateCcw />} onSelect={() => void actions.reopen()}>
+          {t('reopen')}
+        </MenuItem>
+      )}
+      {actions.canSnooze && (
+        <>
+          <MenuSeparator />
+          <MenuLabel>{t('snooze')}</MenuLabel>
+          {options.map((o) => (
+            <MenuItem key={o.key} icon={<AlarmClock />} onSelect={() => void actions.snooze(o.dueAt)}>
+              {t(`snoozeOption.${o.key}`)}
+            </MenuItem>
+          ))}
+          <MenuItem icon={<AlarmClock />} onSelect={onPickDate}>
+            {t('snoozeOption.PICK')}
+          </MenuItem>
+        </>
+      )}
+      {(actions.canEdit || actions.canDelete || onDetail) && <MenuSeparator />}
+      {onDetail && (
+        <MenuItem icon={<Ellipsis />} onSelect={onDetail}>
+          {t('details')}
+        </MenuItem>
+      )}
+      {actions.canEdit && (
+        <MenuItem icon={<Pencil />} onSelect={onEdit}>
+          {t('edit')}
+        </MenuItem>
+      )}
+      {actions.canDelete && (
+        <MenuItem danger icon={<Trash2 />} onSelect={() => actions.remove()}>
+          {t('delete')}
+        </MenuItem>
+      )}
+    </>
+  );
+}
+
+/** "Tarih seç" ile erteleme: gün + saat (Türkiye saati; saat boşsa 09:00). */
+export function SnoozeDialog({ task, onClose, onSnooze }: { task: Task; onClose: () => void; onSnooze: (dueAt: string) => Promise<boolean> }) {
   const t = useTranslations('tasks');
   const tc = useTranslations('common');
-  const qc = useQueryClient();
-  const errorText = useErrorText();
-  const [note, setNote] = useState('');
+  const today = istanbulDate(new Date(serverNow()));
+  const [date, setDate] = useState(addDays(today, 1));
+  const [time, setTime] = useState(TASK_DEFAULT_TIME);
   const [busy, setBusy] = useState(false);
   const save = async () => {
+    if (!date) return;
     setBusy(true);
-    try {
-      await post(`/tasks/${task.id}/complete`, { note: note.trim() || null });
-      void qc.invalidateQueries({ queryKey: ['tasks'] });
-      // Görüşmeye bağlı görev görüşmeyi de kapatır.
-      if (task.ref?.type === 'CALL') void qc.invalidateQueries({ queryKey: ['calls'] });
-      toast.success(t('completed'));
-      onClose();
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    const ok = await onSnooze(taskDueIso(date, time));
+    setBusy(false);
+    if (ok) onClose();
   };
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && !busy && onClose()}
-      icon={<Check />}
-      title={t('complete')}
+      icon={<AlarmClock />}
+      title={t('snooze')}
       description={task.title}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {tc('cancel')}
           </Button>
-          <Button loading={busy} onClick={save}>
-            {t('complete')}
+          <Button loading={busy} onClick={save} disabled={!date}>
+            {t('snooze')}
           </Button>
         </>
       }
     >
-      <Field label={t('field.result')}>
-        {(fid, dd) => <Textarea id={fid} aria-describedby={dd} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('field.resultPlaceholder')} autoFocus />}
-      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('field.date')}>{(id, dd) => <Input id={id} aria-describedby={dd} type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} />}</Field>
+        <Field label={t('field.time')} hint={t('field.timeHint')}>
+          {(id, dd) => <Input id={id} aria-describedby={dd} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
+        </Field>
+      </div>
     </Dialog>
   );
 }
+
+/** Kısa bilgi satırı: son zaman (gecikti kırmızı), kime, bağlı kayıt / cari. */
+export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
+  const t = useTranslations('tasks');
+  const d = useDate();
+  const can = useCan();
+  const { meId } = useTaskScope();
+  const refHref = taskRefHref(task.ref, can);
+  const refText = task.ref ? [t(`refType.${task.ref.type}`), task.ref.label].filter(Boolean).join(' · ') : null;
+  const parts: ReactNode[] = [];
+  if (task.priority !== 'NORMAL' && task.status === 'OPEN')
+    parts.push(
+      <span key="prio" className={cn('font-semibold', PRIORITY_TEXT_CLASS[task.priority])}>
+        {t(`priority.${task.priority}`)}
+      </span>,
+    );
+  // Saat ve gün soldaki saat bloğunda; burada tarih yalnız tamamlanmışta (kim tamamladı) ya da uzak tarihte.
+  if (task.status === 'DONE' && task.completedAt) parts.push(<span key="done">{t('doneBy', { name: task.completedByName ?? '', when: d.dateTime(task.completedAt) })}</span>);
+  parts.push(<span key="to">{task.assignee.id === meId ? t('toMe') : t('to', { name: task.assignee.name ?? '' })}</span>);
+  if (task.subtaskCount.total > 0)
+    parts.push(
+      <span key="subs" className="inline-flex items-center gap-1" data-testid="task-subtask-count">
+        <ListChecks className="inline size-3.5" aria-hidden />
+        {t('subtaskCount', { done: task.subtaskCount.done, total: task.subtaskCount.total })}
+      </span>,
+    );
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  if (!hideRef && refText)
+    parts.push(
+      refHref ? (
+        <Link key="ref" href={refHref} onClick={stop} className="hover:text-brand hover:underline">
+          {refText}
+        </Link>
+      ) : (
+        <span key="ref">{refText}</span>
+      ),
+    );
+  if (!hideRef && task.customer && task.ref?.type !== 'CUSTOMER')
+    parts.push(
+      can('customer.read') ? (
+        <Link key="cust" href={`/customers/${task.customer.id}`} onClick={stop} className="hover:text-brand hover:underline">
+          {task.customer.name}
+        </Link>
+      ) : (
+        <span key="cust">{task.customer.name}</span>
+      ),
+    );
+  return (
+    <p className="mt-0.5 text-xs text-muted">
+      {parts.map((p, i) => (
+        <span key={i}>
+          {i > 0 && ' · '}
+          {p}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+const LONG_PRESS_MS = 450;
+
+/** Öncelik rengi: satırdaki dikey çizgi ve noktalar. Normal: ince gri. */
+export const PRIORITY_BAR: Record<TaskPriority, string> = {
+  VERY_URGENT: 'bg-prio-critical',
+  URGENT: 'bg-prio-urgent',
+  IMPORTANT: 'bg-prio-important',
+  NORMAL: 'bg-line',
+};
+
+const hhmm = (iso: string) =>
+  new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
+const dayShort = (iso: string, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
+
+/** Soldaki saat bloğu (Cenk örneği): büyük, kalın saat; altında BUGÜN / YARIN / GECİKTİ / tarih. Tarihsizde "—". */
+function TimeBlock({ task }: { task: Task }) {
+  const t = useTranslations('tasks');
+  const locale = useLocale();
+  const at = task.status === 'DONE' ? task.completedAt : task.status === 'OPEN' ? task.dueAt : null;
+  if (!at)
+    return (
+      <span className="flex w-14 shrink-0 flex-col items-center pt-0.5 text-muted" data-testid="task-time">
+        <span className="text-lg leading-6 font-bold">—</span>
+        <span className="text-[10px] font-semibold tracking-wider uppercase">{task.status === 'OPEN' ? t('noDateShort') : ''}</span>
+      </span>
+    );
+  const g = task.status === 'OPEN' ? taskGroup(at, new Date(serverNow())) : null;
+  const label = task.status === 'DONE' ? t('doneShort') : g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(at, locale);
+  return (
+    <span className="flex w-14 shrink-0 flex-col items-center pt-0.5" data-testid="task-time">
+      <span className={cn('text-[19px] leading-6 font-bold tracking-tight tabular-nums', task.status === 'DONE' ? 'text-muted' : 'text-ink')}>{hhmm(at)}</span>
+      <span
+        className={cn(
+          'mt-0.5 text-[10px] leading-3 font-semibold tracking-wider whitespace-nowrap uppercase',
+          task.status === 'DONE' ? 'text-success' : g === 'OVERDUE' || g === 'TODAY' ? 'text-danger' : 'text-muted',
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Görev satırı (Todoist düzeni, 24.12.2026): çentik | büyük saat + BUGÜN | öncelik renginde dikey çizgi | başlık, alt
+ * satır, kime, alt görev sayısı | üç nokta menüsü (Tamamla, Ertele, Düzenle, Sil). Satıra dokununca ayrıntı penceresi.
+ * Basılı tutup (fareyle tutup) başka görevin üstüne bırakınca alt görevi olur (görevler sayfasında). `hideRef`: kayıt
+ * kartında kayıt tekrar yazılmaz. `compact`: not gösterilmez.
+ */
+export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: boolean; compact?: boolean }) {
+  const t = useTranslations('tasks');
+  const actions = useTaskActions(task);
+  const dnd = useTaskDnd();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [detail, setDetail] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
+  const closed = task.status !== 'OPEN';
+  const hasMenu = actions.canComplete || actions.canReopen || actions.canEdit || actions.canDelete;
+  const draggable = !!dnd?.canDrag(task);
+  const dropOver = dnd?.overId === task.id;
+  const dragging = dnd?.dragId === task.id;
+  const mouse = dnd?.mouse(task);
+  const subtitle = !compact && task.note ? task.note.split('\n')[0] : null;
+
+  const cancelPress = () => {
+    if (press.current.timer) clearTimeout(press.current.timer);
+    press.current.timer = null;
+  };
+
+  return (
+    <li
+      className={cn(
+        'relative flex items-start gap-2.5 px-4 py-3 transition-[opacity,transform,background-color] duration-300',
+        leaving && 'translate-x-2 opacity-0',
+        dragging && 'opacity-40',
+        dropOver && 'bg-brand-soft ring-2 ring-brand ring-inset',
+      )}
+      data-testid="task-row"
+      data-task-id={task.id}
+      data-task-drop={task.id}
+      {...(mouse ?? {})}
+      draggable={mouse?.draggable}
+    >
+      <TaskCheck task={task} actions={actions} onDone={() => setLeaving(true)} />
+      <button
+        type="button"
+        data-testid="task-open"
+        className="flex min-w-0 flex-1 items-stretch gap-2.5 text-start select-none [-webkit-touch-callout:none]"
+        onTouchStart={(e) => {
+          if (!draggable) return;
+          const p = e.touches[0]!;
+          press.current = {
+            x: p.clientX,
+            y: p.clientY,
+            fired: false,
+            timer: setTimeout(() => {
+              press.current.fired = true;
+              if ('vibrate' in navigator) navigator.vibrate?.(10);
+              dnd?.startTouch(task, press.current.x, press.current.y, task.title);
+            }, LONG_PRESS_MS),
+          };
+        }}
+        onTouchMove={(e) => {
+          const p = e.touches[0];
+          if (p && (Math.abs(p.clientX - press.current.x) > 8 || Math.abs(p.clientY - press.current.y) > 8)) cancelPress();
+        }}
+        onTouchEnd={cancelPress}
+        onTouchCancel={cancelPress}
+        onContextMenu={(e) => {
+          // Telefonda basılı tutma sürüklemeye ayrıldı; sistem menüsü çıkmasın. Masaüstünde sağ tık işlem menüsünü açar.
+          e.preventDefault();
+          if (hasMenu && window.matchMedia('(pointer: fine)').matches) setMenuOpen(true);
+        }}
+        onClick={() => {
+          if (press.current.fired) {
+            press.current.fired = false;
+            return;
+          }
+          setDetail(true);
+        }}
+      >
+        <TimeBlock task={task} />
+        <span aria-hidden className={cn('w-1 shrink-0 rounded-full', closed ? 'bg-line' : PRIORITY_BAR[task.priority])} data-testid="task-priority-bar" data-priority={task.priority} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={cn('text-[15px] font-semibold text-ink', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
+            {task.status === 'CANCELLED' && <Badge>{t('status.CANCELLED')}</Badge>}
+          </span>
+          {subtitle && <span className="mt-0.5 line-clamp-1 block text-sm text-muted">{subtitle}</span>}
+          <TaskMeta task={task} hideRef={hideRef} />
+        </span>
+      </button>
+      {hasMenu && (
+        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+          <MenuTrigger asChild>
+            <Button size="sm" variant="secondary" className="-me-1 w-10 px-0!" aria-label={t('actionsFor', { title: task.title })} data-testid="task-menu">
+              <Ellipsis className="size-5" aria-hidden />
+            </Button>
+          </MenuTrigger>
+          <MenuContent>
+            <TaskMenuItems task={task} actions={actions} onDetail={() => setDetail(true)} onEdit={() => setEditing(true)} onPickDate={() => setPicking(true)} />
+          </MenuContent>
+        </Menu>
+      )}
+      {detail && <TaskDetailDialog task={task} onClose={() => setDetail(false)} />}
+      {editing && <TaskDialog open onOpenChange={setEditing} task={task} />}
+      {picking && <SnoozeDialog task={task} onClose={() => setPicking(false)} onSnooze={actions.snooze} />}
+      {actions.dialog}
+    </li>
+  );
+}
+
+export const PRIORITY_TEXT_CLASS: Record<TaskPriority, string> = {
+  VERY_URGENT: 'text-prio-critical',
+  URGENT: 'text-prio-urgent',
+  IMPORTANT: 'text-prio-important',
+  NORMAL: 'text-muted',
+};

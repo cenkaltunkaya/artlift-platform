@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { completeTaskSchema, createTaskSchema, taskListSchema, updateTaskSchema } from '@artlift/shared';
+import { completeTaskSchema, createTaskSchema, deleteRecordSchema, snoozeTaskSchema, taskListSchema, updateTaskSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { assertCompanyUser } from '../staff/common.js';
@@ -71,5 +71,46 @@ export class TasksController {
   cancel(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     assertCompanyUser(auth);
     return this.tasks.cancel(auth, id, requestMeta(req).ip);
+  }
+
+  /** Geri aç: tamamlanan görev yeniden açık (atanan kişi ya da görev yöneticisi). */
+  @Post(':id/reopen')
+  @RequirePermission('task.read')
+  reopen(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.tasks.reopen(auth, id, requestMeta(req).ip);
+  }
+
+  /** Ertele: yeni son zaman (atanan kişi ya da görev yöneticisi). */
+  @Post(':id/snooze')
+  @RequirePermission('task.read')
+  snooze(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(snoozeTaskSchema)) body: z.output<typeof snoozeTaskSchema>,
+    @Req() req: AppRequest,
+  ) {
+    assertCompanyUser(auth);
+    return this.tasks.snooze(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** "Sil": listeden kalkar, Silinenler'den geri getirilir (docs/01 §3). */
+  @Post(':id/delete')
+  @RequirePermission('task.manage')
+  remove(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(deleteRecordSchema)) body: z.output<typeof deleteRecordSchema>,
+    @Req() req: AppRequest,
+  ) {
+    assertCompanyUser(auth);
+    return this.tasks.delete(auth, id, body.reason, requestMeta(req).ip);
+  }
+
+  @Post(':id/restore')
+  @RequirePermission('task.manage')
+  restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.tasks.restore(auth, id, requestMeta(req).ip);
   }
 }

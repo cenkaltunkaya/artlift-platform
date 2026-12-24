@@ -27,6 +27,10 @@
   --color-success-soft: #e9f7ef;
   --color-warning: #a15c07;
   --color-warning-soft: #fdf4e3;
+  /* Görev önceliği (24.12.2026, Cenk): Çok acil koyu kırmızı, Acil turuncu, Önemli mavi. Firma renginden bağımsız. */
+  --color-prio-critical: #9f1239;
+  --color-prio-urgent: #d9480f;
+  --color-prio-important: #2563eb;
   /* "Süreçte" durumları (Planlandı, Sahada, Gönderildi…): firma renginden bağımsız sabit mavi-gri;
      firma kırmızı/yeşil seçse de "Gecikti"/"Tamamlandı" ile karışmaz. */
   --color-info: #35577f;
@@ -61,6 +65,9 @@ html[data-theme='dark'] {
   --color-warning-soft: #332811;
   --color-info: #9db8dc;
   --color-info-soft: #1d2633;
+  --color-prio-critical: #fb7185;
+  --color-prio-urgent: #fb923c;
+  --color-prio-important: #60a5fa;
 }
 
 @layer base {

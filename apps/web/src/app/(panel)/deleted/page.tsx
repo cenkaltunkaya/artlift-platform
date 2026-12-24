@@ -41,6 +41,7 @@ const ROUTES: Record<DeletableType, { href: ((id: string) => string) | null; api
   advance: { href: (id) => `/advances/${id}`, api: (id) => `/advances/${id}` },
   expense: { href: (id) => `/expenses/${id}`, api: (id) => `/expenses/${id}` },
   inspection_appointment: { href: (id) => `/inspections/appointments/${id}`, api: (id) => `/inspections/appointments/${id}` },
+  task: { href: (id) => `/tasks?task=${id}`, api: (id) => `/tasks/${id}` },
 };
 
 const isType = (v: string | null): v is DeletableType => !!v && (DELETABLE_TYPES as readonly string[]).includes(v);

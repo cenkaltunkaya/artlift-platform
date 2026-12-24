@@ -313,3 +313,100 @@ test('ekran-portal-13: bilgisayarda asansör sayfası ve hesap iki sütun; form 
   expect(Math.abs(tabs.y - balance.y)).toBeLessThan(200);
   await ctx.close();
 });
+
+test('ekran-portal-15: müşteri profili sade; iki adımlı doğrulama ve oturumlar "Gelişmiş" altında kapalı, IP adresi yok', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/profile');
+  await expect(p.getByText('Numaranızı değiştirmek için firmayı arayın.')).toBeVisible();
+  await expect(p.getByText('yetkilinize başvurun')).toHaveCount(0);
+  const adv = p.getByTestId('profile-advanced');
+  await expect(adv).toBeVisible();
+  await expect(adv).not.toHaveAttribute('open', '');
+  await expect(p.getByText('Oturumlarım')).toBeHidden();
+  await adv.locator('summary').click();
+  await expect(p.getByText('Oturumlarım')).toBeVisible();
+  await expect(adv.getByText(/Son işlem:/).first()).toBeVisible();
+  // IP adresi (ör. 127.0.0.1 ya da ::1) müşteriye gösterilmez.
+  await expect(adv.getByText(/\b\d{1,3}(\.\d{1,3}){3}\b|::1|::ffff/)).toHaveCount(0);
+  await p.context().close();
+});
+
+test('ekran-portal-16: bildirim tercihlerinde SMS ile nelerin geldiği yazar; "cari" sözcüğü geçmez', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/profile/notifications');
+  const sms = p.getByTestId('sms-info');
+  await expect(sms.getByRole('heading', { name: 'SMS ile haber verdiklerimiz' })).toBeVisible();
+  await expect(sms.getByText(/SMS almak istemiyorsanız firmayı arayın/)).toBeVisible();
+  await expect(p.getByText('E-posta bildirimleri')).toBeVisible();
+  await expect(p.locator('main').getByText(/\bcari\b/i)).toHaveCount(0);
+  await p.context().close();
+});
+
+test('ekran-portal-18: müşteriye iç dil gitmez (İşe dönüştü, bekleyen rozet)', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.route('**/api/v1/portal/quotes', (route) =>
+    route.fulfill({ json: [{ id: '0198a000-0000-7000-8000-000000000001', displayNumber: 'TKL-2026-0001', title: 'Bakım teklifi', type: 'MAINTENANCE', status: 'CONVERTED', canDecide: false, validUntil: '2026-12-31', building: null, customer: { name: 'Site' } }] }),
+  );
+  await p.route('**/api/v1/portal/inbox', async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    await route.fulfill({ response: r, json: { ...body, announcements: 2, total: 2 } });
+  });
+  await p.goto('/portal/quotes');
+  await expect(p.getByText('Onaylandı, sözleşme hazırlandı')).toBeVisible();
+  await expect(p.getByText('İşe dönüştü')).toHaveCount(0);
+  // Alt menüdeki Mesajlar rozeti "2 bekleyen" değil "2 okunmamış" diye okunur.
+  await expect(p.locator('nav a[href="/portal/messages"] .sr-only').first()).toHaveText(/okunmamış/);
+  await p.context().close();
+});
+
+test('ekran-portal-19: açık sayfalarda firma telefonu ve adresi alt bilgide görünür; boşsa alt bilgi çıkmaz', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  const brand = async (patch: Record<string, unknown>) => {
+    await p.unroute('**/api/v1/public/branding');
+    await p.route('**/api/v1/public/branding', async (route) => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, json: { ...(await r.json()), ...patch } });
+    });
+  };
+  await brand({ phone: '0224 555 00 11', address: 'Nilüfer / Bursa' });
+  for (const path of ['/hesap-silme', '/belge/bozukbaglanti', '/olmayan-sayfa']) {
+    await p.goto(path);
+    const f = p.getByTestId('company-footer');
+    await expect(f.getByRole('link', { name: '0224 555 00 11' }), path).toHaveAttribute('href', 'tel:02245550011');
+    await expect(f.getByText('Nilüfer / Bursa'), path).toBeVisible();
+  }
+  await brand({ phone: null, address: null });
+  await p.goto('/hesap-silme');
+  await expect(p.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(p.getByTestId('company-footer')).toHaveCount(0);
+  await ctx.close();
+});
+
+test('ekran-portal-21: adres ilçe/ili yinelemez; şifre sıfırlamada yeni şifre kod yazılınca çıkar; kayıt başlığı sade', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.route('**/api/v1/portal/home*', async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    const patchB = (b: Record<string, unknown>) => ({ ...b, address: 'Yeşilvadi Sitesi A Blok, Nilüfer/Bursa', district: 'Nilüfer', city: 'Bursa' });
+    await route.fulfill({ response: r, json: Array.isArray(body) ? body.map(patchB) : { ...body, buildings: (body.buildings ?? []).map(patchB) } });
+  });
+  await p.goto('/portal');
+  await expect(p.getByText('Yeşilvadi Sitesi A Blok, Nilüfer/Bursa', { exact: true })).toBeVisible();
+  await p.context().close();
+
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const q = await ctx.newPage();
+  await q.goto('/register');
+  await expect(q.getByRole('heading', { name: 'Artlift müşteri sayfasına kayıt' })).toBeVisible();
+  await q.route('**/api/v1/auth/password-reset/request', (route) => route.fulfill({ status: 201, json: { ok: true } }));
+  await q.goto('/forgot-password');
+  await q.getByLabel('Telefon numarası').fill('0532 000 00 00');
+  await q.getByRole('button', { name: 'Kod gönder' }).click();
+  await expect(q.getByTestId('code-first')).toBeVisible();
+  await expect(q.getByLabel('Yeni şifre', { exact: true })).toHaveCount(0);
+  await q.getByLabel('SMS kodu').fill('123456');
+  await expect(q.getByLabel('Yeni şifre', { exact: true })).toBeVisible();
+  await ctx.close();
+});

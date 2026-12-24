@@ -7709,7 +7709,16 @@
       "howNone": "Please contact us to arrange payment.",
       "copy": "Copy",
       "copyOf": "Copy {label}",
-      "copied": "{label} copied"
+      "copied": "{label} copied",
+      "range": {
+        "label": "Period",
+        "all": "All",
+        "month": "This month",
+        "quarter": "Last 3 months",
+        "year": "This year"
+      },
+      "rowDebit": "Charge",
+      "rowCredit": "Payment / credit"
     },
     "carryover": {
       "option": "Carried over from a previous period (not counted as revenue)",

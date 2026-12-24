@@ -7709,7 +7709,16 @@
       "howNone": "Ödeme için lütfen firmamızla görüşün.",
       "copy": "Kopyala",
       "copyOf": "{label} kopyala",
-      "copied": "{label} kopyalandı"
+      "copied": "{label} kopyalandı",
+      "range": {
+        "label": "Dönem",
+        "all": "Tümü",
+        "month": "Bu ay",
+        "quarter": "Son 3 ay",
+        "year": "Bu yıl"
+      },
+      "rowDebit": "Borç",
+      "rowCredit": "Ödeme / indirim"
     },
     "carryover": {
       "option": "Geçmiş dönemden devir (ciroya girmez)",

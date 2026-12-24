@@ -113,3 +113,20 @@ test('ekran-portal-04: sakin ödeme yolu kutusunu görmez (ödeme yöneticinin i
   await expect(p.getByTestId('how-to-pay')).toHaveCount(0);
   await p.context().close();
 });
+
+test('ekran-portal-20: hesap hareketlerinde tarih kutuları başlıklı, hazır dönem düğmeleri ve Borç/Ödeme yazısı var', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/portal/account');
+  await expect(p.getByLabel('Başlangıç')).toBeVisible();
+  await expect(p.getByLabel('Bitiş')).toBeVisible();
+  const row = p.getByRole('listitem').filter({ hasText: 'Aralık bakımı' });
+  await expect(row.getByText('Borç', { exact: true })).toBeVisible();
+  await p.getByRole('button', { name: 'Bu yıl' }).click();
+  await expect(p.getByLabel('Başlangıç')).toHaveValue(/^\d{4}-01-01$/);
+  await expect(p.getByRole('button', { name: 'Bu yıl' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toBeVisible();
+  await p.getByRole('button', { name: 'Tümü' }).click();
+  await expect(p.getByLabel('Başlangıç')).toHaveValue('');
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await p.context().close();
+});

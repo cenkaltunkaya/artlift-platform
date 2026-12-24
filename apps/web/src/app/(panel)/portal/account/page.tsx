@@ -102,6 +102,18 @@ function PayDialog({ customer, open, onOpenChange }: { customer: { id: string; n
   );
 }
 
+/** Hazır dönem: İstanbul gününe göre başlangıç/bitiş (YYYY-AA-GG); "all" ikisini de boşaltır. */
+function presetRange(k: 'all' | 'month' | 'quarter' | 'year'): { from: string; to: string } {
+  if (k === 'all') return { from: '', to: '' };
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (k === 'year') return { from: `${y}-01-01`, to: today };
+  if (k === 'month') return { from: `${y}-${pad(m)}-01`, to: today };
+  const d = new Date(Date.UTC(y, m - 1 - 2, 1));
+  return { from: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-01`, to: today };
+}
+
 /** Tek dokunuşla panoya kopyalar (IBAN, alıcı adı). */
 function CopyRow({ label, value, shown, mono }: { label: string; value: string; shown?: string; mono?: boolean }) {
   const t = useTranslations('account.portal');
@@ -208,9 +220,36 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
           </div>
           {tab === 'movements' ? (
             <>
-              <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:flex">
-                <Input type="date" aria-label={ta('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-44" />
-                <Input type="date" aria-label={ta('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-44" />
+              {/* ekran-portal-20: tarih kutuları başlıklı + hazır dönem düğmeleri (Bu ay / Son 3 ay / Bu yıl / Tümü). */}
+              <div className="flex flex-col gap-3 border-b border-line p-3">
+                <div role="group" aria-label={t('range.label')} className="flex flex-wrap gap-2">
+                  {(['all', 'month', 'quarter', 'year'] as const).map((k) => {
+                    const r = presetRange(k);
+                    const on = r.from === from && r.to === to;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          setFrom(r.from);
+                          setTo(r.to);
+                        }}
+                        className={cn('min-h-11 rounded-full border px-4 text-sm font-medium', on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-ink')}
+                      >
+                        {t(`range.${k}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Field label={ta('statement.from')} className="sm:w-44">
+                    {(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}
+                  </Field>
+                  <Field label={ta('statement.to')} className="sm:w-44">
+                    {(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />}
+                  </Field>
+                </div>
               </div>
               {statement.isLoading ? (
                 <Skeleton className="m-4 h-32" />
@@ -227,7 +266,11 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
                           {r.invoiceNo ? ` · ${ta('statement.invoiceNo', { no: r.invoiceNo })}` : ''}
                         </span>
                       </span>
-                      <span className={cn('text-end font-semibold tabular-nums', r.credit && 'text-success')}>{r.debit ? money(r.debit) : `−${money(r.credit)}`}</span>
+                      <span className={cn('shrink-0 text-end font-semibold tabular-nums', r.credit && 'text-success')}>
+                        {/* Borç / ödeme yalnız renkle ayrılmasın (ekran-portal-20). */}
+                        <span className="block text-sm font-medium">{r.debit ? t('rowDebit') : t('rowCredit')}</span>
+                        {r.debit ? money(r.debit) : `−${money(r.credit)}`}
+                      </span>
                     </li>
                   ))}
                 </ul>

@@ -24,6 +24,7 @@ import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
 import type { Page, StaffRef } from '@/lib/types';
+import { MAINTENANCE_STATUS_TONE } from '@/lib/status-tones';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
@@ -191,7 +192,7 @@ function MaintenanceList() {
             key: s,
             label: t(`statusPlural.${s}`),
             value: counts ? counts[s] : '–',
-            tone: ({ PLANNED: 'warning', IN_PROGRESS: 'brand', COMPLETED: 'success' } as const)[s],
+            tone: MAINTENANCE_STATUS_TONE[s],
             active: status === s,
             onClick: () => setStatus(status === s ? '' : s),
           })),

@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { serverNow } from '@/lib/server-clock';
 import { useCan } from '@/lib/session';
+import { MAINTENANCE_STATE_TONE, type StatusTone } from '@/lib/status-tones';
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 
 type Ref = { id: string; firstName: string; lastName: string };
@@ -59,7 +60,7 @@ const CALENDAR_COLORS: Record<CalendarKind, string> = {
 };
 const VIEWS = ['month', 'week'] as const;
 type View = (typeof VIEWS)[number];
-const mTone: Record<DispatchMaintenanceState, 'neutral' | 'brand' | 'danger' | 'success'> = { PLANNED: 'neutral', IN_PROGRESS: 'brand', OVERDUE: 'danger', DONE: 'success' };
+const mTone: Record<DispatchMaintenanceState, StatusTone> = MAINTENANCE_STATE_TONE;
 const isDate = (v: string | null) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
 const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 

@@ -46,9 +46,10 @@ test('ekran-telefon-09: Onaylar satırında uzun cari adı en çok iki satır, d
   await mk(`/quotes/${q.id}/send`, {});
   await mk(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Ali Yönetici', byRole: 'BUILDING_MANAGER' });
   await page.goto('/staff/approvals');
-  const row = page.getByRole('link', { name: new RegExp(`Onay ${tag}`) });
+  // Kart en çok 5 teklif gösterir; önceki çalıştırmalardan kalan aynı adlı satır da ölçüme uygundur.
+  const row = page.getByRole('link', { name: /Onay \w+ Osmangazi/ }).first();
   await expect(row).toBeVisible();
-  const title = row.getByText(new RegExp(`Onay ${tag} Osmangazi`));
+  const title = row.getByText(/Onay \w+ Osmangazi/);
   // En çok iki satır (satır yüksekliği 24 px) ve ad sütunu satırın çoğunu kaplar.
   const tb = (await title.boundingBox())!;
   expect(tb.height).toBeLessThanOrEqual(50);
@@ -78,4 +79,22 @@ test('ekran-telefon-05: form doldurulurken alt menü çubuğu gizlenir, listeye 
   await page.goto('/quotes/new');
   await expect(page.getByTestId('grand-total')).toBeVisible();
   await expect(bar).toHaveCount(0);
+});
+
+test('ekran-telefon-13: ana sayfada karşılama tek satır, sayı kutuları ilk ekranda, uzun kartlar kapalı', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/');
+  const hero = (await page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::section[1]').boundingBox())!;
+  expect(hero.height).toBeLessThanOrEqual(60);
+  // Sayı kutuları ilk ekranda kalır (Ar-Ge 19.12.2026 kararı).
+  await expect(page.getByRole('main').getByRole('link', { name: /\d+\s*Açık arıza$/ })).toBeInViewport();
+  // "En çok arıza yapan asansörler" kapalı başlar; başlığa dokununca açılır.
+  const top = page.getByTestId('top-faults');
+  const toggle = top.getByRole('button', { name: 'En çok arıza yapan asansörler' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const closed = (await top.boundingBox())!.height;
+  expect(closed).toBeLessThan(110);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect((await top.boundingBox())!.height).toBeGreaterThan(closed);
 });

@@ -10966,9 +10966,9 @@
       },
       "inspection": {
         "title": "Denetim kaydı",
-        "inspectedOn": "Denetim tarihi (YYYY-AA-GG)",
+        "inspectedOn": "Denetim tarihi",
         "labelColor": "Etiket rengi",
-        "validUntil": "Geçerlilik bitişi (YYYY-AA-GG)",
+        "validUntil": "Geçerlilik bitişi",
         "bodyName": "Muayene kuruluşu",
         "inspectorName": "Muayene eden",
         "reportNo": "Rapor no",
@@ -10976,7 +10976,8 @@
         "files": "Rapor veya etiket fotoğrafı (1–5)",
         "filesRequired": "En az bir fotoğraf ekleyin.",
         "save": "Kaydı gönder",
-        "done": "Denetim kaydı ofisin onayına gönderilecek."
+        "done": "Denetim kaydı ofisin onayına gönderilecek.",
+        "dateRequired": "Denetim tarihini ve etiket rengini girin."
       },
       "outbox": {
         "title": "Bekleyen işlemler",
@@ -11103,7 +11104,6 @@
           "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",
           "savedShort": "Tahsilat kaydedildi.",
           "label": "Tahsilat · {name}",
-          "dueOnHint": "YYYY-AA-GG, ör. 2027-01-31",
           "another": "Yeni tahsilat"
         },
         "me": {
@@ -11271,6 +11271,13 @@
       "openSettings": "Ayarları aç",
       "later": "Sonra",
       "cameraScan": "Kamera izni kapalı. Bir kez reddedildiği için telefon artık sormuyor; izni Ayarlar'dan açın."
+    },
+    "date": {
+      "placeholder": "GG.AA.YYYY",
+      "pick": "Takvim",
+      "invalid": "Tarihi gün.ay.yıl olarak yazın (ör. 24.12.2026) ya da takvimden seçin.",
+      "today": "Bugün",
+      "close": "Kapat"
     }
   },
   "quickCreate": {

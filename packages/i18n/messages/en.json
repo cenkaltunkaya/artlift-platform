@@ -10966,9 +10966,9 @@
       },
       "inspection": {
         "title": "Inspection record",
-        "inspectedOn": "Inspection date (YYYY-MM-DD)",
+        "inspectedOn": "Inspection date",
         "labelColor": "Label colour",
-        "validUntil": "Valid until (YYYY-MM-DD)",
+        "validUntil": "Valid until",
         "bodyName": "Inspection body",
         "inspectorName": "Inspector",
         "reportNo": "Report no.",
@@ -10976,7 +10976,8 @@
         "files": "Report or label photo (1–5)",
         "filesRequired": "Add at least one photo.",
         "save": "Send record",
-        "done": "The inspection record will be sent for office approval."
+        "done": "The inspection record will be sent for office approval.",
+        "dateRequired": "Enter the inspection date and the label colour."
       },
       "outbox": {
         "title": "Pending operations",
@@ -11103,7 +11104,6 @@
           "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
           "savedShort": "Payment saved.",
           "label": "Payment · {name}",
-          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
           "another": "New payment"
         },
         "me": {
@@ -11271,6 +11271,13 @@
       "openSettings": "Open Settings",
       "later": "Later",
       "cameraScan": "Camera permission is off. Because it was denied once, the phone no longer asks; turn it on in Settings."
+    },
+    "date": {
+      "placeholder": "DD.MM.YYYY",
+      "pick": "Calendar",
+      "invalid": "Type the date as day.month.year (e.g. 24.12.2026) or pick it from the calendar.",
+      "today": "Today",
+      "close": "Close"
     }
   },
   "quickCreate": {

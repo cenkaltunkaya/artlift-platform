@@ -5539,6 +5539,32 @@
     }
   },
   "contracts": {
+    "bulkPrice": {
+      "button": "Toplu ücret güncelle",
+      "title": "Toplu ücret güncelle",
+      "description": "{count} sözleşmenin aylık bakım ücreti aynı yüzdeyle artırılır.",
+      "percent": "Artış yüzdesi (%)",
+      "percentHint": "Yeni ücret = geçerlilik tarihindeki ücret + bu yüzde.",
+      "validFrom": "Geçerlilik tarihi",
+      "validFromHint": "Yeni ücret bu tarihten itibaren yapılan bakımlara uygulanır (ör. 01.01.2027).",
+      "noApproval": "Bu işlem müşteri onayı (teklif) beklemeden ücreti değiştirir. Önce önizlemeyi kontrol edin.",
+      "preview": "Önizle",
+      "back": "Geri",
+      "apply": "{count} sözleşmeye uygula",
+      "applied": "{count} sözleşmenin ücreti {date} tarihinden itibaren güncellendi.",
+      "total": "Aylık toplam: {before} → {after}",
+      "skipped": "Atlananlar ({count})",
+      "skip": {
+        "NOT_FOUND": "sözleşme bulunamadı",
+        "CONTRACT_CLOSED": "süresi dolmuş ya da feshedilmiş",
+        "AFTER_END": "sözleşme bu tarihten önce bitiyor ve kendiliğinden uzamıyor",
+        "NO_PRICE": "ücretli asansörü yok",
+        "CONTRACT_PRICE_DATE_EXISTS": "bu tarihte zaten bir ücret değişikliği var"
+      },
+      "oldPriceTitle": "Eski fiyattan yazılmış bakımlar ({count})",
+      "oldPriceHint": "Bu bakımlar geçerlilik tarihinden sonra yapıldı ama eski ücretle yazıldı. Kendiliğinden düzeltilmez; farkı cariye elle borç yazabilirsiniz.",
+      "oldPriceRow": "{number} · {customer} – {elevator} · {date}: yazılan {charged}, olması gereken {price} (fark {diff})"
+    },
     "status": {
       "DRAFT": "Taslak",
       "ACTIVE": "Aktif",

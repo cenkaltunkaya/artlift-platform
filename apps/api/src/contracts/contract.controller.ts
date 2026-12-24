@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import {
   addContractElevatorSchema,
+  contractBulkPriceSchema,
   contractListSchema,
   contractPriceChangeSchema,
   createContractSchema,
@@ -46,6 +47,19 @@ export class ContractController {
   @RequirePermission('contract.manage', 'quote.create')
   renewal(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(renewalQuoteSchema)) body: z.output<typeof renewalQuoteSchema>, @Req() req: AppRequest) {
     return this.quotes.renewalQuotes(auth, body.contractIds, body.increasePercent, requestMeta(req).ip);
+  }
+
+  /** Toplu ücret güncelle (backend-para-04): önizleme hiçbir şey yazmaz; onay tek işlemde hepsini yazar. */
+  @Post('bulk-price/preview')
+  @RequirePermission('contract.manage')
+  bulkPricePreview(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractBulkPriceSchema)) body: z.output<typeof contractBulkPriceSchema>, @Req() req: AppRequest) {
+    return this.contracts.bulkPrice(auth, body, false, requestMeta(req).ip);
+  }
+
+  @Post('bulk-price')
+  @RequirePermission('contract.manage')
+  bulkPrice(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractBulkPriceSchema)) body: z.output<typeof contractBulkPriceSchema>, @Req() req: AppRequest) {
+    return this.contracts.bulkPrice(auth, body, true, requestMeta(req).ip);
   }
 
   /**

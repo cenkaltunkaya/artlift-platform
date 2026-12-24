@@ -5539,6 +5539,32 @@
     }
   },
   "contracts": {
+    "bulkPrice": {
+      "button": "Bulk price update",
+      "title": "Bulk price update",
+      "description": "The monthly maintenance fee of {count, plural, one {# contract} other {# contracts}} is increased by the same percent.",
+      "percent": "Increase (%)",
+      "percentHint": "New fee = fee on the effective date + this percent.",
+      "validFrom": "Effective date",
+      "validFromHint": "The new fee applies to maintenance done from this date on (e.g. 01.01.2027).",
+      "noApproval": "This changes the fee without waiting for customer approval (quote). Check the preview first.",
+      "preview": "Preview",
+      "back": "Back",
+      "apply": "Apply to {count, plural, one {# contract} other {# contracts}}",
+      "applied": "The fee of {count, plural, one {# contract} other {# contracts}} was updated effective {date}.",
+      "total": "Monthly total: {before} → {after}",
+      "skipped": "Skipped ({count})",
+      "skip": {
+        "NOT_FOUND": "contract not found",
+        "CONTRACT_CLOSED": "expired or terminated",
+        "AFTER_END": "the contract ends before this date and does not auto-renew",
+        "NO_PRICE": "no priced elevators",
+        "CONTRACT_PRICE_DATE_EXISTS": "a price change already exists on this date"
+      },
+      "oldPriceTitle": "Maintenance charged at the old fee ({count})",
+      "oldPriceHint": "These were done after the effective date but charged at the old fee. They are not corrected automatically; you can charge the difference manually.",
+      "oldPriceRow": "{number} · {customer} – {elevator} · {date}: charged {charged}, should be {price} (difference {diff})"
+    },
     "status": {
       "DRAFT": "Draft",
       "ACTIVE": "Active",

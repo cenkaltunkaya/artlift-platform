@@ -580,6 +580,12 @@ export const renewalQuoteSchema = z.object({
   contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
   increasePercent: decimalText(2, 0, 1000),
 });
+/** Toplu ücret güncelle (denetim 24.12.2026, backend-para-04): seçilen sözleşmelere yüzde + geçerlilik tarihi. */
+export const contractBulkPriceSchema = z.object({
+  contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
+  increasePercent: decimalText(2, 0, 1000).refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number'),
+  validFrom: isoDate,
+});
 export const contractListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(CONTRACT_STATUSES).optional(),

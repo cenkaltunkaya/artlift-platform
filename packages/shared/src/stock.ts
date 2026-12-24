@@ -225,6 +225,8 @@ export const createMovementSchema = z
       documentNo: text(60),
       /** Satın alma siparişinin teslim alınması: giriş siparişe bağlanır (kısmi teslim olabilir). */
       purchaseOrderId: z.uuid().nullish(),
+      /** Siparişten fazla gelen ya da siparişte olmayan malzeme için açık onay (yoksa sunucu 409 PURCHASE_ORDER_OVER_RECEIPT döner). */
+      confirmOverReceipt: z.boolean().optional(),
       reason: z.string().trim().max(300, 'errors.too_long').default(''),
       /** Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost). */
       lines: lines(movementLine.extend({ unitCost: moneySchema })),

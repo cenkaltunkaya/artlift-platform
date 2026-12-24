@@ -396,6 +396,9 @@ export default function CashPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{a.name}</span>
                         <span className="block text-xl font-semibold tabular-nums">{money(a.balance)}</span>
+                        {a.chequeBalance && Number(a.chequeBalance) > 0 && (
+                          <span className="block text-xs text-muted">{t('chequeSplit', { cash: money(a.cashBalance ?? a.balance), cheque: money(a.chequeBalance) })}</span>
+                        )}
                       </span>
                       {a.isDefault && <Badge tone="brand">{t('central')}</Badge>}
                     </button>

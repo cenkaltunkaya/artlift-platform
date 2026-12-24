@@ -150,8 +150,9 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
         description={t('payments.reverseText')}
         confirmLabel={t('payments.reverse')}
         onSubmit={async (reason) => {
-          await post(`/payments/${id}/reverse`, { reason });
+          const r = await post<{ warning?: string | null }>(`/payments/${id}/reverse`, { reason });
           toast.success(t('payments.reversedDone'));
+          if (r?.warning === 'BAYT_CORRECTION_REQUIRED') toast.warning(t('payments.baytWarning'), { duration: 10_000 });
           void qc.invalidateQueries({ queryKey: ['account'] });
           void qc.invalidateQueries({ queryKey: ['cash-accounts'] });
         }}

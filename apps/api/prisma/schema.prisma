@@ -1053,7 +1053,8 @@ model StockMovement {
   lines StockMovementLine[]
 
   @@unique([tenantId, number])
-  @@unique([tenantId, refType, refId])
+  /// Tekillik koşullu indeksle (ters kaydı yapılmamış hareketler; migration 20261231232000): Prisma şemasında yalnız indeks.
+  @@index([tenantId, refType, refId])
   @@index([tenantId, type, createdAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, purchaseOrderId])
@@ -1230,6 +1231,8 @@ model Quote {
   building            Building?   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   elevatorIds         String[]    @default([]) @map("elevator_ids") @db.Uuid
   faultId             String?     @map("fault_id") @db.Uuid
+  /// İş teknisyene verilirken (arıza açılırken) kısa süreli kilit: eşzamanlı ikinci istek arıza açmaz (backend-para-21)
+  scheduleLockAt      DateTime?   @map("schedule_lock_at") @db.Timestamptz(3)
   fault               Fault?      @relation(fields: [faultId], references: [id], onDelete: Restrict)
   title               String      @default("")
   note                String      @default("")
@@ -2156,6 +2159,8 @@ model Payment {
   /// Aşama 12: personel kasasındaki bu tahsilattan "tahsilat parasından" harcamaya giden tutar (FIFO). Teslimde kalan taşınır.
   spentAmount       Decimal       @default(0) @map("spent_amount") @db.Decimal(18, 2)
   exportBatchId     String?       @map("export_batch_id") @db.Uuid
+  /// Aktarılmış tahsilat geri alındıysa "iptal edilen tahsilatlar" bölümünde bildirildiği aktarım (backend-para-13)
+  reversalExportBatchId String?   @map("reversal_export_batch_id") @db.Uuid
   /// Makbuz bağlantısının anahtarı (tahmin edilemez)
   publicToken       String?       @unique @map("public_token")
   smsAt             DateTime?     @map("sms_at") @db.Timestamptz(3)

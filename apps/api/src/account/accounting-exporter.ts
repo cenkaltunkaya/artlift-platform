@@ -31,6 +31,13 @@ export interface ExportPaymentRow {
   accountCode: string;
   amount: string;
 }
+/** Daha önce aktarılmış, sonradan geri alınmış (ters kayıt / silme / karşılıksız çek) tahsilat (backend-para-13). */
+export interface ExportCancelledPaymentRow extends ExportPaymentRow {
+  cancelledOn: string;
+  /** İlk aktarıldığı dosyanın numarası */
+  exportNo: string;
+  reason: string;
+}
 export interface ExportCustomerRow {
   code: string;
   name: string;
@@ -52,6 +59,8 @@ export interface AccountingExportData {
   invoices: ExportInvoiceRow[];
   payments: ExportPaymentRow[];
   customers: ExportCustomerRow[];
+  /** Boşsa sayfa eklenmez (dosya biçimi değişmez). */
+  cancelledPayments?: ExportCancelledPaymentRow[];
 }
 export interface AccountingExportResult {
   buffer: Buffer;
@@ -97,10 +106,15 @@ export class ExcelAccountingExporter implements AccountingExporter {
       ['customerCode', 'customerName', 'taxNumber', 'taxOffice', 'eInvoice', 'phone', 'email', 'address', 'district', 'city', 'change'].map(h),
       ...d.customers.map((c) => [c.code, c.name, c.taxNumber, c.taxOffice, yes(c.eInvoice), c.phone, c.email, c.address, c.district, c.city, c.isNew ? h('new') : h('changed')]),
     ];
+    const cancelled: XlsxCell[][] = [
+      ['receiptNo', 'date', 'customerCode', 'customerName', 'method', 'accountCode', 'amount', 'cancelledOn', 'exportNo', 'cancelReason'].map(h),
+      ...(d.cancelledPayments ?? []).map((p) => [p.receiptNo, p.date, p.customerCode, p.customerName, t[`r_method_${p.method}`] ?? p.method, p.accountCode, n(`-${p.amount}`), p.cancelledOn, p.exportNo, p.reason]),
+    ];
     const buffer = buildWorkbook([
       { name: h('sheetInvoices'), rows: invoices, widths: [14, 32, 14, 16, 9, 12, 14, 48, 8, 12, 8, 12, 10, 12, 14, 16] },
       { name: h('sheetPayments'), rows: payments, widths: [16, 12, 14, 32, 16, 18, 14] },
       { name: h('sheetCustomers'), rows: customers, widths: [14, 32, 14, 16, 9, 16, 24, 40, 14, 14, 10] },
+      ...(d.cancelledPayments?.length ? [{ name: h('sheetCancelledPayments'), rows: cancelled, widths: [16, 12, 14, 32, 16, 18, 14, 12, 16, 40] }] : []),
     ]);
     return { buffer, filename: `${d.number}.xlsx`, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
   }

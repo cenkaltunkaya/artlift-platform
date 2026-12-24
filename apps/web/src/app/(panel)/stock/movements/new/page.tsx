@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { MaterialSearch, type PickedMaterial } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
@@ -151,7 +152,9 @@ function NewMovement() {
   const linesOk = lines.length > 0 && lines.every((l) => toNumber(l.quantity) > 0 && !costErr(l));
   const ready = linesOk && !sameDepot && (!usesSource || source) && (!usesTarget || target) && (kind !== 'OUT' || reason.trim().length >= 3);
 
-  const submit = async () => {
+  const { confirm, dialog } = useConfirm();
+  // Siparişi aşan girişte sunucu 409 döner; satırlar gösterilip açık onay alınır (denetim 24.12.2026, backend-para-18).
+  const submit = async (confirmOverReceipt = false) => {
     setError(null);
     setFieldErrors({});
     setBusy(true);
@@ -163,7 +166,7 @@ function NewMovement() {
     }));
     const body =
       kind === 'IN'
-        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls, ...(receiving ? { purchaseOrderId: receiving.id } : {}) }
+        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls, ...(receiving ? { purchaseOrderId: receiving.id, ...(confirmOverReceipt ? { confirmOverReceipt: true } : {}) } : {}) }
         : kind === 'OUT'
           ? { type: kind, sourceDepotId: source, reason: reason.trim(), lines: ls }
           : { type: kind, sourceDepotId: source, targetDepotId: target, reason: reason.trim(), lines: ls };
@@ -180,7 +183,25 @@ function NewMovement() {
       router.replace(`/stock/movements/${m.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields && Object.keys(e.body.fields).length) setFieldErrors(e.body.fields);
-      else setError({ text: errorText(e), code: e instanceof ApiError ? (e.body.meta?.code as string | undefined) : undefined });
+      else if (!confirmOverReceipt && e instanceof ApiError && e.body.code === 'PURCHASE_ORDER_OVER_RECEIPT') {
+        const meta = (e.body.meta ?? {}) as { purchaseOrder?: string; items?: { materialId: string; name: string; quantity: number; ordered: number | null; received: number; over: number }[] };
+        confirm({
+          title: t('overTitle', { number: meta.purchaseOrder ?? '' }),
+          description: (
+            <span className="flex flex-col gap-2">
+              <span>{t('overIntro')}</span>
+              {(meta.items ?? []).map((i) => (
+                <span key={i.materialId} className="font-medium text-ink">
+                  {i.ordered === null ? t('overNotOrdered', { name: i.name, quantity: i.quantity }) : t('overMore', { name: i.name, over: i.over, ordered: i.ordered, received: i.received, quantity: i.quantity })}
+                </span>
+              ))}
+            </span>
+          ),
+          confirmLabel: t('overConfirm'),
+          danger: true,
+          run: () => submit(true),
+        });
+      } else setError({ text: errorText(e), code: e instanceof ApiError ? (e.body.meta?.code as string | undefined) : undefined });
     } finally {
       setBusy(false);
     }
@@ -387,10 +408,11 @@ function NewMovement() {
         </Card>
 
         {error && <Alert>{error.text}</Alert>}
+        {dialog}
         <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-3">
             {!ready && <p className="me-auto text-[13px] text-muted">{!lines.length ? t('needLines') : lines.some(costErr) ? te(lines.map(costErr).find(Boolean)!) : kind === 'OUT' && reason.trim().length < 3 ? t('needReason') : usesTarget && !target ? t('needTarget') : t('needQuantity')}</p>}
-            <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>
+            <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={() => void submit()}>
               {t(`submit.${kind}`)}
             </Button>
           </div>

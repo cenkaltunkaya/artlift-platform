@@ -238,4 +238,31 @@ describe('Harcama ve personel kasası', () => {
     await owner.post(`/expenses/${e.id}/approve`, {});
     expect((await tech.client.get('/me/account')).body.owedToStaff).toBe('120.00');
   });
+
+  it('backend-para-17: harcama listesi toplamı süzgece uyan TÜM kayıtlardan; reddedilen ayrı, liste sınırı toplamı kesmez', async () => {
+    const { tech } = await setup();
+    const t2 = await createStaff(app, owner, 'Teknisyen', '0533 333 33 33');
+    const e1 = (await expense(tech.client, { amount: '100', paymentSource: 'COMPANY_CARD' })).body;
+    const e2 = (await expense(tech.client, { amount: '40', paymentSource: 'COMPANY_CARD' })).body;
+    await expense(tech.client, { amount: '25', paymentSource: 'COMPANY_CARD' });
+    await expense(t2.client, { amount: '7', paymentSource: 'COMPANY_CARD' });
+    expect((await owner.post(`/expenses/${e1.id}/approve`, {})).status).toBe(201);
+    expect((await owner.post(`/expenses/${e2.id}/reject`, { note: 'Fiş okunmuyor' })).status).toBe(201);
+
+    // Sınır 1 olsa da toplamlar dört kaydın tamamından gelir; reddedilen 40 "Toplam"a girmez.
+    const all = (await owner.get('/expenses?limit=1')).body;
+    expect(all.items).toHaveLength(1);
+    expect(all).toMatchObject({ count: 4, hasMore: true, total: '132.00', totals: { approved: '100.00', submitted: '32.00', rejected: '40.00' } });
+    // Sayfalama: ikinci sayfa başka kayıt getirir, son sayfada "devamı var" kapanır.
+    const p2 = (await owner.get('/expenses?limit=3&offset=3')).body;
+    expect(p2.items).toHaveLength(1);
+    expect(p2.hasMore).toBe(false);
+    const ids = new Set([...(await owner.get('/expenses?limit=3')).body.items, ...p2.items].map((x: { id: string }) => x.id));
+    expect(ids.size).toBe(4);
+    // Durum süzgeci toplamı da süzer.
+    expect((await owner.get('/expenses?status=REJECTED')).body).toMatchObject({ count: 1, total: '0.00', totals: { approved: '0.00', submitted: '0.00', rejected: '40.00' } });
+    // Yetki: teknisyenin toplamı yalnız kendi harcamalarından (başkasınınki sayılmaz).
+    expect((await t2.client.get('/expenses')).body).toMatchObject({ count: 1, total: '7.00', totals: { approved: '0.00', submitted: '7.00', rejected: '0.00' } });
+    expect((await t2.client.get(`/expenses?userId=${tech.id}`)).body.count).toBe(1);
+  });
 });

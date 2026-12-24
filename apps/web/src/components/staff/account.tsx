@@ -25,7 +25,8 @@ import { useCan } from '@/lib/session';
 import type { Advance, StaffAccount } from '@/lib/staff';
 
 type Mode = 'reimburse' | 'repay' | 'offset' | 'entry' | 'reverse';
-const REVERSIBLE = new Set(['DEDUCTION', 'ASSET_DAMAGE', 'ADJUSTMENT']);
+/** Denetim backend-para-14: kasa satırları da (harcama iadesi, nakit iade, ödenmiş avans) gerekçeyle geri alınır. */
+const REVERSIBLE = new Set(['DEDUCTION', 'ASSET_DAMAGE', 'ADJUSTMENT', 'REIMBURSED', 'CASH_REPAY', 'ADVANCE']);
 
 /** Personel hesabı: avans borcu, iade bekleyen harcama, kasadaki tahsilat parası ve hareketler. */
 export function AccountView({

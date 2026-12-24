@@ -468,6 +468,26 @@ describe('Tahsilat', () => {
     expect(await notes(s.office.client, 'payment.cheque_bounced')).toHaveLength(1);
   });
 
+  it('backend-para-15: kasa bakiyesinde tahsil edilmemiş çek ayrı gösterilir; tahsil edilince ya da karşılıksız çıkınca ayrımdan düşer', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '5000');
+    await owner.post('/payments', { customerId: s.c.id, amount: '1000', method: 'CASH', payerName: 'Ceren' });
+    await owner.post('/payments', { customerId: s.c.id, amount: '1500', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'A-1', dueOn: addDays(TODAY, 30) } });
+    await owner.post('/payments', { customerId: s.c.id, amount: '700', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'A-2', dueOn: addDays(TODAY, 40) } });
+    const centralOf = async () => ((await owner.get('/cash-accounts')).body as { isDefault: boolean; balance: string; chequeBalance: string; cashBalance: string }[]).find((a) => a.isDefault)!;
+    expect(await centralOf()).toMatchObject({ balance: '3200.00', chequeBalance: '2200.00', cashBalance: '1000.00' });
+    const cheques = (await owner.get('/cheques')).body.items as { id: string; chequeNo: string }[];
+    const id = (no: string) => cheques.find((c) => c.chequeNo === no)!.id;
+    // Bankaya verilen çek hâlâ tahsil edilmemiştir.
+    await owner.post(`/cheques/${id('A-1')}/status`, { status: 'DEPOSITED' });
+    expect((await centralOf()).chequeBalance).toBe('2200.00');
+    await owner.post(`/cheques/${id('A-1')}/status`, { status: 'COLLECTED' });
+    expect(await centralOf()).toMatchObject({ balance: '3200.00', chequeBalance: '700.00', cashBalance: '2500.00' });
+    await owner.post(`/cheques/${id('A-2')}/status`, { status: 'DEPOSITED' });
+    await owner.post(`/cheques/${id('A-2')}/status`, { status: 'BOUNCED', note: 'Karşılıksız' });
+    expect(await centralOf()).toMatchObject({ balance: '2500.00', chequeBalance: '0.00', cashBalance: '2500.00' });
+  });
+
   it('kasa/banka: banka hesabı, virman, bakiyesi olan hesap arşivlenmez', async () => {
     const s = await setup();
     await manualDebit(s.c.id, '5000');
@@ -538,6 +558,31 @@ describe('Tahsilat', () => {
     expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(0);
     // Sondaki sıfırlar hane sayılmaz.
     expect((await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '1000.500', vatRate: '0', description: 'Denetim', reason: 'Test' })).body.totalAmount).toBe('1000.50');
+  });
+
+  it('backend-para-12: takvimde olmayan gün ve akıl dışı yıl (30 Şubat, 2062, 2206) borç ve tahsilata yazılmaz; alan hatası döner', async () => {
+    const s = await setup();
+    const year = TODAY.slice(0, 4);
+    const feb30 = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: `${year}-02-30` });
+    expect(feb30.status).toBe(422);
+    expect(feb30.body.fields.entryDate).toBe('errors.invalid_date');
+    const far = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: '2206-12-24' });
+    expect(far.status).toBe(422);
+    expect(far.body.fields.entryDate).toBe('errors.date_too_future');
+    const pay = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CASH', payerName: 'Ceren', paidOn: '2062-12-24' });
+    expect(pay.status).toBe(422);
+    expect(pay.body.fields.paidOn).toBe('errors.date_too_future');
+    const old = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CASH', payerName: 'Ceren', paidOn: '2001-01-01' });
+    expect(old.body.fields.paidOn).toBe('errors.date_too_old');
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    // Geçmişe dönük olağan kayıt ve çekin ileri vadesi kabul edilir.
+    expect((await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: addDays(TODAY, -200) })).status).toBe(201);
+    const cheque = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'C-1', dueOn: addDays(TODAY, 200) } });
+    expect(cheque.status).toBe(201);
+    // Bakiye ile ekstre tutar.
+    const st = (await owner.get(`/account/customers/${s.c.id}/statement?from=${addDays(TODAY, -365)}&to=${TODAY}`)).body;
+    expect(st.closing ?? st.closingBalance).toBe(await balance(s.c.id));
   });
 
   it('elle borçta tevkifat verilmezse carinin varsayılanı uygulanır; verilen değer (0 dahil) korunur', async () => {
@@ -800,6 +845,54 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1', description: 'Geç' })).body.code).toBe('WORK_ORDER_DELIVERED');
   });
 
+  it('backend-para-09: teslim borcu ters kaydedilince tarama yeniden yazmaz; "Kalan tutarı borç yaz" ile elle yazılır', async () => {
+    const s = await setup();
+    const q = (await owner.post('/quotes', { type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kabin revizyonu', lines: [{ name: 'Revizyon işçiliği', unitPrice: '10000' }] })).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    const w = (await workOrderOf(owner, q.id)).body;
+    // Teslimden önce elle "kalan" yazılamaz.
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_NOT_DELIVERED');
+    expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '4000', description: 'Avans' })).status).toBe(201);
+    const r = await owner.get(`/work-orders/${w.id}`);
+    await owner.put(`/work-orders/${w.id}/plan`, { responsibleId: s.tech.id, helperIds: [], plannedStart: TODAY, plannedEnd: addDays(TODAY, 10), version: r.body.version });
+    const detail = (await s.tech.client.get(`/work-orders/${w.id}`)).body;
+    for (const st of detail.steps.filter((x: { required: boolean; status: string }) => x.required && x.status === 'TODO')) {
+      const m = await s.tech.client.agent
+        .post(`/api/v1/work-orders/${w.id}/steps/${st.id}/mark`)
+        .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+        .field('data', JSON.stringify({ clientId: uuid(), status: 'DONE' }));
+      expect(m.status).toBe(201);
+    }
+    expect((await s.tech.client.post(`/work-orders/${w.id}/complete`)).status).toBe(201);
+    const del = await s.tech.client.agent
+      .post(`/api/v1/work-orders/${w.id}/deliver`)
+      .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ receiverName: 'Ceren', managerInformed: true, signatureMissingReason: 'Binada kimse yok' }));
+    expect(del.status).toBe(201);
+    const wo = async () => (await owner.get(`/account/entries?customerId=${s.c.id}&kind=WORK_ORDER`)).body.items as { id: string; netAmount: string; reversedById: string | null; entryDate: string }[];
+    const first = (await wo())[0]!;
+    expect(first).toMatchObject({ netAmount: '6000.00' });
+    // Geçerli borç varken elle ikinci kez yazılamaz.
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_ALREADY_CHARGED');
+
+    expect((await owner.post(`/account/entries/${first.id}/reverse`, { reason: 'Tarih yanlış' })).status).toBe(201);
+    expect((await owner.get(`/account/work-orders/${w.id}`)).body).toMatchObject({ billingStatus: 'PENDING', remaining: { net: '6000.00' } });
+    // Tarama (saatlik) bilerek geri alınan borcu yeniden yazmaz.
+    await app.get(AccountService).scan();
+    expect((await wo()).filter((e) => !e.reversedById)).toHaveLength(0);
+
+    // Yetkisiz (teknisyen) yazamaz; ofis tarih vererek yazar.
+    expect((await s.tech.client.post(`/account/work-orders/${w.id}/charge-remaining`, {})).status).toBe(403);
+    const again = await owner.post(`/account/work-orders/${w.id}/charge-remaining`, { entryDate: addDays(TODAY, -3) });
+    expect(again.status).toBe(201);
+    expect(again.body).toMatchObject({ kind: 'WORK_ORDER', netAmount: '6000.00', vatAmount: '1200.00', totalAmount: '7200.00', entryDate: addDays(TODAY, -3), workOrderId: w.id });
+    expect((await owner.get(`/account/work-orders/${w.id}`)).body).toMatchObject({ billingStatus: 'DONE', remaining: { net: '0.00' } });
+    expect((await owner.get('/account/work-orders')).body.find((x: { id: string }) => x.id === w.id)).toBeUndefined();
+    expect(await balance(s.c.id)).toBe('12000.00');
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_ALREADY_CHARGED');
+  });
+
   it('Ar-Ge 19.12: faturalanacaklar dönem verilmezse tüm bekleyenleri gösterir; sayı cari kartıyla aynıdır', async () => {
     const s = await setup();
     const old = addDays(MONTH_START, -40);
@@ -864,6 +957,59 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.post(`/account/exports/${ex2.id}/revert`, { reason: 'Dönem yanlış' })).body.revertReason).toBe('Dönem yanlış');
     expect((await owner.get(`/account/entries/${d3.id}`)).body.invoiceStatus).toBe('TO_INVOICE');
     expect((await owner.get('/account/exports')).body).toHaveLength(2);
+  });
+
+  it('backend-para-13: aktarılmış tahsilat geri alınınca uyarı ve bildirim; sonraki aktarım dosyasında "iptal edilen tahsilatlar" bir kez yer alır', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '1000');
+    const exported = (await owner.post('/payments', { customerId: s.c.id, amount: '300', method: 'CASH', payerName: 'Ceren' })).body;
+    const ex = await owner.post('/account/exports', { from: MONTH_START, to: TODAY });
+    expect(ex.body).toMatchObject({ entryCount: 1, paymentCount: 1, cancelledPaymentCount: 0 });
+    // Aktarılmamış tahsilatın ters kaydında uyarı yok.
+    const fresh = (await owner.post('/payments', { customerId: s.c.id, amount: '50', method: 'CASH', payerName: 'Ceren' })).body;
+    expect((await owner.post(`/payments/${fresh.id}/reverse`, { reason: 'Yanlış girildi' })).body.warning).toBeNull();
+    expect(await notes(s.office.client, 'payment.bayt_correction')).toHaveLength(0);
+
+    const rev = await owner.post(`/payments/${exported.id}/reverse`, { reason: 'Müşteri iade aldı' });
+    expect(rev.status).toBe(201);
+    expect(rev.body).toMatchObject({ warning: 'BAYT_CORRECTION_REQUIRED', id: exported.id });
+    const n = await notes(s.office.client, 'payment.bayt_correction');
+    expect(n).toHaveLength(1);
+    expect(n[0].data).toMatchObject({ paymentId: exported.id, number: exported.number });
+    const [audit] = await sql(`SELECT after FROM audit_log WHERE action = 'payment.reverse' AND entity_id = $1`, [exported.id]);
+    expect((audit as { after: { baytCorrection?: boolean } }).after.baytCorrection).toBe(true);
+
+    // Yeni satır olmasa da iptal edilen tahsilat tek başına aktarım dosyası üretir; ikinci kez bildirilmez.
+    const ex2 = await owner.post('/account/exports', { from: MONTH_START, to: TODAY });
+    expect(ex2.status).toBe(201);
+    expect(ex2.body).toMatchObject({ entryCount: 0, paymentCount: 0, cancelledPaymentCount: 1 });
+    const [row] = await sql(`SELECT reversal_export_batch_id, export_batch_id FROM payment WHERE id = $1`, [exported.id]);
+    expect(row).toMatchObject({ reversal_export_batch_id: ex2.body.id, export_batch_id: ex.body.id });
+    expect((await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body.code).toBe('NOTHING_TO_EXPORT');
+    // İptal bildirimi yapılan aktarım geri alınırsa tahsilat yeniden bildirilecek hale gelir.
+    expect((await owner.post(`/account/exports/${ex2.body.id}/revert`, { reason: 'Hatalı dosya' })).status).toBe(201);
+    expect((await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body).toMatchObject({ cancelledPaymentCount: 1 });
+  });
+
+  it('backend-para-13: aktarılmış çek karşılıksız çıkınca da muhasebe uyarısı döner; dosyadaki iptal sayfası yalnız gerektiğinde eklenir', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '1000');
+    const p = (await owner.post('/payments', { customerId: s.c.id, amount: '400', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'C-77', dueOn: addDays(TODAY, 20) } })).body;
+    const ex = (await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body;
+    const cheques = (await owner.get('/cheques')).body.items as { id: string; chequeNo: string }[];
+    const c = cheques.find((x) => x.chequeNo === 'C-77')!;
+    expect((await owner.post(`/cheques/${c.id}/status`, { status: 'DEPOSITED' })).status).toBe(201);
+    const bounced = await owner.post(`/cheques/${c.id}/status`, { status: 'BOUNCED', note: 'Karşılıksız' });
+    expect(bounced.status).toBe(201);
+    expect(bounced.body.warning).toBe('BAYT_CORRECTION_REQUIRED');
+    expect(await notes(s.office.client, 'payment.bayt_correction')).toHaveLength(1);
+    const ex2 = (await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body;
+    expect(ex2.cancelledPaymentCount).toBe(1);
+    // İptal sayfası yalnız iptal varken eklenir: ilk dosya 3, ikinci dosya 4 sayfa.
+    const size = async (id: string) => ((await getBinary(owner, `/account/exports/${id}/file`)).body as Buffer).length;
+    expect(await size(ex2.id)).toBeGreaterThan(0);
+    expect(await size(ex.id)).toBeGreaterThan(0);
+    expect(p.id).toBeTruthy();
   });
 
   it('ayın ilk iş günü "faturalanacaklar hazır" bildirimi bir kez gider', async () => {

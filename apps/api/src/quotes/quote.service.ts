@@ -126,6 +126,9 @@ interface CreateOptions {
 /** Onay kancası: teklif "Onaylandı" olduğunda aynı işlemde çalışır (ör. iş emri kendiliğinden açılır; döngüsel bağımlılık olmasın diye kayıtla). */
 export type QuoteApprovalHook = (tx: Tx, ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL' }, quoteId: string) => Promise<unknown>;
 
+/** "İşi teknisyene ver" kilidinin ömrü: sunucu arada kapanırsa teklif bu süre sonunda yeniden denenebilir. */
+const SCHEDULE_LOCK_MS = 2 * 60_000;
+
 @Injectable()
 export class QuoteService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Teklif');
@@ -765,12 +768,19 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Süresi dolan veya dolmak üzere olan teklifin süresini uzatır (yeniden gönderim). */
-  extend(auth: AuthContext, id: string, validityDays: number, ip: string) {
+  extend(auth: AuthContext, id: string, validityDays: number, ip: string, version?: number) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const q = await this.load(tx, id);
       if (q.status !== 'SENT' && q.status !== 'EXPIRED') throw Errors.conflict('QUOTE_NOT_SENT');
+      if (version !== undefined && version !== q.version) throw Errors.versionConflict();
       const validUntil = addDays(today(), validityDays);
-      await tx.quote.update({ where: { id }, data: { status: 'SENT', validUntil: toDay(validUntil), validityDays, reminderSentAt: null, version: { increment: 1 } } });
+      // Koşullu yazım (backend-para-21): okuma ile yazma arasında teklif değiştiyse (ör. müşteri aynı anda onayladı)
+      // uzatma onu ezmez; "Onaylandı" teklif yeniden "Gönderildi"ye dönmez.
+      const { count } = await tx.quote.updateMany({
+        where: { id, version: q.version, status: { in: ['SENT', 'EXPIRED'] } },
+        data: { status: 'SENT', validUntil: toDay(validUntil), validityDays, reminderSentAt: null, version: { increment: 1 } },
+      });
+      if (!count) throw Errors.versionConflict();
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -984,7 +994,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
    */
   async recordDecision(auth: AuthContext, id: string, input: DecisionInput, file: UploadedFile | undefined, ip: string) {
     if (file) assertDecisionFile(file);
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    // İşlem hata verirse yazılan belge diskten silinir (backend-para-21).
+    return this.storage.withCleanup((put) => this.prisma.tx(auth.tenantId, async (tx) => {
       const q = await this.load(tx, id);
       if (q.status !== 'SENT' && q.status !== 'EXPIRED') throw Errors.conflict('QUOTE_NOT_SENT');
       let fileId: string | null = null;
@@ -992,7 +1003,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         fileId = uuidv7();
         const ext = file.mimetype === 'application/pdf' ? 'pdf' : IMAGE_TYPES[file.mimetype]!;
         const key = `${auth.tenantId}/quotes/${id}/${fileId}.${ext}`;
-        await this.storage.put(key, file.buffer);
+        await put(key, file.buffer);
         await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: file.originalname.slice(0, 200) || `belge.${ext}`, mime: file.mimetype, size: file.size, uploadedBy: auth.userId } });
       }
       const { count } = await tx.quote.updateMany({
@@ -1042,7 +1053,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: input.decision });
       if (input.decision === 'APPROVED' && !q.workOrderId) await this.approved(tx, { tenantId: auth.tenantId, userId: auth.userId, ip, source: 'OFFICE' }, id);
       return this.detail(tx, auth, await this.load(tx, id));
-    });
+    }));
   }
 
   cancel(auth: AuthContext, id: string, reason: string, ip: string) {
@@ -1196,13 +1207,27 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (!ok) throw Errors.badRequest('ELEVATOR_NOT_FOUND');
       const items = q.lines.map((l) => `${l.name} × ${Number(l.quantity.toFixed(3)).toLocaleString('tr-TR')}`).join(', ');
       const description = [`${quoteNumber(q)}${q.title ? ` – ${q.title}` : ''}`, items, input.note].filter(Boolean).join('\n').slice(0, 1000);
+      // Kısa süreli kilit (backend-para-21): arıza ayrı işlemde açıldığından teklif önce "işleniyor" işaretlenir. Aynı anda
+      // gelen ikinci istek burada reddedilir ve arıza AÇMAZ (eskiden ikinci arıza açılıp teklife bağlanamadan sahipsiz kalıyordu).
+      const { count } = await tx.quote.updateMany({
+        where: { id, faultId: null, status: 'APPROVED', OR: [{ scheduleLockAt: null }, { scheduleLockAt: { lt: new Date(Date.now() - SCHEDULE_LOCK_MS) } }] },
+        data: { scheduleLockAt: new Date() },
+      });
+      if (!count) throw Errors.conflict('QUOTE_HAS_FAULT');
       return { elevatorId, description: description.length >= 3 ? description : quoteNumber(q), number: quoteNumber(q) };
     });
-    // Arıza açma kendi işlemindedir (atama, bildirim, SMS kuralları arıza modülünde). Ardından teklif bağlanır;
-    // aynı anda iki istekte ikinci bağlama yapılmaz (faultId boşken koşullu güncelleme).
-    const f = await this.faults.create(auth, { elevatorId: plan.elevatorId, description: plan.description, internalNote: '', reporterName: '', reporterPhone: null, trapped: false, urgent: false, notWorking: false, assigneeId: input.assigneeId ?? null }, ip);
+    // Arıza açma kendi işlemindedir (atama, bildirim, SMS kuralları arıza modülünde). Ardından teklif bağlanır.
+    let f: Awaited<ReturnType<FaultService['create']>>;
+    try {
+      f = await this.faults.create(auth, { elevatorId: plan.elevatorId, description: plan.description, internalNote: '', reporterName: '', reporterPhone: null, trapped: false, urgent: false, notWorking: false, assigneeId: input.assigneeId ?? null }, ip);
+    } catch (e) {
+      // Arıza açılamadı: kilit bırakılır, teklif yeniden denenebilir.
+      await this.prisma.tx(auth.tenantId, (tx) => tx.quote.updateMany({ where: { id, faultId: null }, data: { scheduleLockAt: null } }));
+      throw e;
+    }
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const { count } = await tx.quote.updateMany({ where: { id, faultId: null, status: 'APPROVED' }, data: { faultId: f.id, version: { increment: 1 } } });
+      // Kilit bizde: arıza açıldıysa teklif durumu arada değişmiş olsa da bağlanır (arıza sahipsiz kalmasın).
+      const { count } = await tx.quote.updateMany({ where: { id, faultId: null }, data: { faultId: f.id, scheduleLockAt: null, version: { increment: 1 } } });
       if (!count) throw Errors.conflict('QUOTE_HAS_FAULT');
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.schedule_fault', entityType: 'quote', entityId: id, after: { faultId: f.id, faultNumber: f.number, elevatorId: plan.elevatorId, assigneeId: f.assigneeId }, ip });
       return { quote: await this.detail(tx, auth, await this.load(tx, id)), fault: { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId } };
@@ -1235,7 +1260,11 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const materials = new Map((await tx.material.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } })).map((m) => [m.id, m]));
       const number = quoteNumber(q);
       let movement: { id: string; number: string } | null = null;
-      if (depot && stocked.length) {
+      // Borç ters kaydedilip teklif yeniden teslim ediliyorsa (denetim backend-para-08) önceki depo çıkışı tanınır:
+      // çıkış duruyorsa stok ikinci kez düşmez, yalnız borç yeniden yazılır; çıkış da geri alınmışsa yenisi yazılır.
+      const previous = await tx.stockMovement.findFirst({ where: { refType: 'QUOTE', refId: q.id, reversedById: null }, select: { id: true, number: true } });
+      if (previous) movement = previous;
+      if (depot && stocked.length && !previous) {
         const lines: LedgerLine[] = stocked.map((l) => ({ materialId: l.materialId!, depotId: depot.id, quantity: l.quantity.negated() }));
         const r = await postMovement(tx, {
           tenantId: auth.tenantId,
@@ -1261,8 +1290,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         });
       }
       const entry = await this.account.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, q.id, { reason: '', entryDate: input.entryDate });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null }, ip });
-      return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, entry: entry ? { id: entry.id, number: entry.number } : null };
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null, ...(previous ? { movementReused: true } : {}) }, ip });
+      return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, movementReused: Boolean(previous), entry: entry ? { id: entry.id, number: entry.number } : null };
     });
   }
 

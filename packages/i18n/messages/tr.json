@@ -1039,6 +1039,7 @@
       "bayt_correction": "BAYT'a aktarılmış {number} satırı ters kaydedildi; BAYT'ta iade/düzeltme faturası gerekir."
     },
     "payment": {
+      "bayt_correction": "Muhasebeye (BAYT) aktarılmış {number} tahsilatı geri alındı; muhasebede de iptal edilmeli. Bir sonraki aktarım dosyasında \"İptal edilen tahsilatlar\" bölümünde yer alacak.",
       "handover_overdue": "{number} tahsilatı {days} gündür personel kasasında: {customer}, {amount}",
       "cheque_due": "Çek vadesi yaklaşıyor: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Karşılıksız çek: {chequeNo} — {customer} ({number}); tahsilat geri alındı.",
@@ -1049,6 +1050,7 @@
       "sms_limit": "Bu ayın SMS sınırının %{percent} kadarı doldu ({used} / {limit})."
     },
     "push": {
+      "payment_bayt_correction": "Aktarılmış tahsilat geri alındı: {number}",
       "portal_pending": "Onay bekleyen yeni portal kaydı var",
       "quote_reminder": "Cevap bekleyen teklif: {number}, {days} gündür yanıt yok",
       "quote_decided": "Teklif portaldan yanıtlandı: {number}",
@@ -1375,6 +1377,7 @@
         "restore": "Cari hareketi geri getirildi"
       },
       "advance": {
+        "unpay": "Avans ödemesi geri alındı",
         "approve": "Avans talebi onaylandı",
         "cancel": "Avans talebi iptal edildi",
         "deduct": "Avans maaştan düşüldü",
@@ -1433,6 +1436,7 @@
         "targets": "Araçta bulunması gerekenler listesi değişti"
       },
       "expense": {
+        "unapprove": "Harcama onayı geri alındı",
         "approve": "Harcama onaylandı",
         "create": "Harcama girildi",
         "reject": "Harcama reddedildi",
@@ -1724,6 +1728,13 @@
     }
   },
   "errors": {
+    "advance_has_movements": "Bu avansa kesinti, nakit iade ya da mahsup işlenmiş. Önce onları geri alın.",
+    "expense_cash_handed_over": "Harcamanın düşüldüğü tahsilat ofise teslim edilmiş; onay kendiliğinden geri alınamaz. Personel hesabına elle düzeltme yazın.",
+    "expense_already_reimbursed": "Bu harcamanın tutarı personele ödenmiş ya da avanstan mahsup edilmiş. Önce o ödemeyi (personel hesabından) geri alın.",
+    "expense_not_approved": "Bu harcama onaylı değil; onayı geri alınamaz.",
+    "date_too_old": "Tarih 5 yıldan eski olamaz. Yılı kontrol edin.",
+    "date_too_future": "Tarih bugünden en çok 31 gün ileri olabilir. Yılı kontrol edin.",
+    "work_order_already_charged": "Bu iş emrinin borcu zaten yazılmış; kalan tutar yok.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",
     "invalid_phone": "Geçerli bir cep telefonu numarası girin.",
@@ -1942,6 +1953,7 @@
     "nothing_to_export": "Seçilen dönemde aktarılacak kayıt yok.",
     "nothing_to_pay": "Ödenecek bakiye yok.",
     "online_payment_disabled": "Online ödeme şu anda kapalı.",
+    "online_payment_in_progress": "Bu cari için başlatılmış ve henüz sonuçlanmamış bir online ödeme var. Mükerrer ödeme olmaması için bu tutarda yeni ödeme şimdi başlatılamıyor. Açık ödeme sayfanız varsa oradan tamamlayın; yarım kaldıysa en geç bir saat içinde kendiliğinden kapanır, sonra yeniden deneyebilirsiniz.",
     "online_payment_not_configured": "Bu mod için ödeme anahtarları sunucuda tanımlı değil.",
     "online_payment_provider_error": "Ödeme sayfası açılamadı. Lütfen biraz sonra tekrar deneyin.",
     "opening_column_not_found": "Seçilen sütun dosyada bulunamadı.",
@@ -2060,6 +2072,7 @@
     "quote_not_parts": "Yalnızca yedek parça teklifi teslim edilebilir.",
     "quote_deliver_on_quote": "Malzemeli yedek parça teklifi, teklif ekranındaki \"Teslim edildi\" ile kaydedilir; böylece malzeme stoktan da düşer.",
     "purchase_order_closed": "Bu sipariş kapatılmış.",
+    "purchase_order_over_receipt": "Giriş siparişi aşıyor: siparişten fazla miktar ya da siparişte olmayan malzeme var. Onaylamadan kaydedilmez.",
     "purchase_order_received": "Siparişin tamamı gelmiş; kapatmaya gerek yok.",
     "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir.",
     "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
@@ -2935,6 +2948,10 @@
       "method_ONLINE": "Online ödeme"
     },
     "accountExport": {
+      "cancelReason": "Gerekçe",
+      "exportNo": "Aktarıldığı dosya",
+      "cancelledOn": "İptal tarihi",
+      "sheetCancelledPayments": "İptal edilen tahsilatlar",
       "sheetInvoices": "Faturalar",
       "sheetPayments": "Tahsilatlar",
       "sheetCustomers": "Cariler",
@@ -4583,6 +4600,11 @@
       "alreadyAdded": "{name} zaten listede."
     },
     "newMovement": {
+      "overTitle": "{number} siparişini aşan giriş",
+      "overIntro": "Aşağıdaki satırlar siparişle tutmuyor. Yanlış yazdıysanız vazgeçip düzeltin; doğruysa kaydedin.",
+      "overMore": "{name}: siparişten {over} fazla (sipariş {ordered}, daha önce gelen {received}, şimdi {quantity})",
+      "overNotOrdered": "{name}: bu siparişte yok ({quantity} giriliyor)",
+      "overConfirm": "Yine de kaydet",
       "back": "Stok hareketleri",
       "title": "Yeni stok hareketi",
       "type": "Hareket türü",
@@ -5539,6 +5561,32 @@
     }
   },
   "contracts": {
+    "bulkPrice": {
+      "button": "Toplu ücret güncelle",
+      "title": "Toplu ücret güncelle",
+      "description": "{count} sözleşmenin aylık bakım ücreti aynı yüzdeyle artırılır.",
+      "percent": "Artış yüzdesi (%)",
+      "percentHint": "Yeni ücret = geçerlilik tarihindeki ücret + bu yüzde.",
+      "validFrom": "Geçerlilik tarihi",
+      "validFromHint": "Yeni ücret bu tarihten itibaren yapılan bakımlara uygulanır (ör. 01.01.2027).",
+      "noApproval": "Bu işlem müşteri onayı (teklif) beklemeden ücreti değiştirir. Önce önizlemeyi kontrol edin.",
+      "preview": "Önizle",
+      "back": "Geri",
+      "apply": "{count} sözleşmeye uygula",
+      "applied": "{count} sözleşmenin ücreti {date} tarihinden itibaren güncellendi.",
+      "total": "Aylık toplam: {before} → {after}",
+      "skipped": "Atlananlar ({count})",
+      "skip": {
+        "NOT_FOUND": "sözleşme bulunamadı",
+        "CONTRACT_CLOSED": "süresi dolmuş ya da feshedilmiş",
+        "AFTER_END": "sözleşme bu tarihten önce bitiyor ve kendiliğinden uzamıyor",
+        "NO_PRICE": "ücretli asansörü yok",
+        "CONTRACT_PRICE_DATE_EXISTS": "bu tarihte zaten bir ücret değişikliği var"
+      },
+      "oldPriceTitle": "Eski fiyattan yazılmış bakımlar ({count})",
+      "oldPriceHint": "Bu bakımlar geçerlilik tarihinden sonra yapıldı ama eski ücretle yazıldı. Kendiliğinden düzeltilmez; farkı cariye elle borç yazabilirsiniz.",
+      "oldPriceRow": "{number} · {customer} – {elevator} · {date}: yazılan {charged}, olması gereken {price} (fark {diff})"
+    },
     "status": {
       "DRAFT": "Taslak",
       "ACTIVE": "Aktif",
@@ -6921,6 +6969,7 @@
       "toInvoice": "{count} satır faturalanacak"
     },
     "statement": {
+      "truncated": "Bu dönemde {count} hareket var; yalnız en yeni {shown} tanesi listeleniyor. Toplamlar ve kapanış bakiyesi hepsini kapsar. Eskileri görmek için dönemi daraltın.",
       "title": "Ekstre",
       "notFound": "Cari bulunamadı",
       "customerCard": "Cari kartı",
@@ -6995,6 +7044,7 @@
       "baytWarning": "Ters kayıt yazıldı. Bu satır BAYT'a aktarılmıştı: BAYT'ta iade/düzeltme faturası gerekir."
     },
     "payments": {
+      "baytWarning": "Tahsilat geri alındı. Bu tahsilat muhasebeye (BAYT) aktarılmıştı: muhasebede de iptal edilmeli. Bir sonraki aktarım dosyasında \"İptal edilen tahsilatlar\" bölümünde yer alacak.",
       "title": "Tahsilatlar",
       "description": "Ofis, saha ve online tahsilatlar; makbuz, eşleştirme ve teslim durumu.",
       "new": "Tahsilat gir",
@@ -7076,6 +7126,7 @@
       "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır."
     },
     "cash": {
+      "chequeSplit": "Nakit {cash} · tahsil edilmemiş çek {cheque}",
       "title": "Kasa ve bankalar",
       "description": "Açıklama",
       "addAccount": "Hesap ekle",
@@ -7128,6 +7179,9 @@
       }
     },
     "pending": {
+      "chargeRemainingDone": "Kalan tutar borç yazıldı",
+      "chargeRemainingText": "İş emri teslim edildi ama borcu yazılı değil (ör. ters kaydedildi). Kalan {amount} cariye borç yazılır.",
+      "chargeRemaining": "Kalan tutarı borç yaz",
       "title": "Borç yazılacaklar",
       "description": "Ücreti eksik bakımlar, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
       "tab": {
@@ -8560,6 +8614,10 @@
       "onCall": "Nöbetçi: {name}"
     },
     "expense": {
+      "unapproved": "Onay geri alındı",
+      "unapproveText": "Harcama yeniden \"onay bekliyor\" olur. Kasadan düşülen tutar kasaya, personelin alacağı personel hesabına ters kayıtla geri yazılır; hiçbir kayıt silinmez.",
+      "unapproveTitle": "{number} harcamasının onayı geri alınsın mı?",
+      "unapprove": "Onayı geri al",
       "mineTitle": "Harcamalarım",
       "newTitle": "Harcama gir",
       "newHint": "Fişin fotoğrafını çekin, tutarı ve kategoriyi seçin.",
@@ -8608,6 +8666,10 @@
       "createdAt": "Giriş tarihi",
       "decidedBy": "Karar veren",
       "listHint": "Personelin girdiği harcamalar; onay bekleyenler üstte",
+      "totalApproved": "Onaylanan",
+      "totalSubmitted": "Onay bekleyen",
+      "totalRejected": "Reddedilen (toplama girmez)",
+      "shownOf": "{count} kayıttan ilk {shown} tanesi gösteriliyor; toplamlar hepsini kapsar.",
       "statusFilter": "Durum",
       "all": "Tümü",
       "allSources": "Tüm ödeme kaynakları",

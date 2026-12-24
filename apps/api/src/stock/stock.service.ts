@@ -1,5 +1,5 @@
 import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@artlift/shared';
 import { notifyUsers } from '../messaging/outbox.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -36,6 +36,9 @@ type PickerQuery = z.output<typeof partPickerSchema>;
 const dayStart = (d: string) => new Date(`${d}T00:00:00+03:00`);
 
 const hasAny = (auth: AuthContext, perms: string[]) => perms.some((p) => auth.permissions.has(p));
+
+/** Siparişi aşan giriş satırı: ordered = null → malzeme siparişte yok. */
+type OverReceiptItem = { materialId: string; code: string; name: string; quantity: number; ordered: number | null; received: number; over: number };
 
 @Injectable()
 export class StockService {
@@ -150,12 +153,18 @@ export class StockService {
       // Satın alma siparişinin teslim alınması: sipariş açık olmalı (kapatılmış siparişe giriş bağlanmaz).
       const purchaseOrderId = input.type === 'IN' ? (input.purchaseOrderId ?? null) : null;
       let poNumber: string | null = null;
+      let overReceipt: OverReceiptItem[] = [];
       if (purchaseOrderId) {
         await tx.$queryRaw`SELECT id FROM purchase_order WHERE id = ${purchaseOrderId}::uuid FOR UPDATE`;
         const po = await tx.purchaseOrder.findUnique({ where: { id: purchaseOrderId }, select: { number: true, closedAt: true } });
         if (!po) throw Errors.notFound();
         if (po.closedAt) throw Errors.conflict('PURCHASE_ORDER_CLOSED');
         poNumber = po.number;
+        // Siparişten fazla gelen miktar ve siparişte olmayan malzeme açık onay ister (denetim 24.12.2026, backend-para-18):
+        // bir sıfır fazla yazmak stoğu şişirmesin, sipariş dışı malzeme sessizce siparişe bağlanmasın.
+        overReceipt = await this.overReceipt(tx, purchaseOrderId, input.lines, materials);
+        if (overReceipt.length && !(input.type === 'IN' && input.confirmOverReceipt))
+          throw new AppError(HttpStatus.CONFLICT, 'PURCHASE_ORDER_OVER_RECEIPT', { meta: { purchaseOrder: po.number, items: overReceipt } });
       }
 
       const lines: LedgerLine[] = [];
@@ -190,11 +199,37 @@ export class StockService {
         action: `stock.${input.type.toLowerCase()}`,
         entityType: 'stock_movement',
         entityId: movement.id,
-        after: { number: movement.number, type: input.type, sourceDepotId: sourceId, targetDepotId: targetId, ...(poNumber ? { purchaseOrderId, purchaseOrder: poNumber } : {}), lines: input.lines.map((l) => ({ materialId: l.materialId, quantity: l.quantity })) },
+        after: { number: movement.number, type: input.type, sourceDepotId: sourceId, targetDepotId: targetId, ...(poNumber ? { purchaseOrderId, purchaseOrder: poNumber } : {}), ...(overReceipt.length ? { overReceiptConfirmed: overReceipt } : {}), lines: input.lines.map((l) => ({ materialId: l.materialId, quantity: l.quantity })) },
         ip,
       });
       return this.view(tx, auth, movement.id);
     });
+  }
+
+  /**
+   * Siparişe bağlı girişte siparişi aşan satırlar: siparişte olmayan malzeme (ordered = null) ya da
+   * daha önce gelenle birlikte sipariş miktarını geçen malzeme. İptal edilmiş girişler sayılmaz.
+   */
+  private async overReceipt(tx: Tx, purchaseOrderId: string, lines: { materialId: string; quantity: number | string }[], materials: Map<string, { code: string; name: string }>) {
+    const ordered = new Map((await tx.purchaseOrderLine.findMany({ where: { purchaseOrderId }, select: { materialId: true, quantity: true } })).map((l) => [l.materialId, l.quantity]));
+    const got = await tx.$queryRaw<{ material_id: string; received: string }[]>`
+      SELECT ml.material_id, sum(ml.quantity)::text AS received
+      FROM stock_movement m JOIN stock_movement_line ml ON ml.movement_id = m.id
+      WHERE m.purchase_order_id = ${purchaseOrderId}::uuid AND m.reversed_by_id IS NULL AND m.type = 'IN'
+      GROUP BY ml.material_id`;
+    const received = new Map(got.map((r) => [r.material_id, dec(r.received)]));
+    const incoming = new Map<string, Dec>();
+    for (const l of lines) incoming.set(l.materialId, (incoming.get(l.materialId) ?? dec(0)).plus(dec(l.quantity)));
+    const out: OverReceiptItem[] = [];
+    for (const [materialId, q] of incoming) {
+      const o = ordered.get(materialId);
+      const r = received.get(materialId) ?? dec(0);
+      const m = materials.get(materialId);
+      const base = { materialId, code: m?.code ?? '', name: m?.name ?? '', quantity: qty(q)! };
+      if (!o) out.push({ ...base, ordered: null, received: 0, over: qty(q)! });
+      else if (r.plus(q).greaterThan(o)) out.push({ ...base, ordered: qty(o)!, received: qty(r)!, over: qty(r.plus(q).minus(o))! });
+    }
+    return out;
   }
 
   private async fillEmptyPurchasePrices(tx: Tx, auth: AuthContext, lines: LedgerLine[], ip: string) {

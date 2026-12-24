@@ -1039,6 +1039,7 @@
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
     "payment": {
+      "bayt_correction": "Payment {number}, already exported to accounting (BAYT), was reversed; it must be cancelled in accounting too. It will be listed under \"Cancelled payments\" in the next export file.",
       "handover_overdue": "Payment {number} has been in a staff cash account for {days} days: {customer}, {amount}",
       "cheque_due": "Cheque due soon: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Bounced cheque: {chequeNo} — {customer} ({number}); the payment was reversed.",
@@ -1049,6 +1050,7 @@
       "sms_limit": "{percent}% of this month's SMS limit is used ({used} / {limit})."
     },
     "push": {
+      "payment_bayt_correction": "Exported payment reversed: {number}",
       "portal_pending": "A new portal registration is waiting for approval",
       "quote_reminder": "Quote awaiting reply: {number}, no reply for {days} days",
       "quote_decided": "Quote answered in the portal: {number}",
@@ -1375,6 +1377,7 @@
         "restore": "Account entry restored"
       },
       "advance": {
+        "unpay": "Advance payment undone",
         "approve": "Advance request approved",
         "cancel": "Advance request cancelled",
         "deduct": "Advance deducted from salary",
@@ -1433,6 +1436,7 @@
         "targets": "Vehicle required-items list changed"
       },
       "expense": {
+        "unapprove": "Expense approval undone",
         "approve": "Expense approved",
         "create": "Expense entered",
         "reject": "Expense rejected",
@@ -1724,6 +1728,13 @@
     }
   },
   "errors": {
+    "advance_has_movements": "This advance has deductions, cash repayments or offsets. Undo those first.",
+    "expense_cash_handed_over": "The collection this expense was deducted from has been handed over; the approval cannot be undone automatically. Enter a manual adjustment on the staff account.",
+    "expense_already_reimbursed": "This expense has already been reimbursed to the employee or offset against an advance. Undo that payment first (from the staff account).",
+    "expense_not_approved": "This expense is not approved; the approval cannot be undone.",
+    "date_too_old": "The date cannot be more than 5 years old. Check the year.",
+    "date_too_future": "The date can be at most 31 days in the future. Check the year.",
+    "work_order_already_charged": "This work order has already been charged; nothing remains.",
     "required": "This field is required.",
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
@@ -1942,6 +1953,7 @@
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
     "online_payment_disabled": "Online payment is currently disabled.",
+    "online_payment_in_progress": "An online payment for this account has been started and is not finished yet. To avoid paying twice, a new payment of this amount cannot be started now. If the payment page is still open, finish it there; an abandoned payment closes by itself within an hour, then you can try again.",
     "online_payment_not_configured": "Payment keys for this mode are not configured on the server.",
     "online_payment_provider_error": "The payment page could not be opened. Please try again shortly.",
     "opening_column_not_found": "The selected column was not found in the file.",
@@ -2060,6 +2072,7 @@
     "quote_not_parts": "Only a spare parts quote can be delivered.",
     "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock.",
     "purchase_order_closed": "This order is closed.",
+    "purchase_order_over_receipt": "This receipt exceeds the order: more than ordered or an item that is not on the order. It is not saved without confirmation.",
     "purchase_order_received": "The whole order has arrived; no need to close it.",
     "purchase_order_central_only": "Orders can only go to a central depot. Vans are stocked by transfer.",
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
@@ -2935,6 +2948,10 @@
       "method_ONLINE": "Online payment"
     },
     "accountExport": {
+      "cancelReason": "Reason",
+      "exportNo": "Exported in",
+      "cancelledOn": "Cancelled on",
+      "sheetCancelledPayments": "Cancelled payments",
       "sheetInvoices": "Invoices",
       "sheetPayments": "Payments",
       "sheetCustomers": "Customers",
@@ -4583,6 +4600,11 @@
       "alreadyAdded": "{name} is already in the list."
     },
     "newMovement": {
+      "overTitle": "Receipt exceeds order {number}",
+      "overIntro": "The lines below do not match the order. If it is a typo, cancel and fix it; if it is correct, save.",
+      "overMore": "{name}: {over} more than ordered (ordered {ordered}, received before {received}, now {quantity})",
+      "overNotOrdered": "{name}: not on this order ({quantity} being received)",
+      "overConfirm": "Save anyway",
       "back": "Stock movements",
       "title": "New stock movement",
       "type": "Movement type",
@@ -5539,6 +5561,32 @@
     }
   },
   "contracts": {
+    "bulkPrice": {
+      "button": "Bulk price update",
+      "title": "Bulk price update",
+      "description": "The monthly maintenance fee of {count, plural, one {# contract} other {# contracts}} is increased by the same percent.",
+      "percent": "Increase (%)",
+      "percentHint": "New fee = fee on the effective date + this percent.",
+      "validFrom": "Effective date",
+      "validFromHint": "The new fee applies to maintenance done from this date on (e.g. 01.01.2027).",
+      "noApproval": "This changes the fee without waiting for customer approval (quote). Check the preview first.",
+      "preview": "Preview",
+      "back": "Back",
+      "apply": "Apply to {count, plural, one {# contract} other {# contracts}}",
+      "applied": "The fee of {count, plural, one {# contract} other {# contracts}} was updated effective {date}.",
+      "total": "Monthly total: {before} → {after}",
+      "skipped": "Skipped ({count})",
+      "skip": {
+        "NOT_FOUND": "contract not found",
+        "CONTRACT_CLOSED": "expired or terminated",
+        "AFTER_END": "the contract ends before this date and does not auto-renew",
+        "NO_PRICE": "no priced elevators",
+        "CONTRACT_PRICE_DATE_EXISTS": "a price change already exists on this date"
+      },
+      "oldPriceTitle": "Maintenance charged at the old fee ({count})",
+      "oldPriceHint": "These were done after the effective date but charged at the old fee. They are not corrected automatically; you can charge the difference manually.",
+      "oldPriceRow": "{number} · {customer} – {elevator} · {date}: charged {charged}, should be {price} (difference {diff})"
+    },
     "status": {
       "DRAFT": "Draft",
       "ACTIVE": "Active",
@@ -6921,6 +6969,7 @@
       "toInvoice": "{count} lines to invoice"
     },
     "statement": {
+      "truncated": "There are {count} movements in this period; only the latest {shown} are listed. Totals and the closing balance cover all of them. Narrow the period to see older ones.",
       "title": "Statement",
       "notFound": "Customer not found",
       "customerCard": "Customer card",
@@ -6995,6 +7044,7 @@
       "baytWarning": "Reversal recorded. This line had been exported to BAYT: a credit/correction invoice is needed in BAYT."
     },
     "payments": {
+      "baytWarning": "Payment reversed. It had been exported to accounting (BAYT): cancel it there too. It will be listed under \"Cancelled payments\" in the next export file.",
       "title": "Payments",
       "description": "Office, field and online payments; receipts, allocations and hand-over status.",
       "new": "Record payment",
@@ -7076,6 +7126,7 @@
       "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt."
     },
     "cash": {
+      "chequeSplit": "Cash {cash} · uncollected cheques {cheque}",
       "title": "Cash & banks",
       "description": "Description",
       "addAccount": "Add account",
@@ -7128,6 +7179,9 @@
       }
     },
     "pending": {
+      "chargeRemainingDone": "Remaining amount charged",
+      "chargeRemainingText": "The work order is delivered but not charged (e.g. the charge was reversed). The remaining {amount} will be charged to the customer.",
+      "chargeRemaining": "Charge the remaining amount",
       "title": "To be charged",
       "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
       "tab": {
@@ -8560,6 +8614,10 @@
       "onCall": "On call: {name}"
     },
     "expense": {
+      "unapproved": "Approval undone",
+      "unapproveText": "The expense goes back to \"pending approval\". The amount taken from cash and the amount owed to the employee are reversed; no record is deleted.",
+      "unapproveTitle": "Undo the approval of expense {number}?",
+      "unapprove": "Undo approval",
       "mineTitle": "My expenses",
       "newTitle": "Add expense",
       "newHint": "Take a photo of the receipt, enter the amount and pick a category.",
@@ -8608,6 +8666,10 @@
       "createdAt": "Entered on",
       "decidedBy": "Decided by",
       "listHint": "Expenses entered by staff; pending ones first",
+      "totalApproved": "Approved",
+      "totalSubmitted": "Pending approval",
+      "totalRejected": "Rejected (not in total)",
+      "shownOf": "Showing the first {shown} of {count} records; totals cover all of them.",
       "statusFilter": "Status",
       "all": "All",
       "allSources": "All payment sources",

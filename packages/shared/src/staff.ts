@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { fieldLocationSchema } from './location.js';
 import { fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMin, fxNeg, fxSub, fxText, FX_ZERO, type Fixed } from './decimal.js';
-import { addYears, decimalText, moneyText } from './quote.js';
+import { addYears, calendarDateText, decimalText, moneyDateText, moneyText } from './quote.js';
 import { phoneSchema } from './schemas.js';
 import { addDays, localParts, weekdayOf, weekStartOf, type WorkHours } from './workhours.js';
 
@@ -11,7 +11,7 @@ import { addDays, localParts, weekdayOf, weekStartOf, type WorkHours } from './w
  * Hesaplar saf fonksiyonlardır: sunucu ve istemci aynı kodu kullanır. Tarihler 'YYYY-MM-DD', para metin ("1250.50").
  */
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
+const isoDate = calendarDateText;
 const monthText = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'errors.invalid_date');
 const reason = z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long');
 const note = z.string().trim().max(1000, 'errors.too_long').default('');
@@ -579,7 +579,7 @@ export const advanceCreateSchema = z.object({
   clientId: z.uuid().optional(),
 });
 export const advanceApproveSchema = z.object({ note: z.string().trim().max(500, 'errors.too_long').default(''), installments: z.coerce.number().int().min(1).max(24).optional() });
-export const advancePaySchema = z.object({ cashAccountId: z.uuid(), paidOn: isoDate.optional(), firstDeductionMonth: monthText.optional() });
+export const advancePaySchema = z.object({ cashAccountId: z.uuid(), paidOn: moneyDateText.optional(), firstDeductionMonth: monthText.optional() });
 export const advanceDeductionSchema = z.object({ month: monthText, amount: positiveMoney.optional() });
 export const advanceListSchema = z.object({ status: z.enum(ADVANCE_STATUSES).optional(), userId: z.uuid().optional(), limit: z.coerce.number().int().min(1).max(500).default(200) });
 
@@ -597,7 +597,7 @@ export const staffLedgerReverseSchema = z.object({ reason });
 
 export const expenseCreateSchema = z.object({
   userId: z.uuid().optional(),
-  spentOn: isoDate,
+  spentOn: moneyDateText,
   category: z.string().trim().min(1, 'errors.required').max(60, 'errors.too_long'),
   amount: positiveMoney,
   vatAmount: moneyText.nullish(),
@@ -641,7 +641,8 @@ export const expenseListSchema = z.object({
   to: isoDate.optional(),
   refType: z.enum(EXPENSE_REF_TYPES).optional(),
   refId: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(200),
+  limit: z.coerce.number().int().min(1).max(2000).default(200),
+  offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
 });
 
 const assetFields = {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FX_ZERO, fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMul, fxNeg, fxPercent, fxRound, fxSub, fxText, parseDecimalInput, type Fixed } from './decimal.js';
-import { decimalText, moneyText, vatFromGross, WITHHOLDING_TENTHS } from './quote.js';
+import { calendarDateText, decimalText, moneyDateText, moneyText, vatFromGross, WITHHOLDING_TENTHS } from './quote.js';
 import { addDays, weekdayOf, type WorkHours } from './workhours.js';
 
 /**
@@ -213,7 +213,9 @@ export const moneyGtZero = moneyText.refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'e
 
 // ---------------------------------------------------------------- Şemalar
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
+const isoDate = calendarDateText;
+/** Para hareketi tarihi: takvimde olan gün + akla yatkın aralık (backend-para-12). */
+const moneyDate = moneyDateText;
 const reason = z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long');
 const withholding = z.coerce.number().int().refine((n) => (WITHHOLDING_TENTHS as readonly number[]).includes(n), 'errors.invalid_number');
 const list = {
@@ -227,7 +229,7 @@ export const manualEntrySchema = z.object({
   buildingId: z.uuid().nullish(),
   elevatorId: z.uuid().nullish(),
   direction: z.enum(ENTRY_DIRECTIONS),
-  entryDate: isoDate.optional(),
+  entryDate: moneyDate.optional(),
   dueDate: isoDate.optional(),
   /** KDV hariç tutar */
   amount: moneyGtZero,
@@ -301,15 +303,18 @@ export const workOrderPartialSchema = z.object({
   /** KDV hariç tutar */
   netAmount: moneyGtZero,
   description: z.string().trim().min(2, 'errors.required').max(300, 'errors.too_long'),
-  entryDate: isoDate.optional(),
+  entryDate: moneyDate.optional(),
 });
+
+/** Teslim edilmiş iş emrinin kalan tutarını elle borç yaz (borç ters kaydedildikten sonra; backend-para-09). */
+export const workOrderChargeRemainingSchema = z.object({ entryDate: moneyDate.optional() });
 
 /** Tamirat/parça teklifinin işi yapıldı: teklif toplamı borç; kısmen yapılan işte matrah düşürülebilir (gerekçeli). */
 export const quoteWorkDoneSchema = z
   .object({
     netAmount: moneyGtZero.optional(),
     reason: z.string().trim().max(500, 'errors.too_long').default(''),
-    entryDate: isoDate.optional(),
+    entryDate: moneyDate.optional(),
   });
 
 const cheque = z.object({
@@ -329,7 +334,7 @@ export const paymentCreateSchema = z
     customerId: z.uuid(),
     amount: moneyGtZero,
     method: z.enum(PAYMENT_METHODS),
-    paidOn: isoDate.optional(),
+    paidOn: moneyDate.optional(),
     cashAccountId: z.uuid().optional(),
     payerName: z.string('errors.required').trim().min(2, 'errors.required').max(120, 'errors.too_long'),
     note: z.string().trim().max(500, 'errors.too_long').default(''),
@@ -381,7 +386,7 @@ export const cashTransferSchema = z
     fromAccountId: z.uuid(),
     toAccountId: z.uuid(),
     amount: moneyGtZero,
-    date: isoDate.optional(),
+    date: moneyDate.optional(),
     description: z.string().trim().max(300, 'errors.too_long').default(''),
   })
   .refine((v) => v.fromAccountId !== v.toAccountId, { message: 'errors.same_account', path: ['toAccountId'] });
@@ -473,8 +478,6 @@ export const accountSettingsSchema = z.object({
   chequeReminderDays: z.coerce.number().int().min(0).max(60).default(3),
   /** Aynı cariye ikinci hatırlatma SMS'i için uyarı aralığı (gün) */
   reminderIntervalDays: z.coerce.number().int().min(1).max(90).default(7),
-  /** Aylık otomatik hatırlatma (kapsam dışı; ayar olarak tutulur, varsayılan kapalı) */
-  autoReminder: z.boolean().default(false),
   /**
    * Cari başlangıç tarihi: bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz (geçmiş borçlar BAYT
    * Açılış Fişiyle gelir). Açılış Fişi olan caride carinin açılış tarihi geçerlidir. Boşsa sınır yok.

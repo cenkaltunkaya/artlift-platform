@@ -96,4 +96,58 @@ describe('Firma ayarları', () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '0533 900 00 03');
     expect((await office.client.post('/settings/sms-test')).status).toBe(403);
   });
+
+  it('backend-para-22: kullanılmayan "otomatik aylık hatırlatma" ayarı kalktı; eski istemci gönderse de saklanmaz', async () => {
+    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+    const r = await owner.put('/account/settings', { handoverDays: 4, autoReminder: true });
+    expect(r.status).toBe(200);
+    expect(r.body.handoverDays).toBe(4);
+    expect(r.body).not.toHaveProperty('autoReminder');
+    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+  });
+
+  it('backend-para-16: eksik gelen ayar kaydı diğer alanları sıfırlamaz (cari, teklif, genel); geçersiz değer yine reddedilir', async () => {
+    // Cari ayarları: IBAN ve başlangıç tarihi kayıtlıyken yalnız teslim süresi gönderilir.
+    const acc0 = (await owner.get('/account/settings')).body;
+    const full = await owner.put('/account/settings', { ...acc0, iban: 'TR330006100519786457841326', bankName: 'Ziraat', startDate: '2026-01-01', serviceCodes: { ...acc0.serviceCodes, maintenance: 'BKM-01' } });
+    expect(full.status).toBe(200);
+    const part = await owner.put('/account/settings', { handoverDays: 5 });
+    expect(part.status).toBe(200);
+    expect(part.body).toMatchObject({ handoverDays: 5, iban: 'TR330006100519786457841326', bankName: 'Ziraat', startDate: '2026-01-01', serviceCodes: { maintenance: 'BKM-01' } });
+
+    // Teklif ayarları: şart metinleri kayıtlıyken yalnız geçerlilik süresi gönderilir.
+    const q0 = (await owner.get('/settings/quotes')).body;
+    await owner.put('/settings/quotes', { ...q0, terms: { ...q0.terms, MAINTENANCE: 'Özel bakım şartları' } });
+    const q1 = await owner.put('/settings/quotes', { validityDays: 15 });
+    expect(q1.status).toBe(200);
+    expect(q1.body.validityDays).toBe(15);
+    expect(q1.body.terms.MAINTENANCE).toBe('Özel bakım şartları');
+
+    // Genel ayarlar: yalnız renk gönderilir; firma adı ve dil korunur.
+    await owner.put('/settings', { companyName: 'Artlift Asansör Ltd.', primaryColor: '#123456', defaultLocale: 'en' });
+    const g = await owner.put('/settings', { primaryColor: '#654321' });
+    expect(g.status).toBe(200);
+    expect(g.body).toMatchObject({ companyName: 'Artlift Asansör Ltd.', primaryColor: '#654321', defaultLocale: 'en' });
+
+    // Birleştirme doğrulamayı atlatmaz; diğer bölümün kaydı bu bölümü ezmez.
+    expect((await owner.put('/account/settings', { handoverDays: 999 })).status).toBe(422);
+    expect((await owner.put('/settings/quotes', { validityDays: 'çok' })).status).toBe(422);
+    expect((await owner.get('/account/settings')).body).toMatchObject({ handoverDays: 5, iban: 'TR330006100519786457841326' });
+    // Yetkisiz kişi eksik gövdeyle de değiştiremez.
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 900 00 07');
+    expect((await tech.client.put('/account/settings', { handoverDays: 2 })).status).toBe(403);
+    expect((await tech.client.put('/settings/quotes', { validityDays: 2 })).status).toBe(403);
+  });
+
+  it('backend-para-16: aynı anda farklı ayar bölümlerini kaydeden iki kişi birbirinin kaydını ezmez', async () => {
+    const [a, b, c] = await Promise.all([
+      owner.put('/account/settings', { handoverDays: 9 }),
+      owner.put('/settings/quotes', { validityDays: 21 }),
+      owner.put('/settings/contracts', { renewalWarningDays: 45 }),
+    ]);
+    expect([a.status, b.status, c.status]).toEqual([200, 200, 200]);
+    expect((await owner.get('/account/settings')).body.handoverDays).toBe(9);
+    expect((await owner.get('/settings/quotes')).body.validityDays).toBe(21);
+    expect((await owner.get('/settings/contracts')).body.renewalWarningDays).toBe(45);
+  });
 });

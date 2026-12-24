@@ -297,6 +297,21 @@ test('ekran-portal-14: portalda sayfa gövdesinde 14 pikselden küçük yazı yo
   await p.context().close();
 });
 
+test('ekran-portal-14: büyük yazı ölçeği yalnız müşteri portalında; ofis kullanıcısının ekranı etkilenmez', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  await loginOwner(p);
+  await p.goto('/profile');
+  await expect(p.getByRole('heading', { name: 'Profilim' })).toBeVisible();
+  expect(await p.evaluate(() => 'portal' in document.documentElement.dataset)).toBe(false);
+  // Ofiste ikincil yazı eski boyutunda (13 px) ve teknik bölümler açık durur.
+  const hint = p.getByText('Numaranızı değiştirmek için yetkilinize başvurun.');
+  expect(await hint.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(14);
+  await expect(p.getByTestId('profile-advanced')).toHaveCount(0);
+  await expect(p.getByText('Oturumlarım')).toBeVisible();
+  await ctx.close();
+});
+
 test('ekran-portal-13: bilgisayarda asansör sayfası ve hesap iki sütun; form okunur genişlikte', async ({ browser }) => {
   await (await as(browser, 'manager')).context().close();
   const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, storageState: states.manager });

@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
+import { brandColorHardToRead, brandTextAdjusted, brandTextColor, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -98,7 +98,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
         <Card>
           <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
           <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
-            <Field label={t('form.primaryColor')} error={e.primaryColor?.message} hint={validColor && brandColorHardToRead(color) ? t('form.colorHardToRead') : t('form.colorHint')}>
+            <Field label={t('form.primaryColor')} error={e.primaryColor?.message} hint={validColor && brandColorHardToRead(color) ? t('form.colorHardToRead') : validColor && brandTextAdjusted(color) ? t('form.colorTextAdjusted') : t('form.colorHint')}>
               {(id, d) => (
                 <div className="flex items-center gap-2">
                   <input
@@ -113,6 +113,12 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                     // Kaydetmeden önce ana düğmenin bu renkte nasıl okunacağı (açık renkte yazı koyu olur).
                     <span aria-hidden data-testid="brand-preview" style={{ backgroundColor: color, color: onBrandColor(color) }} className="inline-flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium">
                       {t('form.colorPreview')}
+                    </span>
+                  )}
+                  {validColor && (
+                    // Bağlantı ve renkli yazıların bu renkte nasıl okunacağı (açık renkte koyu tonu kullanılır; marka-13).
+                    <span aria-hidden data-testid="brand-text-preview" style={{ color: brandTextColor(color) }} className="hidden shrink-0 rounded bg-white px-1.5 text-sm font-medium underline sm:inline">
+                      {t('form.colorLinkPreview')}
                     </span>
                   )}
                 </div>

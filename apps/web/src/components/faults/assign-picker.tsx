@@ -162,7 +162,7 @@ function TechnicianList({
             </span>
           </span>
           {multiple && (
-            <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-md border', on ? 'border-brand bg-brand text-white' : 'border-line')}>
+            <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-md border', on ? 'border-brand bg-brand text-on-brand' : 'border-line')}>
               {on && <Check className="size-4" />}
             </span>
           )}

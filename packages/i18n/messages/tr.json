@@ -896,6 +896,8 @@
       "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
       "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
       "colorPreview": "Örnek düğme",
+      "colorTextAdjusted": "Bu renk açık olduğu için bağlantı ve renkli yazılarda kendiliğinden koyu tonu kullanılır; düğmeler seçtiğiniz renkte kalır.",
+      "colorLinkPreview": "Örnek bağlantı",
       "nightPhone": "Gece / nöbet hattı",
       "nightPhoneHint": "Mesai saatleri dışında müşteri portalındaki \"Firmayı ara\" bu numarayı arar. Boşsa firma telefonu aranır."
     },

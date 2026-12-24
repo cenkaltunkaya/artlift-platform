@@ -45,3 +45,48 @@ test.describe('marka-02: tablette sol şeritte firma logosu', () => {
     expect(box.width).toBeLessThanOrEqual(56);
   });
 });
+
+test.describe('marka-13: açık marka renginde renkli yazı ve bağlantılar okunur', () => {
+  const lum = (rgb: string) => {
+    const [r, g, b] = rgb.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  test('sarı marka renginde bağlantı yazısı beyaz zeminde en az 4,5:1; düğme sarı kalır', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginOwner(page);
+    await page.route('**/api/v1/me', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      await route.fulfill({ response: res, json: { ...body, tenant: { ...body.tenant, primaryColor: '#F2B600' } } });
+    });
+    await page.goto('/stock/materials');
+    const primary = page.getByRole('link', { name: 'Yeni malzeme' });
+    await expect(primary).toHaveCSS('background-color', 'rgb(242, 182, 0)');
+    const probe = await page.evaluate(() => {
+      const el = document.createElement('span');
+      el.className = 'text-brand';
+      document.body.append(el);
+      const strong = document.createElement('span');
+      strong.className = 'text-brand-strong';
+      document.body.append(strong);
+      const out = [getComputedStyle(el).color, getComputedStyle(strong).color];
+      el.remove();
+      strong.remove();
+      return out;
+    });
+    // Tailwind renkleri oklab/srgb olarak dönebilir; tarayıcıda tuvale boyayıp ölçmek yerine rgb beklenir.
+    expect(probe[0]).toBe('rgb(145, 109, 0)');
+    expect((1 + 0.05) / (lum(probe[0]!) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+  test('Ayarlar: açık renkte "koyu tonu kullanılır" bilgisi ve örnek bağlantı', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginOwner(page);
+    await page.goto('/settings#appearance');
+    await page.locator('input[name="primaryColor"]').fill('#F2B600');
+    await expect(page.getByText('bağlantı ve renkli yazılarda kendiliğinden koyu tonu kullanılır', { exact: false })).toBeVisible();
+    await expect(page.getByTestId('brand-text-preview')).toHaveCSS('color', 'rgb(145, 109, 0)');
+  });
+});

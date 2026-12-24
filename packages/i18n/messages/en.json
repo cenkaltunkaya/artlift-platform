@@ -896,6 +896,8 @@
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
       "colorPreview": "Sample button",
+      "colorTextAdjusted": "This colour is light, so links and coloured text automatically use a darker shade of it; buttons keep the colour you picked.",
+      "colorLinkPreview": "Sample link",
       "nightPhone": "Night / on-call line",
       "nightPhoneHint": "Outside working hours, \"Call the company\" in the customer portal dials this number. If empty, the company phone is dialled."
     },

@@ -12,6 +12,11 @@
   --color-brand: var(--brand, #3e6cbd);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
+  /* Marka renginin YAZI tonu (marka-13/14): `text-brand` ve `text-brand-strong` yalnız bunu kullanır; zemin, çerçeve ve
+     halka marka renginin kendisinde kalır. Açık bir marka renginde (sarı, turuncu) koyulaştırılmış, koyu temada
+     açılmış ton lib/brand.ts'te hesaplanır (--brand-ink / --brand-ink-dark); varsayılan mavi açık temada aynıdır. */
+  --text-color-brand: var(--brand-ink, var(--color-brand));
+  --text-color-brand-strong: color-mix(in oklab, var(--text-color-brand) 82%, black);
   /* Marka renginin üstündeki yazı: açık marka renginde koyu (bkz. lib/brand.ts). */
   --color-on-brand: var(--on-brand, #ffffff);
   --color-ink: #231f20;
@@ -58,6 +63,8 @@ html[data-theme='dark'] {
   --color-muted: #9aa3b0;
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 22%, #1a1d22);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 85%, white);
+  --text-color-brand: var(--brand-ink-dark, #7898d1);
+  --text-color-brand-strong: color-mix(in oklab, var(--text-color-brand) 80%, white);
   --color-danger: #f0704c;
   --color-danger-soft: #3a1f18;
   --color-success: #4cc48a;
@@ -319,6 +326,8 @@ html {
   --color-info: #35577f;
   --color-info-soft: #eaf0f6;
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
+  --text-color-brand: var(--brand-ink, var(--color-brand));
+  --text-color-brand-strong: color-mix(in oklab, var(--text-color-brand) 82%, black);
 }
 @media print {
   .doc-paper {

@@ -205,7 +205,7 @@ export function DecisionRow({
             )}
             {review ? (
               DETAIL_PATH[item.kind] && (
-                <Link href={`${DETAIL_PATH[item.kind]}/${item.id}`} className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-strong sm:flex-none">
+                <Link href={`${DETAIL_PATH[item.kind]}/${item.id}`} className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong sm:flex-none">
                   {t('openRequest')}
                 </Link>
               )

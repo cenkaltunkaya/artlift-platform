@@ -88,3 +88,33 @@ export function brandColorHardToRead(hex: string): boolean {
   if (l === null) return false;
   return Math.max(contrastRatio(l, 1), contrastRatio(l, relativeLuminance(DESIGN_TOKENS.light.ink)!)) < 4.5;
 }
+
+const hexToRgb = (hex: string): [number, number, number] | null => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  return m ? [0, 2, 4].map((i) => parseInt(m[1]!.slice(i, i + 2), 16)) as [number, number, number] : null;
+};
+const rgbToHex = (rgb: readonly number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+const mixRgb = (a: readonly number[], b: readonly number[], t: number) => a.map((c, i) => c + (b[i]! - c) * t);
+
+/**
+ * Marka renginin YAZI tonu (denetim 24.12.2026, marka-13/14): marka rengi bağlantı ve renkli yazı olarak da
+ * kullanılır; sarı/turuncu gibi açık renkler beyaz zeminde, koyu renkler koyu temada okunmaz. Renk, zeminle
+ * (ve üstüne marka renginin hafif tonu binmiş kutuyla) en az 4,5:1 olana kadar açık temada koyulaştırılır,
+ * koyu temada açılır; zaten okunuyorsa aynen döner. Geçersiz renkte varsayılan marka rengi kullanılır.
+ */
+export function brandTextColor(hex: string, scheme: ColorScheme = 'light'): string {
+  const t = DESIGN_TOKENS[scheme];
+  const brand = hexToRgb(hex) ?? hexToRgb(DESIGN_TOKENS.light.brand)!;
+  const surface = hexToRgb(t.surface)!;
+  // En zor zemin: marka renginin hafif tonu (açıkta %10, koyuda %22; globals.css brand-soft ile aynı oran).
+  const soft = relativeLuminance(rgbToHex(mixRgb(surface, brand, scheme === 'light' ? 0.1 : 0.22)))!;
+  const target = hexToRgb(scheme === 'light' ? '#000000' : '#ffffff')!;
+  for (let step = 0; step <= 20; step++) {
+    const candidate = rgbToHex(mixRgb(brand, target, step / 20));
+    if (contrastRatio(relativeLuminance(candidate)!, soft) >= 4.5) return candidate;
+  }
+  return scheme === 'light' ? t.ink : '#ffffff';
+}
+
+/** Ayar ekranı bilgisi: seçilen renk yazı olarak okunmadığı için bağlantılarda koyu tonu kullanılacak mı? */
+export const brandTextAdjusted = (hex: string) => hexToRgb(hex) !== null && brandTextColor(hex).toLowerCase() !== `#${hex.trim().replace(/^#/, '').toLowerCase()}`;

@@ -62,7 +62,7 @@ export function Collapsible({ title, open, onToggle, children, testID }: { title
         style={{ minHeight: T.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: T.space.sm, borderWidth: 1, borderColor: c.line, borderRadius: T.radius.md, backgroundColor: c.surface, paddingHorizontal: T.space.md }}
       >
         <Text style={{ color: c.ink, fontSize: T.font.md, fontWeight: '700', flexShrink: 1 }}>{title}</Text>
-        <Text style={{ color: c.brand, fontSize: T.font.sm, fontWeight: '700' }}>{open ? t('hide') : t('show')}</Text>
+        <Text style={{ color: c.brandText, fontSize: T.font.sm, fontWeight: '700' }}>{open ? t('hide') : t('show')}</Text>
       </Pressable>
       {open ? children : null}
     </View>

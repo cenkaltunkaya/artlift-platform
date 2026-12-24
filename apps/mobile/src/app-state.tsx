@@ -13,6 +13,7 @@ import type { ResendResult } from './offline/outbox';
 import { SYNC_INTERVAL_MS } from './offline/sync';
 import { onNotificationReceived, pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
 import { initServices, setServiceListeners, type Services } from './services';
+import { setBrandColor } from './ui/theme';
 import { OUTBOX_REMINDER_HOURS } from '@artlift/shared';
 
 /**
@@ -73,6 +74,10 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const t = useTranslations('mobile.push');
   const tAll = useTranslations();
   const pushRef = useRef<PushInfo | null>(null);
+
+  // Firma rengi (marka-10): oturumdaki firmanın rengi uygulamanın marka rengi olur; çıkışta varsayılana döner.
+  const tenantColor = session.status === 'signedIn' ? session.me.tenant.primaryColor : null;
+  useEffect(() => setBrandColor(tenantColor), [tenantColor]);
 
   // Başlatma: servisler, sürüm denetimi, oturum.
   useEffect(() => {

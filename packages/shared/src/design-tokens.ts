@@ -1,13 +1,16 @@
 /**
- * Aşama 14 (mimari M.1): tasarım belirteçleri — saf sabitler. Web'deki `globals.css` değerlerinin aynısıdır; mobil
- * uygulama doğrudan bunları kullanır. Marka rengi firma ayarından gelebilir (`brand` varsayılandır).
- * Web'in Tailwind ayarının bu dosyayı okuması ayrı iştir (web-gelistirici).
+ * Aşama 14 (mimari M.1): tasarım belirteçleri — saf sabitler. TEK KAYNAK (denetim 24.12.2026, marka-22): telefon
+ * uygulaması ve belgeler (PDF) doğrudan bunları okur; web'in `globals.css` dosyasındaki değerler bunlarla aynı olmak
+ * zorundadır ve `design-tokens.sync.test.ts` bir fark oluşursa kırılır (renk burada ve orada birlikte değiştirilir).
+ * Marka rengi firma ayarından gelir (`brand` varsayılandır); firmaya göre renkler için `themeColors`.
  */
 export const DESIGN_TOKENS = {
   light: {
     brand: '#3e6cbd',
     brandStrong: '#2f5597',
     brandSoft: '#eef2f9',
+    /** Marka renginin yazı/bağlantı tonu (açık renkli firmada koyulaştırılmış; bkz. brandTextColor). */
+    brandText: '#3e6cbd',
     ink: '#231f20',
     night: '#231f20',
     surface: '#ffffff',
@@ -28,6 +31,7 @@ export const DESIGN_TOKENS = {
     brand: '#5b86d4',
     brandStrong: '#8eaee6',
     brandSoft: '#1f2a3d',
+    brandText: '#7898d1',
     ink: '#e6e8ec',
     night: '#0f1114',
     surface: '#1a1d22',
@@ -47,9 +51,15 @@ export const DESIGN_TOKENS = {
   label: { GREEN: '#2e9b4f', BLUE: '#2f6fd6', YELLOW: '#e2b200', RED: '#d33b32', NONE: '#98a2b3' },
   /** Boşluk ölçeği (px). */
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
-  radius: { sm: 6, md: 10, lg: 14, pill: 999 },
-  /** Yazı boyları (px). Sahada eldivenle kullanım için gövde 16'dan küçük olmaz. */
-  font: { xs: 12, sm: 14, md: 16, lg: 18, xl: 22, xxl: 28 },
+  /** Köşe (px): web ile aynı kademeler (marka-10/21): küçük 6 (rozet, onay kutusu), düğme/alan 8, kart 12. */
+  radius: { sm: 6, md: 8, lg: 12, pill: 999 },
+  /**
+   * Yazı ölçeği (px) — yedi kademe, web ile aynı (marka-09/10): 12, 14, 16, 18, 20, 24, 28. 12'nin altı yoktur;
+   * 13 ve 15 gibi ara boylar yeni kodda kullanılmaz. Sahada eldivenle kullanım için gövde 16'dan küçük olmaz.
+   */
+  font: { xs: 12, sm: 14, md: 16, lg: 18, xl: 20, xxl: 24, display: 28 },
+  /** Kalınlık: başlık ve düğme 600 (web ile aynı); 700/800 kullanılmaz. */
+  weight: { regular: '400', medium: '500', semibold: '600' },
   /** En küçük dokunma alanı (px). */
   touch: 48,
 } as const;
@@ -118,3 +128,24 @@ export function brandTextColor(hex: string, scheme: ColorScheme = 'light'): stri
 
 /** Ayar ekranı bilgisi: seçilen renk yazı olarak okunmadığı için bağlantılarda koyu tonu kullanılacak mı? */
 export const brandTextAdjusted = (hex: string) => hexToRgb(hex) !== null && brandTextColor(hex).toLowerCase() !== `#${hex.trim().replace(/^#/, '').toLowerCase()}`;
+
+/**
+ * Firmanın marka rengine göre tema renkleri (marka-10): telefon uygulaması Ayarlar'da seçilen rengi kullanır.
+ * Renk yoksa/bozuksa varsayılan belirteçler döner. Koyu temada dolgu rengi de okunaklı tona açılır.
+ */
+export function themeColors(scheme: ColorScheme, brandHex?: string | null): ThemeColors {
+  const base = DESIGN_TOKENS[scheme];
+  const rgb = brandHex ? hexToRgb(brandHex) : null;
+  if (!rgb || rgbToHex(rgb) === DESIGN_TOKENS.light.brand) return base;
+  const surface = hexToRgb(base.surface)!;
+  const brand = scheme === 'light' ? rgbToHex(rgb) : brandTextColor(rgbToHex(rgb), 'dark');
+  const b = hexToRgb(brand)!;
+  return {
+    ...base,
+    brand,
+    brandStrong: rgbToHex(mixRgb(b, scheme === 'light' ? [0, 0, 0] : [255, 255, 255], scheme === 'light' ? 0.18 : 0.3)),
+    brandSoft: rgbToHex(mixRgb(surface, rgb, scheme === 'light' ? 0.1 : 0.22)),
+    brandText: brandTextColor(rgbToHex(rgb), scheme),
+    onBrand: onBrandColor(brand),
+  };
+}

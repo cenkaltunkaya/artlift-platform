@@ -153,7 +153,7 @@ export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts
                   <P small muted>{o.code}</P>
                 </View>
                 {o.inVehicle !== null && o.inVehicle > 0 ? <Badge tone="success" label={tf('inVehicle', { qty: `${qty(o.inVehicle)} ${unitLabel(o.unit)}`.trim() })} /> : q.trim() ? <P small muted>{tf('notInVehicle')}</P> : null}
-                <Text style={{ color: c.brand, fontSize: T.font.xl, fontWeight: '700' }}>+</Text>
+                <Text style={{ color: c.brandText, fontSize: T.font.xl, fontWeight: '700' }}>+</Text>
               </Pressable>
             ))
           )}

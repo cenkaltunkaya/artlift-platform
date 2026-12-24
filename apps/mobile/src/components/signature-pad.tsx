@@ -85,7 +85,7 @@ export function SignaturePad({ value, onChange, label, testID }: { value: Signat
       </View>
       {signed && (
         <Pressable onPress={() => onChange(null)} accessibilityRole="button" style={s.clear} hitSlop={8}>
-          <Text style={{ color: c.brand, fontSize: 15, fontWeight: '600' }}>{t('clear')}</Text>
+          <Text style={{ color: c.brandText, fontSize: 15, fontWeight: '600' }}>{t('clear')}</Text>
         </Pressable>
       )}
     </View>

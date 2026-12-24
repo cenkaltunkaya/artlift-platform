@@ -570,6 +570,33 @@ describe('Excel dışa aktarma', () => {
     expect(job).toEqual({ status: 'EXPIRED', file_key: null });
   });
 
+  /** Denetim 24.12.2026, mimari-05: yarıda kalan Excel işi "hazırlanıyor"da kalmaz. */
+  it('mimari-05: yarıda kalan Excel işi bir kez yeniden sıraya alınır ve tamamlanır; ikinci kez kalırsa başarısız olur', async () => {
+    const svc = app.get(ReportExportService);
+    svc.syncLimit = 3;
+    const { b } = await setup();
+    for (let i = 0; i < 7; i++) await owner.post('/elevators', { buildingId: b.id, name: `Asansör ${i}` });
+    const r = await owner.get('/reports/exports/labels');
+    expect(r.status).toBe(202);
+    const state = async () => (await sql<{ status: string; error: string }>(`SELECT status, error FROM report_export WHERE id = $1`, [r.body.id]))[0];
+    // Sunucu iş sürerken yeniden başladı: kayıt RUNNING'de kaldı.
+    await sql(`UPDATE report_export SET status = 'RUNNING', started_at = now() - interval '5 minutes' WHERE id = $1`, [r.body.id]);
+    // Henüz süresi dolmadı (çalışıyor olabilir): dokunulmaz.
+    expect(await svc.recoverStuck()).toEqual({ requeued: 0, failed: 0 });
+    expect(await svc.runJobs()).toBe(0);
+    await sql(`UPDATE report_export SET started_at = now() - interval '20 minutes' WHERE id = $1`, [r.body.id]);
+    expect(await svc.recoverStuck()).toEqual({ requeued: 1, failed: 0 });
+    expect(await state()).toEqual({ status: 'QUEUED', error: 'RETRY' });
+    expect(await svc.runJobs()).toBe(1);
+    expect((await state())!.status).toBe('READY');
+    expect((await bin(owner, `/reports/exports/jobs/${r.body.id}/file`)).status).toBe(200);
+    // İkinci kez yarıda kalan iş sonsuza kadar denenmez.
+    await sql(`UPDATE report_export SET status = 'RUNNING', error = 'RETRY', started_at = now() - interval '20 minutes' WHERE id = $1`, [r.body.id]);
+    expect(await svc.recoverStuck()).toEqual({ requeued: 0, failed: 1 });
+    expect(await state()).toEqual({ status: 'FAILED', error: 'INTERRUPTED' });
+    expect((await owner.get('/reports/exports')).body.items[0]).toMatchObject({ id: r.body.id, status: 'FAILED' });
+  });
+
   it("K16: 1 saatte 20'den fazla dışa aktarma → yetkiliye bir kez uyarı; dışa aktarma engellenmez", async () => {
     const office = await createStaff(app, owner, 'Ofis Personeli', '+905321000001');
     for (let i = 0; i < 23; i++)

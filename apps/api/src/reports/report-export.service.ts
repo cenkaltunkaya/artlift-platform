@@ -84,6 +84,9 @@ type Built = {
  * süzgeç şeması + satır kaynağı (liste servis fonksiyonunun kendisi, sayfa sayfa) + sütunlar. Maliyet/iletişim
  * sütunları izne göre dosyadan tamamen çıkarılır. Satır sayısı `syncLimit`'i aşarsa dosya arka planda hazırlanır.
  */
+/** Bir Excel işi bu süreden uzun RUNNING'de kalmışsa yarıda kesilmiş sayılır (tek API süreci; en büyük dosya dakikalar sürer). */
+const STUCK_MS = 15 * 60_000;
+
 @Injectable()
 export class ReportExportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('RaporAktarim');
@@ -158,6 +161,7 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
+      await this.recoverStuck(now);
       await this.runJobs();
       await this.cleanup(now);
     } finally {
@@ -395,6 +399,27 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
 
   // ---------- arka plan işleri
 
+  /**
+   * mimari-05 (24.12.2026 denetimi): hazırlanırken sunucu yeniden başlarsa (yayın, çökme) iş RUNNING'de kalırdı.
+   * `STUCK_MS`'den uzun süredir RUNNING olan iş bir kez yeniden sıraya alınır (`error = 'RETRY'` işaretiyle); ikinci kez
+   * de yarıda kalırsa FAILED / INTERRUPTED olur (sunucuyu çökerten bir rapor sonsuz döngüye girmesin).
+   * Dönen: sıraya alınan ve başarısız yapılan iş sayıları.
+   */
+  async recoverStuck(now = new Date(), stuckMs = STUCK_MS): Promise<{ requeued: number; failed: number }> {
+    const out = { requeued: 0, failed: 0 };
+    const before = new Date(now.getTime() - stuckMs);
+    const tenants = await this.prisma.client.tenant.findMany({ select: { id: true } });
+    for (const t0 of tenants) {
+      await this.prisma.tx(t0.id, async (tx) => {
+        const stuck = { status: 'RUNNING', startedAt: { lt: before } };
+        out.failed += (await tx.reportExport.updateMany({ where: { ...stuck, error: 'RETRY' }, data: { status: 'FAILED', error: 'INTERRUPTED', finishedAt: now } })).count;
+        out.requeued += (await tx.reportExport.updateMany({ where: stuck, data: { status: 'QUEUED', error: 'RETRY', startedAt: null } })).count;
+      });
+    }
+    if (out.requeued || out.failed) this.logger.warn(`Yarıda kalan Excel işleri: ${out.requeued} yeniden sıraya alındı, ${out.failed} başarısız yapıldı`);
+    return out;
+  }
+
   /** Kuyruktaki işleri üretir (tüm firmalar). Dönen: hazırlanan iş sayısı. */
   async runJobs(): Promise<number> {
     let done = 0;
@@ -460,6 +485,7 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
           where: { id: job.id },
           data: {
             status: 'READY',
+            error: '',
             rowCount: built.rows,
             hasCost: built.hasCost,
             hasContact: built.hasContact,

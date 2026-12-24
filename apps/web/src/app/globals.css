@@ -42,6 +42,10 @@
   --color-prio-critical: #9f1239;
   --color-prio-urgent: #d9480f;
   --color-prio-important: #2563eb;
+  /* Takvimde iş türü (marka-06): bakım = info, izin = warning, nöbet = success, görev = muted, resmi tatil =
+     prio-critical; yalnız denetim ve iş emrinin kendi tonu vardır. Sayaç noktası, açıklama ve kutucuk aynısını kullanır. */
+  --color-kind-inspection: #6d4aa8;
+  --color-kind-workorder: #0e7490;
   /* "Süreçte" durumları (Planlandı, Sahada, Gönderildi…): firma renginden bağımsız sabit mavi-gri;
      firma kırmızı/yeşil seçse de "Gecikti"/"Tamamlandı" ile karışmaz. */
   --color-info: #35577f;
@@ -81,6 +85,8 @@ html[data-theme='dark'] {
   --background-color-warning: #a15c07;
   --color-info: #9db8dc;
   --color-info-soft: #1d2633;
+  --color-kind-inspection: #b7a2e0;
+  --color-kind-workorder: #5cc0d6;
   --color-prio-critical: #fb7185;
   --color-prio-urgent: #fb923c;
   --color-prio-important: #60a5fa;

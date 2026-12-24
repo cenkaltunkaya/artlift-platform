@@ -48,16 +48,21 @@ type Calendar = {
 };
 type Day = { maintenances: CalMaintenance[]; inspections: CalInspection[]; workOrders: CalWorkOrder[]; tasks: CalTask[]; leaves: CalLeave[]; onCall: CalOnCall | null; holiday: string | null };
 
-/** Türe göre renk (ızgaradaki şeritler, gün ayrıntısı ve açıklama aynı renkleri kullanır). Bakım mavisi dağıtım panosuyla aynı. */
+/**
+ * Türe göre renk: ızgaradaki şeritler, gün ayrıntısı, açıklama ve üstteki sayaç noktaları aynı tasarım belirtecini
+ * kullanır (marka-06; globals.css). Koyu temada belirteçler kendiliğinden açılır. Bakım rengi dağıtım panosuyla aynı.
+ */
 const CALENDAR_COLORS: Record<CalendarKind, string> = {
-  MAINTENANCE: '#2563eb',
-  INSPECTION: '#7c3aed',
-  WORKORDER: '#0e7490',
-  TASK: '#475569',
-  LEAVE: '#d97706',
-  ONCALL: '#16a34a',
-  HOLIDAY: '#dc2626',
+  MAINTENANCE: 'var(--color-info)',
+  INSPECTION: 'var(--color-kind-inspection)',
+  WORKORDER: 'var(--color-kind-workorder)',
+  TASK: 'var(--color-muted)',
+  LEAVE: 'var(--color-warning)',
+  ONCALL: 'var(--color-success)',
+  HOLIDAY: 'var(--color-prio-critical)',
 };
+/** Koyu başlık bandındaki sayaç noktası: aynı rengin açık tonu. */
+const bandDot = (kind: CalendarKind) => `color-mix(in oklab, ${CALENDAR_COLORS[kind]} 55%, white)`;
 const VIEWS = ['month', 'week'] as const;
 type View = (typeof VIEWS)[number];
 const mTone: Record<DispatchMaintenanceState, StatusTone> = MAINTENANCE_STATE_TONE;
@@ -74,7 +79,7 @@ function Chip({ kind, children, warn }: { kind: CalendarKind; children: React.Re
     <span
       className="flex min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-xs leading-4 font-medium"
       // Yazı, zemin renginin koyusu (koyu temada açığı): küçük etiket güneşte de okunur (hiz-erisilebilirlik-10).
-      style={{ backgroundColor: `${CALENDAR_COLORS[kind]}1a`, color: `light-dark(color-mix(in oklab, ${CALENDAR_COLORS[kind]} 72%, black), color-mix(in oklab, ${CALENDAR_COLORS[kind]} 55%, white))` }}
+      style={{ backgroundColor: `color-mix(in oklab, ${CALENDAR_COLORS[kind]} 13%, transparent)`, color: `color-mix(in oklab, ${CALENDAR_COLORS[kind]} 72%, var(--color-ink))` }}
     >
       {warn && <TriangleAlert className="size-3 shrink-0 text-danger" aria-hidden />}
       <span className="truncate">{children}</span>
@@ -408,11 +413,11 @@ function CalendarView() {
         stats={
           c
             ? [
-                { key: 'm', label: t('band.maintenance'), value: c.maintenances.length, tone: 'brand' },
-                ...(c.inspections ? [{ key: 'i', label: t('band.inspection'), value: c.inspections.length, tone: 'neutral' as const }] : []),
-                ...(c.workOrders ? [{ key: 'w', label: t('band.workOrder'), value: c.workOrders.length, tone: 'neutral' as const }] : []),
-                ...(c.tasks ? [{ key: 'k', label: t('band.task'), value: c.tasks.length, tone: 'neutral' as const }] : []),
-                ...(c.leaves ? [{ key: 'l', label: t('band.leave'), value: c.leaves.length, tone: 'warning' as const }] : []),
+                { key: 'm', label: t('band.maintenance'), value: c.maintenances.length, tone: 'brand', dot: bandDot('MAINTENANCE') },
+                ...(c.inspections ? [{ key: 'i', label: t('band.inspection'), value: c.inspections.length, tone: 'neutral' as const, dot: bandDot('INSPECTION') }] : []),
+                ...(c.workOrders ? [{ key: 'w', label: t('band.workOrder'), value: c.workOrders.length, tone: 'neutral' as const, dot: bandDot('WORKORDER') }] : []),
+                ...(c.tasks ? [{ key: 'k', label: t('band.task'), value: c.tasks.length, tone: 'neutral' as const, dot: bandDot('TASK') }] : []),
+                ...(c.leaves ? [{ key: 'l', label: t('band.leave'), value: c.leaves.length, tone: 'warning' as const, dot: bandDot('LEAVE') }] : []),
                 { key: 'c', label: t('band.conflicts'), value: conflicts, tone: 'danger', alert: conflicts > 0 },
               ]
             : undefined

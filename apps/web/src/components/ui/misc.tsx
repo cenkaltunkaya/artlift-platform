@@ -102,6 +102,8 @@ export type BandStat = {
   value: ReactNode;
   /** Renkli nokta; `danger` ve `alert` birlikteyse çip kırmızı yanar. */
   tone?: 'danger' | 'warning' | 'success' | 'brand' | 'neutral';
+  /** Noktanın rengi tasarım belirtecinden ayrıca verilecekse (ör. takvimde iş türü rengi); `tone` yine verilir. */
+  dot?: string;
   alert?: boolean;
   active?: boolean;
   onClick?: () => void;
@@ -130,7 +132,7 @@ function BandStatChip({ s }: { s: BandStat }) {
     <>
       <span className="text-base font-semibold tabular-nums leading-none">{s.value}</span>
       <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
-        {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', bandDot[s.tone], hot && 'animate-pulse')} />}
+        {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', !s.dot && bandDot[s.tone], hot && 'animate-pulse')} style={s.dot ? { backgroundColor: s.dot } : undefined} />}
         {s.label}
       </span>
       {s.progress !== undefined && (

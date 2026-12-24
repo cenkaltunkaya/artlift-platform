@@ -1,5 +1,5 @@
 'use client';
-import { unansweredItems, type Checklist } from '@artlift/shared';
+import { checklistNaDefaults, unansweredItems, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, CheckCircle2, Clock, HandCoins, ListChecks, Navigation, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -29,10 +29,12 @@ function Form({ m }: { m: MaintenanceDetail }) {
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const { draft, setDraft, storageFull } = useFieldDraft(m.id);
+  const checklist = (m.checklist ?? []) as Checklist;
+  // Asansörün tipine uymayan bölümler (makine daireli asansörde "Makine dairesiz ise", "Hidrolik kontrolü") "bu asansörde
+  // yok" olarak hazır gelir; "Kalan maddeler uygun" bunlara dokunmaz. Teknisyenin kendi işaretlediği cevap korunur.
+  const { draft, setDraft, storageFull } = useFieldDraft(m.id, 'maintenance', (d) => ({ ...d, answers: { ...checklistNaDefaults(checklist, m.elevator.driveType), ...d.answers } }));
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
-  const checklist = (m.checklist ?? []) as Checklist;
   const missing = unansweredItems(checklist, draft.answers);
   const total = checklist.reduce((a, g) => a + g.items.length, 0);
 

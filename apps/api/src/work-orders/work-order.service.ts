@@ -78,7 +78,7 @@ import {
   type InspectionAnswer,
 } from './views.js';
 import { inStaffReminderWindow } from '../common/reminder-window.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type ListQuery = z.output<typeof workOrderListSchema>;
 type FromQuoteInput = z.output<typeof createFromQuoteSchema>;
@@ -526,7 +526,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   async backfillApprovedQuotes(): Promise<{ tenantId: string; opened: number; skipped: number }[]> {
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     const out: { tenantId: string; opened: number; skipped: number }[] = [];
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const r = await this.run(
         t.id,
         async (tx) => {
@@ -564,6 +564,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         out.push(r);
         if (r.opened || r.skipped) this.logger.log(`Eski onaylı teklifler: ${r.opened} iş emri açıldı, ${r.skipped} teklif bekliyor (firma ${r.tenantId})`);
       }
+    } catch (e) {
+      tenantScanFailed('work_orders', t.id, e);
     }
     return out;
   }
@@ -1918,7 +1920,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     const day = istanbulDate(now);
     const tomorrow = addDays(day, 1);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       await this.prisma.tx(
         t.id,
         async (tx) => {
@@ -1955,6 +1957,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         },
         { timeoutMs: 60_000 },
       );
+    } catch (e) {
+      tenantScanFailed('work_orders', t.id, e);
     }
     return result;
   }

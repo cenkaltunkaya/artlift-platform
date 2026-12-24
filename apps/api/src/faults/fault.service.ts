@@ -62,7 +62,7 @@ import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
 import { SurveyService } from './survey.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -1435,7 +1435,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     let sent = 0;
     await this.unclaimedInHours(now);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.faultSettings(t.id);
       const waiting: Prisma.FaultWhereInput = {
         trapped: true,
@@ -1493,6 +1493,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         });
         sent += done;
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1506,7 +1508,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async targetAlerts(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const { targets } = await this.settings.faultSettings(t.id);
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
@@ -1535,6 +1537,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1552,7 +1556,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const earliest = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000);
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
           where: {
@@ -1580,6 +1584,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1592,7 +1598,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async unclaimedInHours(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const minutes = (await this.messages.settings(t.id)).trappedSmsInHoursMinutes;
       if (!minutes) continue;
       const due = await this.prisma.tx(t.id, (tx) =>
@@ -1620,6 +1626,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return n;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }

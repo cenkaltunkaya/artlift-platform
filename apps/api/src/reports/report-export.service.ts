@@ -46,7 +46,7 @@ import {
   type ExportServices,
 } from './export-defs.js';
 import { fullName, label, requireAll, t } from './report-common.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 /** İndirme geçmişine giren işlemler (B.9). */
 export const EXPORT_AUDIT_ACTIONS = ['report.export', 'report.pdf', 'report.download'] as const;
@@ -409,12 +409,14 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
     const out = { requeued: 0, failed: 0 };
     const before = new Date(now.getTime() - stuckMs);
     const tenants = await this.prisma.client.tenant.findMany({ select: { id: true } });
-    for (const t0 of tenants) {
+    for (const t0 of tenants) try {
       await this.prisma.tx(t0.id, async (tx) => {
         const stuck = { status: 'RUNNING', startedAt: { lt: before } };
         out.failed += (await tx.reportExport.updateMany({ where: { ...stuck, error: 'RETRY' }, data: { status: 'FAILED', error: 'INTERRUPTED', finishedAt: now } })).count;
         out.requeued += (await tx.reportExport.updateMany({ where: stuck, data: { status: 'QUEUED', error: 'RETRY', startedAt: null } })).count;
       });
+    } catch (e) {
+      tenantScanFailed('report_exports', t0.id, e);
     }
     if (out.requeued || out.failed) this.logger.warn(`Yarıda kalan Excel işleri: ${out.requeued} yeniden sıraya alındı, ${out.failed} başarısız yapıldı`);
     return out;
@@ -427,7 +429,7 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
       where: { status: 'ACTIVE' },
       select: { id: true },
     });
-    for (const t0 of tenants) {
+    for (const t0 of tenants) try {
       for (;;) {
         const job = await this.prisma.tx(t0.id, async (tx) => {
           const [row] = await tx.$queryRaw<{ id: string }[]>`
@@ -442,6 +444,8 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
         await this.runJob(t0.id, job);
         done++;
       }
+    } catch (e) {
+      tenantScanFailed('report_exports', t0.id, e);
     }
     return done;
   }
@@ -516,7 +520,7 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
   async cleanup(now = new Date()): Promise<number> {
     let n = 0;
     const tenants = await this.prisma.client.tenant.findMany({ select: { id: true } });
-    for (const t0 of tenants) {
+    for (const t0 of tenants) try {
       const due = await this.prisma.tx(t0.id, (tx) =>
         tx.reportExport.findMany({
           where: { status: 'READY', expiresAt: { lte: now } },
@@ -530,6 +534,8 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
         );
         n++;
       }
+    } catch (e) {
+      tenantScanFailed('report_exports', t0.id, e);
     }
     return n;
   }

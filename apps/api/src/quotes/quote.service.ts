@@ -49,7 +49,7 @@ import { formatMoney } from './quote.pdf.js';
 import { FaultService } from '../faults/fault.service.js';
 import { AccountService } from '../account/account.service.js';
 import { postMovement, type LedgerLine } from '../stock/ledger.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 /** Garanti uyarısı verilen teklif türleri (bakım ve montaj teklifi ücretlidir; uyarı gerekmez). */
 const WARRANTY_WARN_QUOTE_TYPES: string[] = ['REPAIR', 'PARTS', 'REVISION'];
@@ -1502,7 +1502,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     const result = { expired: 0, reminded: 0 };
     const day = istanbulDate(now);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.quoteSettings(t.id);
       await this.prisma.tx(t.id, async (tx) => {
         const expired = await tx.quote.findMany({ where: { status: 'SENT', validUntil: { lt: toDay(day) } }, select: { id: true, number: true, revision: true, validUntil: true } });
@@ -1524,6 +1524,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           result.reminded++;
         }
       });
+    } catch (e) {
+      tenantScanFailed('quotes', t.id, e);
     }
     return result;
   }

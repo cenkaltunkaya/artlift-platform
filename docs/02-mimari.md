@@ -82,6 +82,15 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
   2. Veritabanı katmanı: PostgreSQL **Row Level Security**. Her işlem başında `SET LOCAL app.tenant_id`, politikalar bu değere eşit olmayan satırları gizler. Kodda bir hata olsa bile başka firmanın verisi dönmez.
 - Firma ayarları (`tenant_settings`): logo, renkler, belge numara biçimleri, varsayılan teklif metinleri, saat dilimi, para birimi, açılan/kapanan özellikler (WhatsApp, sakinlere fatura görünürlüğü vb.).
 - Alt alan adı → tenant eşleşmesi tabloda tutulur (ileride `firmaX.urunadi.com`).
+- **Bugünkü gerçek durum ve "ikinci firma hazırlığı" (mimari-17, 24.12.2026 denetimi):** veri yalıtımı (her tabloda `tenant_id` + RLS) tamdır ve `tenant-isolation.test.ts` ile sınanır. Program bugün **tek firma** için işletilir; ikinci firma açılmadan önce aşağıdakiler yapılmalıdır (satış kararı verilince ayrı iş olarak açılır):
+  1. Firma başına sağlayıcı ayarı: SMS hesabı/başlığı (`VERIMOR_*`), e-posta gönderen adresi, online ödeme (iyzico) hesabı ve bildirim anahtarları bugün ortam değişkenidir (tüm firmalar için tek).
+  2. Firma açma aracı: firma bugün yalnız `seed.ts` ile oluşur; komut ya da yönetim ekranı yok.
+  3. Marka: panel logosu/adı ve PWA manifesti Artlift olarak sabittir; firma ayarından gelmelidir.
+  4. Saat dilimi ve para birimi: kodda `Europe/Istanbul` ve TRY sabittir (yukarıdaki "firma ayarı" maddesi hedeftir, uygulanmadı).
+  5. Alan adı: `tenant.domains` dizisinde benzersizlik yoktur; tanınmayan alan adı `DEFAULT_TENANT_SLUG` firmasına düşer.
+  6. Yedekten geri dönüş bütün firmaları birlikte geri alır (firma başına geri dönüş yok).
+  7. Telefon uygulaması firma kodunu derleme sırasında alır (mimari-18).
+  - **Yapıldı (24.12.2026):** firma firma dönen arka plan taramalarında bir firmadaki hata öbür firmaların taramasını durdurmaz: döngü gövdesi `for (const t of tenants) try { … } catch (e) { tenantScanFailed('ad', t.id, e); }` biçimindedir (`common/job-heartbeat.ts`); hata firma kimliğiyle günlüğe düşer ve iş "başarısız" sayılır. Yeni tarama yazarken aynı desen kullanılır.
 
 ## 5. Kimlik Doğrulama
 

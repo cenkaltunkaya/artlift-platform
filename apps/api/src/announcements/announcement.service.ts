@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { v7 as uuidv7 } from 'uuid';
 import {
   ANNOUNCEMENT_NOTIFICATION_TYPES,
@@ -213,7 +213,7 @@ export class AnnouncementService implements OnModuleInit, OnModuleDestroy {
   async resumePending(now = new Date()) {
     let done = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const rows = await this.prisma.tx(t.id, (tx) =>
         tx.announcement.findMany({
           where: { withdrawnAt: null, archivedAt: null, createdAt: { lte: new Date(now.getTime() - 3 * 60_000), gte: new Date(now.getTime() - 24 * 3_600_000) }, recipients: { some: { deliveredAt: null } } },
@@ -228,6 +228,8 @@ export class AnnouncementService implements OnModuleInit, OnModuleDestroy {
           this.logger.error(`Duyuru ${a.id}: ${(e as Error).message}`);
         }
       }
+    } catch (e) {
+      tenantScanFailed('announcements', t.id, e);
     }
     return done;
   }

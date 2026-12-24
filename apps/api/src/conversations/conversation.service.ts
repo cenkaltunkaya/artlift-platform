@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { v7 as uuidv7 } from 'uuid';
 import { isHolidayDate, localParts, maskPhone, type ConversationListQuery, type CreateConversationInput, type WorkHours } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -118,7 +118,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
   async unansweredReminders(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.workHours(t.id);
       const rows = await this.prisma.tx(t.id, (tx) =>
         tx.conversation.findMany({
@@ -144,6 +144,8 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('conversations', t.id, e);
     }
     return sent;
   }

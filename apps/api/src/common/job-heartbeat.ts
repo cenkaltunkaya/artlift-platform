@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /**
@@ -123,4 +124,16 @@ export function jobNeedsAlert(j: JobBeat, now = Date.now()): JobHealth | null {
   if (h === 'LATE' || h === 'STUCK') return h;
   if (h === 'FAILED' && j.consecutiveFailures >= (j.intervalMs >= 30 * 60_000 ? 2 : 3)) return h;
   return null;
+}
+
+const scanLogger = new Logger('FirmaTaramasi');
+/**
+ * Denetim 24.12.2026, mimari-17: firma firma dönen arka plan taramalarında bir firmadaki hata sıradaki firmaları
+ * durdurmasın. Döngü gövdesi `for (const t of tenants) try { … } catch (e) { tenantScanFailed('ad', t.id, e); }` biçiminde
+ * yazılır: hata günlüğe firma kimliğiyle düşer, çalışan iş "başarısız" sayılır (iş uyarısı ve "Sorunları tara" görür),
+ * tarama öbür firmalarla sürer.
+ */
+export function tenantScanFailed(scan: string, tenantId: string, e: unknown) {
+  scanLogger.error(`${scan} — firma ${tenantId}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+  noteJobError(e);
 }

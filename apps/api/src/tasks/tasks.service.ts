@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { z } from 'zod';
 import {
   compareOpenTasks,
@@ -548,7 +548,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     const since = new Date(now.getTime() - TASK_ALERT_MAX_LATE_MS);
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.task.findMany({
           where: { status: 'OPEN', archivedAt: null, deletedAt: null, notifiedAt: null, dueAt: { lte: now, gt: since } },
@@ -568,6 +568,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('task_due', t.id, e);
     }
     return sent;
   }

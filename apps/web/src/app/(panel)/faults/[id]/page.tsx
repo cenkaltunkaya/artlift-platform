@@ -2,7 +2,7 @@
 import { FaultQuotesCard, PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import type { Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Building2, CalendarClock, CalendarX2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, PenLine, Phone, ShieldCheck, Siren, TriangleAlert, Zap } from 'lucide-react';
+import { Ban, Building2, CalendarClock, CalendarX2, Car, ChevronRight, ClipboardCheck, Eye, PackageSearch, FilePlus2, History, Info, MapPin, MoreHorizontal, PenLine, Phone, ShieldCheck, Siren, Trash2, TriangleAlert, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AssignPicker } from '@/components/faults/assign-picker';
@@ -10,7 +10,7 @@ import { OfficeResolveButton } from '@/components/faults/office-resolve';
 import { FaultInternalNote } from '@/components/faults/internal-note';
 import { FaultMessagesCard } from '@/components/faults/fault-messages';
 import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { FaultTargetBadge } from '@/components/faults/target-badge';
@@ -18,7 +18,8 @@ import { PostponeDialog, todayIstanbul, usePostponeDate, useUnpostpone } from '@
 import { activePostponement, canPostponeFault } from '@artlift/shared';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
-import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { DeleteButton, DeleteDialog, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
@@ -65,6 +66,9 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
   const errorText = useErrorText();
   const d = useDate();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const tc = useTranslations('common');
+  const td = useTranslations('deleted');
   const [quoting, setQuoting] = useState(false);
   const [prioBusy, setPrioBusy] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
@@ -136,6 +140,19 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  const liveFault = f.status !== 'RESOLVED' && f.status !== 'CANCELLED';
+  const moreItems: { key: string; label: string; icon: ReactNode; onSelect: () => void; danger?: boolean }[] = deleted
+    ? []
+    : [
+        ...(liveFault && !f.trapped && can('fault.assign') ? [{ key: 'prio', label: t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent'), icon: <Zap />, onSelect: () => void togglePriority(!f.urgent) }] : []),
+        ...(canPostponeFault(f) && can('fault.assign') ? [{ key: 'postpone', label: postponed ? tp('change') : tp('button'), icon: <CalendarClock />, onSelect: () => setPostponeOpen(true) }] : []),
+        ...(postponed && can('fault.assign') ? [{ key: 'unpostpone', label: tp('remove'), icon: <CalendarX2 />, onSelect: () => void unpostpone(f.id) }] : []),
+        ...(can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status))
+          ? [{ key: 'quote', label: t('partsQuote'), icon: <FilePlus2 />, onSelect: () => void partsQuote() }]
+          : []),
+        ...(liveFault && can('fault.manage') ? [{ key: 'cancel', label: t('cancel'), icon: <Ban />, onSelect: () => setCancelOpen(true), danger: true }] : []),
+        ...(f.status !== 'RESOLVED' && can('fault.manage') ? [{ key: 'delete', label: td('delete'), icon: <Trash2 />, onSelect: () => setDeleteOpen(true), danger: true }] : []),
+      ];
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -181,14 +198,17 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {t('callTechnician')}
               </a>
             )}
+            {/* Ar-Ge tur 6 kalanları: yolcuları itfaiye/bina görevlisi çıkardıysa ofis de işaretler. */}
+            {canMarkRescued(f) && can('fault.assign') && <RescueButton faultId={f.id} />}
+            {/* 24.12.2026 denetim (ekran-masaustu-saha-16): bilgisayarda yalnız ana işlemler düğme; diğerleri "Diğer işlemler"
+                menüsünde, İptal ve Sil en altta. Telefonda düzen değişmedi. */}
+            <span className="contents lg:hidden">
             {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !f.trapped && can('fault.assign') && (
               <Button variant="secondary" loading={prioBusy} onClick={() => togglePriority(!f.urgent)}>
                 <Zap className={f.urgent ? 'size-4' : 'size-4 text-warning'} aria-hidden />
                 {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
               </Button>
             )}
-            {/* Ar-Ge tur 6 kalanları: yolcuları itfaiye/bina görevlisi çıkardıysa ofis de işaretler. */}
-            {canMarkRescued(f) && can('fault.assign') && <RescueButton faultId={f.id} />}
             {canPostponeFault(f) && can('fault.assign') && (
               <Button variant="secondary" onClick={() => setPostponeOpen(true)}>
                 <CalendarClock className="size-4" aria-hidden />
@@ -207,10 +227,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 {t('partsQuote')}
               </Button>
             )}
+            </span>
             {trappedOpen && can('fault.manage') && <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} secondary />}
             {f.status === 'RESOLVED' && (
               <PdfButton variant="primary" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
             )}
+            <span className="contents lg:hidden">
             <DangerActions>
               {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
                 <Button variant="dangerOutline" onClick={() => setCancelOpen(true)}>
@@ -220,10 +242,34 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               )}
               {f.status !== 'RESOLVED' && can('fault.manage') && <DeleteButton path={`/faults/${f.id}`} listHref="/faults" />}
             </DangerActions>
+            </span>
+            {moreItems.length > 0 && (
+              <span className="max-lg:hidden">
+                <Menu>
+                  <MenuTrigger asChild>
+                    <Button variant="secondary" data-testid="fault-more">
+                      <MoreHorizontal className="size-4" aria-hidden />
+                      {tc('moreActions')}
+                    </Button>
+                  </MenuTrigger>
+                  <MenuContent>
+                    {moreItems.map((m, ix) => (
+                      <span key={m.key} className="contents">
+                        {m.danger && !moreItems[ix - 1]?.danger && ix > 0 && <MenuSeparator />}
+                        <MenuItem danger={m.danger} icon={m.icon} onSelect={m.onSelect}>
+                          {m.label}
+                        </MenuItem>
+                      </span>
+                    ))}
+                  </MenuContent>
+                </Menu>
+              </span>
+            )}
           </div>}
         </div>
       </div>
       <DeletedBanner record={f} path={`/faults/${f.id}`} canRestore={can('fault.manage')} />
+      <DeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen} path={`/faults/${f.id}`} onDone={() => router.push('/faults')} />
       <LinkedRecordsBand type="fault" id={f.id} listHref="/faults" />
 
       <FactStrip

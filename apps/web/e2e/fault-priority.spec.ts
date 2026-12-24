@@ -37,9 +37,12 @@ test('acil öncelikli arıza açılır, listede süzülür, ayrıntıda normale 
 
   // Ayrıntı: normale al → rozet kalkar; yeniden acil yap.
   await page.goto(`/faults/${id}`);
-  await page.getByRole('button', { name: 'Normale al' }).click();
-  await expect(page.getByRole('button', { name: 'Acil yap' })).toBeVisible();
+  // 24.12.2026 (ekran-masaustu-saha-16): bilgisayarda bu işlem "Diğer işlemler" menüsünde.
+  await page.getByTestId('fault-more').click();
+  await page.getByRole('menuitem', { name: 'Normale al' }).click();
   await expect(page.locator('#main').getByText('Acil', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Acil yap' }).click();
-  await expect(page.getByRole('button', { name: 'Normale al' })).toBeVisible();
+  await page.getByTestId('fault-more').click();
+  await page.getByRole('menuitem', { name: 'Acil yap' }).click();
+  await page.getByTestId('fault-more').click();
+  await expect(page.getByRole('menuitem', { name: 'Normale al' })).toBeVisible();
 });

@@ -44,7 +44,7 @@ import {
   ZERO,
   type Dec,
 } from './ledger.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ManualInput = z.output<typeof manualEntrySchema>;
 type OpeningInput = z.output<typeof singleOpeningSchema>;
@@ -1268,6 +1268,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         });
       } catch (e) {
         this.logger.error(`Cari taraması hata verdi (${t.id}): ${(e as Error).message}`);
+        noteJobError(e);
       }
     }
     return result;

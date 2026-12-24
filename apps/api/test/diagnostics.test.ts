@@ -2,7 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { diagnosticScanSchema, DIAGNOSTIC_CHECK_KEYS, type DiagnosticResult, type DiagnosticScan } from '@artlift/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { registerJob, resetJobs, trackJob } from '../src/common/job-heartbeat.js';
+import { jobBeats, jobNeedsAlert, noteJobError, registerJob, resetJobs, trackJob } from '../src/common/job-heartbeat.js';
+import { JobAlertService } from '../src/system/job-alert.service.js';
+import { StaffScanService } from '../src/staff/staff-scan.service.js';
 import { client, createStaff, flush, loginAs, OTHER_OWNER, OWNER, resetData, sms, startApp, type Client } from './helpers.js';
 
 /**
@@ -251,6 +253,88 @@ describe('Sorunları tara — kontroller ve düzeltmeler', () => {
     await trackJob('messages', async () => undefined);
     j = find(await scan(owner, ['server']), 'server.jobs');
     expect(j.status).toBe('OK');
+  });
+
+  /** Denetim 24.12.2026, mimari-03: yutulan hata "başarısız" sayılır; yinelenen hata kendiliğinden bildirilir. */
+  it('mimari-03: iş içinde yakalanıp yutulan hata o çalışmayı başarısız sayar', async () => {
+    registerJob('staff', 60 * 60_000, 50_000);
+    await trackJob('staff', async () => {
+      try {
+        throw new Error('firma taraması patladı');
+      } catch (e) {
+        noteJobError(e);
+      }
+    });
+    const j = find(await scan(owner, ['server']), 'server.jobs');
+    expect(j).toMatchObject({ status: 'WARN', count: 1 });
+    expect(j.items[0]).toMatchObject({ id: 'staff', sub: 'FAILED' });
+    // İş dışında çağrılırsa hiçbir işe dokunmaz.
+    noteJobError(new Error('dışarıda'));
+    await trackJob('staff', async () => undefined);
+    expect(find(await scan(owner, ['server']), 'server.jobs').status).toBe('OK');
+  });
+
+  it('mimari-03: personel taramasında bir adım hata verirse kalan adımlar çalışır ve iş başarısız görünür', async () => {
+    const staff = app.get(StaffScanService);
+    const leave = staff['leave'] as { accrue: (t: string, now: Date) => Promise<number> };
+    const original = leave.accrue;
+    let later = 0;
+    const attendance = staff['attendance'] as { autoClose: (t: string, now: Date) => Promise<number> };
+    const originalClose = attendance.autoClose;
+    leave.accrue = async () => {
+      throw new Error('hak yazımı patladı');
+    };
+    attendance.autoClose = async (t, now) => {
+      later++;
+      return originalClose.call(attendance, t, now);
+    };
+    try {
+      registerJob('staff', 60 * 60_000, 50_000);
+      await trackJob('staff', () => staff.scan(new Date('2026-12-18T09:00:00Z')));
+    } finally {
+      leave.accrue = original;
+      attendance.autoClose = originalClose;
+    }
+    expect(later).toBeGreaterThan(0);
+    expect(jobBeats().find((b) => b.name === 'staff')).toMatchObject({ lastOk: false, consecutiveFailures: 1 });
+  });
+
+  it('mimari-03: iş üst üste hata verince ya da gecikince Sorunları tara izinlisine günde bir kez zil; tek hatada ve gece gitmez', async () => {
+    const alerts = app.get(JobAlertService);
+    const day = new Date('2026-12-18T07:30:00Z'); // 10:30 Türkiye
+    const fail = () =>
+      trackJob('messages', async () => {
+        throw new Error('x');
+      }).catch(() => undefined);
+    registerJob('messages', 5_000, 5_000);
+    await fail();
+    await fail();
+    expect(await alerts.check(new Date())).toEqual([]);
+    await fail();
+    const notif = () => sql<{ user_id: string; data: { job: string } }>(`SELECT user_id, data FROM notification WHERE type = 'system.job_failed'`);
+    // Gece rahatsız edilmez.
+    expect(await alerts.check(new Date('2026-12-17T23:30:00Z'))).toEqual([]);
+    expect(await alerts.check(day)).toEqual([{ job: 'messages', health: 'FAILED' }]);
+    expect(await alerts.check(day)).toEqual([]);
+    const rows = await notif();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data.job).toBe('messages');
+    const [o] = await sql<{ id: string }>(`SELECT id FROM app_user WHERE phone = $1`, [OWNER.phone]);
+    expect(rows[0]!.user_id).toBe(o!.id);
+    // Geciken iş (hiç çalışmadı): kayıt 5 saat önce, gündüz saatinde denetlenir.
+    resetJobs();
+    registerJob('contracts', 60 * 60_000, 30_000, day.getTime() - 5 * 3600_000);
+    expect(await alerts.check(day)).toEqual([{ job: 'contracts', health: 'LATE' }]);
+    expect(await alerts.check(new Date('2026-12-17T23:30:00Z'))).toEqual([]);
+    // Başarıya dönünce sayaç sıfırlanır.
+    resetJobs();
+    registerJob('messages', 5_000, 5_000);
+    await fail();
+    await fail();
+    await trackJob('messages', async () => undefined);
+    await fail();
+    expect(jobBeats()[0]).toMatchObject({ consecutiveFailures: 1 });
+    expect(jobNeedsAlert(jobBeats()[0]!)).toBeNull();
   });
 
   it('yetkilide iki adımlı doğrulama kapalıysa uyarı; eski uygulama sürümü listelenir', async () => {

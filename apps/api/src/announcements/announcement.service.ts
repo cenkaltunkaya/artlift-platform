@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 import { v7 as uuidv7 } from 'uuid';
 import {
   ANNOUNCEMENT_NOTIFICATION_TYPES,
@@ -49,7 +50,8 @@ export class AnnouncementService implements OnModuleInit, OnModuleDestroy {
   /** Yarıda kalan gönderimleri tamamlayan tarama (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.resumePending().catch((e) => this.logger.error(e)), 5 * 60_000);
+    registerJob('announcements', 5 * 60_000);
+    this.timer = setInterval(() => void trackJob('announcements', () => this.resumePending()).catch((e) => this.logger.error(e)), 5 * 60_000);
     this.timer.unref();
   }
 

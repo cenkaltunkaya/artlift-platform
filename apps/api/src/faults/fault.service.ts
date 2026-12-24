@@ -212,12 +212,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
     registerJob('fault_escalation', 60_000);
+    registerJob('fault_targets', 60_000);
+    registerJob('fault_postponed', 60_000);
     this.timer = setInterval(() => {
       void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e));
       // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
-      void this.targetAlerts().catch((e) => this.logger.error(e));
+      void trackJob('fault_targets', () => this.targetAlerts()).catch((e) => this.logger.error(e));
       // 23.12.2026: ertelenen arızanın günü geldi hatırlatması (09:00'dan sonra, erteleme başına bir kez).
-      void this.postponedDue().catch((e) => this.logger.error(e));
+      void trackJob('fault_postponed', () => this.postponedDue()).catch((e) => this.logger.error(e));
     }, 60_000);
   }
 

@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { registerJob, trackJob } from '../common/job-heartbeat.js';
 import { z } from 'zod';
 import {
   compareOpenTasks,
@@ -131,7 +132,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   /** Son zaman bildirimi her dakika taranır (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    this.timer = setInterval(() => void this.dueAlerts().catch((e) => this.logger.error(e)), 60_000);
+    registerJob('task_due', 60_000);
+    this.timer = setInterval(() => void trackJob('task_due', () => this.dueAlerts()).catch((e) => this.logger.error(e)), 60_000);
   }
 
   onModuleDestroy() {

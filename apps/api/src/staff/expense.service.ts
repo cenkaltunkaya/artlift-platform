@@ -138,23 +138,37 @@ export class ExpenseService {
   async list(auth: AuthContext, q: z.output<typeof expenseListSchema>) {
     const all = auth.permissions.has('expense.approve');
     return this.prisma.tx(auth.tenantId, async (tx) => {
+      const where = {
+        deletedAt: null,
+        ...(all ? (q.userId ? { userId: q.userId } : {}) : { userId: auth.userId }),
+        ...(q.category ? { category: q.category } : {}),
+        ...(q.paymentSource ? { paymentSource: q.paymentSource } : {}),
+        ...(q.refType ? { refType: q.refType } : {}),
+        ...(q.refId ? { refId: q.refId } : {}),
+        ...(q.from || q.to ? { spentOn: { ...(q.from ? { gte: toDay(q.from) } : {}), ...(q.to ? { lte: toDay(q.to) } : {}) } } : {}),
+      };
+      const listWhere = { ...where, ...(q.status ? { status: q.status } : {}) };
       const rows = await tx.expense.findMany({
-        where: {
-          deletedAt: null,
-          ...(all ? (q.userId ? { userId: q.userId } : {}) : { userId: auth.userId }),
-          ...(q.status ? { status: q.status } : {}),
-          ...(q.category ? { category: q.category } : {}),
-          ...(q.paymentSource ? { paymentSource: q.paymentSource } : {}),
-          ...(q.refType ? { refType: q.refType } : {}),
-          ...(q.refId ? { refId: q.refId } : {}),
-          ...(q.from || q.to ? { spentOn: { ...(q.from ? { gte: toDay(q.from) } : {}), ...(q.to ? { lte: toDay(q.to) } : {}) } } : {}),
-        },
-        orderBy: [{ spentOn: 'desc' }, { createdAt: 'desc' }],
+        where: listWhere,
+        orderBy: [{ spentOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        skip: q.offset,
         take: q.limit,
       });
+      // Toplamlar ekrana gelen satırlardan değil, süzgece uyan TÜM kayıtlardan hesaplanır (denetim 24.12.2026, backend-para-17):
+      // liste sınırı aşılsa da doğru kalır; reddedilen ve bekleyen tutar onaylananla karışmaz.
+      const groups = await tx.expense.groupBy({ by: ['status'], where: listWhere, _sum: { amount: true }, _count: { _all: true } });
+      const sumOf = (st: string) => groups.find((g) => g.status === st)?._sum.amount ?? ZERO;
+      const count = groups.reduce((n, g) => n + g._count._all, 0);
       const users = await this.users(tx, rows.flatMap((e) => [e.userId, e.decidedById]));
-      const total = rows.reduce((s, e) => s.plus(e.amount), ZERO);
-      return { items: rows.map((e) => expenseView(e, users)), total: money(total) };
+      const totals = { approved: money(sumOf('APPROVED')), submitted: money(sumOf('SUBMITTED')), rejected: money(sumOf('REJECTED')) };
+      return {
+        items: rows.map((e) => expenseView(e, users)),
+        /** Reddedilenler hariç (onaylanan + onay bekleyen). */
+        total: money(D(totals.approved).plus(totals.submitted)),
+        totals,
+        count,
+        hasMore: q.offset + rows.length < count,
+      };
     });
   }
 

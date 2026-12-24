@@ -2015,6 +2015,7 @@ Kararlar (22.12):
 ## 6. Veri Taşıma (Liftdesk + Excel)
 - Cariler, binalar, asansörler, arşivdeki asansörler.
 - Geçmiş bakım ve arıza kayıtları (Liftdesk Excel/CSV dışa aktarımı).
+  - _24.12.2026 denetim (urun-23): bu aktarım programda **yok** (yalnız cari-bina-asansör aktarımı var). Karar bekliyor: ya bu madde kapatılır ("geçmiş taşınmaz, Liftdesk bir ay salt okunur açık kalır"), ya da yalnız son 12 ayın arıza özeti salt okunur aktarılır. Cenk yanıtlayana kadar kod yazılmadı._
 - Taşıma sırasında temizlik: hatalı tarihler (örn. "1.01.203"), mükerrer cariler.
 - Stok verisi taşınmaz; açılış sayımı yapılır.
 

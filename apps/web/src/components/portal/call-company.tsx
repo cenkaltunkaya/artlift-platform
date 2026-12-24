@@ -14,7 +14,21 @@ export function CallCompany({ urgent, className, label }: { urgent?: boolean; cl
   const t = useTranslations('portal.call');
   const me = useMe();
   const phone = me.tenant.callPhone ?? me.tenant.phone;
-  if (!phone) return null;
+  // ekran-portal-01 (24.12.2026 denetim): firma telefonu girilmemişse mahsur anında ekran çıkmaz sokak olmasın; 112 gösterilir.
+  if (!phone)
+    return urgent ? (
+      <a
+        href="tel:112"
+        data-testid="call-112"
+        className={cn('flex min-h-14 items-center justify-center gap-3 rounded-xl bg-danger px-4 text-base font-semibold text-white shadow-sm shadow-danger/30 active:scale-[0.98]', className)}
+      >
+        <Phone className="size-5 shrink-0" aria-hidden />
+        <span>
+          {t('emergency')}
+          <span className="block text-[13px] font-normal text-white/85">{t('emergencyHint')}</span>
+        </span>
+      </a>
+    ) : null;
   const tel = `tel:${phone.replace(/[^\d+]/g, '')}`;
   if (urgent)
     return (

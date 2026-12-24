@@ -4374,7 +4374,9 @@
     "call": {
       "button": "Call the company",
       "urgent": "Call the company now",
-      "nightLine": "On-call line"
+      "nightLine": "On-call line",
+      "emergency": "Call 112",
+      "emergencyHint": "The company's phone is not on file; in an emergency call 112."
     }
   },
   "portalDocuments": {

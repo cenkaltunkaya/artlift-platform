@@ -4374,7 +4374,9 @@
     "call": {
       "button": "Firmayı ara",
       "urgent": "Firmayı şimdi ara",
-      "nightLine": "Nöbet hattı"
+      "nightLine": "Nöbet hattı",
+      "emergency": "112'yi ara",
+      "emergencyHint": "Firmanın telefonu kayıtlı değil; acil durumda 112'yi arayın."
     }
   },
   "portalDocuments": {

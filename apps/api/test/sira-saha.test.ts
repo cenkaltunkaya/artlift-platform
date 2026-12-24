@@ -533,3 +533,53 @@ describe('backend-saha-17: cevapsız müşteri mesajı hatırlatması', () => {
     expect(await svc.unansweredReminders()).toBe(0);
   });
 });
+
+describe('backend-saha-21: mahsur uyarısı alacak yetkililer listesi', () => {
+  const OFFICE_PHONE = '+905334444444';
+  async function onLeaveToday(userId: string) {
+    const tenant = (await sql(`SELECT id FROM tenant WHERE slug = 'artlift'`))[0].id as string;
+    await sql(
+      `INSERT INTO leave_request (id, tenant_id, number, user_id, type, start_date, end_date, start_half, days, status, requested_by_id, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'ANNUAL', (now() AT TIME ZONE 'Europe/Istanbul')::date - 1, (now() AT TIME ZONE 'Europe/Istanbul')::date + 1, false, 3, 'APPROVED', $3, now())`,
+      [tenant, `IZ-T-${randomUUID().slice(0, 8)}`, userId],
+    );
+  }
+  async function alertOffice(s: S) {
+    const cfg = (await owner.get('/settings/faults')).body;
+    expect((await owner.put('/settings/faults', { ...cfg, alertUserIds: [s.office.id] })).status).toBe(200);
+  }
+  const trapped = (s: S) => owner.post('/faults', { elevatorId: s.e.id, description: 'Kabinde kişi var', trapped: true });
+
+  it('listedeki kişi izindeyse mesai dışı mahsur SMS\'i ona değil firma yetkilisine gider', async () => {
+    const s = await setup(ALWAYS_CLOSED);
+    await alertOffice(s);
+    await onLeaveToday(s.office.id);
+    expect((await trapped(s)).status).toBe(201);
+    expect(await smsTo(OFFICE_PHONE, /MAHSUR/)).toHaveLength(0);
+    expect(await smsTo(OWNER.phone, /MAHSUR/)).toHaveLength(1);
+  });
+
+  it('listedeki kişi ulaşılabilirse eskisi gibi yalnız ona gider; pasife alınınca firma yetkilisine döner', async () => {
+    const s = await setup(ALWAYS_CLOSED);
+    await alertOffice(s);
+    expect((await trapped(s)).status).toBe(201);
+    expect(await smsTo(OFFICE_PHONE, /MAHSUR/)).toHaveLength(1);
+    expect(await smsTo(OWNER.phone, /MAHSUR/)).toHaveLength(0);
+
+    await sql(`UPDATE app_user SET status = 'INACTIVE' WHERE id = $1`, [s.office.id]);
+    sms(app).outbox.length = 0;
+    expect((await owner.post('/faults', { elevatorId: s.e2.id, description: 'Kabinde kişi var', trapped: true })).status).toBe(201);
+    expect(await smsTo(OFFICE_PHONE, /MAHSUR/)).toHaveLength(0);
+    expect(await smsTo(OWNER.phone, /MAHSUR/)).toHaveLength(1);
+  });
+
+  it('firma yetkilisi de izindeyse uyarı sahipsiz kalmaz: yine ona gider', async () => {
+    const s = await setup(ALWAYS_CLOSED);
+    await alertOffice(s);
+    await onLeaveToday(s.office.id);
+    const me = (await owner.get('/me')).body;
+    await onLeaveToday(me.id ?? me.user.id);
+    expect((await trapped(s)).status).toBe(201);
+    expect(await smsTo(OWNER.phone, /MAHSUR/)).toHaveLength(1);
+  });
+});

@@ -3957,7 +3957,8 @@
     "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
     "targetTrapped": "Trapped passenger (min)",
     "targetUrgent": "Urgent (min)",
-    "targetNormal": "Normal (min)"
+    "targetNormal": "Normal (min)",
+    "alertInactive": "{count, plural, one {# selected person is no longer active and will not be alerted.} other {# selected people are no longer active and will not be alerted.}} They are removed when you save. People on leave are not alerted that day either; if nobody is reachable the alert goes to the company owner."
   },
   "dispatch": {
     "title": "Dispatch board",

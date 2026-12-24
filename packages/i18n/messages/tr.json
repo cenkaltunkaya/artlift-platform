@@ -3957,7 +3957,8 @@
     "targetsHint": "Arıza açıldıktan sonra teknisyenin sahaya varması gereken süre (dakika). Gece ve tatil de sayılır. Süre aşılınca atanmış teknisyene ve arıza atayanlara bir kez uyarı gider.",
     "targetTrapped": "Mahsur kalma (dk)",
     "targetUrgent": "Acil (dk)",
-    "targetNormal": "Normal (dk)"
+    "targetNormal": "Normal (dk)",
+    "alertInactive": "{count, plural, one {Seçili # kişi artık aktif değil; uyarı ona gitmez.} other {Seçili # kişi artık aktif değil; uyarı onlara gitmez.}} Kaydedince listeden çıkarılır. İzindeki kişilere de o gün uyarı gitmez; ulaşılabilir kimse kalmazsa uyarı firma yetkilisine gider."
   },
   "dispatch": {
     "title": "Dağıtım panosu",

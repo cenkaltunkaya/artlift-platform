@@ -53,6 +53,7 @@ import { AppError } from '../common/errors.js';
 import { isUniqueClientId, occurredAtOr } from '../common/offline.js';
 import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
+import { reachableAlertUsers } from './alert-users.js';
 import { approvedFaultParts } from './approved-parts.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -438,18 +439,13 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /**
    * Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri.
    * Denetim 24.12.2026: ayardaki pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
+   * Denetim 24.12.2026 (backend-saha-21): bugün onaylı izinde olanlar da atlanır (havuz bildirimleriyle aynı kural);
+   * listede ulaşılabilir kimse kalmadıysa uyarı firma yetkililerine gider. Yetkililerin hepsi izindeyse yine de onlara
+   * gider (uyarı sahipsiz kalmasın).
    */
-  private async alertUserIds(tenantId: string) {
+  private async alertUserIds(tenantId: string, now = new Date()) {
     const cfg = await this.settings.faultSettings(tenantId);
-    return this.prisma.tx(tenantId, async (tx) => {
-      if (cfg.alertUserIds.length) {
-        const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: cfg.alertUserIds } }, select: { id: true } })).map((u) => u.id));
-        const ids = cfg.alertUserIds.filter((id) => active.has(id));
-        if (ids.length) return ids;
-      }
-      const owners = await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } });
-      return owners.map((o) => o.id);
-    });
+    return this.prisma.tx(tenantId, (tx) => reachableAlertUsers(tx, cfg.alertUserIds, now));
   }
 
   private notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {

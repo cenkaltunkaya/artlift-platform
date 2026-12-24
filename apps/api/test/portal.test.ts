@@ -42,7 +42,7 @@ describe('Müşteri portalı: kayıt ve onay', () => {
     const { e1, e2, e3 } = await setup();
     const info = await client(app).get(`/public/portal/code/${e1.code}`);
     // Denetim guvenlik-20: sıralı asansör kodundan oturumsuz bina adı öğrenilemez; ad kayıt gönderilince gelir.
-    expect(info.body).toEqual({ kind: 'elevator', roleKey: null, scopeType: 'BUILDING', name: '' });
+    expect(info.body).toEqual({ kind: 'elevator', roleKey: null, scopeType: 'BUILDING', name: '', phoneCode: false });
     expect(JSON.stringify(info.body)).not.toContain('A Blok');
 
     expect((await register({ code: e1.code, phone: '0532 700 00 01' })).body.code).toBe('ROLE_REQUIRED');

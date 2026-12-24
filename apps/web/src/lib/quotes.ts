@@ -163,7 +163,7 @@ export type PortalQuote = {
 };
 
 export type QuoteSettingsView = { validityDays: number; reminderDays: number; defaultVatRate: number; terms: Record<QuoteType, string> };
-export type ContractSettingsView = { renewalWarningDays: number; defaultTerms: string };
+export type ContractSettingsView = { renewalWarningDays: number; defaultTerms: string; autoRenewalPercent: string | null };
 
 // ---------------------------------------------------------------- Sözleşmeler
 

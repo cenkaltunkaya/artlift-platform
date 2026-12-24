@@ -1140,7 +1140,8 @@
     },
     "contract": {
       "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}",
-      "auto_renewed": "Sözleşme eski fiyatla bir yıl uzadı: {number}. Zam yapılacaksa yenileme teklifi hazırlayın."
+      "auto_renewed": "Sözleşme eski fiyatla bir yıl uzadı: {number}. Zam yapılacaksa yenileme teklifi hazırlayın.",
+      "renewal_draft": "{number} sözleşmesi için %{percent} zamla yenileme teklifi taslağı hazır. İnceleyip gönderin."
     },
     "workorder": {
       "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
@@ -1217,7 +1218,8 @@
       "staff_handover_unowned": "Ayrılan personelden sahipsiz kalan işler var: {faults} arıza, {workOrders} iş emri, {onCallWeeks} nöbet haftası",
       "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri",
       "contract_auto_renewed": "Sözleşme eski fiyatla uzadı: {number}",
-      "field_search_burst": "Bir personel bugün çok sayıda müşteri/asansör araması yaptı."
+      "field_search_burst": "Bir personel bugün çok sayıda müşteri/asansör araması yaptı.",
+      "contract_renewal_draft": "Yenileme teklifi taslağı hazır: {number}"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1605,7 +1607,8 @@
         "renew": "Sözleşme yenilendi",
         "terminate": "Sözleşme feshedildi",
         "update": "Sözleşme güncellendi",
-        "price_review_dismiss": "Uzayan sözleşmede \"bu dönem zam yok\" kararı verildi"
+        "price_review_dismiss": "Uzayan sözleşmede \"bu dönem zam yok\" kararı verildi",
+        "renewal_draft": "Uzayan sözleşme için yenileme teklifi taslağı hazırlandı"
       },
       "depot": {
         "archive": "Depo arşivlendi",
@@ -6192,7 +6195,9 @@
       "warningDays": "Bitiş uyarısı (gün)",
       "warningHint": "Bitişe kaç gün kala ofise uyarı gider",
       "defaultTerms": "Varsayılan şartlar",
-      "save": "Sözleşme ayarlarını kaydet"
+      "save": "Sözleşme ayarlarını kaydet",
+      "autoRenewalPercent": "Uzayan sözleşmeye taslak zam oranı (%)",
+      "autoRenewalHint": "Sözleşme eski ücretle kendiliğinden uzayınca bu oranla yenileme teklifi taslağı hazırlanır. Müşteriye kendiliğinden gönderilmez, siz inceleyip gönderirsiniz. Boş bırakırsanız taslak açılmaz."
     },
     "elevator": {
       "title": "Bakım sözleşmesi",

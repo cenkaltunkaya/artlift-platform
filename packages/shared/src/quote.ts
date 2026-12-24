@@ -641,6 +641,14 @@ export const contractSettingsSchema = z.object({
   /** Bitişe kaç gün kala ofise uyarı */
   renewalWarningDays: z.coerce.number().int().min(1).max(180).default(30),
   defaultTerms: z.string().max(5000, 'errors.too_long').default(''),
+  /**
+   * Denetim 24.12.2026 (urun-02): eski ücretle kendiliğinden uzayan sözleşme için bu artışla (%) yenileme teklifi TASLAĞI
+   * açılır. Boş = kapalı (ofis oranı "Yenile"de kendisi girer). Taslak müşteriye gitmez; ofis inceleyip gönderir.
+   */
+  autoRenewalPercent: decimalText(2, 0, 1000)
+    .refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number')
+    .nullable()
+    .default(null),
 });
 export type ContractSettings = z.output<typeof contractSettingsSchema>;
 export const DEFAULT_CONTRACT_SETTINGS: ContractSettings = contractSettingsSchema.parse({});

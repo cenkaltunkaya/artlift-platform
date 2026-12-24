@@ -123,6 +123,8 @@ interface CreateOptions {
   workOrderId?: string | null;
   contractId?: string | null;
   renewalPeriodStart?: string | null;
+  /** Programın kendisi açtı: işlem geçmişinde kişi yazılmaz. */
+  system?: boolean;
 }
 
 /** Onay kancası: teklif "Onaylandı" olduğunda aynı işlemde çalışır (ör. iş emri kendiliğinden açılır; döngüsel bağımlılık olmasın diye kayıtla). */
@@ -459,7 +461,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     const after = await this.refreshTotals(tx, q.id);
     await this.audit.log(tx, {
       tenantId: auth.tenantId,
-      userId: auth.userId,
+      userId: opts.system ? null : auth.userId,
       action: 'quote.create',
       entityType: 'quote',
       entityId: q.id,
@@ -1324,55 +1326,87 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         const created: { contractId: string; contractNumber: string; quoteId: string; number: string; periodStart: string }[] = [];
         const skipped: { contractId: string; reason: string; quoteId?: string }[] = [];
         for (const contractId of [...new Set(contractIds)]) {
-          const basis = await this.contracts.renewalBasis(tx, contractId);
-          if (!basis) {
-            skipped.push({ contractId, reason: 'NOT_FOUND' });
-            continue;
-          }
-          const c = basis.contract;
-          if (c.status !== 'ACTIVE' && c.status !== 'EXPIRED') {
-            skipped.push({ contractId, reason: 'CONTRACT_NOT_RENEWABLE' });
-            continue;
-          }
-          const open = await tx.quote.findFirst({ where: { contractId, renewalPeriodStart: { not: null }, status: { in: ['DRAFT', 'SENT', 'APPROVED'] } }, select: { id: true } });
-          if (open) {
-            skipped.push({ contractId, reason: 'OPEN_RENEWAL_QUOTE', quoteId: open.id });
-            continue;
-          }
-          if (!basis.elevators.length) {
-            skipped.push({ contractId, reason: 'CONTRACT_NO_ELEVATORS' });
-            continue;
-          }
-          const q = await this.createInTx(
-            tx,
-            auth,
-            {
-              type: 'MAINTENANCE',
-              customerId: c.customer.id,
-              buildingId: undefined,
-              elevatorIds: [],
-              title: `${c.number} yenileme`,
-              note: '',
-              lines: basis.elevators.map((e) => ({
-                elevatorId: e.elevator.id,
-                description: null,
-                quantity: '1.000',
-                unit: 'MONTH',
-                unitPrice: increaseByPercent(e.price.monthlyPrice.toFixed(2), increasePercent),
-              })),
-              en81Items: [],
-              customerTasks: [],
-            },
-            ip,
-            { contractId, renewalPeriodStart: basis.periodStart },
-          );
-          await this.carryOverCosts(tx, q.id, c.id, c.quoteId);
-          created.push({ contractId, contractNumber: c.number, quoteId: q.id, number: q.number, periodStart: basis.periodStart });
+          const r = await this.renewalDraft(tx, auth, contractId, increasePercent, ip);
+          if ('reason' in r) skipped.push(r);
+          else created.push(r);
         }
         return { created, skipped };
       },
       { timeoutMs: 60_000 },
     );
+  }
+
+  /** Tek sözleşmenin yenileme teklifi taslağı; açılamıyorsa nedeni. */
+  private async renewalDraft(
+    tx: Tx,
+    auth: AuthContext,
+    contractId: string,
+    increasePercent: string,
+    ip: string,
+    opts: { system?: boolean; expectedStart?: string } = {},
+  ): Promise<{ contractId: string; contractNumber: string; quoteId: string; number: string; periodStart: string } | { contractId: string; reason: string; quoteId?: string }> {
+    const basis = await this.contracts.renewalBasis(tx, contractId);
+    if (!basis) return { contractId, reason: 'NOT_FOUND' };
+    const c = basis.contract;
+    if (c.status !== 'ACTIVE' && c.status !== 'EXPIRED') return { contractId, reason: 'CONTRACT_NOT_RENEWABLE' };
+    if (opts.expectedStart && basis.periodStart !== opts.expectedStart) return { contractId, reason: 'PERIOD_PASSED' };
+    const open = await tx.quote.findFirst({ where: { contractId, renewalPeriodStart: { not: null }, status: { in: ['DRAFT', 'SENT', 'APPROVED'] } }, select: { id: true } });
+    if (open) return { contractId, reason: 'OPEN_RENEWAL_QUOTE', quoteId: open.id };
+    if (!basis.elevators.length) return { contractId, reason: 'CONTRACT_NO_ELEVATORS' };
+    const q = await this.createInTx(
+      tx,
+      auth,
+      {
+        type: 'MAINTENANCE',
+        customerId: c.customer.id,
+        buildingId: undefined,
+        elevatorIds: [],
+        title: `${c.number} yenileme`,
+        note: '',
+        lines: basis.elevators.map((e) => ({
+          elevatorId: e.elevator.id,
+          description: null,
+          quantity: '1.000',
+          unit: 'MONTH',
+          unitPrice: increaseByPercent(e.price.monthlyPrice.toFixed(2), increasePercent),
+        })),
+        en81Items: [],
+        customerTasks: [],
+      },
+      ip,
+      { contractId, renewalPeriodStart: basis.periodStart, system: opts.system },
+    );
+    await this.carryOverCosts(tx, q.id, c.id, c.quoteId);
+    return { contractId, contractNumber: c.number, quoteId: q.id, number: q.number, periodStart: basis.periodStart };
+  }
+
+  /**
+   * Denetim 24.12.2026 (urun-02): "Zam bekliyor" sözleşmeler için ayardaki oranla yenileme teklifi TASLAĞI. Müşteriye
+   * hiçbir şey gitmez (ofis inceleyip kendisi gönderir), sözleşme ücreti ve borç yazımı değişmez. Oran girilmemişse
+   * kapalıdır. Sözleşmenin her dönemi için bir kez denenir (ofis taslağı sildiyse yeniden açılmaz). Dönen: açılan sayı.
+   */
+  async autoRenewalDrafts(tenantId: string, now = new Date()): Promise<number> {
+    const percent = (await this.settings.contractSettings(tenantId)).autoRenewalPercent;
+    if (!percent) return 0;
+    const pending = await this.prisma.tx(tenantId, (tx) => this.contracts.priceReviewIds(tx));
+    let created = 0;
+    for (const p of pending)
+      created += await this.prisma.tx(tenantId, async (tx) => {
+        const periods = await tx.auditLog.findMany({ where: { entityType: 'contract', entityId: p.id, action: 'contract.renewal_draft' }, select: { after: true } });
+        if (periods.some((a) => (a.after as { periodStart?: string } | null)?.periodStart === p.renewedFrom)) return 0;
+        // Teklif bir personele yazılmak zorunda: firmanın ilk etkin yetkilisi (işlem geçmişinde "program" görünür).
+        const owner = await tx.user.findFirst({ where: { status: 'ACTIVE', archivedAt: null, roleAssignments: { some: { role: { systemKey: 'owner', archivedAt: null } } } }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+        if (!owner) return 0;
+        const auth: AuthContext = { userId: owner.id, tenantId, sessionId: '', permissions: new Set(), isOwner: false, mustChangePassword: false, twoFactorSetupRequired: false };
+        const r = await this.renewalDraft(tx, auth, p.id, percent, '', { system: true, expectedStart: p.renewedFrom });
+        const ok = !('reason' in r);
+        // Açık teklif varsa ofis zaten çalışıyor; kaydedilir, yeniden denenmez.
+        await this.audit.log(tx, { tenantId, userId: null, action: 'contract.renewal_draft', entityType: 'contract', entityId: p.id, after: { periodStart: p.renewedFrom, percent, ...(ok ? { quoteId: r.quoteId, quoteNumber: r.number } : { skipped: r.reason }) } });
+        if (!ok) return 0;
+        await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'contract.manage'), 'contract.renewal_draft', { quoteId: r.quoteId, number: r.contractNumber, percent: String(Number(percent)) }, { now });
+        return 1;
+      });
+    return created;
   }
 
   /**
@@ -1500,7 +1534,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
    * cevapsız teklif için hazırlayana ve gönderme yetkililerine bir kez hatırlatma gider.
    */
   async dailyScan(now = new Date()) {
-    const result = { expired: 0, reminded: 0 };
+    const result = { expired: 0, reminded: 0, renewalDrafts: 0 };
     const day = istanbulDate(now);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     for (const t of tenants) try {
@@ -1525,6 +1559,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           result.reminded++;
         }
       });
+      result.renewalDrafts += await this.autoRenewalDrafts(t.id, now);
     } catch (e) {
       tenantScanFailed('quotes', t.id, e);
     }

@@ -102,11 +102,13 @@ function ContractSettingsForm({ initial }: { initial: ContractSettingsView }) {
   const editable = can('settings.manage');
   const [days, setDays] = useState(String(initial.renewalWarningDays));
   const [terms, setTerms] = useState(initial.defaultTerms);
+  const [percent, setPercent] = useState(initial.autoRenewalPercent ? String(Number(initial.autoRenewalPercent)).replace('.', ',') : '');
+  const percentOk = !percent.trim() || (normDecimal(percent) !== null && Number(normDecimal(percent)) > 0);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      const saved = await put<ContractSettingsView>('/settings/contracts', { renewalWarningDays: Number(days), defaultTerms: terms });
+      const saved = await put<ContractSettingsView>('/settings/contracts', { renewalWarningDays: Number(days), defaultTerms: terms, autoRenewalPercent: percent.trim() ? normDecimal(percent) : null });
       qc.setQueryData(['contract-settings'], saved);
       toast.success(tc('saved'));
     } catch (e) {
@@ -120,10 +122,13 @@ function ContractSettingsForm({ initial }: { initial: ContractSettingsView }) {
       <Field label={t('warningDays')} hint={t('warningHint')} className="sm:max-w-xs">
         {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={days} disabled={!editable} aria-invalid={!intOk(days, 1, 180)} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} dir="ltr" className="text-end" />}
       </Field>
+      <Field label={t('autoRenewalPercent')} hint={t('autoRenewalHint')} className="sm:max-w-xs">
+        {(id, d) => <Input id={id} aria-describedby={d} inputMode="decimal" value={percent} disabled={!editable} aria-invalid={!percentOk} onChange={(e) => setPercent(e.target.value)} dir="ltr" className="text-end" />}
+      </Field>
       <Field label={t('defaultTerms')}>{(id) => <Textarea id={id} rows={3} value={terms} disabled={!editable} onChange={(e) => setTerms(e.target.value)} />}</Field>
       {editable && (
         <div className="flex justify-end">
-          <Button loading={busy} disabled={!intOk(days, 1, 180)} onClick={save}>
+          <Button loading={busy} disabled={!intOk(days, 1, 180) || !percentOk} onClick={save}>
             {t('save')}
           </Button>
         </div>

@@ -1171,6 +1171,9 @@
     },
     "security": {
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
+    },
+    "settings": {
+      "holidays_check": "Check the {year} holidays: {missing, plural, =0 {add the religious holiday dates under Settings > Working hours} other {# fixed public holiday(s) (first: {first}) are not on the list; add them together with the religious holidays}}. A day that is not listed counts as working time and faults do not go to the on-call person."
     }
   },
   "audit": {
@@ -2726,7 +2729,9 @@
       "democracy": "Democracy and National Unity Day",
       "victory": "Victory Day",
       "republic": "Republic Day"
-    }
+    },
+    "autoNational": "Count fixed public holidays as holidays every year automatically",
+    "autoNationalHint": "1 January, 23 April, 1 May, 19 May, 15 July, 30 August and 29 October count as holidays even if they are not on the list: on those days faults go to the on-call person and out-of-hours SMS are sent. Religious holidays are added by hand every year."
   },
   "onCall": {
     "title": "On-call schedule",

@@ -1171,6 +1171,9 @@
     },
     "security": {
       "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."
+    },
+    "settings": {
+      "holidays_check": "{year} yılının tatillerini kontrol edin: {missing, plural, =0 {dini bayram günlerini Ayarlar > Mesai saatleri listesine ekleyin} other {# sabit resmi tatil (ilki {first}) listede yok; dini bayramlarla birlikte ekleyin}}. Listede olmayan gün mesai içi sayılır, arıza nöbetçiye gitmez."
     }
   },
   "audit": {
@@ -2726,7 +2729,9 @@
       "democracy": "Demokrasi ve Millî Birlik Günü",
       "victory": "Zafer Bayramı",
       "republic": "Cumhuriyet Bayramı"
-    }
+    },
+    "autoNational": "Sabit resmi tatilleri her yıl kendiliğinden tatil say",
+    "autoNationalHint": "1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim listeye yazılmasa da tatil sayılır: o günlerde arıza nöbetçiye düşer ve mesai dışı SMS'leri gider. Dini bayramlar her yıl elle eklenir."
   },
   "onCall": {
     "title": "Nöbet takvimi",

@@ -235,3 +235,31 @@ describe('backend-saha-11: hatırlatma taraması gece çalışmaz', () => {
     expect(await svc.scheduledScan(new Date('2026-12-24T08:40:00+03:00'))).toMatchObject({ startReminders: 0, overdue: 0 });
   });
 });
+
+describe('backend-saha-12: resmi tatiller', () => {
+  it('aralık ayında ayar yöneticisine bir kez "gelecek yılın tatillerini kontrol edin" bildirimi gider; başka ayda gitmez', async () => {
+    const { StaffScanService } = await import('../src/staff/staff-scan.service.js');
+    const s = await setup();
+    const svc = app.get(StaffScanService);
+    const tenant = (await sql(`SELECT id FROM tenant WHERE slug = 'artlift'`))[0].id as string;
+    expect(await svc.holidayCheck(tenant, new Date('2026-11-30T10:00:00+03:00'))).toBe(0);
+    expect(await svc.holidayCheck(tenant, new Date('2026-12-24T10:00:00+03:00'))).toBe(1);
+    expect(await svc.holidayCheck(tenant, new Date('2026-12-25T10:00:00+03:00'))).toBe(0);
+    const got = await notes(owner, 'settings.holidays_check');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.data).toMatchObject({ year: 2027, missing: 7, first: '01.01.2027', url: '/settings#work-hours' });
+    // Ayarları yönetemeyen personele gitmez; SMS yok.
+    expect(await notes(s.t1.client, 'settings.holidays_check')).toHaveLength(0);
+    expect(await sentSms(app)).toHaveLength(0);
+  });
+
+  it('"kendiliğinden tatil say" ayarı varsayılan kapalıdır; yalnız ayar yöneticisi açar', async () => {
+    const s = await setup();
+    expect((await owner.get('/settings/work-hours')).body.autoNationalHolidays).toBe(false);
+    expect((await s.t1.client.put('/settings/work-hours', { ...ALWAYS_OPEN, autoNationalHolidays: true })).status).toBe(403);
+    const saved = await owner.put('/settings/work-hours', { ...ALWAYS_OPEN, autoNationalHolidays: true });
+    expect(saved.status).toBe(200);
+    expect(saved.body.autoNationalHolidays).toBe(true);
+    expect((await sql(`SELECT 1 FROM audit_log WHERE action LIKE 'settings.%' AND after::text LIKE '%autoNationalHolidays%'`)).length).toBeGreaterThan(0);
+  });
+});

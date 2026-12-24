@@ -3,7 +3,7 @@ import { fieldLocationSchema } from './location.js';
 import { fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMin, fxNeg, fxSub, fxText, FX_ZERO, type Fixed } from './decimal.js';
 import { addYears, decimalText, moneyText } from './quote.js';
 import { phoneSchema } from './schemas.js';
-import { addDays, localParts, weekdayOf, weekStartOf, type WorkHours } from './workhours.js';
+import { addDays, isHolidayDate, localParts, weekdayOf, weekStartOf, type WorkHours } from './workhours.js';
 
 /**
  * Aşama 12 — personel: izin, mesai (giriş-çıkış), avans, harcama, zimmet, personel belgeleri, performans.
@@ -151,7 +151,7 @@ export function leaveEntitlement(years: number, age: number | null, s: StaffSett
 
 /** İzinden düşülen gün mü? Mesai takviminde kapalı günler ve resmi tatiller düşülmez. */
 export function isLeaveWorkday(date: string, cfg: Pick<WorkHours, 'days' | 'holidays'>, saturday: StaffSettings['leave']['saturday'] = 'WORK_HOURS'): boolean {
-  if (cfg.holidays.some((h) => h.date === date)) return false;
+  if (isHolidayDate(date, cfg)) return false;
   const wd = weekdayOf(date);
   if (wd === 5 && saturday !== 'WORK_HOURS') return saturday === 'COUNT';
   return cfg.days[wd]?.open ?? false;
@@ -271,7 +271,7 @@ export function computeTimesheet(
   for (let d = from; d <= to; d = addDays(d, 1)) {
     if (weekdayOf(d) === 0) weekTotal = 0;
     const inp = byDate.get(d);
-    const holiday = cfg.holidays.some((h) => h.date === d);
+    const holiday = isHolidayDate(d, cfg);
     const open = cfg.days[weekdayOf(d)]?.open ?? false;
     const dayType: TimesheetDay['dayType'] = holiday ? 'HOLIDAY' : open ? 'WORKDAY' : 'CLOSED';
     const gross = inp?.checkIn && inp.checkOut ? Math.max(0, Math.round((inp.checkOut.getTime() - inp.checkIn.getTime()) / 60_000)) : 0;

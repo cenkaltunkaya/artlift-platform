@@ -8220,7 +8220,8 @@
       "send": "Gönder",
       "cancel": "Vazgeç",
       "queued": "E-posta gönderilmek üzere sıraya alındı: {to}",
-      "skipped": "E-posta gönderilmedi: {reason}"
+      "skipped": "E-posta gönderilmedi: {reason}",
+      "notConfigured": "E-posta servisi henüz kurulu değil: gönderilen e-posta karşıya ulaşmaz. Kurulum için firma yetkilisine haber verin (Yönetim > Sorunları tara'da da görünür)."
     }
   },
   "notificationCategories": {

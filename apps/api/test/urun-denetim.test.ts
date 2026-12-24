@@ -298,3 +298,21 @@ describe('urun-05: vadesi geçen borca kendiliğinden hatırlatma (varsayılan k
     expect((await owner.get('/account/settings')).body.autoReminder.enabled).toBe(false);
   });
 });
+
+describe('urun-10: e-posta servisi kurulu mu bilgisi', () => {
+  it('personel yalnız evet/hayır görür; müşteri (portal) kullanıcısı ve oturumsuz istek göremez', async () => {
+    const s = await base();
+    const r = await s.tech.client.get('/message-channels');
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ email: { configured: true } }); // testte sahte sağlayıcı kurulu sayılır
+    const { client } = await import('./helpers.js');
+    expect((await client(app).get('/message-channels')).status).toBe(401);
+    const inv = await owner.post('/invite-codes', { scopeType: 'BUILDING', scopeId: s.b.id, roleKey: 'building_manager' });
+    const reg = await client(app).post('/public/portal/register', { code: inv.body.code, firstName: 'Portal', lastName: 'Yonetici', phone: '0532 777 00 11', password: 'Portal2026x', kvkk: true });
+    expect(reg.status, JSON.stringify(reg.body)).toBe(201);
+    const pending = (await owner.get('/customer-users?status=PENDING')).body;
+    expect((await owner.post(`/portal/approvals/${pending[0].id}/approve`)).status).toBe(201);
+    const portal = await loginAs(app, '0532 777 00 11', 'Portal2026x');
+    expect((await portal.get('/message-channels')).status).toBe(403);
+  });
+});

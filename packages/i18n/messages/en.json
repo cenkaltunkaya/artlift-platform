@@ -8220,7 +8220,8 @@
       "send": "Send",
       "cancel": "Cancel",
       "queued": "Email queued for sending: {to}",
-      "skipped": "Email not sent: {reason}"
+      "skipped": "Email not sent: {reason}",
+      "notConfigured": "The email service is not set up yet: emails will not be delivered. Tell the company admin to set it up (also shown under Admin > Scan for problems)."
     }
   },
   "notificationCategories": {

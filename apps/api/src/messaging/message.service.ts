@@ -173,6 +173,11 @@ export class MessageService {
   }
 
   /** Bu ayın (veya verilen ayın) SMS sayısı, olay türüne göre dağılım, sınır ve sağlayıcı bakiyesi. */
+  /** Denetim 24.12.2026 (urun-10): kanalların kurulu olup olmadığı (yalnız evet/hayır). */
+  channelStatus() {
+    return { email: { configured: this.email.configured } };
+  }
+
   async usage(auth: AuthContext, month?: string) {
     const now = new Date();
     const m = month ?? localParts(now).date.slice(0, 7);

@@ -1,4 +1,5 @@
 'use client';
+import { EmailNotConfiguredAlert, useEmailNotConfigured } from '@/components/messages/email-send';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, FileDown, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -36,6 +37,7 @@ function OfficeMonthly() {
   const raw = params.get('month') ?? '';
   const month = /^\d{4}-\d{2}$/.test(raw) ? raw : thisMonth();
   const [busy, setBusy] = useState<'email' | null>(null);
+  const emailNotConfigured = useEmailNotConfigured();
   const allowed = can('report.read') && can('building.read') && can('maintenance.read');
   const setParam = (patch: Record<string, string>) => {
     const p = new URLSearchParams(params.toString());
@@ -83,6 +85,7 @@ function OfficeMonthly() {
           }
         />
       </div>
+      {buildingId && emailNotConfigured && <EmailNotConfiguredAlert />}
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
         <Field label={t('building')} className="sm:w-80">
           {(id) => <BuildingPicker id={id} value={buildingId} onChange={(v) => setParam({ buildingId: v })} />}

@@ -1167,7 +1167,8 @@
     "conversation": {
       "new": "New customer message {number} ({building})",
       "reply": "Customer replied {number} ({building})",
-      "assigned": "Customer message assigned to you {number} ({building})"
+      "assigned": "Customer message assigned to you {number} ({building})",
+      "unanswered": "A customer message has been waiting for a reply for {days} day(s): {number} ({building})"
     },
     "security": {
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."

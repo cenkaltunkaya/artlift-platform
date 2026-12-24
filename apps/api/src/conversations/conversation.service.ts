@@ -1,6 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
-import { maskPhone, type ConversationListQuery, type CreateConversationInput } from '@artlift/shared';
+import { isHolidayDate, localParts, maskPhone, type ConversationListQuery, type CreateConversationInput, type WorkHours } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError, Errors } from '../common/errors.js';
@@ -13,6 +13,8 @@ import { usersWithPermission } from '../contracts/common.js';
 import { PortalService } from '../portal/portal.service.js';
 import { StaffPhotoUrls } from '../users/user-photo.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { inStaffReminderWindow } from '../common/reminder-window.js';
 
 const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`.trim();
 const userName = { select: { id: true, firstName: true, lastName: true, photoFileId: true } } as const;
@@ -35,6 +37,20 @@ const convInclude = {
   assignee: userName,
   technician: userName,
 } as const;
+
+/**
+ * Denetim 24.12.2026 (backend-saha-17): müşteri mesajının "bir iş günü cevapsız" sayılacağı an. Mesajdan 24 saat
+ * sonrası; o gün firma kapalıysa (hafta sonu, tatil) aynı saatle izleyen ilk iş gününe kayar (cuma 15:00 → pazartesi 15:00).
+ */
+export function unansweredDueAt(messageAt: Date, cfg: WorkHours): Date {
+  let due = new Date(messageAt.getTime() + 86_400_000);
+  for (let i = 0; i < 14; i++) {
+    const { date, weekday } = localParts(due);
+    if (cfg.days[weekday]?.open && !isHolidayDate(date, cfg)) break;
+    due = new Date(due.getTime() + 86_400_000);
+  }
+  return due;
+}
 
 /** Bina/asansör kartında bakım veya arıza teknisyeni olan etkin personel ("binasına bakan ustalar"). */
 export async function buildingTechnicians(tx: Tx, buildingIds: string[]) {
@@ -64,13 +80,70 @@ export async function buildingTechnicians(tx: Tx, buildingIds: string[]) {
  *   yazılanı, kendisine atananı ve bakım/arıza teknisyeni olduğu binalardaki "Teknik" konuşmaları görür. Kapsam dışı 404.
  */
 @Injectable()
-export class ConversationService {
+export class ConversationService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('Müşteri mesajı');
+  private timer: NodeJS.Timeout | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly portal: PortalService,
     private readonly photos: StaffPhotoUrls,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** Cevapsız mesaj hatırlatması saatte bir, yalnız 08:30–21:00 arasında (testte kapalı; testler elle çağırır). */
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    const run = () => {
+      if (inStaffReminderWindow(new Date())) void this.unansweredReminders().catch((e) => this.logger.error(e));
+    };
+    setTimeout(run, 80_000).unref();
+    this.timer = setInterval(run, 60 * 60_000);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-17): müşterinin son mesajı bir iş günü cevapsız kaldıysa (konuşma açık, personel
+   * yanıtı yok) ilgili kişilere ve firma yetkililerine BİR KEZ uygulama bildirimi. Müşteri yeniden yazarsa süre baştan
+   * sayılır. SMS yok. İdempotent: `unanswered_reminded_at` koşullu güncellenir. Dönen: hatırlatılan konuşma sayısı.
+   */
+  async unansweredReminders(now = new Date()) {
+    let sent = 0;
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      const cfg = await this.settings.workHours(t.id);
+      const rows = await this.prisma.tx(t.id, (tx) =>
+        tx.conversation.findMany({
+          where: { status: 'OPEN', archivedAt: null, lastCustomerMessageAt: { lte: new Date(now.getTime() - 86_400_000) } },
+          select: { id: true, number: true, recipient: true, technicianId: true, assigneeId: true, lastCustomerMessageAt: true, lastStaffMessageAt: true, unansweredRemindedAt: true, building: { select: { name: true } }, customer: { select: { name: true } } },
+          take: 500,
+        }),
+      );
+      for (const c of rows) {
+        const asked = c.lastCustomerMessageAt!;
+        if (!after(asked, c.lastStaffMessageAt) || after(c.unansweredRemindedAt, asked)) continue;
+        if (unansweredDueAt(asked, cfg) > now) continue;
+        sent += await this.prisma.tx(t.id, async (tx) => {
+          // Koşullu yazım: aynı anda yanıt geldiyse ya da başka tarama işaretlediyse gitmez.
+          const { count } = await tx.conversation.updateMany({
+            where: { id: c.id, status: 'OPEN', lastCustomerMessageAt: asked, lastStaffMessageAt: c.lastStaffMessageAt, unansweredRemindedAt: c.unansweredRemindedAt },
+            data: { unansweredRemindedAt: now },
+          });
+          if (!count) return 0;
+          const owners = (await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner', archivedAt: null } } } }, select: { id: true } })).map((u) => u.id);
+          const days = Math.max(1, Math.floor((now.getTime() - asked.getTime()) / 86_400_000));
+          await notifyUsers(tx, t.id, [...(await this.staffRecipients(tx, c)), ...owners], 'conversation.unanswered', { conversationId: c.id, number: c.number, building: c.building?.name ?? c.customer.name, days });
+          return 1;
+        });
+      }
+    }
+    return sent;
+  }
 
   // ---------- Kapsam ----------
 

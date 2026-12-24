@@ -1167,7 +1167,8 @@
     "conversation": {
       "new": "Yeni müşteri mesajı {number} ({building})",
       "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
-      "assigned": "Size müşteri mesajı atandı {number} ({building})"
+      "assigned": "Size müşteri mesajı atandı {number} ({building})",
+      "unanswered": "Müşteri mesajı {days} gündür cevap bekliyor: {number} ({building})"
     },
     "security": {
       "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."

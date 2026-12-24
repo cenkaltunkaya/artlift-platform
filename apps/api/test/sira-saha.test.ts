@@ -485,3 +485,51 @@ describe('backend-saha-16: kalabalık duyuru, çift gönderim, geri çekme', () 
     expect((await owner.get(`/announcements/${sent.body.id}`)).body).toMatchObject({ withdrawReason: 'Yanlış bölgeye gitti' });
   });
 });
+
+describe('backend-saha-17: cevapsız müşteri mesajı hatırlatması', () => {
+  it('"bir iş günü" hafta sonunu ve tatili atlar', async () => {
+    const { unansweredDueAt } = await import('../src/conversations/conversation.service.js');
+    const iso = (d: Date) => d.toISOString();
+    // Çarşamba 10:00 → perşembe 10:00.
+    expect(iso(unansweredDueAt(new Date('2026-12-16T10:00:00+03:00'), DEFAULT_WORK_HOURS))).toBe(iso(new Date('2026-12-17T10:00:00+03:00')));
+    // Cuma 15:00 → pazartesi 15:00 (hafta sonu kapalı).
+    expect(iso(unansweredDueAt(new Date('2026-12-18T15:00:00+03:00'), DEFAULT_WORK_HOURS))).toBe(iso(new Date('2026-12-21T15:00:00+03:00')));
+    // Perşembe 31.12 → cuma 1 Ocak tatil listesinde → pazartesi 4 Ocak.
+    const holiday = { ...DEFAULT_WORK_HOURS, holidays: [{ date: '2027-01-01', name: 'Yılbaşı' }] };
+    expect(iso(unansweredDueAt(new Date('2026-12-31T11:00:00+03:00'), holiday))).toBe(iso(new Date('2027-01-04T11:00:00+03:00')));
+  });
+
+  it('bir iş günü cevapsız kalan mesaj için ofise ve yetkiliye bir kez bildirim gider; yanıtlanan için gitmez', async () => {
+    const { ConversationService } = await import('../src/conversations/conversation.service.js');
+    const svc = app.get(ConversationService);
+    const s = await setup(ALWAYS_OPEN);
+    const r = await portalUser(app, owner, 'BUILDING', s.b.id, 'resident', '0532 700 00 01', 'Ayşe');
+    const c1 = (await r.web.post('/portal/conversations', { subject: 'Fatura', body: 'Fatura adresimiz değişti', recipient: 'OFFICE' })).body;
+    const c2 = (await r.web.post('/portal/conversations', { subject: 'Kapı', body: 'Kapı sesli kapanıyor', recipient: 'OFFICE' })).body;
+    expect((await s.office.client.post(`/conversations/${c2.id}/messages`, { body: 'Yarın bakacağız', internal: false })).status).toBe(201);
+
+    // Süre dolmadan hatırlatma yok.
+    expect(await svc.unansweredReminders(new Date(Date.now() + 23 * 60 * MIN))).toBe(0);
+    const later = new Date(Date.now() + 25 * 60 * MIN);
+    expect(await svc.unansweredReminders(later)).toBe(1);
+    expect(await svc.unansweredReminders(new Date(later.getTime() + 60 * MIN))).toBe(0);
+    const office = await notes(s.office.client, 'conversation.unanswered');
+    expect(office).toHaveLength(1);
+    expect(office[0]!.data).toMatchObject({ conversationId: c1.id, number: c1.number, days: 1 });
+    expect(await notes(owner, 'conversation.unanswered')).toHaveLength(1);
+    // Mesajları göremeyen teknisyene ve müşteriye gitmez; SMS yok.
+    expect(await notes(s.t1.client, 'conversation.unanswered')).toHaveLength(0);
+    expect(await notes(r.web, 'conversation.unanswered')).toHaveLength(0);
+    expect((await sentSms(app)).filter((m) => /mesaj/i.test(m.text))).toHaveLength(0);
+
+    // Müşteri yeniden yazarsa süre baştan sayılır ve yeni mesaj için bir kez daha hatırlatılır.
+    expect((await r.web.post(`/portal/conversations/${c1.id}/messages`, { body: 'Bir haber var mı?' })).status).toBe(201);
+    expect(await svc.unansweredReminders(new Date(Date.now() + 2 * 60 * MIN))).toBe(0);
+    await sql(`UPDATE conversation SET last_customer_message_at = now() - interval '26 hours', unanswered_reminded_at = now() - interval '30 hours' WHERE id = $1`, [c1.id]);
+    expect(await svc.unansweredReminders()).toBe(1);
+    // Çözüldü işaretlenen konuşma için gitmez.
+    await sql(`UPDATE conversation SET unanswered_reminded_at = NULL WHERE id = $1`, [c1.id]);
+    await owner.post(`/conversations/${c1.id}/resolve`, {});
+    expect(await svc.unansweredReminders()).toBe(0);
+  });
+});

@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "file_missing": "File not found. If the problem continues, tell your administrator.",
     "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
     "required": "This field is required.",
     "invalid": "Invalid value.",

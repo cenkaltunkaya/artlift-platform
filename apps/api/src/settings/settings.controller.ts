@@ -19,6 +19,7 @@ import {
   type TenantContext,
 } from '../common/request.js';
 import { LOGO_MAX_BYTES, SettingsService } from './settings.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 /**
  * Firma ayarları. Okuma uçları personelin işi için açıktır (teknisyen kontrol listesi, mesai saatleri...); müşteri tarafı
@@ -215,6 +216,6 @@ export class SettingsController {
     res.setHeader('Content-Type', logo.mime);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    logo.stream.pipe(res);
+    pipeFile(res, logo.stream);
   }
 }

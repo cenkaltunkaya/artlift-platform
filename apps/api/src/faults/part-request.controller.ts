@@ -18,6 +18,7 @@ import {
   type AuthContext,
 } from '../common/request.js';
 import { PartRequestService } from './part-request.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 /**
  * Ek istekler 1 — acil parça talepleri (ofis talep ekranı). Görme/fiyatlama `quote.create`, gönderim ayrıca
@@ -128,6 +129,6 @@ export class PartRequestController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 }

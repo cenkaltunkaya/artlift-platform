@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
     "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",

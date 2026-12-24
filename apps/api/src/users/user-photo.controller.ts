@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import type { UploadedFile as Upload } from '../common/images.js';
 import { CurrentAuth, CustomerAccess, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { USER_PHOTO_MAX_BYTES, UserPhotoService } from './user-photo.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 /**
  * Profil fotoğrafı (22.12.2026). Müşteri tarafı kişi de kendi fotoğrafını yükleyebilir (CustomerAccess); başkasının
@@ -39,6 +40,6 @@ export class UserPhotoController {
     res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'");
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 }

@@ -37,6 +37,7 @@ import { parseData, sendPdf } from '../faults/fault.controller.js';
 import { FILE_MAX_BYTES } from '../field/uploads.js';
 import { WorkOrderService } from './work-order.service.js';
 import { WorkOrderPdfService } from './work-order-pdf.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 type Files = { photos?: UploadedFile[]; signature?: UploadedFile[]; document?: UploadedFile[] };
 
@@ -275,7 +276,7 @@ export class WorkOrderController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Get(':id/delivery-pdf')

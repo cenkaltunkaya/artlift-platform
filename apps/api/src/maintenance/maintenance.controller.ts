@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { sendPdf } from '../common/send-file.js';
+import { sendPdf, pipeFile } from '../common/send-file.js';
 import { z } from 'zod';
 import { completeMaintenanceSchema, deleteRecordSchema, maintenanceListSchema, maintenancePlanSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
@@ -128,7 +128,7 @@ export class MaintenanceController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Get(':id/pdf')

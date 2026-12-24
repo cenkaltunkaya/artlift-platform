@@ -258,8 +258,14 @@ function ElevatorPage({ id }: { id: string }) {
           <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
         </p>
       </div>
-      {can('portal.report') && <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* ekran-portal-13: bilgisayarda solda form (okunur genişlikte), sağda arıza/bakım geçmişi; telefonda alt alta. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,45rem)_minmax(18rem,1fr)] lg:items-start" data-testid="portal-elevator-cols">
+        {can('portal.report') && (
+          <div className="flex flex-col lg:col-start-1">
+            <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />
+          </div>
+        )}
+      <div className={cn('flex flex-col gap-6 lg:col-start-2 lg:row-start-1', can('portal.report') ? 'lg:row-span-2' : 'lg:col-span-2 lg:col-start-1 lg:grid lg:grid-cols-2')}>
         <Card>
           <CardHeader title={t('faults')} />
           {e.faults.length === 0 ? (
@@ -300,7 +306,10 @@ function ElevatorPage({ id }: { id: string }) {
         </Card>
       </div>
       {/* Arıza ve bakım müşteri için daha önemli; periyodik kontrol altta (kullanıcı denemesi 18.12). */}
-      <PortalInspectionCard elevator={e} />
+        <div className={cn('min-w-0', can('portal.report') ? 'lg:col-start-1' : 'lg:col-span-2')}>
+          <PortalInspectionCard elevator={e} />
+        </div>
+      </div>
     </div>
   );
 }

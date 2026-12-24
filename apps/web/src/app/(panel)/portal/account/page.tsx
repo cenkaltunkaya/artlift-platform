@@ -188,8 +188,10 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
   const statement = useQuery({ queryKey: ['portal', 'statement', c.id, from, to], queryFn: () => api<Statement>(`/portal/account/${c.id}/statement?${range}`), enabled: full && tab === 'movements' });
   const receipts = useQuery({ queryKey: ['portal', 'receipts', c.id], queryFn: () => api<PortalPayment[]>(`/portal/account/${c.id}/payments`), enabled: full && tab === 'receipts' });
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    // ekran-portal-13: bilgisayarda solda bakiye + ödeme yolu, sağda hareketler; telefonda alt alta.
+    <div className={cn('flex flex-col gap-4', full && 'lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start')} data-testid="portal-account-cols">
+      <div className="flex min-w-0 flex-col gap-4">
+      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center lg:flex-col lg:items-start">
         <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
           <Wallet className="size-6" />
         </span>
@@ -206,6 +208,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
         )}
       </Card>
       {howToPay}
+      </div>
       {full && (
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">

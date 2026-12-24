@@ -296,3 +296,20 @@ test('ekran-portal-14: portalda sayfa gövdesinde 14 pikselden küçük yazı yo
   expect(await p.getByText(world.elevatorCode).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
   await p.context().close();
 });
+
+test('ekran-portal-13: bilgisayarda asansör sayfası ve hesap iki sütun; form okunur genişlikte', async ({ browser }) => {
+  await (await as(browser, 'manager')).context().close();
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, storageState: states.manager });
+  const p = await ctx.newPage();
+  await p.goto(`/portal/elevators/${world.elevatorId}?report=1`);
+  const form = (await p.getByRole('button', { name: 'Bildirimi gönder' }).boundingBox())!;
+  const faults = (await p.getByRole('heading', { name: 'Arızalar' }).boundingBox())!;
+  expect(form.width).toBeLessThanOrEqual(720);
+  expect(faults.x).toBeGreaterThan(form.x + form.width);
+  await p.goto('/portal/account');
+  const balance = (await p.getByText('Güncel bakiye').boundingBox())!;
+  const tabs = (await p.getByRole('tablist').boundingBox())!;
+  expect(tabs.x).toBeGreaterThan(balance.x + 200);
+  expect(Math.abs(tabs.y - balance.y)).toBeLessThan(200);
+  await ctx.close();
+});

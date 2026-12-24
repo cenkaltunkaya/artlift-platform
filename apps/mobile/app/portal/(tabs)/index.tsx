@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
-import { openWeb } from '../../../src/components/web-link';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { day } from '../../../src/lib/time';
 import { awaitingCount, type PortalQuoteItem } from '../../../src/portal/quotes';
@@ -30,7 +29,7 @@ export default function PortalHomeScreen() {
     <Screen refreshing={q.isFetching} onRefresh={() => { void q.refetch(); if (canQuote) void quotes.refetch(); }} testID="portal-home">
       <StatusBanners />
       {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
-      {!!q.data?.pendingApprovals && <Banner tone="brand" text={t('pendingApprovals', { count: q.data.pendingApprovals })} onPress={() => void openWeb('/portal/approvals')} />}
+      {!!q.data?.pendingApprovals && <Banner tone="brand" text={t('pendingApprovals', { count: q.data.pendingApprovals })} onPress={() => router.push('/portal/approvals')} testID="portal-approvals-link" />}
       {awaiting > 0 && <Banner tone="warning" text={t('quotes.awaitingBanner', { count: awaiting })} onPress={() => router.push('/portal/quotes')} testID="portal-quotes-awaiting" />}
       {q.data?.buildings.length === 0 && <Empty text={t('noElevators')} />}
       {canQuote && <Banner tone="brand" text={`${t('quotes.link')} ›`} onPress={() => router.push('/portal/quotes')} testID="portal-quotes-link" />}

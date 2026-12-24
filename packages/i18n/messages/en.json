@@ -11905,7 +11905,7 @@
         "RESOLVED": "Closed",
         "CANCELLED": "Cancelled"
       },
-      "pendingApprovals": "{count} records are waiting for your approval (open in web).",
+      "pendingApprovals": "{count} records are waiting for your approval. Tap to review.",
       "webHint": "Work orders, inspections, account and payments open in the browser for now.",
       "account": {
         "title": "My account",
@@ -11928,7 +11928,7 @@
         "discount": "Discount",
         "vat": "VAT",
         "total": "Total",
-        "openPdf": "PDF and details (web)",
+        "openPdf": "Open PDF",
         "approvedAlert": "Quote approved. Thank you!",
         "rejectedAlert": "Your answer was sent to the company."
       }

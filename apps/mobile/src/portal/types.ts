@@ -51,3 +51,5 @@ export type PortalStatement = {
   closingBalance: string;
   rows: { id: string; number: string | null; date: string; kind: string; description: string; debit: string | null; credit: string | null; balance: string | null; invoiceNo: string | null }[];
 };
+/** mobil-18: onay bekleyen görevli / sakin kaydı (`GET /portal/approvals`). */
+export type PendingPortalUser = { id: string; firstName: string; lastName: string; phone: string; createdAt: string; roleAssignments: { place: string; role: { name: string } }[] };

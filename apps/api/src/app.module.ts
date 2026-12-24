@@ -82,7 +82,7 @@ import { MaterialsService } from './stock/materials.service.js';
 import { DepotsService } from './stock/depots.service.js';
 import { StockService } from './stock/stock.service.js';
 import { MaterialImportService } from './stock/material-import.service.js';
-import { PortalQuoteController, QuoteController } from './quotes/quote.controller.js';
+import { PortalQuoteController, PublicQuotePdfController, QuoteController } from './quotes/quote.controller.js';
 import { QuoteService } from './quotes/quote.service.js';
 import { QuotePdfService } from './quotes/quote-pdf.service.js';
 import { ContractController } from './contracts/contract.controller.js';
@@ -230,6 +230,7 @@ import { ChainService } from './chain/chain.service.js';
     PartnersController,
     QuoteController,
     PortalQuoteController,
+    PublicQuotePdfController,
     ContractController,
     WorkOrderController,
     PortalWorkOrderController,

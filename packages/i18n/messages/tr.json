@@ -11905,7 +11905,7 @@
         "RESOLVED": "Kapandı",
         "CANCELLED": "İptal"
       },
-      "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
+      "pendingApprovals": "Onayınızı bekleyen {count} kayıt var. İncelemek için dokunun.",
       "webHint": "İş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
       "account": {
         "title": "Hesabım",
@@ -11928,7 +11928,7 @@
         "discount": "İndirim",
         "vat": "KDV",
         "total": "Genel toplam",
-        "openPdf": "PDF ve ayrıntılar (web)",
+        "openPdf": "PDF'i aç",
         "approvedAlert": "Teklif onaylandı. Teşekkürler!",
         "rejectedAlert": "Cevabınız firmaya iletildi."
       }

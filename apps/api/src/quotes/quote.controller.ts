@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
@@ -23,10 +24,14 @@ import {
 } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import type { UploadedFile as Upload } from '../common/images.js';
-import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
+import { ENV, type Env } from '../config/env.js';
+import { Errors } from '../common/errors.js';
+import { limit } from '../common/throttle.js';
+import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
 import { parseData, sendPdf } from '../faults/fault.controller.js';
 import { QuoteService } from './quote.service.js';
 import { QuotePdfService } from './quote-pdf.service.js';
+import { signQuotePdfPath, verifyQuotePdfLink } from './quote-pdf-link.js';
 import { pipeFile } from '../common/send-file.js';
 
 const documentUpload = FileInterceptor('document', { limits: { fileSize: 10 * 1024 * 1024 + 1, files: 1 } });
@@ -223,6 +228,7 @@ export class PortalQuoteController {
   constructor(
     private readonly quotes: QuoteService,
     private readonly pdf: QuotePdfService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   @Get()
@@ -254,6 +260,34 @@ export class PortalQuoteController {
   async pdfFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     await this.quotes.portalGet(auth, id);
     const { buffer, filename } = await this.pdf.render(auth.tenantId, id);
+    sendPdf(res, buffer, filename);
+  }
+
+  /** mobil-18: uygulama PDF'i telefonun görüntüleyicisinde açsın diye 5 dakikalık imzalı adres (yalnız bu teklif). */
+  @Post(':id/pdf-link')
+  @RequirePermission('portal.quote')
+  async pdfLink(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.quotes.portalGet(auth, id);
+    return signQuotePdfPath(this.env.ENCRYPTION_KEY, { tenantId: auth.tenantId, userId: auth.userId, quoteId: id });
+  }
+}
+
+/** İmzalı adresle teklif PDF'i (oturumsuz). İmza yanlış ya da süresi dolmuşsa 404: teklifin varlığı söylenmez. */
+@Controller('public/quote-pdf')
+export class PublicQuotePdfController {
+  constructor(
+    private readonly pdf: QuotePdfService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Public()
+  @Throttle({ default: { limit: limit(20), ttl: 60_000 } })
+  @Get(':id')
+  async open(@CurrentTenant() tenant: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Query('u') u: unknown, @Query('e') e: unknown, @Query('s') s: unknown, @Res() res: Response) {
+    if (typeof u !== 'string' || !verifyQuotePdfLink(this.env.ENCRYPTION_KEY, { tenantId: tenant.id, userId: u, quoteId: id }, e, s)) throw Errors.notFound();
+    const { buffer, filename } = await this.pdf.render(tenant.id, id);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     sendPdf(res, buffer, filename);
   }
 }

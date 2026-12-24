@@ -986,6 +986,8 @@ apps/mobile/src/api/client.ts  istek sarmalayıcı (ayrı `packages/api-client` 
 | `PUT /mobile/devices/:installationId` | Giriş yapmış herkes (kendi cihazı) | Kayıt + nabız (bildirim durumu, sürüm, bekleyen kayıt) |
 | `POST /mobile/devices/:installationId/unregister` | Kendi cihazı | Çıkışta |
 | `GET /field/sync` | `maintenance.perform` veya `fault.claim` veya `workorder.perform` veya `inspection.record` | Saha paketi, ETag, fiyatsız |
+| `POST /portal/quotes/:id/pdf-link` | `portal.quote` + kapsam | mobil-18: 5 dk geçerli imzalı PDF adresi (yalnız o teklif) |
+| `GET /public/quote-pdf/:id` | Oturumsuz; imza zorunlu | İmza yanlış / süresi dolmuş: 404 |
 | `GET /field/sync/catalog` | Aynı | Fiyatsız malzeme kataloğu, ETag |
 | `POST /field/unprocessed` | Saha izni olan personel (kendi kaydı) | Çok parçalı, `clientId` tekil |
 | `GET /field/unprocessed` | `field.unprocessed`; `?mine=1` ile kişinin kendisi | Liste |

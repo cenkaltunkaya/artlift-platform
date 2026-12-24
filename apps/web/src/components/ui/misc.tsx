@@ -185,7 +185,7 @@ export function ScrollStrip({ className, children, ...rest }: HTMLAttributes<HTM
       data-more={more || undefined}
       className={cn(
         'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)] rtl:data-[more]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem)]',
+        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)]',
         className,
       )}
       {...rest}
@@ -418,7 +418,7 @@ export function StatTile({
     </>
   );
   const base = cn(
-    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-xs transition-colors',
+    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-sm transition-colors',
     compact && 'min-w-0 max-sm:p-3 [overflow-wrap:anywhere]',
     pressed
       ? 'border-brand ring-1 ring-brand'
@@ -492,7 +492,7 @@ export function FormSection({
   const step = useStepSection(id, title, ref);
   const tc = useTranslations('common');
   const iconBox = icon && (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
+    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4.5">
       {icon}
     </span>
   );
@@ -604,7 +604,7 @@ export function FormActions({
             aria-label={last ? tc('stepBack') : undefined}
             className={buttonClass({ variant: 'secondary', className: cn('shrink-0', last ? 'w-11 self-start px-0' : 'px-3') })}
           >
-            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             {!last && tc('stepBack')}
           </button>
         )}
@@ -616,7 +616,7 @@ export function FormActions({
           {early && steps.current === earlyFrom && <div className="shrink-0">{early}</div>}
           <button type="button" onClick={() => void steps.next()} className={buttonClass({ variant: early && steps.current === earlyFrom ? 'secondary' : 'primary', className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
-            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+            <ArrowRight className="size-4 shrink-0" aria-hidden />
           </button>
           </>
         )}
@@ -642,7 +642,7 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
         <circle cx="122" cy="52" r="3" className="fill-brand/60" />
         <path d="M14 106h116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30 ring-4 ring-surface rtl:translate-x-1/2 [&>svg]:size-7">
+      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30 ring-4 ring-surface [&>svg]:size-7">
         {icon}
       </span>
     </div>

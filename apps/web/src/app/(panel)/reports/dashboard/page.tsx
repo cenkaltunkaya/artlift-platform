@@ -79,13 +79,13 @@ function Kpi({
             {value}
           </span>
         </span>
-        {href && <ChevronRight className="mt-1 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />}
+        {href && <ChevronRight className="mt-1 size-4 shrink-0 text-muted" aria-hidden />}
       </span>
       {children}
       {compared && <Comparisons c={compared} monthly={monthly} inverse={inverse} />}
     </>
   );
-  const base = 'flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 text-start shadow-xs';
+  const base = 'flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4 text-start shadow-sm';
   return href ? (
     <Link href={href} data-testid={testId} className={cn(base, 'transition-colors hover:border-brand/40 focus-visible:border-brand')}>
       {body}

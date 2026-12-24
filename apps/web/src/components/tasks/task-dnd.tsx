@@ -166,7 +166,7 @@ export function TaskDndProvider({ tasks, enabled, children }: { tasks: Task[]; e
       {ghost && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-[60] max-w-[70vw] -translate-x-1/2 -translate-y-[130%] truncate rounded-xl bg-night px-3 py-2 text-sm font-medium text-white shadow-xl"
+          className="pointer-events-none fixed z-[60] max-w-[70vw] -translate-x-1/2 -translate-y-[130%] truncate rounded-xl bg-night px-3 py-2 text-sm font-medium text-white shadow-lg"
           style={{ left: ghost.x, top: ghost.y }}
         >
           {ghost.label}

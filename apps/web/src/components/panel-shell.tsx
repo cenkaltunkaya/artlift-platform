@@ -209,7 +209,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                 <span className="flex-1 text-start">{t(`group.${g.key}`)}</span>
                 {!expanded && <CountBadge n={items.reduce((n, i) => n + countOf(i), 0)} label={t('openCount', { count: items.reduce((n, i) => n + countOf(i), 0) })} />}
                 {!expanded && g.key === activeGroup && <span aria-hidden className="size-1.5 rounded-full bg-brand" />}
-                <ChevronDown aria-hidden className={cn('size-3.5 transition-transform duration-200', !expanded && '-rotate-90 rtl:rotate-90')} />
+                <ChevronDown aria-hidden className={cn('size-3.5 transition-transform duration-200', !expanded && '-rotate-90')} />
               </button>
               <div
                 id={listId}
@@ -238,7 +238,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
             </li>
             <li>
               <button type="button" onClick={onLogout} className={rowClass(false)}>
-                <LogOut className="size-4.5 shrink-0 rtl:rotate-180" aria-hidden />
+                <LogOut className="size-4.5 shrink-0" aria-hidden />
                 {tAuth('logout')}
               </button>
             </li>
@@ -362,7 +362,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
                 active ? 'bg-brand shadow-sm shadow-brand/40' : 'group-active:bg-white/10',
               )}
             >
-              <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+              <x.icon className="size-5.5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
                 <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
@@ -378,7 +378,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
       <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/60 transition-colors active:bg-white/5">
         <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
-          <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+          <MenuIcon className="size-5.5" strokeWidth={1.75} aria-hidden />
           {menuBadge + menuPending > 0 && (
             <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
@@ -417,7 +417,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
       <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1 py-2">
         <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
           <span className="relative flex h-8 w-12 items-center justify-center">
-            <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+            <MenuIcon className="size-5.5" strokeWidth={1.75} aria-hidden />
             {badge > 0 && (
               <span aria-hidden data-testid="rail-menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                 {badge > 99 ? '99+' : badge}
@@ -434,7 +434,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
           return (
             <Link key={x.href} href={x.href} aria-current={active ? 'page' : undefined} aria-label={x.label} className={cn(cell, active ? 'font-semibold text-white' : 'font-medium text-white/60 hover:bg-white/5 hover:text-white active:bg-white/10')}>
               <span className={cn('relative flex h-8 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand text-on-brand shadow-sm shadow-brand/40')}>
-                <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                <x.icon className="size-5.5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
                 {!!x.badge && (
                   <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                     {x.badge > 99 ? '99+' : x.badge}
@@ -471,7 +471,7 @@ function pageWidth(pathname: string) {
     return '48rem';
   // Teklif formunda toplamlar sağda sabit durur; geniş alan gerekir.
   if (pathname === '/quotes/new') return '80rem';
-  if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/'))
+  if (/\/(new|edit)$/.test(pathname) || pathname.startsWith('/roles/'))
     return '60rem';
   // 24.12.2026 denetim (ekran-masaustu-saha-02): liste ve pano sayfaları geniş ekranın tamamını kullanır (1920'de iki
   // yanda boş bant kalmasın); ayrıntı sayfaları ve formlar okunur genişlikte kalır.
@@ -502,7 +502,7 @@ function HeaderBack({ back }: { back: BackTarget }) {
       data-back-link=""
       className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-base font-semibold text-brand active:bg-brand-soft lg:hidden"
     >
-      <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />
+      <ChevronLeft className="size-6 shrink-0" aria-hidden />
       <span className="truncate">{target.label}</span>
     </Link>
   );
@@ -626,7 +626,7 @@ function Shell({ children }: { children: ReactNode }) {
       <D.Root open={open} onOpenChange={(o) => (o ? setOpen(true) : dismissMenu())}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-40 bg-night/60 xl:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-xl xl:hidden">
+          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-lg xl:hidden">
             <D.Title className="sr-only">{t('nav.main')}</D.Title>
             <D.Description className="sr-only">{t('nav.main')}</D.Description>
             <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>

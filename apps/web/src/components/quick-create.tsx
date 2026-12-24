@@ -114,7 +114,7 @@ function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?
       <span
         aria-hidden
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-[18px]',
+          'flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4.5',
           a.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand',
         )}
       >
@@ -215,7 +215,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             sideOffset={8}
             aria-label={t('title')}
             collisionPadding={12}
-            className="z-50 max-h-(--radix-popover-content-available-height) w-[30rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
+            className="z-50 max-h-(--radix-popover-content-available-height) w-[30rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-lg data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
           >
             <div className="mb-3 flex items-center justify-between">
               <p className="text-base font-semibold text-ink">{t('title')}</p>
@@ -239,7 +239,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
               if ((e.target as Element | null)?.closest?.('[data-quick-tab]')) e.preventDefault();
             }}
             className={cn(
-              'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 md:hidden',
+              'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-lg ring-1 ring-black/5 md:hidden',
               compact ? cn('quick-sheet max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-3rem)]', TAB_BOTTOM) : 'dialog-content bottom-0 max-h-[88dvh]',
             )}
           >

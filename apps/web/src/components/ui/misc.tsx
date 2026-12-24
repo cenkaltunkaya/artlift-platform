@@ -240,7 +240,8 @@ export function PageHeader({
           )}
           <div className="min-w-0">
             <h1 className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[26px] md:max-xl:text-[22px]">{title}</h1>
-            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden', hasStats && 'md:max-xl:hidden')}>{description}</p>}
+            {/* Telefonda açıklama cümlesi gösterilmez (denetim 24.12.2026, ekran-telefon-19): başlık tek satır kalır, form ilk ekrandan başlar. */}
+            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60 max-sm:hidden', hasStats && 'md:max-xl:hidden')}>{description}</p>}
           </div>
         </div>
         {actions && hasMore && (

@@ -163,3 +163,17 @@ test('ekran-telefon-14: listede seçim kutusu ve küçük düğmelerin dokunma a
   expect((await add.boundingBox())!.height + 2 * pad).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('ekran-telefon-19: form sayfasında koyu başlık telefonda tek satır, açıklama cümlesi yok', async ({ page }) => {
+  await loginOwner(page);
+  for (const path of ['/faults/new', '/me/expenses/new']) {
+    await page.goto(path);
+    const header = page.locator('[data-page-header]');
+    await expect(header.getByRole('heading', { level: 1 })).toBeVisible();
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(60);
+    await expect(header.locator('p')).toBeHidden();
+  }
+  // Tablet ve bilgisayarda açıklama durur.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.locator('[data-page-header] p')).toBeVisible();
+});

@@ -306,7 +306,7 @@ export class MonthOverviewService {
    * Gerçek kâr = kârlılık raporunun kârı (ciro − bakım/arıza malzeme maliyeti − teslim edilen iş emrinin malzemesi ve
    * iş emrine bağlı onaylı harcamaları) − iş emrine bağlı olmayan onaylı personel harcamaları (ikinci kez düşülmesin
    * diye iş emrine bağlı harcama burada yok). İşçilik/maaş sistemde tutulmadığı için dahil değildir.
-   * Yalnız kârlılık izinleri (report.profit + stock.view_cost + workorder.view_cost) ve harcama onayı olana döner.
+   * Yalnız kârlılık izinleri (report.profit + stock.view_cost + workorder.view_cost + quote.view_cost) ve harcama onayı olana döner.
    */
   private async realProfit(auth: AuthContext, r: ResolvedRange, p: ResolvedRange) {
     if (!PROFIT_PERMISSIONS.every((x) => has(auth, x)) || !has(auth, 'expense.approve')) return null;

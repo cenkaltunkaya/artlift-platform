@@ -5,6 +5,7 @@ import { CreditCard, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, Skeleton } from '@/components/ui/misc';
@@ -22,16 +23,27 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(v) !== JSON.stringify(initial);
-  const save = async () => {
+  const { confirm, dialog } = useConfirm();
+  // Başlangıç tarihi geri çekilince eski işlere borç yazılacaksa sunucu 409 döner; sayılar gösterilip açık onay alınır.
+  const save = async (confirmBackfill = false) => {
     setBusy(true);
     setErrors({});
     try {
-      const saved = await put<AccountSettings>('/account/settings', v);
+      const saved = await put<AccountSettings>(`/account/settings${confirmBackfill ? '?confirmBackfill=true' : ''}`, v);
       qc.setQueryData(['account-settings'], saved);
       toast.success(t('saved'));
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
-      else toast.error(errorText(e));
+      else if (!confirmBackfill && e instanceof ApiError && e.body.code === 'ACCOUNT_START_DATE_BACKFILL') {
+        const m = (e.body.meta ?? {}) as { maintenances?: number; maintenanceTotal?: string; workOrders?: number };
+        confirm({
+          title: t('backfillTitle'),
+          description: t('backfillText', { maintenances: m.maintenances ?? 0, maintenanceTotal: m.maintenanceTotal ?? '0.00', workOrders: m.workOrders ?? 0 }),
+          confirmLabel: t('backfillConfirm'),
+          danger: true,
+          run: () => save(true),
+        });
+      } else toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -77,9 +89,10 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
           </Field>
         </div>
       </div>
+      {dialog}
       {editable && (
         <div className="flex justify-end">
-          <Button loading={busy} disabled={!dirty} onClick={save}>
+          <Button loading={busy} disabled={!dirty} onClick={() => void save()}>
             {t('save')}
           </Button>
         </div>

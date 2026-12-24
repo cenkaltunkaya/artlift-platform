@@ -10,6 +10,7 @@ export const JOB_NAMES = [
   'quotes',
   'contracts',
   'account',
+  'online_payments',
   'inspections',
   'staff',
   'work_orders',

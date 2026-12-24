@@ -966,7 +966,10 @@
       "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}",
       "survey_low": "Düşük memnuniyet puanı ({rating}/5) · {number} · {building} {elevator}",
       "postponed_due": "Ertelenen arıza bugün: {number} · {building} {elevator}",
-      "rescued": "Yolcular kurtarıldı: {number} · {building} {elevator}"
+      "rescued": "Yolcular kurtarıldı: {number} · {building} {elevator}",
+      "cancelled": "Arıza iptal edildi: {number} · {building} {elevator}",
+      "reassigned": "Arıza başka teknisyene verildi: {number} · {building} {elevator}",
+      "office_resolved": "Arıza ofisten kapatıldı: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -1004,6 +1007,8 @@
     },
     "workorder": {
       "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
+      "cancelled": "İş emri iptal edildi: {number} ({building})",
+      "removed": "İş emri ekibinden çıkarıldınız: {number} ({building})",
       "start_reminder": "Yarın başlıyor: {number} ({building})",
       "overdue": "Planlanan bitiş geçti: {number} ({building}), bitiş {plannedEnd}",
       "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
@@ -1026,6 +1031,7 @@
     "account": {
       "missing_price": "Ücreti eksik {count} bakım var; ücret girilince borç yazılır.",
       "red_label_hold": "Kırmızı etiketli asansörün bakımı: {elevator} ({building}) {number}. Borç yazılmadı; yazılsın mı, ofis karar vermeli.",
+      "maintenance_no_contract": "Sözleşmesiz asansöre bakım yapıldı: {elevator} ({building}) {number}. Borç yazılmadı; ücreti \"Ücreti eksik bakımlar\" listesinden girin.",
       "invoice_ready": "{period} dönemi faturalanacakları hazır ({count} satır).",
       "bayt_correction": "BAYT'a aktarılmış {number} satırı ters kaydedildi; BAYT'ta iade/düzeltme faturası gerekir."
     },
@@ -1068,7 +1074,9 @@
       "task_due": "Bir görevinizin zamanı geldi",
       "conversation_new": "Yeni müşteri mesajı ({number})",
       "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
-      "conversation_assigned": "Size müşteri mesajı atandı ({number})"
+      "conversation_assigned": "Size müşteri mesajı atandı ({number})",
+      "staff_handover_unowned": "Ayrılan personelden sahipsiz kalan işler var: {faults} arıza, {workOrders} iş emri, {onCallWeeks} nöbet haftası",
+      "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1106,7 +1114,9 @@
       "expiring": "{count, plural, one {# demirbaşın} other {# demirbaşın}} kalibrasyon / muayene / sigorta tarihi yaklaşıyor"
     },
     "staff": {
-      "documents_expiring": "{count, plural, one {# personel belgesinin} other {# personel belgesinin}} süresi doluyor veya doldu"
+      "documents_expiring": "{count, plural, one {# personel belgesinin} other {# personel belgesinin}} süresi doluyor veya doldu",
+      "handover_unowned": "Ayrılan personelden sahipsiz kalanlar: {faults} arıza havuzda, {workOrders} iş emri, {elevators} asansör, {onCallWeeks} nöbet haftası",
+      "handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri, {elevators} asansör, {onCallWeeks} nöbet haftası"
     },
     "maintenance": {
       "reassigned": "{period} için size {count} bakım devredildi"
@@ -1287,6 +1297,7 @@
         "office_resolve": "Arıza ofisten kapatıldı",
         "priority": "Arıza önceliği değişti",
         "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi",
+        "unseen_sms": "Yanıt vermeyen teknisyen için yetkililere SMS gönderildi",
         "seen": "Teknisyen arızayı gördü",
         "delete": "Arıza silindi",
         "restore": "Arıza geri getirildi",
@@ -1295,7 +1306,8 @@
         "survey_answer": "Memnuniyet anketi yanıtlandı",
         "postpone": "Arıza ertelendi",
         "unpostpone": "Arıza ertelemesi kaldırıldı",
-        "rescued": "Yolcular kurtarıldı"
+        "rescued": "Yolcular kurtarıldı",
+        "handover": "Arıza devredildi (personel ayrılışı)"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1486,6 +1498,7 @@
         "file": "Tahsilata belge eklendi",
         "handover": "Personel kasası teslim alındı",
         "online_failed": "Online ödeme başarısız oldu",
+        "online_expired": "Online ödemenin süresi doldu (ödenmedi)",
         "online_settings": "Online ödeme ayarları değişti",
         "online_start": "Online ödeme başlatıldı",
         "online_succeeded": "Online ödeme alındı",
@@ -1580,7 +1593,8 @@
         "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı",
         "delete": "İş emri silindi",
         "restore": "İş emri geri getirildi",
-        "postpone": "Şantiye ertelendi"
+        "postpone": "Şantiye ertelendi",
+        "handover": "İş emri devredildi (personel ayrılışı)"
       },
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
@@ -1907,6 +1921,8 @@
     "invalid_iban": "IBAN geçersiz (TR ile başlayan 26 karakter).",
     "invoice_columns_not_found": "Dosyada kaynak no ve fatura no sütunları bulunamadı.",
     "maintenance_price_set": "Bu bakımın ücreti zaten girilmiş.",
+    "account_start_date_backfill": "Başlangıç tarihi geri çekilirse eski işlere borç yazılacak: {maintenances} bakım (toplam {maintenanceTotal}, vergiler hariç) ve {workOrders} iş emri. Onay vermeden kaydedilmez.",
+    "account_start_date_owner_only": "Cari hesaplara hareket yazıldıktan sonra cari başlangıç tarihini yalnız firma sahibi değiştirebilir.",
     "red_label_decided": "Bu bakım için kırmızı etiket kararı zaten verildi.",
     "nothing_to_export": "Seçilen dönemde aktarılacak kayıt yok.",
     "nothing_to_pay": "Ödenecek bakiye yok.",
@@ -2690,7 +2706,8 @@
       "outOfHours": "Şu an mesai dışı. Arızalar nöbetçiye düşer:",
       "person": "{name}",
       "nobody": "Bu hafta nöbetçi atanmamış",
-      "handover": "Nöbet pazartesi {time}'da devredilir."
+      "handover": "Nöbet pazartesi {time}'da devredilir.",
+      "inactive": "Bu haftanın nöbeti pasife alınmış bir personelde kalmış. Arızalar ona düşmez; yeni nöbetçi seçin."
     },
     "hours": {
       "title": "Mesai saatleri",
@@ -2733,7 +2750,8 @@
     "confirmPast": "Geçmiş bir haftayı değiştiriyorsunuz.",
     "discard": "Vazgeç",
     "saveWeek": "Kaydet",
-    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}"
+    "unassignedAhead": "{count, plural, one {Önümüzdeki haftalardan birinde nöbetçi yok.} other {Önümüzdeki # haftada nöbetçi yok.}}",
+    "inactivePerson": "Pasif personel"
   },
   "pdf": {
     "maintenance": {
@@ -7283,7 +7301,10 @@
       "reminderIntervalDays": "Hatırlatma aralığı (gün)",
       "reminderIntervalDaysHint": "Aynı cariye bu süre içinde ikinci hatırlatma onay ister.",
       "startDate": "Cari başlangıç tarihi",
-      "startDateHint": "Bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz.",
+      "startDateHint": "Bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz. Tarihi silmek ya da geriye almak eski işlere borç yazdırabilir; program önce sorar.",
+      "backfillTitle": "Eski işlere borç yazılsın mı?",
+      "backfillText": "Başlangıç tarihini geri çekerseniz program bir saat içinde eski işlere kendiliğinden borç yazar: {maintenances} bakım (toplam {maintenanceTotal}, vergiler hariç) ve {workOrders} iş emri. Müşteriler bu borçları portalda görür; geri almak için her birini tek tek ters kaydetmek gerekir.",
+      "backfillConfirm": "Evet, borç yazılsın",
       "bankTitle": "Banka bilgisi (portal)",
       "bankHint": "Online ödeme kapalıyken portalda gösterilir.",
       "bankName": "Banka",
@@ -7443,6 +7464,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "ACİL - MAHSUR ARIZA {minutes} DAKİKADIR ÜSTLENİLMEDİ: {building} {elevator}. Arıza {number}. {link}",
       "FAULT_ON_CALL": "Nöbet arızası: {building} {elevator}. Arıza {number}. {link}",
       "FAULT_NO_ON_CALL": "Mesai dışı arıza, nöbetçi atanmamış: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_ASSIGNED": "Size arıza atandı: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_TRAPPED_UNSEEN": "ACİL - MAHSUR ARIZADA TEKNİSYEN {minutes} DAKİKADIR YANIT VERMEDİ: {building} {elevator}. Arıza {number}. {link}",
       "PASSWORD_RESET": "Artlift şifre sıfırlama kodunuz: {code}. 5 dakika geçerlidir. Kimseyle paylaşmayın.",
       "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor.",
       "SECURITY_2FA_DISABLED": "{company}: hesabınızda iki adımlı doğrulama kapatıldı. Bunu siz yapmadıysanız hemen şifrenizi değiştirin ve yöneticinize haber verin.",
@@ -7562,6 +7585,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "Mahsur arıza üstlenilmedi",
       "FAULT_ON_CALL": "Nöbet arızası",
       "FAULT_NO_ON_CALL": "Nöbetçisiz mesai dışı arıza",
+      "FAULT_ASSIGNED": "Mesai dışı arıza ataması",
+      "FAULT_TRAPPED_UNSEEN": "Mahsur arızada teknisyen yanıt vermedi",
       "NOTIFICATION": "Anlık bildirim",
       "PASSWORD_RESET": "Şifre sıfırlama kodu",
       "PASSWORD_RESET_EMAIL": "Şifre sıfırlama e-postası",
@@ -8279,7 +8304,10 @@
       "STAFF_CASH": "Personel kasasında para",
       "VEHICLE_STOCK": "Araç deposunda stok",
       "FUTURE_ON_CALL": "İleri tarihli nöbet",
-      "REMAINING_LEAVE": "Kalan izin günü"
+      "REMAINING_LEAVE": "Kalan izin günü",
+      "OPEN_FAULTS": "Üzerindeki açık arızalar",
+      "OPEN_WORK_ORDERS": "Açık iş emirleri",
+      "ELEVATOR_RESPONSIBILITY": "Sorumlu teknisyeni olduğu asansörler"
     },
     "warning": {
       "BALANCE_NEGATIVE": "Bakiye eksiye düşüyor (önden izin)",
@@ -8915,7 +8943,14 @@
       "reasonHint": "Açık maddeler varsa nasıl kapatılacağını yazın.",
       "archive": "Pasife al",
       "confirmTitle": "Personel pasife alınsın mı?",
-      "confirmText": "Kişi artık giriş yapamaz ve iş atanamaz. Kayıtları silinmez; gerekirse yeniden etkinleştirilebilir."
+      "confirmText": "Kişi artık giriş yapamaz ve iş atanamaz. Kayıtları silinmez; gerekirse yeniden etkinleştirilebilir.",
+      "elevatorCount": "{count} asansör",
+      "moreItems": "ve {count} kayıt daha",
+      "successor": "İşlerini devralacak kişi",
+      "successorNone": "Kimse (arızalar havuza döner)",
+      "successorHint": "Seçtiğiniz kişiye açık arızaları, sorumlusu olduğu iş emirleri, asansör kartlarındaki teknisyenliği ve ileri tarihli nöbetleri geçer. Seçmezseniz arızalar havuza döner, diğerleri boşalır ve ofise \"sahipsiz kalanlar\" bildirimi gider.",
+      "handoverDone": "{faults} arıza, {workOrders} iş emri, {elevators} asansör ve {onCallWeeks} nöbet haftası devredildi.",
+      "handoverUnowned": "{faults} arıza havuza döndü; {workOrders} iş emri, {elevators} asansör ve {onCallWeeks} nöbet haftası sahipsiz kaldı. Ofise bildirim gitti."
     },
     "staff": {
       "title": "Personel kartları",
@@ -9988,7 +10023,8 @@
       "FAULT": "Arızada kullanılan",
       "WORK_ORDER_MATERIAL": "İş emri malzemesi",
       "WORK_ORDER_EXPENSE": "İş emri harcaması",
-      "UNREGISTERED_PART": "Kayıtsız parça"
+      "UNREGISTERED_PART": "Kayıtsız parça",
+      "PARTS_SALE": "Yedek parça satışı"
     },
     "dash": {
       "title": "Yönetim paneli",
@@ -11590,6 +11626,7 @@
       "quotes": "Teklif süre dolumu ve hatırlatma",
       "contracts": "Sözleşme uzatma ve süre dolumu",
       "account": "Cari hatırlatmaları",
+      "online_payments": "Bekleyen online ödemelerin sorgulanması",
       "inspections": "Denetim hatırlatmaları",
       "staff": "Personel taramaları",
       "work_orders": "İş emri hatırlatmaları",

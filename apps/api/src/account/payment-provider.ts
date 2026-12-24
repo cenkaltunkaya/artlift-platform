@@ -36,10 +36,25 @@ export interface CheckoutResult {
   /** Kart verisi içermeyen özet (kayıt için) */
   summary: Record<string, unknown>;
 }
+/**
+ * Bekleyen ödemenin sorgu sonucu (geri dönüş gelmeyen girişimler için arka plan işi sorar).
+ * SUCCESS: para çekildi. FAILURE: sağlayıcı açıkça red bildirdi (müşteri aynı formda yeniden deneyebilir).
+ * PENDING: ödeme henüz tamamlanmadı ya da durum belli değil.
+ */
+export type PaymentQueryState = 'SUCCESS' | 'FAILURE' | 'PENDING';
+export interface PaymentQueryResult extends CheckoutResult {
+  state: PaymentQueryState;
+}
 export interface PaymentProvider {
   readonly name: 'IYZICO' | 'FAKE';
   initialize(input: CheckoutInput): Promise<CheckoutSession>;
+  /** Geri dönüşten sonra sonuç doğrulaması (geri dönüş = müşteri formu bitirdi; başarılı değilse başarısızdır). */
   retrieve(token: string, conversationId: string, locale: string): Promise<CheckoutResult>;
+  /**
+   * Geri dönüş gelmeden durum sorgusu. `retrieve`'den farkı: tamamlanmamış ödeme "başarısız" değil PENDING döner;
+   * çağıran, form süresi dolmadan girişimi kapatmaz. Ağ/sağlayıcı hatasında fırlatır (çağıran sonra yeniden dener).
+   */
+  query(token: string, conversationId: string, locale: string): Promise<PaymentQueryResult>;
 }
 
 export interface PaymentGateway {
@@ -89,7 +104,8 @@ export class IyzicoProvider implements PaymentProvider {
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
-  private async post(path: string, body: Record<string, unknown>) {
+  /** `strict`: HTTP 5xx ya da okunamayan yanıtta fırlatır (durum sorgusu; arıza "ödenmedi" sayılmasın). */
+  private async post(path: string, body: Record<string, unknown>, strict = false) {
     const text = JSON.stringify(body);
     const res = await this.fetchFn(`${this.baseUrl.replace(/\/$/, '')}${path}`, {
       method: 'POST',
@@ -98,6 +114,9 @@ export class IyzicoProvider implements PaymentProvider {
       signal: AbortSignal.timeout(20_000),
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (strict && ((typeof res.status === 'number' && res.status >= 500) || typeof json.status !== 'string')) {
+      throw new Error(`IYZICO_QUERY_UNAVAILABLE ${typeof res.status === 'number' ? res.status : ''}`.trim());
+    }
     return json;
   }
 
@@ -137,8 +156,9 @@ export class IyzicoProvider implements PaymentProvider {
     return { token: r.token, paymentPageUrl: typeof r.paymentPageUrl === 'string' ? r.paymentPageUrl : null, checkoutFormContent: typeof r.checkoutFormContent === 'string' ? r.checkoutFormContent : null };
   }
 
-  async retrieve(token: string, conversationId: string, locale: string): Promise<CheckoutResult> {
-    const r = await this.post('/payment/iyzipos/checkoutform/auth/ecom/detail', { locale: locale === 'tr' ? 'tr' : 'en', conversationId, token });
+  /** Ödeme formu sorgusu (CF retrieve): ham yanıt + imza doğrulaması. */
+  private async detail(token: string, conversationId: string, locale: string, strict = false) {
+    const r = await this.post('/payment/iyzipos/checkoutform/auth/ecom/detail', { locale: locale === 'tr' ? 'tr' : 'en', conversationId, token }, strict);
     let signatureOk = true;
     if (typeof r.signature === 'string') {
       // Tutar alanlarının metin biçimi sürüme göre değişebiliyor: iki biçim de denenir.
@@ -147,7 +167,7 @@ export class IyzicoProvider implements PaymentProvider {
       if (!signatureOk) this.logger.error('Ödeme sonucu imzası doğrulanamadı');
     }
     const success = r.status === 'success' && r.paymentStatus === 'SUCCESS' && signatureOk;
-    return {
+    const result: CheckoutResult = {
       success,
       conversationId: typeof r.conversationId === 'string' ? r.conversationId : null,
       token: typeof r.token === 'string' ? r.token : token,
@@ -156,6 +176,24 @@ export class IyzicoProvider implements PaymentProvider {
       errorCode: success ? null : String(r.errorCode ?? (signatureOk ? r.paymentStatus ?? 'FAILURE' : 'SIGNATURE_MISMATCH')),
       summary: safeSummary(r),
     };
+    return { r, signatureOk, result };
+  }
+
+  async retrieve(token: string, conversationId: string, locale: string): Promise<CheckoutResult> {
+    return (await this.detail(token, conversationId, locale)).result;
+  }
+
+  /**
+   * Ödeme sorgulama (geri dönüş gelmeyen girişim): iyzico'nun ödeme formu sorgu ucu (`checkoutform/auth/ecom/detail`)
+   * belirteçle çağrılır; geri dönüşteki doğrulamayla aynı uç ve aynı imza denetimi. Yalnız `status=success` +
+   * `paymentStatus=SUCCESS` + imza tutuyorsa SUCCESS. `paymentStatus=FAILURE` ya da imzası tutmayan "başarılı" yanıt
+   * FAILURE; geri kalan her şey (form tamamlanmamış, 3D doğrulaması sürüyor, bilinmeyen durum) PENDING. Okunamayan
+   * yanıtta (HTTP hatası, JSON değil, `status` yok) fırlatır: sağlayıcı arızası "ödenmedi" sayılmaz.
+   */
+  async query(token: string, conversationId: string, locale: string): Promise<PaymentQueryResult> {
+    const { r, signatureOk, result } = await this.detail(token, conversationId, locale, true);
+    const state: PaymentQueryState = result.success ? 'SUCCESS' : r.paymentStatus === 'FAILURE' || (r.paymentStatus === 'SUCCESS' && !signatureOk) ? 'FAILURE' : 'PENDING';
+    return { ...result, state };
   }
 }
 
@@ -164,13 +202,16 @@ export class IyzicoProvider implements PaymentProvider {
  */
 export class FakePaymentProvider implements PaymentProvider {
   readonly name = 'FAKE' as const;
-  private readonly sessions = new Map<string, { conversationId: string; amount: string; result: 'SUCCESS' | 'FAILURE'; paidPrice?: string }>();
+  private readonly sessions = new Map<string, { conversationId: string; amount: string; result: 'SUCCESS' | 'FAILURE'; paidPrice?: string; completed: boolean }>();
   readonly initialized: CheckoutInput[] = [];
   retrieveCount = 0;
+  queryCount = 0;
+  /** Test: sorgu bir kez ağ hatası versin. */
+  queryError: Error | null = null;
 
   async initialize(i: CheckoutInput): Promise<CheckoutSession> {
     const token = `fake-${randomBytes(12).toString('hex')}`;
-    this.sessions.set(token, { conversationId: i.conversationId, amount: i.amount, result: 'SUCCESS' });
+    this.sessions.set(token, { conversationId: i.conversationId, amount: i.amount, result: 'SUCCESS', completed: false });
     this.initialized.push(i);
     return { token, paymentPageUrl: `${i.callbackUrl}?fake=1`, checkoutFormContent: null };
   }
@@ -178,6 +219,15 @@ export class FakePaymentProvider implements PaymentProvider {
   setResult(token: string, result: 'SUCCESS' | 'FAILURE', paidPrice?: string) {
     const s = this.sessions.get(token);
     if (s) Object.assign(s, { result, paidPrice });
+  }
+
+  /**
+   * Test: müşteri formu tamamladı (para çekildi ya da kart reddedildi) ama geri dönüş çağrısı gelmedi. Bu çağrılmadan
+   * `query` PENDING döner: geri dönüşü gelmeyen sahte girişim arka plan işiyle kendiliğinden "ödendi" olmaz.
+   */
+  complete(token: string, result: 'SUCCESS' | 'FAILURE' = 'SUCCESS', paidPrice?: string) {
+    const s = this.sessions.get(token);
+    if (s) Object.assign(s, { result, paidPrice, completed: true });
   }
 
   async retrieve(token: string): Promise<CheckoutResult> {
@@ -194,6 +244,22 @@ export class FakePaymentProvider implements PaymentProvider {
       errorCode: success ? null : 'CARD_DECLINED',
       summary: { status: success ? 'success' : 'failure', paymentStatus: s.result },
     };
+  }
+
+  async query(token: string, _conversationId?: string, _locale?: string): Promise<PaymentQueryResult> {
+    this.queryCount++;
+    if (this.queryError) {
+      const e = this.queryError;
+      this.queryError = null;
+      throw e;
+    }
+    const s = this.sessions.get(token);
+    if (!s || !s.completed) {
+      return { state: 'PENDING', success: false, conversationId: s?.conversationId ?? null, token, paidPrice: null, providerPaymentId: null, errorCode: s ? 'NOT_COMPLETED' : 'NOT_FOUND', summary: { status: 'failure' } };
+    }
+    const r = await this.retrieve(token);
+    this.retrieveCount--;
+    return { ...r, state: r.success ? 'SUCCESS' : 'FAILURE' };
   }
 }
 

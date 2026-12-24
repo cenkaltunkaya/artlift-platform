@@ -322,8 +322,13 @@ export type OffboardingItem =
   | { key: 'ADVANCE_DEBT' | 'OWED_TO_STAFF' | 'STAFF_CASH'; amount: string }
   | { key: 'PENDING_EXPENSES'; count: number }
   | { key: 'VEHICLE_STOCK'; depots: { id: string; name: string; lines: number }[] }
+  | { key: 'OPEN_FAULTS' | 'OPEN_WORK_ORDERS'; count: number; items: { id: string; number: string }[] }
+  | { key: 'ELEVATOR_RESPONSIBILITY'; count: number }
   | { key: 'FUTURE_ON_CALL'; weeks: string[] }
   | { key: 'REMAINING_LEAVE'; days: string };
+
+/** Ayrılışta işlerin devri özeti (devralan yoksa arızalar havuza döner, diğerleri boşalır). */
+export type HandoverSummary = { successorId: string | null; faults: number; workOrders: number; elevators: number; onCallWeeks: number };
 
 export type Approvals = {
   leaves: {

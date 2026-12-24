@@ -13,6 +13,9 @@ import {
   postponeStartMs,
   type PostponeFaultInput,
   type RescueFaultInput,
+  FAULT_CANCELLED_NOTIFICATION,
+  FAULT_OFFICE_RESOLVED_NOTIFICATION,
+  FAULT_REASSIGNED_NOTIFICATION,
   FAULT_RESCUED_NOTIFICATION,
   faultTargetMinutes,
   faultTargetStatus,
@@ -67,6 +70,11 @@ const dayStart = (d: string) => new Date(`${d}T00:00:00+03:00`);
 
 /** Mahsur kalma SMS'i en fazla bu kadar kez gönderilir (ilk + tekrarlar). */
 export const MAX_TRAPPED_ALERTS = 6;
+/**
+ * Denetim 24.12.2026 (backend-saha-01): atanmış ama atanan kişinin henüz tepki vermediği arıza ("Gördüm" / "Yola
+ * çıktım" yok, sahaya varılmamış). Mahsur kalmada bu durum "üstlenildi" sayılmaz; tekrar uyarıları sürer.
+ */
+const UNSEEN_ASSIGNED: Prisma.FaultWhereInput = { status: 'ASSIGNED', seenAt: null, departedAt: null, arrivedAt: null };
 
 const userRef = { select: { id: true, firstName: true, lastName: true, phone: true } } as const;
 const closerRef = { select: { id: true, firstName: true, lastName: true } } as const;
@@ -425,14 +433,21 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return r.onLeave ? null : r.user;
   }
 
-  /** Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri. */
+  /**
+   * Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri.
+   * Denetim 24.12.2026: ayardaki pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
+   */
   private async alertUserIds(tenantId: string) {
     const cfg = await this.settings.faultSettings(tenantId);
-    if (cfg.alertUserIds.length) return cfg.alertUserIds;
-    const owners = await this.prisma.tx(tenantId, (tx) =>
-      tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } }),
-    );
-    return owners.map((o) => o.id);
+    return this.prisma.tx(tenantId, async (tx) => {
+      if (cfg.alertUserIds.length) {
+        const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: cfg.alertUserIds } }, select: { id: true } })).map((u) => u.id));
+        const ids = cfg.alertUserIds.filter((id) => active.has(id));
+        if (ids.length) return ids;
+      }
+      const owners = await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } });
+      return owners.map((o) => o.id);
+    });
   }
 
   private notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {
@@ -458,9 +473,28 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
     const onCall = outOfHours && !input.assigneeId ? await this.onCallUser(auth.tenantId, now) : null;
     // Personele SMS yalnızca mesai dışında (proje sahibinin kararı, 09.12.2026); mesai içinde uygulama + anlık bildirim.
-    const smsKind = input.trapped ? (outOfHours ? 'FAULT_TRAPPED' : null) : onCall ? 'FAULT_ON_CALL' : outOfHours && !input.assigneeId ? 'FAULT_NO_ON_CALL' : null;
+    // Denetim 24.12.2026 (backend-saha-02): mesai dışında elle atanan kişiye de SMS gider (mahsurda yetkililerle birlikte
+    // listeye girer; diğerlerinde "Size arıza atandı"). Kendine açan teknisyene gitmez.
+    const manual = outOfHours && input.assigneeId && !self ? input.assigneeId : null;
+    const smsKind = input.trapped
+      ? outOfHours
+        ? 'FAULT_TRAPPED'
+        : null
+      : onCall
+        ? 'FAULT_ON_CALL'
+        : manual
+          ? 'FAULT_ASSIGNED'
+          : outOfHours && !input.assigneeId
+            ? 'FAULT_NO_ON_CALL'
+            : null;
     const alertIds = input.trapped ? await this.alertUserIds(auth.tenantId) : [];
-    const smsTo = !smsKind ? [] : smsKind === 'FAULT_ON_CALL' ? [onCall!.id] : [...(onCall ? [onCall.id] : []), ...(alertIds.length ? alertIds : await this.alertUserIds(auth.tenantId))];
+    const smsTo = !smsKind
+      ? []
+      : smsKind === 'FAULT_ON_CALL'
+        ? [onCall!.id]
+        : smsKind === 'FAULT_ASSIGNED'
+          ? [manual!]
+          : [...(onCall ? [onCall.id] : []), ...(manual ? [manual] : []), ...(alertIds.length ? alertIds : await this.alertUserIds(auth.tenantId))];
 
     const created = await this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.elevator.findUnique({ where: { id: input.elevatorId }, select: { id: true, code: true, name: true, archivedAt: true, runState: true, buildingId: true, building: { select: { name: true, address: true, customerId: true } } } });
@@ -598,20 +632,39 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (!f) throw Errors.notFound();
       if (f.status !== 'OPEN' && f.status !== 'ASSIGNED') throw Errors.conflict('FAULT_NOT_ASSIGNABLE');
       await this.assertStaff(tx, userId);
-      const onLeave = (await this.onCall.onLeaveIds(auth.tenantId, localParts(new Date()).date, tx)).has(userId);
-      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', assigneeId: userId, assignedAt: new Date(), departedAt: null, seenAt: null, assignMethod: 'ASSIGN', version: { increment: 1 } } });
-      await this.notifyUsers(tx, auth.tenantId, [userId], f.trapped ? 'fault.trapped' : 'fault.assigned', {
-        faultId: id,
-        number: f.number,
-        building: f.elevator.building.name,
-        elevator: f.elevator.name,
-        trapped: f.trapped,
+      const now = new Date();
+      const onLeave = (await this.onCall.onLeaveIds(auth.tenantId, localParts(now).date, tx)).has(userId);
+      await tx.fault.update({
+        where: { id },
+        data: {
+          status: 'ASSIGNED',
+          assigneeId: userId,
+          assignedAt: now,
+          departedAt: null,
+          seenAt: null,
+          assignMethod: 'ASSIGN',
+          // Denetim 24.12.2026 (backend-saha-01): mahsur arızada yeni kişi görene kadar tekrar uyarısı baştan sayılır.
+          ...(f.trapped && !f.rescuedAt ? { alertCount: 1, lastAlertAt: now } : {}),
+          version: { increment: 1 },
+        },
       });
-      // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye mesai içinde de SMS (mesai dışı kuralına ek).
-      if ((await usersWithoutPush(tx, [userId])).length && isWorkingTime(new Date(), await this.settings.workHours(auth.tenantId))) {
+      const data = { number: f.number, building: f.elevator.building.name, elevator: f.elevator.name };
+      await this.notifyUsers(tx, auth.tenantId, [userId], f.trapped ? 'fault.trapped' : 'fault.assigned', { faultId: id, ...data, trapped: f.trapped });
+      // Denetim 24.12.2026 (backend-saha-07): işi üzerinden alınan teknisyene haber. Arızayı artık açamayacağı için
+      // bildirim arıza sayfasına bağlanmaz (faultId yok). Devreden kişinin kendisine gitmez.
+      if (f.assigneeId && f.assigneeId !== userId && f.assigneeId !== auth.userId) await this.notifyUsers(tx, auth.tenantId, [f.assigneeId], FAULT_REASSIGNED_NOTIFICATION, data);
+      const inHours = isWorkingTime(now, await this.settings.workHours(auth.tenantId));
+      const params = async () => ({ ...data, address: f.elevator.building.address ?? '', link: `${await this.notify.origin(auth.tenantId, tx)}/field/faults/${id}` });
+      if (!inHours) {
+        // Denetim 24.12.2026 (backend-saha-02): mesai dışında atanan kişiye SMS (kendine atayana gitmez).
+        if (userId !== auth.userId) {
+          const kind = f.trapped ? 'FAULT_TRAPPED' : 'FAULT_ASSIGNED';
+          await this.notify.toStaff(tx, auth.tenantId, [userId], kind, await params(), { ref: { type: 'fault', id }, dedupe: `${kind}:${id}:assign:${userId}` });
+        }
+      } else if ((await usersWithoutPush(tx, [userId])).length) {
+        // Aşama 14 (Karar 8): anlık bildirim alamayan kişiye mesai içinde de SMS.
         const kind = f.trapped ? 'FAULT_TRAPPED' : 'FAULT_ON_CALL';
-        const link = `${await this.notify.origin(auth.tenantId, tx)}/field/faults/${id}`;
-        await this.notify.toStaff(tx, auth.tenantId, [userId], kind, { building: f.elevator.building.name, address: f.elevator.building.address ?? '', elevator: f.elevator.name, number: f.number, link }, { ref: { type: 'fault', id }, dedupe: `${kind}:${id}:nopush:${userId}` });
+        await this.notify.toStaff(tx, auth.tenantId, [userId], kind, await params(), { ref: { type: 'fault', id }, dedupe: `${kind}:${id}:nopush:${userId}` });
       }
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.assign', entityType: 'fault', entityId: id, before: { assigneeId: f.assigneeId }, after: { assigneeId: userId, onLeave }, ip });
       // İzindeki kişiye atama engellenmez (ofis bilerek yapabilir) ama uyarı döner.
@@ -825,7 +878,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    */
   async officeResolve(auth: AuthContext, id: string, input: OfficeResolveFaultInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, elevatorId: true, assigneeId: true } });
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, elevatorId: true, assigneeId: true, elevator: { select: { name: true, building: { select: { name: true } } } } } });
       if (!f) throw Errors.notFound();
       if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
       if (input.technicianId) await this.assertStaff(tx, input.technicianId);
@@ -857,6 +910,15 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId },
         ip,
       });
+      // Denetim 24.12.2026 (backend-saha-07): işi üzerinde taşıyan teknisyene haber (boşuna yola çıkmasın). Kapatan
+      // kişinin kendisine gitmez. Arıza başka teknisyenin adına kapatıldıysa eski atanan arızayı açamaz: bağlantı yok.
+      if (f.assigneeId && f.assigneeId !== auth.userId)
+        await this.notifyUsers(tx, auth.tenantId, [f.assigneeId], FAULT_OFFICE_RESOLVED_NOTIFICATION, {
+          ...(assigneeId === f.assigneeId ? { faultId: id } : {}),
+          number: f.number,
+          building: f.elevator.building.name,
+          elevator: f.elevator.name,
+        });
       return { ok: true, number: f.number };
     });
   }
@@ -875,6 +937,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   private async cancelIn(tx: Tx, auth: AuthContext, f: Prisma.FaultGetPayload<object>, reason: string, ip: string) {
     await tx.fault.update({ where: { id: f.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
     await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.cancel', entityType: 'fault', entityId: f.id, after: { number: f.number, reason }, ip });
+    // Denetim 24.12.2026 (backend-saha-07): işi üzerinde taşıyan teknisyene haber (iptal edenin kendisine gitmez).
+    if (f.assigneeId && f.assigneeId !== auth.userId) {
+      const e = await tx.elevator.findUnique({ where: { id: f.elevatorId }, select: { name: true, building: { select: { name: true } } } });
+      await this.notifyUsers(tx, auth.tenantId, [f.assigneeId], FAULT_CANCELLED_NOTIFICATION, { faultId: f.id, number: f.number, building: e?.building.name ?? '', elevator: e?.name ?? '' });
+    }
     await this.cancelPartRequests(tx, auth, f.id, ip);
     await this.restoreRunStateAfterCancel(tx, auth, f, ip);
   }
@@ -1220,7 +1287,12 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * Üstlenilmemiş mahsur kalmalı arızalar için uyarıyı tekrarlar (ayardaki dakikada bir, en fazla 6 kez). Tekrarlar
    * yalnız uygulama bildirimidir (18.12.2026 Cenk: SMS bir kez yeter): mesai içinde teknisyenlere, mesai dışında
    * nöbetçiye ve yetkililere.
-   * Zamanlayıcı her dakika çağırır; tüm firmalar taranır. Dönen değer: gönderilen uyarı sayısı.
+   *
+   * Denetim 24.12.2026 (backend-saha-01): nöbetçiye kendiliğinden (ya da ofisçe elle) atanmış ama atanan kişinin henüz
+   * "Gördüm" / "Yola çıktım" demediği ve sahaya varmadığı arıza da üstlenilmemiş sayılır. Bu arızada tekrar atanan
+   * kişiye, ayrıca mesai dışında nöbetçi + yetkililere, mesai içinde arıza atama yetkisi olanlara gider; mesai dışında
+   * açılmış arızada ilk tekrarla birlikte yetkililere BİR KEZ "yanıt vermedi" SMS'i kuyruğa girer.
+   * Zamanlayıcı her dakika çağırır; tüm firmalar taranır. Dönen değer: uyarısı tekrarlanan arıza sayısı.
    */
   async escalate(now = new Date()) {
     let sent = 0;
@@ -1228,10 +1300,18 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     for (const t of tenants) {
       const cfg = await this.settings.faultSettings(t.id);
+      const waiting: Prisma.FaultWhereInput = {
+        trapped: true,
+        rescuedAt: null,
+        deletedAt: null,
+        alertCount: { lt: MAX_TRAPPED_ALERTS },
+        lastAlertAt: { lte: new Date(now.getTime() - cfg.escalationMinutes * 60_000) },
+        OR: [{ status: 'OPEN' }, UNSEEN_ASSIGNED],
+      };
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
-          where: { trapped: true, status: 'OPEN', rescuedAt: null, alertCount: { lt: MAX_TRAPPED_ALERTS }, lastAlertAt: { lte: new Date(now.getTime() - cfg.escalationMinutes * 60_000) } },
-          select: { id: true, number: true, elevator: { select: { name: true, building: { select: { name: true, address: true } } } } },
+          where: waiting,
+          select: { id: true, number: true, status: true, assigneeId: true, outOfHours: true, unclaimedSmsAt: true, createdAt: true, assignedAt: true, elevator: { select: { name: true, building: { select: { name: true, address: true } } } } },
         }),
       );
       if (!due.length) continue;
@@ -1239,14 +1319,42 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       // mesai dışında nöbetçiye ve seçili yetkililere.
       const inHours = isWorkingTime(now, await this.settings.workHours(t.id));
       const onCall = inHours ? null : await this.onCallUser(t.id, now);
-      const offHours = inHours ? [] : [...new Set([...(onCall ? [onCall.id] : []), ...(await this.alertUserIds(t.id))])];
+      const alertIds = await this.alertUserIds(t.id);
+      const offHours = inHours ? [] : [...new Set([...(onCall ? [onCall.id] : []), ...alertIds])];
+      const origin = await this.notify.origin(t.id);
       for (const f of due) {
-        await this.prisma.tx(t.id, async (tx) => {
-          await tx.fault.update({ where: { id: f.id }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
-          const ids = inHours ? (await this.claimers(tx, t.id, now)).map((u) => u.id) : offHours;
-          await this.notifyUsers(tx, t.id, ids, 'fault.trapped', { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true });
+        const done = await this.prisma.tx(t.id, async (tx) => {
+          // Koşullu yazım: tarama ile aynı anda "Gördüm" denmiş, üstlenilmiş ya da kapanmışsa tekrar gitmez.
+          const { count } = await tx.fault.updateMany({ where: { AND: [{ id: f.id }, waiting] }, data: { alertCount: { increment: 1 }, lastAlertAt: now } });
+          if (!count) return 0;
+          const data = { faultId: f.id, number: f.number, building: f.elevator.building.name, elevator: f.elevator.name, trapped: true };
+          if (f.status === 'OPEN') {
+            const ids = inHours ? (await this.claimers(tx, t.id, now)).map((u) => u.id) : offHours;
+            await this.notifyUsers(tx, t.id, ids, 'fault.trapped', data);
+            return 1;
+          }
+          // Atanmış ama yanıt verilmemiş: atanan kişi + onu değiştirebilecek kişiler.
+          const watchers = inHours ? await usersWithPermission(tx, 'fault.assign') : offHours;
+          await this.notifyUsers(tx, t.id, [...(f.assigneeId ? [f.assigneeId] : []), ...watchers], 'fault.trapped', data);
+          if (f.outOfHours && !f.unclaimedSmsAt) {
+            const marked = await tx.fault.updateMany({ where: { id: f.id, unclaimedSmsAt: null }, data: { unclaimedSmsAt: now } });
+            if (marked.count) {
+              const minutes = Math.max(1, Math.floor((now.getTime() - (f.assignedAt ?? f.createdAt).getTime()) / 60_000));
+              const recipients = alertIds.filter((id) => id !== f.assigneeId);
+              const n = await this.notify.toStaff(
+                tx,
+                t.id,
+                recipients,
+                'FAULT_TRAPPED_UNSEEN',
+                { building: f.elevator.building.name, elevator: f.elevator.name, number: f.number, minutes: String(minutes), link: `${origin}/field/faults/${f.id}` },
+                { ref: { type: 'fault', id: f.id }, dedupe: `FAULT_TRAPPED_UNSEEN:${f.id}` },
+              );
+              await this.audit.log(tx, { tenantId: t.id, action: 'fault.unseen_sms', entityType: 'fault', entityId: f.id, after: { number: f.number, minutes, assigneeId: f.assigneeId, recipients: n } });
+            }
+          }
+          return 1;
         });
-        sent++;
+        sent += done;
       }
     }
     return sent;

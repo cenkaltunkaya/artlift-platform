@@ -22,6 +22,8 @@ export type OnCallUser = {
   lastName: string;
   phone: string;
   onLeave?: boolean;
+  /** Pasife alınmış personel: nöbetçi sayılmaz, hafta yeniden atanmalı. */
+  inactive?: boolean;
 };
 type LeaveSpan = { user: { id: string } | null; startDate: string; endDate: string };
 type Week = {
@@ -38,6 +40,8 @@ type NowResponse = {
   weekStart: string;
   user: OnCallUser | null;
   onLeave?: boolean;
+  /** Nöbet haftası pasife alınmış bir personelde kalmış (nöbetçi yok sayılır). */
+  inactiveUser?: boolean;
 };
 
 const WEEKS = 12;
@@ -52,7 +56,7 @@ function NowCard({ workHours }: { workHours?: WorkHours }) {
   const t = useTranslations('onCall');
   const now = useQuery({ queryKey: ['on-call', 'now'], queryFn: () => api<NowResponse>('/on-call/now'), refetchInterval: 60_000 });
   if (!now.data) return <Skeleton className="h-28" />;
-  const { inWorkHours, user, onLeave } = now.data;
+  const { inWorkHours, user, onLeave, inactiveUser } = now.data;
   return (
     <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
       <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', inWorkHours ? 'bg-success/10 text-success' : 'bg-brand-soft text-brand')}>
@@ -66,7 +70,7 @@ function NowCard({ workHours }: { workHours?: WorkHours }) {
             {onLeave && <Badge tone="danger">{t('onLeave')}</Badge>}
           </p>
         ) : (
-          <p className="mt-0.5 text-lg font-semibold text-warning">{t('now.nobody')}</p>
+          <p className="mt-0.5 text-lg font-semibold text-warning">{inactiveUser ? t('now.inactive') : t('now.nobody')}</p>
         )}
         {workHours && <p className="mt-1 text-[13px] text-muted">{t('now.handover', { time: workHours.handoverTime })}</p>}
       </div>
@@ -171,6 +175,7 @@ function WeekRow({
           {day(week.weekStart)} – {day(week.weekEnd, true)}
         </span>
         {isCurrent && <Badge tone="brand">{t('thisWeek')}</Badge>}
+        {week.user?.inactive && !past && <Badge tone="danger">{t('inactivePerson')}</Badge>}
         {week.user &&
           leaves.some(
             (l) => l.user?.id === week.user!.id && l.startDate <= week.weekEnd && l.endDate >= week.weekStart,

@@ -527,7 +527,7 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
     await this.insertPrices(tx, auth, prices, periodStart, 'RENEWAL', quoteId);
     const newEnd = defaultContractEnd(periodStart);
     const end = newEnd > dayText(c.endDate) ? newEnd : dayText(c.endDate);
-    await tx.contract.update({ where: { id: contractId }, data: { status: 'ACTIVE', endDate: toDay(end), version: { increment: 1 } } });
+    await tx.contract.update({ where: { id: contractId }, data: { status: 'ACTIVE', endDate: toDay(end), autoRenewedFrom: null, version: { increment: 1 } } });
     await catchActive(tx.contractElevator.updateMany({ where: { contractId, removedOn: null }, data: { active: true } }));
     await this.audit.log(tx, {
       tenantId: auth.tenantId,
@@ -541,16 +541,25 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
     return { endDate: end };
   }
 
-  /** Yenileme teklifi için: sözleşmenin dönem sonundaki fiyatları ve yeni dönem başı. */
-  async renewalBasis(tx: Tx, contractId: string) {
-    const c = await tx.contract.findUnique({ where: { id: contractId }, select: contractSelect });
+  /**
+   * Yenileme teklifi için: sözleşmenin dönem sonundaki fiyatları ve yeni fiyatın geçerli olacağı dönem başı
+   * (kural: `renewalPeriodStart`; docs/01 "Yenileme").
+   */
+  async renewalBasis(tx: Tx, contractId: string, day = today()) {
+    const c = await tx.contract.findUnique({ where: { id: contractId }, select: { ...contractSelect, autoRenewedFrom: true } });
     if (!c) return null;
     const end = dayText(c.endDate);
+    const live = c.elevators.filter((e) => !e.removedOn && !e.elevator.archivedAt);
     return {
       contract: c,
-      periodStart: addDays(end, 1),
-      elevators: c.elevators
-        .filter((e) => !e.removedOn && !e.elevator.archivedAt)
+      periodStart: renewalPeriodStart({
+        status: c.status,
+        endDate: end,
+        autoRenewedFrom: dayOrNull(c.autoRenewedFrom),
+        priceDates: live.flatMap((e) => e.prices.map((p) => dayText(p.validFrom))),
+        day,
+      }),
+      elevators: live
         .map((e) => ({ elevator: e.elevator, price: priceAt(e.prices, end) }))
         .filter((e): e is { elevator: typeof e.elevator; price: NonNullable<typeof e.price> } => e.price !== null),
     };
@@ -734,8 +743,13 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       for (const c of ended) {
         if (c.autoRenew) {
           let end = dayText(c.endDate);
-          while (end < day) end = defaultContractEnd(addDays(end, 1));
-          await tx.contract.update({ where: { id: c.id }, data: { endDate: toDay(end), version: { increment: 1 } } });
+          let periodStart = addDays(end, 1);
+          while (end < day) {
+            periodStart = addDays(end, 1);
+            end = defaultContractEnd(periodStart);
+          }
+          // Dönem başı saklanır: uzamadan sonra açılan yenileme (zam) teklifi bu döneme tarihlenir (bir yıl sonraya değil).
+          await tx.contract.update({ where: { id: c.id }, data: { endDate: toDay(end), autoRenewedFrom: toDay(periodStart), version: { increment: 1 } } });
           await this.audit.log(tx, { tenantId: tenantId, action: 'contract.auto_renew', entityType: 'contract', entityId: c.id, before: { endDate: dayText(c.endDate) }, after: { endDate: end } });
           result.renewed++;
         } else {
@@ -760,6 +774,22 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
     });
     return result;
   }
+}
+
+/**
+ * Yenileme (zam) teklifinde yeni fiyatın geçerli olacağı gün (docs/01 "Yenileme"; denetim backend-para-03).
+ * Olağan durum: bitişin ertesi günü. Sözleşme kendiliğinden uzadıysa ve içinde bulunulan dönem için henüz ücret
+ * belirlenmediyse (o dönemde fiyat satırı yok), dönemin ilk yarısında açılan teklif bu dönemin başına tarihlenir;
+ * yoksa 2 Ocak'ta açılan zam teklifi bir yıl sonraya (ertesi yılın 1 Ocak'ına) kayardı.
+ */
+export function renewalPeriodStart(c: { status: string; endDate: string; autoRenewedFrom: string | null; priceDates: string[]; day: string }): string {
+  const next = addDays(c.endDate, 1);
+  const from = c.autoRenewedFrom;
+  if (c.status !== 'ACTIVE' || !from) return next;
+  // Saklanan dönem başı bugünkü bitişle tutmuyorsa (bitiş elle değiştirilmiş) ya da gün dönemin dışındaysa güvenilmez.
+  if (defaultContractEnd(from) !== c.endDate || c.day < from || c.day > c.endDate) return next;
+  if (c.priceDates.some((d) => d >= from)) return next;
+  return daysBetween(from, c.day) < daysBetween(c.day, next) ? from : next;
 }
 
 function isoDay(v: unknown): string | null {

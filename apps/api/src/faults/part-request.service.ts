@@ -988,7 +988,12 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
 
   /** Arıza ayarlarındaki yetkililer; seçilmemişse firma yetkilileri (mahsur kalma uyarısıyla aynı kural). */
   private async alertUserIds(tx: Tx, configured: string[]) {
-    if (configured.length) return configured;
+    // Denetim 24.12.2026: pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
+    if (configured.length) {
+      const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: configured } }, select: { id: true } })).map((u) => u.id));
+      const ids = configured.filter((id) => active.has(id));
+      if (ids.length) return ids;
+    }
     const owners = await tx.user.findMany({
       where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } },
       select: { id: true },

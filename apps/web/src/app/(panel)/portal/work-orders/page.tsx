@@ -45,13 +45,13 @@ export default function PortalWorkOrdersPage() {
                       {w.canAcknowledge && <Badge tone="brand">{t('ackWaiting')}</Badge>}
                     </span>
                     <span className="mt-1 block truncate font-medium">{w.title || w.building.name}</span>
-                    <span className="block truncate text-[13px] text-muted">
+                    <span className="block truncate text-[0.8125rem] text-muted">
                       <span className="font-mono">{w.number}</span> · {w.building.name}
                       {w.plannedStart ? ` · ${day(w.plannedStart)} – ${day(w.plannedEnd)}` : ''}
                     </span>
                     <StepProgress done={w.steps.done} total={w.steps.total} className="mt-1.5 max-w-60" />
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

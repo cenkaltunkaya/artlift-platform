@@ -176,19 +176,19 @@ function Editor({ item, onSaved }: { item: TemplateItem; onSaved: (x: TemplateIt
                     onClick={() => insert(v)}
                     aria-label={t('insert', { name: tv.has(v) ? tv(v) : v })}
                     className={cn(
-                      'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors',
+                      'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors',
                       present.has(v) ? 'border-brand/30 bg-brand-soft text-brand-strong' : 'border-line bg-surface text-ink hover:border-brand/40',
                     )}
                   >
                     {req && <Lock className="size-3.5" aria-hidden />}
                     {tv.has(v) ? tv(v) : v}
-                    <code dir="ltr" className="text-[11px] text-muted">{`{${v}}`}</code>
+                    <code dir="ltr" className="text-xs text-muted">{`{${v}}`}</code>
                   </button>
                 );
               })}
             </div>
             {item.requiredVariables.length > 0 && (
-              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted">
+              <p className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-muted">
                 <Lock className="size-3.5" aria-hidden />
                 {t('requiredHint')}
               </p>
@@ -214,7 +214,7 @@ function Editor({ item, onSaved }: { item: TemplateItem; onSaved: (x: TemplateIt
           )}
           {sms && sms.segments > 1 && <Alert tone="warning">{t('multiSms', { count: sms.segments })}</Alert>}
           {sms && sms.encoding === 'UNICODE' && <Alert tone="warning">{t('unicode')}</Alert>}
-          <p className="text-[13px] text-muted">{channel === 'SMS' ? t('previewHintSms') : t('previewHint')}</p>
+          <p className="text-[0.8125rem] text-muted">{channel === 'SMS' ? t('previewHintSms') : t('previewHint')}</p>
         </div>
       </div>
       <FormActions>

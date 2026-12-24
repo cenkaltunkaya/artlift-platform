@@ -101,13 +101,13 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                   <ResponsibilityBadge value={d.responsibility} />
                   <DefectStatusBadge status={d.status} />
                   {d.quote && (
-                    <Link href={`/portal/quotes/${d.quote.id}`} className="font-mono text-[13px] text-brand hover:underline">
+                    <Link href={`/portal/quotes/${d.quote.id}`} className="font-mono text-[0.8125rem] text-brand hover:underline">
                       {d.quote.number}
                     </Link>
                   )}
                 </span>
                 <p className="mt-1 text-sm font-medium">{d.title}</p>
-                {d.group && <p className="text-[13px] text-muted">{d.group}</p>}
+                {d.group && <p className="text-[0.8125rem] text-muted">{d.group}</p>}
                 {d.photoFileId && (
                   <MediaLink items={[{ url: portalInspectionFileUrl(r.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

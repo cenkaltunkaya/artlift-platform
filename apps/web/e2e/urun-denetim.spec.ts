@@ -87,3 +87,40 @@ test('urun-04: malzeme fiyatları yüzdeyle topluca güncellenir (önizleme → 
   expect(m.salePrice).toBe('1100.00');
   expect(m.purchasePrice).toBe('600.00');
 });
+
+test('urun-33: kayıtlı görünüm aynı listedeyken de uygulanır, Hızlı menüden açılır, yeni listelerde kaydedilir', async ({ page }) => {
+  await loginOwner(page);
+  test.setTimeout(60_000);
+  const tag = Date.now().toString(36).slice(-5);
+  const H = { 'x-requested-with': 'artlift' };
+  const add = async (path: string, query: string, name: string) => {
+    const r = await page.request.post('/api/v1/me/saved-views', { headers: H, data: { path, query, name } });
+    expect(r.status(), await r.text()).toBeLessThan(300);
+    return ((await r.json()) as { id: string; name: string }[]).find((v) => v.name === name)!.id;
+  };
+  const made = [await add('/faults', 'q=yokboyle', `Arıza ${tag}`), await add('/customers', 'status=PROSPECT', `Aday ${tag}`)];
+  try {
+    await page.goto('/faults');
+    await page.getByTestId('saved-views').getByRole('link', { name: `Arıza ${tag}` }).click();
+    // Eskiden adres değişiyor, liste süzülmüyordu.
+    await expect(page.getByRole('searchbox').first()).toHaveValue('yokboyle');
+    await page.getByRole('button', { name: 'Oluştur' }).first().click();
+    await page.getByTestId('quick-saved-views').getByRole('link', { name: `Aday ${tag}` }).click();
+    await expect(page).toHaveURL(/\/customers\?status=PROSPECT$/);
+    await expect(page.getByLabel('Durum').first()).toHaveValue('PROSPECT');
+    // Süzgeci adreste olmayan listeler: görevler ve denetimler.
+    await page.goto('/tasks');
+    await page.getByRole('tab', { name: /Gecik/ }).or(page.getByRole('button', { name: /Gecik/ })).first().click();
+    await expect(page).toHaveURL(/status=overdue/);
+    await page.getByTestId('saved-views-save').click();
+    await page.getByRole('dialog').getByRole('textbox').fill(`Görev ${tag}`);
+    await page.getByRole('dialog').getByRole('button', { name: 'Kaydet' }).click();
+    await expect(page.getByTestId('saved-views').getByRole('link', { name: `Görev ${tag}` })).toBeVisible();
+    await page.getByRole('button', { name: `Görev ${tag} görünümünü sil` }).click();
+    await page.goto('/inspections?color=RED');
+    await expect(page.getByTestId('saved-views-save')).toBeVisible();
+    await expect(page).toHaveURL(/color=RED/);
+  } finally {
+    for (const id of made) await page.request.post(`/api/v1/me/saved-views/${id}/delete`, { headers: H, data: {} });
+  }
+});

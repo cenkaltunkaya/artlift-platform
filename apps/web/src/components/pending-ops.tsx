@@ -90,9 +90,9 @@ export function PendingNotice() {
     >
       <Icon className="size-4.5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{text}</span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px]">
+      <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.8125rem]">
         {t('noticeOpen')}
-        <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4" aria-hidden />
       </span>
     </Link>
   );

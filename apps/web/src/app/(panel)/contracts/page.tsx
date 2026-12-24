@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Upload } from 'lucide-react';
@@ -159,6 +160,7 @@ function ContractsList() {
           </>
         }
       />
+      <SavedViews path="/contracts" />
       <Card>
         <FilterBar
           desktop={
@@ -255,7 +257,7 @@ function ContractsList() {
             )}
           </Field>
         </FilterBar>
-        {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint', { days: expiring })}</p>}
+        {expiring && <p className="border-b border-line px-4 py-2 text-sm text-muted">{t('expiringHint', { days: expiring })}</p>}
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -299,10 +301,10 @@ function ContractsList() {
                         <span className="truncate font-medium">{r.customer.name}</span>
                         <ProspectBadge status={r.customer.status} />
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-sm text-muted">
                         <span className="font-mono">{r.number}</span> · {tsrc(r.source)} · {t('elevatorCount', { count: r.elevatorCount })}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                         <ContractStatusBadge status={r.status} />
                         {r.priceReviewPending && <Badge tone="warning">{tk('priceReviewBadge')}</Badge>}
                         <span className={cn(r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning')}>
@@ -314,7 +316,7 @@ function ContractsList() {
                       <span className="block font-medium tabular-nums">{f.money(r.monthlyTotal)}</span>
                       <span className="block text-xs text-muted">{t('perMonth')}</span>
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -337,10 +339,10 @@ function ContractsList() {
             <Button variant="ghost" onClick={() => setSelected([])}>
               {tc('cancel')}
             </Button>
-            <Button variant="secondary" className="h-12 px-4" onClick={() => setBulkOpen(true)}>
+            <Button variant="secondary" size="lg" className="px-4" onClick={() => setBulkOpen(true)}>
               {tb('button')}
             </Button>
-            <Button className="h-12 px-5" onClick={() => setRenewOpen(true)}>
+            <Button size="lg" onClick={() => setRenewOpen(true)}>
               <RefreshCw className="size-4" aria-hidden />
               {tr('button')}
             </Button>
@@ -396,7 +398,7 @@ function ContractsList() {
                           <span className="font-mono font-medium">{c.number}</span>
                           <span className="block text-xs text-muted">{tr('createdRow', { contract: c.contractNumber, date: day(c.periodStart) })}</span>
                         </span>
-                        <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                        <ChevronRight className="size-4 text-muted" aria-hidden />
                       </Link>
                     </li>
                   ))}

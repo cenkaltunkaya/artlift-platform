@@ -90,7 +90,7 @@ export function TaskFiles({ task, manage, meId }: { task: Task; manage: boolean;
                 ) : (
                   <span className="flex size-full flex-col items-center justify-center gap-1 p-1.5 text-center">
                     <FileText className="size-6 text-brand" aria-hidden />
-                    <span className="line-clamp-2 text-[11px] break-all text-muted">{f.name}</span>
+                    <span className="line-clamp-2 text-xs break-all text-muted">{f.name}</span>
                   </span>
                 )}
               </MediaLink>

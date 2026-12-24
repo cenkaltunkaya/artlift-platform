@@ -200,7 +200,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
         />
         <Button
           variant={d.photos.length ? 'secondary' : 'primary'}
-          className="h-12 w-full text-base"
+          size="lg" className="w-full"
           disabled={d.photos.length >= PHOTO_MAX}
           onClick={() => input.current?.click()}
         >
@@ -261,7 +261,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('category') && <p className="mt-1 text-[13px] text-danger">{t('chooseCategory')}</p>}
+        {err('category') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseCategory')}</p>}
       </fieldset>
 
       <fieldset>
@@ -286,7 +286,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('paymentSource') && <p className="mt-1 text-[13px] text-danger">{t('chooseSource')}</p>}
+        {err('paymentSource') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseSource')}</p>}
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -358,11 +358,11 @@ export function ExpenseDecision({ expense, onChanged }: { expense: Expense; onCh
   return (
     <>
       <div className="flex gap-2">
-        <Button className="h-11 flex-1 sm:flex-none" onClick={() => setMode('approve')}>
+        <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setMode('approve')}>
           <Check className="size-4" aria-hidden />
           {t('approve')}
         </Button>
-        <Button className="h-11 flex-1 sm:flex-none" variant="secondary" onClick={() => setMode('reject')}>
+        <Button size="touch" className="flex-1 sm:flex-none" variant="secondary" onClick={() => setMode('reject')}>
           <X className="size-4" aria-hidden />
           {t('reject')}
         </Button>

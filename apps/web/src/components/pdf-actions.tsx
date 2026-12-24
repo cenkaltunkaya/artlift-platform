@@ -345,7 +345,7 @@ function SheetAction({ icon, children, onClick, loading, disabled }: { icon: Rea
       onClick={onClick}
       disabled={disabled}
       aria-busy={loading || undefined}
-      className="flex h-14 w-full items-center gap-3.5 rounded-xl border border-line bg-surface px-4 text-start text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:bg-canvas disabled:opacity-60"
+      className="flex h-14 w-full items-center gap-3.5 rounded-xl border border-line bg-surface px-4 text-start text-base font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:bg-canvas disabled:opacity-60"
     >
       <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-5">
         {loading ? <LoaderCircle className="animate-spin" /> : icon}
@@ -408,7 +408,7 @@ function PdfViewer({
     if (file) setSrc((s) => s ?? URL.createObjectURL(file));
   }, [file]);
 
-  const bar = 'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60';
+  const bar = 'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60';
   return (
     <D.Root open onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
@@ -418,7 +418,7 @@ function PdfViewer({
               <X className="size-5" aria-hidden />
               {t('close')}
             </D.Close>
-            <D.Title className="min-w-0 flex-1 truncate px-1 text-center text-[15px] font-semibold text-ink">{label}</D.Title>
+            <D.Title className="min-w-0 flex-1 truncate px-1 text-center text-base font-semibold text-ink">{label}</D.Title>
             <D.Description className="sr-only">{t('viewerTitle', { label })}</D.Description>
             {canShare && (
               <button type="button" className={bar} onClick={() => void share()} disabled={busy !== null} aria-label={t('shareShort')}>
@@ -454,7 +454,7 @@ function PdfViewer({
               </p>
             )}
           </div>
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-surface px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[12px] text-muted">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-surface px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-xs text-muted">
             <span className="min-w-0 flex-1">{t('viewerHint')}</span>
             {/* Ana ekran uygulamasında yeni sekme düğmesiz bir sayfa açıyor (Cenk 23.12): orada gösterilmez. */}
             {!standalone && (

@@ -64,7 +64,7 @@ export function UsageCard({ w }: { w: WorkOrderDetail }) {
       <PartsCard draft={draft} update={(p) => p.parts && setParts(p.parts)} elevatorId={w.elevators.length === 1 ? w.elevators[0]!.id : null} />
       {parts.length > 0 && (
         <Button
-          className="h-12"
+          size="lg"
           loading={busy}
           onClick={async () => {
             setBusy(true);
@@ -170,7 +170,7 @@ export function ExtraWorkCard({ w }: { w: WorkOrderDetail }) {
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
-            className="h-12"
+            size="lg"
             disabled={photos.length >= PHOTO_MAX}
             onClick={() => input.current?.click()}
           >

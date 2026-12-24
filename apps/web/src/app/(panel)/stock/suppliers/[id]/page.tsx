@@ -247,7 +247,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
               {s.materials.map((m) => (
                 <li key={m.id}>
                   <Link href={`/stock/materials/${m.id}`} className={cn('flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60')}>
-                    <span className="font-mono text-[13px] text-muted">{m.code}</span>
+                    <span className="font-mono text-[0.8125rem] text-muted">{m.code}</span>
                     <span className="font-medium">{m.name}</span>
                   </Link>
                 </li>

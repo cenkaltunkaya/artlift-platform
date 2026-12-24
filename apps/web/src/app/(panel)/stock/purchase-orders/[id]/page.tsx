@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownToLine, CircleSlash } from 'lucide-react';
+import { ClipboardList, ArrowDownToLine, CircleSlash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState, type ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { PurchaseOrderStatusBadge, Qty } from '@/components/stock/badges';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -69,7 +70,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
           <span className="font-medium">{o.supplier}</span>
         )}
         {o.supplierCard && (o.supplierCard.phone || o.supplierCard.email) && (
-          <span className="flex flex-wrap gap-x-3 text-[13px]">
+          <span className="flex flex-wrap gap-x-3 text-[0.8125rem]">
             {o.supplierCard.contactName && <span className="text-muted">{o.supplierCard.contactName}</span>}
             {o.supplierCard.phone && (
               <a href={`tel:${o.supplierCard.phone.replace(/\s/g, '')}`} className="text-brand hover:underline" dir="ltr">
@@ -84,7 +85,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
           </span>
         )}
         {!o.supplierCard && can('stock.manage') && (
-          <Link href="/stock/suppliers" className="text-[13px] text-brand hover:underline">
+          <Link href="/stock/suppliers" className="text-[0.8125rem] text-brand hover:underline">
             {t('detail.noCard')}
           </Link>
         )}
@@ -126,13 +127,16 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
           {(fid, dd) => <Textarea id={fid} aria-describedby={dd} aria-invalid={!!reasonErr} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}
         </Field>
       </ConfirmDialog>
-      <div>
-        <BackLink href="/stock/purchase-orders">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="flex flex-wrap items-center gap-2 title-record">
+      <RecordHeader
+        back={<BackLink href="/stock/purchase-orders">{t('back')}</BackLink>}
+        icon={<ClipboardList />}
+        title={
+          <>
             <span dir="ltr">{o.number}</span>
             <PurchaseOrderStatusBadge status={o.status} />
-          </h1>
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {open && can('stock.move') && (
               <LinkButton href={`/stock/movements/new?type=IN&po=${o.id}`}>
@@ -150,8 +154,8 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
               )}
             </DangerActions>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {(o.status === 'CLOSED' || o.status === 'CANCELLED') && (
         <Alert tone="warning">

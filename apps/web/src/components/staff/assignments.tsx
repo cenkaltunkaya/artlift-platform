@@ -43,7 +43,7 @@ export function AssignmentRows({
                 <Link href={`/asset-assignments/${a.id}`} className="block font-medium hover:underline">
                   {a.asset?.name ?? a.number}
                 </Link>
-                <span className="block text-[13px] text-muted">
+                <span className="block text-[0.8125rem] text-muted">
                   {a.asset ? `${ta(a.asset.type)} · ` : ''}
                   <span className="font-mono">{a.number}</span>
                   {showUser && a.user ? ` · ${fullName(a.user)}` : ''} · {d.date(a.givenAt)}
@@ -66,7 +66,7 @@ export function AssignmentRows({
             </div>
             <div className="flex flex-wrap gap-2">
               {canSign && !a.signed && !a.returnedAt && (
-                <Button className="h-11 flex-1 sm:flex-none" onClick={() => setSign(a)}>
+                <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setSign(a)}>
                   <PenLine className="size-4" aria-hidden />
                   {t('signButton')}
                 </Button>

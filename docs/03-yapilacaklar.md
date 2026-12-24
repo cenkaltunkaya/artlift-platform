@@ -98,6 +98,9 @@ Maddelerin tamamı denetim raporunda işaretli; burada yalnız senden cevap ya d
 - [ ] 📱 **test-04** (Yayından sonra yapılan kontrol yalnız "site açılıyor mu" diye bakıyor): Yayından sonra site dışarıdan deneniyor ve uyarıyor. Hata olursa kendiliğinden geri dönsün mü? Önerim: şimdilik hayır.
 - [ ] 📱 **marka-01** (Uygulama simgesi Artlift logosu değil; mavi karede "LI" harfleri): Logonu bekliyorum. Gelince bütün simgeler tek komutla üretilecek.
 - [ ] 📱 **urun-10** (E-posta servisi kurulmadığı için müşteriye hiçbir e-posta gitmiyor): E-posta kurulu değilken program uyarıyor. E-posta hesabını açmak ve alan adı ayarı sende.
+- [ ] 📱 **urun-02** (sözleşme yenileme): Eski fiyatla uzayan sözleşmeler için teklif taslağı kendiliğinden hazırlanabiliyor. Yenileme oranı yüzde kaç olsun? Boş kaldıkça kapalı.
+- [ ] 📱 **urun-18** (firma belgeleri): Belge numaraları sözleşme PDF'ine basılsın mı?
+- [ ] 📱 **ekran-masaustu-saha-09** (cari, bina, asansör kartı): Bilgisayarda kart önce bilgileri gösteriyor, "Düzenle" pencerede açılıyor. Böyle kalsın mı? Önerim: evet.
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Yedeğin işe yaraması için şart olan maddeler en üstteki "Canlıya geçiş için ŞART olanlar" başlığına taşındı; buradakiler onların ardından gelir.

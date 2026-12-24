@@ -136,7 +136,7 @@ export default function ChequesPage() {
                         <Badge tone={c.daysToDue < 0 ? 'danger' : 'warning'}>{c.daysToDue < 0 ? t('cheque.overdue', { days: -c.daysToDue }) : t('cheque.dueIn', { days: c.daysToDue })}</Badge>
                       )}
                     </span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {t('cheque.line', { no: c.chequeNo, bank: c.bank || '—', due: day(c.dueOn) })} ·{' '}
                       <Link href={`/account/payments/${c.payment.id}`} className="text-brand hover:underline">
                         {c.payment.number}

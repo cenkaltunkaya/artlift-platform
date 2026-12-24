@@ -148,7 +148,7 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
           )}
         </Field>
       )}
-      {type === 'SICK' && <p className="text-[13px] text-muted">{t('sickHint')}</p>}
+      {type === 'SICK' && <p className="text-[0.8125rem] text-muted">{t('sickHint')}</p>}
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('start')}>
           {(id) => (
@@ -218,7 +218,7 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
       {ev && <LeaveWarnings ev={ev} />}
       {!ev && offline && valid && <Alert tone="warning">{to('leaveNoPreview')}</Alert>}
       <Button
-        className="h-12 w-full text-base"
+        size="lg" className="w-full"
         loading={busy}
         disabled={!valid || (ev !== null && ev.days === '0.0')}
         onClick={submit}
@@ -300,12 +300,12 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
         {approver && pending && mine && <SelfApprovalNote />}
         {approver && pending && !mine && (
           <>
-            <Button className="h-11 flex-1 sm:flex-none" onClick={() => setMode('approve')}>
+            <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setMode('approve')}>
               <Check className="size-4" aria-hidden />
               {t('approve')}
             </Button>
             <Button
-              className="h-11 flex-1 sm:flex-none"
+              size="touch" className="flex-1 sm:flex-none"
               variant="secondary"
               onClick={() => setMode('reject')}
             >
@@ -361,7 +361,7 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
           {needWeeks.length > 0 && (
             <fieldset className="flex flex-col gap-3 rounded-lg border border-warning/40 p-3">
               <legend className="px-1 text-sm font-semibold">{t('onCallTitle')}</legend>
-              <p className="text-[13px] text-muted">{t('onCallHint')}</p>
+              <p className="text-[0.8125rem] text-muted">{t('onCallHint')}</p>
               {needWeeks.map((w) => (
                 <Field key={w} label={t('onCallWeek', { week: day(w) })}>
                   {(id) => (

@@ -132,11 +132,11 @@ export default function DaySummaryPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile icon={<Siren />} tone="warning" label={d.faults.openedTrapped ? t('openedTrapped', { count: d.faults.openedTrapped }) : t('opened')} value={d.faults.opened} />
                 <StatTile icon={<CheckCircle2 />} tone="success" label={t('resolved')} value={d.faults.resolved}>
-                  {d.faults.officeClosed > 0 && <span className="mt-2 block text-[12px] text-muted">{t('resolvedOffice', { count: d.faults.officeClosed })}</span>}
+                  {d.faults.officeClosed > 0 && <span className="mt-2 block text-xs text-muted">{t('resolvedOffice', { count: d.faults.officeClosed })}</span>}
                 </StatTile>
                 <StatTile icon={<XCircle />} tone="neutral" label={t('cancelled')} value={d.faults.cancelled} />
                 <StatTile icon={<CircleAlert />} tone="danger" alert={d.faults.openTrapped > 0} label={t('openNow')} value={d.faults.openNow} href="/faults?tab=open">
-                  <span className="mt-2 block text-[12px] text-muted">{t('openNowDetail', { trapped: d.faults.openTrapped, urgent: d.faults.openUrgent, unassigned: d.faults.unassigned })}</span>
+                  <span className="mt-2 block text-xs text-muted">{t('openNowDetail', { trapped: d.faults.openTrapped, urgent: d.faults.openUrgent, unassigned: d.faults.unassigned })}</span>
                 </StatTile>
               </div>
               <Card>
@@ -148,7 +148,7 @@ export default function DaySummaryPage() {
                     {d.faults.list.map((x) => (
                       <li key={x.id}>
                         <Link href={`/faults/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-canvas/60 sm:px-5">
-                          <span className="font-mono text-[13px] text-muted">{fmt.dateTime(new Date(x.createdAt), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</span>
+                          <span className="font-mono text-[0.8125rem] text-muted">{fmt.dateTime(new Date(x.createdAt), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</span>
                           <span className="font-medium">{x.number}</span>
                           <span className="min-w-0 flex-1 truncate">
                             {x.buildingName} · {x.elevatorCode}
@@ -196,7 +196,7 @@ export default function DaySummaryPage() {
                     </span>
                     <span>
                       <span className="block text-2xl leading-tight font-semibold tabular-nums">{f.money(d.payments.total)}</span>
-                      <span className="block text-[13px] text-muted">{t('paymentCount', { count: d.payments.count })}</span>
+                      <span className="block text-[0.8125rem] text-muted">{t('paymentCount', { count: d.payments.count })}</span>
                     </span>
                   </div>
                   {Object.keys(d.payments.byMethod).length > 0 && (

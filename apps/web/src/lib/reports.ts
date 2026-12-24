@@ -418,6 +418,7 @@ export function useReportFormat() {
         : f.number(Number(v), {
             style: 'currency',
             currency: 'TRY',
+            currencyDisplay: 'narrowSymbol',
             numberingSystem: 'latn',
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -429,6 +430,7 @@ export function useReportFormat() {
         : f.number(Number(v), {
             style: 'currency',
             currency: 'TRY',
+            currencyDisplay: 'narrowSymbol',
             numberingSystem: 'latn',
             maximumFractionDigits: 0,
           }),

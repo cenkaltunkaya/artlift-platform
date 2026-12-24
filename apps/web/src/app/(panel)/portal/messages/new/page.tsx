@@ -100,13 +100,13 @@ export default function NewPortalMessagePage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-medium">{tm(`to.${r}`)}</span>
-                      <span className="block text-[13px] text-muted">{t(`hint.${r}`)}</span>
+                      <span className="block text-[0.8125rem] text-muted">{t(`hint.${r}`)}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
-            {tried && missing.recipient && <p className="text-[13px] text-danger">{t('pickRecipient')}</p>}
+            {tried && missing.recipient && <p className="text-[0.8125rem] text-danger">{t('pickRecipient')}</p>}
           </fieldset>
           {buildings.length > 1 && (
             <Field label={t('building')} error={tried && missing.building ? 'errors.required' : undefined}>
@@ -152,7 +152,7 @@ export default function NewPortalMessagePage() {
           </Field>
           <div className="flex justify-end">
             <Button onClick={() => void submit()} loading={busy} disabled={recipient === 'TECHNICIAN' && !!building && !techs.length} data-testid="message-send">
-              <Send className="size-4 rtl:rotate-180" aria-hidden />
+              <Send className="size-4" aria-hidden />
               {t('send')}
             </Button>
           </div>

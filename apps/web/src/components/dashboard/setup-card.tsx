@@ -97,7 +97,7 @@ export function SetupCard() {
                   {s.count !== undefined && ` · ${s.total !== undefined ? t('ofTotal', { count: s.count, total: s.total }) : t('count', { count: s.count })}`}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         ))}

@@ -31,9 +31,9 @@ export function AnnouncementCard({ level, title, body, createdAt, unread, onOpen
           <div className="flex flex-wrap items-center gap-2">
             <LevelBadge level={level} />
             {unread && <Badge tone="danger">{t('new_badge')}</Badge>}
-            {createdAt && <span className="text-[13px] text-muted">{d.dateTime(createdAt)}</span>}
+            {createdAt && <span className="text-[0.8125rem] text-muted">{d.dateTime(createdAt)}</span>}
           </div>
-          <p className={cn('mt-1.5 text-[15px] leading-snug', unread ? 'font-semibold' : 'font-medium')}>{title}</p>
+          <p className={cn('mt-1.5 text-base leading-snug', unread ? 'font-semibold' : 'font-medium')}>{title}</p>
           <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{body}</p>
           {footer}
         </div>

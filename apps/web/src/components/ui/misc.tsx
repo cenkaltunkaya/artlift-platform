@@ -50,7 +50,7 @@ export function CardHeader({
           </span>
         )}
         <div className={cn('min-w-0', icon && !desc && 'self-center')}>
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+          <h2 className="text-base font-semibold">{title}</h2>
           {desc && <div className="mt-0.5 text-sm text-muted">{desc}</div>}
         </div>
       </div>
@@ -131,7 +131,7 @@ function BandStatChip({ s }: { s: BandStat }) {
   const body = (
     <>
       <span className="text-base font-semibold tabular-nums leading-none">{s.value}</span>
-      <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
+      <span className={cn('flex items-center gap-1.5 text-sm leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
         {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', !s.dot && bandDot[s.tone], hot && 'animate-pulse')} style={s.dot ? { backgroundColor: s.dot } : undefined} />}
         {s.label}
       </span>
@@ -185,7 +185,7 @@ export function ScrollStrip({ className, children, ...rest }: HTMLAttributes<HTM
       data-more={more || undefined}
       className={cn(
         'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)] rtl:data-[more]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem)]',
+        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)]',
         className,
       )}
       {...rest}
@@ -281,7 +281,7 @@ export function PageHeader({
             id={moreId}
             className={cn(
               'items-center gap-2 max-sm:contents sm:flex sm:flex-wrap [&>*]:shrink-0',
-              'max-sm:[&>*]:order-4 max-sm:[&>*]:max-w-full max-sm:[&>.btn-primary]:order-1 max-sm:[&>[data-header-keep]]:order-1 max-sm:[&>.btn-primary]:h-9 max-sm:[&>.btn-primary]:gap-1.5 max-sm:[&>.btn-primary]:px-3 max-sm:[&>.btn-primary]:text-[13px]',
+              'max-sm:[&>*]:order-4 max-sm:[&>*]:max-w-full max-sm:[&>.btn-primary]:order-1 max-sm:[&>[data-header-keep]]:order-1 max-sm:[&>.btn-primary]:h-9 max-sm:[&>.btn-primary]:gap-1.5 max-sm:[&>.btn-primary]:px-3 max-sm:[&>.btn-primary]:text-sm',
               !open && 'max-sm:[&>:not(.btn-primary):not([data-header-keep])]:hidden',
               '[&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white',
             )}
@@ -318,7 +318,7 @@ export function FactStrip({ items }: { items: { label: ReactNode; value: ReactNo
     <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-4">
       {items.map((it, i) => (
         <div key={i} className="flex min-w-0 flex-col gap-1 border-line px-4 py-3 max-sm:nth-[n+3]:border-t max-sm:even:border-s sm:not-first:border-s">
-          <dt className="text-[12px] font-medium uppercase tracking-wide text-muted">{it.label}</dt>
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">{it.label}</dt>
           <dd className="flex min-h-6 flex-wrap items-center gap-1.5 text-sm font-medium">{it.value}</dd>
         </div>
       ))}
@@ -335,7 +335,7 @@ export function InitialsTile({ name, className }: { name: string; className?: st
     .map((w) => w[0]!.toLocaleUpperCase('tr'))
     .join('');
   return (
-    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-semibold text-brand-strong ring-1 ring-brand/15', className)}>
+    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-sm font-semibold text-brand-strong ring-1 ring-brand/15', className)}>
       {letters}
     </span>
   );
@@ -394,7 +394,7 @@ export function StatTile({
           aria-hidden
           data-tile-icon
           className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
+            'flex size-11 max-sm:size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
             tileIcon[tone],
             compact && 'max-sm:hidden',
           )}
@@ -411,14 +411,14 @@ export function StatTile({
           >
             {value}
           </span>
-          <span data-tile-label className="block text-[13px] leading-snug text-muted">{label}</span>
+          <span data-tile-label className="block text-[0.8125rem] leading-snug text-muted">{label}</span>
         </span>
       </span>
       {children}
     </>
   );
   const base = cn(
-    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-xs transition-colors',
+    'flex flex-col justify-start rounded-xl border bg-surface p-4 text-start shadow-sm transition-colors',
     compact && 'min-w-0 max-sm:p-3 [overflow-wrap:anywhere]',
     pressed
       ? 'border-brand ring-1 ring-brand'
@@ -492,7 +492,7 @@ export function FormSection({
   const step = useStepSection(id, title, ref);
   const tc = useTranslations('common');
   const iconBox = icon && (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-[18px]">
+    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4.5">
       {icon}
     </span>
   );
@@ -517,11 +517,11 @@ export function FormSection({
         <div className="mb-5 flex items-start gap-3">
           {iconBox}
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-muted">{tc('stepOf', { n: step.index + 1, total: step.total })}</p>
-            <h2 id={`${bodyId}-t`} className="text-[17px] font-semibold leading-snug">
+            <p className="text-sm font-medium text-muted">{tc('stepOf', { n: step.index + 1, total: step.total })}</p>
+            <h2 id={`${bodyId}-t`} className="text-lg font-semibold leading-snug">
               {title}
             </h2>
-            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
+            {description && <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p>}
           </div>
         </div>
         <div className="min-w-0">{children}</div>
@@ -541,9 +541,9 @@ export function FormSection({
           >
             {iconBox}
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">{title}</span>
-              {description && fold.open && <span className="mt-0.5 block text-[13px] font-normal leading-relaxed text-muted">{description}</span>}
-              {summary && !fold.open && <span className="mt-0.5 block truncate text-[13px] font-normal text-muted">{summary}</span>}
+              <span className="block text-base font-semibold">{title}</span>
+              {description && fold.open && <span className="mt-0.5 block text-sm font-normal leading-relaxed text-muted">{description}</span>}
+              {summary && !fold.open && <span className="mt-0.5 block truncate text-sm font-normal text-muted">{summary}</span>}
             </span>
             <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted transition-transform', fold.open && 'rotate-180 text-brand')} />
           </button>
@@ -559,8 +559,8 @@ export function FormSection({
       <div className="flex items-start gap-3">
         {iconBox}
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
-          {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
+          <h2 className="text-base font-semibold">{title}</h2>
+          {description && <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p>}
         </div>
       </div>
       <div className="min-w-0">{children}</div>
@@ -593,7 +593,7 @@ export function FormActions({
     return (
       <div className="sticky bottom-(--tabbar-h) z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-line bg-surface px-4 py-3">
         {steps.error && (
-          <p role="alert" className="basis-full text-[13px] font-medium text-danger">
+          <p role="alert" className="basis-full text-sm font-medium text-danger">
             {steps.error}
           </p>
         )}
@@ -604,7 +604,7 @@ export function FormActions({
             aria-label={last ? tc('stepBack') : undefined}
             className={buttonClass({ variant: 'secondary', className: cn('shrink-0', last ? 'w-11 self-start px-0' : 'px-3') })}
           >
-            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             {!last && tc('stepBack')}
           </button>
         )}
@@ -616,7 +616,7 @@ export function FormActions({
           {early && steps.current === earlyFrom && <div className="shrink-0">{early}</div>}
           <button type="button" onClick={() => void steps.next()} className={buttonClass({ variant: early && steps.current === earlyFrom ? 'secondary' : 'primary', className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
-            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+            <ArrowRight className="size-4 shrink-0" aria-hidden />
           </button>
           </>
         )}
@@ -642,7 +642,7 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
         <circle cx="122" cy="52" r="3" className="fill-brand/60" />
         <path d="M14 106h116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30 ring-4 ring-surface rtl:translate-x-1/2 [&>svg]:size-7">
+      <span className="absolute start-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30 ring-4 ring-surface [&>svg]:size-7">
         {icon}
       </span>
     </div>
@@ -660,7 +660,7 @@ export function EmptyState({ icon, title, description, action, ignoreErrors }: {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {icon && <EmptyArt icon={icon} />}
-      <p className="text-[15px] font-semibold">{title}</p>
+      <p className="text-base font-semibold">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

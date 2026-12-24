@@ -10,7 +10,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { ExpenseDecision } from '@/components/staff/expense';
 import { ExpenseStatusBadge, InfoRow, useCategoryText } from '@/components/staff/parts';
-import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
@@ -18,6 +18,7 @@ import { useCan } from '@/lib/session';
 import { fileUrl, type Expense } from '@/lib/staff';
 import { MediaLink } from '@/components/ui/media-viewer';
 import { thumbUrl } from '@/lib/thumb';
+import { RecordHeader } from '@/components/ui/record-header';
 
 /** Harcama kaydı: fiş, tutar, ödeme şekli; onaylayan burada onaylar/reddeder. */
 export default function ExpenseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -43,24 +44,25 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
   const deleted = Boolean(e.deletedAt);
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <BackLink href={office ? '/staff/expenses' : '/me/expenses'}>
-          {office ? t('listTitle') : t('mineTitle')}
-        </BackLink>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-          <HeaderIcon>
-            <ReceiptText />
-          </HeaderIcon>
-          <h1 className="title-record">
+      <RecordHeader
+        back={
+          <BackLink href={office ? '/staff/expenses' : '/me/expenses'}>
+            {office ? t('listTitle') : t('mineTitle')}
+          </BackLink>
+        }
+        icon={<ReceiptText />}
+        title={
+          <>
             {cat(e.category)} · <span className="tabular-nums">{f.money(e.amount)}</span>
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span className="font-mono">{e.number}</span>
-            {e.user && <span>{fullName(e.user)}</span>}
-            <ExpenseStatusBadge status={e.status} />
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{e.number}</span>
+          {e.user && <span>{fullName(e.user)}</span>}
+          <ExpenseStatusBadge status={e.status} />
+        </p>
+      </RecordHeader>
       <DeletedBanner record={e} path={`/expenses/${e.id}`} canRestore={office} />
       {e.status === 'REJECTED' && (
         <Alert tone="danger">

@@ -184,7 +184,7 @@ export function LocationPicker({
             </div>
           )}
           <div ref={mapEl} className="h-72 w-full overflow-hidden rounded-lg border border-line bg-canvas sm:h-80" />
-          {!disabled && <p className="text-[13px] text-muted">{t('clickHint')}</p>}
+          {!disabled && <p className="text-[0.8125rem] text-muted">{t('clickHint')}</p>}
         </>
       ) : (
         <Alert tone="brand">{failed ? t('loadFailed') : t('noKey')}</Alert>

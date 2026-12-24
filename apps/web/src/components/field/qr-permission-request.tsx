@@ -75,7 +75,7 @@ export function QrPermissionRequest({ kind, faultId, onUse, disabled }: { kind: 
             {t('approvedForYou')}
           </span>
         </Alert>
-        <Button className="h-12 text-base" disabled={disabled} onClick={() => onUse(req)} data-testid="qr-permission-use">
+        <Button size="lg" disabled={disabled} onClick={() => onUse(req)} data-testid="qr-permission-use">
           {t('startWithout')}
         </Button>
       </div>
@@ -87,7 +87,7 @@ export function QrPermissionRequest({ kind, faultId, onUse, disabled }: { kind: 
     <div className="flex flex-col gap-3">
       {status}
       {req?.status !== 'PENDING' && !(req?.status === 'APPROVED' && req.usable) && (
-        <Button variant="secondary" className="h-12" disabled={offline} onClick={() => setOpen(true)} data-testid="qr-permission-ask">
+        <Button variant="secondary" size="lg" disabled={offline} onClick={() => setOpen(true)} data-testid="qr-permission-ask">
           <QrCode className="size-4" aria-hidden />
           {t('ask')}
         </Button>

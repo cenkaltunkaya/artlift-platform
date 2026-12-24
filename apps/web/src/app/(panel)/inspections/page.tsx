@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { LABEL_COLORS, LABEL_STATUSES, type LabelColor, type LabelStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, CalendarClock, CalendarPlus, CalendarX, CircleAlert, ClipboardPen, Plus, ShieldCheck, Tag } from 'lucide-react';
@@ -25,7 +26,8 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
-import { useSearchInUrl } from '@/lib/url-filters';
+import { pickParam, useParamInUrl, useSearchInUrl } from '@/lib/url-filters';
+import { LABEL_STATUS_TONE } from '@/lib/status-tones';
 
 const TABS = ['labels', 'records', 'pending', 'appointments'] as const;
 type Tab = (typeof TABS)[number];
@@ -39,7 +41,6 @@ const STATUS_ICON: Record<LabelStatus, ReactNode> = {
   NO_DATE: <CalendarPlus />,
   NONE: <Tag />,
 };
-const STATUS_TONE = { VALID: 'success', DUE_SOON: 'warning', EXPIRED: 'danger', NO_DATE: 'warning', NONE: 'neutral' } as const;
 
 /**
  * Rengi girilmiş ama geçerlilik tarihi boş etikete tek pencereden tarih girme (24.12.2026 denetim,
@@ -134,11 +135,11 @@ function OverviewItem({ r }: { r: OverviewRow }) {
         <Link href={`/elevators/${e.id}`} className="mt-1 block truncate font-medium hover:underline">
           {r.building.name} – {e.name} <span className="font-mono text-xs font-normal text-muted">{e.code}</span>
         </Link>
-        <span className="block truncate text-[13px] text-muted">
+        <span className="block truncate text-sm text-muted">
           {r.customer.name}
           {r.maintenanceTechnician ? ` · ${fullName(r.maintenanceTechnician)}` : ''}
         </span>
-        <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+        <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           <span>{e.labelValidUntil ? t('overview.validUntil', { date: day(e.labelValidUntil) }) : t('overview.noValidUntil')}</span>
           {r.fixDeadline && (
             <span className={cn(r.fixState === 'OVERDUE' ? 'font-medium text-danger' : r.fixState === 'SOON' && 'font-medium text-warning')}>
@@ -184,9 +185,14 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
   const t = useTranslations('inspections');
   const tc = useTranslations('common');
   const params = useSearchParams();
-  const [color, setColor] = useState<LabelColor | ''>('');
-  const [technician, setTechnician] = useState('');
-  const [show, setShow] = useState<Show>(params.get('followUp') === 'true' ? 'followUp' : '');
+  const [color, setColor] = useState<LabelColor | ''>(() => pickParam(params, 'color', LABEL_COLORS));
+  const [technician, setTechnician] = useState(() => (/^[0-9a-f-]{36}$/i.test(params.get('technicianId') ?? '') ? params.get('technicianId')! : ''));
+  const [show, setShow] = useState<Show>(() => pickParam(params, 'show', SHOW) || (params.get('followUp') === 'true' ? 'followUp' : ''));
+  // Süzgeçler adreste durur: kayıtlı görünüm (urun-33) ve kayıttan geri dönüş. Eski `followUp=true` bağlantısı `show`a çevrilir.
+  useParamInUrl('color', color, '');
+  useParamInUrl('technicianId', technician, '');
+  useParamInUrl('show', show, '');
+  useParamInUrl('followUp', '', '');
   const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const can = useCan();
@@ -215,7 +221,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
           <StatTile
             key={s}
             icon={STATUS_ICON[s]}
-            tone={STATUS_TONE[s]}
+            tone={LABEL_STATUS_TONE[s]}
             alert={s === 'EXPIRED' && !!counts?.EXPIRED}
             label={t(`labelStatus.${s}`)}
             value={counts ? counts[s] : '…'}
@@ -371,7 +377,7 @@ function AppointmentsTab() {
           <option value="CANCELLED">{t('appointmentStatus.CANCELLED')}</option>
           <option value="">{t('filter.allAppointments')}</option>
         </Select>
-        <p className="text-[13px] text-muted">{t('appointment.listHint')}</p>
+        <p className="text-sm text-muted">{t('appointment.listHint')}</p>
       </div>
       <AppointmentList status={status} manage={can('inspection.manage')} />
     </>
@@ -399,8 +405,12 @@ function InspectionsPage() {
     const ls = next.labelStatus ?? (nt === 'labels' ? labelStatus : '');
     if (nt === 'labels' && ls) p.set('labelStatus', ls);
     // Aynı sekmede kalınırsa arama kutusu adreste korunur; sekme değişince yeni sekme boş aramayla açılır.
-    const q = params.get('q');
-    if (nt === tab && q) p.set('q', q);
+    const cur = new URLSearchParams(window.location.search);
+    if (nt === tab)
+      for (const k of ['q', 'color', 'technicianId', 'show']) {
+        const v = cur.get(k);
+        if (v) p.set(k, v);
+      }
     router.replace(`/inspections${p.size ? `?${p}` : ''}`, { scroll: false });
   };
   return (
@@ -418,6 +428,7 @@ function InspectionsPage() {
           )
         }
       />
+      <SavedViews path="/inspections" />
       {pendingCount > 0 && tab !== 'pending' && (
         <button
           type="button"

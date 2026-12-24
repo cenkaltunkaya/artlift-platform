@@ -246,12 +246,12 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               {attention.map((a) => (
                 <li key={a.key}>
                   <Link href={a.href} className="flex min-h-14 items-center gap-3 px-5 py-2.5 hover:bg-canvas">
-                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset [&>svg]:size-[18px]', toneDot[a.tone])}>
+                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset [&>svg]:size-4.5', toneDot[a.tone])}>
                       {a.icon}
                     </span>
                     <span className="min-w-0 flex-1 text-sm font-medium">{t(`attention.${a.key}`)}</span>
                     <span className={cn('text-lg font-semibold tabular-nums', a.tone === 'danger' ? 'text-danger' : 'text-warning')}>{a.count}</span>
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -297,7 +297,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                   </dl>
                   <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
                     {t('month.open')}
-                    <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4" aria-hidden />
                   </Link>
                 </>
               ) : (
@@ -375,7 +375,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                       <Link href={u.href} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
                         <span
                           aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/15 ring-inset [&>svg]:size-[18px]"
+                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/15 ring-inset [&>svg]:size-4.5"
                         >
                           {u.kind === 'quote' ? <FileText /> : <FileSignature />}
                         </span>

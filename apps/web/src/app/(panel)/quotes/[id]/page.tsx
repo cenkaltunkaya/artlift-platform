@@ -20,7 +20,7 @@ import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { Button, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmailSendButton } from '@/components/messages/email-send';
-import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -29,6 +29,7 @@ import { useDay, type QuoteDetail } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { RecordHeader } from '@/components/ui/record-header';
 
 type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'copy' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
 
@@ -39,7 +40,7 @@ function Step({ label, time, extra, done }: { label: string; time: string | null
       <span className={cn('absolute start-0 top-1.5 size-2.5 rounded-full', done ?? time ? 'bg-brand' : 'bg-line')} aria-hidden />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-[13px] text-muted">
+        <span className="block text-sm text-muted">
           {time ? d.dateTime(time) : '—'}
           {extra ? ` · ${extra}` : ''}
         </span>
@@ -167,72 +168,73 @@ function QuoteDetailView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <BackLink href="/quotes">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4">
-            <HeaderIcon>
-              <FileText />
-            </HeaderIcon>
-            <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
+        <RecordHeader
+          back={<BackLink href="/quotes">{t('back')}</BackLink>}
+          icon={<FileText />}
+          title={
+            <>
               <span className="font-mono">{x.displayNumber}</span>
               <QuoteStatusBadge status={x.status} />
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span>{tt(x.type)}</span>·
-              <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
-                {x.customer.name}
-              </Link>
-              <ProspectBadge status={x.customer.status} />
-              {x.building && (
-                <>
-                  ·
-                  <Link href={`/buildings/${x.building.id}`} className="hover:underline">
-                    {x.building.name}
-                  </Link>
-                </>
-              )}
-              {x.fault && (
-                <>
-                  ·
-                  <Link href={`/faults/${x.fault.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
-                    <TriangleAlert className="size-3.5" aria-hidden />
-                    {t('fromFault', { number: x.fault.number })}
-                  </Link>
-                </>
-              )}
-            </p>
-            {x.title && <p className="mt-1 text-sm">{x.title}</p>}
-            </div>
-          </div>
-          {!deleted && <div className="flex flex-wrap gap-2">
-            {x.status === 'SENT' && (
-              <Button variant="secondary" onClick={() => setDialog('share')}>
-                <Share2 className="size-4" aria-hidden />
-                {t('share')}
-              </Button>
-            )}
-            {!['DRAFT', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.send') && (
-              <EmailSendButton path={`/quotes/${id}/email`} title={t('email.title', { number: x.displayNumber })} description={t('email.text')} />
-            )}
-            {canCopy && (
-              <Button variant="secondary" onClick={() => setDialog('copy')}>
-                <Copy className="size-4" aria-hidden />
-                {t('copy')}
-              </Button>
-            )}
-            <PdfButton url={`/api/v1/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
-            {canCancel && (
-              <DangerActions>
-                <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
-                  <Ban className="size-4" aria-hidden />
-                  {t('cancel')}
+            </>
+          }
+          actions={
+            <>
+              {!deleted && <div className="flex flex-wrap gap-2">
+              {x.status === 'SENT' && (
+                <Button variant="secondary" onClick={() => setDialog('share')}>
+                  <Share2 className="size-4" aria-hidden />
+                  {t('share')}
                 </Button>
-              </DangerActions>
+              )}
+              {!['DRAFT', 'CANCELLED', 'SUPERSEDED'].includes(x.status) && can('quote.send') && (
+                <EmailSendButton path={`/quotes/${id}/email`} title={t('email.title', { number: x.displayNumber })} description={t('email.text')} />
+              )}
+              {canCopy && (
+                <Button variant="secondary" onClick={() => setDialog('copy')}>
+                  <Copy className="size-4" aria-hidden />
+                  {t('copy')}
+                </Button>
+              )}
+              <PdfButton url={`/api/v1/quotes/${id}/pdf`} filename={`${x.displayNumber}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
+              {canCancel && (
+                <DangerActions>
+                  <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
+                    <Ban className="size-4" aria-hidden />
+                    {t('cancel')}
+                  </Button>
+                </DangerActions>
+              )}
+              {canDelete && <DeleteButton path={`/quotes/${id}`} listHref="/quotes" draft={x.status === 'DRAFT' && x.revision === 0 && !x.fault && !x.workOrder} />}
+              </div>}
+            </>
+          }
+        >
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <span>{tt(x.type)}</span>·
+            <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
+              {x.customer.name}
+            </Link>
+            <ProspectBadge status={x.customer.status} />
+            {x.building && (
+              <>
+                ·
+                <Link href={`/buildings/${x.building.id}`} className="hover:underline">
+                  {x.building.name}
+                </Link>
+              </>
             )}
-            {canDelete && <DeleteButton path={`/quotes/${id}`} listHref="/quotes" draft={x.status === 'DRAFT' && x.revision === 0 && !x.fault && !x.workOrder} />}
-          </div>}
-        </div>
+            {x.fault && (
+              <>
+                ·
+                <Link href={`/faults/${x.fault.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+                  <TriangleAlert className="size-3.5" aria-hidden />
+                  {t('fromFault', { number: x.fault.number })}
+                </Link>
+              </>
+            )}
+          </p>
+          {x.title && <p className="mt-1 text-sm">{x.title}</p>}
+        </RecordHeader>
         {x.revisions.length > 1 && (
           <nav aria-label={t('revisions')} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <GitBranch className="size-4 text-muted" aria-hidden />
@@ -329,49 +331,49 @@ function QuoteDetailView({ id }: { id: string }) {
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   {canDecide && (
-                    <Button className="h-12 sm:h-10" onClick={() => setDialog('decision')}>
+                    <Button size="touch" onClick={() => setDialog('decision')}>
                       <ClipboardCheck className="size-4" aria-hidden />
                       {t('recordDecision')}
                     </Button>
                   )}
                   {canOpenWorkOrder && (
-                    <Button className="h-12 sm:h-10" onClick={() => setDialog('workOrder')}>
+                    <Button size="touch" onClick={() => setDialog('workOrder')}>
                       <ClipboardCheck className="size-4" aria-hidden />
                       {t('openWorkOrder')}
                     </Button>
                   )}
                   {canDeliver && (
-                    <Button className="h-12 sm:h-10" onClick={() => setDialog('deliver')}>
+                    <Button size="touch" onClick={() => setDialog('deliver')}>
                       <PackageCheck className="size-4" aria-hidden />
                       {tn('deliver')}
                     </Button>
                   )}
                   {canOrder && !x.orderedAt && (
-                    <Button variant="secondary" className="h-12 sm:h-10" loading={busy} onClick={() => markOrdered(true)}>
+                    <Button variant="secondary" size="touch" loading={busy} onClick={() => markOrdered(true)}>
                       <Truck className="size-4" aria-hidden />
                       {tn('ordered')}
                     </Button>
                   )}
                   {canSchedule && (
-                    <Button variant={canDeliver ? 'secondary' : undefined} className="h-12 sm:h-10" onClick={() => setDialog('schedule')}>
+                    <Button variant={canDeliver ? 'secondary' : undefined} size="touch" onClick={() => setDialog('schedule')}>
                       <UserRoundCheck className="size-4" aria-hidden />
                       {tn('schedule')}
                     </Button>
                   )}
                   {canConvert && (
-                    <Button className="h-12 sm:h-10" onClick={() => setDialog('convert')}>
+                    <Button size="touch" onClick={() => setDialog('convert')}>
                       <FileSignature className="size-4" aria-hidden />
                       {renewal ? t('applyRenewal') : t('convert')}
                     </Button>
                   )}
                   {canExtend && (
-                    <Button variant="secondary" className="h-12 sm:h-10" onClick={() => setDialog('extend')}>
+                    <Button variant="secondary" size="touch" onClick={() => setDialog('extend')}>
                       <CalendarPlus className="size-4" aria-hidden />
                       {t('extend')}
                     </Button>
                   )}
                   {canRevise && (
-                    <Button variant="secondary" className="h-12 sm:h-10" loading={busy} onClick={revise}>
+                    <Button variant="secondary" size="touch" loading={busy} onClick={revise}>
                       <GitBranch className="size-4" aria-hidden />
                       {t('revise')}
                     </Button>
@@ -407,7 +409,8 @@ function QuoteDetailView({ id }: { id: string }) {
           )}
 
           {/* Tablette (768-1279) toplam kutusu kalemlerin hemen altına iner: kalem tablosu tam genişlik, sayfa yana taşmaz (ekran-tablet-04). */}
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="@container">
+          <div className="grid gap-6 xl:@3xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-6 md:max-xl:contents md:max-xl:[&>*]:order-3 md:max-xl:[&>*:first-child]:order-1">
               <QuoteLinesCard lines={x.lines} currency={x.currency} withCost={withCost} />
               <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} />
@@ -506,6 +509,7 @@ function QuoteDetailView({ id }: { id: string }) {
                 </Card>
               )}
             </div>
+          </div>
           </div>
         </>
       )}

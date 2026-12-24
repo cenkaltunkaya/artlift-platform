@@ -227,7 +227,7 @@ export function PartsCard({
                     ))
                   )}
                 </ul>
-                <Button variant="secondary" className="h-11" onClick={() => setOpen(false)}>
+                <Button variant="secondary" size="touch" onClick={() => setOpen(false)}>
                   {t('partsDone')}
                 </Button>
               </>
@@ -244,7 +244,7 @@ export function PartsCard({
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) addManual();
             }}
           >
-            <p className="text-[13px] text-muted">{t('manualHint')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('manualHint')}</p>
             <div className="flex gap-2">
               <Input
                 aria-label={t('partName')}
@@ -268,7 +268,7 @@ export function PartsCard({
               />
               <Button
                 variant="secondary"
-                className="h-12"
+                size="lg"
                 disabled={!name.trim() || !(toNumber(qty) > 0)}
                 onClick={addManual}
               >
@@ -278,7 +278,7 @@ export function PartsCard({
             </div>
           </div>
         ) : (
-          <Button variant="ghost" className="h-11 self-start" onClick={() => setManual(true)}>
+          <Button variant="ghost" size="touch" className="self-start" onClick={() => setManual(true)}>
             <PencilLine className="size-4" aria-hidden />
             {t('notInList')}
           </Button>
@@ -392,7 +392,7 @@ export function ManagerCard({ draft, update, manager }: Props & { manager: { nam
           {draft.signature ? (
             <Field label={t('signerName')}>{(id) => <Input id={id} value={draft.signerName} onChange={(e) => update({ signerName: e.target.value })} autoComplete="off" />}</Field>
           ) : (
-            <p className="text-[13px] text-muted">{t('unsignedSms')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('unsignedSms')}</p>
           )}
         </div>
       </div>
@@ -433,15 +433,15 @@ export function CompleteBar({
               data-compact
               title={hint}
               onClick={() => document.getElementById(hintTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="flex min-w-0 items-center justify-center gap-1 text-[13px] font-medium text-brand"
+              className="flex min-w-0 items-center justify-center gap-1 text-[0.8125rem] font-medium text-brand"
             >
               <span className="truncate">{hint}</span>
               <ArrowDown className="size-3.5 shrink-0" aria-hidden />
             </button>
           ) : (
-            <p className="truncate text-center text-[13px] text-muted" title={hint}>{hint}</p>
+            <p className="truncate text-center text-[0.8125rem] text-muted" title={hint}>{hint}</p>
           ))}
-        <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
+        <Button size="lg" className="w-full" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />
           {label ?? t('complete')}
         </Button>

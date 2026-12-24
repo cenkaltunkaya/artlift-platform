@@ -94,7 +94,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
                 setDirty(true);
               }}
             />
-            <p className="ms-7 mt-0.5 text-[13px] text-muted">{t('locationRequired.hint')}</p>
+            <p className="ms-7 mt-0.5 text-[0.8125rem] text-muted">{t('locationRequired.hint')}</p>
           </div>
           <div>
             <Checkbox
@@ -105,7 +105,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
                 setDirty(true);
               }}
             />
-            <p className="ms-7 mt-0.5 text-[13px] text-muted">{t('qrRequired.hint')}</p>
+            <p className="ms-7 mt-0.5 text-[0.8125rem] text-muted">{t('qrRequired.hint')}</p>
           </div>
         </div>
         <Field label={t('radius')} hint={t('radiusHint')} className="max-w-xs">
@@ -131,7 +131,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
         </Field>
         <div>
           <h3 className="text-sm font-semibold">{t('checklist')}</h3>
-          <p className="mb-3 text-[13px] text-muted">{t('checklistHint')}</p>
+          <p className="mb-3 text-[0.8125rem] text-muted">{t('checklistHint')}</p>
           <div className="flex flex-col gap-3">
             {groups.map((g, i) => (
               <div key={g.id} className="rounded-lg border border-line p-3">

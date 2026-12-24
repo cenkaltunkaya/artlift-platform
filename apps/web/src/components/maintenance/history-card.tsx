@@ -33,13 +33,13 @@ export function MaintenanceHistoryCard({ elevatorId }: { elevatorId: string }) {
                   </span>
                   {m.skippedAt && <span className="mt-0.5 block text-[13px] break-words text-muted">{m.skipReason}</span>}
                   {m.completedAt && (
-                    <span className="mt-0.5 block text-[13px] text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
                       {d.dateTime(m.completedAt)}
                       {m.performedBy ? ` · ${fullName(m.performedBy)}` : ''}
                     </span>
                   )}
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}

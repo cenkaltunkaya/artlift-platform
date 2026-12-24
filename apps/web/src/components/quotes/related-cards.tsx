@@ -51,7 +51,7 @@ export function QuotesCard({ customerId, elevatorId, newHref }: { customerId?: s
                 </span>
                 <QuoteStatusBadge status={r.status} />
                 <span className="hidden shrink-0 tabular-nums sm:block">{f.money(r.grandTotal, r.currency)}</span>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -84,11 +84,11 @@ export function ElevatorContractCard({ elevatorId, customerId, buildingId }: { e
       ) : active ? (
         <>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{row?.currentPrice ? f.money(row.currentPrice, row.currency) : '—'}</p>
-          <p className="text-[13px] text-muted">{t('perMonth')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('perMonth')}</p>
           <Link href={`/contracts/${active.id}`} className="mt-2 inline-block tap-44 text-sm font-medium text-brand hover:underline">
             {active.number}
           </Link>
-          <p className="text-[13px] text-muted">{t('until', { date: day(active.endDate) })}</p>
+          <p className="text-[0.8125rem] text-muted">{t('until', { date: day(active.endDate) })}</p>
         </>
       ) : (
         <>

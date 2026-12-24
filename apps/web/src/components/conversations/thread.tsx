@@ -27,7 +27,7 @@ export function Thread({ messages, ownSide }: { messages: ThreadMessage[]; ownSi
         const own = m.side === ownSide;
         return (
           <li key={m.id} className={cn('flex max-w-[85%] flex-col gap-1', own ? 'ms-auto items-end' : 'me-auto items-start')} data-side={m.side} data-internal={m.internal ? 'true' : undefined}>
-            <span className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
               {/* Portalda personel yanıtı: yanıtlayanın fotoğrafı (yoksa baş harfler; 23.12.2026). */}
               {!own && m.side === 'STAFF' && m.authorPhotoUrl !== undefined && <Avatar user={{ name: m.author, photoUrl: m.authorPhotoUrl }} size="sm" />}
               <span className="font-medium text-ink">{m.mine ? t('you') : m.author}</span>
@@ -41,7 +41,7 @@ export function Thread({ messages, ownSide }: { messages: ThreadMessage[]; ownSi
             </span>
             <p
               className={cn(
-                'rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words',
+                'rounded-2xl px-3.5 py-2.5 text-base leading-relaxed whitespace-pre-wrap break-words',
                 m.internal ? 'border border-dashed border-warning/60 bg-warning-soft text-ink' : own ? 'bg-brand text-on-brand' : 'border border-line bg-surface text-ink',
               )}
             >
@@ -75,7 +75,7 @@ export function ReplyBox({ onSend, allowInternal, disabledText }: { onSend: (bod
   };
   return (
     <div className={cn('flex flex-col gap-2 border-t border-line p-4', internal && 'bg-warning-soft/60')}>
-      {disabledText && <p className="text-[13px] text-muted">{disabledText}</p>}
+      {disabledText && <p className="text-[0.8125rem] text-muted">{disabledText}</p>}
       <Textarea
         aria-label={internal ? t('notePlaceholder') : t('replyPlaceholder')}
         placeholder={internal ? t('notePlaceholder') : t('replyPlaceholder')}
@@ -91,7 +91,7 @@ export function ReplyBox({ onSend, allowInternal, disabledText }: { onSend: (bod
       <div className="flex flex-wrap items-center justify-between gap-2">
         {allowInternal ? <Checkbox label={t('internalToggle')} checked={internal} onChange={(e) => setInternal(e.target.checked)} data-testid="conversation-internal" /> : <span />}
         <Button onClick={() => void send()} loading={busy} disabled={!body.trim()} data-testid="conversation-send">
-          {internal ? <Lock className="size-4" aria-hidden /> : <Send className="size-4 rtl:rotate-180" aria-hidden />}
+          {internal ? <Lock className="size-4" aria-hidden /> : <Send className="size-4" aria-hidden />}
           {internal ? t('saveNote') : t('send')}
         </Button>
       </div>

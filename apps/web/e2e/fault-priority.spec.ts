@@ -33,7 +33,7 @@ test('acil öncelikli arıza açılır, listede süzülür, ayrıntıda normale 
   // Liste: "Acil olanlar" süzgeci adreste tutulur ve yalnız acilleri gösterir.
   await page.goto('/faults?urgent=true');
   await expect(page.getByRole('checkbox', { name: 'Acil olanlar' })).toBeChecked();
-  await expect(page.getByRole('link', { name: new RegExp(`E2E acil kapı ${tag}`) })).toBeVisible();
+  await expect(page.getByRole('row', { name: new RegExp(`E2E acil kapı ${tag}`) })).toBeVisible();
 
   // Ayrıntı: normale al → rozet kalkar; yeniden acil yap.
   await page.goto(`/faults/${id}`);

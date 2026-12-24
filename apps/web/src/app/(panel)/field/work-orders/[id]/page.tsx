@@ -58,14 +58,14 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
         }
       />
       <div className="grid gap-2 p-4 sm:grid-cols-2">
-        <LinkButton href={`/field/scan?mode=workorder&wo=${w.id}`} variant={mine ? 'secondary' : 'primary'} className="h-12 w-full text-base">
+        <LinkButton href={`/field/scan?mode=workorder&wo=${w.id}`} variant={mine ? 'secondary' : 'primary'} size="lg" className="w-full">
           <QrCode className="size-5" aria-hidden />
           {t('scanQr')}
         </LinkButton>
         {installing && (
           <Button
             variant="secondary"
-            className="h-12 w-full text-base"
+            size="lg" className="w-full"
             loading={busy}
             onClick={async () => {
               setBusy(true);
@@ -96,7 +96,7 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
             target="_blank"
             rel="noreferrer"
            
-           className={buttonClass({ variant: 'ghost', className: 'sm:col-span-2 h-11 w-full' })}>
+           className={buttonClass({ variant: 'ghost', size: 'touch', className: 'sm:col-span-2 w-full' })}>
               <Navigation className="size-4" aria-hidden />
               {t('directions')}
             </a>
@@ -150,7 +150,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
           <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
         </p>
         {w.title && <p className="mt-1 text-sm">{w.title}</p>}
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
           {w.elevators.map((e) => (
             <span key={e.id} className="inline-flex items-center gap-1">
               {e.name} <span className="font-mono">{e.code}</span>
@@ -194,12 +194,12 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
           <div className="flex flex-col gap-1.5">
             {w.stepCounts.requiredDone < w.stepCounts.required && (
-              <p className="text-center text-[13px] text-muted">
+              <p className="text-center text-[0.8125rem] text-muted">
                 {t('stepsLeft', { count: w.stepCounts.required - w.stepCounts.requiredDone })}
               </p>
             )}
             <Button
-              className="h-12 w-full text-base"
+              size="lg" className="w-full"
               loading={busy}
               onClick={() =>
                 confirm({

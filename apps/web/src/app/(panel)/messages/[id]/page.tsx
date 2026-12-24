@@ -9,7 +9,8 @@ import { toast } from 'sonner';
 import { ChannelIcon, MessageStatusBadge } from '@/components/messages/badges';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
@@ -19,7 +20,7 @@ import { useCan } from '@/lib/session';
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted">{label}</dt>
       <dd className="min-w-0 text-sm break-words">{children}</dd>
     </div>
   );
@@ -57,11 +58,11 @@ function ResendButton({ m }: { m: MessageDetail }) {
       <div className="flex flex-col gap-3">
         <Alert tone="warning">{t('recentWarning')}</Alert>
         <div className="flex flex-wrap gap-2">
-          <Button variant="danger" className="h-12 sm:h-10" loading={busy} onClick={() => void run(true)}>
+          <Button variant="danger" size="touch" loading={busy} onClick={() => void run(true)}>
             <RotateCw className="size-4" aria-hidden />
             {t('resendAnyway')}
           </Button>
-          <Button variant="ghost" className="h-12 sm:h-10" onClick={() => setRecent(false)}>
+          <Button variant="ghost" size="touch" onClick={() => setRecent(false)}>
             {t('cancel')}
           </Button>
         </div>
@@ -70,17 +71,17 @@ function ResendButton({ m }: { m: MessageDetail }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button className="h-12 sm:h-10" variant={armed ? 'danger' : 'primary'} loading={busy} onClick={() => (armed ? void run(false) : setArmed(true))}>
+        <Button size="touch" variant={armed ? 'danger' : 'primary'} loading={busy} onClick={() => (armed ? void run(false) : setArmed(true))}>
           <RotateCw className="size-4" aria-hidden />
           {armed ? t('resendConfirm') : t('resend')}
         </Button>
         {armed && (
-          <Button variant="ghost" className="h-12 sm:h-10" onClick={() => setArmed(false)}>
+          <Button variant="ghost" size="touch" onClick={() => setArmed(false)}>
             {t('cancel')}
           </Button>
         )}
       </div>
-      <p className="text-[13px] text-muted" aria-live="polite">
+      <p className="text-[0.8125rem] text-muted" aria-live="polite">
         {armed ? t('resendArmedHint', { to: recipientText(m) }) : t('resendHint')}
       </p>
     </div>
@@ -101,22 +102,21 @@ export default function MessageDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/messages">{t('title')}</BackLink>
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-          <HeaderIcon>
-            <ChannelIcon channel={m.channel} />
-          </HeaderIcon>
-          <h1 className="flex flex-wrap items-center gap-2 title-record">
+      <RecordHeader
+        back={<BackLink href="/messages">{t('title')}</BackLink>}
+        icon={<ChannelIcon channel={m.channel} />}
+        title={
+          <>
             {t(`kind.${m.kind}`)}
             <MessageStatusBadge m={m} />
             {m.urgent && <Badge tone="danger">{t('urgent')}</Badge>}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {t(`channel.${m.channel}`)} · {d.dateTime(m.createdAt)}
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">
+          {t(`channel.${m.channel}`)} · {d.dateTime(m.createdAt)}
+        </p>
+      </RecordHeader>
 
       {m.status === 'QUEUED' && m.holdReason && <Alert tone="warning">{t('detail.held', { reason: t(`hold.${m.holdReason as 'QUIET_HOURS'}`), at: d.dateTime(m.notBefore) })}</Alert>}
       {m.status === 'SKIPPED' && m.skipReason && <Alert tone="warning">{t('detail.skipped', { reason: t.has(`skip.${m.skipReason}`) ? t(`skip.${m.skipReason}`) : m.skipReason })}</Alert>}

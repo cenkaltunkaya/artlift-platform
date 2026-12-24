@@ -27,51 +27,23 @@ import {
   type ExpenseStatus,
   type LeaveStatus,
 } from '@/lib/staff';
-
-type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
-
-const LEAVE_TONE: Record<LeaveStatus, Tone> = {
-  REQUESTED: 'warning',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  CANCELLED: 'neutral',
-};
-const ADVANCE_TONE: Record<AdvanceStatus, Tone> = {
-  REQUESTED: 'warning',
-  APPROVED: 'brand',
-  REJECTED: 'danger',
-  PAID: 'success',
-  CLOSED: 'neutral',
-  CANCELLED: 'neutral',
-};
-const EXPENSE_TONE: Record<ExpenseStatus, Tone> = {
-  SUBMITTED: 'warning',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-};
-const ASSET_TONE: Record<AssetStatus, Tone> = {
-  IN_STOCK: 'success',
-  ASSIGNED: 'brand',
-  IN_REPAIR: 'warning',
-  LOST: 'danger',
-  SCRAPPED: 'neutral',
-};
+import { ADVANCE_STATUS_TONE, ASSET_STATUS_TONE, EXPENSE_STATUS_TONE, LEAVE_STATUS_TONE } from '@/lib/status-tones';
 
 export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
   const t = useTranslations('hr.leaveStatus');
-  return <Badge tone={LEAVE_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={LEAVE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 export function AdvanceStatusBadge({ status }: { status: AdvanceStatus }) {
   const t = useTranslations('hr.advanceStatus');
-  return <Badge tone={ADVANCE_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={ADVANCE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 export function ExpenseStatusBadge({ status }: { status: ExpenseStatus }) {
   const t = useTranslations('hr.expenseStatus');
-  return <Badge tone={EXPENSE_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={EXPENSE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 export function AssetStatusBadge({ status }: { status: AssetStatus }) {
   const t = useTranslations('hr.assetStatus');
-  return <Badge tone={ASSET_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={ASSET_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 
 /** Harcama türü: hazır anahtarlar çevrilir, firmanın yazdığı özel tür olduğu gibi gösterilir. */
@@ -130,7 +102,7 @@ export function MonthPicker({
         aria-label={t('prevMonth')}
         onClick={() => onChange(shiftMonth(month, -1))}
       >
-        <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+        <ChevronLeft className="size-4" aria-hidden />
       </Button>
       <span className="min-w-32 text-center text-sm font-medium capitalize" aria-live="polite">
         {label(month)}
@@ -142,7 +114,7 @@ export function MonthPicker({
         disabled={!!max && month >= max}
         onClick={() => onChange(shiftMonth(month, 1))}
       >
-        <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4" aria-hidden />
       </Button>
     </div>
   );
@@ -391,7 +363,7 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{status}</p>
-          <p className="text-[13px] text-muted tabular-nums">
+          <p className="text-[0.8125rem] text-muted tabular-nums">
             {dayDone
               ? t('range', { start: time(firstIn.at), end: time(lastOut.at) })
               : firstIn

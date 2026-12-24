@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { loginOwner, randomPhone } from './helpers';
+import { fingerMove } from './touch';
 
 // Cenk 23.12.2026 (iPhone): "sarı görsele tıklayınca bembeyaz sayfada açılıyor; ne geri var ne kapat".
 // Görsel artık sayfanın üstünde açılır: Kapat düğmesi, geri hareketi ve aşağı çekme kapatır, sayfadan çıkılmaz.
@@ -66,14 +67,7 @@ test('denetim eki: görsel Kapat düğmeli görüntüleyicide açılır; Kapat, 
   // 3) Aşağı çekme.
   await thumb.click();
   await expect(viewer).toBeVisible();
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-media-viewer] img')!;
-    const t = (y: number) => new Touch({ identifier: 1, target: el, clientX: 200, clientY: y });
-    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(300)], changedTouches: [t(300)] }));
-    el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [t(400)], changedTouches: [t(400)] }));
-    el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [t(520)], changedTouches: [t(520)] }));
-    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(520)] }));
-  });
+  await fingerMove(page, [300, 400, 520].map((y) => ({ x: 200, y })), { selector: '[data-media-viewer] img' });
   await expect(viewer).toHaveCount(0);
   expect(page.url()).toBe(url);
   // Kapattıktan sonra sayfanın kendi geri düğmesi hâlâ bir önceki sayfaya gider (geçmişte fazla adım kalmaz).

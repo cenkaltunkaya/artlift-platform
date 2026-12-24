@@ -139,7 +139,7 @@ function RegisterForm() {
                   className={cn('rounded-lg border px-3 py-2 text-start text-sm', roleKey === k ? 'border-brand bg-brand-soft ring-1 ring-brand' : 'border-line')}
                 >
                   <span className="block font-medium">{t(`role.${k}`)}</span>
-                  <span className="block text-[13px] text-muted">{t(`roleHint.${k}`)}</span>
+                  <span className="block text-[0.8125rem] text-muted">{t(`roleHint.${k}`)}</span>
                 </button>
               ))}
             </div>
@@ -178,7 +178,7 @@ function RegisterForm() {
             {err('kvkk') && <span className="block text-danger">{tErr.has(err('kvkk')!) ? tErr(err('kvkk')!) : ''}</span>}
           </span>
         </label>
-        <Button className="h-11" loading={busy} disabled={!info.data || !kvkk || (needPhoneCode && smsCode.length !== 6)} onClick={submit}>
+        <Button size="touch" loading={busy} disabled={!info.data || !kvkk || (needPhoneCode && smsCode.length !== 6)} onClick={submit}>
           {t('submit')}
         </Button>
         <p className="text-center text-sm text-muted">

@@ -24,7 +24,7 @@ import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { FaultCancelDialog } from '@/components/faults/cancel-dialog';
-import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, Skeleton } from '@/components/ui/misc';
 import { OPEN_REQUEST, PART_REQUEST_TONE } from '@/lib/part-requests';
 import { LoadError } from '@/components/ui/load-error';
 import { api, ApiError, post } from '@/lib/api';
@@ -39,6 +39,7 @@ import { FaultSurveyCard } from '@/components/faults/survey-card';
 import { MediaLink } from '@/components/ui/media-viewer';
 import { canMarkRescued, RescueButton, RescuedNote } from '@/components/faults/rescue';
 import { thumbUrl } from '@/lib/thumb';
+import { RecordHeader } from '@/components/ui/record-header';
 
 function Step({ label, time, extra }: { label: string; time: string | null; extra?: string | null }) {
   const d = useDate();
@@ -47,7 +48,7 @@ function Step({ label, time, extra }: { label: string; time: string | null; extr
       <span className={`absolute start-0 top-1.5 size-2.5 rounded-full ${time ? 'bg-brand' : 'bg-line'}`} aria-hidden />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-[13px] text-muted">
+        <span className="block text-sm text-muted">
           {time ? d.dateTime(time) : '—'}
           {extra ? ` · ${extra}` : ''}
         </span>
@@ -156,119 +157,119 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       ];
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/faults">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon tone={f.trapped && open ? 'danger' : 'brand'}>
-              <Siren />
-            </HeaderIcon>
-            <h1 className="title-record">{elevatorLabel(f.elevator)}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              <span className="font-mono">{f.number}</span>·
-              <Link href={`/elevators/${f.elevator.id}`} className="font-mono text-brand hover:underline">
-                {f.elevator.code}
-              </Link>
-              ·
-              <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
-                <Building2 className="size-3.5" aria-hidden />
-                {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
-              </Link>
-            </p>
-          </div>
-          {!deleted && <div className="flex flex-wrap items-center gap-2">
-            {/* 19.12.2026: mahsur arızada ilk iş teknisyene ulaşmak; "Arızayı gider" ikincil yere iner. */}
-            {!trappedOpen && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
-              <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} />
-            )}
-            {open && can('fault.assign') && (
-              <AssignPicker
-                current={f.assignee}
-                primary={!f.assignee || (trappedOpen && !callable)}
-                faultTechnicianId={f.elevator.faultTechnicianId}
-                maintenanceTechnicianId={f.elevator.maintenanceTechnicianId}
-                onPick={assign}
-              />
-            )}
-            {callable && (
-              <a
-                href={`tel:${f.assignee!.phone}`}
-                className={buttonClass({ variant: trappedOpen ? 'primary' : 'secondary' })}
-              >
-                <Phone className="size-4" aria-hidden />
-                {t('callTechnician')}
-              </a>
-            )}
-            {/* Ar-Ge tur 6 kalanları: yolcuları itfaiye/bina görevlisi çıkardıysa ofis de işaretler. */}
-            {canMarkRescued(f) && can('fault.assign') && <RescueButton faultId={f.id} />}
-            {/* 24.12.2026 denetim (ekran-masaustu-saha-16): bilgisayarda yalnız ana işlemler düğme; diğerleri "Diğer işlemler"
-                menüsünde, İptal ve Sil en altta. Telefonda düzen değişmedi. */}
-            <span className="contents lg:hidden">
-            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !f.trapped && can('fault.assign') && (
-              <Button variant="secondary" loading={prioBusy} onClick={() => togglePriority(!f.urgent)}>
-                <Zap className={f.urgent ? 'size-4' : 'size-4 text-warning'} aria-hidden />
-                {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
+      <RecordHeader
+        back={<BackLink href="/faults">{t('title')}</BackLink>}
+        icon={<Siren />}
+        tone={f.trapped && open ? 'danger' : 'brand'}
+        title={
+          <>
+            {elevatorLabel(f.elevator)}
+          </>
+        }
+        actions={!deleted && <div className="flex flex-wrap items-center gap-2">
+          {/* 19.12.2026: mahsur arızada ilk iş teknisyene ulaşmak; "Arızayı gider" ikincil yere iner. */}
+          {!trappedOpen && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+            <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} />
+          )}
+          {open && can('fault.assign') && (
+            <AssignPicker
+              current={f.assignee}
+              primary={!f.assignee || (trappedOpen && !callable)}
+              faultTechnicianId={f.elevator.faultTechnicianId}
+              maintenanceTechnicianId={f.elevator.maintenanceTechnicianId}
+              onPick={assign}
+            />
+          )}
+          {callable && (
+            <a
+              href={`tel:${f.assignee!.phone}`}
+              className={buttonClass({ variant: trappedOpen ? 'primary' : 'secondary' })}
+            >
+              <Phone className="size-4" aria-hidden />
+              {t('callTechnician')}
+            </a>
+          )}
+          {/* Ar-Ge tur 6 kalanları: yolcuları itfaiye/bina görevlisi çıkardıysa ofis de işaretler. */}
+          {canMarkRescued(f) && can('fault.assign') && <RescueButton faultId={f.id} />}
+          {/* 24.12.2026 denetim (ekran-masaustu-saha-16): bilgisayarda yalnız ana işlemler düğme; diğerleri "Diğer işlemler"
+              menüsünde, İptal ve Sil en altta. Telefonda düzen değişmedi. */}
+          <span className="contents lg:hidden">
+          {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && !f.trapped && can('fault.assign') && (
+            <Button variant="secondary" loading={prioBusy} onClick={() => togglePriority(!f.urgent)}>
+              <Zap className={f.urgent ? 'size-4' : 'size-4 text-warning'} aria-hidden />
+              {t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent')}
+            </Button>
+          )}
+          {canPostponeFault(f) && can('fault.assign') && (
+            <Button variant="secondary" onClick={() => setPostponeOpen(true)}>
+              <CalendarClock className="size-4" aria-hidden />
+              {postponed ? tp('change') : tp('button')}
+            </Button>
+          )}
+          {postponed && can('fault.assign') && (
+            <Button variant="secondary" onClick={() => void unpostpone(f.id)}>
+              <CalendarX2 className="size-4" aria-hidden />
+              {tp('remove')}
+            </Button>
+          )}
+          {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
+            <Button variant="secondary" loading={quoting} onClick={partsQuote}>
+              <FilePlus2 className="size-4" aria-hidden />
+              {t('partsQuote')}
+            </Button>
+          )}
+          </span>
+          {trappedOpen && can('fault.manage') && <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} secondary />}
+          {f.status === 'RESOLVED' && (
+            <PdfButton variant="primary" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
+          )}
+          <span className="contents lg:hidden">
+          <DangerActions>
+            {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
+              <Button variant="dangerOutline" onClick={() => setCancelOpen(true)}>
+                <Ban className="size-4" aria-hidden />
+                {t('cancel')}
               </Button>
             )}
-            {canPostponeFault(f) && can('fault.assign') && (
-              <Button variant="secondary" onClick={() => setPostponeOpen(true)}>
-                <CalendarClock className="size-4" aria-hidden />
-                {postponed ? tp('change') : tp('button')}
-              </Button>
-            )}
-            {postponed && can('fault.assign') && (
-              <Button variant="secondary" onClick={() => void unpostpone(f.id)}>
-                <CalendarX2 className="size-4" aria-hidden />
-                {tp('remove')}
-              </Button>
-            )}
-            {can('quote.create') && f.status !== 'CANCELLED' && !(f.partRequests ?? []).some((r) => OPEN_REQUEST.includes(r.status)) && (
-              <Button variant="secondary" loading={quoting} onClick={partsQuote}>
-                <FilePlus2 className="size-4" aria-hidden />
-                {t('partsQuote')}
-              </Button>
-            )}
+            {f.status !== 'RESOLVED' && can('fault.manage') && <DeleteButton path={`/faults/${f.id}`} listHref="/faults" />}
+          </DangerActions>
+          </span>
+          {moreItems.length > 0 && (
+            <span className="max-lg:hidden">
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button variant="secondary" data-testid="fault-more">
+                    <MoreHorizontal className="size-4" aria-hidden />
+                    {tc('moreActions')}
+                  </Button>
+                </MenuTrigger>
+                <MenuContent>
+                  {moreItems.map((m, ix) => (
+                    <span key={m.key} className="contents">
+                      {m.danger && !moreItems[ix - 1]?.danger && ix > 0 && <MenuSeparator />}
+                      <MenuItem danger={m.danger} icon={m.icon} onSelect={m.onSelect}>
+                        {m.label}
+                      </MenuItem>
+                    </span>
+                  ))}
+                </MenuContent>
+              </Menu>
             </span>
-            {trappedOpen && can('fault.manage') && <OfficeResolveButton key={f.version} faultId={f.id} assignee={f.assignee} secondary />}
-            {f.status === 'RESOLVED' && (
-              <PdfButton variant="primary" url={`/api/v1/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('pdf')} />
-            )}
-            <span className="contents lg:hidden">
-            <DangerActions>
-              {f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && can('fault.manage') && (
-                <Button variant="dangerOutline" onClick={() => setCancelOpen(true)}>
-                  <Ban className="size-4" aria-hidden />
-                  {t('cancel')}
-                </Button>
-              )}
-              {f.status !== 'RESOLVED' && can('fault.manage') && <DeleteButton path={`/faults/${f.id}`} listHref="/faults" />}
-            </DangerActions>
-            </span>
-            {moreItems.length > 0 && (
-              <span className="max-lg:hidden">
-                <Menu>
-                  <MenuTrigger asChild>
-                    <Button variant="secondary" data-testid="fault-more">
-                      <MoreHorizontal className="size-4" aria-hidden />
-                      {tc('moreActions')}
-                    </Button>
-                  </MenuTrigger>
-                  <MenuContent>
-                    {moreItems.map((m, ix) => (
-                      <span key={m.key} className="contents">
-                        {m.danger && !moreItems[ix - 1]?.danger && ix > 0 && <MenuSeparator />}
-                        <MenuItem danger={m.danger} icon={m.icon} onSelect={m.onSelect}>
-                          {m.label}
-                        </MenuItem>
-                      </span>
-                    ))}
-                  </MenuContent>
-                </Menu>
-              </span>
-            )}
-          </div>}
-        </div>
-      </div>
+          )}
+        </div>}
+      >
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          <span className="font-mono">{f.number}</span>·
+          <Link href={`/elevators/${f.elevator.id}`} className="font-mono text-brand hover:underline">
+            {f.elevator.code}
+          </Link>
+          ·
+          <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+            <Building2 className="size-3.5 shrink-0" aria-hidden />
+            {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+          </Link>
+        </p>
+      </RecordHeader>
       <DeletedBanner record={f} path={`/faults/${f.id}`} canRestore={can('fault.manage')} />
       <DeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen} path={`/faults/${f.id}`} onDone={() => router.push('/faults')} />
       <LinkedRecordsBand type="fault" id={f.id} listHref="/faults" />
@@ -350,7 +351,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="@container">
+      <div className="grid gap-6 lg:@3xl:grid-cols-[1fr_20rem]">
         <Card>
           <CardHeader icon={<Info />} title={t('info')} />
           <div className="flex flex-col gap-3 p-5 text-sm">
@@ -419,12 +421,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <Step label={t('step.resolved')} time={f.resolvedAt} extra={f.resolvedAt ? t('total', { d: dur(f.createdAt, f.resolvedAt) ?? '' }) : null} />
           </ol>
           {f.qrPermission && (
-            <p data-testid="qr-permission-note" className="border-t border-line px-5 py-3 text-[13px] text-muted">
+            <p data-testid="qr-permission-note" className="border-t border-line px-5 py-3 text-sm text-muted">
               {t('qrPermissionNote', { reason: t(`qrReason.${f.qrPermission.reason}`), name: f.qrPermission.decidedBy ? fullName(f.qrPermission.decidedBy) : '—' })}
             </p>
           )}
           {f.locationStatus && (
-            <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
+            <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-sm text-muted">
               {t(`location.${f.locationStatus}`, { distance: f.distanceM ?? 0 })}
               {f.latitude !== null && f.longitude !== null && (
                 <a href={mapsUrl(f.latitude, f.longitude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand">
@@ -435,6 +437,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             </p>
           )}
         </Card>
+      </div>
       </div>
       <RecordTasksCard refType="FAULT" refId={f.id} label={f.number} />
 
@@ -450,7 +453,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <Badge tone={PART_REQUEST_TONE[r.status]}>{tpr(`status.${r.status}`)}</Badge>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-sm text-muted">
                         {fullName(r.requestedBy)} · {d.dateTime(r.requestedAt)}
                       </span>
                     </span>
@@ -460,7 +463,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                       return steps && <span className="mt-2 block"><PartsSteps steps={steps} /></span>;
                     })()}
                   </span>
-                  {can('quote.create') && <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />}
+                  {can('quote.create') && <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />}
                 </>
               );
               return (
@@ -485,7 +488,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       <FaultMessagesCard f={f} />
 
       {f.status === 'RESOLVED' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="@container">
+        <div className="grid gap-6 lg:@3xl:grid-cols-2">
           <Card>
             <CardHeader icon={<ClipboardCheck />} title={t('result')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
@@ -537,6 +541,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
           </Card>
+        </div>
         </div>
       )}
 

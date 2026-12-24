@@ -155,18 +155,18 @@ export function AdvanceActions({ advance, onChanged }: { advance: Advance; onCha
         {manage && advance.status === 'REQUESTED' && mine && <SelfApprovalNote />}
         {manage && advance.status === 'REQUESTED' && !mine && (
           <>
-            <Button className="h-11" onClick={() => setMode('approve')}>
+            <Button size="touch" onClick={() => setMode('approve')}>
               <Check className="size-4" aria-hidden />
               {t('approve')}
             </Button>
-            <Button className="h-11" variant="secondary" onClick={() => setMode('reject')}>
+            <Button size="touch" variant="secondary" onClick={() => setMode('reject')}>
               <X className="size-4" aria-hidden />
               {t('reject')}
             </Button>
           </>
         )}
         {manage && advance.status === 'APPROVED' && (
-          <Button className="h-11" onClick={() => setMode('pay')}>
+          <Button size="touch" onClick={() => setMode('pay')}>
             <Banknote className="size-4" aria-hidden />
             {t('pay')}
           </Button>

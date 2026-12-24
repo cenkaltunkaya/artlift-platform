@@ -91,7 +91,7 @@ export default function SuppliersPage() {
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
                   className={cn(
-                    'h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap',
+                    'h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-medium whitespace-nowrap',
                     kind === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                   )}
                 >
@@ -129,7 +129,7 @@ export default function SuppliersPage() {
                       {facts(s).length > 0 && <span className="block truncate text-xs text-muted">{facts(s).join(' · ')}</span>}
                     </span>
                     {s.openOrders > 0 && <Badge tone="brand">{t('openOrdersShort', { count: s.openOrders })}</Badge>}
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

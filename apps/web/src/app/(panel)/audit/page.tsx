@@ -41,7 +41,7 @@ function Diff({ before, after }: { before: unknown; after: unknown }) {
   if (!keys.length) return <p className="text-sm text-muted">{t('noDiff')}</p>;
   const show = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return (
-    <dl className="grid gap-2 text-[13px]">
+    <dl className="grid gap-2 text-[0.8125rem]">
       {keys.map((k) => (
         <div key={k} className="grid gap-1 rounded-lg bg-canvas p-2.5 sm:grid-cols-[10rem_1fr_1fr] sm:gap-3">
           <dt className="font-medium">{k}</dt>
@@ -137,7 +137,7 @@ function AuditList() {
                   <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-canvas/60 [&::-webkit-details-marker]:hidden">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">{actionText(r.action)}</p>
-                      <p className="text-[13px] text-muted">
+                      <p className="text-[0.8125rem] text-muted">
                         {r.userName ?? t('system')} · {d.dateTime(r.createdAt)}
                         {recordNumber(r) && (
                           <>

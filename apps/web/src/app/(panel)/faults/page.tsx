@@ -13,7 +13,8 @@ import { useFaultMenu } from '@/components/faults/fault-menu';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useDesktopScreen } from '@/components/ui/accordion';
+import { ActionsTh, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
@@ -36,6 +37,7 @@ function FaultsList() {
   const can = useCan();
   const d = useDate();
   const menu = useFaultMenu();
+  const desktop = useDesktopScreen();
   // Adresten gelen süzgeçler ("En çok arıza" satırı: asansör + dönem + yalnız sayıma girenler).
   const params = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => ((FAULT_TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'open'));
@@ -356,7 +358,7 @@ function FaultsList() {
                 ['overdue', overdue, setOverdue, 'accent-[var(--color-danger)]'],
               ] as const
             ).map(([k, on, set, accent]) => (
-              <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-[15px]">
+              <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-base">
                 <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className={cn('size-5', accent)} />
                 {t(`filter.${k}`)}
               </label>
@@ -372,7 +374,7 @@ function FaultsList() {
           </div>
         </FilterBar>
         {list.data && (elevatorId || from || to || cause || awaitingParts || overdue) && (
-          <p className="border-b border-line px-4 py-2 text-[13px] text-muted" data-testid="fault-count">
+          <p className="border-b border-line px-4 py-2 text-sm text-muted" data-testid="fault-count">
             {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}
           </p>
         )}
@@ -387,6 +389,46 @@ function FaultsList() {
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<TriangleAlert className="size-8" />} title={tab === 'open' ? t('emptyOpen') : t('empty')} />
+        ) : desktop ? (
+          // 24.12.2026 denetim (ekran-masaustu-saha-17): bilgisayarda (1280 px ve üstü) tablo; telefon ve tablette kart satırları.
+          <table className="w-full text-sm" data-testid="fault-table">
+            <thead>
+              <tr className="border-b border-line text-start text-xs text-muted">
+                {(['elevator', 'status', 'description', 'technician', 'region', 'opened'] as const).map((k) => (
+                  <th key={k} scope="col" className={cn('px-3 py-2.5 text-start font-medium first:ps-4', k === 'region' && 'max-2xl:hidden', k === 'status' && 'w-[32%]')}>
+                    {t(`col.${k}`)}
+                  </th>
+                ))}
+                <ActionsTh className="w-10" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((f) => (
+                <tr key={f.id} {...menu.bind(f)} className={cn('relative align-top hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft')}>
+                  <td className={cn('px-3 py-3 ps-4', f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && 'shadow-[inset_4px_0_0_var(--color-warning)]')}>
+                    <Link href={`/faults/${f.id}`} title={f.description} className="font-medium after:absolute after:inset-0">
+                      {elevatorLabel(f.elevator)}
+                    </Link>
+                    <span className="block font-mono text-xs text-muted">{f.number}</span>
+                  </td>
+                  <td className="px-3 py-3">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <FaultStatusBadge status={f.status} />
+                      <FaultFlags f={f} />
+                      <FaultTargetBadge f={f} />
+                    </span>
+                  </td>
+                  <td className="max-w-72 px-3 py-3">
+                    <span className="line-clamp-2">{f.description}</span>
+                  </td>
+                  <td className={cn('px-3 py-3', !f.assignee && 'text-muted')}>{f.assignee ? fullName(f.assignee) : t('unassigned')}</td>
+                  <td className="px-3 py-3 text-muted max-2xl:hidden">{f.elevator.building.region ?? '—'}</td>
+                  <td className="px-3 py-3 whitespace-nowrap text-muted">{d.relative(f.createdAt)}</td>
+                  <td className="relative z-10 py-1.5 pe-2">{menu.button(f)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((f) => (

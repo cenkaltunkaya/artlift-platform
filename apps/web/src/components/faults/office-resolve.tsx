@@ -129,7 +129,7 @@ export function OfficeResolveButton({
                     <Icon className={cn('mt-0.5 size-5 shrink-0', s.idle)} aria-hidden />
                     <span className="font-semibold text-ink">
                       {t(`option.${s.value}`)}
-                      <span className="block text-[13px] font-normal text-muted">{t(`hint.${s.value}`)}</span>
+                      <span className="block text-[0.8125rem] font-normal text-muted">{t(`hint.${s.value}`)}</span>
                     </span>
                   </label>
                 );

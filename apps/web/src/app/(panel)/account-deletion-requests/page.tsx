@@ -135,11 +135,11 @@ export default function AccountDeletionRequestsPage() {
                     <Badge tone={DELETION_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
                     {r.user?.archivedAt && <Badge>{t('archived')}</Badge>}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">
+                  <span className="mt-0.5 block text-[0.8125rem] text-muted">
                     {t('requestedAt', { time: d.dateTime(r.createdAt) })} · {t(`source.${r.source}`)}
                   </span>
                   {r.status !== 'OPEN' && (
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {t('handled', { name: r.handledBy ? fullName(r.handledBy) : '—', time: d.dateTime(r.handledAt) })}
                       {r.note ? ` · ${r.note}` : ''}
                     </span>

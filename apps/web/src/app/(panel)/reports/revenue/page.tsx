@@ -65,13 +65,13 @@ function RevenueView() {
       {d && (
         <div className="grid grid-cols-2 gap-3">
           <Card className="p-4">
-            <p className="text-[13px] text-muted">{t('totalNet')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('totalNet')}</p>
             <p className="text-xl font-semibold tabular-nums break-words sm:text-2xl" data-testid="revenue-total">
               {f.money(d.totalNet)}
             </p>
           </Card>
           <Card className="p-4">
-            <p className="text-[13px] text-muted">{t('totalGross')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('totalGross')}</p>
             <p className="text-xl font-semibold tabular-nums break-words sm:text-2xl">{f.money(d.totalGross)}</p>
           </Card>
         </div>
@@ -97,7 +97,7 @@ function RevenueView() {
                 <Link href={`/account/customers/${r.customer.id}`} className="flex items-start gap-3 px-4 py-3 active:bg-canvas">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{r.customer.name}</span>
-                    <span className="block truncate text-[13px] text-muted">
+                    <span className="block truncate text-[0.8125rem] text-muted">
                       {day(r.entryDate)} · {r.number} · {tk(r.revenueKind)}
                     </span>
                     {r.reversal && <Badge tone="warning" className="mt-1 h-5 px-1.5">{t('reversal')}</Badge>}

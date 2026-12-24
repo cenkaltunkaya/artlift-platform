@@ -15,9 +15,13 @@ type Props = {
   tone?: 'brand' | 'danger';
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** false: dışarı dokunma, Esc ve kapatma (X) çalışmaz; pencere yalnız alttaki düğmelerle kapanır. */
   dismissible?: boolean;
+  /** false: yalnız dışarı tıklama kapatmaz (uzun form yanlışlıkla kapanmasın); Esc ve ✕ çalışır. */
+  outsideClose?: boolean;
+  /** Gövdede boşluk bırakılmaz (kendi bölüm boşlukları ve yapışkan Kaydet çubuğu olan uzun form). */
+  flush?: boolean;
   /** Açılınca odağın gideceği yeri seçmek için (ör. basılı tutma menüsünde ilk işlem). */
   onOpenAutoFocus?: (e: Event) => void;
   /** Kapanınca odağın döneceği yeri seçmek için. */
@@ -30,7 +34,7 @@ type Props = {
   subheader?: ReactNode;
 };
 
-const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
+const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl', xl: 'sm:max-w-4xl' };
 
 /**
  * 24.12.2026 denetim (ekran-masaustu-saha-10): bilgisayarda pencere açılınca odak "Kapat" çarpısına değil, ilk
@@ -69,7 +73,7 @@ function submitOnEnter(e: KeyboardEvent<HTMLElement>) {
  * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
  * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
  */
-export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true, onOpenAutoFocus, onCloseAutoFocus, confirm, subheader }: Props) {
+export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true, outsideClose = true, flush, onOpenAutoFocus, onCloseAutoFocus, confirm, subheader }: Props) {
   const t = useTranslations('common');
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -80,9 +84,9 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
           onKeyDown={tone === 'danger' ? undefined : submitOnEnter}
           onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
-          onPointerDownOutside={dismissible ? undefined : (e) => e.preventDefault()}
-          onInteractOutside={dismissible ? undefined : (e) => e.preventDefault()}
-          className={`dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[88dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-2xl ltr:sm:-translate-x-1/2 rtl:sm:translate-x-1/2 ${widths[size]}`}
+          onPointerDownOutside={dismissible && outsideClose ? undefined : (e) => e.preventDefault()}
+          onInteractOutside={dismissible && outsideClose ? undefined : (e) => e.preventDefault()}
+          className={`dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl bg-surface shadow-lg ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[88dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-2xl sm:-translate-x-1/2 ${widths[size]}`}
         >
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
           {confirm ? (
@@ -94,7 +98,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
                 >
                   <X className="size-5" aria-hidden />
                 </D.Close>
-                <D.Title className="truncate text-center text-[17px] leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
+                <D.Title className="truncate text-center text-lg leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
                 <button
                   type="button"
                   onClick={confirm.onConfirm}
@@ -121,7 +125,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
               </span>
             )}
             <div className={`min-w-0 flex-1 ${icon && !description ? 'self-center' : ''}`}>
-              <D.Title className="text-[17px] leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
+              <D.Title className="text-lg leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
               {description ? (
                 <D.Description className="mt-0.5 text-sm leading-5 text-muted">{description}</D.Description>
               ) : (
@@ -139,7 +143,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
           </div>
           )}
           {!confirm && subheader && <div className="shrink-0 border-b border-line px-5 pb-3 sm:px-6">{subheader}</div>}
-          {children && <div data-dialog-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : 'px-5 py-5 sm:px-6'}`}>{children}</div>}
+          {children && <div data-dialog-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : flush ? '' : 'px-5 py-5 sm:px-6'}`}>{children}</div>}
           {footer && (
             <div data-dialog-footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-canvas/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:rounded-b-2xl sm:px-6 sm:pb-4">
               {footer}

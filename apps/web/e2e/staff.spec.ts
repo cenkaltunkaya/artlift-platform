@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { istanbulDay, istanbulMonth, loginOwner, randomPhone, twoWorkdaysAhead } from './helpers';
 
 /**
  * Aşama 12 (personel) kritik akışları: izin, giriş-çıkış, harcama, zimmet ve yetki sınırları.
@@ -69,7 +69,7 @@ test('teknisyen izin ister, yetkili onaylar, kalan izin düşer', async ({ page,
   await mk(page, `/api/v1/leave/ledger/${tech.id}`, {
     kind: 'OPENING',
     days: '10.0',
-    effectiveOn: '2026-01-01',
+    effectiveOn: istanbulDay(),
     reason: 'E2E açılış',
   });
 
@@ -78,9 +78,10 @@ test('teknisyen izin ister, yetkili onaylar, kalan izin düşer', async ({ page,
   await expect(t.getByTestId('leave-balance')).toHaveText('10');
   await t.getByRole('link', { name: 'İzin iste' }).first().click();
   await expect(t.getByRole('heading', { level: 1, name: 'İzin iste' })).toBeVisible();
-  // Gelecek yılın sıradan bir salı-çarşamba (resmî tatil değil)
-  await t.getByLabel('Başlangıç').fill('2027-03-09');
-  await t.getByLabel('Bitiş').fill('2027-03-10');
+  // İleri tarihli sıradan bir salı-çarşamba (resmî tatil değil)
+  const [leaveFrom, leaveTo] = twoWorkdaysAhead();
+  await t.getByLabel('Başlangıç').fill(leaveFrom);
+  await t.getByLabel('Bitiş').fill(leaveTo);
   await expect(t.getByTestId('leave-days')).toHaveText('2');
   await t.getByRole('button', { name: 'İzni iste' }).click();
   await expect(t.getByText(/İzin talebi gönderildi: IZN-/)).toBeVisible();
@@ -235,11 +236,11 @@ test('teknisyen başkasının kartını ve performansını göremez; performans 
   await t.goto('/staff/performance');
   await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
   for (const url of [
-    `/api/v1/performance/${ownerId}?month=2026-11`,
-    `/api/v1/performance/${ownerId}/records?month=2026-11&metric=maintCompleted`,
+    `/api/v1/performance/${ownerId}?month=${istanbulMonth(-1)}`,
+    `/api/v1/performance/${ownerId}/records?month=${istanbulMonth(-1)}&metric=maintCompleted`,
     `/api/v1/staff/${ownerId}`,
     `/api/v1/leave/balance/${ownerId}`,
-    '/api/v1/performance?month=2026-11',
+    `/api/v1/performance?month=${istanbulMonth(-1)}`,
   ]) {
     const r = await t.request.get(url, { headers: H });
     expect([403, 404], url).toContain(r.status());

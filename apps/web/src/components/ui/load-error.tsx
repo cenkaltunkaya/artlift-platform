@@ -45,7 +45,7 @@ export function LoadError({
       <span aria-hidden className="mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft text-danger ring-1 ring-danger/20">
         <CloudOff className="size-6" />
       </span>
-      <p className="text-[15px] font-semibold text-danger">{forDetail ? t('detailTitle') : t('title')}</p>
+      <p className="text-base font-semibold text-danger">{forDetail ? t('detailTitle') : t('title')}</p>
       <p className="mt-1 max-w-sm text-sm text-muted">{detail}</p>
       <p className="mt-1 max-w-sm text-sm text-muted">{t('hint')}</p>
       <Button className="mt-4" variant="secondary" loading={retrying} onClick={onRetry}>

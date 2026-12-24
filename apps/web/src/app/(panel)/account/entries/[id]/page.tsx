@@ -9,7 +9,8 @@ import { InvoiceStatusBadge, ReasonDialog, useMoney } from '@/components/account
 import { DeleteMenuButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, CardHeader, EmptyState, FactStrip, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import type { InvoiceStatus } from '@artlift/shared';
 import { api, post } from '@/lib/api';
 import { useDay } from '@/lib/quotes';
@@ -74,40 +75,35 @@ export default function AccountEntryPage({ params }: { params: Promise<{ id: str
   const listHref = `/account/customers/${e.customer.id}`;
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href={listHref}>{e.customer.name}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4">
-            <HeaderIcon>
-              <ReceiptText />
-            </HeaderIcon>
-            <div className="min-w-0">
-              <h1 className="flex flex-wrap items-center gap-2 title-record">
-                <span className="font-mono">{e.number}</span>
-                <Badge tone={e.direction === 'DEBIT' ? 'warning' : 'success'}>{t(`kind.${e.kind}`)}</Badge>
-                {e.reversedById && <Badge tone="danger">{t('reversedBadge')}</Badge>}
-              </h1>
-              <p className="mt-1 text-sm text-muted">
-                <Link href={`/customers/${e.customer.id}`} className="text-brand hover:underline">
-                  {e.customer.name}
-                </Link>
-              </p>
-              {e.description && <p className="mt-1 text-sm">{e.description}</p>}
-            </div>
+      <RecordHeader
+        back={<BackLink href={listHref}>{e.customer.name}</BackLink>}
+        icon={<ReceiptText />}
+        title={
+          <>
+            <span className="font-mono">{e.number}</span>
+            <Badge tone={e.direction === 'DEBIT' ? 'warning' : 'success'}>{t(`kind.${e.kind}`)}</Badge>
+            {e.reversedById && <Badge tone="danger">{t('reversedBadge')}</Badge>}
+          </>
+        }
+        actions={!deleted && manage && own && (
+          <div className="flex flex-wrap gap-2">
+            {!e.reversedById && (
+              <Button variant="secondary" onClick={() => setReverse(true)}>
+                <RotateCcw className="size-4" aria-hidden />
+                {te('reverse')}
+              </Button>
+            )}
+            <DeleteMenuButton path={`/account/entries/${id}`} listHref={listHref} />
           </div>
-          {!deleted && manage && own && (
-            <div className="flex flex-wrap gap-2">
-              {!e.reversedById && (
-                <Button variant="secondary" onClick={() => setReverse(true)}>
-                  <RotateCcw className="size-4" aria-hidden />
-                  {te('reverse')}
-                </Button>
-              )}
-              <DeleteMenuButton path={`/account/entries/${id}`} listHref={listHref} />
-            </div>
-          )}
-        </div>
-      </div>
+        )}
+      >
+        <p className="mt-1 text-sm text-muted">
+          <Link href={`/customers/${e.customer.id}`} className="text-brand hover:underline">
+            {e.customer.name}
+          </Link>
+        </p>
+        {e.description && <p className="mt-1 text-sm">{e.description}</p>}
+      </RecordHeader>
 
       <DeletedBanner record={e} path={`/account/entries/${id}`} canRestore={manage && own} />
 

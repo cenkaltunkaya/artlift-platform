@@ -314,7 +314,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
   };
   const cls = (a: RecordAction) =>
     cn(
-      'flex min-h-13 w-full items-center gap-3.5 rounded-xl px-3 text-start text-[16px] font-medium transition-colors outline-none hover:bg-canvas focus-visible:bg-canvas focus-visible:ring-2 focus-visible:ring-brand/40 active:bg-canvas',
+      'flex min-h-13 w-full items-center gap-3.5 rounded-xl px-3 text-start text-base font-medium transition-colors outline-none hover:bg-canvas focus-visible:bg-canvas focus-visible:ring-2 focus-visible:ring-brand/40 active:bg-canvas',
       a.danger ? 'text-danger' : 'text-ink',
     );
   const icon = (a: RecordAction) =>

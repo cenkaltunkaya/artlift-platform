@@ -59,7 +59,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
         <p className="text-lg font-semibold">{done.queued ? t('queuedTitle') : t('sentTitle', { number: done.number ?? '' })}</p>
         <p className="text-sm text-muted">{done.queued ? t('queuedText') : t('sentText')}</p>
         <p className="rounded-md bg-warning-soft px-2 py-1 text-sm font-medium text-warning">{ti('status.PENDING_APPROVAL')}</p>
-        <LinkButton href="/field/inspections" className="mt-2 h-12 w-full">
+        <LinkButton href="/field/inspections" size="lg" className="mt-2 w-full">
           {t('backToList')}
         </LinkButton>
       </Card>
@@ -115,7 +115,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
       {!stored && <Alert tone="warning">{t('draftFull')}</Alert>}
 
       <Card className="flex flex-col gap-3 p-4">
-        <p className="text-[15px] font-semibold">{t('color')}</p>
+        <p className="text-base font-semibold">{t('color')}</p>
         <ColorPicker label={t('color')} options={LABEL_COLORS} value={d.labelColor} onChange={(c) => update({ labelColor: c })} big />
       </Card>
 
@@ -133,7 +133,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
       </Card>
 
       <Card className="flex flex-col gap-3 p-4">
-        <p className="text-[15px] font-semibold">
+        <p className="text-base font-semibold">
           {t('photos')} <span className="text-sm font-normal text-muted">{t('photosHint', { count: d.photos.length, max: INSPECTION_FILE_MAX })}</span>
         </p>
         {d.photos.length > 0 && (
@@ -155,7 +155,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
           </div>
         )}
         <input ref={camera} type="file" accept="image/*" capture="environment" multiple className="hidden" aria-hidden tabIndex={-1} data-testid="inspection-camera" onChange={(e) => void addPhotos(e.target.files)} />
-        <Button variant="secondary" className="h-14 text-[15px]" disabled={d.photos.length >= INSPECTION_FILE_MAX} onClick={() => camera.current?.click()}>
+        <Button variant="secondary" className="h-14 text-base" disabled={d.photos.length >= INSPECTION_FILE_MAX} onClick={() => camera.current?.click()}>
           <Camera className="size-5" aria-hidden />
           {t('takePhoto')}
         </Button>
@@ -168,13 +168,13 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
           <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={d.note} maxLength={2000} onChange={(e) => update({ note: e.target.value })} />}</Field>
         </Card>
       ) : (
-        <Button variant="ghost" className="h-12" onClick={() => setMore(true)}>
+        <Button variant="ghost" size="lg" onClick={() => setMore(true)}>
           {t('more')}
         </Button>
       )}
 
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
-        {!ready && <p className="mb-2 text-center text-[13px] text-muted">{t('required')}</p>}
+        {!ready && <p className="mb-2 text-center text-[0.8125rem] text-muted">{t('required')}</p>}
         <Button className="h-14 w-full text-base" loading={busy} disabled={!ready} onClick={send}>
           <Send className="size-5" aria-hidden />
           {t('send')}

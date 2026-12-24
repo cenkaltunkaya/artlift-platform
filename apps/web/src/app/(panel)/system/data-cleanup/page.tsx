@@ -59,7 +59,7 @@ function Row({ href, title, badges, reasons, children, select }: { href: string;
       )}
       <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={href} className="min-w-0 text-[15px] font-semibold break-words text-brand-strong hover:underline">
+        <Link href={href} className="min-w-0 text-base font-semibold break-words text-brand-strong hover:underline">
           {title}
         </Link>
         {badges}
@@ -71,7 +71,7 @@ function Row({ href, title, badges, reasons, children, select }: { href: string;
           </Badge>
         ))}
       </div>
-      {children && <div className="mt-1.5 text-[13px] text-muted">{children}</div>}
+      {children && <div className="mt-1.5 text-[0.8125rem] text-muted">{children}</div>}
       </div>
     </li>
   );
@@ -103,7 +103,7 @@ function Group({ id, icon: Icon, title, total, shown, children, selectAll }: { i
             <ul className="divide-y divide-line" aria-label={title}>
               {children}
             </ul>
-            {shown < total && <p className="px-5 py-3 text-[13px] text-muted">{t('truncated', { shown, total })}</p>}
+            {shown < total && <p className="px-5 py-3 text-[0.8125rem] text-muted">{t('truncated', { shown, total })}</p>}
           </>
         )}
       </Card>
@@ -116,7 +116,7 @@ function SummaryBox({ label, value, tone }: { label: string; value: number; tone
   return (
     <div className="flex flex-col gap-0.5 rounded-lg bg-canvas px-3 py-2.5 ring-1 ring-line ring-inset">
       <span className={`text-xl font-semibold tabular-nums ${color}`}>{value}</span>
-      <span className="text-[13px] text-muted">{label}</span>
+      <span className="text-[0.8125rem] text-muted">{label}</span>
     </div>
   );
 }

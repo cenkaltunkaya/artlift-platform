@@ -163,7 +163,7 @@ export function TimesheetView({
         </ul>
         {hiddenCount > 0 && (
           <div className="border-t border-line p-2">
-            <Button variant="ghost" className="h-11 w-full" onClick={() => setShowEmpty(true)}>
+            <Button variant="ghost" size="touch" className="w-full" onClick={() => setShowEmpty(true)}>
               {t('showEmptyDays', { count: hiddenCount })}
             </Button>
           </div>
@@ -372,7 +372,7 @@ function DayDialog({
         )}
         {requesting && (
           <>
-            <p className="flex items-start gap-2 text-[13px] text-muted">
+            <p className="flex items-start gap-2 text-[0.8125rem] text-muted">
               <MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t('requestHint')}
             </p>

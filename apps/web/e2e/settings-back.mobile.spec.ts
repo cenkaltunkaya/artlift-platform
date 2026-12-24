@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
+import { swipeX } from './touch';
 
 /**
  * Cenk 23.12 (iPhone): Ayarlar'dan açılan alt sayfalardan (Roller ve yetkiler vb.) geri Ayarlar'a dönülür.
@@ -10,15 +11,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 const headerBack = (page: Page) => page.getByTestId('header-back');
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 
-const swipe = (page: Page) =>
-  page.evaluate(() => {
-    const mk = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
-    const fire = (type: string, x: number) =>
-      document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], cancelable: true, bubbles: true }));
-    fire('touchstart', 5);
-    for (let i = 1; i <= 10; i++) fire('touchmove', 5 + 29.5 * i);
-    fire('touchend', 300);
-  });
+const swipe = (page: Page) => swipeX(page);
 
 test.beforeEach(async ({ page }) => {
   await loginOwner(page);

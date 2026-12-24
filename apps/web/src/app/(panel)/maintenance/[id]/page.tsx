@@ -29,7 +29,7 @@ import { thumbUrl } from '@/lib/thumb';
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted">{label}</dt>
       <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
   );

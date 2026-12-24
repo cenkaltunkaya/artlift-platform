@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { HOLD_REASONS, WORK_ORDER_TYPES, type HoldReason, type WorkOrderSection, type WorkOrderType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChevronRight, ClipboardList, FilePlus2, HardHat, Package, Plus, Search, UserRound } from 'lucide-react';
@@ -75,7 +76,7 @@ function PendingQuotes() {
     );
   return (
     <>
-      <p className="border-b border-line px-4 py-2.5 text-[13px] text-muted">{t('pendingQuotesHint')}</p>
+      <p className="border-b border-line px-4 py-2.5 text-sm text-muted">{t('pendingQuotesHint')}</p>
       <ul className="divide-y divide-line">
         {q.data.items.map((r) => (
           <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -84,7 +85,7 @@ function PendingQuotes() {
                 <span className="font-medium">{r.customer.name}</span>
                 <ProspectBadge status={r.customer.status} />
               </span>
-              <span className="block truncate text-[13px] text-muted">
+              <span className="block truncate text-sm text-muted">
                 <span className="font-mono">{r.displayNumber}</span> · {tq(r.type as 'REVISION')}
                 {r.building ? ` · ${r.building.name}` : ''}
                 {r.title ? ` · ${r.title}` : ''}
@@ -121,7 +122,7 @@ function Row({ r, menu, showDaysLeft = false }: { r: WorkOrderListItem; menu: Me
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[13px] font-medium">{r.number}</span>
+            <span className="font-mono text-sm font-medium">{r.number}</span>
             <WorkOrderTypeBadge type={r.type} />
             <WorkOrderPriorityBadge priority={r.priority} />
             <WorkOrderStatusBadge status={r.status} holdReason={r.holdReason} />
@@ -132,12 +133,12 @@ function Row({ r, menu, showDaysLeft = false }: { r: WorkOrderListItem; menu: Me
             )}
           </span>
           <span className="mt-0.5 block truncate font-medium">{r.title || r.building.name}</span>
-          <span className="block truncate text-[13px] text-muted">
+          <span className="block truncate text-sm text-muted">
             {[r.customer.name, r.building.name, r.elevators.map((e) => e.code).join(', ')]
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted">
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
             <span className="inline-flex items-center gap-1">
               <UserRound className="size-3.5" aria-hidden />
               {r.responsible ? fullName(r.responsible) : t('noTeam')}
@@ -189,7 +190,7 @@ function Section({ section, filters, menu, limit, onShowAll }: { section: WorkOr
   if (!rows.length) return null;
   return (
     <section aria-labelledby={`wo-section-${section}`} data-testid={`wo-section-${section}`} className="border-b border-line last:border-b-0">
-      <h2 id={`wo-section-${section}`} className={cn('flex items-center gap-2 bg-canvas/60 px-4 py-2 text-[13px] font-semibold', section === 'ending' ? 'text-danger' : 'text-muted')}>
+      <h2 id={`wo-section-${section}`} className={cn('flex items-center gap-2 bg-canvas/60 px-4 py-2 text-sm font-semibold', section === 'ending' ? 'text-danger' : 'text-muted')}>
         {t(`${section}.title`)}
         <span className="rounded-full bg-surface px-1.5 text-xs tabular-nums ring-1 ring-line">{total}</span>
         <span className="ms-auto font-normal text-muted max-sm:hidden">{t(`${section}.hint`)}</span>
@@ -203,7 +204,7 @@ function Section({ section, filters, menu, limit, onShowAll }: { section: WorkOr
         <div className="border-t border-line p-2 text-center">
           <Button variant="ghost" onClick={onShowAll} data-testid="wo-ending-all">
             {t('showAll', { count: total })}
-            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </div>
       )}
@@ -281,7 +282,7 @@ function RepairPartsQuotes({ query }: { query: string }) {
   if (!q.data?.items.length) return <EmptyState icon={<Package className="size-8" />} title={t('empty')} description={t('hint')} />;
   return (
     <>
-      <p className="border-b border-line px-4 py-2.5 text-[13px] text-muted">{t('hint')}</p>
+      <p className="border-b border-line px-4 py-2.5 text-sm text-muted">{t('hint')}</p>
       <ul className="divide-y divide-line" data-testid="wo-repair-parts">
         {q.data.items.map((r) => (
           <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -291,7 +292,7 @@ function RepairPartsQuotes({ query }: { query: string }) {
                 <Badge tone={r.type === 'PARTS' ? 'brand' : 'neutral'}>{tq(r.type)}</Badge>
                 {r.orderedAt && <Badge tone="warning">{t('ordered', { date: d.date(r.orderedAt) })}</Badge>}
               </span>
-              <span className="block truncate text-[13px] text-muted">
+              <span className="block truncate text-sm text-muted">
                 <span className="font-mono">{r.displayNumber}</span>
                 {r.building ? ` · ${r.building.name}` : ''}
                 {r.title ? ` · ${r.title}` : ''}
@@ -437,6 +438,7 @@ function WorkOrdersList() {
           </>
         }
       />
+      <SavedViews path="/work-orders" />
       {/* Tür sekmeleri (24.12.2026): Tümü / Revizyon / Montaj / Tamirat-Parça. */}
       <div role="group" aria-label={t('kinds')} data-testid="wo-kinds" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {(['', ...kinds] as Kind[]).map((k) => (

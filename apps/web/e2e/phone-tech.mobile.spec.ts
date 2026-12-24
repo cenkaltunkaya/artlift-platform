@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { loginOwner, twoWorkdaysAhead } from './helpers';
 import { createTech, loginTech, mk } from './offline-kit';
 
 /**
@@ -51,8 +51,9 @@ test('teknisyen: alt çubuk vurgusu, puantaj, izin gün sayıları, yetkisiz ist
   await t.goto('/me');
   await expect(t.getByText('Kalan yıllık izin: 0 gün')).toBeVisible();
   await t.goto('/me/leave/new');
-  await t.getByLabel('Başlangıç').fill('2027-03-09');
-  await t.getByLabel('Bitiş').fill('2027-03-10');
+  const [leaveFrom, leaveTo] = twoWorkdaysAhead();
+  await t.getByLabel('Başlangıç').fill(leaveFrom);
+  await t.getByLabel('Bitiş').fill(leaveTo);
   await expect(t.getByTestId('leave-days')).toHaveText('2');
   await expect(t.getByText('-2', { exact: true })).toBeVisible();
   await expect(t.getByText(/\d\.0\b/)).toHaveCount(0);

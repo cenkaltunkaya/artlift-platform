@@ -69,10 +69,10 @@ function ProfileCard() {
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.lastName} {...form.register('lastName')} />}
         </Field>
         <Field label={t('phone')} hint={customer ? t('phoneHintCustomer') : t('phoneHint')}>
-          {(id, d) => <Input id={id} aria-describedby={d} value={formatPhone(me.user.phone)} disabled dir="ltr" className="text-start rtl:text-end" />}
+          {(id, d) => <Input id={id} aria-describedby={d} value={formatPhone(me.user.phone)} disabled dir="ltr" className="text-start" />}
         </Field>
         <Field label={t('email')} error={e.email?.message}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start rtl:text-end" {...form.register('email')} />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start" {...form.register('email')} />}
         </Field>
         {emailChanging && (
           <Field label={ta('currentPassword')} error={e.currentPassword?.message} hint={t('emailPasswordHint')}>
@@ -420,7 +420,7 @@ function IdentityCard() {
       >
         <Bell className="size-4" aria-hidden />
         {t('notificationsTitle')}
-        <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4 text-muted" aria-hidden />
       </Link>
     </Card>
   );
@@ -447,13 +447,13 @@ export default function ProfilePage() {
       {customer ? (
         // ekran-portal-15 (24.12.2026 denetim): müşteri profilinde teknik bölümler kapalı gelir; IP adresi gösterilmez.
         <details data-testid="profile-advanced" className="group rounded-2xl border border-line bg-surface">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-[15px] font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-base font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             <Shield className="size-5 shrink-0 text-muted" aria-hidden />
             <span className="min-w-0 flex-1">
               {t('advancedTitle')}
               <span className="block text-sm font-normal text-muted">{t('advancedText')}</span>
             </span>
-            <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-open:rotate-90 rtl:rotate-180" aria-hidden />
+            <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
           </summary>
           <div className="flex flex-col gap-6 border-t border-line p-4">
             <TwoFactorCard />

@@ -13,7 +13,7 @@ export function MovementRoute({ m }: { m: Movement }) {
     return (
       <span className="inline-flex flex-wrap items-center gap-1">
         {depotLabel(m.sourceDepot)}
-        <ArrowRight className="size-3.5 shrink-0 rtl:rotate-180" aria-hidden />
+        <ArrowRight className="size-3.5 shrink-0" aria-hidden />
         {depotLabel(m.targetDepot)}
       </span>
     );
@@ -37,7 +37,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
             <Link href={`/stock/movements/${m.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60 active:bg-canvas sm:px-5">
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[13px] font-medium" dir="ltr">
+                  <span className="font-mono text-[0.8125rem] font-medium" dir="ltr">
                     {m.number}
                   </span>
                   <MovementTypeBadge type={m.type} />
@@ -57,7 +57,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
               ) : (
                 <span className="text-sm text-muted">{t('lineCount', { count: new Set(m.lines.map((l) => l.material.id)).size })}</span>
               )}
-              <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         );

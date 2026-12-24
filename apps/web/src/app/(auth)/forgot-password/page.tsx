@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
 
   const back = (
     <Link href="/login" className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-      <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+      <ArrowLeft className="size-4" aria-hidden />
       {t('backToLogin')}
     </Link>
   );
@@ -99,18 +99,18 @@ export default function ForgotPasswordPage() {
         <form onSubmit={sendCode} noValidate className="flex flex-col gap-4">
           <Field label={t('phone')} error={req.formState.errors.phone?.message}>
             {(id, d) => (
-              <Input id={id} aria-describedby={d} aria-invalid={!!req.formState.errors.phone} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-start rtl:text-end" placeholder="05XX XXX XX XX" autoFocus {...req.register('phone')} />
+              <Input id={id} aria-describedby={d} aria-invalid={!!req.formState.errors.phone} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-start" placeholder="05XX XXX XX XX" autoFocus {...req.register('phone')} />
             )}
           </Field>
-          <Button type="submit" loading={via === 'sms'} disabled={!!via} className="h-12">
+          <Button type="submit" loading={via === 'sms'} disabled={!!via} size="lg">
             <MessageSquareText className="size-4" aria-hidden />
             {t('sendCode')}
           </Button>
-          <Button variant="secondary" loading={via === 'email'} disabled={!!via} className="h-12" onClick={() => void sendEmail()}>
+          <Button variant="secondary" loading={via === 'email'} disabled={!!via} size="lg" onClick={() => void sendEmail()}>
             <Mail className="size-4" aria-hidden />
             {t('sendEmailLink')}
           </Button>
-          <p className="text-[13px] text-muted">{t('emailOptionHint')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('emailOptionHint')}</p>
         </form>
         {back}
       </AuthShell>
@@ -134,7 +134,7 @@ export default function ForgotPasswordPage() {
             <Field label={t('newPassword')} error={e.newPassword?.message} hint={t('passwordRules')}>
               {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.newPassword} autoComplete="new-password" {...conf.register('newPassword')} />}
             </Field>
-            <Button type="submit" loading={conf.formState.isSubmitting} className="h-12">
+            <Button type="submit" loading={conf.formState.isSubmitting} size="lg">
               {t('resetPassword')}
             </Button>
           </>

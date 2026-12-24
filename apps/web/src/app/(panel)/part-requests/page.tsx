@@ -138,12 +138,12 @@ function PartRequestsList() {
                       )}
                       {r.late && <Badge tone="warning">{t('late')}</Badge>}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
                       <span className="font-mono">{r.fault.number}</span> · {fullName(r.requestedBy)} ·{' '}
                       {t('lines', { count: r.lineCount })}
                       {r.unregisteredCount > 0 && ` · ${t('unregistered', { count: r.unregisteredCount })}`}
                     </span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {r.status === 'AWAITING_PRICE'
                         ? t('waiting', { wait: waitingText(r.minutesWaiting, (k, v) => tw(k, v)) })
                         : r.quote
@@ -154,7 +154,7 @@ function PartRequestsList() {
                         ` · ${t('claimedBy', { name: fullName(r.claimedBy) })}`}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

@@ -104,7 +104,7 @@ export function LanguageCard() {
             <label
               key={l}
               className={cn(
-                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 text-[15px] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40',
+                'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 text-base transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40',
                 on ? 'border-brand bg-brand-soft font-semibold text-brand-strong' : 'border-line bg-surface hover:border-brand/40',
                 pending && 'opacity-70',
               )}

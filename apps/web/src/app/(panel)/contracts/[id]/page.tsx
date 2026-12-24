@@ -15,9 +15,10 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, patch, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -89,67 +90,66 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/contracts">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4">
-            <HeaderIcon>
-              <FileSignature />
-            </HeaderIcon>
-            <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              <span className="font-mono">{x.number}</span>
-              <ContractStatusBadge status={x.status} />
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
-                {x.customer.name}
-              </Link>
-              <ProspectBadge status={x.customer.status} />·<span>{tsrc(x.source)}</span>
-            </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-              <PdfButton url={`/api/v1/contracts/${id}/pdf`} filename={`${x.number}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
-              {canRenew &&
-                (openRenewal ? (
-                  <Link href={`/quotes/${openRenewal.id}`} className={buttonClass({ variant: 'secondary' })}>
-                    <RefreshCw className="size-4" aria-hidden />
-                    {t('renewOpen')}
-                  </Link>
-                ) : (
-                  <Button variant="secondary" onClick={() => setDialog('renew')}>
-                    <RefreshCw className="size-4" aria-hidden />
-                    {t('renew')}
-                  </Button>
-                ))}
-          {manage && (
-            <>
-              {x.status === 'DRAFT' && (
-                <Button loading={busy} onClick={activate}>
-                  <CirclePlay className="size-4" aria-hidden />
-                  {t('activate')}
-                </Button>
-              )}
-              {open && current.length > 0 && (
-                <Button variant="secondary" onClick={() => setDialog('prices')}>
-                  <Tags className="size-4" aria-hidden />
-                  {t('priceChange')}
-                </Button>
-              )}
-              <DangerActions>
-                {(x.status === 'ACTIVE' || x.status === 'EXPIRED') && (
-                  <Button variant="dangerOutline" onClick={() => setDialog('terminate')}>
-                    <Ban className="size-4" aria-hidden />
-                    {t('terminate')}
+      <RecordHeader
+        back={<BackLink href="/contracts">{t('back')}</BackLink>}
+        icon={<FileSignature />}
+        title={
+          <>
+            <span className="font-mono">{x.number}</span>
+            <ContractStatusBadge status={x.status} />
+          </>
+        }
+        actions={
+          <>
+            <div className="flex flex-wrap gap-2">
+                <PdfButton url={`/api/v1/contracts/${id}/pdf`} filename={`${x.number}.pdf`} label={x.status === 'DRAFT' ? t('pdfPreview') : t('pdf')} />
+                {canRenew &&
+                  (openRenewal ? (
+                    <Link href={`/quotes/${openRenewal.id}`} className={buttonClass({ variant: 'secondary' })}>
+                      <RefreshCw className="size-4" aria-hidden />
+                      {t('renewOpen')}
+                    </Link>
+                  ) : (
+                    <Button variant="secondary" onClick={() => setDialog('renew')}>
+                      <RefreshCw className="size-4" aria-hidden />
+                      {t('renew')}
+                    </Button>
+                  ))}
+            {manage && (
+              <>
+                {x.status === 'DRAFT' && (
+                  <Button loading={busy} onClick={activate}>
+                    <CirclePlay className="size-4" aria-hidden />
+                    {t('activate')}
                   </Button>
                 )}
-              </DangerActions>
-            </>
-          )}
-          </div>
-        </div>
-      </div>
+                {open && current.length > 0 && (
+                  <Button variant="secondary" onClick={() => setDialog('prices')}>
+                    <Tags className="size-4" aria-hidden />
+                    {t('priceChange')}
+                  </Button>
+                )}
+                <DangerActions>
+                  {(x.status === 'ACTIVE' || x.status === 'EXPIRED') && (
+                    <Button variant="dangerOutline" onClick={() => setDialog('terminate')}>
+                      <Ban className="size-4" aria-hidden />
+                      {t('terminate')}
+                    </Button>
+                  )}
+                </DangerActions>
+              </>
+            )}
+            </div>
+          </>
+        }
+      >
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <Link href={`/customers/${x.customer.id}`} className="text-brand hover:underline">
+            {x.customer.name}
+          </Link>
+          <ProspectBadge status={x.customer.status} />·<span>{tsrc(x.source)}</span>
+        </p>
+      </RecordHeader>
 
       <LinkedRecordsBand type="contract" id={x.id} listHref="/contracts" />
       {x.status === 'TERMINATED' && <Alert tone="warning">{t('terminated', { date: day(x.terminatedOn), reason: x.terminationReason ?? '' })}</Alert>}

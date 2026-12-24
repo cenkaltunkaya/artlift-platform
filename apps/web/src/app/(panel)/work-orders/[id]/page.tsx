@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Hammer,
   Ban,
   CalendarClock,
   CalendarRange,
@@ -54,6 +55,7 @@ import { useDay } from '@/lib/quotes';
 import { canPostponeWorkOrder, FIELD_OPEN, type WorkOrderDetail } from '@/lib/work-orders';
 import { WorkOrderPostponeDialog } from '@/components/work-orders/work-order-menu';
 import { PdfButton } from '@/components/pdf-actions';
+import { RecordHeader } from '@/components/ui/record-header';
 
 type Tab = 'steps' | 'materials' | 'tasks' | 'inspection' | 'entries' | 'delivery';
 type DialogKind = 'plan' | 'postpone' | 'hold' | 'cancel' | 'deliver' | 'addendum' | 'complete' | null;
@@ -172,128 +174,128 @@ function Detail({ w }: { w: WorkOrderDetail }) {
   return (
     <div className="flex flex-col gap-6">
       {confirmDialog}
-      <div>
-        <BackLink href="/work-orders">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              <span className="font-mono">{w.number}</span>
-              <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
-              <WorkOrderTypeBadge type={w.type} />
-              <WorkOrderPriorityBadge priority={w.priority} />
-            </h1>
-            {w.title && <p className="mt-1 font-medium">{w.title}</p>}
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <Link href={`/customers/${w.customer.id}`} className="text-brand hover:underline">
-                {w.customer.name}
-              </Link>
+      <RecordHeader
+        back={<BackLink href="/work-orders">{t('back')}</BackLink>}
+        icon={<Hammer />}
+        title={
+          <>
+            <span className="font-mono">{w.number}</span>
+            <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
+            <WorkOrderTypeBadge type={w.type} />
+            <WorkOrderPriorityBadge priority={w.priority} />
+          </>
+        }
+        actions={!deleted && <div className="flex flex-wrap gap-2">
+          {manage && open && (
+            <Button
+              variant={w.status === 'TO_PLAN' ? 'primary' : 'secondary'}
+              onClick={() => setDialog('plan')}
+            >
+              <CalendarRange className="size-4" aria-hidden />
+              {w.status === 'TO_PLAN' ? t('plan') : t('replan')}
+            </Button>
+          )}
+          {manage && canPostponeWorkOrder(w) && (
+            <Button variant="secondary" onClick={() => setDialog('postpone')}>
+              <CalendarClock className="size-4" aria-hidden />
+              {tw('menu.postpone')}
+            </Button>
+          )}
+          {((w.permissions.deliver && w.status === 'IN_PROGRESS') || (manage && (w.status === 'PLANNED' || w.status === 'IN_PROGRESS'))) && (
+            <Button
+              loading={busy}
+              variant={w.status === 'PLANNED' ? 'secondary' : 'primary'}
+              onClick={() =>
+                // 19.12.2026: ofis kalan zorunlu adımları tek seferde "yapıldı" sayarak kapatır.
+                manage && pendingSteps.length
+                  ? setDialog('complete')
+                  : confirm({
+                      title: t('completeTitle'),
+                      description: t('completeText'),
+                      confirmLabel: t('complete'),
+                      run: () => run(() => post(`/work-orders/${w.id}/complete`, {}), t('completed')),
+                    })
+              }
+            >
+              <CheckCircle2 className="size-4" aria-hidden />
+              {t('complete')}
+            </Button>
+          )}
+          {w.permissions.deliver && w.status === 'COMPLETED' && (
+            <Button onClick={() => setDialog('deliver')}>
+              <Truck className="size-4" aria-hidden />
+              {t('deliver')}
+            </Button>
+          )}
+          {(manage || (w.permissions.field && w.permissions.responsible)) &&
+            open &&
+            w.status !== 'ON_HOLD' && (
+              <Button variant="secondary" onClick={() => setDialog('hold')}>
+                <Pause className="size-4" aria-hidden />
+                {t('hold')}
+              </Button>
+            )}
+          {(manage || (w.permissions.field && w.permissions.responsible)) && w.status === 'ON_HOLD' && (
+            <Button
+              variant="secondary"
+              loading={busy}
+              onClick={() => run(() => post(`/work-orders/${w.id}/resume`), t('resumed'))}
+            >
+              <Play className="size-4" aria-hidden />
+              {t('resume')}
+            </Button>
+          )}
+          {delivered && (
+            <PdfButton url={`/api/v1/work-orders/${w.id}/delivery-pdf`} filename={`${w.number}-teslim-tutanagi.pdf`} label={t('deliveryPdf')} />
+          )}
+          {delivered && (manage || w.permissions.deliver) && (
+            <Button variant="secondary" onClick={() => setDialog('addendum')}>
+              <FilePlus2 className="size-4" aria-hidden />
+              {t('addendum')}
+            </Button>
+          )}
+          <DangerActions>
+            {manage && (open || w.status === 'COMPLETED') && (
+              <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
+                <Ban className="size-4" aria-hidden />
+                {t('cancel')}
+              </Button>
+            )}
+            {manage && !delivered && <DeleteButton path={`/work-orders/${w.id}`} listHref="/work-orders" />}
+          </DangerActions>
+        </div>}
+      >
+        {w.title && <p className="mt-1 font-medium">{w.title}</p>}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <Link href={`/customers/${w.customer.id}`} className="text-brand hover:underline">
+            {w.customer.name}
+          </Link>
+          ·
+          <Link href={`/buildings/${w.building.id}`} className="hover:underline">
+            {w.building.name}
+          </Link>
+          {w.quote && (
+            <>
               ·
-              <Link href={`/buildings/${w.building.id}`} className="hover:underline">
-                {w.building.name}
+              <Link href={`/quotes/${w.quote.id}`} className="font-mono hover:underline">
+                {w.quote.number}
               </Link>
-              {w.quote && (
-                <>
-                  ·
-                  <Link href={`/quotes/${w.quote.id}`} className="font-mono hover:underline">
-                    {w.quote.number}
-                  </Link>
-                </>
-              )}
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-              {w.elevators.map((e) => (
-                <Link
-                  key={e.id}
-                  href={`/elevators/${e.id}`}
-                  className="inline-flex items-center gap-1.5 hover:underline"
-                >
-                  {e.name} <span className="font-mono text-xs text-muted">{e.code}</span>
-                  {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
-                </Link>
-              ))}
-            </p>
-          </div>
-          {!deleted && <div className="flex flex-wrap gap-2">
-            {manage && open && (
-              <Button
-                variant={w.status === 'TO_PLAN' ? 'primary' : 'secondary'}
-                onClick={() => setDialog('plan')}
-              >
-                <CalendarRange className="size-4" aria-hidden />
-                {w.status === 'TO_PLAN' ? t('plan') : t('replan')}
-              </Button>
-            )}
-            {manage && canPostponeWorkOrder(w) && (
-              <Button variant="secondary" onClick={() => setDialog('postpone')}>
-                <CalendarClock className="size-4" aria-hidden />
-                {tw('menu.postpone')}
-              </Button>
-            )}
-            {((w.permissions.deliver && w.status === 'IN_PROGRESS') || (manage && (w.status === 'PLANNED' || w.status === 'IN_PROGRESS'))) && (
-              <Button
-                loading={busy}
-                variant={w.status === 'PLANNED' ? 'secondary' : 'primary'}
-                onClick={() =>
-                  // 19.12.2026: ofis kalan zorunlu adımları tek seferde "yapıldı" sayarak kapatır.
-                  manage && pendingSteps.length
-                    ? setDialog('complete')
-                    : confirm({
-                        title: t('completeTitle'),
-                        description: t('completeText'),
-                        confirmLabel: t('complete'),
-                        run: () => run(() => post(`/work-orders/${w.id}/complete`, {}), t('completed')),
-                      })
-                }
-              >
-                <CheckCircle2 className="size-4" aria-hidden />
-                {t('complete')}
-              </Button>
-            )}
-            {w.permissions.deliver && w.status === 'COMPLETED' && (
-              <Button onClick={() => setDialog('deliver')}>
-                <Truck className="size-4" aria-hidden />
-                {t('deliver')}
-              </Button>
-            )}
-            {(manage || (w.permissions.field && w.permissions.responsible)) &&
-              open &&
-              w.status !== 'ON_HOLD' && (
-                <Button variant="secondary" onClick={() => setDialog('hold')}>
-                  <Pause className="size-4" aria-hidden />
-                  {t('hold')}
-                </Button>
-              )}
-            {(manage || (w.permissions.field && w.permissions.responsible)) && w.status === 'ON_HOLD' && (
-              <Button
-                variant="secondary"
-                loading={busy}
-                onClick={() => run(() => post(`/work-orders/${w.id}/resume`), t('resumed'))}
-              >
-                <Play className="size-4" aria-hidden />
-                {t('resume')}
-              </Button>
-            )}
-            {delivered && (
-              <PdfButton url={`/api/v1/work-orders/${w.id}/delivery-pdf`} filename={`${w.number}-teslim-tutanagi.pdf`} label={t('deliveryPdf')} />
-            )}
-            {delivered && (manage || w.permissions.deliver) && (
-              <Button variant="secondary" onClick={() => setDialog('addendum')}>
-                <FilePlus2 className="size-4" aria-hidden />
-                {t('addendum')}
-              </Button>
-            )}
-            <DangerActions>
-              {manage && (open || w.status === 'COMPLETED') && (
-                <Button variant="dangerOutline" onClick={() => setDialog('cancel')}>
-                  <Ban className="size-4" aria-hidden />
-                  {t('cancel')}
-                </Button>
-              )}
-              {manage && !delivered && <DeleteButton path={`/work-orders/${w.id}`} listHref="/work-orders" />}
-            </DangerActions>
-          </div>}
-        </div>
-      </div>
+            </>
+          )}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          {w.elevators.map((e) => (
+            <Link
+              key={e.id}
+              href={`/elevators/${e.id}`}
+              className="inline-flex items-center gap-1.5 hover:underline"
+            >
+              {e.name} <span className="font-mono text-xs text-muted">{e.code}</span>
+              {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
+            </Link>
+          ))}
+        </p>
+      </RecordHeader>
       <DeletedBanner record={w as typeof w & DeletedFields} path={`/work-orders/${w.id}`} canRestore={w.permissions.manage} />
       <LinkedRecordsBand type="work_order" id={w.id} listHref="/work-orders" />
 

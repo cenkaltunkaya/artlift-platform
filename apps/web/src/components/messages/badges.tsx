@@ -4,7 +4,8 @@ import { BellRing, Mail, MessageCircle, MessageSquareText, Moon, Smartphone } fr
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { STATUS_TONE, type MessageRow } from '@/lib/messages';
+import { type MessageRow } from '@/lib/messages';
+import { MESSAGE_STATUS_TONE } from '@/lib/status-tones';
 
 const CHANNEL_ICON: Record<MessageChannel, typeof Mail> = { SMS: MessageSquareText, EMAIL: Mail, PUSH: BellRing, WHATSAPP: MessageCircle, APP: Smartphone };
 
@@ -26,5 +27,5 @@ export function MessageStatusBadge({ m }: { m: Pick<MessageRow, 'status' | 'hold
         {t('quietBadge')}
       </Badge>
     );
-  return <Badge tone={STATUS_TONE[m.status]}>{t(`status.${m.status}`)}</Badge>;
+  return <Badge tone={MESSAGE_STATUS_TONE[m.status]}>{t(`status.${m.status}`)}</Badge>;
 }

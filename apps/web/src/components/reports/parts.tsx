@@ -85,7 +85,7 @@ export function PeriodPicker({
               <Input id={id} type="date" value={to} onChange={(e) => onChange({ to: e.target.value })} className="w-40!" />
             )}
           </Field>
-          {from && to && from > to && <p className="text-[13px] text-danger">{t('badRange')}</p>}
+          {from && to && from > to && <p className="text-[0.8125rem] text-danger">{t('badRange')}</p>}
         </div>
       )}
     </div>
@@ -98,7 +98,7 @@ export function Delta({ change, label, inverse }: { change: number | null; label
   const f = useFormatter();
   if (change === null)
     return (
-      <span className="flex items-center gap-1 text-[12px] text-muted">
+      <span className="flex items-center gap-1 text-xs text-muted">
         <span className="w-3.5 shrink-0 text-center">{t('none')}</span>
         <span>{label}</span>
       </span>
@@ -110,11 +110,11 @@ export function Delta({ change, label, inverse }: { change: number | null; label
   return (
     <span
       className={cn(
-        'flex items-center gap-1 text-[12px] font-medium',
+        'flex items-center gap-1 text-xs font-medium',
         good === null ? 'text-muted' : good ? 'text-success' : 'text-danger',
       )}
     >
-      <Icon className="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden />
+      <Icon className="size-3.5 shrink-0" aria-hidden />
       <span>
         {t(up ? 'up' : flat ? 'flat' : 'down', { pct: f.number(Math.abs(change), { maximumFractionDigits: 1, numberingSystem: 'latn' }) })}{' '}
         <span className="font-normal text-muted">{label}</span>
@@ -163,7 +163,7 @@ export function MonthBars({
       <div className="flex h-28 items-end gap-1 sm:gap-1.5">
         {items.map((i) => (
           <div key={i.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={i.title}>
-            <span className="text-[10px] text-muted tabular-nums max-sm:hidden">{i.value === null ? '' : format(i.value)}</span>
+            <span className="text-xs text-muted tabular-nums max-sm:hidden">{i.value === null ? '' : format(i.value)}</span>
             <span
               className={cn('block w-full rounded-t-sm', i.value === null ? 'bg-line' : 'bg-brand')}
               style={{ height: `${i.value === null ? 3 : Math.max(3, (i.value / top) * 80)}%` }}
@@ -173,7 +173,7 @@ export function MonthBars({
       </div>
       <div className="mt-1 flex gap-1 sm:gap-1.5" aria-hidden>
         {items.map((i) => (
-          <span key={i.key} className="min-w-0 flex-1 truncate text-center text-[10px] text-muted">
+          <span key={i.key} className="min-w-0 flex-1 truncate text-center text-xs text-muted">
             {i.short}
           </span>
         ))}
@@ -316,7 +316,7 @@ export function SummaryStrip({ items }: { items: { label: string; value: ReactNo
     <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-4">
       {items.map((it, i) => (
         <div key={i} className="flex min-w-0 flex-col gap-0.5 border-line px-4 py-3 max-lg:nth-[n+3]:border-t max-lg:even:border-s lg:not-first:border-s">
-          <dt className="text-[13px] text-muted">{it.label}</dt>
+          <dt className="text-[0.8125rem] text-muted">{it.label}</dt>
           <dd
             className={cn(
               'text-lg leading-tight font-semibold tabular-nums break-words sm:text-xl',

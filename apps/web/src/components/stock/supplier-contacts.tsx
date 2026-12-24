@@ -159,10 +159,10 @@ function ContactDialog({ supplierId, contact, onClose }: { supplierId: string; c
           </Select>
         </div>
         <Field label={t('field.phone')} error={errors.phone}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0532 000 00 00" />}
+          {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0532 000 00 00" />}
         </Field>
         <Field label={t('field.email')} error={errors.email}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.email} type="email" dir="ltr" className="text-start rtl:text-end" value={email} onChange={(e) => setEmail(e.target.value)} />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.email} type="email" dir="ltr" className="text-start" value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
       </div>
     </Dialog>

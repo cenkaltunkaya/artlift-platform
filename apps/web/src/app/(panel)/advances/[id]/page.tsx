@@ -7,7 +7,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { AdvanceActions } from '@/components/staff/advance';
 import { AdvanceStatusBadge, InfoRow, useMonthLabel } from '@/components/staff/parts';
-import { Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
@@ -36,24 +37,21 @@ export default function AdvanceDetailPage({ params }: { params: Promise<{ id: st
   const list = office ? '/staff/advances' : '/me/advances';
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <BackLink href={office ? '/staff/advances' : '/me/advances'}>
-          {office ? t('listTitle') : t('mineTitle')}
-        </BackLink>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-          <HeaderIcon>
-            <HandCoins />
-          </HeaderIcon>
-          <h1 className="title-record tabular-nums">
-            {f.money(a.amount)}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span className="font-mono">{a.number}</span>
-            {a.user && <span>{fullName(a.user)}</span>}
-            <AdvanceStatusBadge status={a.status} />
-          </p>
-        </div>
-      </div>
+      <RecordHeader
+        back={
+          <BackLink href={office ? '/staff/advances' : '/me/advances'}>
+            {office ? t('listTitle') : t('mineTitle')}
+          </BackLink>
+        }
+        icon={<HandCoins />}
+        title={<span className="tabular-nums">{f.money(a.amount)}</span>}
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{a.number}</span>
+          {a.user && <span>{fullName(a.user)}</span>}
+          <AdvanceStatusBadge status={a.status} />
+        </p>
+      </RecordHeader>
       <DeletedBanner record={a} path={`/advances/${a.id}`} canRestore={office} />
       <Card className="divide-y divide-line px-4">
         <InfoRow label={t('reason')}>{a.reason}</InfoRow>

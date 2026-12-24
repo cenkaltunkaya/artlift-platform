@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ChevronRight, QrCode, Truck, Warehouse } from 'lucide-react';
+import { Package, ArrowLeftRight, ChevronRight, QrCode, Truck, Warehouse } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use } from 'react';
@@ -13,6 +13,7 @@ import { MovementList } from '@/components/stock/movement-list';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
@@ -51,17 +52,17 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/stock/materials">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {m.name}
-              <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
-              {archived && <Badge>{tc('archived')}</Badge>}
-            </h1>
-            <p className="mt-1 text-sm text-muted">{[m.code, m.category, m.brand, m.model, m.shelfLocation && t('shelfAt', { shelf: m.shelfLocation }), m.defaultSupplier].filter(Boolean).join(' · ')}</p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/stock/materials">{t('title')}</BackLink>}
+        icon={<Package />}
+        title={
+          <>
+            {m.name}
+            <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
+            {archived && <Badge>{tc('archived')}</Badge>}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2 max-sm:flex-nowrap">
             {can('stock.move') && !archived && (
               <LinkButton href={`/stock/movements/new?material=${id}`} variant="secondary">
@@ -88,8 +89,10 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
               />
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">{[m.code, m.category, m.brand, m.model, m.shelfLocation && t('shelfAt', { shelf: m.shelfLocation }), m.defaultSupplier].filter(Boolean).join(' · ')}</p>
+      </RecordHeader>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
 
       {/* Telefonda özet kutuları yan yana (alt alta üç büyük kart sayfayı uzatıyordu). */}
@@ -139,7 +142,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
                       <Qty value={b.quantity} unit={m.unit} className="font-medium" />
                       {withCost && <span className="text-xs text-muted tabular-nums">{f.money(b.value, m.currency)}</span>}
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

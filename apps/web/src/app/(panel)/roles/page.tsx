@@ -120,7 +120,7 @@ export default function RolesPage() {
                               <p>{t('userCount', { count: r.userCount })}</p>
                               <p>{r.locked ? t('allPermissions') : t('permissionCount', { count: r.permissions.length })}</p>
                             </div>
-                            <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                            <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                           </Link>
                         </li>
                       ))}

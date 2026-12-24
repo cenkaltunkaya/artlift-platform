@@ -245,7 +245,7 @@ function NewPayment() {
           ) : (
             <>
               <CustomerStep onPick={setCustomer} />
-              {errors.customerId && <p role="alert" className="mt-1 text-[13px] text-danger">{t('collect.pickCustomer')}</p>}
+              {errors.customerId && <p role="alert" className="mt-1 text-[0.8125rem] text-danger">{t('collect.pickCustomer')}</p>}
             </>
           )}
         </FormSection>
@@ -317,10 +317,10 @@ function NewPayment() {
                 {receiptTo ? (
                   <>
                     <Checkbox label={t('payments.sendReceipt')} checked={sendReceipt} onChange={(e) => setSendReceipt(e.target.checked)} />
-                    <p className="ms-7 mt-1 text-[13px] text-muted">{sendReceipt ? t('payments.sendReceiptTo', { to: receiptTo }) : t('payments.sendReceiptOff')}</p>
+                    <p className="ms-7 mt-1 text-[0.8125rem] text-muted">{sendReceipt ? t('payments.sendReceiptTo', { to: receiptTo }) : t('payments.sendReceiptOff')}</p>
                   </>
                 ) : (
-                  <p className="text-[13px] text-muted">{t('payments.sendReceiptNone')}</p>
+                  <p className="text-[0.8125rem] text-muted">{t('payments.sendReceiptNone')}</p>
                 )}
               </div>
             )}
@@ -356,7 +356,7 @@ function NewPayment() {
                         <span className="flex flex-col gap-1 sm:w-36">
                           <MoneyInput aria-label={t('payments.allocFor', { number: e.number })} aria-invalid={!!errors[`alloc_${e.id}`]} value={alloc[e.id] ?? ''} onChange={(ev) => setAlloc({ ...alloc, [e.id]: ev.target.value })} />
                           {errors[`alloc_${e.id}`] && (
-                            <span role="alert" className="text-[13px] text-danger">
+                            <span role="alert" className="text-[0.8125rem] text-danger">
                               {tAll(errors[`alloc_${e.id}`]!)}
                             </span>
                           )}

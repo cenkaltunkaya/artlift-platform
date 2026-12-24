@@ -122,7 +122,7 @@ function RestockRequest({ count }: { count: number }) {
   };
   return (
     <>
-      <Button variant="secondary" className="h-11 shrink-0" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="touch" className="shrink-0" onClick={() => setOpen(true)}>
         <Send className="size-4" aria-hidden />
         {t('request')}
       </Button>

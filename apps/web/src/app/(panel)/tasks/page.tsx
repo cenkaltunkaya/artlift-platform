@@ -1,28 +1,37 @@
 'use client';
-import { TASK_REF_TYPES, type TaskRefType, type TaskView } from '@artlift/shared';
-import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, ListTodo, PhoneCall, Plus } from 'lucide-react';
+import { istanbulDate, taskGroup, TASK_GROUPS, TASK_REF_TYPES, type TaskGroup, type TaskRefType, type TaskView } from '@artlift/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, ListTodo, PhoneCall, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { TaskDetailDialog } from '@/components/tasks/task-detail';
 import { TaskDialog } from '@/components/tasks/task-dialog';
+import { TaskDndProvider } from '@/components/tasks/task-dnd';
 import { TaskRow, useTaskScope } from '@/components/tasks/task-row';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { LoadError } from '@/components/ui/load-error';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
 import type { CallNoteList } from '@/lib/calls';
 import { cn } from '@/lib/cn';
-import { useCan } from '@/lib/session';
-import { useTaskList, type TaskListParams } from '@/lib/tasks';
+import { useErrorText } from '@/lib/errors';
+import { useDate } from '@/lib/format';
+import { serverNow } from '@/lib/server-clock';
+import { useCan, useMe } from '@/lib/session';
+import { useTaskList, type Task, type TaskListParams } from '@/lib/tasks';
 
-type Filter = 'open' | 'overdue' | 'done' | 'cancelled';
-const FILTERS: Filter[] = ['open', 'overdue', 'done', 'cancelled'];
+type Filter = 'open' | 'overdue' | 'done';
+const FILTERS: Filter[] = ['open', 'overdue', 'done'];
 
 /**
- * Görevler (Ar-Ge tur 11): Bana atanan / Benim açtıklarım / Tümü; Açık / Geciken / Tamamlanan / İptal.
- * Kapsamı "kendi işleri" olan kişi (teknisyen) yalnız kendisine atananları görür. Adres: ?view=, ?status=, kayıt süzgeci
- * ?refType=&refId= ya da ?customerId= (ayrıntı kartındaki "Tüm görevler").
+ * Görevler (Ar-Ge tur 11; Todoist düzeni 24.12.2026): Bana atanan / Benim açtıklarım / Tümü; Açık / Geciken /
+ * Tamamlanan. Açık görevler Gecikenler, Bugün, Yarın, Bu hafta, Daha sonra, Tarihsiz başlıklarında; Tamamlananlar
+ * arşivi gün gün ve aranır. Altta hızlı ekleme (başlık yaz, Enter: size, tarihsiz). Kapsamı "kendi işleri" olan kişi
+ * (teknisyen) yalnız kendisine atananları görür. Adres: ?view=, ?status=, ?task=<id> (ayrıntı açık), kayıt süzgeci
+ * ?refType=&refId= ya da ?customerId= (ayrıntı kartındaki "Tüm görevler"). Eski ?status=cancelled Tamamlanan açar.
  */
 export default function TasksPage() {
   const t = useTranslations('tasks');
@@ -32,6 +41,8 @@ export default function TasksPage() {
   const [filter, setFilter] = useState<Filter>('open');
   const [record, setRecord] = useState<Pick<TaskListParams, 'refType' | 'refId' | 'customerId'> | null>(null);
   const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -39,6 +50,9 @@ export default function TasksPage() {
     if (v === 'mine' || v === 'created' || v === 'all') setView(v);
     const s = p.get('status');
     if (s && (FILTERS as string[]).includes(s)) setFilter(s as Filter);
+    if (s === 'cancelled') setFilter('done');
+    const id = p.get('task');
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) setOpenId(id);
     const refType = p.get('refType');
     const refId = p.get('refId');
     const customerId = p.get('customerId');
@@ -53,6 +67,7 @@ export default function TasksPage() {
     status: filter === 'overdue' ? 'open' : filter,
     ...(filter === 'overdue' ? { due: 'overdue' as const } : {}),
     ...(record ?? {}),
+    ...(filter === 'done' && search.trim() ? { q: search.trim() } : {}),
     limit: 200,
   };
   const list = useTaskList(params);
@@ -71,6 +86,7 @@ export default function TasksPage() {
   return (
     <div>
       {adding && manage && <TaskDialog open onOpenChange={setAdding} />}
+      {openId && <OpenTask id={openId} onClose={() => setOpenId(null)} />}
       <PageHeader
         icon={<ListTodo />}
         title={t('title')}
@@ -136,6 +152,12 @@ export default function TasksPage() {
                 {t(`filter.${f}`)}
               </button>
             ))}
+            {filter === 'done' && (
+              <div className="relative ms-auto min-w-40 flex-1 sm:max-w-64">
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchDone')} aria-label={t('searchDone')} className="h-8 ps-8 text-[13px]" />
+              </div>
+            )}
             {record && (
               <button type="button" onClick={() => setRecord(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[13px] font-medium whitespace-nowrap text-brand-strong">
                 {t('recordFilterClear')}
@@ -155,15 +177,143 @@ export default function TasksPage() {
           <EmptyState icon={<ListTodo />} title={t(`empty.${filter}`)} description={filter === 'open' && manage ? t('emptyHint') : undefined} />
         ) : (
           <>
-            <ul className="divide-y divide-line" data-testid="task-list">
-              {items.map((task) => (
-                <TaskRow key={task.id} task={task} />
-              ))}
-            </ul>
+            <TaskDndProvider tasks={items} enabled={manage && filter !== 'done'}>
+              <div data-testid="task-list">{filter === 'done' ? <DoneGroups items={items} /> : <OpenGroups items={items} />}</div>
+            </TaskDndProvider>
+            {manage && filter !== 'done' && items.some((x) => !x.ref && !x.subtaskCount.total) && items.length > 1 && <p className="border-t border-line px-4 py-2 text-xs text-muted">{t('dragTip')}</p>}
             {list.data?.hasMore && <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('more')}</p>}
           </>
         )}
+        {manage && filter !== 'done' && <QuickAdd />}
       </Card>
     </div>
   );
+}
+
+function GroupHeader({ children, tone }: { children: React.ReactNode; tone?: 'danger' }) {
+  return (
+    <h3 className={cn('border-y border-line bg-canvas/60 px-4 py-1.5 text-xs font-semibold tracking-wide uppercase first:border-t-0', tone === 'danger' ? 'text-danger' : 'text-muted')}>
+      {children}
+    </h3>
+  );
+}
+
+/** Açık görevler başlıklar altında (Todoist "Yaklaşan"); sunucu sırası korunur. */
+function OpenGroups({ items }: { items: Task[] }) {
+  const t = useTranslations('tasks');
+  const now = new Date(serverNow());
+  const groups = new Map<TaskGroup, Task[]>();
+  for (const task of items) {
+    const g = taskGroup(task.dueAt, now, task.allDay);
+    groups.set(g, [...(groups.get(g) ?? []), task]);
+  }
+  return (
+    <>
+      {TASK_GROUPS.filter((g) => groups.has(g)).map((g) => (
+        <section key={g} data-testid={`task-group-${g}`}>
+          <GroupHeader tone={g === 'OVERDUE' ? 'danger' : undefined}>
+            {t(`group.${g}`)} <span className="font-normal">· {groups.get(g)!.length}</span>
+          </GroupHeader>
+          <ul className="divide-y divide-line">
+            {groups.get(g)!.map((task) => (
+              <TaskRow key={task.id} task={task} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Tamamlananlar arşivi: en yeni önce, gün gün (Bugün, Dün, tarih). Hiçbir zaman silinmez; çentiğe basınca geri açılır. */
+function DoneGroups({ items }: { items: Task[] }) {
+  const t = useTranslations('tasks');
+  const d = useDate();
+  const now = new Date(serverNow());
+  const today = istanbulDate(now);
+  const yesterday = istanbulDate(new Date(now.getTime() - 86_400_000));
+  const groups = new Map<string, Task[]>();
+  for (const task of items) {
+    const at = task.completedAt ?? task.cancelledAt ?? task.createdAt;
+    const day = istanbulDate(new Date(at));
+    groups.set(day, [...(groups.get(day) ?? []), task]);
+  }
+  return (
+    <>
+      {[...groups.entries()].map(([day, rows]) => (
+        <section key={day}>
+          <GroupHeader>{day === today ? t('group.TODAY') : day === yesterday ? t('group.YESTERDAY') : d.longDate(`${day}T12:00:00+03:00`)}</GroupHeader>
+          <ul className="divide-y divide-line">
+            {rows.map((task) => (
+              <TaskRow key={task.id} task={task} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Altta hızlı ekleme: başlığı yaz, Enter. Görev size ve tarihsiz açılır; ayrıntı için "Ayrıntılı ekle". */
+function QuickAdd() {
+  const t = useTranslations('tasks');
+  const me = useMe();
+  const qc = useQueryClient();
+  const errorText = useErrorText();
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [detail, setDetail] = useState(false);
+  const save = async () => {
+    const v = title.trim();
+    if (!v || busy) return;
+    setBusy(true);
+    try {
+      await post('/tasks', { title: v, assigneeId: me.user.id, dueAt: null });
+      setTitle('');
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success(t('created'));
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="flex items-center gap-2 border-t border-line px-4 py-2.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <Plus className="size-5 shrink-0 text-brand" aria-hidden />
+      <Input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder={t('quickAdd')}
+        aria-label={t('quickAdd')}
+        maxLength={200}
+        enterKeyHint="done"
+        className="h-10 border-transparent bg-transparent px-1 shadow-none focus:border-line"
+        data-testid="task-quick-add"
+      />
+      {title.trim() ? (
+        <Button size="sm" type="submit" loading={busy}>
+          {t('quickAddSave')}
+        </Button>
+      ) : (
+        <Button size="sm" type="button" variant="ghost" onClick={() => setDetail(true)}>
+          {t('quickAddMore')}
+        </Button>
+      )}
+      {detail && <TaskDialog open onOpenChange={setDetail} />}
+    </form>
+  );
+}
+
+/** ?task=<id> ile gelen görevin ayrıntısı (Silinenler, bildirim). */
+function OpenTask({ id, onClose }: { id: string; onClose: () => void }) {
+  const q = useQuery({ queryKey: ['tasks', 'one', id], queryFn: () => api<Task>(`/tasks/${id}`) });
+  if (!q.data) return null;
+  return <TaskDetailDialog task={q.data} onClose={onClose} />;
 }

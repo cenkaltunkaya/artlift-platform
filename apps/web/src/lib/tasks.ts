@@ -1,4 +1,4 @@
-import { TASK_REF_PERMISSION, type Permission, type TaskRefType, type TaskStatus, type TaskView } from '@artlift/shared';
+import { TASK_REF_PERMISSION, type Permission, type TaskPriority, type TaskRefType, type TaskStatus, type TaskView } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -7,12 +7,21 @@ export type Task = {
   id: string;
   title: string;
   note: string | null;
-  dueAt: string;
+  /** Boş: tarihsiz görev. */
+  dueAt: string | null;
+  /** Saatsiz: yalnız gün (dueAt o günün 09:00'ı). */
+  allDay: boolean;
+  priority: TaskPriority;
   status: TaskStatus;
   createdAt: string;
   completedAt: string | null;
   completionNote: string | null;
   cancelledAt: string | null;
+  deletedAt: string | null;
+  /** Alt görevse üst görevi. */
+  parentId: string | null;
+  subtasks: TaskSubtask[];
+  subtaskCount: { done: number; total: number };
   version: number;
   overdue: boolean;
   customer: { id: string; name: string } | null;
@@ -21,6 +30,7 @@ export type Task = {
   createdByName: string | null;
   completedByName: string | null;
 };
+export type TaskSubtask = { id: string; title: string; note: string | null; status: TaskStatus; dueAt: string | null; priority: TaskPriority; version: number; completedAt: string | null };
 export type TaskList = { items: Task[]; hasMore: boolean; counts: { open: number; overdue: number; today: number } };
 export type TaskAssignee = { id: string; firstName: string; lastName: string };
 /** Görevin bağlandığı kayıt (ayrıntı sayfasından açılınca hazır gelir). */
@@ -33,6 +43,7 @@ export type TaskListParams = {
   refType?: TaskRefType;
   refId?: string;
   customerId?: string;
+  q?: string;
   limit?: number;
 };
 

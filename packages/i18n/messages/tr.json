@@ -1629,7 +1629,11 @@
         "create": "Görev açıldı",
         "update": "Görev düzenlendi",
         "complete": "Görev tamamlandı",
-        "cancel": "Görev iptal edildi"
+        "cancel": "Görev iptal edildi",
+        "reopen": "Görev yeniden açıldı",
+        "snooze": "Görev ertelendi",
+        "delete": "Görev silindi",
+        "restore": "Görev geri getirildi"
       },
       "announcement": {
         "send": "Müşterilere duyuru gönderildi"
@@ -2073,6 +2077,12 @@
     "task_ref": "Bağlanan kayıt bulunamadı.",
     "task_assignee": "Görev yalnız görevleri görebilen aktif personele verilebilir.",
     "task_not_open": "Bu görev artık açık değil (tamamlanmış ya da iptal edilmiş).",
+    "task_not_done": "Bu görev tamamlanmış değil; geri açılamaz.",
+    "task_subtask_ref": "Alt göreve ayrıca kayıt bağlanmaz; üst görevin kaydı geçerlidir.",
+    "task_parent": "Üst görev bulunamadı.",
+    "task_parent_is_subtask": "Alt görevin altına görev konmaz (tek kademe).",
+    "task_has_subtasks": "Alt görevleri olan bir görev başka görevin altına taşınamaz.",
+    "task_subtask_assignee": "Alt görevin kişisi üst görevden gelir; kişiyi üst görevde değiştirin.",
     "calendar_range_too_long": "En çok 62 günlük aralık seçilebilir.",
     "survey_already_answered": "Bu anket daha önce yanıtlandı. Teşekkür ederiz.",
     "survey_expired": "Bu anket bağlantısının süresi doldu.",
@@ -11342,7 +11352,8 @@
       "account_entry": "Cari hareketi",
       "advance": "Personel avansı",
       "expense": "Personel harcaması",
-      "inspection_appointment": "Denetim randevusu"
+      "inspection_appointment": "Denetim randevusu",
+      "task": "Görev"
     },
     "deletedBy": "{who} · {when}",
     "reasonLabel": "Gerekçe",
@@ -11449,7 +11460,7 @@
   "tasks": {
     "title": "Görevler",
     "description": "Kime, ne zaman, ne yapılacak: teklif takibi, tahsilat araması, yenileme görüşmesi.",
-    "descriptionScoped": "Size verilen görevler. Bitince \"Tamamla\"ya basın.",
+    "descriptionScoped": "Size verilen görevler. Bitince baştaki yuvarlağa basın.",
     "add": "Görev ekle",
     "new": "Yeni görev",
     "newHint": "Zamanı gelince görev verilen kişiye bildirim gider.",
@@ -11467,16 +11478,20 @@
       "when": "Ne zaman",
       "date": "Gün",
       "time": "Saat",
-      "timeHint": "Boş bırakılırsa 09:00",
+      "timeHint": "Boş bırakılırsa saatsiz (yalnız gün)",
       "note": "Not",
       "notePlaceholder": "İsteğe bağlı ayrıntı",
       "result": "Sonuç notu",
-      "resultPlaceholder": "İsteğe bağlı: ne oldu?"
+      "resultPlaceholder": "İsteğe bağlı: ne oldu?",
+      "priority": "Öncelik",
+      "ref": "Bağlı kayıt",
+      "createdBy": "Açan"
     },
     "quick": {
       "today": "Bugün",
       "tomorrow": "Yarın",
-      "week": "1 hafta sonra"
+      "week": "1 hafta sonra",
+      "none": "Tarihsiz"
     },
     "refType": {
       "CUSTOMER": "Cari",
@@ -11543,7 +11558,63 @@
     "myTasksCount": "{count, plural, =0 {Açık görev yok} one {# açık görev} other {# açık görev}}",
     "myTasksOverdue": "{count} gecikti",
     "fromCall": "Görev yap",
-    "fromCallTitle": "Geri dön: {who}"
+    "fromCallTitle": "Geri dön: {who}",
+    "completedToast": "Tamamlandı: {title}",
+    "undo": "Geri al",
+    "reopened": "Görev yeniden açıldı.",
+    "reopen": "Geri aç",
+    "reopenOne": "Geri aç: {title}",
+    "snooze": "Ertele",
+    "snoozed": "Görev ertelendi.",
+    "snoozeOption": {
+      "EVENING": "Bu akşam 18:00",
+      "TOMORROW": "Yarın 09:00",
+      "NEXT_WEEK": "Haftaya Pazartesi 09:00",
+      "PICK": "Tarih seç…"
+    },
+    "delete": "Sil",
+    "deleteTitle": "Görev silinsin mi?",
+    "deleteText": "Görev listeden kalkar ve artık bildirim gitmez. Yönetim > Silinenler'den geri getirilebilir.",
+    "deleted": "Görev silindi.",
+    "details": "Ayrıntılar",
+    "detailTitle": "Görev",
+    "actionsFor": "İşlemler: {title}",
+    "noDate": "Tarihsiz",
+    "createdBy": "{name} · {when}",
+    "priority": {
+      "VERY_URGENT": "Çok acil",
+      "URGENT": "Acil",
+      "IMPORTANT": "Önemli",
+      "NORMAL": "Normal"
+    },
+    "group": {
+      "OVERDUE": "Gecikenler",
+      "TODAY": "Bugün",
+      "TOMORROW": "Yarın",
+      "WEEK": "Bu hafta",
+      "LATER": "Daha sonra",
+      "NO_DATE": "Tarihsiz",
+      "YESTERDAY": "Dün"
+    },
+    "searchDone": "Tamamlananlarda ara",
+    "quickAdd": "Görev ekle…",
+    "quickAddSave": "Ekle",
+    "quickAddMore": "Ayrıntılı",
+    "movedUnder": "\"{title}\", \"{parent}\" görevinin alt görevi oldu.",
+    "dragHint": "Bırakmak için başka bir görevin üstüne getirin.",
+    "dragTip": "İpucu: bir görevi basılı tutup başka görevin üstüne bırakırsanız onun alt görevi olur.",
+    "noDateShort": "Tarihsiz",
+    "doneShort": "Bitti",
+    "overdueShort": "Gecikti",
+    "subtaskCount": "{done}/{total}",
+    "subtasks": "Alt görevler",
+    "subtaskAdd": "Alt görev ekle",
+    "subtaskNote": "Açıklama (isteğe bağlı)",
+    "subtaskAddNote": "+ Açıklama ekle",
+    "detach": "Ayrı görev yap",
+    "detachOne": "Ayrı görev yap: {title}",
+    "deleteOne": "Sil: {title}",
+    "allDay": "Saatsiz"
   },
   "survey": {
     "title": "Hizmetimizi değerlendirin",

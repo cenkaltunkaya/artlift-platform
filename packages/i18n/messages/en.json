@@ -1629,7 +1629,11 @@
         "create": "Task created",
         "update": "Task edited",
         "complete": "Task completed",
-        "cancel": "Task cancelled"
+        "cancel": "Task cancelled",
+        "reopen": "Task reopened",
+        "snooze": "Task snoozed",
+        "delete": "Task deleted",
+        "restore": "Task restored"
       },
       "announcement": {
         "send": "Announcement sent to customers"
@@ -2073,6 +2077,12 @@
     "task_ref": "The linked record was not found.",
     "task_assignee": "Tasks can only be assigned to active staff who can see tasks.",
     "task_not_open": "This task is no longer open (completed or cancelled).",
+    "task_not_done": "This task is not completed, so it cannot be reopened.",
+    "task_subtask_ref": "A subtask cannot have its own linked record; the parent task's record applies.",
+    "task_parent": "Parent task not found.",
+    "task_parent_is_subtask": "A subtask cannot have subtasks (one level only).",
+    "task_has_subtasks": "A task that has subtasks cannot be moved under another task.",
+    "task_subtask_assignee": "A subtask's assignee comes from the parent task; change it there.",
     "calendar_range_too_long": "You can pick at most 62 days.",
     "survey_already_answered": "This survey has already been answered. Thank you.",
     "survey_expired": "This survey link has expired.",
@@ -11342,7 +11352,8 @@
       "account_entry": "Account entry",
       "advance": "Staff advance",
       "expense": "Staff expense",
-      "inspection_appointment": "Inspection appointment"
+      "inspection_appointment": "Inspection appointment",
+      "task": "Task"
     },
     "deletedBy": "{who} · {when}",
     "reasonLabel": "Reason",
@@ -11449,7 +11460,7 @@
   "tasks": {
     "title": "Tasks",
     "description": "Who, when, what: quote follow-ups, collection calls, renewal talks.",
-    "descriptionScoped": "Tasks given to you. Press \"Complete\" when done.",
+    "descriptionScoped": "Tasks given to you. Tap the circle when done.",
     "add": "Add task",
     "new": "New task",
     "newHint": "The assignee is notified when the task is due.",
@@ -11467,16 +11478,20 @@
       "when": "When",
       "date": "Day",
       "time": "Time",
-      "timeHint": "Defaults to 09:00",
+      "timeHint": "Leave empty for no time (day only)",
       "note": "Note",
       "notePlaceholder": "Optional details",
       "result": "Result note",
-      "resultPlaceholder": "Optional: what happened?"
+      "resultPlaceholder": "Optional: what happened?",
+      "priority": "Priority",
+      "ref": "Linked record",
+      "createdBy": "Created by"
     },
     "quick": {
       "today": "Today",
       "tomorrow": "Tomorrow",
-      "week": "In 1 week"
+      "week": "In 1 week",
+      "none": "No date"
     },
     "refType": {
       "CUSTOMER": "Customer",
@@ -11543,7 +11558,63 @@
     "myTasksCount": "{count, plural, =0 {No open tasks} one {# open task} other {# open tasks}}",
     "myTasksOverdue": "{count} overdue",
     "fromCall": "Make a task",
-    "fromCallTitle": "Call back: {who}"
+    "fromCallTitle": "Call back: {who}",
+    "completedToast": "Completed: {title}",
+    "undo": "Undo",
+    "reopened": "Task reopened.",
+    "reopen": "Reopen",
+    "reopenOne": "Reopen: {title}",
+    "snooze": "Snooze",
+    "snoozed": "Task snoozed.",
+    "snoozeOption": {
+      "EVENING": "This evening 18:00",
+      "TOMORROW": "Tomorrow 09:00",
+      "NEXT_WEEK": "Next Monday 09:00",
+      "PICK": "Pick a date…"
+    },
+    "delete": "Delete",
+    "deleteTitle": "Delete this task?",
+    "deleteText": "The task leaves the list and no more alerts are sent. It can be restored from Admin > Deleted.",
+    "deleted": "Task deleted.",
+    "details": "Details",
+    "detailTitle": "Task",
+    "actionsFor": "Actions: {title}",
+    "noDate": "No date",
+    "createdBy": "{name} · {when}",
+    "priority": {
+      "VERY_URGENT": "Very urgent",
+      "URGENT": "Urgent",
+      "IMPORTANT": "Important",
+      "NORMAL": "Normal"
+    },
+    "group": {
+      "OVERDUE": "Overdue",
+      "TODAY": "Today",
+      "TOMORROW": "Tomorrow",
+      "WEEK": "This week",
+      "LATER": "Later",
+      "NO_DATE": "No date",
+      "YESTERDAY": "Yesterday"
+    },
+    "searchDone": "Search completed",
+    "quickAdd": "Add a task…",
+    "quickAddSave": "Add",
+    "quickAddMore": "More",
+    "movedUnder": "\"{title}\" is now a subtask of \"{parent}\".",
+    "dragHint": "Drop it on another task.",
+    "dragTip": "Tip: press and hold a task, then drop it on another task to make it a subtask.",
+    "noDateShort": "No date",
+    "doneShort": "Done",
+    "overdueShort": "Overdue",
+    "subtaskCount": "{done}/{total}",
+    "subtasks": "Subtasks",
+    "subtaskAdd": "Add subtask",
+    "subtaskNote": "Description (optional)",
+    "subtaskAddNote": "+ Add description",
+    "detach": "Make separate task",
+    "detachOne": "Make separate task: {title}",
+    "deleteOne": "Delete: {title}",
+    "allDay": "No time"
   },
   "survey": {
     "title": "Rate our service",

@@ -18,6 +18,7 @@ export const RESTORE_PERMISSION: Record<DeletableType, string> = {
   advance: 'advance.manage',
   expense: 'expense.approve',
   inspection_appointment: 'inspection.manage',
+  task: 'task.manage',
 };
 
 type Row = { type: DeletableType; id: string; number: string; title: string; deletedAt: Date; deletedById: string | null };
@@ -130,6 +131,10 @@ export class DeletedRecordsController {
       case 'inspection_appointment': {
         const rows = await tx.inspectionAppointment.findMany({ ...base, where: p.where, select: { ...stamp, plannedOn: true, bodyName: true, elevator: { select: { code: true, building: { select: { name: true } } } } } });
         return out(rows, (r) => ({ number: r.elevator.code, title: [dayText(r.plannedOn), r.elevator.building.name, r.bodyName].filter(Boolean).join(' · ') }));
+      }
+      case 'task': {
+        const rows = await tx.task.findMany({ ...base, where: { ...p.where, archivedAt: null, OR: [{ parentId: null }, { parent: { deletedAt: null } }] }, select: { ...stamp, title: true, customer: { select: { name: true } } } });
+        return out(rows, (r) => ({ number: r.title, title: r.customer?.name ?? '' }));
       }
     }
   }

@@ -4,6 +4,7 @@ import { Navigation, Play, QrCode, Search, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
+import { useParamInUrl } from '@/lib/url-filters';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
@@ -32,7 +33,12 @@ export default function FieldPage() {
   const d = useDate();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const [tab, setTab] = useState<Tab>('todo');
+  // Seçili sekme adreste tutulur: bakıma girip geri dönünce aynı sekme açılır (ekran-telefon-03).
+  const [tab, setTab] = useState<Tab>(() => {
+    const v = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+    return v === 'done' || v === 'all' ? v : 'todo';
+  });
+  useParamInUrl('tab', tab, 'todo');
   const [region, setRegion] = useState('');
   const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());

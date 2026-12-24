@@ -1724,6 +1724,8 @@
     }
   },
   "errors": {
+    "date_too_old": "The date cannot be more than 5 years old. Check the year.",
+    "date_too_future": "The date can be at most 31 days in the future. Check the year.",
     "work_order_already_charged": "This work order has already been charged; nothing remains.",
     "required": "This field is required.",
     "invalid": "Invalid value.",

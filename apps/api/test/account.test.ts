@@ -540,6 +540,31 @@ describe('Tahsilat', () => {
     expect((await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '1000.500', vatRate: '0', description: 'Denetim', reason: 'Test' })).body.totalAmount).toBe('1000.50');
   });
 
+  it('backend-para-12: takvimde olmayan gün ve akıl dışı yıl (30 Şubat, 2062, 2206) borç ve tahsilata yazılmaz; alan hatası döner', async () => {
+    const s = await setup();
+    const year = TODAY.slice(0, 4);
+    const feb30 = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: `${year}-02-30` });
+    expect(feb30.status).toBe(422);
+    expect(feb30.body.fields.entryDate).toBe('errors.invalid_date');
+    const far = await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: '2206-12-24' });
+    expect(far.status).toBe(422);
+    expect(far.body.fields.entryDate).toBe('errors.date_too_future');
+    const pay = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CASH', payerName: 'Ceren', paidOn: '2062-12-24' });
+    expect(pay.status).toBe(422);
+    expect(pay.body.fields.paidOn).toBe('errors.date_too_future');
+    const old = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CASH', payerName: 'Ceren', paidOn: '2001-01-01' });
+    expect(old.body.fields.paidOn).toBe('errors.date_too_old');
+    expect((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    expect((await owner.get(`/payments?customerId=${s.c.id}`)).body.items).toHaveLength(0);
+    // Geçmişe dönük olağan kayıt ve çekin ileri vadesi kabul edilir.
+    expect((await owner.post('/account/entries', { customerId: s.c.id, direction: 'DEBIT', amount: '100', description: 'Denetim', reason: 'Test', entryDate: addDays(TODAY, -200) })).status).toBe(201);
+    const cheque = await owner.post('/payments', { customerId: s.c.id, amount: '70', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'C-1', dueOn: addDays(TODAY, 200) } });
+    expect(cheque.status).toBe(201);
+    // Bakiye ile ekstre tutar.
+    const st = (await owner.get(`/account/customers/${s.c.id}/statement?from=${addDays(TODAY, -365)}&to=${TODAY}`)).body;
+    expect(st.closing ?? st.closingBalance).toBe(await balance(s.c.id));
+  });
+
   it('elle borçta tevkifat verilmezse carinin varsayılanı uygulanır; verilen değer (0 dahil) korunur', async () => {
     const s = await setup({ defaultWithholdingTenths: 5 });
     const body = { customerId: s.c.id, direction: 'DEBIT', amount: '1000', vatRate: '20', description: 'Denetim ücreti', reason: 'Yıllık denetim' };

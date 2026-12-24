@@ -1724,6 +1724,8 @@
     }
   },
   "errors": {
+    "date_too_old": "Tarih 5 yıldan eski olamaz. Yılı kontrol edin.",
+    "date_too_future": "Tarih bugünden en çok 31 gün ileri olabilir. Yılı kontrol edin.",
     "work_order_already_charged": "Bu iş emrinin borcu zaten yazılmış; kalan tutar yok.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",

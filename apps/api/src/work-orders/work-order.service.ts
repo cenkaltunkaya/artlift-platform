@@ -166,6 +166,8 @@ interface Access {
   /** Tamamlama ve teslim: workorder.deliver veya sorumlu teknisyen */
   deliver: boolean;
   viewCost: boolean;
+  /** Depodan malzeme sevki/iadesi: workorder.manage ya da ofis okuması + workorder.dispatch (depo görevlisi) */
+  dispatch: boolean;
 }
 
 @Injectable()
@@ -240,6 +242,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         field: has(auth, 'workorder.manage') || (perform && member),
         deliver: has(auth, 'workorder.deliver') || (perform && responsible),
         viewCost: has(auth, 'workorder.view_cost'),
+        dispatch: has(auth, 'workorder.manage') || (office && has(auth, 'workorder.dispatch')),
       },
     };
   }
@@ -433,7 +436,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       cancelReason: w.cancelReason,
       ...(await deletedInfo(tx, w)),
       entries: entries.map((e) => ({ ...e, data: entryData(e.kind, e.data) })),
-      permissions: { field: access.field, manage: access.manage, deliver: access.deliver, responsible: access.responsible },
+      permissions: { field: access.field, manage: access.manage, deliver: access.deliver, responsible: access.responsible, dispatch: access.dispatch },
       createdBy: w.createdBy,
       createdAt: w.createdAt,
       updatedAt: w.updatedAt,
@@ -1256,7 +1259,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     return this.run(auth.tenantId, async (tx) => {
       // Denetim 24.12.2026 (backend-saha-10): aynı anda iki sevk aynı kalemi oku-topla-yaz ile ezmesin.
       await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
-      const { w } = await this.loadWithAccess(tx, auth, id);
+      const { w, access } = await this.loadWithAccess(tx, auth, id);
+      if (!access.dispatch) throw Errors.forbidden();
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, FIELD_OPEN);
       const depot = await this.centralDepot(tx, input.depotId);
@@ -1313,7 +1317,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     return this.run(auth.tenantId, async (tx) => {
       // Denetim 24.12.2026 (backend-saha-10): aynı anda iki iade "işte olandan fazlası" denetimini birlikte aşmasın.
       await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
-      const { w } = await this.loadWithAccess(tx, auth, id);
+      const { w, access } = await this.loadWithAccess(tx, auth, id);
+      if (!access.dispatch) throw Errors.forbidden();
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED', 'CANCELLED']);
       const depot = await this.centralDepot(tx, input.depotId);

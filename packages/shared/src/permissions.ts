@@ -40,8 +40,10 @@ export const PERMISSION_CATALOG = {
   /**
    * Aşama 8. manage: açma, planlama, iptal, malzeme sevki/iadesi; perform: sahada adım/foto/malzeme (yalnızca ekibinde
    * olduğu işler); deliver: tamamlama ve teslim (sorumlu teknisyen kendi işinde perform ile de yapar); view_cost: maliyet.
+   * dispatch (24.12.2026 denetim, urun-15): yalnız depodan iş emrine malzeme sevki ve iadesi (depo görevlisi); iş emrini
+   * görmek için ayrıca read gerekir, planlama/iptal yapamaz.
    */
-  workorder: ['read', 'manage', 'perform', 'deliver', 'view_cost'],
+  workorder: ['read', 'manage', 'perform', 'deliver', 'view_cost', 'dispatch'],
   /**
    * Aşama 9. read: denetim listesi ve kayıtlar; manage: kayıt girme/onaylama/düzeltme, randevu, kusur, ayarlar;
    * record: sahadan kayıt ve fotoğraf. "record" olup "manage" olmayan kullanıcı (teknisyen) yalnızca bakım teknisyeni
@@ -242,7 +244,8 @@ export const SYSTEM_ROLE_TEMPLATES: {
     side: 'COMPANY',
     web: true,
     mobile: true,
-    permissions: ['stock.read', 'stock.manage', 'stock.move', 'stock.count', 'stock.view_cost', 'report.read', 'report.export', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
+    // 24.12.2026 denetim (urun-15): iş emirlerini görür, yalnız malzeme sevk/iade eder; onaylı parça taleplerini fiyatsız görür (stock.move).
+    permissions: ['stock.read', 'stock.manage', 'stock.move', 'stock.count', 'stock.view_cost', 'workorder.read', 'workorder.dispatch', 'report.read', 'report.export', 'leave.request', 'attendance.record', 'advance.request', 'expense.submit', 'performance.read_own'],
   },
   { key: 'building_manager', side: 'CUSTOMER', web: true, mobile: true, permissions: ['portal.read', 'portal.report', 'portal.approve', 'portal.quote', 'portal.workorder', 'portal.inspection', 'portal.account', 'portal.pay', 'portal.report_monthly', 'portal.message'] },
   // 19.12.2026 Cenk: görevli ve sakin ekstreyi görür (bina ayarı açık ve cari tek binalıysa; ödeme yapmaz).

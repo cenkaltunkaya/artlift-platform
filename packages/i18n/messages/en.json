@@ -748,6 +748,7 @@
       "import": "Generate contracts in bulk from the Liftdesk import"
     },
     "workorder": {
+      "dispatch": "Dispatch and return materials for work orders (with the view permission)",
       "_title": "Revision and installation work orders",
       "read": "View work orders",
       "manage": "Open, plan and cancel work orders; dispatch materials",
@@ -4675,6 +4676,14 @@
       "reset": "Upload another file"
     },
     "depots": {
+      "toPrepare": {
+        "title": "Parts to prepare",
+        "description": "Urgent part requests approved by the customer and waiting to be fitted. Prepare the part and transfer it to the technician's vehicle.",
+        "fault": "Fault {number}",
+        "for": "For {technician}",
+        "approvedAt": "Approved: {date}",
+        "unregistered": "unlisted part"
+      },
       "title": "Depots",
       "description": "Central depots and technicians’ vehicle depots.",
       "new": "New depot",

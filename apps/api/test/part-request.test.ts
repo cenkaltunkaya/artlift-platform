@@ -698,6 +698,37 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
     expect(await sql(`SELECT id FROM account_entry WHERE kind = 'REPAIR'`)).toHaveLength(1);
   });
 
+  it('urun-15: depo görevlisi onaylanan talebi "Hazırlanacak parçalar"da fiyatsız görür; ofis talep ekranını açamaz; teknisyen listeyi göremez', async () => {
+    const s = await setup();
+    const depocu = await createStaff(app, owner, 'Depo / Satın alma', '0533 555 55 55');
+    const f = await onSite(s);
+    const { requestId, quoteId } = await requestAndSend(s, f);
+    // Onaydan önce listede yok
+    expect((await depocu.client.get('/fault-part-requests/to-prepare')).body.items).toEqual([]);
+    await owner.post(`/quotes/${quoteId}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Mehmet Yılmaz', byRole: 'BUILDING_MANAGER' });
+    expect((await owner.get(`/fault-part-requests/${requestId}`)).body.status).toBe('APPROVED');
+
+    const res = await depocu.client.get('/fault-part-requests/to-prepare');
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0]).toMatchObject({
+      id: requestId,
+      faultNumber: f.number,
+      buildingName: 'Gül Apt.',
+      technician: { id: s.tech.id },
+      lines: [{ materialId: s.detector.id, name: 'Kapı dedektörü', quantity: 1 }],
+    });
+    expect(hasKey(res.body, [...PRICE_KEYS, 'customer'])).toBeNull();
+    // Depo görevlisi fiyatlı ofis ekranlarını açamaz
+    expect((await depocu.client.get('/fault-part-requests')).status).toBe(403);
+    expect((await depocu.client.get(`/fault-part-requests/${requestId}`)).status).toBe(403);
+    expect((await depocu.client.get(`/quotes/${quoteId}`)).status).toBe(403);
+    // Teknisyen (stock.move yok) listeyi göremez; başka firma boş görür
+    expect((await s.tech.client.get('/fault-part-requests/to-prepare')).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get('/fault-part-requests/to-prepare')).body.items).toEqual([]);
+  });
+
   it('K8+K9: "Müşteri adına onayla" — ad/sıfat boşsa kaydedilmez; kayıt değiştirilemez; teknisyen 403; yöneticiye yalnızca bilgi e-postası', async () => {
     const s = await setup({ managerEmail: 'yonetici@example.com' });
     const manager = await portalUser(s.b.id, 'building_manager', '0532 700 00 02');

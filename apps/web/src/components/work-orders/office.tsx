@@ -406,7 +406,8 @@ export function MaterialsCard({ w }: { w: WorkOrderDetail }) {
   const qf = useQuoteFormat();
   const [mode, setMode] = useState<Mode | null>(null);
   const withCost = w.materials.some((m) => 'unitCost' in m) || !!w.costs;
-  const canMove = w.permissions.manage;
+  // urun-15: depo görevlisi (workorder.dispatch) yalnız sevk/iade yapar.
+  const canMove = w.permissions.manage || !!w.permissions.dispatch;
   const canDispatch = canMove && FIELD_OPEN.includes(w.status);
   const canReturn =
     canMove &&

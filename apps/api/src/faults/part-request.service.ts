@@ -445,6 +445,38 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Depo görevlisinin "Hazırlanacak parçalar" listesi (stock.move; urun-15): onaylanmış, henüz takılmamış talepler.
+   * Fiyatsız DTO: teklif, tutar, cari bilgisi yok; yalnız ne, kaç adet, kime (teknisyen) ve hangi asansör için.
+   */
+  toPrepare(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.faultPartRequest.findMany({
+        where: { status: 'APPROVED', deletedAt: null, fault: { deletedAt: null } },
+        select: {
+          id: true,
+          decidedAt: true,
+          requestedBy: userRef,
+          lines: { select: { id: true, materialId: true, name: true, quantity: true, unit: true, material: { select: { code: true } } }, orderBy: { position: 'asc' } },
+          fault: { select: { number: true, elevator: { select: { code: true, name: true, building: { select: { name: true } } } } } },
+        },
+        orderBy: [{ decidedAt: 'asc' }, { id: 'asc' }],
+        take: 100,
+      });
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          approvedAt: r.decidedAt,
+          faultNumber: r.fault.number,
+          elevator: { code: r.fault.elevator.code, name: r.fault.elevator.name },
+          buildingName: r.fault.elevator.building.name,
+          technician: r.requestedBy,
+          lines: r.lines.map((l) => ({ id: l.id, materialId: l.materialId, code: l.material?.code ?? null, name: l.name, quantity: qtyNum(l.quantity), unit: l.unit })),
+        })),
+      };
+    });
+  }
+
+  /**
    * Talep ekranı (tek ekran): solda talep (parçalar + teknisyenin aracındaki adet, not, fotoğraflar, asansör/arıza,
    * asansörün son arızaları); sağda teklif — teklif yoksa öneri (satış fiyatı ve KDV malzeme kartından); SMS bilgisi.
    */

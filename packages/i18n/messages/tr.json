@@ -748,6 +748,7 @@
       "import": "Liftdesk aktarımından toplu sözleşme üretme"
     },
     "workorder": {
+      "dispatch": "Depodan iş emrine malzeme sevki ve iadesi (iş emrini görme izniyle birlikte)",
       "_title": "Revizyon ve montaj iş emirleri",
       "read": "İş emirlerini görme",
       "manage": "İş emri açma, planlama, iptal ve malzeme sevki",
@@ -4675,6 +4676,14 @@
       "reset": "Başka dosya yükle"
     },
     "depots": {
+      "toPrepare": {
+        "title": "Hazırlanacak parçalar",
+        "description": "Müşterinin onayladığı, teknisyenin takmayı beklediği acil parça talepleri. Parçayı hazırlayıp teknisyenin aracına transfer edin.",
+        "fault": "Arıza {number}",
+        "for": "{technician} için",
+        "approvedAt": "Onay: {date}",
+        "unregistered": "kayıtsız parça"
+      },
       "title": "Depolar",
       "description": "Merkez depolar ve teknisyenlerin araç depoları.",
       "new": "Yeni depo",

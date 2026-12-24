@@ -362,6 +362,8 @@ describe('backend-saha-14 ve -15: yapılmayan eski bakımlar, devir', () => {
     expect(rows.every((x) => x.deleted_at && x.skipped_at)).toBe(true);
     expect(await sql(`SELECT id FROM account_entry`)).toHaveLength(0);
     expect(await sql(`SELECT id FROM audit_log WHERE action = 'maintenance.skip'`)).toHaveLength(2);
+    // Ofis kaydı açınca "yapılmadı" işaretini ve gerekçeyi görür.
+    expect((await owner.get(`/maintenance/${old1}`)).body).toMatchObject({ skipReason: 'Bina tadilattaydı', skippedAt: expect.any(String), deletedAt: expect.any(String) });
     // İkinci basış bir şey kapatmaz.
     expect((await owner.post('/maintenance/skip', { ids: [old1, old2], reason: 'Bina tadilattaydı' })).body).toEqual({ skipped: 0, ignored: 2 });
 

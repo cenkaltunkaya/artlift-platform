@@ -3253,6 +3253,7 @@
       "back": "Back",
       "done": "{skipped} maintenance visit(s) closed as not done.",
       "doneIgnored": "{skipped} maintenance visit(s) closed as not done; {ignored} were left because they belong to this month or have been started.",
+      "closed": "This maintenance visit was closed as not done. Reason: {reason}",
       "none": "None of the selected visits can be closed (only never-started visits left over from earlier months)."
     }
   },

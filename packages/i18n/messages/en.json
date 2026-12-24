@@ -1309,19 +1309,6 @@
     }
   },
   "audit": {
-    "action": {
-      "settings": {
-        "company_document_create": "Company document added",
-        "company_document_update": "Company document updated",
-        "company_document_delete": "Company document deleted",
-        "setup_dismiss": "Setup steps card dismissed",
-        "setup_reopen": "Setup steps card reopened"
-      },
-      "building": {
-        "rescue_training": "Rescue training recorded",
-        "rescue_training_delete": "Rescue training record deleted"
-      }
-    },
     "title": "Activity log",
     "description": "A record of important changes in the system. Entries cannot be edited or deleted.",
     "empty": "No entries yet.",
@@ -1370,6 +1357,11 @@
         "archive": "Role archived"
       },
       "settings": {
+        "company_document_create": "Company document added",
+        "company_document_update": "Company document updated",
+        "company_document_delete": "Company document deleted",
+        "setup_dismiss": "Setup steps card dismissed",
+        "setup_reopen": "Setup steps card reopened",
         "update": "Company settings updated",
         "logo": "Logo changed",
         "work_hours": "Working hours changed",
@@ -1396,6 +1388,8 @@
         "reactivate": "Customer reactivated"
       },
       "building": {
+        "rescue_training": "Rescue training recorded",
+        "rescue_training_delete": "Rescue training record deleted",
         "create": "Building added",
         "update": "Building updated",
         "archive": "Building archived",

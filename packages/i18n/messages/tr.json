@@ -1309,19 +1309,6 @@
     }
   },
   "audit": {
-    "action": {
-      "settings": {
-        "company_document_create": "Firma belgesi eklendi",
-        "company_document_update": "Firma belgesi güncellendi",
-        "company_document_delete": "Firma belgesi silindi",
-        "setup_dismiss": "Kurulum adımları kartı kapatıldı",
-        "setup_reopen": "Kurulum adımları kartı yeniden açıldı"
-      },
-      "building": {
-        "rescue_training": "Kurtarma eğitimi kaydedildi",
-        "rescue_training_delete": "Kurtarma eğitimi kaydı silindi"
-      }
-    },
     "title": "İşlem geçmişi",
     "description": "Sistemde yapılan önemli değişikliklerin kaydı. Kayıtlar değiştirilemez ve silinemez.",
     "empty": "Henüz kayıt yok.",
@@ -1370,6 +1357,11 @@
         "archive": "Rol arşivlendi"
       },
       "settings": {
+        "company_document_create": "Firma belgesi eklendi",
+        "company_document_update": "Firma belgesi güncellendi",
+        "company_document_delete": "Firma belgesi silindi",
+        "setup_dismiss": "Kurulum adımları kartı kapatıldı",
+        "setup_reopen": "Kurulum adımları kartı yeniden açıldı",
         "update": "Firma ayarları güncellendi",
         "logo": "Logo değiştirildi",
         "work_hours": "Mesai saatleri değiştirildi",
@@ -1396,6 +1388,8 @@
         "reactivate": "Cari yeniden aktif edildi"
       },
       "building": {
+        "rescue_training": "Kurtarma eğitimi kaydedildi",
+        "rescue_training_delete": "Kurtarma eğitimi kaydı silindi",
         "create": "Bina eklendi",
         "update": "Bina güncellendi",
         "archive": "Bina arşivlendi",

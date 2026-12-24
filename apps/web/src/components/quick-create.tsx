@@ -13,6 +13,7 @@ import { resolveQuickMenu } from '@artlift/shared';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { isFieldPerson } from './nav';
 import { useQuickPages, type QuickPage } from './quick-pages';
+import { QuickSavedViews } from './saved-views';
 
 export type QuickAction = { key: string; href: string; icon: LucideIcon; label: string; hint?: string; tone?: 'danger'; /** Kişinin eklediği sayfa (Ayarlar > Hızlı menü > Sayfa ekle). */ page?: true };
 /** Ekranda görünen bir başlık ve altındaki açık maddeler (kişinin sırası, Ayarlar > Hızlı menü). */
@@ -149,6 +150,8 @@ export function QuickCreatePanel({ data, onPick }: { data: QuickCreate; onPick: 
           </div>
         </Section>
       ))}
+      {/* urun-33: adıyla kaydedilen süzgeçler menüden de tek dokunuşla açılır */}
+      <QuickSavedViews hrefs={data.pages.map((p) => p.href)} onPick={onPick} />
     </div>
   );
 }
@@ -211,7 +214,8 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             align="start"
             sideOffset={8}
             aria-label={t('title')}
-            className="z-50 w-[30rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-xl data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
+            collisionPadding={12}
+            className="z-50 max-h-(--radix-popover-content-available-height) w-[30rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
           >
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[15px] font-semibold text-ink">{t('title')}</p>

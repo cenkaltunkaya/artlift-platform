@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { HOLD_REASONS, WORK_ORDER_TYPES, type HoldReason, type WorkOrderSection, type WorkOrderType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ChevronRight, ClipboardList, FilePlus2, HardHat, Package, Plus, Search, UserRound } from 'lucide-react';
@@ -437,6 +438,7 @@ function WorkOrdersList() {
           </>
         }
       />
+      <SavedViews path="/work-orders" />
       {/* Tür sekmeleri (24.12.2026): Tümü / Revizyon / Montaj / Tamirat-Parça. */}
       <div role="group" aria-label={t('kinds')} data-testid="wo-kinds" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {(['', ...kinds] as Kind[]).map((k) => (

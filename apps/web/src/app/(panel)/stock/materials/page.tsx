@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Percent, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useRecordMenu } from '@/components/ui/record-menu';
@@ -170,6 +171,7 @@ function MaterialsList() {
           </>
         }
       />
+      <SavedViews path="/stock/materials" />
       <Card>
         <ListToolbar
           archived={archived}

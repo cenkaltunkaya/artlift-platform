@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Upload } from 'lucide-react';
@@ -159,6 +160,7 @@ function ContractsList() {
           </>
         }
       />
+      <SavedViews path="/contracts" />
       <Card>
         <FilterBar
           desktop={

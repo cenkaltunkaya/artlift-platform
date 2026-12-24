@@ -10,7 +10,7 @@ import { AccountService } from '../account/account.service.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
-import { customerScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
+import { customerScopeWhere, limitCustomerView, ownCustomerIds, requireScopedSearch } from '../field/assigned-scope.js';
 import { resolveContact } from './contacts.service.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
@@ -44,7 +44,9 @@ export class CustomersService {
       });
       const page = toPage(rows, q.limit);
       const counts = await this.counts(tx, page.items.map((c) => c.id));
-      return { ...page, items: page.items.map((c) => ({ ...c, ...(counts.get(c.id) ?? { buildingCount: 0, elevatorCount: 0 }) })) };
+      // guvenlik-04: teknisyene, kendi işi olmayan (yalnız havuz arızasıyla görünen) caride iletişim/vergi bilgisi dönmez.
+      const own = await ownCustomerIds(tx, auth, page.items.map((c) => c.id));
+      return { ...page, items: page.items.map((c) => ({ ...limitCustomerView(c, own), ...(counts.get(c.id) ?? { buildingCount: 0, elevatorCount: 0 }) })) };
     });
   }
 
@@ -53,7 +55,7 @@ export class CustomersService {
       const c = await tx.customer.findFirst({ where: { AND: [{ id }, await customerScopeWhere(tx, auth)] }, select: customerSelect });
       if (!c) throw Errors.notFound();
       const counts = await this.counts(tx, [id]);
-      return { ...c, ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
+      return { ...limitCustomerView(c, await ownCustomerIds(tx, auth, [id])), ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
     });
   }
 
@@ -198,11 +200,13 @@ export class CustomersService {
       const key = q.name ? searchKey(q.name) : '';
       if (key.length >= 3) or.push({ search: { startsWith: key } });
       if (!or.length) return [];
-      return tx.customer.findMany({
+      const rows = await tx.customer.findMany({
         where: { OR: or, ...(q.excludeId ? { id: { not: q.excludeId } } : {}), AND: [await customerScopeWhere(tx, auth)] },
         select: { id: true, name: true, code: true, phone: true, taxNumber: true, archivedAt: true },
         take: 5,
       });
+      const own = await ownCustomerIds(tx, auth, rows.map((r) => r.id));
+      return rows.map((r) => limitCustomerView(r, own));
     });
   }
 

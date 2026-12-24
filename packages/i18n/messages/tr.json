@@ -2128,6 +2128,7 @@
     "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz."
   },
   "customers": {
+    "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
     "title": "Cariler",
     "description": "Bakımını yaptığınız müşteriler. Her carinin altında binaları, binaların altında asansörleri bulunur.",
     "new": "Yeni cari",

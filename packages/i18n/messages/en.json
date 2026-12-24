@@ -2128,6 +2128,7 @@
     "task_recurrence": "A recurring task needs a date; subtasks cannot recur."
   },
   "customers": {
+    "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
     "title": "Customers",
     "description": "The customers you serve. Each customer has buildings, each building has elevators.",
     "new": "New customer",

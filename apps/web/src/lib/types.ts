@@ -112,6 +112,8 @@ export type CustomerType = 'CORPORATE' | 'INDIVIDUAL';
 
 export type Customer = {
   id: string;
+  /** guvenlik-04: kendi işi olmayan caride iletişim/vergi alanları boş döner. */
+  limited?: boolean;
   type: CustomerType;
   name: string;
   code: string | null;

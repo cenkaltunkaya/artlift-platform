@@ -203,6 +203,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         <Checkbox label={t('convertSms')} checked={convertSms} onChange={(e) => setConvertSms(e.target.checked)} />
       </Dialog>
       {confirmDialog}
+      {/* guvenlik-04: teknisyen, henüz üstlenmediği (havuzdaki) arızanın carisinde iletişim/vergi bilgisini görmez. */}
+      {c.limited && <Alert tone="brand">{t('limitedInfo')}</Alert>}
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {inactive && !archived && <Alert tone="warning">{ta('customer.inactiveBanner')}</Alert>}
       {!archived && <EmailStatusAlert customerId={id} />}

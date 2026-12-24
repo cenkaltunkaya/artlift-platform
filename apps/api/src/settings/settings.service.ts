@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { startDateBackfill } from '../account/start-date-backfill.js';
-import { z } from 'zod';
+import { z, type ZodType } from 'zod';
+import { ZodPipe } from '../common/zod.pipe.js';
 import {
   reportSettingsSchema,
   DEFAULT_REPORT_SETTINGS,
@@ -128,16 +129,36 @@ export class SettingsService {
     const before = await this.get(auth.tenantId);
     const { companyName, ...rest } = input;
     // Diğer ekranların sakladığı anahtarlar (ör. mesai saatleri) korunur.
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({
-      where: { id: auth.tenantId },
-      data: { name: companyName, settings: { ...stored, ...rest } as Prisma.InputJsonValue },
-    });
+    // Tek adımda (jsonb birleştirme): aynı anda başka bir ayar bölümünü kaydeden kişinin yazdığı ezilmez.
+    await this.prisma.client.$executeRaw`
+      UPDATE tenant SET name = ${companyName}, settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(rest)}::jsonb, updated_at = now()
+      WHERE id = ${auth.tenantId}::uuid`;
     const after = await this.get(auth.tenantId);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.update', entityType: 'tenant', entityId: auth.tenantId, before, after, ip }),
     );
     return after;
+  }
+
+  /**
+   * Ayar kaydı birleştirmesi (denetim 24.12.2026, backend-para-16): gelen gövde kayıtlı bölümle birleştirilip doğrulanır;
+   * gönderilmeyen alan varsayılana dönmez, kayıtlı değeri korunur (eski sekme, yarım yüklenmiş sayfa, telefon uygulaması
+   * eksik gövde gönderse de IBAN, başlangıç tarihi, şart metinleri silinmez). Birleştirme bölümün üst düzey alanlarındadır;
+   * gönderilen bir alt nesne/dizi bütünüyle yenisiyle değişir. `key` boşsa genel firma ayarları.
+   */
+  async merged<S extends ZodType>(tenantId: string, key: string | null, schema: S, raw: unknown): Promise<z.output<S>> {
+    const pipe = new ZodPipe(schema);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return pipe.transform(raw) as z.output<S>;
+    let current: Record<string, unknown> = {};
+    if (key === null) {
+      const { logoFileId: _l, ...rest } = await this.get(tenantId);
+      current = rest;
+    } else {
+      const stored = (await this.storedSettings(tenantId))[key];
+      // Kayıtlı bölüm bozuksa (şemaya uymuyorsa) taban alınmaz: gelen gövde tek başına doğrulanır.
+      if (stored && typeof stored === 'object' && !Array.isArray(stored) && schema.safeParse(stored).success) current = stored as Record<string, unknown>;
+    }
+    return pipe.transform({ ...current, ...(raw as Record<string, unknown>) }) as z.output<S>;
   }
 
   private async storedSettings(tenantId: string): Promise<Record<string, unknown>> {
@@ -153,11 +174,7 @@ export class SettingsService {
 
   async updateWorkHours(auth: AuthContext, input: WorkHours, ip: string) {
     const before = await this.workHours(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({
-      where: { id: auth.tenantId },
-      data: { settings: { ...stored, workHours: input } as Prisma.InputJsonValue },
-    });
+    await this.writeKey(auth.tenantId, 'workHours', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.work_hours', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -172,11 +189,7 @@ export class SettingsService {
 
   async updateMaintenanceSettings(auth: AuthContext, input: MaintenanceSettings, ip: string) {
     const before = await this.maintenanceSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({
-      where: { id: auth.tenantId },
-      data: { settings: { ...stored, maintenance: input } as Prisma.InputJsonValue },
-    });
+    await this.writeKey(auth.tenantId, 'maintenance', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.maintenance', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -191,8 +204,7 @@ export class SettingsService {
 
   async updateFaultSettings(auth: AuthContext, input: FaultSettings, ip: string) {
     const before = await this.faultSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, fault: input } as Prisma.InputJsonValue } });
+    await this.writeKey(auth.tenantId, 'fault', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.fault', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -224,8 +236,7 @@ export class SettingsService {
   async updateStockSettings(auth: AuthContext, input: StockSettings, ip: string) {
     if (!auth.permissions.has('settings.manage') && !auth.permissions.has('stock.manage')) throw Errors.forbidden();
     const before = await this.stockSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, stock: input } as Prisma.InputJsonValue } });
+    await this.writeKey(auth.tenantId, 'stock', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.stock', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -246,8 +257,7 @@ export class SettingsService {
 
   async updateSection(auth: AuthContext, key: 'quote' | 'contract', input: QuoteSettings | ContractSettings, ip: string) {
     const before = key === 'quote' ? await this.quoteSettings(auth.tenantId) : await this.contractSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, [key]: input } as Prisma.InputJsonValue } });
+    await this.writeKey(auth.tenantId, key, input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: `settings.${key}`, entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -265,8 +275,7 @@ export class SettingsService {
 
   async updateWorkOrderSettings(auth: AuthContext, input: WorkOrderSettings, ip: string) {
     const before = await this.workOrderSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, workorder: input } as Prisma.InputJsonValue } });
+    await this.writeKey(auth.tenantId, 'workorder', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.workorder', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );
@@ -283,8 +292,7 @@ export class SettingsService {
   async updateInspectionSettings(auth: AuthContext, input: InspectionSettings, ip: string) {
     if (!auth.permissions.has('settings.manage') && !auth.permissions.has('inspection.manage')) throw Errors.forbidden();
     const before = await this.inspectionSettings(auth.tenantId);
-    const stored = await this.storedSettings(auth.tenantId);
-    await this.prisma.client.tenant.update({ where: { id: auth.tenantId }, data: { settings: { ...stored, inspection: input } as Prisma.InputJsonValue } });
+    await this.writeKey(auth.tenantId, 'inspection', input);
     await this.prisma.tx(auth.tenantId, (tx) =>
       this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'settings.inspection', entityType: 'tenant', entityId: auth.tenantId, before, after: input, ip }),
     );

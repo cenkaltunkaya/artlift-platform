@@ -338,12 +338,14 @@ export class AccountController {
 
   /** settings.manage veya account.manage (serviste denetlenir). */
   @Put('settings')
-  putSettings(
+  async putSettings(
     @CurrentAuth() auth: AuthContext,
-    @Body(new ZodPipe(accountSettingsSchema)) body: z.output<typeof accountSettingsSchema>,
+    @Body() raw: unknown,
     @Query(new ZodPipe(settingsPutQuery)) q: z.output<typeof settingsPutQuery>,
     @Req() req: AppRequest,
   ) {
+    // Gönderilmeyen alan (IBAN, başlangıç tarihi…) kayıtlı değerini korur (backend-para-16).
+    const body: z.output<typeof accountSettingsSchema> = await this.settings.merged(auth.tenantId, 'account', accountSettingsSchema, raw);
     return this.settings.updateAccountSettings(auth, body, requestMeta(req).ip, { confirmBackfill: q.confirmBackfill === 'true' });
   }
 }
@@ -401,7 +403,8 @@ export class PaymentController {
 
   @Put('online-settings')
   @RequirePermission('payment.settings')
-  putOnlineSettings(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(onlinePaymentSettingsSchema)) body: z.output<typeof onlinePaymentSettingsSchema>, @Req() req: AppRequest) {
+  async putOnlineSettings(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body = await this.online.mergedSettings(auth.tenantId, raw);
     return this.online.updateSettings(auth, body, requestMeta(req).ip);
   }
 

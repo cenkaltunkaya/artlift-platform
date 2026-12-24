@@ -1,7 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
-import type { OnlinePaymentSettings } from '@artlift/shared';
+import { onlinePaymentSettingsSchema, type OnlinePaymentSettings } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError, Errors } from '../common/errors.js';
@@ -88,6 +88,11 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
       sandbox: this.gateway.keyInfo('SANDBOX'),
       live: this.gateway.keyInfo('LIVE'),
     };
+  }
+
+  /** Gelen gövdeyi kayıtlı ayarla birleştirip doğrular (gönderilmeyen alan korunur; backend-para-16). */
+  mergedSettings(tenantId: string, raw: unknown): Promise<OnlinePaymentSettings> {
+    return this.settings.merged(tenantId, 'onlinePayment', onlinePaymentSettingsSchema, raw);
   }
 
   async updateSettings(auth: AuthContext, input: OnlinePaymentSettings, ip: string) {

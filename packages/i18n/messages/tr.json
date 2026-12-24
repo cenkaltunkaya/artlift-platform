@@ -11259,7 +11259,7 @@
         "CANCELLED": "İptal"
       },
       "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
-      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
+      "webHint": "İş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
       "account": {
         "title": "Hesabım",
         "none": "Görebileceğiniz bir hesap ekstresi yok.",

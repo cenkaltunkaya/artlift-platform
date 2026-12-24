@@ -11259,7 +11259,7 @@
         "CANCELLED": "Cancelled"
       },
       "pendingApprovals": "{count} records are waiting for your approval (open in web).",
-      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now.",
+      "webHint": "Work orders, inspections, account and payments open in the browser for now.",
       "account": {
         "title": "My account",
         "none": "There is no account statement you can view.",

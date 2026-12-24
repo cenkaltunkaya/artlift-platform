@@ -1920,6 +1920,9 @@ Kararlar (22.12):
 | Sunucu tamamen kayboldu | Turhost sunucu yedeğinden geri yükleme (veya yeni sunucu + yedek dosyası + Bitwarden'daki parola) | ≤ 4 saat |
 | Geçiş günü iş yapılamıyor | Liftdesk'e dönülür (1 ay açık); o gün Artlift'e girilenler listelenip aktarılır | aynı gün |
 
+##### B.8 Güvenlik denetimi düzeltmeleri (24.12.2026 denetimi)
+- **Kod ve şifre bağlantısı taşıyan mesajlar (guvenlik-01):** şifre sıfırlama kodu (SMS), e-postadaki sıfırlama bağlantısı ve portala eklenen kişiye giden şifre belirleme bağlantısı Mesajlar kaydında **kimseye** (firma sahibi dahil) açık gösterilmez; kod/bağlantı yerine "******" görünür (eski kayıtlar dahil). Şifre kodu ve sıfırlama bağlantısı, mesaj gittikten (ya da süresi dolduktan / kalıcı hata aldıktan) sonra veritabanındaki kayıttan da silinir. Bu mesajlar panelden "Yeniden gönder" ile gönderilemez; kişi kodu kendisi yeniden ister.
+
 #### C. Kabul kriterleri
 1. Her gece 01:00–05:00 arasında (02:30) tam yedek alınıyor; "Yedekler" sayfasında tarih, tür, boyut ve "Doğrulandı" görünüyor. Yerel denemede: yedek alındı → başka bir veritabanına geri yüklendi → tüm tabloların satır sayıları aynı.
 2. Yedek dosyası parolasız açılamıyor; parola sahibin Bitwarden'ında ve kasada kâğıt çıktısı var (sahip telefonda gösterebiliyor).

@@ -97,7 +97,7 @@ export default function MessageDetailPage({ params }: { params: Promise<{ id: st
   if (!q.data) return <EmptyState title={t('detail.notFound')} action={<Link href="/messages" className="text-brand hover:underline">{t('title')}</Link>} />;
   const m = q.data;
   const ref = refHref(m.ref, can);
-  const resendable = can('message.resend') && (m.status === 'FAILED' || m.status === 'UNDELIVERED') && m.channel !== 'PUSH' && !!m.to;
+  const resendable = can('message.resend') && (m.status === 'FAILED' || m.status === 'UNDELIVERED') && m.channel !== 'PUSH' && !!m.to && m.resendable !== false;
 
   return (
     <div className="flex flex-col gap-6">

@@ -7063,7 +7063,11 @@
       "files": "Attachments",
       "fileN": "File {n}",
       "pickAccount": "Choose an account",
-      "noAccountForMethod": "No account for this type (add one under Cash and banks)"
+      "noAccountForMethod": "No account for this type (add one under Cash and banks)",
+      "sendReceipt": "Send the receipt to the customer",
+      "sendReceiptTo": "Sent on save to: {to}",
+      "sendReceiptNone": "This customer has no phone or e-mail on file (or SMS is off); no receipt will be sent.",
+      "sendReceiptOff": "No SMS or e-mail will be sent to the customer for this payment."
     },
     "cheque": {
       "title": "Cheque",

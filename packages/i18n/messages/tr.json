@@ -7063,7 +7063,11 @@
       "files": "Dekontlar",
       "fileN": "Dosya {n}",
       "pickAccount": "Hesap seçin",
-      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)"
+      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)",
+      "sendReceipt": "Müşteriye makbuz gönder",
+      "sendReceiptTo": "Kaydedince gider: {to}",
+      "sendReceiptNone": "Bu caride kayıtlı telefon ya da e-posta yok (ya da SMS kapalı); makbuz gönderilmez.",
+      "sendReceiptOff": "Bu tahsilat için müşteriye SMS ve e-posta gitmeyecek."
     },
     "cheque": {
       "title": "Çek",

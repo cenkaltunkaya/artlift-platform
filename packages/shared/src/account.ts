@@ -338,6 +338,11 @@ export const paymentCreateSchema = z
     allocations: z.array(z.object({ entryId: z.uuid(), amount: moneyGtZero })).max(200).default([]),
     maintenanceId: z.uuid().optional(),
     faultId: z.uuid().optional(),
+    /**
+     * Müşteriye makbuz SMS'i/e-postası gitsin mi (24.12.2026 denetim, ekran-masaustu-para-01). Verilmezse eskisi gibi
+     * gider; ofis formundaki kutucuk kapatılırsa bu tahsilat için gönderilmez.
+     */
+    sendReceipt: z.boolean().default(true),
   })
   .superRefine((p, ctx) => {
     if (p.method === 'CHEQUE' && !p.cheque) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['cheque', 'chequeNo'] });

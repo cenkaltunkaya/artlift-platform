@@ -1033,3 +1033,26 @@ describe('Hata 6 — kırmızı etiketli asansörde bakım borcu sessizce yazıl
     expect(await entries(s.c.id)).toHaveLength(0);
   });
 });
+
+describe('24.12.2026 denetim — tahsilat formu (ekran-masaustu-para-01)', () => {
+  it('ofis makbuzun kime gideceğini önceden görür; kutucuk kapalıysa müşteriye SMS/e-posta gitmez; verilmezse eskisi gibi gider', async () => {
+    const s = await setup({ contactName: 'Nurten Ece' });
+    await manualDebit(s.c.id, '1000');
+    const ctx = (await s.office.client.get(`/payments/collect-context?customerId=${s.c.id}`)).body;
+    expect(ctx.receipt).toEqual({ phone: '+905321110000', email: null, smsEnabled: true });
+    expect(ctx.payerSuggestion).toBe('Nurten Ece');
+
+    const before = (await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n as number;
+    const off = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Nurten Ece', sendReceipt: false });
+    expect(off.status).toBe(201);
+    expect(off.body.receiptSmsSent).toBe(false);
+    expect((await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n).toBe(before);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'payment.create' AND entity_id = $1`, [off.body.id]);
+    expect(audit[0].after).toMatchObject({ sendReceipt: false });
+
+    // Alan verilmezse (eski istemciler, saha) davranış değişmez: makbuz gider.
+    const on = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Nurten Ece' });
+    expect(on.body.receiptSmsSent).toBe(true);
+    expect((await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n).toBeGreaterThan(before);
+  });
+});

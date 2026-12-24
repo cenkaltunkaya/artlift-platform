@@ -9,18 +9,25 @@ import { toast } from 'sonner';
 import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { FormSteps } from '@/components/ui/accordion';
 import { Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { fieldCustomers, type CashAccount, type Entry, type FieldCustomer, type Payment } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { formatPhone } from '@/lib/format';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 import type { Page } from '@/lib/types';
 
 type Method = (typeof PAYMENT_METHODS)[number];
+type CollectContext = {
+  customer: { id: string; name: string };
+  balance: string;
+  receipt?: { phone: string | null; email: string | null; smsEnabled: boolean };
+  payerSuggestion?: string | null;
+};
 const OFFICE_METHODS = PAYMENT_METHODS.filter((m) => m !== 'ONLINE') as Exclude<Method, 'ONLINE'>[];
 
 function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
@@ -63,11 +70,16 @@ function NewPayment() {
   const errorText = useErrorText();
   const preset = params.get('customer');
   const [customer, setCustomer] = useState<FieldCustomer | null>(null);
+  // Seçilen carinin bakiyesi + makbuzun kime gideceği + "ödeyen kişi" önerisi (ekran-masaustu-para-01/-03).
+  const ctxId = customer?.id ?? preset;
   const ctx = useQuery({
-    queryKey: ['payments', 'context', preset],
-    queryFn: () => api<{ customer: { id: string; name: string }; balance: string }>(`/payments/collect-context?customerId=${preset}`),
-    enabled: !!preset && !customer,
+    queryKey: ['payments', 'context', ctxId],
+    queryFn: () => api<CollectContext>(`/payments/collect-context?customerId=${ctxId}`),
+    enabled: !!ctxId,
   });
+  const receipt = ctx.data?.receipt;
+  const receiptTo = [receipt?.phone ? formatPhone(receipt.phone) : '', receipt?.email ?? ''].filter(Boolean).join(' · ');
+  const [sendReceipt, setSendReceipt] = useState(true);
   const current = customer ?? (ctx.data ? { ...ctx.data.customer, balance: ctx.data.balance } : null);
   const [method, setMethod] = useState<Exclude<Method, 'ONLINE'>>('CASH');
   const [amount, setAmount] = useState('');
@@ -125,6 +137,7 @@ function NewPayment() {
         cashAccountId: chosenAccount || undefined,
         payerName,
         note,
+        sendReceipt: sendReceipt && !!receiptTo,
         ...(method === 'CHEQUE' ? { cheque } : {}),
         allocations: manual
           ? Object.entries(alloc)
@@ -257,6 +270,18 @@ function NewPayment() {
                   </label>
                 )}
               </Field>
+            )}
+            {current && ctx.data?.receipt && (
+              <div data-testid="receipt-notice" className="rounded-lg border border-line bg-canvas/50 px-3 py-2.5">
+                {receiptTo ? (
+                  <>
+                    <Checkbox label={t('payments.sendReceipt')} checked={sendReceipt} onChange={(e) => setSendReceipt(e.target.checked)} />
+                    <p className="ms-7 mt-1 text-[13px] text-muted">{sendReceipt ? t('payments.sendReceiptTo', { to: receiptTo }) : t('payments.sendReceiptOff')}</p>
+                  </>
+                ) : (
+                  <p className="text-[13px] text-muted">{t('payments.sendReceiptNone')}</p>
+                )}
+              </div>
             )}
           </div>
         </FormSection>

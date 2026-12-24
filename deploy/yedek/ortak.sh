@@ -196,6 +196,75 @@ nabiz() {
   curl -fsS -m 10 --retry 3 -o /dev/null "${url%/}${1:+/$1}" || log "Uyarı: nabız gönderilemedi"
 }
 
+# --- İkinci kopya (mimari-01, 24.12.2026 denetimi): yedeğin sunucu DIŞINDAKİ kopyası.
+# Hedef `BACKUP_COPY_TARGET` (.env.runtime) ile verilir; boşsa hiçbir şey yapılmaz:
+#   kullanici@sunucu:dizin/   → rsync + ssh (anahtar: $ARTLIFT_DIR/.yedek-kopya-anahtari, port: BACKUP_COPY_SSH_PORT)
+#   /bagli/disk/dizin         → sunucuya bağlanmış dış disk/depolama dizini (dizin YOKSA kopyalanmaz: bağlantı düşmüşse
+#                               yedek yanlışlıkla sunucunun kendi diskine yazılmasın)
+# Sonuç `yedek-durum/dis-kopya.json`a yazılır (panel "Yedekler" sayfası ve API uyarısı okur). Hedef adresi dosyaya yazılmaz.
+dis_kopya_hedefi() { ayar BACKUP_COPY_TARGET; }
+
+# $1 = basarili|basarisiz|yok, $2 = yedek adı
+dis_kopya_yaz() {
+  [ -n "$KURU" ] && return 0
+  mkdir -p "$DURUM_DIZINI"
+  local onceki='{}' z
+  [ -f "$DURUM_DIZINI/dis-kopya.json" ] && onceki=$(cat "$DURUM_DIZINI/dis-kopya.json" 2>/dev/null || echo '{}')
+  jq -e . >/dev/null 2>&1 <<<"$onceki" || onceki='{}'
+  z=$(simdi)
+  jq -n --argjson o "$onceki" --arg s "$1" --arg ad "${2:-}" --arg z "$z" '
+    if $s == "yok" then {tanimli: false, guncelleme: $z}
+    else ($o | del(.guncelleme)) + {tanimli: true, guncelleme: $z}
+       + (if $s == "basarili" then {sonDeneme: $z, sonDenemeBasarili: true, sonBasari: $z, sonAd: $ad}
+          elif $s == "basarisiz" then {sonDeneme: $z, sonDenemeBasarili: false}
+          else {} end)
+    end' | json_yaz "$DURUM_DIZINI/dis-kopya.json"
+}
+
+# Hedefin tanımlı olup olmadığını durum dosyasına işler (saatlik izleme çağırır; kopya sonucuna dokunmaz).
+dis_kopya_durum_guncelle() {
+  if [ -n "$(dis_kopya_hedefi)" ]; then dis_kopya_yaz tanimli; else dis_kopya_yaz yok; fi
+}
+
+# $1 = yedek adı. Arşiv + sha256 + üst bilgi dosyasını hedefe kopyalar. Dönen: 0 = kopyalandı ya da hedef yok.
+dis_kopya_gonder() {
+  local ad="$1" hedef port anahtar
+  hedef="$(dis_kopya_hedefi)"
+  if [ -z "$hedef" ]; then
+    dis_kopya_yaz yok
+    return 0
+  fi
+  local dosyalar=("$YEDEK_DIZINI/$ad.tar.gpg" "$YEDEK_DIZINI/$ad.tar.gpg.sha256" "$YEDEK_DIZINI/$ad.json")
+  if [ -n "$KURU" ]; then
+    log "[kuru] ikinci kopya gönderilirdi: $ad"
+    return 0
+  fi
+  log "İkinci kopya gönderiliyor: $ad"
+  local kod=0
+  if [ "${hedef#/}" != "$hedef" ]; then
+    if [ -d "$hedef" ]; then
+      cp -f "${dosyalar[@]}" "$hedef/" && (cd "$hedef" && sha256sum --status -c "$ad.tar.gpg.sha256") || kod=1
+    else
+      log "Uyarı: ikinci kopya dizini yok (dış disk bağlı değil?)"
+      kod=1
+    fi
+  else
+    anahtar="$ARTLIFT_DIR/.yedek-kopya-anahtari"
+    port="$(ayar BACKUP_COPY_SSH_PORT)"
+    rsync -a --partial --timeout=300 \
+      -e "ssh -p ${port:-22} -i $anahtar -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new" \
+      "${dosyalar[@]}" "$hedef" || kod=1
+  fi
+  if [ "$kod" = 0 ]; then
+    dis_kopya_yaz basarili "$ad"
+    log "İkinci kopya tamam: $ad"
+  else
+    dis_kopya_yaz basarisiz "$ad"
+    log "Uyarı: ikinci kopya gönderilemedi (yedek sunucuda duruyor)"
+  fi
+  return "$kod"
+}
+
 # Kilit: yedek, geri dönüş ve yayın aynı anda çalışmaz. KILIT_ALINDI=1 ise çağıran zaten tutuyor.
 kilitle() {
   [ -n "${KILIT_ALINDI:-}" ] && return 0

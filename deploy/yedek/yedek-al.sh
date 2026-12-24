@@ -139,17 +139,8 @@ if ! "$BURASI/yedek-dogrula.sh" "$ARSIV"; then
 fi
 trap - ERR
 
-# --- İkinci kopya (isteğe bağlı; hata yedeği geçersiz kılmaz)
-hedef="$(ayar BACKUP_COPY_TARGET)"
-if [ -n "$hedef" ]; then
-  anahtar="$ARTLIFT_DIR/.yedek-kopya-anahtari"
-  port="$(ayar BACKUP_COPY_SSH_PORT)"
-  log "İkinci kopya: $hedef"
-  if ! rsync -a --partial -e "ssh -p ${port:-22} -i $anahtar -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
-    "$ARSIV" "$ARSIV.sha256" "$META" "$hedef"; then
-    log "Uyarı: ikinci kopya gönderilemedi (yedek sunucuda duruyor)"
-  fi
-fi
+# --- İkinci kopya (sunucu dışına; hedef tanımlı değilse hiçbir şey yapmaz, hata yedeği geçersiz kılmaz)
+dis_kopya_gonder "$AD" || true
 
 saklama_temizle
 liste_yaz

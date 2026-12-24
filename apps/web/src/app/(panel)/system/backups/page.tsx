@@ -114,6 +114,28 @@ export default function BackupsPage() {
                   {!o.restoreTest.ok && <Alert>{t('status.restoreTestFailedText')}</Alert>}
                 </div>
               )}
+              {/* mimari-01: yedeğin sunucu dışındaki ikinci kopyası */}
+              {o.offsite && (
+                <div className="flex flex-col items-start gap-1 sm:col-span-3" data-testid="offsite-copy">
+                  <span className="text-muted">{t('status.offsite')}</span>
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    {!o.offsite.configured ? (
+                      <Badge tone="warning">{t('status.offsiteNone')}</Badge>
+                    ) : o.offsite.stale ? (
+                      <Badge tone="danger">{t('status.offsiteFailed')}</Badge>
+                    ) : (
+                      <Badge tone="success">{t('status.offsiteOn')}</Badge>
+                    )}
+                    {o.offsite.configured && (
+                      <span className="text-muted">
+                        {o.offsite.lastCopyAt ? t('status.offsiteLast', { when: d.dateTime(o.offsite.lastCopyAt) }) : t('status.offsiteNever')}
+                      </span>
+                    )}
+                  </span>
+                  {!o.offsite.configured && <Alert>{t('status.offsiteNoneText')}</Alert>}
+                  {o.offsite.configured && o.offsite.stale && <Alert>{t('status.offsiteFailedText')}</Alert>}
+                </div>
+              )}
               <p className="text-[13px] text-muted sm:col-span-3">{t('status.schedule')}</p>
               {o.stale && (
                 <div className="sm:col-span-3">

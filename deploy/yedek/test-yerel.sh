@@ -178,6 +178,26 @@ cp "$T/yedek-durum/istekler/$I4.json" "$T/yedek-istek/$I4.json"
 [ "$(sonuc $I4)" = REDDEDILDI/TEKRAR ] && ok "aynı istek ikinci kez işlenmez" || olmadi "tekrar: $(sonuc $I4)"
 [ -z "$(ls "$T/yedek-istek")" ] && ok "istek dizini boşaldı" || olmadi "istek dizininde dosya kaldı"
 
+echo "== İkinci (sunucu dışı) kopya (mimari-01)"
+jq -e '.tanimli == false' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "hedef tanımlı değilken: kopya yok, durum 'tanımlı değil'" || olmadi "dis-kopya.json (hedef yok)"
+mkdir -p "$T/dis-disk"
+echo "BACKUP_COPY_TARGET='$T/dis-disk'" >> "$T/.env.runtime"
+ADK="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" || { cat "$T/yedek.log"; olmadi "kopyalı yedek alınamadı"; }
+(cd "$T/dis-disk" && sha256sum --status -c "$ADK.tar.gpg.sha256") && [ -f "$T/dis-disk/$ADK.json" ] && ok "arşiv, sha256 ve üst bilgi dış dizine kopyalandı" || olmadi "dış kopya dosyaları"
+jq -e --arg a "$ADK" '.tanimli == true and .sonDenemeBasarili == true and .sonBasari != null and .sonAd == $a' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "dis-kopya.json: başarılı" || olmadi "dis-kopya.json (başarılı)"
+grep -q "dis-disk" "$T/yedek-durum/dis-kopya.json" && olmadi "durum dosyasında hedef adresi var" || ok "durum dosyasında hedef adresi yok"
+SON_BASARI="$(jq -r .sonBasari "$T/yedek-durum/dis-kopya.json")"
+rmdir "$T/dis-disk" 2>/dev/null || rm -rf "$T/dis-disk"
+sleep 1
+ADK2="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" && ok "dış disk yokken yedek yine alındı ($ADK2)" || { cat "$T/yedek.log"; olmadi "dış disk yokken yedek alınamadı"; }
+[ ! -e "$T/dis-disk" ] && ok "olmayan hedef dizini yaratılmadı (yerel diske yazılmadı)" || olmadi "hedef dizin yaratıldı"
+jq -e --arg s "$SON_BASARI" '.tanimli == true and .sonDenemeBasarili == false and .sonBasari == $s' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "dis-kopya.json: başarısız, son başarı korunur" || olmadi "dis-kopya.json (başarısız)"
+sed -i '/^BACKUP_COPY_TARGET=/d' "$T/.env.runtime"
+"$REPO_YEDEK/izle.sh" 2>/dev/null
+jq -e '.tanimli == false' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "hedef kaldırılınca izleme 'tanımlı değil' yazar" || olmadi "izleme dis-kopya"
+rm -f "$T/backups/$ADK".* "$T/backups/$ADK2".*
+( . "$REPO_YEDEK/ortak.sh"; liste_yaz )
+
 echo "== Saklama kuralı"
 for g in $(seq 1 20); do
   d="$(date -d "-$g day" +%Y%m%d)"

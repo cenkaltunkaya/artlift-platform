@@ -246,7 +246,7 @@ export function AssignPicker({
   return (
     <>
       {!controlled && (
-        <Button size="sm" variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+        <Button variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
           <UserRoundCog className="size-4" aria-hidden />
           {current ? tf('reassign') : tf('assignTo')}
         </Button>

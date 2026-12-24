@@ -192,7 +192,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             {callable && (
               <a
                 href={`tel:${f.assignee!.phone}`}
-                className={buttonClass({ variant: trappedOpen ? 'primary' : 'secondary', size: 'sm' })}
+                className={buttonClass({ variant: trappedOpen ? 'primary' : 'secondary' })}
               >
                 <Phone className="size-4" aria-hidden />
                 {t('callTechnician')}

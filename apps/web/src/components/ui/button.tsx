@@ -8,7 +8,13 @@ import { cn } from '@/lib/cn';
  * (Arşivle, Pasife al, İptal et, Feshet): kırmızı yazı + çerçeve; asıl işlemle yarışmasın diye dolu değil (Ar-Ge tur 7).
  */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
-type Size = 'sm' | 'md';
+/**
+ * Üç sabit boy (denetim 24.12.2026, marka-08): `sm` 36 px (satır içi, tablo), `md` 40 px (sayfadaki işlemler; dokunmatik
+ * ekranda 44 px'e tamamlanır), `lg` 48 px (form sonundaki Kaydet/Gönder, sahadaki büyük işlem). Sayfalarda `h-*` ile
+ * elle boy verilmez. Asıl (dolu) düğme yanındaki ikincil düğmeden küçük olmaz.
+ */
+type Size = 'sm' | 'md' | 'lg';
+const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-[13px]', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base' };
 
 const variants: Record<Variant, string> = {
   primary: 'btn-primary bg-brand text-on-brand hover:bg-brand-strong shadow-sm',
@@ -28,7 +34,7 @@ export const buttonClass = ({
     'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55',
     // Dokunmatik ekranda dokunma alanı görünmeden 44 px'e büyür (hiz-erisilebilirlik-08; bkz. globals.css .tap-44).
     'tap-44',
-    size === 'md' ? 'h-10 px-4 text-sm' : 'h-8 px-3 text-[13px]',
+    sizes[size],
     variants[variant],
     className,
   );

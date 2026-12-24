@@ -230,7 +230,7 @@ function TwoFactorCard() {
       >
         {recovery.codes ? (
           <div className="flex flex-col gap-3">
-            <ul dir="ltr" data-testid="recovery-codes" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas p-3 font-mono text-sm text-ink select-all">
+            <ul dir="ltr" data-testid="recovery-codes" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas p-3 font-code text-sm text-ink select-all">
               {recovery.codes.map((c) => (
                 <li key={c} className="text-center tracking-wider">
                   {c.slice(0, 5)}-{c.slice(5)}

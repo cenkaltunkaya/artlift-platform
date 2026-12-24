@@ -113,7 +113,7 @@ function RegisterForm() {
       <div className="flex flex-col gap-4">
         {error && <Alert>{error}</Alert>}
         <Field label={t('code')} hint={t('codeHint')}>
-          {(id, d) => <Input id={id} aria-describedby={d} value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" className="font-mono uppercase" autoCapitalize="characters" autoComplete="off" />}
+          {(id, d) => <Input id={id} aria-describedby={d} value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" className="font-code uppercase" autoCapitalize="characters" autoComplete="off" />}
         </Field>
         {info.data ? (
           <Alert tone="success">

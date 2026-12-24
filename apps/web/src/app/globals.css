@@ -9,6 +9,11 @@
  */
 @theme {
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  /* Belge/kayıt numaraları (TKL-2026-0002, AL-00003) firmanın yazı tipiyle, rakamları eşit genişlikte yazılır
+     (marka-11): `font-mono` artık cihazın "daktilo" yazısı değildir. Gerçekten kopyalanacak kodlar (davet kodu,
+     yedek kod, gizli anahtar) için `font-code` kullanılır. */
+  --font-mono: var(--font-sans);
+  --font-code: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
   --color-brand: var(--brand, #3e6cbd);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
@@ -146,6 +151,17 @@ html[data-theme='dark'] {
     unicode-bidi: isolate;
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Numaralar: firma yazı tipi + eşit genişlikte rakam (marka-11). Kopyalanacak kodlar eş aralıklı kalır. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+code.font-mono,
+.font-code {
+  font-family: var(--font-code);
+  font-feature-settings: normal;
 }
 
 /* Pencere açılış/kapanış geçişi. Konumlandırma `translate` ile yapıldığından burada yalnızca `transform` oynar. */

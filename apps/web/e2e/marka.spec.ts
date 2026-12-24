@@ -122,3 +122,26 @@ test.describe('marka-14: koyu temada dolu zeminler ve marka yazısı okunur', ()
     expect(ratio(colors.brandText, colors.surface)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+test.describe('marka-11: belge numaraları firma yazı tipiyle', () => {
+  test('numara daktilo yazısıyla değil IBM Plex Sans ile, rakamlar eşit genişlikte; kopyalanacak kod eş aralıklı', async ({ page }) => {
+    await loginOwner(page);
+    await page.goto('/quotes');
+    const probe = await page.evaluate(() => {
+      const read = (tag: string, cls: string) => {
+        const el = document.createElement(tag);
+        el.className = cls;
+        document.body.append(el);
+        const cs = getComputedStyle(el);
+        const out = { family: cs.fontFamily, numeric: cs.fontVariantNumeric };
+        el.remove();
+        return out;
+      };
+      return { number: read('span', 'font-mono'), code: read('span', 'font-code'), secret: read('code', 'font-mono') };
+    });
+    expect(probe.number.family).toContain('IBM Plex Sans');
+    expect(probe.number.numeric).toContain('tabular-nums');
+    expect(probe.code.family).toContain('monospace');
+    expect(probe.secret.family).toContain('monospace');
+  });
+});

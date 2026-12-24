@@ -1,7 +1,8 @@
 'use client';
 import type { LeaveType, PerformancePeriod } from '@artlift/shared';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from './api';
+import { api } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 import type { StaffRef } from './types';
 
 /**
@@ -497,66 +498,34 @@ export type AttendanceOp = {
   kind: 'CHECK_IN' | 'CHECK_OUT';
   at: string;
   location: { latitude: number; longitude: number; accuracy: number } | null;
-};
+} & OpMeta;
 
-const ATT_QUEUE = 'artlift.att-outbox';
 const ATT_EVENT = 'artlift-att-outbox';
 
-export function attendanceQueue(): AttendanceOp[] {
-  try {
-    return JSON.parse(localStorage.getItem(ATT_QUEUE) ?? '[]') as AttendanceOp[];
-  } catch {
-    return [];
-  }
-}
-function writeAttendance(list: AttendanceOp[]) {
-  try {
-    localStorage.setItem(ATT_QUEUE, JSON.stringify(list));
-  } catch {
-    /* depolama kapalı: kayıt yalnızca bu denemede gönderilir */
-  }
-  window.dispatchEvent(new Event(ATT_EVENT));
-}
-const sendAttendance = (op: AttendanceOp) =>
-  api<AttendanceEvent & { duplicate: boolean }>('/attendance/events', {
-    method: 'POST',
-    body: { ...op, sentAt: new Date().toISOString() },
-  });
+/** Giriş-çıkış kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const attendanceOpQueue = createQueue<AttendanceOp, AttendanceEvent & { duplicate: boolean }>({
+  key: 'artlift.att-outbox',
+  event: ATT_EVENT,
+  idOf: (o) => o.clientId,
+  send: ({ clientId, kind, at, location }) =>
+    api<AttendanceEvent & { duplicate: boolean }>('/attendance/events', {
+      method: 'POST',
+      body: { clientId, kind, at, location, sentAt: new Date().toISOString() },
+    }),
+});
+
+export const attendanceQueue = (): AttendanceOp[] => attendanceOpQueue.list();
 
 export async function recordAttendance(
   op: AttendanceOp,
 ): Promise<{ queued: boolean; event?: AttendanceEvent }> {
-  writeAttendance([...attendanceQueue().filter((o) => o.clientId !== op.clientId), op]);
-  try {
-    const event = await sendAttendance(op);
-    writeAttendance(attendanceQueue().filter((o) => o.clientId !== op.clientId));
-    return { queued: false, event };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    writeAttendance(attendanceQueue().filter((o) => o.clientId !== op.clientId));
-    throw e;
-  }
+  const r = await attendanceOpQueue.submit(op);
+  return r.queued ? { queued: true } : { queued: false, event: r.result };
 }
 
-let flushingAtt = false;
+/** Sunucunun reddettiği kayıt silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushAttendance(): Promise<number> {
-  if (flushingAtt) return 0;
-  flushingAtt = true;
-  let sent = 0;
-  try {
-    for (const op of attendanceQueue()) {
-      try {
-        await sendAttendance(op);
-        sent++;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break;
-      }
-      writeAttendance(attendanceQueue().filter((o) => o.clientId !== op.clientId));
-    }
-  } finally {
-    flushingAtt = false;
-  }
-  return sent;
+  return (await attendanceOpQueue.flush()).sent.length;
 }
 
 export function useAttendanceQueue(): AttendanceOp[] {
@@ -593,30 +562,11 @@ export type ExpenseOp = {
   photos: string[];
   label: string;
   createdAt: string;
-};
+} & OpMeta;
 
-const EXP_QUEUE = 'artlift.exp-outbox';
 const EXP_EVENT = 'artlift-exp-outbox';
 const EXP_DRAFT = 'artlift.exp-draft';
-let memoryOnly: ExpenseOp[] = [];
 
-export function expenseQueue(): ExpenseOp[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(EXP_QUEUE) ?? '[]') as ExpenseOp[];
-    return [...stored, ...memoryOnly.filter((m) => !stored.some((s) => s.clientId === m.clientId))];
-  } catch {
-    return memoryOnly;
-  }
-}
-function writeExpenses(list: ExpenseOp[]) {
-  try {
-    localStorage.setItem(EXP_QUEUE, JSON.stringify(list));
-    memoryOnly = [];
-  } catch {
-    memoryOnly = list; // depolama dolu (büyük fotoğraf): bu oturumda bellekte bekler
-  }
-  window.dispatchEvent(new Event(EXP_EVENT));
-}
 async function sendExpense(op: ExpenseOp) {
   const form = new FormData();
   form.append('data', JSON.stringify({ ...op.data, clientId: op.clientId }));
@@ -624,41 +574,29 @@ async function sendExpense(op: ExpenseOp) {
     form.append('photos', await (await fetch(p)).blob(), `fis-${i + 1}.jpg`);
   return api<Expense & { duplicate: boolean }>('/expenses', { method: 'POST', form });
 }
+
+/** Harcama kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const expenseOpQueue = createQueue<ExpenseOp, Expense & { duplicate: boolean }>({
+  key: 'artlift.exp-outbox',
+  event: EXP_EVENT,
+  idOf: (o) => o.clientId,
+  send: sendExpense,
+});
+
+export const expenseQueue = (): ExpenseOp[] => expenseOpQueue.list();
+
 export async function submitExpense(
   op: Omit<ExpenseOp, 'createdAt'>,
 ): Promise<{ queued: boolean; expense?: Expense }> {
-  const full = { ...op, createdAt: new Date().toISOString() };
-  writeExpenses([...expenseQueue().filter((o) => o.clientId !== op.clientId), full]);
-  try {
-    const expense = await sendExpense(full);
-    writeExpenses(expenseQueue().filter((o) => o.clientId !== op.clientId));
-    return { queued: false, expense };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    writeExpenses(expenseQueue().filter((o) => o.clientId !== op.clientId));
-    throw e;
-  }
+  const r = await expenseOpQueue.submit({ ...op, createdAt: new Date().toISOString() });
+  return r.queued ? { queued: true } : { queued: false, expense: r.result };
 }
-let flushingExp = false;
+
+/** Sunucunun reddettiği harcama silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushExpenses(): Promise<number> {
-  if (flushingExp) return 0;
-  flushingExp = true;
-  let sent = 0;
-  try {
-    for (const op of expenseQueue()) {
-      try {
-        await sendExpense(op);
-        sent++;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break;
-      }
-      writeExpenses(expenseQueue().filter((o) => o.clientId !== op.clientId));
-    }
-  } finally {
-    flushingExp = false;
-  }
-  return sent;
+  return (await expenseOpQueue.flush()).sent.length;
 }
+
 export function useExpenseQueue(): ExpenseOp[] {
   const [list, setList] = useState<ExpenseOp[]>([]);
   useEffect(() => {
@@ -686,6 +624,31 @@ export function saveExpenseDraft(d: ExpenseDraft): boolean {
   }
 }
 export const clearExpenseDraft = () => localStorage.removeItem(EXP_DRAFT);
+
+// ---------------------------------------------------------------- Zimmet imzası kuyruğu (24.12.2026)
+
+/**
+ * Zimmet teslim imzası: çekim yoksa imza telefonda bekler, çekim gelince gönderilir ("Bekleyen işlemler"de görünür).
+ * Sunucu aynı `clientId` ile gelen ikinci imzayı yok sayar.
+ */
+export type AssetSignOp = { clientId: string; assignmentId: string; signerName: string; signature: string; label: string; createdAt: string } & OpMeta;
+
+export const assetSignQueue = createQueue<AssetSignOp, unknown>({
+  key: 'artlift.sign-outbox',
+  event: 'artlift-sign-outbox',
+  idOf: (o) => o.clientId,
+  send: async (op) => {
+    const form = new FormData();
+    form.append('data', JSON.stringify({ signerName: op.signerName, clientId: op.clientId }));
+    form.append('signature', await (await fetch(op.signature)).blob(), 'imza.png');
+    return api(`/asset-assignments/${op.assignmentId}/sign`, { method: 'POST', form });
+  },
+});
+
+export async function submitAssetSign(op: Omit<AssetSignOp, 'createdAt'>): Promise<{ queued: boolean }> {
+  const r = await assetSignQueue.submit({ ...op, createdAt: new Date().toISOString() });
+  return { queued: r.queued };
+}
 
 /** Sunucuya yüklenen dosyaların (fiş, imza, belge) görüntüleme adresi. */
 export const fileUrl = {

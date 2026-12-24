@@ -1,4 +1,5 @@
 'use client';
+import { setQueueOwner } from './offline-queue';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isPlatformPermission, type Permission } from '@artlift/shared';
 import { createContext, useContext, type ReactNode } from 'react';
@@ -14,6 +15,8 @@ export function useMeQuery() {
 }
 
 export function MeProvider({ me, children }: { me: Me; children: ReactNode }) {
+  // Bekleyen işlemler: kuyruğa yazılan kayıt, telefonu o an gerçekten kullanan kişinin adına tutulur.
+  setQueueOwner(me.viewAs?.realUser.id ?? me.user.id);
   return <Ctx.Provider value={me}>{children}</Ctx.Provider>;
 }
 

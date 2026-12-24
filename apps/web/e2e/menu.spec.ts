@@ -52,9 +52,10 @@ test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(groupTitles(nav)).toHaveText(ALL_GROUPS);
   await expect(nav.locator('button[aria-expanded] > span:first-child')).toHaveText(GROUPS);
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(0);
-  // Genel (katlanmaz): Ana sayfa → Aktif şantiyeler (24.12.2026) → Benim işlerim → Görevler.
+  // Genel (katlanmaz): Ana sayfa → Aktif şantiyeler (24.12.2026) → Benim işlerim → Görevler → Bekleyen işlemler (24.12.2026).
   const general = nav.locator(':scope > div').first().getByRole('link');
-  await expect(general).toHaveText(['Ana sayfa', 'Aktif şantiyeler', 'Benim işlerim', 'Görevler']);
+  await expect(general).toHaveText(['Ana sayfa', 'Aktif şantiyeler', 'Benim işlerim', 'Görevler', 'Bekleyen işlemler']);
+  await expect(nav.getByRole('link', { name: 'Bekleyen işlemler' })).toHaveAttribute('href', '/pending');
   await expect(nav.getByRole('link', { name: 'Aktif şantiyeler' })).toHaveAttribute('href', '/work-orders');
   await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 
@@ -241,6 +242,8 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
       'Benim işlerim',
       // Ar-Ge tur 11: yalnız kendisine atanan görevler
       'Görevler',
+      // 24.12.2026 Cenk: çekim yokken telefonda kalan kayıtlar
+      'Bekleyen işlemler',
       'Profilim',
       'Bildirim tercihlerim',
     ]);

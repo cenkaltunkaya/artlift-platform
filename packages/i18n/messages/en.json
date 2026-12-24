@@ -159,7 +159,8 @@
       "badge": "waiting",
       "myWork": "My work",
       "myWorkShort": "My work",
-      "menuBadge": "{count} waiting for approval"
+      "menuBadge": "{count} waiting for approval",
+      "menuPending": "{count} pending operations"
     },
     "fieldInspections": "My inspections",
     "inspections": "Inspections & labels",
@@ -223,7 +224,8 @@
     "portalMessages": "Messages",
     "customerMessages": "Customer messages",
     "userMenu": "Account menu: {name}",
-    "quickMenu": "Quick menu"
+    "quickMenu": "Quick menu",
+    "pendingOps": "Pending operations"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -10557,6 +10559,60 @@
         "vs": "(last month {value})"
       }
     }
+  },
+  "pendingOps": {
+    "title": "Pending operations",
+    "description": "Records you saved without signal wait here. They are sent automatically when the internet is back.",
+    "sendAll": "Send all now",
+    "resend": "Resend",
+    "remove": "Remove",
+    "offline": "No internet connection. Your records are safe on this phone and will be sent automatically when the connection is back.",
+    "offlineHint": "Cannot be sent while offline",
+    "listTitle": "{count, plural, =0 {Nothing pending} one {# operation pending} other {# operations pending}}",
+    "status": {
+      "waiting": "Waiting",
+      "sending": "Sending",
+      "failed": "Not sent"
+    },
+    "kind": {
+      "maintenance": "{label} maintenance form",
+      "fault": "{label} fault form",
+      "workOrder": "Work order entry: {label}",
+      "partRequest": "Part request: {label}",
+      "inspection": "Inspection record: {label}",
+      "payment": "Payment {amount} · {label}",
+      "checkIn": "Start day",
+      "checkOut": "End day",
+      "expense": "Expense: {label}",
+      "assetSign": "Asset handover signature: {label}"
+    },
+    "detail": {
+      "step": "Step",
+      "arrive": "Arrival on site",
+      "extra": "Extra work",
+      "usage": "Material usage",
+      "task": "Customer task",
+      "inspection": "Inspection",
+      "note": "Note"
+    },
+    "files": "{count, plural, one {# photo/signature} other {# photos/signatures}}",
+    "attempts": "{count, plural, one {tried # time} other {tried # times}}",
+    "reason": "Reason: {text}",
+    "transient": "The server returned a temporary error; it will be retried automatically.",
+    "failedHelp": "The server did not accept this record. Fix the cause and press \"Resend\"; call the office if needed. The record is not deleted unless you remove it.",
+    "empty": "Nothing pending",
+    "emptyText": "All your records have reached the server.",
+    "notice": "{count, plural, one {# operation waiting to be sent} other {# operations waiting to be sent}}",
+    "noticeFailed": "{count, plural, one {# operation could not be sent} other {# operations could not be sent}}",
+    "noticeOpen": "Show",
+    "sent": "{count, plural, one {# pending operation sent.} other {# pending operations sent.}}",
+    "rejected": "{count, plural, one {# operation could not be sent. See Pending operations.} other {# operations could not be sent. See Pending operations.}}",
+    "stillOffline": "Could not reach the server; records are still waiting.",
+    "nothingSent": "Could not be sent; the record is still waiting.",
+    "removeTitle": "Remove this record from the phone?",
+    "removeText": "\"{name}\" will be deleted without being sent to the server. This cannot be undone.",
+    "removed": "Record removed.",
+    "queued": "No signal; the record is saved on this phone and will be sent when the connection is back. See Pending operations."
   },
   "mobile": {
     "appName": "Artlift",

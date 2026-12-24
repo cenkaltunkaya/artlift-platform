@@ -74,3 +74,23 @@ test('para-01/03/05/12: tahsilat formu klavyeyle girilir; ödeyen dolu gelir, tu
   await expect(page).toHaveURL(/\/account\/payments\/[0-9a-f-]{36}$/);
   await expect(page.getByText('₺1.234,50').first()).toBeVisible();
 });
+
+test('para-04: malzeme arama klavyeyle çalışır: yaz, aşağı ok, Enter ekler; liste kapanır, imleç miktara geçer', async ({ page }) => {
+  await loginOwner(page);
+  const t = tag();
+  await mk(page, '/materials', { name: `E2E Klavye Rulman ${t}`, unit: 'PIECE', salePrice: '150' });
+  await mk(page, '/materials', { name: `E2E Klavye Kayış ${t}`, unit: 'PIECE', salePrice: '90' });
+  await page.goto('/quotes/new');
+  const search = page.getByRole('searchbox', { name: 'Malzeme ara ve ekle' });
+  await search.fill(`klavye ${t}`);
+  await expect(page.getByRole('button', { name: new RegExp(`E2E Klavye Rulman ${t}`) })).toBeVisible();
+  // İkinci sonuca in, Enter ile ekle.
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(page.getByTestId('material-results')).toHaveCount(0);
+  const qty = page.locator('[data-line-qty]:visible');
+  await expect(qty).toHaveCount(1);
+  await expect(qty).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(page.getByText('Henüz kalem yok')).toHaveCount(0);
+});

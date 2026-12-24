@@ -285,7 +285,11 @@ function CountForm() {
               <MaterialSearch
                 label={t('addMaterial')}
                 exclude={rows.map((r) => r.id)}
-                onPick={(m) => setRows((rs) => [...rs, { ...m, current: 0, counted: '' }])}
+                closeOnPick
+                onPick={(m) => {
+                  setRows((rs) => [...rs, { ...m, current: 0, counted: '' }]);
+                  setTimeout(() => document.getElementById(`counted-${m.id}`)?.focus(), 60);
+                }}
               />
             )}
           </div>

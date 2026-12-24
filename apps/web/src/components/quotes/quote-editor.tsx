@@ -673,7 +673,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                           <div className="col-span-3 grid grid-cols-[0.8fr_1.3fr_1.4fr] gap-2 sm:contents">
                             {label(
                               t('quantity'),
-                              <Input inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-invalid={invalid(l.quantity, true)} className={numCls} dir="ltr" />,
+                              <Input data-line-qty={l.key} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} aria-invalid={invalid(l.quantity, true)} className={numCls} dir="ltr" />,
                             )}
                             {label(
                               t('unit'),
@@ -741,12 +741,20 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                 label={t('addMaterial')}
                 exclude={[]}
                 allowRepeat
+                closeOnPick
                 onPick={(m, full) => {
                   touch();
+                  // Eklenince imleç yeni kalemin miktar kutusuna geçer (ekran-masaustu-para-04).
+                  const key = newKey();
+                  setTimeout(() => {
+                    const el = [...document.querySelectorAll<HTMLInputElement>(`[data-line-qty="${key}"]`)].find((x) => x.offsetParent !== null);
+                    el?.focus();
+                    el?.select();
+                  }, 60);
                   setLines((ls) => [
                     ...ls,
                     {
-                      key: newKey(),
+                      key,
                       materialId: m.id,
                       materialCode: m.code,
                       elevatorId: null,

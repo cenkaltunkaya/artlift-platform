@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { ScanButton } from '@/components/stock/scan-dialog';
 import { Input } from '@/components/ui/field';
@@ -15,6 +15,8 @@ export type PickedMaterial = Pick<Material, 'id' | 'code' | 'name' | 'unit'>;
 /**
  * Malzeme arama ve ekleme (hareket ve sayım satırları). Seçilenler listede soluk görünür.
  * `hint` ile her sonuca ek bilgi (ör. "depoda: 5 adet") yazılabilir.
+ * Klavye (24.12.2026 denetim, ekran-masaustu-para-04): yaz → ok tuşlarıyla gez → Enter ekler, Esc listeyi kapatır.
+ * Klavyeyle eklenince liste kapanır, arama kutusu temizlenir; `closeOnPick` veren çağıran imleci miktar kutusuna götürür.
  */
 export function MaterialSearch({
   onPick,
@@ -44,6 +46,8 @@ export function MaterialSearch({
   const f = useStockFormat();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const listId = useId();
   const query = useDeferredValue(q.trim());
   const results = useQuery({
     queryKey: ['materials', 'pick', query],
@@ -64,6 +68,13 @@ export function MaterialSearch({
         : query
           ? t('allMatchesAdded')
           : t('allAdded');
+  const pick = (m: Material, viaKeyboard: boolean) => {
+    onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit }, m);
+    setQ('');
+    setActive(0);
+    if (closeOnPick || viaKeyboard) setOpen(false);
+  };
+  const current = Math.min(active, Math.max(0, items.length - 1));
 
   return (
     <div className="flex flex-col gap-2">
@@ -79,6 +90,29 @@ export function MaterialSearch({
           onChange={(e) => {
             setQ(e.target.value);
             setOpen(true);
+            setActive(0);
+          }}
+          aria-controls={open ? listId : undefined}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!open) return setOpen(true);
+              if (!items.length) return;
+              const next = (current + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+              setActive(next);
+              document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') {
+              // Form içinde Enter formu göndermesin; açık listede seçili malzemeyi ekler.
+              e.preventDefault();
+              e.stopPropagation();
+              const m = open ? items[current] : undefined;
+              if (m) pick(m, true);
+            } else if (e.key === 'Escape' && open) {
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(false);
+            }
           }}
           className="h-12 ps-9 sm:h-10"
           autoComplete="off"
@@ -106,19 +140,18 @@ export function MaterialSearch({
           ) : items.length === 0 ? (
             <p className="px-3 py-3 text-sm text-muted">{emptyText}</p>
           ) : (
-            <ul className="max-h-72 divide-y divide-line overflow-y-auto">
-              {items.map((m) => {
+            <ul id={listId} data-testid="material-results" className="max-h-72 divide-y divide-line overflow-y-auto">
+              {items.map((m, i) => {
                 const extra = hint?.(m);
                 return (
                   <li key={m.id}>
                     <button
                       type="button"
-                      onClick={() => {
-                        onPick({ id: m.id, code: m.code, name: m.name, unit: m.unit }, m);
-                        setQ('');
-                        if (closeOnPick) setOpen(false);
-                      }}
-                      className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
+                      id={`${listId}-${i}`}
+                      data-active={i === current || undefined}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => pick(m, false)}
+                      className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none data-active:bg-brand-soft/60"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{m.name}</span>

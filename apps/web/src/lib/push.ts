@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from './api';
 import type { PushConfig } from './messages';
+import { SW_URL } from './offline';
 
 /**
  * Tarayıcı anlık bildirimi (web push): service worker kaydı, izin, abonelik.
@@ -83,7 +84,7 @@ export function usePush(enabled = true) {
         setLocal('none');
         return;
       }
-      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      const reg = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
       await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
       await save(sub);

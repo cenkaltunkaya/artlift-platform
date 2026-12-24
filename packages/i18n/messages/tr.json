@@ -12396,5 +12396,12 @@
     "rejected": "İzin reddedildi; teknisyene bildirildi.",
     "workFault": "Arıza {number}",
     "workMaintenance": "Bakım"
+  },
+  "offline": {
+    "banner": "İnternet yok, kayıtlar telefonda saklanıyor",
+    "pageTitle": "İnternet yok",
+    "pageText": "Bu sayfa internet olmadan açılamıyor. Saha işleriniz (bakım, arıza, iş emri, tahsilat) ana sayfadan internetsiz de sürer; kayıtlar telefonda saklanır.",
+    "pageHome": "Ana sayfaya git",
+    "pageRetry": "Yeniden dene"
   }
 }

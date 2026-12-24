@@ -13,6 +13,9 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
     locale: 'tr-TR',
     trace: 'off',
+    // Service worker (çevrimdışı önbellek) yalnız kendi testlerinde açılır (offline*.spec.ts): diğer testler ağ
+    // isteklerini page.route ile taklit eder; service worker araya girerse taklit görülmez.
+    serviceWorkers: 'block',
     // Önceden kurulu bir Chromium varsa onu kullan (bulut geliştirme ortamı).
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },

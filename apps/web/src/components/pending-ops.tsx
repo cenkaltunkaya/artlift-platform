@@ -1,12 +1,13 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { CloudAlert, CloudUpload, ChevronRight } from 'lucide-react';
+import { CloudAlert, CloudUpload, ChevronRight, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
+import { useOffline } from '@/lib/offline';
 import { flushAllPending, pendingOps, usePendingOps, type PendingFlush } from '@/lib/pending-ops';
 
 export const PENDING_PATH = '/pending';
@@ -61,26 +62,33 @@ export function PendingSync() {
   return null;
 }
 
-/** Bekleyen varken her sayfanın üstünde duran ince uyarı; dokununca "Bekleyen işlemler" açılır. */
+/**
+ * Her sayfanın üstündeki tek ince şerit: internet yokken "kayıtlar telefonda saklanıyor", bekleyen/gönderilemeyen
+ * kayıt varken sayısı. Dokununca "Bekleyen işlemler" açılır.
+ */
 export function PendingNotice() {
   const t = useTranslations('pendingOps');
+  const to = useTranslations('offline');
   const pathname = usePathname();
   const ops = usePendingOps();
-  if (!ops.length || pathname === PENDING_PATH) return null;
+  const offline = useOffline();
+  if ((!ops.length && !offline) || pathname === PENDING_PATH) return null;
   const failed = ops.filter((o) => o.status === 'failed').length;
   const waiting = ops.length - failed;
-  const Icon = failed ? CloudAlert : CloudUpload;
+  const Icon = failed ? CloudAlert : offline ? WifiOff : CloudUpload;
+  const text = [offline ? to('banner') : '', failed ? t('noticeFailed', { count: failed }) : '', waiting ? t('notice', { count: waiting }) : ''].filter(Boolean).join(' · ');
   return (
     <Link
       href={PENDING_PATH}
       data-testid="pending-notice"
+      data-offline={offline ? '1' : undefined}
       className={cn(
         'mb-3 flex min-h-11 items-center gap-2.5 rounded-lg border px-3.5 py-2 text-sm font-medium print:hidden',
         failed ? 'border-danger/25 bg-danger-soft text-danger' : 'border-warning/25 bg-warning-soft text-warning',
       )}
     >
       <Icon className="size-4.5 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1">{[failed ? t('noticeFailed', { count: failed }) : '', waiting ? t('notice', { count: waiting }) : ''].filter(Boolean).join(' · ')}</span>
+      <span className="min-w-0 flex-1">{text}</span>
       <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px]">
         {t('noticeOpen')}
         <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />

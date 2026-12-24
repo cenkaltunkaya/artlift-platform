@@ -12396,5 +12396,12 @@
     "rejected": "Permission rejected; the technician was notified.",
     "workFault": "Fault {number}",
     "workMaintenance": "Maintenance"
+  },
+  "offline": {
+    "banner": "No internet, records are kept on the phone",
+    "pageTitle": "No internet",
+    "pageText": "This page cannot open without internet. Your field work (maintenance, faults, work orders, collections) continues offline from the home page; records are kept on the phone.",
+    "pageHome": "Go to home",
+    "pageRetry": "Try again"
   }
 }

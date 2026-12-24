@@ -46,7 +46,6 @@ import { todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import {
   compressImage,
-  EN81_DOT,
   FIELD_OPEN,
   fileUrl,
   submitField,
@@ -1278,6 +1277,3 @@ export function DeliveryCard({ w }: { w: WorkOrderDetail }) {
     </Card>
   );
 }
-
-/** Renk noktası olmayan basit renk kutusu (ayarlar ve teklif seçicisi için). */
-export const en81Swatch = (c: keyof typeof EN81_DOT) => EN81_DOT[c];

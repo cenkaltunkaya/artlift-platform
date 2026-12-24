@@ -7,7 +7,6 @@ import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocess
 import type { InspectionPage } from '@/lib/inspections';
 import type { PartRequestPage } from '@/lib/part-requests';
 import type { CustomerUser } from '@/lib/portal';
-import { APPROVAL_PERMS } from '@/components/nav';
 import { useCan } from '@/lib/session';
 import type { Approvals } from '@/lib/staff';
 import type { NotStartedQuotes } from '@/lib/quotes';
@@ -123,10 +122,4 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data },
     refetchStaff: staff.refetch,
   };
-}
-
-/** Onaylar sekmesi kimde görünür: herhangi bir onay kaynağını görebilen kişi (sorgu atmaz). */
-export function useCanSeeApprovals() {
-  const can = useCan();
-  return APPROVAL_PERMS.some((p) => can(p));
 }

@@ -1,6 +1,6 @@
 'use client';
 import { setQueueOwner } from './offline-queue';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { isPlatformPermission, type Permission } from '@artlift/shared';
 import { createContext, useContext, type ReactNode } from 'react';
 import { api } from './api';
@@ -31,11 +31,6 @@ export function useCan() {
   const me = useMe();
   // Aşama 15: platform izinleri (yedekler) sahibe kendiliğinden verilmiş sayılmaz; yalnız sunucunun döndürdüğü liste.
   return (p: Permission) => me.permissions.includes(p) || (me.isOwner && !isPlatformPermission(p));
-}
-
-export function useRefreshMe() {
-  const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: meQueryKey });
 }
 
 /** Müşteri tarafı kişi (bina yöneticisi, görevli, sakin): yalnızca portal ekranlarını görür. */

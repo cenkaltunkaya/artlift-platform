@@ -4,9 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ListChecks } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { METRIC_GROUPS, recordHref, type Metrics, type PerformanceRecords } from '@/lib/staff';
@@ -203,9 +202,4 @@ export function MetricsView({
       <p className="text-xs text-muted">{t('noScore')}</p>
     </div>
   );
-}
-
-export function NoPerformance() {
-  const t = useTranslations('hr.performance');
-  return <EmptyState icon={<ListChecks />} title={t('empty')} />;
 }

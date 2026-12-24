@@ -657,5 +657,3 @@ export const fileUrl = {
   document: (id: string, fileId: string) => `/api/v1/staff-documents/${id}/files/${fileId}`,
 };
 
-/** Harcama kategorisi: hazır anahtarlar çeviriden, firmanın eklediği özel adlar olduğu gibi. */
-export const EXPENSE_CATEGORY_KEYS = ['FUEL', 'TOLL_PARKING', 'MATERIAL', 'MEAL', 'CARGO', 'OTHER'];

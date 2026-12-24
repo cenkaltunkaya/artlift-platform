@@ -2136,7 +2136,8 @@
     "task_partner": "The selected partner was not found or is archived.",
     "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
     "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
-    "elevator_has_open_fault": "This elevator already has an open fault ({number})."
+    "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
+    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
   },
   "customers": {
     "title": "Customers",

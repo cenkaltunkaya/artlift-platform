@@ -430,6 +430,9 @@ export class MaintenanceService {
    */
   async reassign(auth: AuthContext, input: z.output<typeof maintenanceReassignSchema>, ip: string) {
     const period = input.period ?? periodOf(new Date());
+    // Denetim 24.12.2026 (backend-saha-15): devir de yalnız bu ay ve gelecek ay için çalışır. Eskiden istenen her ay
+    // için bakım kaydı açıyordu (ileri ay erkenden açılıyor, geçmiş ay bütün asansörlere "gecikmiş" bakım üretiyordu).
+    if (!plannablePeriod(period)) throw Errors.badRequest('MAINTENANCE_PERIOD_NOT_PLANNABLE');
     await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const ok = await tx.user.count({ where: { ...staffWhere, id: input.toUserId } });

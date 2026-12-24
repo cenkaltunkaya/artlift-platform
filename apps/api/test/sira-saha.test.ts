@@ -326,7 +326,7 @@ describe('backend-saha-13: nöbet bildirimi ve boş nöbet haftası uyarısı', 
   });
 });
 
-describe('backend-saha-14: yapılmayan eski bakımlar', () => {
+describe('backend-saha-14 ve -15: yapılmayan eski bakımlar, devir', () => {
   const shift = (p: string, n: number) => {
     const d = new Date(`${p}-01T00:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() + n);
@@ -386,4 +386,21 @@ describe('backend-saha-14: yapılmayan eski bakımlar', () => {
     expect((await sql(`SELECT deleted_at FROM maintenance WHERE id = $1`, [old]))[0].deleted_at).toBeNull();
   });
 
+  it('backend-saha-15: devir yalnız bu ay ve gelecek ay için çalışır; başka ay kayıt açmaz', async () => {
+    const s = await setup();
+    await owner.patch(`/elevators/${s.e.id}`, { version: s.e.version, maintenanceTechnicianId: s.t1.id });
+    const before = (await sql(`SELECT count(*)::int AS n FROM maintenance`))[0].n as number;
+    for (const period of [shift(thisMonth(), 3), shift(thisMonth(), -2)]) {
+      const r = await owner.post('/maintenance/reassign', { fromUserId: s.t1.id, toUserId: s.t2.id, period });
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe('MAINTENANCE_PERIOD_NOT_PLANNABLE');
+    }
+    expect((await sql(`SELECT count(*)::int AS n FROM maintenance`))[0].n).toBe(before);
+    expect((await sql(`SELECT count(*)::int AS n FROM maintenance WHERE period > $1::date`, [`${shift(thisMonth(), 1)}-01`]))[0].n).toBe(0);
+    // Bu ay ve gelecek ay eskisi gibi çalışır.
+    const ok = await owner.post('/maintenance/reassign', { fromUserId: s.t1.id, toUserId: s.t2.id, period: thisMonth() });
+    expect(ok.status).toBe(201);
+    expect(ok.body.moved).toBe(1);
+    expect((await owner.post('/maintenance/reassign', { fromUserId: s.t2.id, toUserId: s.t1.id, period: shift(thisMonth(), 1) })).status).toBe(201);
+  });
 });

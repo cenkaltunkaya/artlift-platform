@@ -2136,7 +2136,8 @@
     "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde.",
     "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
     "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın.",
-    "elevator_has_open_fault": "Bu asansörde açık arıza var ({number})."
+    "elevator_has_open_fault": "Bu asansörde açık arıza var ({number}).",
+    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır."
   },
   "customers": {
     "title": "Cariler",

@@ -5,6 +5,7 @@ import { PrismaService } from '../db/prisma.service.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, type AuthContext } from '../common/request.js';
 import { buildingScopeWhere } from '../field/assigned-scope.js';
+import { SearchWatchService } from '../field/search-watch.service.js';
 import { searchWhere } from '../registry/views.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -31,10 +32,14 @@ const wordsWhere = <T>(q: string, fields: (w: string) => T[]) =>
  */
 @Controller('search')
 export class SearchController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly searchWatch: SearchWatchService,
+  ) {}
 
   @Get()
-  search(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(searchQuerySchema)) q: Query) {
+  async search(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(searchQuerySchema)) q: Query) {
+    await this.searchWatch.record(a, q.q);
     return this.prisma.tx(a.tenantId, async (tx) => {
       const take = q.limit;
       // 24.12.2026 denetim (ekran-masaustu-saha-06): telefonla arama bina yöneticisi, rehber kişisi ve portal

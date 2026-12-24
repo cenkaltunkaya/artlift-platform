@@ -155,6 +155,7 @@ import { FieldSyncService } from './field/sync.service.js';
 import { BuildingLocationService } from './field/building-location.service.js';
 import { FieldUnprocessedService } from './field/unprocessed.service.js';
 import { QrPermissionService } from './field/qr-permission.service.js';
+import { SearchWatchService } from './field/search-watch.service.js';
 import { AccountDeletionRequestsController, MeAccountDeletionController } from './me/account-deletion.controller.js';
 import { AccountDeletionService } from './me/account-deletion.service.js';
 import { BackupController } from './system/backup.controller.js';
@@ -390,6 +391,7 @@ import { ChainService } from './chain/chain.service.js';
     BuildingLocationService,
     FieldUnprocessedService,
     QrPermissionService,
+    SearchWatchService,
     AccountDeletionService,
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,

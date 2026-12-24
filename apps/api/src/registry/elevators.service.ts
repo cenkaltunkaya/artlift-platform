@@ -12,6 +12,7 @@ import { archivedWhere } from './customers.service.js';
 import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
+import { SearchWatchService } from '../field/search-watch.service.js';
 import { elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
 import { partsUnderWarranty } from './part-warranty.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -70,15 +71,17 @@ export class ElevatorsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
+    private readonly searchWatch: SearchWatchService,
   ) {}
 
   private async warrantyMonths(tenantId: string) {
     return (await this.settings.workOrderSettings(tenantId)).warrantyMonths;
   }
 
-  list(auth: AuthContext, q: ListQuery) {
+  async list(auth: AuthContext, q: ListQuery) {
     // Ar-Ge tur 8 (22.12): teknisyen asansör listesine göz atamaz; arar ya da bina/cari sayfasından o binanın asansörlerini görür.
     requireScopedSearch(auth, q.q, !!(q.buildingId || q.customerId));
+    if (!q.cursor) await this.searchWatch.record(auth, q.q);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where: Prisma.ElevatorWhereInput = {
         ...archivedWhere(q.archived),

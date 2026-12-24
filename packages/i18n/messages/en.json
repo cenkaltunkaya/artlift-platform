@@ -1215,7 +1215,8 @@
       "conversation_assigned": "Customer message assigned to you ({number})",
       "staff_handover_unowned": "A departing staff member left unassigned work: {faults} faults, {workOrders} work orders, {onCallWeeks} on-call weeks",
       "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders",
-      "contract_auto_renewed": "Contract renewed at the old price: {number}"
+      "contract_auto_renewed": "Contract renewed at the old price: {number}",
+      "field_search_burst": "A staff member ran many customer/elevator searches today."
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1274,7 +1275,8 @@
       "unprocessed_created": "An unprocessed field record arrived",
       "qr_permission_requested": "QR not reading, permission requested: {elevator} · {building}",
       "qr_permission_approved": "The office granted QR permission: {elevator}. You can start once without QR.",
-      "qr_permission_rejected": "The office did not grant QR permission: {elevator}"
+      "qr_permission_rejected": "The office did not grant QR permission: {elevator}",
+      "search_burst": "Many searches: {name} ran {count} different customer/elevator searches today."
     },
     "user": {
       "deletion_requested": "{name} asked for their account to be deleted"
@@ -1637,7 +1639,8 @@
         "unprocessed_link": "Unprocessed field record linked to a record",
         "qr_permission_request": "QR not read, permission requested from office",
         "qr_permission_approve": "QR permission granted",
-        "qr_permission_reject": "QR permission rejected"
+        "qr_permission_reject": "QR permission rejected",
+        "search_alert": "Warning for many customer searches"
       },
       "inspection": {
         "appointment_cancel": "Inspection appointment cancelled",

@@ -1,5 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SCOPED_SEARCH_DAILY_ALERT } from '@artlift/shared';
 import { createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
 
 /** Denetim 24.12.2026, guvenlik-04: "yalnız kendi işleri" kapsamlı teknisyen aramayla müşteri rehberini toplayamaz. */
@@ -76,5 +78,45 @@ describe('guvenlik-04: teknisyen araması', () => {
     const items = (await owner.get('/customers?q=ar')).body.items as Row[];
     expect(items).toHaveLength(3);
     expect(items.every((c) => c.limited === false && c.phone)).toBe(true);
+  });
+});
+
+/** guvenlik-04 (kalan): çok sayıda farklı arama sayılır, yetkili bir kez uyarılır; arama engellenmez. */
+describe('guvenlik-04: çok arama uyarısı', () => {
+  const bursts = async (c: Client) => ((await c.get('/notifications')).body.items as { type: string; data: Record<string, unknown> }[]).filter((n) => n.type === 'field.search_burst');
+  const rows = async (userId: string) => {
+    const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+    await db.connect();
+    try {
+      return (await db.query('SELECT count, alerted_at FROM scoped_search_day WHERE user_id = $1', [userId])).rows as { count: number; alerted_at: Date | null }[];
+    } finally {
+      await db.end();
+    }
+  };
+
+  it('yazarken uzayan kelime ve aynı anda birden çok listede aranan kelime tek arama; ofis hiç sayılmaz', async () => {
+    const t = await createStaff(app, owner, 'Teknisyen', '0533 715 04 03');
+    for (const q of ['ye', 'yeş', 'Yeşil']) expect((await t.client.get(`/customers?q=${encodeURIComponent(q)}`)).status).toBe(200);
+    await Promise.all([t.client.get('/elevators?q=ye%C5%9Fil'), t.client.get('/search?q=ye%C5%9Fil'), t.client.get('/customers?q=ye%C5%9Fil')]);
+    expect(await rows(t.id)).toMatchObject([{ count: 1, alerted_at: null }]);
+    await t.client.get('/customers?q=mavi');
+    expect(await rows(t.id)).toMatchObject([{ count: 2 }]);
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 715 04 04');
+    expect((await office.client.get('/customers?q=ar')).status).toBe(200);
+    expect(await rows(office.id)).toEqual([]);
+  });
+
+  it('sınır aşılınca yetkiliye günde bir kez bildirim; arama çalışmaya devam eder; teknisyen ve ofis uyarıyı görmez', async () => {
+    const t = await createStaff(app, owner, 'Teknisyen', '0533 715 04 05');
+    const letters = 'abcdefgh';
+    const terms = [...letters].flatMap((a) => [...letters].map((b) => `${a}${b}x`));
+    for (const q of terms.slice(0, SCOPED_SEARCH_DAILY_ALERT)) await t.client.get(`/customers?q=${q}`);
+    expect(await bursts(owner)).toHaveLength(0);
+    for (const q of terms.slice(SCOPED_SEARCH_DAILY_ALERT)) expect((await t.client.get(`/customers?q=${q}`)).status).toBe(200);
+    const got = await bursts(owner);
+    expect(got).toHaveLength(1);
+    expect(got[0]!.data).toMatchObject({ url: `/users/${t.id}`, count: SCOPED_SEARCH_DAILY_ALERT + 1 });
+    expect(JSON.stringify(got[0]!.data)).not.toContain('abx');
+    expect(await bursts(t.client)).toHaveLength(0);
   });
 });

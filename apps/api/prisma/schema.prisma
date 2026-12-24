@@ -595,6 +595,24 @@ model Building {
   @@map("building")
 }
 
+/// 24.12.2026 denetim (guvenlik-04): "yalnız kendi işleri" kapsamındaki kişinin gün içindeki farklı arama sayısı.
+model ScopedSearchDay {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// Türkiye günü
+  day       DateTime  @db.Date
+  count     Int       @default(0)
+  /// Yalnız sonuncu kelime (yazarken uzayan aramayı tek saymak için); arama geçmişi tutulmaz.
+  lastTerm  String    @default("") @map("last_term")
+  /// Yetkiliye bildirim gittiği an (günde bir kez)
+  alertedAt DateTime? @map("alerted_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId, day])
+  @@map("scoped_search_day")
+}
+
 /// 24.12.2026 denetim (urun-33): kişinin kayıtlı liste görünümü (sayfa + süzgeç sorgusu). Kişiye özel.
 model SavedView {
   id        String    @id @default(uuid(7)) @db.Uuid

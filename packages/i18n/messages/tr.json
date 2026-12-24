@@ -7447,7 +7447,8 @@
       "receipt": "Makbuzu aç",
       "toMine": "Tahsilatlarım",
       "back": "Geri dön",
-      "contextFailed": "Cari bilgisi alınamadı; listeden seçin."
+      "contextFailed": "Cari bilgisi alınamadı; listeden seçin.",
+      "payerManager": "Yönetici: {name}"
     },
     "portal": {
       "title": "Hesabım",
@@ -8863,7 +8864,9 @@
       "time": "Saat",
       "reason": "Sebep",
       "requestHint": "Hatalı veya eksik kaydı açıklayın; ofis düzeltir.",
-      "requestNote": "Ne düzeltilmeli?"
+      "requestNote": "Ne düzeltilmeli?",
+      "noRecordMonth": "Bu ay kayıt yok.",
+      "showEmptyDays": "Kayıtsız {count} iş gününü göster"
     },
     "timesheets": {
       "title": "Puantaj özeti",
@@ -9186,7 +9189,8 @@
       "end": "Mesai bitişi",
       "hint": "Ana sayfadaki \"Günü başlat\" hatırlatması bu saatten 15 dk önce çıkar. Çalışılan günler ve tatiller firma ayarından gelir.",
       "useFirm": "Firmanın saatine dön"
-    }
+    },
+    "durationHours": "{h} sa"
   },
   "notFound": {
     "title": "Bu sayfa bulunamadı",

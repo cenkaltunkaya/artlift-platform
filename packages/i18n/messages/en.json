@@ -7447,7 +7447,8 @@
       "receipt": "Open receipt",
       "toMine": "My collections",
       "back": "Go back",
-      "contextFailed": "Customer details could not be loaded; pick from the list."
+      "contextFailed": "Customer details could not be loaded; pick from the list.",
+      "payerManager": "Manager: {name}"
     },
     "portal": {
       "title": "My account",
@@ -8863,7 +8864,9 @@
       "time": "Time",
       "reason": "Reason",
       "requestHint": "Describe the wrong or missing record; the office will fix it.",
-      "requestNote": "What should be corrected?"
+      "requestNote": "What should be corrected?",
+      "noRecordMonth": "No records this month.",
+      "showEmptyDays": "Show {count} workdays without records"
     },
     "timesheets": {
       "title": "Timesheet summary",
@@ -9186,7 +9189,8 @@
       "end": "Shift end",
       "hint": "The \"Start day\" reminder on the home page appears 15 minutes before this time. Working days and holidays come from company settings.",
       "useFirm": "Use company hours"
-    }
+    },
+    "durationHours": "{h} h"
   },
   "notFound": {
     "title": "Page not found",

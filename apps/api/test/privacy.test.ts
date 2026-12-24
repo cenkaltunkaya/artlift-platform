@@ -245,7 +245,11 @@ describe('(3) Ofisin iç notu müşteri tarafına gitmez', () => {
     // Portaldan bildirimde iç not alanı yoktur (gönderilse de yazılmaz).
     const own = await resident.post('/portal/faults', { elevatorId: s.e.id, description: 'Asansör sarsılıyor', internalNote: 'sızma denemesi' });
     expect(own.status).toBe(201);
-    expect((await owner.get(`/faults/${own.body.id}`)).body.internalNote).toBe('');
+    // 24.12.2026 denetim (backend-saha-09): asansörde açık arıza olduğundan bildirim o arızaya eklenir; iç not değişmez.
+    expect(own.body.id).toBe(f.body.id);
+    const afterReport = (await owner.get(`/faults/${f.body.id}`)).body;
+    expect(afterReport.internalNote).toBe(`${SECRET}. Fatura sordu.`);
+    expect(JSON.stringify(afterReport)).not.toContain('sızma denemesi');
 
     for (const c of [manager, caretaker, resident]) {
       const home = await c.get('/portal/home');
@@ -257,7 +261,6 @@ describe('(3) Ofisin iç notu müşteri tarafına gitmez', () => {
     }
     // Müşterinin kendi yazdığı açıklama görünmeye devam eder; yönetici ve sakin ofisin açıklamasını (iç not değil) görür.
     const residentFaults = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string }[];
-    expect(residentFaults.find((x) => x.id === own.body.id)!.description).toBe('Asansör sarsılıyor');
     expect(residentFaults.find((x) => x.id === f.body.id)!.description).toBe('Kapı kapanmıyor');
     const mgr = (await manager.get(`/portal/elevators/${s.e.id}`)).body.faults.find((x: { id: string }) => x.id === f.body.id);
     expect(mgr.description).toBe('Kapı kapanmıyor');

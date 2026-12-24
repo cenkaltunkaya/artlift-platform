@@ -883,6 +883,8 @@
     }
   },
   "settings": {
+    "showLiftdeskTools": "Show Liftdesk import tools",
+    "showLiftdeskToolsText": "When off, the \"Create from Liftdesk\" button on the Contracts page is hidden. Leave it off if you enter data by hand, so the button cannot create contracts in bulk by mistake.",
     "companyDocs": {
       "title": "Company documents",
       "description": "Service qualification certificate, liability insurance, authorisations. You get a reminder task 60 and 30 days before expiry.",

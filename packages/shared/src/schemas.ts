@@ -133,6 +133,11 @@ export const tenantSettingsSchema = z.object({
    * belirlenene kadar hiçbir kayıt maskelenmez). Oturum: bitmiş oturumun cihaz bilgisi ve internet adresi boşaltılır.
    * Mesaj: eski mesajın metni ve alıcı numarası/adresi maskelenir. Satırlar silinmez.
    */
+  /**
+   * Denetim 24.12.2026, urun-27: Liftdesk aktarım araçları (Sözleşmeler > "Liftdesk'ten oluştur") ekranda görünsün mü.
+   * Veriler elle girileceği için varsayılan KAPALI; düğme yanlışlıkla toplu kayıt açmasın. Uçlar ve sayfa yerinde durur.
+   */
+  showLiftdeskTools: z.boolean().default(false),
   retentionSessionMonths: z.number().int().min(0).max(120).default(0),
   retentionMessageMonths: z.number().int().min(0).max(120).default(0),
 });

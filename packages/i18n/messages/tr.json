@@ -883,6 +883,8 @@
     }
   },
   "settings": {
+    "showLiftdeskTools": "Liftdesk aktarım araçlarını göster",
+    "showLiftdeskToolsText": "Kapalıyken Sözleşmeler sayfasındaki \"Liftdesk'ten oluştur\" düğmesi görünmez. Verileri elle giriyorsanız kapalı bırakın; düğme yanlışlıkla toplu sözleşme açmasın.",
     "companyDocs": {
       "title": "Firma belgeleri",
       "description": "Hizmet yeterlilik belgesi, sorumluluk sigortası, yetki belgeleri. Bitişe 60 ve 30 gün kala size görev olarak hatırlatılır.",

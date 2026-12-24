@@ -93,6 +93,16 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
               {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
             </Field>
           </fieldset>
+          {/* Denetim 24.12.2026 (urun-27): veriler elle giriliyor; Liftdesk aktarım düğmeleri varsayılan gizli. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="show-liftdesk-tools"
+              label={t('showLiftdeskTools')}
+              checked={form.watch('showLiftdeskTools') ?? false}
+              onChange={(ev) => form.setValue('showLiftdeskTools', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('showLiftdeskToolsText')}</p>
+          </fieldset>
         </Card>
       </AccordionItem>
 

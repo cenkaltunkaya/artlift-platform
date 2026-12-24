@@ -1345,3 +1345,4 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - **urun-25:** yeni tablo yok; talep = `audit_log` `stock.restock_request` (araç başına en yenisi, 30 gün). Açık = istenen kalemlerden biri araçta hâlâ hedefin altında. `GET /stock/restock-requests` (`stock.move`); `GET /stock/my` yanıtına `restockRequest { open, remaining }`.
 - **urun-22:** `GET /import/registry/template/customers|elevators` (`customer.import`); başlıklar `REGISTRY_TEMPLATES` (import.controller.ts).
 - **urun-19:** yeni tablo yok; `partsUnderWarranty` (registry/part-warranty.ts) stok kullanım hareketlerinden hesaplar. `GET /elevators/:id/part-warranties` (`elevator.read` + kapsam); parça talebi ayrıntısına `partWarranties` ve `PART_IN_WARRANTY` uyarısı.
+- **urun-27:** `tenant.settings.showLiftdeskTools` (genel ayar, varsayılan false); yalnız web'de düğmeyi gizler.

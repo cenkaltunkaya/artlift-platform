@@ -1,5 +1,5 @@
 'use client';
-import { parseDecimalInput, type DepotType, type PurchaseOrderStatus, type StockMovementType, type StockRefType, type StockUnit } from '@artlift/shared';
+import { parseDecimalInput, type DepotType, type PurchaseOrderStatus, type StockMovementType, type StockRefType, type StockUnit, type SupplierDepartment, type SupplierKind, type TaskPriority, type TaskStatus } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { StaffRef } from './types';
 
@@ -157,16 +157,25 @@ export type Supplier = {
   taxNumber: string | null;
   address: string | null;
   note: string | null;
+  /** Çözüm ortağı türü (24.12.2026). */
+  kind: SupplierKind;
+  district: string | null;
+  website: string | null;
+  iban: string | null;
   archivedAt: string | null;
   createdAt: string;
   version: number;
 };
+export type SupplierContact = { id: string; name: string; department: SupplierDepartment; phone: string | null; email: string | null; version: number };
 export type SupplierStats = { openOrders: number; lastPurchaseAt: string | null; materialCount: number };
 export type SupplierList = { items: (Supplier & SupplierStats)[]; unlinked: ({ name: string } & SupplierStats)[] };
 export type SupplierDetail = Supplier & {
   orders: Pick<PurchaseOrder, 'id' | 'number' | 'status' | 'expectedDate' | 'overdue' | 'createdAt' | 'lineCount' | 'receivedLineCount' | 'total' | 'currency'>[];
   movements: { id: string; number: string; documentNo: string | null; reversedById: string | null; createdAt: string; createdBy: StaffRef; purchaseOrder: { id: string; number: string } | null; lineCount: number }[];
   materials: { id: string; code: string; name: string; unit: StockUnit }[];
+  contacts: SupplierContact[];
+  /** Firmayla ilgili görevler (yalnız görev yöneticisine; yoksa null). */
+  tasks: { id: string; title: string; status: TaskStatus; dueAt: string | null; allDay: boolean; priority: TaskPriority; completedAt: string | null; assigneeName: string }[] | null;
 };
 
 export type PurchaseOrderDetail = PurchaseOrder & {

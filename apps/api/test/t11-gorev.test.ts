@@ -429,3 +429,55 @@ describe('Saatsiz görev (24.12.2026)', () => {
     expect(sn.body.allDay).toBe(true);
   });
 });
+
+describe('Nerede / kimin için ve çözüm ortağı (24.12.2026)', () => {
+  it('görevde cari ya da serbest yazı, çözüm ortağı; hızlı ekleme; aramada bulunur; firma kartında görünür', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    const { customerId } = await customer(owner);
+    // Hızlı ekleme: yalnız ad; aynı ad ikinci kez açılmaz, aynı kart döner.
+    const p1 = await owner.post('/partners', { name: 'Ametal  Asansör' });
+    expect(p1.status).toBe(201);
+    expect(p1.body).toMatchObject({ name: 'Ametal Asansör', kind: 'SUPPLIER' });
+    expect((await owner.post('/partners', { name: 'ametal asansör' })).body.id).toBe(p1.body.id);
+    expect((await owner.get('/partners?q=amet')).body.items.map((x: { id: string }) => x.id)).toEqual([p1.body.id]);
+
+    const a = await owner.post('/tasks', { title: 'Kapı kontağı fiyatı', assigneeId: meId, customerId, partnerId: p1.body.id, placeText: 'yok sayılır' });
+    expect(a.status).toBe(201);
+    expect(a.body).toMatchObject({ customer: { id: customerId, name: 'Gençsa Sitesi' }, placeText: null, partner: { id: p1.body.id, name: 'Ametal Asansör' } });
+    const b = await owner.post('/tasks', { title: 'Halat ölçüsü', assigneeId: meId, placeText: 'Efe Plaza' });
+    expect(b.body).toMatchObject({ customer: null, placeText: 'Efe Plaza', partner: null });
+    // Arama: cari adı, serbest yazı ve firma adı.
+    const search = async (q: string) => ((await owner.get(`/tasks?view=mine&status=all&q=${encodeURIComponent(q)}`)).body.items as { id: string }[]).map((x) => x.id);
+    expect(await search('Gençsa')).toEqual([a.body.id]);
+    expect(await search('efe pla')).toEqual([b.body.id]);
+    expect(await search('Ametal')).toEqual([a.body.id]);
+    // Serbest yazıdan cariye geçince yazı silinir; cari kaldırılabilir; firma değişir.
+    const p2 = (await owner.post('/partners', { name: 'Yükseliş Asansör' })).body;
+    const u = await owner.patch(`/tasks/${b.body.id}`, { version: b.body.version, customerId, partnerId: p2.id });
+    expect(u.body).toMatchObject({ customer: { id: customerId }, placeText: null, partner: { id: p2.id } });
+    const u2 = await owner.patch(`/tasks/${b.body.id}`, { version: u.body.version, customerId: null, placeText: 'Depo', partnerId: null });
+    expect(u2.body).toMatchObject({ customer: null, placeText: 'Depo', partner: null });
+    // Bağlı kayıtlı görevde cari elle değişmez.
+    const other = await customer(owner, 'Başka Site');
+    const r = (await owner.post('/tasks', { title: 'Bağlı', assigneeId: meId, ref: { type: 'CUSTOMER', id: customerId } })).body;
+    expect((await owner.patch(`/tasks/${r.id}`, { version: r.version, customerId: other.customerId })).status).toBe(400);
+    // Arşivdeki firma seçilemez; olmayan cari seçilemez.
+    await owner.post(`/stock/suppliers/${p2.id}/archive`, {});
+    expect((await owner.post('/tasks', { title: 'x', assigneeId: meId, partnerId: p2.id })).status).toBe(400);
+    expect((await owner.post('/tasks', { title: 'x', assigneeId: meId, customerId: '0190a000-0000-7000-8000-000000000000' })).status).toBe(400);
+    // Firma kartında görev ve kişiler.
+    const card = (await owner.get(`/stock/suppliers/${p1.body.id}`)).body;
+    expect(card.tasks.map((x: { id: string }) => x.id)).toEqual([a.body.id]);
+  });
+
+  it('teknisyen firma arar ama ekleyemez; görevi kendisine ait değilse göremez', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 555 55 01');
+    await owner.post('/partners', { name: 'Bursa Asansör Market' });
+    expect((await tech.client.get('/partners?q=bursa')).body.items).toHaveLength(1);
+    expect((await tech.client.post('/partners', { name: 'Yeni Firma' })).status).toBe(403);
+    // Firma kartı (vergi, IBAN) stok görme izni ister.
+    const id = (await tech.client.get('/partners?q=bursa')).body.items[0].id;
+    expect((await tech.client.get(`/stock/suppliers/${id}`)).status).toBe(403);
+    expect(Object.keys((await tech.client.get('/partners?q=bursa')).body.items[0]).sort()).toEqual(['id', 'kind', 'name', 'phone']);
+  });
+});

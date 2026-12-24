@@ -212,7 +212,7 @@
     "messageTemplates": "Message templates",
     "purchaseOrders": "Purchasing",
     "purchaseOrdersTab": "Orders",
-    "suppliersTab": "Suppliers",
+    "suppliersTab": "Partners",
     "deleted": "Deleted records",
     "portalScorecard": "Performance scorecard",
     "tasks": "Tasks",
@@ -223,7 +223,8 @@
     "portalMessages": "Messages",
     "customerMessages": "Customer messages",
     "userMenu": "Account menu: {name}",
-    "quickMenu": "Quick menu"
+    "quickMenu": "Quick menu",
+    "partners": "Partners"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",
@@ -1606,7 +1607,10 @@
         "create": "Supplier card created",
         "update": "Supplier card updated",
         "archive": "Supplier archived",
-        "restore": "Supplier restored"
+        "restore": "Supplier restored",
+        "contact_add": "Contact added to partner",
+        "contact_update": "Partner contact updated",
+        "contact_remove": "Contact removed from partner"
       },
       "contact": {
         "create": "Contact added",
@@ -2110,7 +2114,10 @@
     "qr_permission_decided": "This request has already been decided.",
     "work_order_postpone_range": "The new start must be between tomorrow and 90 days from today.",
     "work_order_postpone_started": "Only planned sites that have not started can be postponed. Extend a started job with \"Change dates\".",
-    "work_order_postpone_not_later": "The new start must be after the current planned start."
+    "work_order_postpone_not_later": "The new start must be after the current planned start.",
+    "task_place_locked": "This task's customer comes from the linked record or parent task and cannot be changed.",
+    "task_customer": "The selected customer was not found.",
+    "task_partner": "The selected partner was not found or is archived."
   },
   "customers": {
     "title": "Customers",
@@ -4834,11 +4841,11 @@
       "mailSubject": "Purchase order {number}"
     },
     "suppliers": {
-      "title": "Suppliers",
-      "description": "Companies you buy materials from: contact, tax details, orders and receipts on one card.",
-      "new": "New supplier",
-      "edit": "Edit supplier",
-      "create": "Save supplier",
+      "title": "Partners",
+      "description": "Firms you work with (suppliers, subcontractors, inspection bodies): contacts by department, tax and bank details, orders and tasks on one card.",
+      "new": "New firm",
+      "edit": "Edit firm",
+      "create": "Save firm",
       "created": "{name} saved.",
       "renameHint": "If you rename it, material cards and orders with the same name take the new name. Past stock receipts stay as they are.",
       "viewLabel": "View",
@@ -4846,11 +4853,11 @@
         "active": "Active",
         "archived": "Archive"
       },
-      "search": "Search name, contact or phone",
-      "empty": "No supplier cards yet.",
+      "search": "Search firm name or phone",
+      "empty": "No firm cards yet.",
       "emptyHint": "If names were typed in receipts or orders, you can create cards from them below in one step.",
-      "emptyArchived": "No archived suppliers.",
-      "emptySearch": "No suppliers match.",
+      "emptyArchived": "No archived firms.",
+      "emptySearch": "No firms match the search.",
       "noContact": "No contact details",
       "openOrders": "{count} open orders",
       "openOrdersShort": "{count} orders",
@@ -4859,14 +4866,14 @@
       "unlinkedTitle": "Suppliers without a card ({count})",
       "unlinkedHint": "Names typed in stock receipts, material cards or orders that have no card.",
       "createCard": "Create card",
-      "notFound": "Supplier not found.",
-      "back": "Suppliers",
+      "notFound": "Firm not found.",
+      "back": "Partners",
       "newOrder": "New order",
-      "restored": "Supplier restored.",
-      "archivedDone": "Supplier archived.",
-      "archivedAlert": "This supplier is archived: it is not suggested in receipts or orders.",
+      "restored": "Firm restored from archive.",
+      "archivedDone": "Firm archived.",
+      "archivedAlert": "This firm is archived: it is not suggested in tasks, stock receipts or orders.",
       "orders": "Orders",
-      "noOrders": "No orders placed with this supplier.",
+      "noOrders": "No orders placed with this firm.",
       "receipts": "Stock receipts",
       "receiptsHint": "Last 30 receipts",
       "noReceipts": "No stock receipts under this name.",
@@ -4883,8 +4890,50 @@
         "taxNumber": "Tax / ID number",
         "tax": "Tax details",
         "address": "Address",
-        "note": "Note"
-      }
+        "note": "Note",
+        "kind": "Type",
+        "district": "District",
+        "website": "Website",
+        "iban": "IBAN"
+      },
+      "kind": {
+        "SUPPLIER": "Supplier",
+        "SUBCONTRACTOR": "Subcontractor",
+        "INSPECTION": "Inspection body",
+        "OTHER": "Other"
+      },
+      "kindPlural": {
+        "SUPPLIER": "Suppliers",
+        "SUBCONTRACTOR": "Subcontractors",
+        "INSPECTION": "Inspection bodies",
+        "OTHER": "Other"
+      },
+      "kindAll": "All",
+      "kindLabel": "Firm type",
+      "department": {
+        "TECHNICAL": "Technical",
+        "SALES": "Sales",
+        "ACCOUNTING": "Accounting",
+        "MANAGEMENT": "Management",
+        "OTHER": "Other"
+      },
+      "contacts": "Contacts",
+      "contactsHint": "By department: technical, sales, accounting.",
+      "noContacts": "No contacts added for this firm.",
+      "contact": {
+        "add": "Add contact",
+        "edit": "Edit contact",
+        "name": "Full name",
+        "department": "Department",
+        "remove": "Remove",
+        "removeTitle": "Remove {name}?",
+        "removeText": "The contact leaves the list; the record is kept in the history.",
+        "removed": "Contact removed.",
+        "editLabel": "Edit {name}",
+        "removeLabel": "Remove {name}"
+      },
+      "tasks": "Tasks",
+      "noTasks": "No tasks for this firm."
     },
     "scan": {
       "title": "Scan material",
@@ -11485,7 +11534,10 @@
       "resultPlaceholder": "Optional: what happened?",
       "priority": "Priority",
       "ref": "Linked record",
-      "createdBy": "Created by"
+      "createdBy": "Created by",
+      "place": "Where / for whom",
+      "placeHint": "Customers appear after 3 letters. Otherwise your text is kept as is.",
+      "partner": "Partner"
     },
     "quick": {
       "today": "Today",
@@ -11614,7 +11666,17 @@
     "detach": "Make separate task",
     "detachOne": "Make separate task: {title}",
     "deleteOne": "Delete: {title}",
-    "allDay": "No time"
+    "allDay": "No time",
+    "place": {
+      "placeholder": "Customer, building or place",
+      "clear": "Remove customer"
+    },
+    "partner": {
+      "placeholder": "Firm name",
+      "clear": "Remove firm",
+      "add": "Add \"{name}\"",
+      "added": "{name} added to partners."
+    }
   },
   "survey": {
     "title": "Rate our service",

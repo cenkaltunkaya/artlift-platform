@@ -34,7 +34,7 @@ export const QUICK_ITEM_KEYS = QUICK_ITEMS.map((i) => i.key);
  */
 export const QUICK_PAGE_KEYS = [
   // Genel (24.12.2026: Aktif şantiyeler = workOrders)
-  'dashboard', 'workOrders', 'me', 'tasks', 'notifications', 'profile', 'notificationPrefs',
+  'dashboard', 'workOrders', 'me', 'tasks', 'partners', 'notifications', 'profile', 'notificationPrefs',
   // İdari işler (24.12.2026: Onaylar, Satış ve Raporlar buraya taşındı; Teklif takip yeni)
   'staffApprovals', 'fieldUnprocessed', 'accountDeletionRequests', 'quotes', 'quoteTracking', 'contracts', 'uncoveredElevators', 'reports', 'reportsDashboard', 'myExports', 'onCall', 'partRequests',
   // Saha işleri

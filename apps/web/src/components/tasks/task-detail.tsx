@@ -7,12 +7,13 @@ import { AlarmClock, Check, ListTodo, Pencil, RotateCcw, Trash2 } from 'lucide-r
 import { PRIORITY_BAR, PRIORITY_TEXT_CLASS, SnoozeDialog, TaskCheck, useTaskActions, useTaskScope } from '@/components/tasks/task-row';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { TaskSubtasks } from '@/components/tasks/task-subtasks';
+import { ContactActions } from '@/components/contacts/contact-actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { useDate } from '@/lib/format';
+import { displayPhone, useDate } from '@/lib/format';
 import { serverNow } from '@/lib/server-clock';
 import { useCan } from '@/lib/session';
 import { taskRefHref, type Task } from '@/lib/tasks';
@@ -32,6 +33,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  */
 export function TaskDetailDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   const t = useTranslations('tasks');
+  const tp = useTranslations('stock.suppliers');
   const d = useDate();
   const can = useCan();
   const actions = useTaskActions(task);
@@ -140,8 +142,9 @@ export function TaskDetailDialog({ task, onClose }: { task: Task; onClose: () =>
               )}
             </Row>
           )}
+          {!task.customer && task.placeText && <Row label={t('field.place')}>{task.placeText}</Row>}
           {task.customer && task.ref?.type !== 'CUSTOMER' && (
-            <Row label={t('refType.CUSTOMER')}>
+            <Row label={t('field.place')}>
               {can('customer.read') ? (
                 <Link href={`/customers/${task.customer.id}`} className="text-brand hover:underline">
                   {task.customer.name}
@@ -149,6 +152,31 @@ export function TaskDetailDialog({ task, onClose }: { task: Task; onClose: () =>
               ) : (
                 task.customer.name
               )}
+            </Row>
+          )}
+          {task.partner && (
+            <Row label={t('field.partner')}>
+              <div className="flex flex-col gap-2" data-testid="task-partner-detail">
+                <div className="flex flex-wrap items-center gap-2">
+                  {can('stock.read') ? (
+                    <Link href={`/stock/suppliers/${task.partner.id}`} className="font-medium text-brand hover:underline">
+                      {task.partner.name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{task.partner.name}</span>
+                  )}
+                  <ContactActions name={task.partner.name} phone={task.partner.phone} email={null} compact />
+                </div>
+                {task.partner.contacts.map((c) => (
+                  <div key={c.id} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm">{c.name}</span>
+                      <span className="block truncate text-xs text-muted">{[tp(`department.${c.department}`), c.phone && displayPhone(c.phone)].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    <ContactActions name={c.name} phone={c.phone} email={c.email} compact />
+                  </div>
+                ))}
+              </div>
             </Row>
           )}
           <Row label={t('field.createdBy')}>{t('createdBy', { name: task.createdByName ?? '', when: d.dateTime(task.createdAt) })}</Row>

@@ -285,6 +285,13 @@ export const closePurchaseOrderSchema = z.object({
   reason: z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
 });
 
+/** Çözüm ortağı türü (24.12.2026): tedarikçi, taşeron, muayene firması, diğer. */
+export const SUPPLIER_KINDS = ['SUPPLIER', 'SUBCONTRACTOR', 'INSPECTION', 'OTHER'] as const;
+export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
+/** Firmadaki kişinin bölümü. */
+export const SUPPLIER_DEPARTMENTS = ['TECHNICAL', 'SALES', 'ACCOUNTING', 'MANAGEMENT', 'OTHER'] as const;
+export type SupplierDepartment = (typeof SUPPLIER_DEPARTMENTS)[number];
+
 /** Tedarikçi kartı (20.12.2026). Ad zorunlu; diğerleri isteğe bağlı. Eşleşme anahtarı: supplierNameKey. */
 export const supplierNameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
 const supplierFields = {
@@ -302,11 +309,35 @@ const supplierFields = {
   taxNumber: text(20),
   address: text(500),
   note: text(1000),
+  kind: z.enum(SUPPLIER_KINDS).optional(),
+  district: text(80),
+  website: text(200),
+  /** TR IBAN: boşluksuz, büyük harf (TR + 24 hane). */
+  iban: z
+    .string()
+    .trim()
+    .max(40, 'errors.too_long')
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v.replace(/\s+/g, '').toUpperCase() : null))
+    .refine((v) => !v || /^TR\d{24}$/.test(v), 'errors.invalid_iban'),
 };
 export const createSupplierSchema = z.object(supplierFields);
 export const updateSupplierSchema = z.object(supplierFields).partial().extend({ version: z.number().int() });
 export type CreateSupplierInput = z.input<typeof createSupplierSchema>;
+const contactFields = {
+  name: z.string('errors.required').trim().min(1, 'errors.required').max(120, 'errors.too_long'),
+  department: z.enum(SUPPLIER_DEPARTMENTS).default('OTHER'),
+  phone: text(30),
+  email: supplierFields.email,
+};
+export const supplierContactSchema = z.object(contactFields);
+export const updateSupplierContactSchema = z.object(contactFields).partial().extend({ version: z.number().int() });
+/** Görevden hızlı ekleme: yalnız ad (kart sonra doldurulur). */
+export const quickPartnerSchema = z.object({ name: supplierFields.name });
+export const partnerLookupSchema = z.object({ q: z.string().trim().max(100).optional() });
+
 export const supplierListSchema = z.object({
+  kind: z.enum(SUPPLIER_KINDS).optional(),
   archived: z.enum(['true', 'false', 'all']).default('false'),
   q: z.string().trim().max(100).optional(),
 });

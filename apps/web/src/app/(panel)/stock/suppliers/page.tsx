@@ -1,4 +1,5 @@
 'use client';
+import { SUPPLIER_KINDS, type SupplierKind } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Factory, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -27,12 +28,13 @@ export default function SuppliersPage() {
   const d = useDate();
   const router = useRouter();
   const [archived, setArchived] = useState<Archived>('false');
+  const [kind, setKind] = useState<SupplierKind | ''>('');
   const [q, setQ] = useSearchInUrl();
   const [dialog, setDialog] = useState<{ name?: string } | null>(null);
   const query = useDeferredValue(q.trim());
   const list = useQuery({
-    queryKey: ['suppliers', archived, query],
-    queryFn: () => api<SupplierList>(`/stock/suppliers?${new URLSearchParams({ archived, ...(query ? { q: query } : {}) })}`),
+    queryKey: ['suppliers', archived, query, kind],
+    queryFn: () => api<SupplierList>(`/stock/suppliers?${new URLSearchParams({ archived, ...(query ? { q: query } : {}), ...(kind ? { kind } : {}) })}`),
   });
   const items = list.data?.items ?? [];
   const unlinked = list.data?.unlinked ?? [];
@@ -81,6 +83,22 @@ export default function SuppliersPage() {
                 </button>
               ))}
             </div>
+            <div role="group" aria-label={t('kindLabel')} className="flex gap-1.5 overflow-x-auto">
+              {(['', ...SUPPLIER_KINDS] as const).map((k) => (
+                <button
+                  key={k || 'all'}
+                  type="button"
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(k)}
+                  className={cn(
+                    'h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap',
+                    kind === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
+                  )}
+                >
+                  {k ? t(`kindPlural.${k}`) : t('kindAll')}
+                </button>
+              ))}
+            </div>
             <label className="relative min-w-48 flex-1">
               <span className="sr-only">{t('search')}</span>
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -102,10 +120,11 @@ export default function SuppliersPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{s.name}</span>
+                        {s.kind !== 'SUPPLIER' && <Badge>{t(`kind.${s.kind}`)}</Badge>}
                         {s.archivedAt && <Badge>{tc('archived')}</Badge>}
                       </span>
                       <span className="block truncate text-sm text-muted">
-                        {[s.contactName, s.phone && displayPhone(s.phone), s.email].filter(Boolean).join(' · ') || t('noContact')}
+                        {[s.district, s.phone && displayPhone(s.phone), s.email].filter(Boolean).join(' · ') || t('noContact')}
                       </span>
                       {facts(s).length > 0 && <span className="block truncate text-xs text-muted">{facts(s).join(' · ')}</span>}
                     </span>

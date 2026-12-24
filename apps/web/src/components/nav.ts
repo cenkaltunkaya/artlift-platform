@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -91,6 +91,8 @@ export const NAV: NavGroup[] = [
       { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
       // Ar-Ge tur 11: görevler (bana atanan / açtıklarım / tümü); teknisyen yalnız kendisine atananları görür.
       { href: '/tasks', key: 'tasks', icon: ListTodo, permission: 'task.read' },
+      // Çözüm ortakları (24.12.2026, Cenk): tedarikçi kartları rehberi (Ametal, Yükseliş...). Stok > Satın alma'da da sekme.
+      { href: '/stock/suppliers', key: 'partners', icon: Handshake, permission: 'stock.read' },
       // Ar-Ge tur 7 (aşağıdaki ek kayıtlar): izin `when` ile verilir; yalnız aramayı süzer, sayfanın kendi yetki ekranı değişmez.
       // Menüde durmayan kişisel sayfalar Ctrl+K ile de bulunur (zil ve profil menüsünden açılırlar).
       { href: '/notifications', key: 'notifications', icon: Bell, audience: 'all', menu: false },
@@ -177,7 +179,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: '/stock/my', key: 'myStock', icon: Truck, permission: 'stock.read_own', inMenu: (can) => !can('stock.read') },
       { href: '/stock/materials', key: 'materials', icon: Package, permission: 'stock.read' },
-      { href: '/stock/purchase-orders', key: 'purchaseOrders', icon: ShoppingCart, permission: 'stock.read', also: ['/stock/suppliers'] },
+      { href: '/stock/purchase-orders', key: 'purchaseOrders', icon: ShoppingCart, permission: 'stock.read' },
       { href: '/stock/depots', key: 'depots', icon: Warehouse, permission: 'stock.read' },
       { href: '/stock/movements', key: 'movements', icon: ArrowLeftRight, permission: 'stock.read' },
       { href: '/stock/count', key: 'stockCount', icon: ClipboardList, permission: 'stock.count' },

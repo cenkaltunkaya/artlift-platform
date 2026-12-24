@@ -25,11 +25,17 @@ export type Task = {
   version: number;
   overdue: boolean;
   customer: { id: string; name: string } | null;
+  /** "Nerede / kimin için" serbest yazı (cari seçilmediyse). */
+  placeText: string | null;
+  /** Çözüm ortağı (tedarikçi kartı) ve kişileri. */
+  partner: (PartnerRef & { contacts: PartnerContact[] }) | null;
   ref: { type: TaskRefType; id: string; label: string | null } | null;
   assignee: { id: string; name: string | null };
   createdByName: string | null;
   completedByName: string | null;
 };
+export type PartnerRef = { id: string; name: string; phone?: string | null; kind?: string };
+export type PartnerContact = { id: string; name: string; department: string; phone: string | null; email: string | null };
 export type TaskSubtask = { id: string; title: string; note: string | null; status: TaskStatus; dueAt: string | null; priority: TaskPriority; version: number; completedAt: string | null };
 export type TaskList = { items: Task[]; hasMore: boolean; counts: { open: number; overdue: number; today: number } };
 export type TaskAssignee = { id: string; firstName: string; lastName: string };

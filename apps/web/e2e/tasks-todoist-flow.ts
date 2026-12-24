@@ -26,7 +26,7 @@ export async function seedTasks(page: Page, tag: string) {
 
 export async function openTasks(page: Page) {
   await page.goto('/tasks');
-  await expect(page.getByTestId('task-list')).toBeVisible();
+  await expect(page.getByTestId('task-quick-add')).toBeVisible();
 }
 
 /**

@@ -15,6 +15,8 @@ import { serverNow } from '@/lib/server-clock';
 import { useMe } from '@/lib/session';
 import type { Task, TaskAssignee, TaskRef } from '@/lib/tasks';
 import { PRIORITY_BAR } from '@/components/tasks/task-row';
+import { PartnerPicker, PlacePicker } from '@/components/tasks/task-pickers';
+import type { PartnerRef } from '@/lib/tasks';
 
 const istanbulTime = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(iso));
@@ -35,6 +37,7 @@ export function TaskDialog({
   task,
   refTo,
   defaultTitle,
+  initialPartner,
   onSaved,
 }: {
   open: boolean;
@@ -43,6 +46,8 @@ export function TaskDialog({
   task?: Task;
   refTo?: TaskRef | null;
   defaultTitle?: string;
+  /** Çözüm ortağı kartından açılınca firma hazır gelir. */
+  initialPartner?: PartnerRef;
   onSaved?: (t: Task) => void;
 }) {
   const t = useTranslations('tasks');
@@ -58,10 +63,16 @@ export function TaskDialog({
   // Saat boşsa görev saatsizdir (yalnız gün; Cenk 24.12: görevlerin çoğunda saat olmayacak).
   const [time, setTime] = useState(task?.dueAt && !task.allDay ? istanbulTime(task.dueAt) : '');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'NORMAL');
+  // Nerede / kimin için ve çözüm ortağı (24.12.2026).
+  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(task?.customer ?? null);
+  const [placeText, setPlaceText] = useState(task?.placeText ?? '');
+  const [partner, setPartner] = useState<PartnerRef | null>(task?.partner ?? initialPartner ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const people = useQuery({ queryKey: ['tasks', 'assignees'], queryFn: () => api<TaskAssignee[]>('/tasks/assignees'), enabled: open, staleTime: 60_000 });
   const ref = task?.ref ?? refTo ?? null;
+  // Bağlı kayıtta ve alt görevde cari kayıttan / üst görevden gelir.
+  const placeLocked = !!ref || !!task?.parentId;
 
   const quick = [
     { key: 'today', date: today },
@@ -78,9 +89,10 @@ export function TaskDialog({
     try {
       const dueAt = date ? taskDueIso(date, time || TASK_DEFAULT_TIME) : null;
       const allDay = !!date && !time;
+      const place = { ...(placeLocked ? {} : { customerId: customer?.id ?? null }), placeText: customer ? null : placeText.trim() || null, partnerId: partner?.id ?? null };
       const saved = task
-        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority })
-        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ref: ref ? { type: ref.type, id: ref.id } : null });
+        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ...place })
+        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ...place, ref: ref ? { type: ref.type, id: ref.id } : null });
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(task ? t('updated') : t('created'));
       onSaved?.(saved);
@@ -118,6 +130,20 @@ export function TaskDialog({
             <Input id={id} aria-describedby={dd} aria-invalid={!!errors.title} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('field.titlePlaceholder')} autoFocus maxLength={200} />
           )}
         </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('field.place')} hint={placeLocked ? undefined : t('field.placeHint')} error={errors.customerId ?? errors.placeText}>
+            {(id, dd) =>
+              placeLocked && !customer ? (
+                <Input id={id} aria-describedby={dd} value={ref?.label ?? ''} disabled />
+              ) : (
+                <PlacePicker id={id} describedBy={dd} customer={customer} text={placeText} locked={placeLocked} onCustomer={setCustomer} onText={setPlaceText} />
+              )
+            }
+          </Field>
+          <Field label={t('field.partner')} error={errors.partnerId}>
+            {(id, dd) => <PartnerPicker id={id} describedBy={dd} partner={partner} onChange={setPartner} />}
+          </Field>
+        </div>
         <Field label={t('field.assignee')} error={errors.assigneeId}>
           {(id, dd) => (
             <Select id={id} aria-describedby={dd} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>

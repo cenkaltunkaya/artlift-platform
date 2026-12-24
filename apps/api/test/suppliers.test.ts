@@ -84,3 +84,32 @@ describe('tedarikçi kartı', () => {
     expect((await other.get('/stock/suppliers')).body.items).toHaveLength(0);
   });
 });
+
+describe('Çözüm ortakları (24.12.2026)', () => {
+  it('kart tür, ilçe, web, IBAN alır; bölüm bölüm kişiler eklenir, düzenlenir, arşivlenir; türe göre süzülür', async () => {
+    const created = await owner.post('/stock/suppliers', { name: 'Ametal', kind: 'SUPPLIER', district: 'Nilüfer', website: 'ametal.com.tr', iban: 'tr33 0006 1005 1978 6457 8413 26' });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ kind: 'SUPPLIER', district: 'Nilüfer', iban: 'TR330006100519786457841326', contacts: [] });
+    expect((await owner.post('/stock/suppliers', { name: 'Bozuk', iban: 'TR12' })).status).toBe(422);
+    const id = created.body.id as string;
+    const c1 = await owner.post(`/stock/suppliers/${id}/contacts`, { name: 'Ayşe Muhasebe', department: 'ACCOUNTING', phone: '0532 000 00 01' });
+    expect(c1.status).toBe(201);
+    await owner.post(`/stock/suppliers/${id}/contacts`, { name: 'Mehmet Teknik', department: 'TECHNICAL', email: 'mehmet@ametal.com.tr' });
+    let card = (await owner.get(`/stock/suppliers/${id}`)).body;
+    // Sıra: Teknik, Satış, Muhasebe...
+    expect(card.contacts.map((c: { name: string }) => c.name)).toEqual(['Mehmet Teknik', 'Ayşe Muhasebe']);
+    const upd = await owner.patch(`/stock/suppliers/${id}/contacts/${c1.body.id}`, { version: c1.body.version, department: 'SALES' });
+    expect(upd.body.department).toBe('SALES');
+    expect((await owner.post(`/stock/suppliers/${id}/contacts/${c1.body.id}/archive`, {})).status).toBe(201);
+    card = (await owner.get(`/stock/suppliers/${id}`)).body;
+    expect(card.contacts.map((c: { name: string }) => c.name)).toEqual(['Mehmet Teknik']);
+    await owner.post('/stock/suppliers', { name: 'Yükseliş Taşeron', kind: 'SUBCONTRACTOR' });
+    expect((await owner.get('/stock/suppliers?kind=SUBCONTRACTOR')).body.items.map((s: { name: string }) => s.name)).toEqual(['Yükseliş Taşeron']);
+  });
+
+  it('kişi ekleme stok yönetimi ister', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 555 55 02');
+    const id = (await owner.post('/stock/suppliers', { name: 'Ametal' })).body.id;
+    expect((await tech.client.post(`/stock/suppliers/${id}/contacts`, { name: 'X' })).status).toBe(403);
+  });
+});

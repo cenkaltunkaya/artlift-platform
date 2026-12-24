@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Factory, Mail, Pencil, Phone, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, CircleCheck, Circle, Factory, Globe, ListTodo, Mail, Pencil, Phone, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState, type ReactNode } from 'react';
@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import { BackLink } from '@/components/registry/back-link';
 import { PurchaseOrderStatusBadge } from '@/components/stock/badges';
 import { SupplierDialog } from '@/components/stock/supplier-dialog';
+import { SupplierContacts } from '@/components/stock/supplier-contacts';
+import { TaskDialog } from '@/components/tasks/task-dialog';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
@@ -28,6 +30,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
   const qc = useQueryClient();
   const errorText = useErrorText();
   const [editing, setEditing] = useState(false);
+  const tt = useTranslations('tasks');
+  const [newTask, setNewTask] = useState(false);
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['supplier', id], queryFn: () => api<SupplierDetail>(`/stock/suppliers/${id}`) });
 
@@ -53,7 +57,6 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
   };
 
   const info: [string, ReactNode][] = [
-    [t('field.contactName'), s.contactName ?? '—'],
     [
       t('field.phone'),
       s.phone ? (
@@ -78,12 +81,29 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
     ],
     [t('field.tax'), [s.taxOffice, s.taxNumber].filter(Boolean).join(' · ') || '—'],
   ];
+  if (s.iban)
+    info.push([
+      t('field.iban'),
+      <span key="iban" className="font-mono" dir="ltr">
+        {s.iban.replace(/(.{4})/g, '$1 ').trim()}
+      </span>,
+    ]);
+  if (s.website)
+    info.push([
+      t('field.website'),
+      <a key="w" href={/^https?:\/\//.test(s.website) ? s.website : `https://${s.website}`} rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand hover:underline" dir="ltr">
+        <Globe className="size-3.5" aria-hidden />
+        {s.website}
+      </a>,
+    ]);
+  if (s.district) info.push([t('field.district'), s.district]);
   if (s.address) info.push([t('field.address'), s.address]);
   if (s.note) info.push([t('field.note'), s.note]);
 
   return (
     <div className="flex flex-col gap-6">
       {editing && <SupplierDialog open onOpenChange={setEditing} supplier={s} />}
+      {newTask && <TaskDialog open onOpenChange={setNewTask} initialPartner={{ id: s.id, name: s.name, phone: s.phone }} onSaved={() => void qc.invalidateQueries({ queryKey: ['supplier', id] })} />}
       <div>
         <BackLink href="/stock/suppliers">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -92,6 +112,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
               <Factory aria-hidden />
             </span>
             {s.name}
+            <Badge tone="brand">{t(`kind.${s.kind}`)}</Badge>
             {s.archivedAt && <Badge>{tc('archived')}</Badge>}
           </h1>
           <div className="flex flex-wrap gap-2">
@@ -130,6 +151,45 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
           ))}
         </dl>
       </Card>
+
+      <SupplierContacts supplierId={s.id} contacts={s.contacts} manage={manage} />
+
+      {s.tasks && (
+        <Card>
+          <CardHeader
+            title={t('tasks')}
+            actions={
+              can('task.manage') &&
+              !s.archivedAt && (
+                <Button variant="secondary" size="sm" onClick={() => setNewTask(true)}>
+                  <Plus className="size-4" aria-hidden />
+                  {tt('new')}
+                </Button>
+              )
+            }
+          />
+          {s.tasks.length ? (
+            <ul className="divide-y divide-line" data-testid="supplier-tasks">
+              {s.tasks.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/tasks?task=${x.id}`} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60">
+                    {x.status === 'OPEN' ? <Circle className="size-4 shrink-0 text-muted" aria-hidden /> : <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />}
+                    <span className={cn('min-w-0 flex-1 truncate font-medium', x.status !== 'OPEN' && 'text-muted line-through')}>{x.title}</span>
+                    <span className="shrink-0 text-xs text-muted">
+                      {[x.assigneeName, x.status === 'OPEN' ? x.dueAt && (x.allDay ? d.date(x.dueAt) : d.dateTime(x.dueAt)) : x.completedAt && d.date(x.completedAt)].filter(Boolean).join(' · ')}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="flex items-center gap-2 px-5 pb-5 text-sm text-muted">
+              <ListTodo className="size-4" aria-hidden />
+              {t('noTasks')}
+            </p>
+          )}
+        </Card>
+      )}
 
       <Card>
         <CardHeader title={t('orders')} />

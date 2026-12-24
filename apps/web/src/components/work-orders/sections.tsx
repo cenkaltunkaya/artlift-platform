@@ -58,6 +58,7 @@ import {
 import { En81Dot } from './badges';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 /** İş emrini sunucudan yeniden yükletir (ofis ve saha ekranı aynı anahtarı kullanır). */
 export function useRefreshWorkOrder(id: string) {
@@ -106,7 +107,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
         <MediaLink key={f} items={ids.map((x, k) => ({ url: fileUrl(workOrderId, x), label: t('photoN', { n: k + 1 }) }))} index={i}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={fileUrl(workOrderId, f)}
+            src={thumbUrl(fileUrl(workOrderId, f))}
             alt={t('photoN', { n: i + 1 })}
             className="size-16 rounded-lg border border-line object-cover"
             loading="lazy"

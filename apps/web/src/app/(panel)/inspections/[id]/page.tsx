@@ -24,6 +24,7 @@ import { fullName, useDate } from '@/lib/format';
 import { inspectionFileUrl, useInspectionSettings, type InspectionDetail } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 const toValues = (r: InspectionDetail): InspectionValues => ({
   inspectedOn: r.inspectedOn ?? '',
@@ -409,7 +410,7 @@ function Detail({ id }: { id: string }) {
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: inspectionFileUrl(r.id, x.id), label: td('photoN', { n: k + 1 }) }))} index={i} className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={thumbUrl(inspectionFileUrl(r.id, f.id))} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>

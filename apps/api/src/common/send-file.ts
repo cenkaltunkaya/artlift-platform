@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import { thumbnail, wantsThumbnail } from './thumbnail.js';
 
 /**
  * Content-Disposition başlığı. HTTP başlığına ASCII dışı karakter (ş, ı, ğ, İ...) yazılamaz; Node bu durumda hata atar
@@ -47,9 +48,12 @@ export function sendDownload(res: Response, buffer: Buffer, filename: string, mi
  * Denetim 24.12.2026 (guvenlik-26): depodaki dosya akışını yanıta bağlar. Dosya kayıtta var ama diskte yoksa (disk
  * sorunu, yarım geri yükleme) akış "error" olayı verir; dinleyen olmayınca Node süreci tamamen kapanıyor ve o anda
  * çalışan herkesin işi yarıda kalıyordu. Artık yalnız bu istek "dosya bulunamadı" (404) alır, program çalışmaya devam eder.
+ *
+ * Fotoğraf adresi `?w=320` ile istenmişse küçük önizleme gönderilir (`thumbnail.ts`). Buraya gelen istek yetki
+ * denetiminden geçmiştir; önizleme asıl dosyayla aynı kurala bağlıdır.
  */
 export function pipeFile(res: Response, stream: NodeJS.ReadableStream) {
-  stream.once('error', (e: NodeJS.ErrnoException) => {
+  const fail = (e: NodeJS.ErrnoException) => {
     // eslint-disable-next-line no-console
     console.error(`[dosya] okunamadı: ${e.code ?? e.message}`);
     if (res.headersSent) {
@@ -58,6 +62,20 @@ export function pipeFile(res: Response, stream: NodeJS.ReadableStream) {
     }
     for (const h of ['Content-Type', 'Content-Disposition', 'Cache-Control', 'Content-Length']) res.removeHeader(h);
     res.status(404).json({ code: 'FILE_MISSING', messageKey: 'errors.file_missing' });
-  });
+  };
+  if (wantsThumbnail(res.req.query.w, res.getHeader('Content-Type'))) {
+    sendThumbnail(res, stream).catch(fail);
+    return;
+  }
+  stream.once('error', fail);
   stream.pipe(res);
+}
+
+async function sendThumbnail(res: Response, stream: NodeJS.ReadableStream) {
+  const chunks: Buffer[] = [];
+  for await (const c of stream) chunks.push(c as Buffer);
+  const source = Buffer.concat(chunks);
+  const small = await thumbnail(source);
+  if (small) res.setHeader('Content-Type', 'image/webp');
+  res.end(small ?? source);
 }

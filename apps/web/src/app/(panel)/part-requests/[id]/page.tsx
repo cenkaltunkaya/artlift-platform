@@ -57,6 +57,7 @@ import {
 import { useCan, useMe } from '@/lib/session';
 import { useStockFormat } from '@/lib/stock';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 type Line = {
   key: string;
@@ -551,7 +552,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                       <MediaLink key={fid} items={r.photoFileIds.map((x, k) => ({ url: photo(x), label: t('photo', { n: k + 1 }) }))} index={i} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img loading="lazy" decoding="async"
-                          src={photo(fid)}
+                          src={thumbUrl(photo(fid))}
                           alt={t('photo', { n: i + 1 })}
                           className="aspect-square w-full rounded-lg border border-line object-cover"
                         />

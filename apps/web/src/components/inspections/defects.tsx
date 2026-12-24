@@ -22,6 +22,7 @@ import { compressImage } from '@/lib/maintenance';
 import type { WorkOrderSettingsView } from '@/lib/work-orders';
 import { ColorName, ColorPicker, DefectStatusBadge, ResponsibilityBadge } from './badges';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 type Source = 'en81' | 'tasks' | 'free';
 
@@ -365,7 +366,7 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
                 {d.photoFileId && (
                   <MediaLink items={[{ url: inspectionFileUrl(inspection.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={inspectionFileUrl(inspection.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={thumbUrl(inspectionFileUrl(inspection.id, d.photoFileId))} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 )}
               </div>

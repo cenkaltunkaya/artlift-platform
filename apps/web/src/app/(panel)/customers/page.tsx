@@ -14,6 +14,7 @@ import { BalanceText } from '@/components/account/parts';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
+import { SortTh } from '@/components/ui/sort-th';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
@@ -42,18 +43,22 @@ function CustomersList() {
   const [archived, setArchived] = useState<ArchiveFilter>(() => pickParam(params, 'archived', ARCHIVE_FILTERS) || 'false');
   const [q, setQ] = useState(params.get('q') ?? '');
   const [cstatus, setCstatus] = useState<'ACTIVE' | 'PROSPECT' | 'all'>(() => pickParam(params, 'status', CSTATUS) || 'ACTIVE');
+  // Sütun başlığına tıklayınca sıralama (24.12.2026 denetim, ekran-masaustu-saha-04); adreste tutulur.
+  const [sort, setSort] = useState(() => (/^-?[a-zA-Z]{1,20}$/.test(params.get('sort') ?? '') ? params.get('sort')! : ''));
   const query = useDeferredValue(q.trim());
   const urlFilters = new URLSearchParams();
   if (archived !== 'false') urlFilters.set('archived', archived);
   if (cstatus !== 'ACTIVE') urlFilters.set('status', cstatus);
   if (query) urlFilters.set('q', query);
+  if (sort) urlFilters.set('sort', sort);
   useFiltersInUrl(urlFilters);
 
   const list = useInfiniteQuery({
-    queryKey: ['customers', archived, query, cstatus],
+    queryKey: ['customers', archived, query, cstatus, sort],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ archived, limit: '50', customerStatus: cstatus });
       if (query) p.set('q', query);
+      if (sort) p.set('sort', sort);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Customer>>(`/customers?${p}`);
     },
@@ -164,11 +169,11 @@ function CustomersList() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.contact')}</th>
+                  <SortTh k="name" sort={sort || 'name'} onSort={setSort}>{t('col.name')}</SortTh>
+                  <SortTh k="contact" sort={sort} onSort={setSort}>{t('col.contact')}</SortTh>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.buildings')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.elevators')}</th>
+                  <SortTh k="buildings" sort={sort} onSort={setSort} end firstDesc>{t('col.buildings')}</SortTh>
+                  <SortTh k="elevators" sort={sort} onSort={setSort} end firstDesc>{t('col.elevators')}</SortTh>
                   {showBalance && <th className="px-4 py-2.5 text-end font-medium">{t('col.balance')}</th>}
                   <th className="w-8" />
                 </tr>

@@ -44,6 +44,26 @@ type StartInput = z.output<typeof startMaintenanceSchema>;
 type CompleteInput = z.output<typeof completeMaintenanceSchema>;
 type ListQuery = z.output<typeof maintenanceListSchema> & { elevatorId?: string };
 
+/** Bakım listesinde sütuna göre sıralama (ekran-masaustu-saha-04); bilinmeyen anahtar varsayılan sıra. */
+function maintenanceOrder(sort: string | undefined): Prisma.MaintenanceOrderByWithRelationInput[] {
+  const dir: Prisma.SortOrder = sort?.startsWith('-') ? 'desc' : 'asc';
+  const base: Prisma.MaintenanceOrderByWithRelationInput[] = [{ status: 'asc' }, { plannedDate: { sort: 'asc', nulls: 'last' } }, { completedAt: 'desc' }, { id: 'asc' }];
+  switch (sort?.replace(/^-/, '')) {
+    case 'elevator':
+      return [{ elevator: { building: { name: dir } } }, { elevator: { name: dir } }, { id: 'asc' }];
+    case 'planned':
+      return [{ plannedDate: { sort: dir, nulls: 'last' } }, { id: 'asc' }];
+    case 'technician':
+      return [{ elevator: { maintenanceTechnician: { firstName: dir } } }, { elevator: { maintenanceTechnician: { lastName: dir } } }, ...base];
+    case 'status':
+      return [{ status: dir }, { plannedDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }];
+    case 'date':
+      return [{ completedAt: { sort: dir, nulls: 'last' } }, { id: 'asc' }];
+    default:
+      return base;
+  }
+}
+
 export { FILE_MAX_BYTES, PHOTO_MAX } from '../field/uploads.js';
 
 type ViewCheck = { performedById: string | null; assignedTechnicianId: string | null; reassignedAt: Date | null; elevator: { maintenanceTechnicianId: string | null } };
@@ -271,9 +291,7 @@ export class MaintenanceService {
       const rows = await tx.maintenance.findMany({
         where,
         select: listSelect,
-        orderBy: q.elevatorId
-          ? [{ period: 'desc' }]
-          : [{ status: 'asc' }, { plannedDate: { sort: 'asc', nulls: 'last' } }, { completedAt: 'desc' }, { id: 'asc' }],
+        orderBy: q.elevatorId ? [{ period: 'desc' }] : maintenanceOrder(q.sort),
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });

@@ -94,3 +94,31 @@ test('para-04: malzeme arama klavyeyle çalışır: yaz, aşağı ok, Enter ekle
   await expect(search).toHaveValue('');
   await expect(page.getByText('Henüz kalem yok')).toHaveCount(0);
 });
+
+test('saha-04/05: cariler tablosu başlığa tıklayınca sıralanır; bakiye sütunu görünür, uzun ad telefonu kırmaz', async ({ page }) => {
+  await loginOwner(page);
+  const t = tag();
+  const long = `E2E Sıra ${t} A ${'Çok Uzun Cari Adı '.repeat(5)}`.trim();
+  const a = await registry(page, long, { customer: { contactName: 'Zeki Uzun', phone: '0532 420 30 02' } });
+  await registry(page, `E2E Sıra ${t} B`, { customer: { contactName: 'Ali Kısa', phone: '0532 420 30 05' } });
+  await mk(page, '/account/entries', { customerId: a.c.id, direction: 'DEBIT', amount: '750', vatRate: '0', description: 'Deneme', reason: 'Liste bakiyesi' });
+  await page.goto(`/customers?q=${encodeURIComponent(`E2E Sıra ${t}`)}`);
+  const rows = page.locator('table tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText(`E2E Sıra ${t} A`);
+  // saha-05: bakiye sütunu; telefon tek satır (hücre yüksekliği tek satırlık).
+  await expect(page.getByRole('columnheader', { name: 'Bakiye' })).toBeVisible();
+  await expect(rows.nth(0)).toContainText('₺750,00');
+  const phone = rows.nth(0).getByText('+90 532 420 30 02');
+  expect((await phone.boundingBox())!.height).toBeLessThan(30);
+  // saha-04: ada göre azalan.
+  const nameTh = page.getByRole('columnheader', { name: 'Cari' });
+  await expect(nameTh).toHaveAttribute('aria-sort', 'ascending');
+  await nameTh.getByRole('button').click();
+  await expect(nameTh).toHaveAttribute('aria-sort', 'descending');
+  await expect(rows.nth(0)).toContainText(`E2E Sıra ${t} B`);
+  await expect(page).toHaveURL(/sort=-name/);
+  // Yetkiliye göre artan: Ali önce.
+  await page.getByRole('columnheader', { name: 'Yetkili' }).getByRole('button').click();
+  await expect(rows.nth(0)).toContainText('Ali Kısa');
+});

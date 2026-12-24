@@ -20,6 +20,7 @@ import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/m
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import { setLabelIds } from '@/lib/labels';
+import { SortTh } from '@/components/ui/sort-th';
 import { useCan } from '@/lib/session';
 import type { Elevator, Page, StaffRef } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
@@ -41,6 +42,8 @@ function ElevatorsList() {
   // Ar-Ge tur 11: "Garantisi bitenler (60 gün)" (garanti bitişi bugünden itibaren 60 gün içinde)
   const [warranty, setWarranty] = useState(() => (params.get('warranty') === 'EXPIRING' ? 'EXPIRING' : ''));
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Sütun başlığına tıklayınca sıralama (24.12.2026 denetim, ekran-masaustu-saha-04); adreste tutulur.
+  const [sort, setSort] = useState(() => (/^-?[a-zA-Z]{1,20}$/.test(params.get('sort') ?? '') ? params.get('sort')! : ''));
   const query = useDeferredValue(q.trim());
   const urlFilters = new URLSearchParams();
   if (archived !== 'false') urlFilters.set('archived', archived);
@@ -50,6 +53,7 @@ function ElevatorsList() {
   if (runState) urlFilters.set('runState', runState);
   if (warranty) urlFilters.set('warranty', warranty);
   if (query) urlFilters.set('q', query);
+  if (sort) urlFilters.set('sort', sort);
   useFiltersInUrl(urlFilters);
   const canPrint = can('elevator.print_label');
   const canAssign = can('elevator.assign_technician');
@@ -62,7 +66,7 @@ function ElevatorsList() {
   const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
 
   const list = useInfiniteQuery({
-    queryKey: ['elevators', archived, query, region, label, tech, runState, warranty],
+    queryKey: ['elevators', archived, query, region, label, tech, runState, warranty, sort],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ archived, limit: '100' });
       if (query) p.set('q', query);
@@ -71,6 +75,7 @@ function ElevatorsList() {
       if (tech) p.set('technicianId', tech);
       if (runState) p.set('runState', runState);
       if (warranty) p.set('warranty', warranty);
+      if (sort) p.set('sort', sort);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Elevator>>(`/elevators?${p}`);
     },
@@ -246,11 +251,11 @@ function ElevatorsList() {
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {canSelect && <th className="w-10" />}
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.building')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.region')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.label')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.technician')}</th>
+                  <SortTh k="name" sort={sort} onSort={setSort}>{t('col.name')}</SortTh>
+                  <SortTh k="building" sort={sort || 'building'} onSort={setSort}>{t('col.building')}</SortTh>
+                  <SortTh k="region" sort={sort} onSort={setSort}>{t('col.region')}</SortTh>
+                  <SortTh k="label" sort={sort} onSort={setSort}>{t('col.label')}</SortTh>
+                  <SortTh k="technician" sort={sort} onSort={setSort}>{t('col.technician')}</SortTh>
                   <th className="w-8" />
                 </tr>
               </thead>

@@ -666,7 +666,8 @@ export default function DispatchPage() {
         </Card>
         <Card data-testid="dispatch-techs" className={cn('flex min-w-0 flex-col gap-3 p-3 md:max-h-[calc(100dvh-12rem)] md:overflow-y-auto', tab !== 'technicians' && 'max-md:hidden')}>
           {loading || techSection}
-          <p className="text-xs text-muted">{t('privacy')}</p>
+          {/* Yüklenirken gösterilmez: liste gelince aşağı itilip sayfayı zıplatmasın (hiz-erisilebilirlik-07). */}
+          {!q.isPending && <p className="text-xs text-muted">{t('privacy')}</p>}
         </Card>
         <Card id="dispatch-map" className={cn('flex min-w-0 flex-col gap-2 p-3 md:max-xl:order-first md:max-xl:col-span-2 xl:sticky xl:top-4', tab !== 'map' && 'max-md:hidden', !mapOpen && 'md:max-xl:hidden', !mapOn && 'md:hidden')}>
           <h2 className="sr-only">{t('tabs.map')}</h2>

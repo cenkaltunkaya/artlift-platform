@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
 import { DISPATCH_COLORS, DispatchMap, type MapPoint } from '@/components/dispatch/dispatch-map';
+import { hasMapsKey } from '@/components/registry/location-picker';
 import { useBoardAssign, type AssignJob, type AssignTarget, type Overlay } from '@/components/dispatch/use-board-assign';
 import { AssignPicker, useTechnicianOptions } from '@/components/faults/assign-picker';
 import { FaultTargetBadge } from '@/components/faults/target-badge';
@@ -487,7 +488,8 @@ export default function DispatchPage() {
                     {x.onCall && <Badge tone="brand">{t('tech.onCall')}</Badge>}
                     {x.onLeave && <Badge tone="warning">{t('tech.onLeave')}</Badge>}
                     {x.onSite && <Badge tone="success">{t('tech.onSite')}</Badge>}
-                    {!x.onLeave && x.attendance && (
+                    {/* 24.12.2026 denetim (ekran-masaustu-saha-14): "Sahada" yazarken "Günü başlatmadı" yazmaz (çelişkili görünüyordu). */}
+                    {!x.onLeave && x.attendance && !(x.onSite && !x.attendance.checkedIn) && (
                       <Badge tone={x.attendance.checkedIn ? 'success' : 'neutral'}>
                         {x.attendance.checkedIn ? t('tech.checkedIn') : x.attendance.endedAt ? t('tech.dayEnded') : t('tech.notStarted')}
                       </Badge>
@@ -547,6 +549,7 @@ export default function DispatchPage() {
     </section>
   );
 
+  const mapOn = hasMapsKey();
   const legend = (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label={t('map.legend')}>
       {(['TRAPPED', 'URGENT', 'NORMAL', 'MAINTENANCE', 'TECH'] as const).map((k) => (
@@ -584,7 +587,13 @@ export default function DispatchPage() {
                 { key: 'trapped', label: t('band.trapped'), value: counts.trapped, tone: 'danger', alert: counts.trapped > 0 },
                 { key: 'pool', label: t('band.pool'), value: counts.pool, tone: 'warning' },
                 { key: 'open', label: t('band.open'), value: b!.faults.length, tone: 'neutral' },
-                ...(b!.maintenances ? [{ key: 'maint', label: t('band.maintenance'), value: b!.maintenances.length, tone: 'brand' as const }] : []),
+                // Günün bakımı = bugüne planlı bekleyenler + bugün yapılanlar; ikisi ayrı yazılır (Bakım listesindeki "Bugün" ile aynı sayı).
+                ...(b!.maintenances
+                  ? [
+                      { key: 'maint', label: t('band.maintenancePending'), value: b!.maintenances.filter((m) => m.state !== 'DONE').length, tone: 'brand' as const },
+                      { key: 'maintDone', label: t('band.maintenanceDone'), value: b!.maintenances.filter((m) => m.state === 'DONE').length, tone: 'success' as const },
+                    ]
+                  : []),
                 ...(b!.overdueMaintenances ? [{ key: 'overdue', label: t('band.overdue'), value: b!.overdueMaintenances, tone: 'danger' as const, href: '/maintenance?when=OVERDUE' }] : []),
               ]
             : undefined
@@ -623,7 +632,8 @@ export default function DispatchPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
+      {/* Harita anahtarı yokken bilgisayarda boş harita sütunu gösterilmez; liste ve teknisyenler genişler. */}
+      <div className={cn('grid gap-4 lg:items-start', mapOn ? 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,1.25fr)]' : 'lg:grid-cols-2')}>
         <Card className={cn('flex flex-col gap-5 p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto', tab !== 'list' && 'max-lg:hidden')}>
           {loading}
           {faultsSection}
@@ -634,7 +644,7 @@ export default function DispatchPage() {
           {techSection}
           <p className="text-xs text-muted">{t('privacy')}</p>
         </Card>
-        <Card className={cn('flex flex-col gap-2 p-3 lg:sticky lg:top-4', tab !== 'map' && 'max-lg:hidden')}>
+        <Card className={cn('flex flex-col gap-2 p-3 lg:sticky lg:top-4', tab !== 'map' && 'max-lg:hidden', !mapOn && 'lg:hidden')}>
           <h2 className="sr-only">{t('tabs.map')}</h2>
           <DispatchMap
             points={points}
@@ -667,6 +677,7 @@ export default function DispatchPage() {
           {unplaced > 0 && <p className="text-xs text-muted">{t('map.unplaced', { count: unplaced })}</p>}
         </Card>
       </div>
+      {!mapOn && <p data-testid="dispatch-no-map-note" className="text-xs text-muted max-lg:hidden">{t('map.noKey')}</p>}
       {b && !b.faults.length && !b.maintenances?.length && !b.technicians.length && <EmptyState icon={<MapPinned />} title={t('emptyTitle')} />}
       {picker && (
         <AssignPicker

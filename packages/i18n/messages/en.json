@@ -3958,7 +3958,9 @@
       "pool": "In pool",
       "open": "Open faults",
       "maintenance": "Maintenance today",
-      "overdue": "Overdue maintenance"
+      "overdue": "Overdue maintenance",
+      "maintenancePending": "Maintenance due today",
+      "maintenanceDone": "Maintenance done today"
     },
     "faults": {
       "title": "Open faults",

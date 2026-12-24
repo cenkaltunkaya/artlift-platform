@@ -105,7 +105,8 @@ test('ana sayfa, dağıtım panosu (harita) ve bina kartı politika ihlali olmad
     // Harita anahtarlı derleme: Google betiği 'strict-dynamic' ile yüklenir.
     await expect.poll(() => page.evaluate(() => typeof (window as unknown as { google?: { maps?: unknown } }).google?.maps), { timeout: 20_000 }).toBe('object');
   } else {
-    await expect(page.getByTestId('dispatch-map-info')).toBeVisible();
+    // Anahtar yokken bilgisayarda harita sütunu gizlenir, altta kısa not durur (24.12.2026, ekran-masaustu-saha-14).
+    await expect(page.locator('[data-testid=dispatch-no-map-note]:visible, [data-testid=dispatch-map-info]:visible').first()).toBeVisible();
   }
 
   await page.goto(`/buildings/${b.id}`);

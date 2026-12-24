@@ -3958,7 +3958,9 @@
       "pool": "Havuzda",
       "open": "Açık arıza",
       "maintenance": "Günün bakımı",
-      "overdue": "Geciken bakım"
+      "overdue": "Geciken bakım",
+      "maintenancePending": "Bugün bekleyen bakım",
+      "maintenanceDone": "Bugün yapılan bakım"
     },
     "faults": {
       "title": "Açık arızalar",

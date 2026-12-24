@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { loginOwner, resetOwnerLocale } from './helpers';
 
 /**
  * Cenk 22.12.2026 (iPhone): (1) dil Ayarlar'da, kalıcı; (2) Profilim'den fotoğraf; (3) avatardan açılan Profilim'den
@@ -64,20 +64,25 @@ test('dil Ayarlar > Dil bölümünden değişir; hesapta kalır, başka cihazda 
   await page.goto('/settings');
   // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
   await page.getByRole('button', { name: 'Dil', exact: true }).click();
-  await page.getByRole('radiogroup', { name: 'Dil' }).locator('label', { hasText: 'English' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  // test-23: test yarıda düşse de ortak hesap İngilizce kalmasın.
+  try {
+    await page.getByRole('radiogroup', { name: 'Dil' }).locator('label', { hasText: 'English' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
-  // Başka cihaz: çerez yok, giriş ekranı Türkçe; giriş yapınca hesaptaki dil (English) gelir.
-  const other = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 } });
-  const p2 = await other.newPage();
-  await loginOwner(p2);
-  await p2.goto('/profile');
-  await expect(p2.getByRole('heading', { level: 1, name: 'My profile' })).toBeVisible();
-  await p2.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
-  await expect(p2.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
-  await other.close();
+    // Başka cihaz: çerez yok, giriş ekranı Türkçe; giriş yapınca hesaptaki dil (English) gelir.
+    const other = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 } });
+    const p2 = await other.newPage();
+    await loginOwner(p2);
+    await p2.goto('/profile');
+    await expect(p2.getByRole('heading', { level: 1, name: 'My profile' })).toBeVisible();
+    await p2.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
+    await expect(p2.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
+    await other.close();
+  } finally {
+    await resetOwnerLocale(browser);
+  }
   await ctx.close();
 });
 

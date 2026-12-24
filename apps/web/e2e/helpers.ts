@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 export const OWNER_PHONE = process.env.E2E_OWNER_PHONE ?? '0500 000 00 00';
 const SEED_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? 'Degistir123';
@@ -27,6 +27,24 @@ export async function loginOwner(page: Page) {
     await page.waitForURL((u) => !u.pathname.startsWith('/change-password'));
   }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+/**
+ * Denetim test-23: ortak yetkili hesabının dilini Türkçeye geri alır. Dil değiştiren testler bunu `finally` içinde
+ * çağırır; test yarıda düşse de hesap İngilizce kalmaz (yoksa Türkçe yazı arayan sonraki bütün testler de düşer).
+ * Arayüz diline bağlı değildir: ayrı bağlamda doğrudan API ile giriş yapar.
+ */
+export async function resetOwnerLocale(browser: Browser) {
+  const ctx = await browser.newContext();
+  try {
+    const H = { 'x-requested-with': 'artlift' };
+    const login = await ctx.request.post('/api/v1/auth/login', { headers: H, data: { phone: OWNER_PHONE, password: STRONG } });
+    expect(login.status(), await login.text()).toBe(200);
+    const r = await ctx.request.patch('/api/v1/me', { headers: H, data: { locale: 'tr' } });
+    expect(r.status(), await r.text()).toBe(200);
+  } finally {
+    await ctx.close();
+  }
 }
 
 /** Her çalıştırmada farklı bir test telefonu (05 39X ...). */

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, resetOwnerLocale } from './helpers';
 
 test('giriş yapmamış kullanıcı giriş ekranına yönlenir', async ({ page }) => {
   await page.goto('/users');
@@ -89,27 +89,32 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech).toHaveURL(/\/login/);
 });
 
-test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context }) => {
+test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context, browser }) => {
   await loginOwner(page);
-  // Cenk 22.12.2026: dil seçimi üst çubukta da kişi menüsünde de yok; Ayarlar > Kişisel > Dil ve Profilim > Dil'de.
-  await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
-  await page.getByTestId('user-menu').click();
-  await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await page.goto('/settings');
-  // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
-  await page.getByRole('button', { name: 'Dil', exact: true }).click();
-  const group = page.getByRole('radiogroup', { name: 'Dil' });
-  await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
-  await group.locator('label', { hasText: 'English' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await page.goto('/profile');
-  await page.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
-  await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
-  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  // test-23: test yarıda düşse de ortak hesap İngilizce kalmasın.
+  try {
+    // Cenk 22.12.2026: dil seçimi üst çubukta da kişi menüsünde de yok; Ayarlar > Kişisel > Dil ve Profilim > Dil'de.
+    await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
+    await page.getByTestId('user-menu').click();
+    await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.goto('/settings');
+    // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
+    await page.getByRole('button', { name: 'Dil', exact: true }).click();
+    const group = page.getByRole('radiogroup', { name: 'Dil' });
+    await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
+    await group.locator('label', { hasText: 'English' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await page.goto('/profile');
+    await page.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
+    await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  } finally {
+    await resetOwnerLocale(browser);
+  }
 });
 
 /**

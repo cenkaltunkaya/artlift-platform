@@ -28,6 +28,7 @@ export default function FieldLayout() {
       <Stack.Screen name="remote-elevator" options={{ title: t('remote.title') }} />
       <Stack.Screen name="new-fault" options={{ title: t('mobileToday.fault.title') }} />
       <Stack.Screen name="payments/new" options={{ title: tc('title') }} />
+      <Stack.Screen name="payments/index" options={{ title: t('cash.link') }} />
     </Stack>
   );
 }

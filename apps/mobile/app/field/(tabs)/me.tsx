@@ -10,10 +10,13 @@ import { AttendanceCard } from '../../../src/field/attendance-card';
  */
 export default function FieldMe() {
   const t = useTranslations('mobile.field.mobileToday');
+  const tf = useTranslations('mobile.field');
   const { session } = useApp();
   const perms = session.status === 'signedIn' ? session.me.permissions : [];
   const work: AppLink[] = [
     ...(perms.includes('payment.collect') ? [{ label: t('collect'), onPress: () => router.push('/field/payments/new'), testID: 'me-collect' }] : []),
+    // mobil-21: üstümdeki para ve aldığım tahsilatlar (makbuz numaralarıyla).
+    ...(perms.includes('payment.collect') ? [{ label: tf('cash.link'), onPress: () => router.push('/field/payments'), testID: 'me-cash' }] : []),
     { label: t('me.stock'), onPress: () => router.push('/field/stock'), testID: 'me-stock' },
   ];
   const web = [

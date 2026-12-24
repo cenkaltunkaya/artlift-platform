@@ -11177,7 +11177,13 @@
         "notFound": "Bu kodla asansör bulunamadı ya da görme yetkiniz yok."
       },
       "completedShow": "Tamamlananları göster ({count})",
-      "completedHide": "Tamamlananları gizle ({count})"
+      "completedHide": "Tamamlananları gizle ({count})",
+      "cash": {
+        "link": "Kasam",
+        "waiting": "Telefonda gönderilmeyi bekleyen {count} tahsilat var; gönderilince burada görünür.",
+        "offline": "Kasanız çekim varken görünür. Bağlantı gelince aşağı çekip yenileyin.",
+        "handoverHint": "\"Üzerimde\" yazan tahsilatları ofise teslim etmeniz bekleniyor."
+      }
     },
     "office": {
       "notifications": "Bildirimler",

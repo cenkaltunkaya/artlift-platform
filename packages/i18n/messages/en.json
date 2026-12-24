@@ -11177,7 +11177,13 @@
         "notFound": "No elevator was found with this code, or you are not allowed to see it."
       },
       "completedShow": "Show completed ({count})",
-      "completedHide": "Hide completed ({count})"
+      "completedHide": "Hide completed ({count})",
+      "cash": {
+        "link": "My cash",
+        "waiting": "{count, plural, one {# collection is} other {# collections are}} waiting on this phone; they appear here once sent.",
+        "offline": "Your cash is shown when you are online. Pull down to refresh once connected.",
+        "handoverHint": "Collections marked \"With me\" are expected to be handed over to the office."
+      }
     },
     "office": {
       "notifications": "Notifications",

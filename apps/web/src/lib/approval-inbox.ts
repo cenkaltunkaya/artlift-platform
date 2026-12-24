@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import type { FieldChargePage } from '@/lib/account';
 import type { DeletionRequestRow } from '@/lib/account-deletion';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import type { InspectionPage } from '@/lib/inspections';
@@ -80,6 +81,10 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
 
   const qr = useQuery({ queryKey: ['approval-inbox', 'qr'], queryFn: () => api<QrPermissionPage>('/field/qr-permissions?status=PENDING&limit=20'), enabled: seeQr, staleTime: 10_000, refetchInterval: 20_000 });
 
+  // Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça/servis; ofis fiyat girip borç yazar.
+  const seeFieldCharges = can('account.manage');
+  const fieldCharges = useQuery({ queryKey: ['account', 'field-charges', 'PENDING'], queryFn: () => api<FieldChargePage>('/account/field-charges'), enabled: seeFieldCharges, staleTime: STALE, refetchInterval: EVERY });
+
   const s = staff.data;
   const counts = {
     staff: s ? s.leaves.length + s.advances.length + s.expenses.length + s.estimatedCheckOuts.length : 0,
@@ -90,6 +95,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     unprocessed: unprocessed.data?.openCount ?? 0,
     deletion: deletion.data?.length ?? 0,
     qr: qr.data?.count ?? 0,
+    fieldCharges: fieldCharges.data?.count ?? 0,
   };
   // Görünürlük gerçek yetkiye göredir (gecikme yalnız sorguyu bekletir; menü öğesi baştan görünür).
   const visible = {
@@ -101,6 +107,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     unprocessed: can0('field.unprocessed'),
     deletion: can0('user.archive'),
     qr: can0('maintenance.manage'),
+    fieldCharges: can0('account.manage'),
   };
   const loading =
     !started ||
@@ -111,7 +118,8 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     (seeInspections && inspections.isLoading) ||
     (seeUnprocessed && unprocessed.isLoading) ||
     (seeDeletion && deletion.isLoading) ||
-    (seeQr && qr.isLoading);
+    (seeQr && qr.isLoading) ||
+    (seeFieldCharges && fieldCharges.isLoading);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return {
     any: Object.values(visible).some(Boolean),
@@ -119,7 +127,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     counts,
     total,
     loading,
-    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data },
+    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data, fieldCharges: fieldCharges.data },
     refetchStaff: staff.refetch,
   };
 }

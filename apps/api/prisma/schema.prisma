@@ -406,6 +406,7 @@ model Customer {
   callNotes      CallNote[]
   conversations  Conversation[]
   tasks          Task[]
+  fieldCharges   FieldCharge[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -3281,4 +3282,34 @@ model ConversationMessage {
 
   @@index([tenantId, conversationId, createdAt])
   @@map("conversation_message")
+}
+
+/// Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı arıza servisi. Form başına tek satır;
+/// ofis fiyat girip borç yazar ya da ücretsiz der. Kendiliğinden borç yazılmaz. Satırlarda fiyat tutulmaz.
+model FieldCharge {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  /// FAULT / MAINTENANCE
+  refType        String    @map("ref_type")
+  refId          String    @map("ref_id") @db.Uuid
+  refNumber      String    @default("") @map("ref_number")
+  customerId     String    @map("customer_id") @db.Uuid
+  customer       Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId     String    @map("building_id") @db.Uuid
+  elevatorId     String    @map("elevator_id") @db.Uuid
+  technicianId   String?   @map("technician_id") @db.Uuid
+  /// [{ kind: PART | SERVICE, materialId, name, quantity, unit }]
+  lines          Json      @default("[]")
+  /// PENDING / CHARGED / WAIVED
+  status         String    @default("PENDING")
+  decidedById    String?   @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+  note           String    @default("")
+  accountEntryId String?   @map("account_entry_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+
+  @@unique([tenantId, refType, refId])
+  @@index([tenantId, status, createdAt])
+  @@map("field_charge")
 }

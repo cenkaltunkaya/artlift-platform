@@ -56,6 +56,7 @@ import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
 import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
 import { approvedFaultParts } from './approved-parts.js';
+import { FieldChargeService } from '../account/field-charge.service.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
@@ -206,6 +207,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     private readonly account: AccountService,
     private readonly messages: MessageService,
     private readonly surveys: SurveyService,
+    private readonly fieldCharges: FieldChargeService,
   ) {}
 
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
@@ -1369,6 +1371,22 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             publicToken: newPublicToken(),
             version: { increment: 1 },
           },
+        });
+        // Denetim 24.12.2026 (urun-01): teklifsiz kullanılan parça ve sözleşme dışı servis ofisin "faturalanacak" kuyruğuna
+        // düşer (kendiliğinden borç yazılmaz). Onaylı teklifin kapsadığı parçalar hariç.
+        const covered = await approvedFaultParts(tx, id);
+        await this.fieldCharges.queueTx(tx, {
+          tenantId: auth.tenantId,
+          refType: 'FAULT',
+          refId: id,
+          refNumber: f.number,
+          elevatorId: f.elevatorId,
+          technicianId: auth.userId,
+          parts,
+          covered,
+          hasQuote: covered.length > 0 || (await tx.quote.count({ where: { faultId: id, status: 'APPROVED', deletedAt: null } })) > 0,
+          at: resolvedAt,
+          locale: await this.account.locale(auth.tenantId),
         });
         // Asansörün durumu son kapatılan arızadan gelir.
         await tx.elevator.update({ where: { id: f.elevatorId }, data: { runState: input.runState } });

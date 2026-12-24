@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test';
+import { loginOwner, withOpenHours } from './helpers';
+
+/** Denetim 24.12.2026 — ürün analisti maddeleri (urun-…). Kararlar: docs/01 "Ürün denetimi kararları". */
+const H = { 'x-requested-with': 'artlift' };
+const SHOTS = process.env.URUN_SHOTS;
+const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
+
+async function post(page: Page, url: string, data: object, status = 201) {
+  const r = await page.request.post(`/api/v1${url}`, { headers: H, data });
+  expect(r.status(), `${url}: ${await r.text()}`).toBe(status);
+  return r.json();
+}
+async function shot(page: Page, name: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+}
+/** Taşma denetimi: sayfa yatayda kaymamalı. */
+async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+}
+
+test('urun-01: sahada kullanılan parça ofisin kuyruğuna düşer; fiyat girilip borç yazılır', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const me = await (await page.request.get('/api/v1/me', { headers: H })).json();
+  const c = await post(page, '/customers', { name: `E2E Saha Borç ${tag}` });
+  const b = await post(page, '/buildings', { customerId: c.id, name: `E2E Saha Blok ${tag}`, managerName: 'Ali Veli', ...HERE });
+  const e = await post(page, '/elevators', { buildingId: b.id, name: 'A asansörü' });
+  const m = await post(page, '/materials', { name: `E2E Dedektör ${tag}`, unit: 'PIECE', salePrice: 1200, vatRate: 20 });
+  const number = await withOpenHours(page, async () => {
+    const f = await post(page, '/faults', { elevatorId: e.id, description: 'Kapı kapanmıyor', assigneeId: me.user.id });
+    await post(page, '/faults/arrive', { code: e.code, method: 'QR', location: HERE, faultId: f.id });
+    const done = await page.request.post(`/api/v1/faults/${f.id}/complete`, {
+      headers: H,
+      multipart: { data: JSON.stringify({ completedAt: new Date().toISOString(), runState: 'WORKING', cause: 'ORDINARY', managerInformed: true, note: 'Değişti', parts: [{ materialId: m.id, name: m.name, quantity: 2 }] }) },
+    });
+    expect(done.status(), await done.text()).toBe(201);
+    return (await done.json()).number as string;
+  });
+
+  // Onaylar kutusunda görünür
+  await page.goto('/staff/approvals');
+  const box = page.locator('#onay-fieldCharges');
+  await expect(box.getByRole('heading', { name: /Sahadan faturalanacak/ })).toBeVisible();
+  await shot(page, 'urun-01-onaylar');
+
+  await page.goto('/account/pending?tab=fieldCharges');
+  const row = page.getByTestId('field-charges').locator('li', { hasText: `E2E Saha Borç ${tag}` });
+  await expect(row).toContainText(number);
+  await expect(row).toContainText(`E2E Dedektör ${tag} × 2`);
+  await noOverflow(page);
+  await shot(page, 'urun-01-sonra');
+  await row.getByRole('button', { name: 'Borç yaz' }).click();
+  const dlg = page.getByRole('dialog');
+  // Malzeme kartındaki satış fiyatı öneri olarak gelir; servis satırına fiyat girilir
+  await expect(dlg.getByLabel(`E2E Dedektör ${tag} birim fiyatı`)).toHaveValue('1200');
+  await dlg.getByLabel('Sözleşme dışı arıza servisi birim fiyatı').fill('500');
+  await expect(dlg.getByText(/KDV hariç toplam:.*2\.900/)).toBeVisible();
+  await shot(page, 'urun-01-borc-yaz');
+  await dlg.getByRole('button', { name: 'Borç yaz' }).click();
+  await expect(page.getByText('Borç yazıldı')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  const bal = await (await page.request.get(`/api/v1/account/customers/${c.id}`, { headers: H })).json();
+  expect(bal.balance).toBe('3480.00');
+});

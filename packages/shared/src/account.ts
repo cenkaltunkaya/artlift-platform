@@ -516,3 +516,18 @@ export const portalPaySchema = z.object({
   /** Boşsa bakiyenin tamamı */
   amount: moneyGtZero.optional(),
 });
+
+/**
+ * Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı arıza servisi. Ofis her kalemin birim
+ * fiyatını (KDV hariç) girip borç yazar ya da gerekçeyle ücretsiz der. Kendiliğinden borç yazılmaz.
+ */
+export const FIELD_CHARGE_STATUSES = ['PENDING', 'CHARGED', 'WAIVED'] as const;
+export type FieldChargeStatus = (typeof FIELD_CHARGE_STATUSES)[number];
+export const fieldChargeListSchema = z.object({ status: z.enum(FIELD_CHARGE_STATUSES).default('PENDING') });
+export const fieldChargeChargeSchema = z.object({
+  /** Kalem sırasıyla birim fiyat (KDV hariç). 0 = bu kalem ücretsiz. */
+  prices: z.array(moneyText).min(1, 'errors.required').max(40),
+  vatRate: decimalText(2, 0, 100).default('20.00'),
+  note: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+export const fieldChargeWaiveSchema = z.object({ note: z.string().trim().min(3, 'errors.required').max(500, 'errors.too_long') });

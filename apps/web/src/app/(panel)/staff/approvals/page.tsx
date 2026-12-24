@@ -56,9 +56,9 @@ function Row({
   );
 }
 
-type Kind = 'qr' | 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion';
+type Kind = 'qr' | 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion' | 'fieldCharges';
 // QR izni en üstte: teknisyen sahada bekliyor (Ar-Ge tur 6 kalanları).
-const KINDS: Kind[] = ['qr', 'parts', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
+const KINDS: Kind[] = ['qr', 'parts', 'fieldCharges', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
 const MORE: Record<Kind, string> = {
   qr: '/staff/approvals',
   staff: '/staff/approvals',
@@ -68,6 +68,7 @@ const MORE: Record<Kind, string> = {
   inspections: '/inspections?tab=pending',
   unprocessed: '/field-unprocessed',
   deletion: '/account-deletion-requests',
+  fieldCharges: '/account/pending?tab=fieldCharges',
 };
 
 /** Tür başlığı: ad, sayı ve (listede gösterilenden fazlası varsa) tümünü açan bağlantı. */
@@ -173,6 +174,20 @@ export default function ApprovalsPage() {
                   title={`${r.building.name} – ${r.elevator.name}`}
                   text={t('partsText', { fault: r.fault.number, name: fullName(r.requestedBy), lines: r.lineCount, wait: r.minutesWaiting < 60 ? t('waitMin', { n: r.minutesWaiting }) : r.minutesWaiting < 1440 ? t('waitHour', { n: Math.floor(r.minutesWaiting / 60) }) : t('waitDay', { n: Math.floor(r.minutesWaiting / 1440) }) })}
                   end={<Badge>{t('kind.parts')}</Badge>}
+                />
+              ))}
+            </Section>
+          )}
+          {counts.fieldCharges > 0 && inbox.data.fieldCharges && (
+            <Section kind="fieldCharges" count={counts.fieldCharges} shown={Math.min(5, inbox.data.fieldCharges.rows.length)}>
+              {inbox.data.fieldCharges.rows.slice(0, 5).map((r) => (
+                <Row
+                  key={r.id}
+                  href="/account/pending?tab=fieldCharges"
+                  icon={<ReceiptText />}
+                  tone="warning"
+                  title={`${r.customer.name}${r.building ? ` – ${r.building.name}` : ''}`}
+                  text={t('fieldChargeRow', { count: r.lines.length, ref: r.refNumber })}
                 />
               ))}
             </Section>

@@ -407,3 +407,22 @@ export async function fieldCustomers(q: string): Promise<FieldCustomer[]> {
     return cached.filter((c) => words.every((w) => c.name.toLocaleLowerCase('tr').includes(w)));
   }
 }
+
+/** Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı servis; ofis fiyat girip borç yazar. */
+export type FieldChargeLine = { kind: 'PART' | 'SERVICE'; materialId: string | null; name: string; quantity: number; unit: string | null; code: string | null; suggestedPrice: Money | null; suggestedVatRate: string | null };
+export type FieldChargeRow = {
+  id: string;
+  refType: 'FAULT' | 'MAINTENANCE';
+  refId: string;
+  refNumber: string;
+  status: 'PENDING' | 'CHARGED' | 'WAIVED';
+  createdAt: string;
+  customer: { id: string; name: string };
+  building: { id: string; name: string } | null;
+  elevator: { id: string; code: string; name: string } | null;
+  technician: { id: string; firstName: string; lastName: string } | null;
+  lines: FieldChargeLine[];
+  note: string;
+  entry: { id: string; number: string; total: Money } | null;
+};
+export type FieldChargePage = { count: number; rows: FieldChargeRow[] };

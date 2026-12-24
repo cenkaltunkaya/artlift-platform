@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenCheck, ClipboardCheck, FileText, HardHat, ShieldAlert } from 'lucide-react';
+import { FieldCharges } from '@/components/account/field-charges';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -20,7 +21,7 @@ import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { MonthEndTabs } from '@/components/section-tabs';
 
-type Tab = 'maintenance' | 'redLabel' | 'repair' | 'workOrders';
+type Tab = 'maintenance' | 'redLabel' | 'repair' | 'workOrders' | 'fieldCharges';
 
 function MissingPriceList() {
   const t = useTranslations('account.pending');
@@ -297,7 +298,7 @@ function Pending() {
       <MonthEndTabs />
       <PageHeader icon={<BookOpenCheck />} title={t('title')} description={t('description')} />
       <div role="tablist" className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1">
-        {(['maintenance', 'redLabel', 'repair', 'workOrders'] as const).map((k) => (
+        {(['maintenance', 'redLabel', 'repair', 'workOrders', 'fieldCharges'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-10 shrink-0 flex-1 rounded-md px-3 text-sm font-medium whitespace-nowrap', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
             {t(`tab.${k}`)}
           </button>
@@ -308,6 +309,7 @@ function Pending() {
         {tab === 'redLabel' && <RedLabelHolds />}
         {tab === 'repair' && <RepairQuotes />}
         {tab === 'workOrders' && <WorkOrders />}
+        {tab === 'fieldCharges' && <FieldCharges />}
       </Card>
     </div>
   );

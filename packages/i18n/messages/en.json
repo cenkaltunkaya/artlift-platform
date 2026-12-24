@@ -1445,7 +1445,9 @@
         "statement_email": "Account statement emailed",
         "work_order_partial": "Partial charge (advance) for work order",
         "delete": "Account entry deleted",
-        "restore": "Account entry restored"
+        "restore": "Account entry restored",
+        "field_charge": "Parts/service used on site charged to the account",
+        "field_charge_waive": "Parts/service used on site marked free of charge"
       },
       "advance": {
         "unpay": "Advance payment undone",
@@ -2218,7 +2220,9 @@
     "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
     "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
     "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
-    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
+    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month.",
+    "field_charge_decided": "A decision has already been made for this record.",
+    "field_charge_price_count": "Enter a price for every line."
   },
   "customers": {
     "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
@@ -3094,7 +3098,10 @@
       "reversal": "Reversal: {number} – {text}",
       "bounced": "Bounced cheque {chequeNo}",
       "chainCancel": "Cancelled with linked records: {number}",
-      "testCleanup": "Test data cleanup"
+      "testCleanup": "Test data cleanup",
+      "fieldService": "Out-of-contract fault service",
+      "fieldChargeFault": "Fault {number} – used on site: {items}",
+      "fieldChargeMaintenance": "Maintenance {number} – used on site: {items}"
     },
     "asset": {
       "title": "Asset Handover Record",
@@ -7356,7 +7363,8 @@
         "maintenance": "Missing price",
         "redLabel": "Red label – awaiting decision",
         "repair": "Repair quotes",
-        "workOrders": "Work orders"
+        "workOrders": "Work orders",
+        "fieldCharges": "Used on site"
       },
       "noMissing": "No maintenance without a price",
       "price": "Price",
@@ -7409,7 +7417,27 @@
       "partialDescriptionHint": "e.g. 40% advance",
       "partialSave": "Charge",
       "partialDone": "Partial charge recorded",
-      "deliver": "Deliver"
+      "deliver": "Deliver",
+      "fcIntro": "Parts the technician recorded without a quote, and faults closed on lifts with no contract. Nothing is charged automatically: enter prices and choose \"Charge\", or close as \"Free\".",
+      "fcNone": "No site records waiting to be charged",
+      "fcFault": "Fault",
+      "fcMaintenance": "Maintenance",
+      "fcService": "Service",
+      "fcBy": "Technician: {name}",
+      "fcCharge": "Charge",
+      "fcWaive": "Free",
+      "fcChargeTitle": "{number}: charge",
+      "fcChargeText": "Enter each line's unit price excluding VAT. Use 0 for lines you will not charge. One debit line is written and queued for invoicing.",
+      "fcUnitPrice": "Unit price for {name}",
+      "fcQty": "qty {quantity}",
+      "fcVat": "VAT rate (%)",
+      "fcNet": "Total excl. VAT: {amount}",
+      "fcNote": "Note (optional)",
+      "fcWaiveTitle": "{number}: close as free",
+      "fcWaiveText": "No debit will be written for this record. Enter the reason (e.g. warranty, covered by contract).",
+      "fcReason": "Reason",
+      "fcCharged": "Charged",
+      "fcWaived": "Closed as free"
     },
     "invoicing": {
       "title": "To invoice and BAYT export",
@@ -9339,7 +9367,8 @@
         "unprocessed": "Unprocessed field records",
         "deletion": "Account deletion requests",
         "quotes": "Approved quotes not started",
-        "qr": "QR permission"
+        "qr": "QR permission",
+        "fieldCharges": "To charge from site"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -9387,7 +9416,8 @@
       },
       "allLists": "All records",
       "leaveOnCall": "On call on these dates",
-      "leaveOthers": "Also on leave: {names}"
+      "leaveOthers": "Also on leave: {names}",
+      "fieldChargeRow": "{count, plural, =1 {1 line} other {# lines}} · {ref}"
     },
     "settings": {
       "title": "Staff settings",

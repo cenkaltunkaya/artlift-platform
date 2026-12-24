@@ -1614,6 +1614,10 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **Asansör kartında teknisyen:** kart doğrudan açılınca veya yenilenince kayıtlı bakım/arıza teknisyeni doğru görünür ("Atanmadı" görünmez); kişi artık personel listesinde değilse "Kayıtlı kişi (personel listesinde yok)" yazar ve kaydet değeri bozmaz.
 - **Değişmeyenler (portal kuralları):** müşteri rolleri yalnız portal uçlarını kullanır; sakin binasındaki tüm arıza ve bakımları görür; iç not hiçbir müşteri rolüne gitmez.
 
+### Ürün denetimi kararları (24.12.2026 denetim, urun-… maddeleri)
+Cenk'in "hepsini işleme al" onayıyla, ürün analistinin bulguları için alınan kararlar. Karar sorusu yanıtsız kalan maddelerde denetimin önerdiği en güvenli yol uygulandı.
+- **Sahada teklifsiz kullanılan parça ve servis (urun-01):** teknisyen arıza ya da bakım formunda parça yazınca (onaylı teklifin kapsamadığı kısım) ve sözleşmesi olmayan asansörde arıza kapatınca kayıt ofise **"Sahadan faturalanacaklar"** kuyruğuna düşer (Ay sonu > Borç bekleyenler > "Sahada kullanılan" sekmesi ve Onaylar kutusu). **Kendiliğinden borç yazılmaz.** Ofis (cari yönetme yetkisi) her kalemin birim fiyatını girip **"Borç yaz"** der (tek borç satırı, faturalanacak) ya da gerekçeyle **"Ücretsiz"** der (garanti / sözleşme kapsamı). Malzeme kartındaki satış fiyatı ofise öneri olarak gelir. Karar bir kez verilir, işlem geçmişine yazılır. Teknisyen fiyatı ve kuyruğu görmez. Onaylı teklifle takılan parçalar kuyruğa girmez (borcu teklif yazar). "Onaysız, malzeme satış fiyatıyla kendiliğinden borç" seçeneği Cenk kararına bırakıldı (yapılmadı).
+
 ### Bekleyen işlemler — web (24.12.2026, Cenk isteği)
 
 Cenk: "Eleman kuyuda internet hiç çekmeyebiliyor. İşlemini aynen sürdürsün, program eksiksiz kaydetsin, internet gelince göndersin. Gitmeyenler 'Bekleyen İşlemler' menüsünde listelensin; internet gelince hepsi kendiliğinden işlensin; işlenmeyene 'Yeniden gönder' düğmesi."

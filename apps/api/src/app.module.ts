@@ -91,6 +91,8 @@ import { InspectionController, PortalInspectionController } from './inspections/
 import { InspectionService } from './inspections/inspection.service.js';
 import { AccountController, CashAccountController, ChequeController, PaymentController, PortalAccountController, PublicPaymentController } from './account/account.controller.js';
 import { AccountService } from './account/account.service.js';
+import { FieldChargeService } from './account/field-charge.service.js';
+import { FieldChargeController } from './account/field-charge.controller.js';
 import { AccountPdfService } from './account/account-pdf.service.js';
 import { AccountPortalService } from './account/account-portal.service.js';
 import { PaymentService } from './account/payment.service.js';
@@ -262,6 +264,8 @@ import { ChainService } from './chain/chain.service.js';
     DataCleanupController,
     DataCleanupRunController,
     ChainController,
+    // Denetim 24.12.2026 (urun): ürün analisti maddeleri
+    FieldChargeController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -326,6 +330,7 @@ import { ChainService } from './chain/chain.service.js';
     { provide: ACCOUNTING_EXPORTER, useValue: new ExcelAccountingExporter() },
     { provide: PAYMENT_GATEWAY, inject: [ENV], useFactory: (env: Env) => createPaymentGateway(env) },
     AccountService,
+    FieldChargeService,
     AccountPdfService,
     AccountPortalService,
     PaymentService,

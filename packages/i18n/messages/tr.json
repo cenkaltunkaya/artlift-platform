@@ -1445,7 +1445,9 @@
         "statement_email": "Hesap ekstresi e-postayla gönderildi",
         "work_order_partial": "İş emri için kısmi borç (avans) yazıldı",
         "delete": "Cari hareketi silindi",
-        "restore": "Cari hareketi geri getirildi"
+        "restore": "Cari hareketi geri getirildi",
+        "field_charge": "Sahada kullanılan parça/servis cariye borç yazıldı",
+        "field_charge_waive": "Sahada kullanılan parça/servis ücretsiz sayıldı"
       },
       "advance": {
         "unpay": "Avans ödemesi geri alındı",
@@ -2218,7 +2220,9 @@
     "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
     "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın.",
     "elevator_has_open_fault": "Bu asansörde açık arıza var ({number}).",
-    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır."
+    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır.",
+    "field_charge_decided": "Bu kayıt için karar daha önce verilmiş.",
+    "field_charge_price_count": "Her kalem için bir fiyat girin."
   },
   "customers": {
     "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
@@ -3094,7 +3098,10 @@
       "reversal": "Ters kayıt: {number} – {text}",
       "bounced": "Karşılıksız çek {chequeNo}",
       "chainCancel": "Bağlı kayıtlarla birlikte iptal: {number}",
-      "testCleanup": "Test verisi temizliği"
+      "testCleanup": "Test verisi temizliği",
+      "fieldService": "Sözleşme dışı arıza servisi",
+      "fieldChargeFault": "Arıza {number} – sahada kullanılan: {items}",
+      "fieldChargeMaintenance": "Bakım {number} – sahada kullanılan: {items}"
     },
     "asset": {
       "title": "Zimmet Tutanağı",
@@ -7356,7 +7363,8 @@
         "maintenance": "Ücreti eksik bakımlar",
         "redLabel": "Kırmızı etiket – onay bekleyen",
         "repair": "Tamirat teklifleri",
-        "workOrders": "İş emirleri"
+        "workOrders": "İş emirleri",
+        "fieldCharges": "Sahada kullanılan"
       },
       "noMissing": "Ücreti eksik bakım yok",
       "price": "Ücret",
@@ -7409,7 +7417,27 @@
       "partialDescriptionHint": "Ör. %40 avans",
       "partialSave": "Borç yaz",
       "partialDone": "Kısmi borç yazıldı",
-      "deliver": "Teslim et"
+      "deliver": "Teslim et",
+      "fcIntro": "Teknisyenin formda yazdığı, teklifi olmayan parçalar ve sözleşmesi olmayan asansörde kapatılan arızalar. Borç kendiliğinden yazılmaz: fiyatı girip \"Borç yaz\" deyin ya da \"Ücretsiz\" olarak kapatın.",
+      "fcNone": "Faturalanmayı bekleyen saha kaydı yok",
+      "fcFault": "Arıza",
+      "fcMaintenance": "Bakım",
+      "fcService": "Servis",
+      "fcBy": "Teknisyen: {name}",
+      "fcCharge": "Borç yaz",
+      "fcWaive": "Ücretsiz",
+      "fcChargeTitle": "{number}: borç yaz",
+      "fcChargeText": "Her kalemin birim fiyatını KDV hariç girin. Ücret almayacağınız kaleme 0 yazın. Tek borç satırı yazılır ve faturalanacaklara düşer.",
+      "fcUnitPrice": "{name} birim fiyatı",
+      "fcQty": "{quantity} adet",
+      "fcVat": "KDV oranı (%)",
+      "fcNet": "KDV hariç toplam: {amount}",
+      "fcNote": "Not (isteğe bağlı)",
+      "fcWaiveTitle": "{number}: ücretsiz kapat",
+      "fcWaiveText": "Bu kayıt için borç yazılmaz. Gerekçeyi yazın (ör. garanti, sözleşme kapsamında).",
+      "fcReason": "Gerekçe",
+      "fcCharged": "Borç yazıldı",
+      "fcWaived": "Ücretsiz olarak kapatıldı"
     },
     "invoicing": {
       "title": "Faturalanacaklar ve BAYT aktarımı",
@@ -9339,7 +9367,8 @@
         "unprocessed": "İşlenemeyen saha kaydı",
         "deletion": "Hesap silme talebi",
         "quotes": "İşe dönüşmeyen onaylı teklifler",
-        "qr": "QR izni"
+        "qr": "QR izni",
+        "fieldCharges": "Sahadan faturalanacak"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -9387,7 +9416,8 @@
       },
       "allLists": "Tüm kayıtlar",
       "leaveOnCall": "Bu tarihlerde nöbetçi",
-      "leaveOthers": "Aynı günlerde izinli: {names}"
+      "leaveOthers": "Aynı günlerde izinli: {names}",
+      "fieldChargeRow": "{count, plural, =1 {1 kalem} other {# kalem}} · {ref}"
     },
     "settings": {
       "title": "Personel ayarları",

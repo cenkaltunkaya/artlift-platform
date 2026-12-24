@@ -41,6 +41,7 @@ import { ReportPdfService } from './report-pdf.service.js';
 import { MonthlySummaryService } from './monthly-summary.service.js';
 import { DaySummaryService } from './day-summary.service.js';
 import { MonthOverviewService } from './month-overview.service.js';
+import { heavyReports } from './report-gate.js';
 
 const REPORT_PERMS = [
   'report.read',
@@ -88,7 +89,7 @@ export class ReportsController {
   @RequirePermission('report.dashboard')
   monthOverview(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(monthOverviewSchema)) q: z.output<typeof monthOverviewSchema>) {
     assertCompanyUser(auth);
-    return this.monthOverviewSvc.overview(auth, q);
+    return heavyReports.run(() => this.monthOverviewSvc.overview(auth, q));
   }
 
   @Get('month-overview/pdf')
@@ -144,7 +145,7 @@ export class ReportsController {
     @Query(new ZodPipe(profitQuerySchema)) q: z.output<typeof profitQuerySchema>,
   ) {
     assertCompanyUser(auth);
-    return this.profit.report(auth, q);
+    return heavyReports.run(() => this.profit.report(auth, q));
   }
 
   @Get('profit/detail')
@@ -154,7 +155,7 @@ export class ReportsController {
     @Query(new ZodPipe(profitDetailSchema)) q: z.output<typeof profitDetailSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.profit.detail(auth, q);
+    return heavyReports.run(() => this.profit.detail(auth, q));
   }
 
   @Get('fault-durations')
@@ -164,7 +165,7 @@ export class ReportsController {
     @Query(new ZodPipe(faultDurationsSchema)) q: z.output<typeof faultDurationsSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.faultDurations(auth, q);
+    return heavyReports.run(() => this.analytics.faultDurations(auth, q));
   }
 
   @Get('parts-usage')
@@ -174,7 +175,7 @@ export class ReportsController {
     @Query(new ZodPipe(partsUsageSchema)) q: z.output<typeof partsUsageSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.partsUsage(auth, q);
+    return heavyReports.run(() => this.analytics.partsUsage(auth, q));
   }
 
   @Get('repeat-faults')
@@ -184,7 +185,7 @@ export class ReportsController {
     @Query(new ZodPipe(repeatFaultsSchema)) q: z.output<typeof repeatFaultsSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.repeatFaults(auth, q);
+    return heavyReports.run(() => this.analytics.repeatFaults(auth, q));
   }
 
   @Get('maintenance-revenue')
@@ -194,7 +195,7 @@ export class ReportsController {
     @Query(new ZodPipe(maintenanceRevenueSchema)) q: z.output<typeof maintenanceRevenueSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.maintenanceRevenue(auth, q);
+    return heavyReports.run(() => this.analytics.maintenanceRevenue(auth, q));
   }
 
   @Get('quote-conversion')
@@ -204,7 +205,7 @@ export class ReportsController {
     @Query(new ZodPipe(quoteConversionSchema)) q: z.output<typeof quoteConversionSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.quoteConversion(auth, q);
+    return heavyReports.run(() => this.analytics.quoteConversion(auth, q));
   }
 
   @Get('maintenance-trend')
@@ -214,7 +215,7 @@ export class ReportsController {
     @Query(new ZodPipe(maintenanceTrendSchema)) q: z.output<typeof maintenanceTrendSchema>,
   ) {
     assertCompanyUser(auth);
-    return this.analytics.maintenanceTrend(auth, q);
+    return heavyReports.run(() => this.analytics.maintenanceTrend(auth, q));
   }
 
   @Get('stock-value')

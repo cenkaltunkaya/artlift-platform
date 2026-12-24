@@ -246,3 +246,33 @@ test('ekran-portal-17: görevli Hesabım\'da müşteri diliyle uyarı görür; a
   await expect(nav.getByRole('link', { name: 'Ana sayfa' })).toHaveAttribute('aria-current', 'page');
   await p.context().close();
 });
+
+test('ekran-portal-11: arıza formunda Gönder hep basılır; eksik soruyu kırmızı uyarıyla gösterir', async ({ browser }) => {
+  const p = await as(browser, 'caretaker');
+  // Tek asansörlü binada seçme adımı yok: ana sayfadaki düğme doğrudan forma götürür.
+  await p.goto('/portal');
+  await p.getByRole('link', { name: 'Arıza bildir' }).first().click();
+  await expect(p).toHaveURL(new RegExp(`/portal/elevators/${world.elevatorId}\\?report=1`));
+  const send = p.getByRole('button', { name: 'Bildirimi gönder' });
+  await expect(send).toBeEnabled();
+  let posted = 0;
+  p.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().includes('/portal/faults')) posted++;
+  });
+  await send.click();
+  await expect(p.getByText('Lütfen ne olduğunu yazın', { exact: false })).toBeVisible();
+  await p.getByRole('button', { name: 'Kapı kapanmıyor' }).click();
+  await expect(p.getByText('Lütfen ne olduğunu yazın', { exact: false })).toHaveCount(0);
+  await send.click();
+  const warn = p.getByText('Lütfen bu soruyu yanıtlayın', { exact: false });
+  await expect(warn).toBeVisible();
+  await expect(warn).toBeInViewport();
+  expect(posted).toBe(0);
+  // "Hiç çalışmıyor" seçilince soru kendiliğinden "Hayır" olur.
+  await p.getByRole('button', { name: 'Hiç çalışmıyor' }).click();
+  await expect(p.getByRole('radio', { name: 'Hayır, çalışmıyor' })).toHaveAttribute('aria-checked', 'true');
+  await expect(warn).toHaveCount(0);
+  await send.click();
+  await expect(p.getByText(/Bildiriminiz alındı/)).toBeVisible();
+  await p.context().close();
+});

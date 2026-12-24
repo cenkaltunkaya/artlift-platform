@@ -4335,7 +4335,9 @@
       "workingYes": "Yes, it is working",
       "workingNo": "No, it is not working",
       "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
-      "merged": "There was already an open fault for this elevator ({number}); your report was added to it."
+      "merged": "There was already an open fault for this elevator ({number}); your report was added to it.",
+      "missingWhat": "Please describe the problem or tap one of the options above.",
+      "missingWorking": "Please answer this question: is the lift working right now?"
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",

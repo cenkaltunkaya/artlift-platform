@@ -4335,7 +4335,9 @@
       "workingYes": "Evet, çalışıyor",
       "workingNo": "Hayır, çalışmıyor",
       "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür.",
-      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi."
+      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi.",
+      "missingWhat": "Lütfen ne olduğunu yazın ya da yukarıdaki hazır seçeneklerden birine dokunun.",
+      "missingWorking": "Lütfen bu soruyu yanıtlayın: asansör şu an çalışıyor mu?"
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",

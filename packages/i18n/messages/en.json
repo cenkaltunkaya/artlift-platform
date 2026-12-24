@@ -11160,6 +11160,17 @@
         "CUSTOMER_IS_PROSPECT": "This customer is still a prospect; maintenance cannot start.",
         "TIMESHEET_LOCKED": "This month's timesheet is locked. Write to the office for a correction.",
         "LOCATION_INACCURATE": "The location is not precise enough. Wait a few seconds in the open and save the location again."
+      },
+      "remote": {
+        "title": "Elevator",
+        "notMine": "This elevator is not in the list on your phone; details were fetched from the server.",
+        "checking": "Looking up the elevator on the server…",
+        "claim": "Claim fault · {number}",
+        "openFault": "Go to fault · {number}",
+        "startMaintenance": "Start maintenance",
+        "resumeMaintenance": "Continue maintenance",
+        "nothing": "There is no open work you can do on this elevator.",
+        "notFound": "No elevator was found with this code, or you are not allowed to see it."
       }
     },
     "office": {

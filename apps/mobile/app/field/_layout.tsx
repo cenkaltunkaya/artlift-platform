@@ -25,6 +25,7 @@ export default function FieldLayout() {
       <Stack.Screen name="inspections/new" options={{ title: t('inspection.title') }} />
       <Stack.Screen name="elevators/[id]" options={{ title: '' }} />
       <Stack.Screen name="stock" options={{ title: t('stock') }} />
+      <Stack.Screen name="remote-elevator" options={{ title: t('remote.title') }} />
       <Stack.Screen name="new-fault" options={{ title: t('mobileToday.fault.title') }} />
       <Stack.Screen name="payments/new" options={{ title: tc('title') }} />
     </Stack>

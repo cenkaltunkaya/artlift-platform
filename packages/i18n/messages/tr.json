@@ -11160,6 +11160,17 @@
         "CUSTOMER_IS_PROSPECT": "Bu müşteri henüz aday; bakım başlatılmaz.",
         "TIMESHEET_LOCKED": "Bu ayın puantajı kilitli. Düzeltme için ofise yazın.",
         "LOCATION_INACCURATE": "Konum yeterince net değil. Açık alanda birkaç saniye bekleyip konumu yeniden kaydedin."
+      },
+      "remote": {
+        "title": "Asansör",
+        "notMine": "Bu asansör telefonunuzdaki listede yok; bilgiler sunucudan alındı.",
+        "checking": "Asansör sunucuda aranıyor…",
+        "claim": "Arızayı üstlen · {number}",
+        "openFault": "Arızaya git · {number}",
+        "startMaintenance": "Bakımı başlat",
+        "resumeMaintenance": "Bakıma devam et",
+        "nothing": "Bu asansörde yapabileceğiniz açık iş yok.",
+        "notFound": "Bu kodla asansör bulunamadı ya da görme yetkiniz yok."
       }
     },
     "office": {

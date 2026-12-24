@@ -14,7 +14,7 @@ import { Button, Empty, Screen } from '../../src/ui/kit';
  */
 export default function QrLink() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { session } = useApp();
+  const { session, online } = useApp();
   const t = useTranslations('mobile.common');
   const p = usePackage();
   const side = session.status === 'signedIn' ? session.side : null;
@@ -25,13 +25,15 @@ export default function QrLink() {
     const c = codeFromQr(code ?? '');
     const e = side === 'field' ? p.data.elevatorByCode(c) : undefined;
     if (e) return router.replace({ pathname: '/field/elevators/[id]', params: { id: e.id, method: 'QR', code: e.code } });
+    // mobil-13: saha kişisinde listede olmayan asansör çekim varken sunucudan sorulur (web sayfasına atılmaz).
+    if (side === 'field' && online) return router.replace({ pathname: '/field/remote-elevator', params: { code: c, method: 'QR' } });
     // mobil-08: web sayfası açılır ve ANA EKRANA dönülür. Doğrudan bağlantıyla açılışta geri gidilecek ekran yoktur;
     // `router.back()` kişiyi "Yükleniyor…" yazan boş ekranda bırakıyordu.
     setOpened(true);
     void Promise.resolve(openWeb(`/q/${encodeURIComponent(c)}`))
       .catch(() => undefined)
       .finally(() => router.replace(home as never));
-  }, [p.data, code, side, home]);
+  }, [p.data, code, side, home, online]);
   return (
     <Screen testID="qr-link">
       <Empty text={opened ? t('qrOpenedInWeb') : t('loading')} />

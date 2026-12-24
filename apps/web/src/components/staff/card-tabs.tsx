@@ -17,7 +17,7 @@ import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
 import { todayIso, useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
-import type { LeaveBalance, LeaveRequest, OffboardingItem, StaffCard, StaffProfile } from '@/lib/staff';
+import type { HandoverSummary, LeaveBalance, LeaveRequest, OffboardingItem, StaffCard, StaffProfile } from '@/lib/staff';
 import { LeaveForm } from './leave';
 import { InfoRow, LeaveStatusBadge } from './parts';
 
@@ -363,11 +363,15 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
   const [reason, setReason] = useState('');
   const [date, setDate] = useState(todayIso());
   const [busy, setBusy] = useState(false);
+  // Denetim 24.12.2026: açık arıza / iş emri / asansör sorumluluğu / nöbeti devralacak kişi (boş: havuza / sahipsiz).
+  const [successorId, setSuccessorId] = useState('');
   const q = useQuery({
     queryKey: ['staff', 'offboarding', userId],
-    queryFn: () => api<{ items: OffboardingItem[] }>(`/staff/${userId}/offboarding`),
+    queryFn: () =>
+      api<{ items: OffboardingItem[]; successors?: { id: string; firstName: string; lastName: string }[] }>(`/staff/${userId}/offboarding`),
   });
   if (!q.data) return <Skeleton className="h-40" />;
+  const hasWork = q.data.items.some((i) => ['OPEN_FAULTS', 'OPEN_WORK_ORDERS', 'ELEVATOR_RESPONSIBILITY', 'FUTURE_ON_CALL'].includes(i.key));
   const detail = (i: OffboardingItem) => {
     switch (i.key) {
       case 'OPEN_ASSETS':
@@ -392,6 +396,24 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
             {t('depotLines', { name: d.name, count: d.lines })}
           </Link>
         ));
+      case 'OPEN_FAULTS':
+      case 'OPEN_WORK_ORDERS':
+        return (
+          <>
+            {i.items.map((r) => (
+              <Link
+                key={r.id}
+                href={i.key === 'OPEN_FAULTS' ? `/faults/${r.id}` : `/work-orders/${r.id}`}
+                className="block text-brand hover:underline"
+              >
+                {r.number}
+              </Link>
+            ))}
+            {i.count > i.items.length && <span className="block text-muted">{t('moreItems', { count: i.count - i.items.length })}</span>}
+          </>
+        );
+      case 'ELEVATOR_RESPONSIBILITY':
+        return t('elevatorCount', { count: i.count });
       case 'FUTURE_ON_CALL':
         return i.weeks.map((w) => day(w)).join(', ');
       case 'REMAINING_LEAVE':
@@ -401,8 +423,14 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
   const archive = async () => {
     setBusy(true);
     try {
-      await post(`/staff/${userId}/archive`, { reason, terminatedOn: date });
+      const res = await post<{ handover?: HandoverSummary }>(`/staff/${userId}/archive`, { reason, terminatedOn: date, successorId: successorId || null });
       toast.success(t('archived'));
+      const h = res?.handover;
+      if (h && h.faults + h.workOrders + h.elevators + h.onCallWeeks > 0) {
+        const counts = { faults: h.faults, workOrders: h.workOrders, elevators: h.elevators, onCallWeeks: h.onCallWeeks };
+        if (h.successorId) toast.success(t('handoverDone', counts));
+        else toast.warning(t('handoverUnowned', counts));
+      }
       router.push('/staff');
     } catch (e) {
       toast.error(e instanceof ApiError ? errorText(e) : String(e));
@@ -447,6 +475,20 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
               />
             )}
           </Field>
+          {hasWork && (q.data.successors?.length ?? 0) > 0 && (
+            <Field label={t('successor')} hint={t('successorHint')}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} value={successorId} onChange={(e) => setSuccessorId(e.target.value)} className="max-w-80">
+                  <option value="">{t('successorNone')}</option>
+                  {q.data.successors!.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.firstName} {u.lastName}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
           <Field label={t('reason')} hint={t('reasonHint')}>
             {(id, d) => (
               <Textarea

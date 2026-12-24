@@ -492,7 +492,10 @@ export const staffProfileSchema = z
   });
 export type StaffProfileInput = z.input<typeof staffProfileSchema>;
 
-export const staffArchiveSchema = z.object({ reason: z.string().trim().max(500, 'errors.too_long').default(''), terminatedOn: isoDate.optional() });
+export const staffArchiveSchema = z.object({ reason: z.string().trim().max(500, 'errors.too_long').default(''), terminatedOn: isoDate.optional(),
+  /** Açık arıza, iş emri, asansör sorumluluğu ve nöbeti devralacak kişi (boş: arızalar havuza, diğerleri boşalır). */
+  successorId: z.string().uuid('errors.invalid').nullish(),
+});
 
 export const leaveLedgerEntrySchema = z.object({
   kind: z.enum(['OPENING', 'ADJUSTMENT']),

@@ -1074,7 +1074,9 @@
       "task_due": "One of your tasks is due",
       "conversation_new": "New customer message ({number})",
       "conversation_reply": "Customer replied ({number})",
-      "conversation_assigned": "Customer message assigned to you ({number})"
+      "conversation_assigned": "Customer message assigned to you ({number})",
+      "staff_handover_unowned": "A departing staff member left unassigned work: {faults} faults, {workOrders} work orders, {onCallWeeks} on-call weeks",
+      "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1112,7 +1114,9 @@
       "expiring": "{count, plural, one {# asset has} other {# assets have}} a calibration / inspection / insurance date coming up"
     },
     "staff": {
-      "documents_expiring": "{count, plural, one {# staff document is} other {# staff documents are}} expiring or expired"
+      "documents_expiring": "{count, plural, one {# staff document is} other {# staff documents are}} expiring or expired",
+      "handover_unowned": "Left unassigned by a departing staff member: {faults} faults in the pool, {workOrders} work orders, {elevators} elevators, {onCallWeeks} on-call weeks",
+      "handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders, {elevators} elevators, {onCallWeeks} on-call weeks"
     },
     "maintenance": {
       "reassigned": "{count} maintenance visits for {period} were handed over to you"
@@ -1302,7 +1306,8 @@
         "survey_answer": "Satisfaction survey answered",
         "postpone": "Fault postponed",
         "unpostpone": "Fault postponement removed",
-        "rescued": "Passengers rescued"
+        "rescued": "Passengers rescued",
+        "handover": "Fault handed over (staff departure)"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1587,7 +1592,8 @@
         "steps_office_done": "Remaining work order steps marked done by the office",
         "delete": "Work order deleted",
         "restore": "Work order restored",
-        "postpone": "Site postponed"
+        "postpone": "Site postponed",
+        "handover": "Work order handed over (staff departure)"
       },
       "purchase_order": {
         "create": "Purchase order placed",
@@ -2699,7 +2705,8 @@
       "outOfHours": "Outside working hours now. Faults go to:",
       "person": "{name}",
       "nobody": "No one is on call this week",
-      "handover": "On-call changes hands on Monday at {time}."
+      "handover": "On-call changes hands on Monday at {time}.",
+      "inactive": "This week's on-call duty is still on a deactivated staff member. Faults will not go to them; choose a new person."
     },
     "hours": {
       "title": "Working hours",
@@ -2742,7 +2749,8 @@
     "confirmPast": "You are changing a past week.",
     "discard": "Discard",
     "saveWeek": "Save",
-    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}"
+    "unassignedAhead": "{count, plural, one {One upcoming week has no one on call.} other {# upcoming weeks have no one on call.}}",
+    "inactivePerson": "Deactivated staff"
   },
   "pdf": {
     "maintenance": {
@@ -8295,7 +8303,10 @@
       "STAFF_CASH": "Money in staff cash",
       "VEHICLE_STOCK": "Stock in vehicle depot",
       "FUTURE_ON_CALL": "Future on-call weeks",
-      "REMAINING_LEAVE": "Remaining leave days"
+      "REMAINING_LEAVE": "Remaining leave days",
+      "OPEN_FAULTS": "Open faults assigned to them",
+      "OPEN_WORK_ORDERS": "Open work orders",
+      "ELEVATOR_RESPONSIBILITY": "Elevators they are the technician for"
     },
     "warning": {
       "BALANCE_NEGATIVE": "Balance goes negative (leave in advance)",
@@ -8931,7 +8942,14 @@
       "reasonHint": "If items are open, describe how they will be closed.",
       "archive": "Deactivate",
       "confirmTitle": "Deactivate this staff member?",
-      "confirmText": "They can no longer sign in or be assigned work. Their records are kept and they can be reactivated if needed."
+      "confirmText": "They can no longer sign in or be assigned work. Their records are kept and they can be reactivated if needed.",
+      "elevatorCount": "{count, plural, one {# elevator} other {# elevators}}",
+      "moreItems": "and {count} more",
+      "successor": "Person taking over their work",
+      "successorNone": "Nobody (faults return to the pool)",
+      "successorHint": "The selected person takes over their open faults, the work orders they are responsible for, their elevator assignments and future on-call weeks. If you select nobody, faults return to the pool, the rest is left unassigned and the office is notified.",
+      "handoverDone": "Handed over: {faults} faults, {workOrders} work orders, {elevators} elevators and {onCallWeeks} on-call weeks.",
+      "handoverUnowned": "{faults} faults returned to the pool; {workOrders} work orders, {elevators} elevators and {onCallWeeks} on-call weeks are unassigned. The office was notified."
     },
     "staff": {
       "title": "Staff cards",

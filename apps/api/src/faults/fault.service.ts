@@ -433,14 +433,21 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return r.onLeave ? null : r.user;
   }
 
-  /** Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri. */
+  /**
+   * Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri.
+   * Denetim 24.12.2026: ayardaki pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
+   */
   private async alertUserIds(tenantId: string) {
     const cfg = await this.settings.faultSettings(tenantId);
-    if (cfg.alertUserIds.length) return cfg.alertUserIds;
-    const owners = await this.prisma.tx(tenantId, (tx) =>
-      tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } }),
-    );
-    return owners.map((o) => o.id);
+    return this.prisma.tx(tenantId, async (tx) => {
+      if (cfg.alertUserIds.length) {
+        const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: cfg.alertUserIds } }, select: { id: true } })).map((u) => u.id));
+        const ids = cfg.alertUserIds.filter((id) => active.has(id));
+        if (ids.length) return ids;
+      }
+      const owners = await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } });
+      return owners.map((o) => o.id);
+    });
   }
 
   private notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {

@@ -11,7 +11,7 @@ import { FILE_MAX_BYTES, storeUpload } from '../field/uploads.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { HttpStatus } from '@nestjs/common';
 import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, days1, leaveBalance, onLeaveUserIds, toDay, todayIso, userRef } from './common.js';
-import { offboardingChecklist } from './offboarding.js';
+import { handOverWork, offboardingChecklist } from './offboarding.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 type ProfileInput = z.output<typeof staffProfileSchema>;
@@ -147,7 +147,9 @@ export class StaffService {
   offboarding(auth: AuthContext, userId: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await assertStaffUser(tx, userId, { allowArchived: true });
-      return { items: await offboardingChecklist(tx, userId) };
+      // Devralabilecek kişiler: aktif şirket personeli (ayrılan hariç). Yalnız ad; ekran "devralacak kişi" seçtirir.
+      const successors = await tx.user.findMany({ where: { ...staffWhere, id: { not: userId } }, select: { id: true, firstName: true, lastName: true }, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] });
+      return { items: await offboardingChecklist(tx, userId), successors };
     });
   }
 
@@ -170,8 +172,10 @@ export class StaffService {
       await tx.staffProfile.updateMany({ where: { userId }, data: { terminatedOn: toDay(terminatedOn), version: { increment: 1 } } });
       const owners = await tx.user.count({ where: { status: 'ACTIVE', archivedAt: null, roleAssignments: { some: { role: { systemKey: 'owner' } } } } });
       if (owners < 1) throw Errors.conflict('LAST_OWNER');
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'staff.archive', entityType: 'user', entityId: userId, after: { reason: input.reason, terminatedOn, checklist: items }, ip });
-      return { ok: true, checklist: items };
+      // Denetim 24.12.2026: açık arıza / iş emri / asansör sorumluluğu / nöbet devralana geçer ya da boşalır.
+      const handover = await handOverWork(tx, this.audit, { tenantId: auth.tenantId, actorId: auth.userId, ip }, userId, input.successorId ?? null);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'staff.archive', entityType: 'user', entityId: userId, after: { reason: input.reason, terminatedOn, checklist: items, handover }, ip });
+      return { ok: true, checklist: items, handover };
     });
   }
 

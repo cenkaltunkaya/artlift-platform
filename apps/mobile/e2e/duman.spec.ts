@@ -49,9 +49,10 @@ test('bakım: kodla açılan asansörden bakım formu; asansörde olmayan bölü
   await id(page, 'rest-ok').click();
   await expect(id(page, 'checkgroup-hyd')).toContainText('Bu asansörde yok');
   // İmza alanı: iki çizgi.
-  await id(page, 'signature-pad').scrollIntoViewIfNeeded();
-  const box = (await id(page, 'signature-pad').boundingBox())!;
   for (const dy of [40, 90]) {
+    // İlk çizgiden sonra sayfa kayabiliyor; kutu her çizgide yeniden ölçülür.
+    await id(page, 'signature-pad').scrollIntoViewIfNeeded();
+    const box = (await id(page, 'signature-pad').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + dy);
     await page.mouse.down();
     for (let i = 1; i <= 60; i++) await page.mouse.move(box.x + 20 + i * 4, box.y + dy + 20 * Math.sin(i / 5));

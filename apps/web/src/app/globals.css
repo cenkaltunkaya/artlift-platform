@@ -17,6 +17,15 @@
   --color-brand: var(--brand, #3e6cbd);
   --color-brand-strong: color-mix(in oklab, var(--color-brand) 82%, black);
   --color-brand-soft: color-mix(in oklab, var(--color-brand) 10%, white);
+  /*
+   * Yazı ölçeği (marka-09) — yedi kademe, telefon uygulamasıyla ortak (packages/shared design-tokens `font`):
+   *   12 `text-xs` (rozet, tablo altı not) · 14 `text-sm` (gövde, tablo) · 16 `text-base` (form alanı, sahada gövde)
+   *   18 `text-lg` · 20 `text-xl` · 24 `text-2xl` (büyük sayı) · 28 `text-display` (karşılama başlığı)
+   * 12'nin altı yoktur (dokunmatikte 9-11 px sınıfları 12'ye çıkarılır, aşağıda). Yeni kodda `text-[13px]`,
+   * `text-[15px]` gibi ara boylar yazılmaz; eskiler dokunulan sayfada 14 / 16'ya çekilir.
+   */
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.2;
   /* Başlık boyu (marka-07): sayfa başlığı (koyu banttaki, PageHeader) ile kayıt başlığı (detay sayfasındaki h1,
      `title-record`) her cihazda AYNI boydadır: telefonda 17, geniş ekranda 22 px. Alt sayfanın başlığı üst sayfanınkinden
      büyük olmaz. */

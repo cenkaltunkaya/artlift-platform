@@ -14,9 +14,10 @@ import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { errorReason, extractId, targetHref, unprocessedCountKey, UNPROCESSED_TONE, type UnprocessedDetail, type UnprocessedRelated } from '@/lib/field-unprocessed';
+import { errorReason, extractId, targetHref, unprocessedCountKey, type UnprocessedDetail, type UnprocessedRelated } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { UNPROCESSED_STATUS_TONE } from '@/lib/status-tones';
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -187,7 +188,7 @@ function LinkDialog({ r, open, onOpenChange, onDone }: { r: UnprocessedDetail; o
           )}
         </Field>
         <Field label={t('targetRecord')} hint={t('targetRecordHint')} error={target && !id ? 'fieldUnprocessed.targetInvalid' : undefined}>
-          {(fid, d) => <Input id={fid} aria-describedby={d} aria-invalid={!!target && !id} dir="ltr" className="text-start rtl:text-end" value={target} onChange={(e) => setTarget(e.target.value)} />}
+          {(fid, d) => <Input id={fid} aria-describedby={d} aria-invalid={!!target && !id} dir="ltr" className="text-start" value={target} onChange={(e) => setTarget(e.target.value)} />}
         </Field>
         <Field label={t('note')} hint={tc('optional')}>
           {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}
@@ -236,11 +237,11 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
           </div>
           {open && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Button className="h-12 text-base sm:h-10 sm:text-sm" onClick={() => setLinkOpen(true)}>
+              <Button size="touch" className="text-base sm:text-sm" onClick={() => setLinkOpen(true)}>
                 <Link2 className="size-4" aria-hidden />
                 {t('link')}
               </Button>
-              <Button variant="secondary" className="h-12 text-base sm:h-10 sm:text-sm" onClick={() => setCloseOpen(true)}>
+              <Button variant="secondary" size="touch" className="text-base sm:text-sm" onClick={() => setCloseOpen(true)}>
                 <Ban className="size-4" aria-hidden />
                 {t('close')}
               </Button>
@@ -251,7 +252,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
 
       <FactStrip
         items={[
-          { label: t('strip.status'), value: <Badge tone={UNPROCESSED_TONE[r.status]}>{t(`status.${r.status}`)}</Badge> },
+          { label: t('strip.status'), value: <Badge tone={UNPROCESSED_STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Badge> },
           { label: t('strip.sender'), value: r.user ? fullName(r.user) : '—' },
           { label: t('strip.occurredAt'), value: d.dateTime(r.occurredAt) },
           { label: t('strip.receivedAt'), value: d.dateTime(r.receivedAt) },

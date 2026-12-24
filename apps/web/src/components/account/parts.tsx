@@ -14,34 +14,21 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useQuoteFormat } from '@/lib/quotes';
 import type { Customer, Page } from '@/lib/types';
+import { CHEQUE_STATUS_TONE, INVOICE_STATUS_TONE } from '@/lib/status-tones';
 
 /** Para gösterimi (mevcut biçimlendirici; rakamlar her dilde Latin). */
 export function useMoney() {
   return useQuoteFormat().money;
 }
 
-const INVOICE_TONE: Record<InvoiceStatus, 'neutral' | 'brand' | 'success' | 'warning'> = {
-  TO_INVOICE: 'warning',
-  EXPORTED: 'brand',
-  INVOICED: 'success',
-  NOT_INVOICED: 'neutral',
-};
-
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   const t = useTranslations('account.invoiceStatus');
-  return <Badge tone={INVOICE_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={INVOICE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
-
-const CHEQUE_TONE: Record<ChequeStatus, 'neutral' | 'brand' | 'success' | 'danger'> = {
-  IN_PORTFOLIO: 'brand',
-  DEPOSITED: 'neutral',
-  COLLECTED: 'success',
-  BOUNCED: 'danger',
-};
 
 export function ChequeStatusBadge({ status }: { status: ChequeStatus }) {
   const t = useTranslations('account.chequeStatus');
-  return <Badge tone={CHEQUE_TONE[status]}>{t(status)}</Badge>;
+  return <Badge tone={CHEQUE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 
 export function PaymentStatusBadge({ status }: { status: 'ACTIVE' | 'REVERSED' }) {

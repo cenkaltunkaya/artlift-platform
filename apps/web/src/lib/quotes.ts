@@ -277,24 +277,6 @@ export function useQuoteFormat() {
  */
 export const normDecimal = (s: string | null | undefined): string | null => parseDecimalInput(s);
 
-export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  DRAFT: 'neutral',
-  SENT: 'brand',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  EXPIRED: 'warning',
-  CONVERTED: 'success',
-  CANCELLED: 'neutral',
-  SUPERSEDED: 'neutral',
-};
-
-export const CONTRACT_STATUS_TONE: Record<ContractStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  DRAFT: 'neutral',
-  ACTIVE: 'success',
-  EXPIRED: 'warning',
-  TERMINATED: 'danger',
-};
-
 /** Bugün (Türkiye saatine göre) "2026-12-30". */
 export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 

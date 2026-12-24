@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
 import type { FaultDetail, FaultQuote } from '@/lib/faults';
 import type { PartRequestStatus } from '@artlift/shared';
-import { QUOTE_STATUS_TONE } from '@/lib/quotes';
+import { QUOTE_STATUS_TONE } from '@/lib/status-tones';
 
 type StepState = 'done' | 'current' | 'todo' | 'failed';
 type Step = { key: string; state: StepState };

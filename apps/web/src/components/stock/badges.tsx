@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { useStockFormat } from '@/lib/stock';
+import { PURCHASE_ORDER_STATUS_TONE } from '@/lib/status-tones';
 
 // Hareket türü bir durum değil, tür etiketidir: renksiz. (Kırmızı "Çıkış" hata gibi okunuyordu.)
 const TONES: Record<StockMovementType, 'neutral'> = {
@@ -53,15 +54,7 @@ export function Qty({ value, unit, className }: { value: number; unit?: StockUni
   );
 }
 
-const PO_TONES: Record<PurchaseOrderStatus, 'neutral' | 'brand' | 'warning' | 'success'> = {
-  OPEN: 'brand',
-  PARTIAL: 'warning',
-  RECEIVED: 'success',
-  CLOSED: 'neutral',
-  CANCELLED: 'neutral',
-};
-
 export function PurchaseOrderStatusBadge({ status }: { status: PurchaseOrderStatus }) {
   const t = useTranslations('stock.purchaseOrders.status');
-  return <Badge tone={PO_TONES[status]}>{t(status)}</Badge>;
+  return <Badge tone={PURCHASE_ORDER_STATUS_TONE[status]}>{t(status)}</Badge>;
 }

@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { APPOINTMENT_STATUS_TONE, DEFECT_STATUS_TONE, LABEL_STATUS_TONE, type FixState } from '@/lib/inspections';
+import { type FixState } from '@/lib/inspections';
+import { APPOINTMENT_STATUS_TONE, DEFECT_STATUS_TONE, LABEL_STATUS_TONE } from '@/lib/status-tones';
 
 /** Etiket/kusur rengi: renkli nokta + renk adı (renk körlüğü için ad her zaman yazılır). */
 export function ColorName({ color, className }: { color: LabelColor | En81Color; className?: string }) {

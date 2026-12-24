@@ -46,12 +46,6 @@ export type UnprocessedRelated = {
   workOrder: { id: string; number: string } | null;
 };
 
-export const UNPROCESSED_TONE: Record<FieldUnprocessedStatus, 'warning' | 'success' | 'neutral'> = {
-  OPEN: 'warning',
-  LINKED: 'success',
-  CLOSED: 'neutral',
-};
-
 /** Hedef kaydın web sayfası (devamlılık kaydı gibi ayrı sayfası olmayan türde null). */
 export function targetHref(type: FieldUnprocessedTarget, id: string): string | null {
   switch (type) {

@@ -27,6 +27,7 @@ import { useCan } from '@/lib/session';
 import type { StaffRef } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 import { pickParam, useParamInUrl, useSearchInUrl } from '@/lib/url-filters';
+import { LABEL_STATUS_TONE } from '@/lib/status-tones';
 
 const TABS = ['labels', 'records', 'pending', 'appointments'] as const;
 type Tab = (typeof TABS)[number];
@@ -40,7 +41,6 @@ const STATUS_ICON: Record<LabelStatus, ReactNode> = {
   NO_DATE: <CalendarPlus />,
   NONE: <Tag />,
 };
-const STATUS_TONE = { VALID: 'success', DUE_SOON: 'warning', EXPIRED: 'danger', NO_DATE: 'warning', NONE: 'neutral' } as const;
 
 /**
  * Rengi girilmiş ama geçerlilik tarihi boş etikete tek pencereden tarih girme (24.12.2026 denetim,
@@ -221,7 +221,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
           <StatTile
             key={s}
             icon={STATUS_ICON[s]}
-            tone={STATUS_TONE[s]}
+            tone={LABEL_STATUS_TONE[s]}
             alert={s === 'EXPIRED' && !!counts?.EXPIRED}
             label={t(`labelStatus.${s}`)}
             value={counts ? counts[s] : '…'}

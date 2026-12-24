@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { Avatar } from './ui/avatar';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { BrandLogo } from './ui/brand-logo';
 import { GlobalSearch } from './global-search';
 import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
@@ -141,8 +142,8 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-white.svg" alt="Artlift" className="h-8 w-auto" />
+        {/* Firmanın yüklediği logo; yoksa hazır logo (marka-03). */}
+        <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="dark" size="md" />
       </div>
       <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {menu.groups.map((g) => {

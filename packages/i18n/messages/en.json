@@ -930,7 +930,12 @@
         "VALID": "Valid",
         "DUE_SOON": "Expiring soon",
         "EXPIRED": "Expired"
-      }
+      },
+      "fileAdd": "Add file",
+      "fileReplace": "Replace file",
+      "fileRemove": "Remove file",
+      "fileAdded": "File added",
+      "fileRemoved": "File removed"
     },
     "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
     "retentionMessageMonths": "Message texts (months)",
@@ -1399,7 +1404,9 @@
         "sms_test": "Test SMS sent",
         "staff": "Staff settings changed",
         "stock": "Stock settings changed",
-        "workorder": "Work order settings changed"
+        "workorder": "Work order settings changed",
+        "company_document_file": "File added to company document",
+        "company_document_file_remove": "File removed from company document"
       },
       "customer": {
         "create": "Customer added",

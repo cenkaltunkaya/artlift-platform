@@ -431,6 +431,8 @@ export const companyDocumentSchema = z.object({
   note: z.string().trim().max(500).optional().default(''),
   remind: z.boolean().default(true),
 });
+/** Belge dosyası: fotoğraf ya da PDF. */
+export const COMPANY_DOCUMENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
 /** Belgenin durumu: bitiş tarihi yok / geçerli / 60 gün içinde bitiyor / süresi doldu. */
 export function companyDocumentState(validUntil: string | null, today: string): 'NO_DATE' | 'VALID' | 'DUE_SOON' | 'EXPIRED' {
   if (!validUntil) return 'NO_DATE';

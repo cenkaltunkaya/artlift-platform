@@ -1,6 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res, UploadedFile as FilePart, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { z } from 'zod';
-import { companyDocumentSchema } from '@artlift/shared';
+import { COMPANY_DOCUMENT_FILE_MAX_BYTES, companyDocumentSchema } from '@artlift/shared';
+import type { UploadedFile } from '../common/images.js';
+import { sendFile } from '../common/send-file.js';
+import { limit } from '../common/throttle.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { CompanyDocumentService } from './company-document.service.js';
@@ -35,5 +41,27 @@ export class CompanyDocumentController {
   @RequirePermission('settings.manage')
   remove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     return this.docs.remove(auth, id, requestMeta(req).ip);
+  }
+
+  /** Taranmış belge (çok parçalı "file"; fotoğraf ya da PDF, en çok 10 MB). */
+  @Post(':id/file')
+  @RequirePermission('settings.manage')
+  @Throttle({ default: { limit: limit(20), ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: COMPANY_DOCUMENT_FILE_MAX_BYTES + 1, files: 1 } }))
+  setFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @FilePart() file: UploadedFile | undefined, @Req() req: AppRequest) {
+    return this.docs.setFile(auth, id, file, requestMeta(req).ip);
+  }
+
+  @Get(':id/file')
+  @RequirePermission('settings.read')
+  async file(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    sendFile(res, await this.docs.file(auth, id));
+  }
+
+  @Post(':id/file/remove')
+  @HttpCode(200)
+  @RequirePermission('settings.manage')
+  removeFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
+    return this.docs.removeFile(auth, id, requestMeta(req).ip);
   }
 }

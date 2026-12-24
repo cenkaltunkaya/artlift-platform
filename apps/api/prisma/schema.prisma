@@ -326,6 +326,7 @@ model StoredFile {
   /// Dosya diskten silindi (kullanılmayan profil fotoğrafı); satır kayıt olarak kalır.
   removedAt  DateTime?  @map("removed_at") @db.Timestamptz(3)
   taskFiles  TaskFile[]
+  companyDocuments CompanyDocument[]
 
   @@map("stored_file")
 }
@@ -640,6 +641,9 @@ model CompanyDocument {
   note        String    @default("")
   /// Açılan hatırlatma görevleri (60 ve 30 gün kala)
   taskIds     String[]  @default([]) @map("task_ids") @db.Uuid
+  /// Belgenin taranmış hâli (fotoğraf ya da PDF). Değişince eskisi saklanır, işlem geçmişinde kimliği kalır.
+  fileId      String?   @map("file_id") @db.Uuid
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
   createdById String    @map("created_by_id") @db.Uuid
   version     Int       @default(1)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

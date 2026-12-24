@@ -930,7 +930,12 @@
         "VALID": "Geçerli",
         "DUE_SOON": "Yakında bitiyor",
         "EXPIRED": "Süresi doldu"
-      }
+      },
+      "fileAdd": "Dosya ekle",
+      "fileReplace": "Dosyayı değiştir",
+      "fileRemove": "Dosyayı kaldır",
+      "fileAdded": "Dosya eklendi",
+      "fileRemoved": "Dosya kaldırıldı"
     },
     "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
     "retentionMessageMonths": "Mesaj metinleri (ay)",
@@ -1399,7 +1404,9 @@
         "sms_test": "Deneme SMS'i gönderildi",
         "staff": "Personel ayarları değiştirildi",
         "stock": "Stok ayarları değiştirildi",
-        "workorder": "İş emri ayarları değiştirildi"
+        "workorder": "İş emri ayarları değiştirildi",
+        "company_document_file": "Firma belgesine dosya eklendi",
+        "company_document_file_remove": "Firma belgesinin dosyası kaldırıldı"
       },
       "customer": {
         "create": "Cari eklendi",

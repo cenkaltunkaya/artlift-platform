@@ -204,7 +204,7 @@ function Section({ section, filters, menu, limit, onShowAll }: { section: WorkOr
         <div className="border-t border-line p-2 text-center">
           <Button variant="ghost" onClick={onShowAll} data-testid="wo-ending-all">
             {t('showAll', { count: total })}
-            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </div>
       )}

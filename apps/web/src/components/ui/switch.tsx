@@ -41,7 +41,7 @@ export function SwitchRow({
         {description && <span className="mt-0.5 block text-sm text-muted">{description}</span>}
       </span>
       <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line', (disabled || busy) && 'opacity-60')} aria-hidden>
-        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />
+        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />
       </span>
     </button>
   );
@@ -60,7 +60,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       className="flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25 disabled:opacity-60"
     >
       <span className={cn('relative h-6 w-11 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line')} aria-hidden>
-        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />
+        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />
       </span>
     </button>
   );

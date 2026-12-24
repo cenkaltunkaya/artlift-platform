@@ -152,7 +152,7 @@ export function MetricsView({
   const text = useMetricText();
   return (
     <div className="flex flex-col gap-4">
-      <Card className="grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse">
+      <Card className="grid grid-cols-3 divide-x divide-line">
         {(['assignedElevators', 'leaveDays', 'onCallWeeks'] as const).map((k) => (
           <div key={k} className="p-3 text-center">
             <p className="text-xl font-semibold tabular-nums">{text(context[k], 'count')}</p>

@@ -110,7 +110,7 @@ function RestockRequestsCard() {
                 {r.note && <p className="mt-1 text-sm break-words">{t('note', { note: r.note })}</p>}
                 <p className="mt-1 text-xs text-muted">{t('requestedAt', { date: d.dateTime(r.requestedAt) })}</p>
               </div>
-              <ChevronRight className="mt-3 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              <ChevronRight className="mt-3 size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         ))}
@@ -198,7 +198,7 @@ export default function DepotsPage() {
                     <span>{t('itemCount', { count: d.itemCount })}</span>
                     {withCost && <span className="text-xs text-muted tabular-nums">{f.money(d.stockValue)}</span>}
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

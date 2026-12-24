@@ -152,7 +152,7 @@ export default function NewPortalMessagePage() {
           </Field>
           <div className="flex justify-end">
             <Button onClick={() => void submit()} loading={busy} disabled={recipient === 'TECHNICIAN' && !!building && !techs.length} data-testid="message-send">
-              <Send className="size-4 rtl:rotate-180" aria-hidden />
+              <Send className="size-4" aria-hidden />
               {t('send')}
             </Button>
           </div>

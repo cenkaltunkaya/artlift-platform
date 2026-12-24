@@ -126,13 +126,13 @@ export function SupplierDialog({
                 type={k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
                 inputMode={k === 'phone' || k === 'taxNumber' ? 'tel' : k === 'website' ? 'url' : undefined}
                 dir={LTR.has(k) ? 'ltr' : undefined}
-                className={LTR.has(k) ? 'text-start rtl:text-end' : undefined}
+                className={LTR.has(k) ? 'text-start' : undefined}
               />
             )}
           </Field>
         ))}
         <Field label={t('field.iban')} error={errors.iban} className="sm:col-span-2">
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.iban} value={v.iban} onChange={set('iban')} autoComplete="off" dir="ltr" className="text-start font-mono rtl:text-end" placeholder="TR00 0000 0000 0000 0000 0000 00" />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.iban} value={v.iban} onChange={set('iban')} autoComplete="off" dir="ltr" className="text-start font-mono" placeholder="TR00 0000 0000 0000 0000 0000 00" />}
         </Field>
         <Field label={t('field.address')} error={errors.address} className="sm:col-span-2">
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={v.address} onChange={set('address')} />}

@@ -147,7 +147,7 @@ export function MaterialForm({
           inputMode={opts.decimal ? 'decimal' : opts.numeric ? 'numeric' : undefined}
           maxLength={opts.maxLength}
           dir={opts.ltr ? 'ltr' : undefined}
-          className={opts.ltr ? 'text-start rtl:text-end' : undefined}
+          className={opts.ltr ? 'text-start' : undefined}
           autoComplete="off"
           list={opts.list}
           {...form.register(k)}

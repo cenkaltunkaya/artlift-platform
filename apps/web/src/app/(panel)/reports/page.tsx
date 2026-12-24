@@ -104,7 +104,7 @@ export default function ReportsPage() {
                 <span className="block text-lg font-semibold">{t(`dashboard.${i.key}.name`)}</span>
                 <span className="block text-sm text-white/65">{t(`dashboard.${i.key}.description`)}</span>
               </span>
-              <ChevronRight className="size-5 shrink-0 text-white/60 rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-5 shrink-0 text-white/60" aria-hidden />
             </Link>
           ))}
         </div>
@@ -145,7 +145,7 @@ export default function ReportsPage() {
                           {tp('menu.excel')}
                         </Badge>
                       )}
-                      <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                     </Link>
                   </li>
                 ))}

@@ -160,7 +160,7 @@ export function CallNoteDialog({
                 type="tel"
                 inputMode="tel"
                 dir="ltr"
-                className="text-start rtl:text-end"
+                className="text-start"
                 autoComplete="off"
                 autoFocus={!fixed}
               />

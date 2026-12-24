@@ -129,7 +129,7 @@ export default function SuppliersPage() {
                       {facts(s).length > 0 && <span className="block truncate text-xs text-muted">{facts(s).join(' · ')}</span>}
                     </span>
                     {s.openOrders > 0 && <Badge tone="brand">{t('openOrdersShort', { count: s.openOrders })}</Badge>}
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

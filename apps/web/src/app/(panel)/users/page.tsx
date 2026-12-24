@@ -172,7 +172,7 @@ export default function UsersPage() {
                       <UserStatusBadge status={u.status} />
                     </td>
                     <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                      <ChevronRight className="size-4" aria-hidden />
                     </td>
                   </tr>
                 ))}

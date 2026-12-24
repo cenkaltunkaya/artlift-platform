@@ -55,7 +55,7 @@ export function StockSettingsCard() {
               <span className="block text-[0.8125rem] text-muted">{t('allowNegativeHint')}</span>
             </span>
             <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line')} aria-hidden>
-              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', on ? 'start-5.5' : 'start-0.5')} />
+              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[inset-inline-start]', on ? 'start-5.5' : 'start-0.5')} />
             </span>
           </button>
         )}

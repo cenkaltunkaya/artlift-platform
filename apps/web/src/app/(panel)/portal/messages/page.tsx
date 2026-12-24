@@ -96,7 +96,7 @@ function PortalMessages() {
                       {c.lastMessage && <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">{(c.lastMessage.side === 'STAFF' ? `${t('companyPrefix')} ` : `${t('youPrefix')} `) + c.lastMessage.body}</span>}
                       <span className="mt-1 block truncate text-[0.8125rem] text-muted">{[t(`to.${c.recipient}`) + (c.technician ? ` (${c.technician.name})` : ''), c.building?.name, d.relative(c.lastMessageAt)].filter(Boolean).join(' · ')}</span>
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

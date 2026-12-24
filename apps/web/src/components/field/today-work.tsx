@@ -26,7 +26,7 @@ function IconLink({ href, label, children, external }: { href: string; label: st
       aria-label={label}
       title={label}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand transition-colors hover:bg-canvas active:scale-95 [&>svg]:size-[18px]"
+      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand transition-colors hover:bg-canvas active:scale-95 [&>svg]:size-4.5"
     >
       {children}
     </a>
@@ -111,7 +111,7 @@ export function TodayWork() {
             >
               <Siren className="size-5 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">{t('trappedPool', { count: trappedPool })}</span>
-              <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-5 shrink-0" aria-hidden />
             </Link>
           )}
 
@@ -156,7 +156,7 @@ export function TodayWork() {
                       <span
                         aria-hidden
                         className={cn(
-                          'flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-[18px]',
+                          'flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5',
                           f.trapped ? 'bg-danger text-white' : 'bg-warning-soft text-warning',
                         )}
                       >
@@ -212,7 +212,7 @@ export function TodayWork() {
                   const b = m.elevator.building;
                   return (
                     <li key={m.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success [&>svg]:size-[18px]">
+                      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success [&>svg]:size-4.5">
                         <Wrench />
                       </span>
                       <Link href={m.status === 'PLANNED' ? `/elevators/${m.elevator.id}` : `/field/${m.id}`} className="min-w-0 flex-1">

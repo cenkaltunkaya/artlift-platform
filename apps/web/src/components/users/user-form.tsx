@@ -81,11 +81,11 @@ export function UserForm({
         </Field>
         <Field label={t('users.form.phone')} error={e.phone?.message} hint={t('users.form.phoneHint')}>
           {(id, d) => (
-            <Input id={id} aria-describedby={d} aria-invalid={!!e.phone} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" placeholder="05XX XXX XX XX" {...form.register('phone')} />
+            <Input id={id} aria-describedby={d} aria-invalid={!!e.phone} type="tel" inputMode="tel" dir="ltr" className="text-start" placeholder="05XX XXX XX XX" {...form.register('phone')} />
           )}
         </Field>
         <Field label={t('users.form.email')} error={e.email?.message} hint={t('common.optional')}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start rtl:text-end" {...form.register('email')} />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.email} type="email" dir="ltr" className="text-start" {...form.register('email')} />}
         </Field>
         <Field label={t('users.form.locale')} hint={t('users.form.localeHint')}>
           {(id, d) => (

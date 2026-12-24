@@ -40,7 +40,7 @@ export function FaultHistoryCard({ elevatorId }: { elevatorId: string }) {
                   </span>
                   <span className="block text-[0.8125rem] text-muted">{d.dateTime(f.createdAt)}</span>
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -87,7 +87,7 @@ export function CustomerOpenFaultsCard({ customerId }: { customerId: string }) {
                     {f.description ? ` · ${f.description}` : ''}
                   </span>
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}

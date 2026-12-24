@@ -286,13 +286,13 @@ export default function OnCallPage() {
               <h2 className="text-sm font-semibold">{t('weeks')}</h2>
               <div className="flex items-center gap-1">
                 <Button size="sm" variant="ghost" aria-label={t('prev')} disabled={!start} onClick={() => start && setFrom(addDays(start, -7 * WEEKS))}>
-                  <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+                  <ChevronLeft className="size-4" aria-hidden />
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setFrom(undefined)}>
                   {t('today')}
                 </Button>
                 <Button size="sm" variant="ghost" aria-label={t('next')} disabled={!start} onClick={() => start && setFrom(addDays(start, 7 * WEEKS))}>
-                  <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4" aria-hidden />
                 </Button>
               </div>
             </div>

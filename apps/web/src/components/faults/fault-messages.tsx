@@ -95,7 +95,7 @@ export function FaultMessagesCard({ f }: { f: FaultDetail }) {
                       {extra && <span className={cn('block text-[0.8125rem]', m.status === 'QUEUED' ? 'text-warning' : 'text-muted')}>{extra}</span>}
                     </span>
                     <MessageStatusBadge m={m} />
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               );
@@ -216,7 +216,7 @@ function FaultSmsDialog({ f, onClose }: { f: FaultDetail; onClose: () => void })
         </div>
         {target === 'OTHER' && (
           <Field label={t('phone')} error={errors.phone}>
-            {(id, dd) => <Input id={id} aria-describedby={dd} aria-invalid={!!errors.phone} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" autoComplete="off" autoFocus />}
+            {(id, dd) => <Input id={id} aria-describedby={dd} aria-invalid={!!errors.phone} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" dir="ltr" className="text-start" autoComplete="off" autoFocus />}
           </Field>
         )}
 

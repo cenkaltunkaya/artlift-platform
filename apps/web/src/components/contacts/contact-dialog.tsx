@@ -104,10 +104,10 @@ export function ContactDialog({
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.name} value={v.name} onChange={set('name')} autoComplete="off" autoFocus={!contact} />}
         </Field>
         <Field label={t('field.phone')} error={errors.phone}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} value={v.phone} onChange={set('phone')} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" autoComplete="off" />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} value={v.phone} onChange={set('phone')} type="tel" inputMode="tel" dir="ltr" className="text-start" autoComplete="off" />}
         </Field>
         <Field label={t('field.email')} error={errors.email}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.email} value={v.email} onChange={set('email')} type="email" dir="ltr" className="text-start rtl:text-end" autoComplete="off" />}
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.email} value={v.email} onChange={set('email')} type="email" dir="ltr" className="text-start" autoComplete="off" />}
         </Field>
         {twins.length > 0 && (
           <p className="text-[0.8125rem] text-warning sm:col-span-2" role="status">

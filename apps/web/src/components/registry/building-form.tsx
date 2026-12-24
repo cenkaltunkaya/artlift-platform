@@ -130,7 +130,7 @@ export function BuildingForm({
 
   const text = (k: 'name' | 'region' | 'city' | 'district' | 'managerName' | 'managerPhone' | 'managerEmail', label: string, opts: { hint?: string; type?: string; list?: string; className?: string; ltr?: boolean } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
-      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" dir={opts.ltr ? 'ltr' : undefined} className={opts.ltr ? 'text-start rtl:text-end' : undefined} {...form.register(k)} />}
+      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" dir={opts.ltr ? 'ltr' : undefined} className={opts.ltr ? 'text-start' : undefined} {...form.register(k)} />}
     </Field>
   );
 

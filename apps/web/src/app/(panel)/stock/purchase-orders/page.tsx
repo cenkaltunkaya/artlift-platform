@@ -132,7 +132,7 @@ export default function PurchaseOrdersPage() {
                     {withCost && <td className="px-4 py-3 text-end text-muted tabular-nums">{o.total == null ? '—' : f.money(Number(o.total), o.currency)}</td>}
                     <td className="px-4 py-3 whitespace-nowrap text-muted">{d.date(o.createdAt)}</td>
                     <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                      <ChevronRight className="size-4" aria-hidden />
                     </td>
                   </tr>
                 ))}
@@ -154,7 +154,7 @@ export default function PurchaseOrdersPage() {
                       )}
                     </span>
                     <PurchaseOrderStatusBadge status={o.status} />
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

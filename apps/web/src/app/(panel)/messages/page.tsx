@@ -276,7 +276,7 @@ function MessagesList() {
                       </span>
                       <span className="truncate">{t(`kind.${m.kind}`)}</span>
                     </span>
-                    <span dir="ltr" className={`order-4 col-span-2 truncate text-start text-[0.8125rem] text-muted lg:order-none lg:col-span-1 lg:block lg:text-sm rtl:text-end ${m.to ? '' : 'max-lg:hidden'}`}>
+                    <span dir="ltr" className={`order-4 col-span-2 truncate text-start text-[0.8125rem] text-muted lg:order-none lg:col-span-1 lg:block lg:text-sm ${m.to ? '' : 'max-lg:hidden'}`}>
                       {recipientText(m)}
                     </span>
                     <span className="order-5 col-span-2 truncate text-[0.8125rem] text-muted lg:order-none lg:col-span-1 lg:text-sm">{m.customer?.name ?? ''}</span>
@@ -284,7 +284,7 @@ function MessagesList() {
                       <MessageStatusBadge m={m} />
                     </span>
                     <span className="hidden text-end text-sm text-muted tabular-nums lg:block">{m.attempts}</span>
-                    <ChevronRight className="hidden size-4 text-muted lg:block rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="hidden size-4 text-muted lg:block" aria-hidden />
                   </Link>
                 </li>
               ))}

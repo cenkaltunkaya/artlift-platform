@@ -53,7 +53,7 @@ export function UrgentPartsStrip() {
           <span className="block font-semibold">{single ? t('one') : t('many', { count: data.count })}</span>
           {single && <span className="block text-sm text-white">{line(single)}</span>}
         </span>
-        <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-5 shrink-0" aria-hidden />
       </Link>
       {!single && (
         <ul className="border-t border-white/15">
@@ -64,7 +64,7 @@ export function UrgentPartsStrip() {
                 className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm text-white/90 hover:bg-white/5 sm:px-5"
               >
                 <span className="min-w-0 flex-1 truncate">{line(r)}</span>
-                <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0" aria-hidden />
               </Link>
             </li>
           ))}
@@ -157,7 +157,7 @@ export function PartRequestAlert() {
   return (
     <div role="alert" data-testid="part-request-alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
       <span aria-hidden className="flex size-9 shrink-0 animate-pulse items-center justify-center rounded-lg bg-danger text-white">
-        <PackageSearch className="size-[18px]" />
+        <PackageSearch className="size-4.5" />
       </span>
       <button type="button" onClick={openIt} className="min-w-0 flex-1 text-start">
         <span className="block text-sm font-semibold text-danger">{fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}</span>
@@ -165,7 +165,7 @@ export function PartRequestAlert() {
       </button>
       <button type="button" onClick={openIt} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90">
         {t('open')}
-        <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4" aria-hidden />
       </button>
       <button
         type="button"

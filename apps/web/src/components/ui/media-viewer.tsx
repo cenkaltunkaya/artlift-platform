@@ -362,10 +362,10 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
             {many && (
               <>
                 <button type="button" onClick={() => go(-1)} className="absolute inset-y-0 start-0 my-auto hidden size-12 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 sm:ms-3 sm:flex" aria-label={t('prev')}>
-                  <ChevronLeft className="size-6 rtl:rotate-180" aria-hidden />
+                  <ChevronLeft className="size-6" aria-hidden />
                 </button>
                 <button type="button" onClick={() => go(1)} className="absolute inset-y-0 end-0 my-auto hidden size-12 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 sm:me-3 sm:flex" aria-label={t('next')}>
-                  <ChevronRight className="size-6 rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-6" aria-hidden />
                 </button>
               </>
             )}

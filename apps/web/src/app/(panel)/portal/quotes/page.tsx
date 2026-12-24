@@ -47,7 +47,7 @@ export default function PortalQuotesPage() {
                       {r.canDecide ? <span className="font-medium text-brand">{t('awaiting', { date: day(r.validUntil) })}</span> : <QuoteStatusBadge status={r.status} portal />}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

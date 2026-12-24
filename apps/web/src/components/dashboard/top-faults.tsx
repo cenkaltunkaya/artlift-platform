@@ -75,7 +75,7 @@ export function TopFaultsCard() {
                   <span className="block text-lg leading-tight font-semibold tabular-nums">{r.total}</span>
                   <span className="block text-xs text-muted">{t('faults')}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -88,7 +88,7 @@ export function TopFaultsCard() {
           className="inline-flex shrink-0 items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline"
         >
           {t('showAll')}
-          <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>
     </Card>

@@ -181,7 +181,7 @@ export function OnlinePaymentCard() {
               <span className="block text-[0.8125rem] text-muted">{t('enabledHint')}</span>
             </span>
             <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', s.enabled ? 'bg-brand' : 'bg-line')} aria-hidden>
-              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', s.enabled ? 'start-5.5' : 'start-0.5')} />
+              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[inset-inline-start]', s.enabled ? 'start-5.5' : 'start-0.5')} />
             </span>
           </button>
           <Field label={t('mode')} className="sm:max-w-xs">

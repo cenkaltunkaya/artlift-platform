@@ -105,7 +105,7 @@ export default function OpeningPage() {
                         {i.fileName} · {t('rowsLine', { rows: i.rowCount, written: i.counts.WRITTEN ?? 0, matched })} · {d.dateTime(i.createdAt)}
                       </span>
                     </span>
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 text-muted" aria-hidden />
                   </Link>
                 </li>
               );

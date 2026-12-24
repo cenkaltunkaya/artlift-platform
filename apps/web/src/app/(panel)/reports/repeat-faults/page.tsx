@@ -89,7 +89,7 @@ function RepeatView() {
                     <span className="text-lg font-semibold text-danger tabular-nums">{r.repeated}</span>
                     <span className="text-xs text-muted">{t('ofClosed', { closed: r.closed, rate: f.pct(r.rate) })}</span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

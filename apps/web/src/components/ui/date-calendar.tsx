@@ -191,7 +191,7 @@ export function DateCalendar({ value, onChange, today, min, max, scroll = false,
           aria-label={t('prevMonth')}
           className="flex size-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-canvas disabled:opacity-30 disabled:hover:bg-transparent"
         >
-          <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden />
+          <ChevronLeft className="size-5" aria-hidden />
         </button>
         <p className="text-base font-semibold text-ink capitalize" aria-live="polite">
           {title}
@@ -203,7 +203,7 @@ export function DateCalendar({ value, onChange, today, min, max, scroll = false,
           aria-label={t('nextMonth')}
           className="flex size-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-canvas disabled:opacity-30 disabled:hover:bg-transparent"
         >
-          <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-5" aria-hidden />
         </button>
       </div>
       <div role="grid" aria-label={`${t('label')}: ${title}`} ref={gridRef} onKeyDown={onKey}>

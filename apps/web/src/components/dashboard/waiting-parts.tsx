@@ -35,7 +35,7 @@ export function WaitingPartsCard() {
         {items.slice(0, 5).map((e) => (
           <li key={e.id}>
             <Link href={`/elevators/${e.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-[18px]">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-4.5">
                 <PackageSearch />
               </span>
               <span className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ export function WaitingPartsCard() {
                   {e.building.customer.name !== e.building.name && ` · ${e.building.customer.name}`}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         ))}

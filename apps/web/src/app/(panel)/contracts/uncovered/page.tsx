@@ -105,7 +105,7 @@ export default function UncoveredElevatorsPage() {
                         {t('quote')}
                       </LinkButton>
                     )}
-                    <ChevronRight className="hidden size-4 shrink-0 text-muted sm:block rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="hidden size-4 shrink-0 text-muted sm:block" aria-hidden />
                   </li>
                   ))}
                 </ul>

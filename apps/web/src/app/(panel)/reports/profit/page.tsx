@@ -268,7 +268,7 @@ function ProfitPageView() {
                       <span className={profitCls(r.profit)}>{f.money(r.profit)}</span>
                       <span className="text-xs text-muted">{f.pct(r.margin)}</span>
                     </span>
-                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
                   </button>
                 </li>
               );

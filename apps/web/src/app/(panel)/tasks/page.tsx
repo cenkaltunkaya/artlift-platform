@@ -123,7 +123,7 @@ export default function TasksPage() {
         >
           <PhoneCall className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">{t('callbacks', { count: openCallbacks })}</span>
-          <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
         </Link>
       )}
       <Card>

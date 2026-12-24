@@ -51,7 +51,7 @@ export function QuotesCard({ customerId, elevatorId, newHref }: { customerId?: s
                 </span>
                 <QuoteStatusBadge status={r.status} />
                 <span className="hidden shrink-0 tabular-nums sm:block">{f.money(r.grandTotal, r.currency)}</span>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ))}

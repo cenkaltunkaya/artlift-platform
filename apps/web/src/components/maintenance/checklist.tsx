@@ -85,7 +85,7 @@ export function ChecklistEditor({
                 onClick={() => setClosed((s) => (s.has(g.id) ? new Set([...s].filter((x) => x !== g.id)) : new Set([...s, g.id])))}
                 className="flex min-w-0 flex-1 items-center gap-2 text-start"
               >
-                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !open && '-rotate-90 rtl:rotate-90')} aria-hidden />
+                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !open && '-rotate-90')} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-semibold">
                     {full && !faults && <Check className="size-4 shrink-0 text-success" aria-hidden />}

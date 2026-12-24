@@ -50,7 +50,7 @@ function Row({
           <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
         </span>
         {end && <span className="flex shrink-0 items-center gap-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-start">{end}</span>}
-        <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1" aria-hidden />
       </Link>
     </li>
   );

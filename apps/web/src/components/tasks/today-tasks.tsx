@@ -25,7 +25,7 @@ export function TodayTasks() {
           actions={
             <Link href="/tasks?view=mine" className="inline-flex h-8 items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
               {t('todayAll')}
-              <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4" aria-hidden />
             </Link>
           }
         />

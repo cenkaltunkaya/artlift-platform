@@ -114,7 +114,7 @@ export function Delta({ change, label, inverse }: { change: number | null; label
         good === null ? 'text-muted' : good ? 'text-success' : 'text-danger',
       )}
     >
-      <Icon className="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden />
+      <Icon className="size-3.5 shrink-0" aria-hidden />
       <span>
         {t(up ? 'up' : flat ? 'flat' : 'down', { pct: f.number(Math.abs(change), { maximumFractionDigits: 1, numberingSystem: 'latn' }) })}{' '}
         <span className="font-normal text-muted">{label}</span>

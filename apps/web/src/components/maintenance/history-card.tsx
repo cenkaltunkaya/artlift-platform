@@ -38,7 +38,7 @@ export function MaintenanceHistoryCard({ elevatorId }: { elevatorId: string }) {
                     </span>
                   )}
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}

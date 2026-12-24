@@ -185,7 +185,7 @@ function NewFault() {
                               </span>
                               <span className="flex items-center gap-1 text-[0.8125rem] text-brand">
                                 {t('noElevator.open')}
-                                <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                                <ChevronRight className="size-4" aria-hidden />
                               </span>
                             </Link>
                           </li>
@@ -237,7 +237,7 @@ function NewFault() {
                       </span>
                     </span>
                     <FaultStatusBadge status={f.status} />
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

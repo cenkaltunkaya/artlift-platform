@@ -91,7 +91,7 @@ export function ReplyBox({ onSend, allowInternal, disabledText }: { onSend: (bod
       <div className="flex flex-wrap items-center justify-between gap-2">
         {allowInternal ? <Checkbox label={t('internalToggle')} checked={internal} onChange={(e) => setInternal(e.target.checked)} data-testid="conversation-internal" /> : <span />}
         <Button onClick={() => void send()} loading={busy} disabled={!body.trim()} data-testid="conversation-send">
-          {internal ? <Lock className="size-4" aria-hidden /> : <Send className="size-4 rtl:rotate-180" aria-hidden />}
+          {internal ? <Lock className="size-4" aria-hidden /> : <Send className="size-4" aria-hidden />}
           {internal ? t('saveNote') : t('send')}
         </Button>
       </div>

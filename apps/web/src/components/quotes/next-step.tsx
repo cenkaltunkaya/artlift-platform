@@ -185,7 +185,7 @@ export function ConvertDialog({
       <div className="flex flex-col gap-4">
         {!renewal && (
           <Field label={t('startDate')} hint={t('startDateHint')}>
-            {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start rtl:text-end" />}
+            {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start" />}
           </Field>
         )}
         {needMap && (
@@ -340,7 +340,7 @@ export function DeliverDialog({ quote, open, onOpenChange, onDone }: { quote: Qu
           </>
         )}
         <Field label={t('deliverDate')} hint={t('deliverDateHint')}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start rtl:text-end" />}
+          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" className="text-start" />}
         </Field>
         <p className="flex items-baseline justify-between gap-3 rounded-lg bg-canvas px-3 py-2 text-sm">
           <span className="text-muted">{t('deliverDebt', { name: quote.customer.name })}</span>

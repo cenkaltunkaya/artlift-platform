@@ -40,7 +40,7 @@ export function EndingSitesCard() {
         {items.map((w) => (
           <li key={w.id}>
             <Link href={`/work-orders/${w.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-[18px]">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-4.5">
                 <HardHat />
               </span>
               <span className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ export function EndingSitesCard() {
                   </span>
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         ))}

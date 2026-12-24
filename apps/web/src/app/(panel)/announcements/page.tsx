@@ -62,7 +62,7 @@ export default function AnnouncementsPage() {
                       {[a.withdrawnAt ? t('withdrawn') : null, t('sentTo', { count: a.recipientCount }), t('readBy', { count: a.readCount }), a.sms ? t('smsSent', { count: a.smsCount }) : null, d.dateTime(a.createdAt), a.createdBy].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

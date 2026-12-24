@@ -131,7 +131,7 @@ function MessagingForm({ initial, editable, appManagerCount }: { initial: Messag
             </Field>
             <Field label={t('replyToEmail')} hint={t('replyToEmailHint')} error={errors.replyToEmail}>
               {(id, d) => (
-                <Input id={id} aria-describedby={d} aria-invalid={!!errors.replyToEmail} type="email" dir="ltr" className="text-start rtl:text-end" value={v.replyToEmail} onChange={(e) => setV({ ...v, replyToEmail: e.target.value })} />
+                <Input id={id} aria-describedby={d} aria-invalid={!!errors.replyToEmail} type="email" dir="ltr" className="text-start" value={v.replyToEmail} onChange={(e) => setV({ ...v, replyToEmail: e.target.value })} />
               )}
             </Field>
           </div>

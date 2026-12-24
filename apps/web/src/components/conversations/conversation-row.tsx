@@ -29,7 +29,7 @@ export function ConversationRow({ c, when, hideCustomer, active }: { c: StaffCon
               .join(' · ')}
           </span>
         </span>
-        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
       </Link>
     </li>
   );

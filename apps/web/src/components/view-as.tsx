@@ -87,7 +87,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                       >
                         <span className="flex-1 font-medium">{r.name}</span>
                         <span className="text-sm text-muted">{r.users.length ? t('count', { count: r.users.length }) : t('none')}</span>
-                        {r.users.length > 0 && <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />}
+                        {r.users.length > 0 && <ChevronRight className="size-4 text-muted" aria-hidden />}
                       </button>
                     </li>
                   ))}
@@ -98,7 +98,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         {role && (
           <>
             <button type="button" onClick={() => (setRoleId(null), setQ(''))} className="inline-flex items-center gap-1 self-start text-sm font-medium text-brand">
-              <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+              <ChevronLeft className="size-4" aria-hidden />
               {t('backToRoles')}
             </button>
             {role.users.length > 6 && (
@@ -158,8 +158,8 @@ export function ViewAsBanner({ me }: { me: Me }) {
         </span>
         <span aria-hidden className="block truncate text-xs opacity-90">{t('bannerSub')}</span>
       </span>
-      <Button size="sm" variant="secondary" className="h-9 shrink-0" loading={busy} onClick={() => void stop()} aria-label={t('stop')}>
-        <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />
+      <Button size="sm" variant="secondary" className="shrink-0" loading={busy} onClick={() => void stop()} aria-label={t('stop')}>
+        <LogOut className="size-4" aria-hidden />
         <span className="sm:hidden">{t('stopShort')}</span>
         <span className="max-sm:hidden">{t('stop')}</span>
       </Button>

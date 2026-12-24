@@ -52,9 +52,9 @@ test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(groupTitles(nav)).toHaveText(ALL_GROUPS);
   await expect(nav.locator('button[aria-expanded] > span:first-child')).toHaveText(GROUPS);
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(0);
-  // Genel (katlanmaz): Ana sayfa → Aktif şantiyeler (24.12.2026) → Benim işlerim → Görevler.
+  // Genel (katlanmaz): Ana sayfa → Aktif şantiyeler (24.12.2026) → Benim işlerim → Görevler → Çözüm ortakları (24.12.2026).
   const general = nav.locator(':scope > div').first().getByRole('link');
-  await expect(general).toHaveText(['Ana sayfa', 'Aktif şantiyeler', 'Benim işlerim', 'Görevler']);
+  await expect(general).toHaveText(['Ana sayfa', 'Aktif şantiyeler', 'Benim işlerim', 'Görevler', 'Çözüm ortakları']);
   await expect(nav.getByRole('link', { name: 'Aktif şantiyeler' })).toHaveAttribute('href', '/work-orders');
   await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 

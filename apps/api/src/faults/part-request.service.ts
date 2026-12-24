@@ -329,6 +329,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const r = await this.load(tx, id);
       if (!r || r.requestedById !== auth.userId) throw Errors.notFound();
+      // Çevrimdışı tekrar gönderim (24.12.2026): kendi geri çektiği talebi yeniden geri çeken aynı yanıtı alır; kayıt yazılmaz.
+      if (r.status === 'WITHDRAWN') return { ...fieldView(r), duplicate: true };
       if (r.status !== 'AWAITING_PRICE') throw Errors.conflict('PART_REQUEST_ALREADY_PRICED');
       const { count } = await tx.faultPartRequest.updateMany({
         where: { id, status: 'AWAITING_PRICE' },
@@ -340,7 +342,12 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
           version: { increment: 1 },
         },
       });
-      if (!count) throw Errors.conflict('PART_REQUEST_ALREADY_PRICED');
+      if (!count) {
+        // Aynı anda iki geri çekme: ilki yazdıysa ikincisi aynı kaydı döner.
+        const again = await this.load(tx, id);
+        if (again?.status === 'WITHDRAWN') return { ...fieldView(again), duplicate: true };
+        throw Errors.conflict('PART_REQUEST_ALREADY_PRICED');
+      }
       // Ofisin açtığı taslak teklif de iptal olur (talep geri çekildi).
       if (r.quoteId) {
         const q = await tx.quote.updateMany({
@@ -375,7 +382,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
         after: { status: 'WITHDRAWN', reason, quoteId: r.quoteId },
         ip,
       });
-      return fieldView((await this.load(tx, id))!);
+      return { ...fieldView((await this.load(tx, id))!), duplicate: false };
     });
   }
 

@@ -13,6 +13,7 @@ import {
   postponeStartMs,
   type PostponeFaultInput,
   type RescueFaultInput,
+  type LeaveSiteFaultInput,
   FAULT_CANCELLED_NOTIFICATION,
   FAULT_OFFICE_RESOLVED_NOTIFICATION,
   FAULT_REASSIGNED_NOTIFICATION,
@@ -49,6 +50,7 @@ import { notifyUsers } from '../messaging/outbox.js';
 import { AccountService } from '../account/account.service.js';
 import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../common/errors.js';
+import { isUniqueClientId, occurredAtOr } from '../common/offline.js';
 import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { approvedFaultParts } from './approved-parts.js';
@@ -468,8 +470,16 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     // Saha taraması 19.12 (hata 12): atama yetkisi olmayan ama arıza üstlenebilen kişi (teknisyen) açtığı arızada
     // kendine atanır; havuza düşüp kendi arızasını yeniden üstlenmek zorunda kalmaz. Portal bildirimi bu kurala girmez.
     const self = source === 'OFFICE' && !input.assigneeId && !auth.permissions.has('fault.assign') && auth.permissions.has('fault.claim');
+    // Çevrimdışı kuyruk (24.12.2026): aynı kimlikle daha önce açılmış arıza varsa yenisi açılmaz, bildirim/SMS gitmez.
+    const clientId = input.clientId ?? null;
+    if (clientId) {
+      const dup = await this.duplicateCreate(auth, clientId);
+      if (dup) return dup;
+    }
     if (self) input = { ...input, assigneeId: auth.userId };
     const now = new Date();
+    // Telefonda açıldığı an (çekimsizken geç gelebilir): açılış anı odur; yönlendirme (mesai/nöbet) sunucu anına göredir.
+    const openedAt = occurredAtOr(input.occurredAt, now);
     const outOfHours = !isWorkingTime(now, await this.settings.workHours(auth.tenantId));
     const onCall = outOfHours && !input.assigneeId ? await this.onCallUser(auth.tenantId, now) : null;
     // Personele SMS yalnızca mesai dışında (proje sahibinin kararı, 09.12.2026); mesai içinde uygulama + anlık bildirim.
@@ -507,6 +517,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         data: {
           tenantId: auth.tenantId,
           number,
+          clientId,
+          createdAt: openedAt,
           elevatorId: e.id,
           status: assigneeId ? 'ASSIGNED' : 'OPEN',
           trapped: input.trapped,
@@ -595,13 +607,42 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         action: 'fault.create',
         entityType: 'fault',
         entityId: f.id,
-        after: { number, elevator: e.code, trapped: input.trapped, urgent: !input.trapped && !!input.urgent, outOfHours, assigneeId, assignMethod: f.assignMethod },
+        after: {
+          number,
+          elevator: e.code,
+          trapped: input.trapped,
+          urgent: !input.trapped && !!input.urgent,
+          outOfHours,
+          assigneeId,
+          assignMethod: f.assignMethod,
+          // Çevrimdışı açılıp geç gelen kayıt: telefondaki an ile sunucuya ulaştığı an ayrı görünür.
+          ...(openedAt.getTime() !== now.getTime() ? { occurredAt: openedAt, receivedAt: now } : {}),
+          ...(clientId ? { clientId } : {}),
+        },
         ip,
       });
       return { id: f.id, number, status: f.status, assigneeId, elevator: e };
+    }).catch(async (e: unknown) => {
+      // Aynı kimlikle eşzamanlı iki istek: tekil dizin ikincisini reddeder; ilk kayıt dönülür (500 değil).
+      if (!clientId || !isUniqueClientId(e)) throw e;
+      const dup = await this.duplicateCreate(auth, clientId);
+      if (!dup) throw e;
+      return dup;
     });
+    if ('duplicate' in created) return created;
 
-    return { id: created.id, number: created.number, status: created.status, assigneeId: created.assigneeId, outOfHours };
+    return { id: created.id, number: created.number, status: created.status, assigneeId: created.assigneeId, outOfHours, duplicate: false };
+  }
+
+  /**
+   * Aynı `clientId` ile daha önce açılmış arıza (çevrimdışı tekrar gönderim). Yalnız açan kişiye döner; kimlik başka
+   * birinin kaydına aitse 409 (başkasının arızası sızmaz). Durum ve atanan kişi kaydın bugünkü hâlidir.
+   */
+  private async duplicateCreate(auth: AuthContext, clientId: string) {
+    const f = await this.prisma.tx(auth.tenantId, (tx) => tx.fault.findFirst({ where: { clientId }, select: { id: true, number: true, status: true, assigneeId: true, outOfHours: true, openedById: true } }));
+    if (!f) return null;
+    if (f.openedById !== auth.userId) throw Errors.conflict('DUPLICATE_CLIENT_ID');
+    return { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId, outOfHours: f.outOfHours, duplicate: true as const };
   }
 
   /** Havuzdan üstlenme: aynı anda iki kişi basarsa yalnızca biri alır. */
@@ -1074,6 +1115,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           data: {
             tenantId: auth.tenantId,
             number: await nextDocumentNumber(tx, auth.tenantId, 'FAULT', 'AR', now),
+            // Sahada açılan arızanın açılış anı da telefondaki andır (çekimsiz kuyruk).
+            createdAt: occurredAtOr(input.at, now),
             elevatorId: e.id,
             status: 'ASSIGNED',
             description: input.description,
@@ -1086,6 +1129,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           },
         });
       }
+      // Varış anı telefondaki andır (çekimsiz kuyruktan geç gelen varışta süre doğru kalsın): [açılış, şimdi] aralığında.
+      const arrivedAt = occurredAtOr(input.at, now, f.createdAt);
       // Sahada yeni açılan arıza bu hatada geri alınır: kimliği istemciye gönderilmez.
       const site = checkSite({ ref: { type: 'fault', id: created ? null : f.id } }, cfg, e.building, loc);
       // Ek istekler 1: "Sonra döneceğim" sonrası yeniden varış — ilk varış anı ve kontrol listesi korunur.
@@ -1101,7 +1146,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           // Varan teknisyen işi görmüş sayılır ("Gördüm"e basmadıysa varış anı).
           seenAt: f.seenAt ?? now,
           assignMethod: f.assignMethod ?? 'CLAIM',
-          arrivedAt: returning ? f.arrivedAt : now,
+          arrivedAt: returning ? f.arrivedAt : arrivedAt,
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
           qrPermissionId: permissionId,
@@ -1118,7 +1163,18 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         action: 'fault.arrive',
         entityType: 'fault',
         entityId: f.id,
-        after: { number: f.number, elevator: e.code, created, returning, method: input.method, qrPermissionId: permissionId, ...site, locationRequired: cfg.locationRequired, qrRequired: cfg.qrRequired },
+        after: {
+          number: f.number,
+          elevator: e.code,
+          created,
+          returning,
+          method: input.method,
+          qrPermissionId: permissionId,
+          ...site,
+          locationRequired: cfg.locationRequired,
+          qrRequired: cfg.qrRequired,
+          ...(!returning && arrivedAt.getTime() !== now.getTime() ? { arrivedAt, receivedAt: now } : {}),
+        },
         ip,
       });
       if (f.trapped && f.status === 'OPEN') await this.notify.onTheWay(tx, auth.tenantId, f.id);
@@ -1162,17 +1218,27 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
    * teknisyen sahadan ayrılır. Arıza kendisine atanmış olarak açık kalır ("Parça onayı bekliyor"); varış bilgisi
    * silinmez. Başka arızayı üstlenebilir; onaydan sonra aynı arızaya QR ile yeniden varış yapar.
    */
-  async leaveSite(auth: AuthContext, id: string, ip: string) {
+  async leaveSite(auth: AuthContext, id: string, ip: string, input: LeaveSiteFaultInput = {}) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true } });
+      const f = await tx.fault.findUnique({ where: { id }, select: { id: true, number: true, status: true, assigneeId: true, arrivedAt: true, leftSiteAt: true } });
       if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
+      // Çevrimdışı tekrar gönderim (24.12.2026): zaten sahadan ayrılmış arızada ikinci basış aynı yanıtı alır; kayıt yazılmaz.
+      if (f.status === 'ASSIGNED' && f.arrivedAt && f.leftSiteAt) return { ok: true, status: 'ASSIGNED' as const, leftSiteAt: f.leftSiteAt.toISOString(), duplicate: true };
       if (f.status !== 'IN_PROGRESS') throw Errors.conflict('FAULT_NOT_IN_PROGRESS');
       const open = await tx.faultPartRequest.count({ where: { faultId: id, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } });
       if (!open) throw Errors.conflict('NO_OPEN_PART_REQUEST');
-      const leftSiteAt = new Date();
-      await tx.fault.update({ where: { id }, data: { status: 'ASSIGNED', leftSiteAt, version: { increment: 1 } } });
+      const now = new Date();
+      // Telefonda basılan an: [varış, şimdi] aralığında.
+      const leftSiteAt = occurredAtOr(input.at, now, f.arrivedAt);
+      // Koşullu yazım: aynı anda iki basışta yalnız biri yazar.
+      const { count } = await tx.fault.updateMany({ where: { id, status: 'IN_PROGRESS' }, data: { status: 'ASSIGNED', leftSiteAt, version: { increment: 1 } } });
+      if (!count) {
+        const again = await tx.fault.findUnique({ where: { id }, select: { status: true, leftSiteAt: true } });
+        if (again?.status === 'ASSIGNED' && again.leftSiteAt) return { ok: true, status: 'ASSIGNED' as const, leftSiteAt: again.leftSiteAt.toISOString(), duplicate: true };
+        throw Errors.conflict('FAULT_NOT_IN_PROGRESS');
+      }
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.leave_site', entityType: 'fault', entityId: id, after: { number: f.number, leftSiteAt, openPartRequests: open }, ip });
-      return { ok: true, status: 'ASSIGNED' as const, leftSiteAt: leftSiteAt.toISOString() };
+      return { ok: true, status: 'ASSIGNED' as const, leftSiteAt: leftSiteAt.toISOString(), duplicate: false };
     });
   }
 

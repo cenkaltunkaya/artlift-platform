@@ -73,6 +73,8 @@ export const buildingLocationSchema = fieldLocationSchema.extend({
   /** İşlem anı (çevrimdışı kuyrukta telefonun anı); "önceki konum" 10 dk kuralı buna göre. */
   at: z.iso.datetime({ offset: true }).optional(),
   ref: z.object({ type: z.enum(BUILDING_LOCATION_REF_TYPES), id: z.uuid().optional() }),
+  /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Aynı konum tekrar gönderilirse 409 yerine kayıtlı konum döner (`duplicate: true`). */
+  clientId: z.uuid().optional(),
 });
 export type BuildingLocationInput = z.input<typeof buildingLocationSchema>;
 

@@ -211,7 +211,7 @@ export class StockController {
   /** Teknisyen: aracındaki eksiklerin tamamlanmasını ister. Yetki serviste: stock.read_own veya stock.read. */
   @Post('my/restock-request')
   requestRestock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(restockRequestSchema)) body: z.output<typeof restockRequestSchema>, @Req() req: AppRequest) {
-    return this.stock.requestRestock(auth, body.note, requestMeta(req).ip);
+    return this.stock.requestRestock(auth, body.note, requestMeta(req).ip, body.clientId);
   }
 
   @Get('parts')

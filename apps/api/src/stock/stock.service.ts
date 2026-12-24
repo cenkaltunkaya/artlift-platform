@@ -380,9 +380,22 @@ export class StockService {
    * Teknisyen aracındaki eksikleri (araç donanım listesine göre) ofisten ister: firma sahibine ve stok
    * sorumlularına bildirim gider, dokununca aracın sayfası açılır. Aynı kişi 30 dakikada bir isteyebilir.
    */
-  async requestRestock(auth: AuthContext, note: string | null | undefined, ip: string) {
+  async requestRestock(auth: AuthContext, note: string | null | undefined, ip: string, clientId?: string) {
     if (!hasAny(auth, ['stock.read_own', 'stock.read'])) throw Errors.forbidden();
     return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Çevrimdışı tekrar gönderim (24.12.2026): aynı kimlikle gelen ikinci istek ofise ikinci bildirim göndermez, 409 da
+      // almaz; ilk isteğin yanıtı döner. Kimlik denetim kaydında tutulur; eşzamanlı iki istek kilitle sıraya girer.
+      if (clientId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`restock_request:${auth.tenantId}:${clientId}`}))`;
+        const first = await tx.auditLog.findFirst({
+          where: { action: 'stock.restock_request', userId: auth.userId, after: { path: ['clientId'], equals: clientId } },
+          select: { after: true },
+        });
+        if (first) {
+          const a = (first.after ?? {}) as { items?: unknown[]; notified?: number };
+          return { count: a.items?.length ?? 0, notified: a.notified ?? 0, duplicate: true };
+        }
+      }
       const depot = await vehicleDepotOf(tx, auth.userId);
       if (!depot) throw Errors.badRequest('RESTOCK_NO_VEHICLE');
       const missing = (await depotItems(tx, depot.id, false)).filter((i) => (i.missing ?? 0) > 0);
@@ -405,8 +418,16 @@ export class StockService {
           url: `/stock/depots/${depot.id}`,
         });
       }
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'stock.restock_request', entityType: 'depot', entityId: depot.id, after: { items, note: note ?? null }, ip });
-      return { count: items.length, notified: ids.length };
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'stock.restock_request',
+        entityType: 'depot',
+        entityId: depot.id,
+        after: { items, note: note ?? null, notified: ids.length, ...(clientId ? { clientId } : {}) },
+        ip,
+      });
+      return { count: items.length, notified: ids.length, duplicate: false };
     });
   }
 

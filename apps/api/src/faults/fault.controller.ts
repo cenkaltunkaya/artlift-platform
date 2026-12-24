@@ -10,6 +10,8 @@ import {
   faultPrioritySchema,
   postponeFaultSchema,
   rescueFaultSchema,
+  leaveSiteFaultSchema,
+  type LeaveSiteFaultInput,
   type RescueFaultInput,
   type PostponeFaultInput,
   faultSmsSchema,
@@ -214,8 +216,8 @@ export class FaultController {
   /** Ek istekler 1 — "Sonra döneceğim": parça onayı beklerken sahadan ayrıl; arıza açık kalır. */
   @Post(':id/leave-site')
   @RequirePermission('fault.claim')
-  leaveSite(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
-    return this.faults.leaveSite(auth, id, requestMeta(req).ip);
+  leaveSite(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(leaveSiteFaultSchema)) body: LeaveSiteFaultInput, @Req() req: AppRequest) {
+    return this.faults.leaveSite(auth, id, requestMeta(req).ip, body);
   }
 
   /** Ek istekler 1 — "Onaya gönder" (çok parçalı: "data" JSON + en fazla 3 "photos"). Yanıt fiyatsızdır. */

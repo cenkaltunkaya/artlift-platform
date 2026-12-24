@@ -382,7 +382,7 @@ export const markStepSchema = z
   });
 
 /** Ofisin sonradan adım eklemesi (teslimden önce). */
-export const addStepSchema = z.object({ title, required: z.boolean().default(true) });
+export const addStepSchema = z.object({ title, required: z.boolean().default(true), clientId: clientId.optional() });
 
 /**
  * Sahaya varış: QR (veya kodla, bakım ayarlarındaki kurallarla) + konum. Montajda QR etiketi henüz
@@ -429,7 +429,7 @@ export const postponeWorkOrderSchema = z.object({
 export const completeWorkOrderSchema = z.object({ markRemainingDone: z.boolean().optional() }).default({});
 
 export const customerTaskMarkSchema = z.object({ clientId: clientId.optional(), status: z.enum(CUSTOMER_TASK_STATUSES) });
-export const addCustomerTaskSchema = z.object({ title });
+export const addCustomerTaskSchema = z.object({ title, clientId: clientId.optional() });
 
 /** Sahada araçtan sarf malzeme kullanımı (stok yüzünden asla reddedilmez). */
 export const workOrderUsageSchema = z.object({ clientId, parts: z.array(fieldPartSchema).min(1, 'errors.required').max(30), occurredAt });
@@ -449,7 +449,8 @@ const materialLines = z
 /** Merkez depodan iş emrine sevk / iş emrinden merkez depoya iade (kısmi olabilir). Depo boşsa varsayılan merkez depo. */
 export const dispatchSchema = z.object({ clientId: clientId.optional(), depotId: z.uuid().optional(), lines: materialLines, note: z.string().trim().max(300, 'errors.too_long').default('') });
 
-export const startInspectionSchema = z.object({ elevatorId: z.uuid().optional(), driveType: z.enum(DRIVE_TYPES).optional() });
+/** `clientId` isteğe bağlı: form zaten açıksa aynı iş emri döner (doğal olarak tekrar güvenli). */
+export const startInspectionSchema = z.object({ elevatorId: z.uuid().optional(), driveType: z.enum(DRIVE_TYPES).optional(), clientId: clientId.optional() });
 export const inspectionAnswersSchema = z.object({
   clientId: clientId.optional(),
   answers: z.record(z.string().max(40), z.object({ result: z.enum(INSPECTION_RESULTS), value: z.string().trim().max(40, 'errors.too_long').default('') })),
@@ -472,6 +473,8 @@ export const deliverSchema = z
     warrantyMonths: z.coerce.number().int().min(0).max(120).optional(),
     note: z.string().trim().max(2000, 'errors.too_long').default(''),
     deliveredAt: occurredAt,
+    /** Çevrimdışı kuyruk kimliği: aynı kimlikle ikinci teslim isteği 409 yerine teslim edilmiş iş emrini döner (SMS/borç tekrarlanmaz). */
+    clientId: clientId.optional(),
   });
 
 export const extraQuoteSchema = z.object({ entryId: z.uuid().optional(), title: z.string().trim().max(200, 'errors.too_long').optional() });

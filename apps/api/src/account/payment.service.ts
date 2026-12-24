@@ -656,14 +656,18 @@ export class PaymentService {
     await tx.cashMovement.create({ data: { tenantId: ctx.tenantId, cashAccountId: accountId, amount: p.amount.negated(), kind: 'REVERSAL', paymentId: p.id, movedOn: new Date(`${todayIso()}T00:00:00Z`), description: reason.slice(0, 300), createdById: ctx.userId } });
     await tx.payment.update({ where: { id }, data: { reversedAt: new Date(), reversedById: ctx.userId, reverseReason: reason, reversalEntryId: r.reversal.id, version: { increment: 1 } } });
     await tx.notification.updateMany({ where: { type: 'payment.handover_overdue', readAt: null, data: { path: ['paymentId'], equals: p.id } }, data: { readAt: new Date() } });
-    await this.audit.log(tx, { tenantId: ctx.tenantId, userId: ctx.userId, action: 'payment.reverse', entityType: 'payment', entityId: id, before: { number: p.number, amount: money(p.amount) }, after: { reversal: r.reversal.number, reason }, ip: ctx.ip });
-    return r;
+    // Muhasebeye (BAYT) aktarılmış tahsilat geri alındı (denetim backend-para-13): ofise uyarı + aktarım yetkililerine
+    // bildirim; tahsilat bir sonraki aktarım dosyasının "İptal edilen tahsilatlar" bölümüne girer.
+    const baytCorrection = Boolean(p.exportBatchId);
+    await this.audit.log(tx, { tenantId: ctx.tenantId, userId: ctx.userId, action: 'payment.reverse', entityType: 'payment', entityId: id, before: { number: p.number, amount: money(p.amount) }, after: { reversal: r.reversal.number, reason, ...(baytCorrection ? { baytCorrection } : {}) }, ip: ctx.ip });
+    if (baytCorrection) await notifyUsers(tx, ctx.tenantId, await usersWithPermission(tx, 'account.export'), 'payment.bayt_correction', { paymentId: id, number: p.number });
+    return { ...r, baytCorrection };
   }
 
   async reverse(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
-    await this.account.run(auth.tenantId, (tx) => this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason));
-    return this.get(auth, id);
+    const r = await this.account.run(auth.tenantId, (tx) => this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason));
+    return { ...(await this.get(auth, id)), warning: r.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
   }
 
   /**
@@ -672,8 +676,7 @@ export class PaymentService {
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
-    await this.account.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, locale, id, reason, ip));
-    return { ok: true };
+    return this.account.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, locale, id, reason, ip));
   }
 
   async deleteInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
@@ -681,14 +684,14 @@ export class PaymentService {
     const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
     if (!p) throw Errors.notFound();
     if (p.deletedAt) throw alreadyDeleted();
-    if (!p.reversedAt) await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
+    const rev = p.reversedAt ? null : await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
     const fresh = await tx.payment.findUniqueOrThrow({ where: { id }, select: { entryId: true, reversalEntryId: true } });
     const stamp = deleteStamp(auth.userId);
     await tx.payment.update({ where: { id }, data: { ...stamp, version: { increment: 1 } } });
     const entryIds = [fresh.entryId, fresh.reversalEntryId].filter((v): v is string => Boolean(v));
     if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: stamp });
     await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.delete', entityType: 'payment', entityId: id, before: { number: p.number, reversed: Boolean(p.reversedAt) }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
-    return { ok: true };
+    return { ok: true, warning: rev?.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
   }
 
   async restore(auth: AuthContext, id: string, ip: string) {
@@ -740,12 +743,13 @@ export class PaymentService {
       if (c.payment.reversedAt) throw Errors.conflict('PAYMENT_REVERSED');
       await tx.cheque.update({ where: { id }, data: { status: input.status, statusChangedAt: new Date(), version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'cheque.status', entityType: 'cheque', entityId: id, before: { status: c.status }, after: { status: input.status, note: input.note }, ip });
+      let bounce: { baytCorrection: boolean } | null = null;
       if (input.status === 'BOUNCED') {
-        await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, c.paymentId, `${serverText(locale, 'd_bounced', { chequeNo: c.chequeNo })}${input.note ? ` – ${input.note}` : ''}`);
+        bounce = await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, c.paymentId, `${serverText(locale, 'd_bounced', { chequeNo: c.chequeNo })}${input.note ? ` – ${input.note}` : ''}`);
         await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'payment.manage'), 'payment.cheque_bounced', { chequeId: id, chequeNo: c.chequeNo, number: c.payment.number, customer: c.payment.customer.name });
       }
       const fresh = await tx.cheque.findUniqueOrThrow({ where: { id } });
-      return { ...chequeView(fresh), paymentId: c.paymentId };
+      return { ...chequeView(fresh), paymentId: c.paymentId, warning: bounce?.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
     });
   }
 }

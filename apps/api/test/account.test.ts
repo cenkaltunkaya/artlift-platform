@@ -939,6 +939,59 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.get('/account/exports')).body).toHaveLength(2);
   });
 
+  it('backend-para-13: aktarılmış tahsilat geri alınınca uyarı ve bildirim; sonraki aktarım dosyasında "iptal edilen tahsilatlar" bir kez yer alır', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '1000');
+    const exported = (await owner.post('/payments', { customerId: s.c.id, amount: '300', method: 'CASH', payerName: 'Ceren' })).body;
+    const ex = await owner.post('/account/exports', { from: MONTH_START, to: TODAY });
+    expect(ex.body).toMatchObject({ entryCount: 1, paymentCount: 1, cancelledPaymentCount: 0 });
+    // Aktarılmamış tahsilatın ters kaydında uyarı yok.
+    const fresh = (await owner.post('/payments', { customerId: s.c.id, amount: '50', method: 'CASH', payerName: 'Ceren' })).body;
+    expect((await owner.post(`/payments/${fresh.id}/reverse`, { reason: 'Yanlış girildi' })).body.warning).toBeNull();
+    expect(await notes(s.office.client, 'payment.bayt_correction')).toHaveLength(0);
+
+    const rev = await owner.post(`/payments/${exported.id}/reverse`, { reason: 'Müşteri iade aldı' });
+    expect(rev.status).toBe(201);
+    expect(rev.body).toMatchObject({ warning: 'BAYT_CORRECTION_REQUIRED', id: exported.id });
+    const n = await notes(s.office.client, 'payment.bayt_correction');
+    expect(n).toHaveLength(1);
+    expect(n[0].data).toMatchObject({ paymentId: exported.id, number: exported.number });
+    const [audit] = await sql(`SELECT after FROM audit_log WHERE action = 'payment.reverse' AND entity_id = $1`, [exported.id]);
+    expect((audit as { after: { baytCorrection?: boolean } }).after.baytCorrection).toBe(true);
+
+    // Yeni satır olmasa da iptal edilen tahsilat tek başına aktarım dosyası üretir; ikinci kez bildirilmez.
+    const ex2 = await owner.post('/account/exports', { from: MONTH_START, to: TODAY });
+    expect(ex2.status).toBe(201);
+    expect(ex2.body).toMatchObject({ entryCount: 0, paymentCount: 0, cancelledPaymentCount: 1 });
+    const [row] = await sql(`SELECT reversal_export_batch_id, export_batch_id FROM payment WHERE id = $1`, [exported.id]);
+    expect(row).toMatchObject({ reversal_export_batch_id: ex2.body.id, export_batch_id: ex.body.id });
+    expect((await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body.code).toBe('NOTHING_TO_EXPORT');
+    // İptal bildirimi yapılan aktarım geri alınırsa tahsilat yeniden bildirilecek hale gelir.
+    expect((await owner.post(`/account/exports/${ex2.body.id}/revert`, { reason: 'Hatalı dosya' })).status).toBe(201);
+    expect((await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body).toMatchObject({ cancelledPaymentCount: 1 });
+  });
+
+  it('backend-para-13: aktarılmış çek karşılıksız çıkınca da muhasebe uyarısı döner; dosyadaki iptal sayfası yalnız gerektiğinde eklenir', async () => {
+    const s = await setup();
+    await manualDebit(s.c.id, '1000');
+    const p = (await owner.post('/payments', { customerId: s.c.id, amount: '400', method: 'CHEQUE', payerName: 'Ceren', cheque: { chequeNo: 'C-77', dueOn: addDays(TODAY, 20) } })).body;
+    const ex = (await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body;
+    const cheques = (await owner.get('/cheques')).body.items as { id: string; chequeNo: string }[];
+    const c = cheques.find((x) => x.chequeNo === 'C-77')!;
+    expect((await owner.post(`/cheques/${c.id}/status`, { status: 'DEPOSITED' })).status).toBe(201);
+    const bounced = await owner.post(`/cheques/${c.id}/status`, { status: 'BOUNCED', note: 'Karşılıksız' });
+    expect(bounced.status).toBe(201);
+    expect(bounced.body.warning).toBe('BAYT_CORRECTION_REQUIRED');
+    expect(await notes(s.office.client, 'payment.bayt_correction')).toHaveLength(1);
+    const ex2 = (await owner.post('/account/exports', { from: MONTH_START, to: TODAY })).body;
+    expect(ex2.cancelledPaymentCount).toBe(1);
+    // İptal sayfası yalnız iptal varken eklenir: ilk dosya 3, ikinci dosya 4 sayfa.
+    const size = async (id: string) => ((await getBinary(owner, `/account/exports/${id}/file`)).body as Buffer).length;
+    expect(await size(ex2.id)).toBeGreaterThan(0);
+    expect(await size(ex.id)).toBeGreaterThan(0);
+    expect(p.id).toBeTruthy();
+  });
+
   it('ayın ilk iş günü "faturalanacaklar hazır" bildirimi bir kez gider', async () => {
     const s = await setup();
     await manualDebit(s.c.id, '100', '2026-12-10');

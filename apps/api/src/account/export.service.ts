@@ -11,7 +11,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { readTable } from '../import/table.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { ACCOUNTING_EXPORTER, type AccountingExporter, type ExportCustomerRow, type ExportInvoiceRow, type ExportPaymentRow } from './accounting-exporter.js';
+import { ACCOUNTING_EXPORTER, type AccountingExporter, type ExportCancelledPaymentRow, type ExportCustomerRow, type ExportInvoiceRow, type ExportPaymentRow } from './accounting-exporter.js';
 import { entryView } from './account.service.js';
 import { day, money, SEQ, ZERO } from './ledger.js';
 
@@ -112,7 +112,27 @@ export class ExportService {
           include: { customer: { select: { id: true, name: true, code: true } }, cashAccount: { select: { accountingCode: true } } },
           orderBy: [{ paidOn: 'asc' }, { number: 'asc' }],
         });
-        if (!entries.length && !payments.length) throw Errors.conflict('NOTHING_TO_EXPORT');
+        // Daha önce aktarılmış ve sonradan geri alınmış tahsilatlar (backend-para-13): dönemden bağımsız, henüz
+        // bildirilmemiş olanların hepsi bu dosyanın "İptal edilen tahsilatlar" bölümüne girer.
+        const cancelled = await tx.payment.findMany({
+          where: { exportBatchId: { not: null }, reversedAt: { not: null }, reversalExportBatchId: null, ...(input.customerIds?.length ? { customerId: { in: input.customerIds } } : {}) },
+          include: { customer: { select: { id: true, name: true, code: true } }, cashAccount: { select: { accountingCode: true } } },
+          orderBy: [{ reversedAt: 'asc' }, { number: 'asc' }],
+        });
+        if (!entries.length && !payments.length && !cancelled.length) throw Errors.conflict('NOTHING_TO_EXPORT');
+        const batchNo = new Map((await tx.exportBatch.findMany({ where: { id: { in: [...new Set(cancelled.map((p) => p.exportBatchId!))] } }, select: { id: true, number: true } })).map((b) => [b.id, b.number]));
+        const cancelledRows: ExportCancelledPaymentRow[] = cancelled.map((p) => ({
+          receiptNo: p.number,
+          date: day(p.paidOn),
+          customerCode: p.customer.code ?? '',
+          customerName: p.customer.name,
+          method: p.method,
+          accountCode: p.cashAccount.accountingCode ?? '',
+          amount: p.amount.toFixed(2),
+          cancelledOn: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(p.reversedAt!),
+          exportNo: batchNo.get(p.exportBatchId!) ?? '',
+          reason: p.reverseReason ?? '',
+        }));
         const customerIds = [...new Set([...entries.map((e) => e.customerId), ...payments.map((p) => p.customerId)])];
         const custs = await tx.customer.findMany({ where: { id: { in: customerIds } } });
         const cardRows = custs.filter((c) => !c.accountingExportedAt || c.updatedAt > c.accountingExportedAt);
@@ -154,7 +174,7 @@ export class ExportService {
         }));
         const id = uuidv7();
         const number = await nextDocumentNumber(tx, auth.tenantId, SEQ.export[0], SEQ.export[1]);
-        const file = await this.exporter.export({ locale, number, from: input.from, to: input.to, invoices, payments: paymentRows, customers: customerRows });
+        const file = await this.exporter.export({ locale, number, from: input.from, to: input.to, invoices, payments: paymentRows, customers: customerRows, cancelledPayments: cancelledRows });
         const fileId = uuidv7();
         const key = `${auth.tenantId}/exports/${fileId}.xlsx`;
         await this.storage.put(key, file.buffer);
@@ -170,10 +190,11 @@ export class ExportService {
         });
         if (entries.length) await tx.accountEntry.updateMany({ where: { id: { in: entries.map((e) => e.id) } }, data: { invoiceStatus: 'EXPORTED', exportBatchId: id } });
         if (payments.length) await tx.payment.updateMany({ where: { id: { in: payments.map((p) => p.id) } }, data: { exportBatchId: id } });
+        if (cancelled.length) await tx.payment.updateMany({ where: { id: { in: cancelled.map((p) => p.id) } }, data: { reversalExportBatchId: id } });
         // Kart "aktarıldı" zamanı updated_at'i değiştirmeden yazılır (değişen kart takibi bozulmasın).
         if (cardRows.length) await tx.$executeRaw`UPDATE customer SET accounting_exported_at = now() WHERE id = ANY(${cardRows.map((c) => c.id)}::uuid[])`;
-        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.export', entityType: 'export_batch', entityId: id, after: { number, from: input.from, to: input.to, entries: entries.length, payments: payments.length, customers: customerRows.length, formatVersion: this.exporter.formatVersion, warnings: missing.length }, ip });
-        return this.batchView(batch);
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.export', entityType: 'export_batch', entityId: id, after: { number, from: input.from, to: input.to, entries: entries.length, payments: payments.length, cancelledPayments: cancelled.length, customers: customerRows.length, formatVersion: this.exporter.formatVersion, warnings: missing.length }, ip });
+        return { ...this.batchView(batch), cancelledPaymentCount: cancelled.length };
       },
       { timeoutMs: 120_000 },
     );
@@ -223,7 +244,11 @@ export class ExportService {
       if (await tx.accountEntry.count({ where: { exportBatchId: id, invoiceStatus: 'INVOICED' } })) throw Errors.conflict('EXPORT_HAS_INVOICED');
       const entries = await tx.accountEntry.updateMany({ where: { exportBatchId: id, invoiceStatus: 'EXPORTED', reversedById: null }, data: { invoiceStatus: 'TO_INVOICE', exportBatchId: null } });
       await tx.accountEntry.updateMany({ where: { exportBatchId: id, invoiceStatus: 'EXPORTED' }, data: { exportBatchId: null } });
-      const payments = await tx.payment.updateMany({ where: { exportBatchId: id }, data: { exportBatchId: null } });
+      // Tahsilatlar yeniden aktarılabilir olur. İptali sonraki bir dosyada bildirilmiş tahsilatın ilk aktarım bağı
+      // kayıt için korunur; iptal bildirimi BU dosyayla yapılmış tahsilatlar yeniden bildirilecek hale gelir (backend-para-13).
+      const payments = await tx.payment.updateMany({ where: { exportBatchId: id, reversedAt: null }, data: { exportBatchId: null } });
+      await tx.payment.updateMany({ where: { exportBatchId: id, reversedAt: { not: null }, reversalExportBatchId: null }, data: { exportBatchId: null } });
+      await tx.payment.updateMany({ where: { reversalExportBatchId: id }, data: { reversalExportBatchId: null } });
       const after = await tx.exportBatch.update({ where: { id }, data: { revertedAt: new Date(), revertedById: auth.userId, revertReason: reason } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.export_revert', entityType: 'export_batch', entityId: id, after: { number: b.number, reason, entries: entries.count, payments: payments.count }, ip });
       return this.batchView(after);

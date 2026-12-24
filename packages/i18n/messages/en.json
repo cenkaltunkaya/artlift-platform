@@ -1039,6 +1039,7 @@
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
     "payment": {
+      "bayt_correction": "Payment {number}, already exported to accounting (BAYT), was reversed; it must be cancelled in accounting too. It will be listed under \"Cancelled payments\" in the next export file.",
       "handover_overdue": "Payment {number} has been in a staff cash account for {days} days: {customer}, {amount}",
       "cheque_due": "Cheque due soon: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Bounced cheque: {chequeNo} — {customer} ({number}); the payment was reversed.",
@@ -1049,6 +1050,7 @@
       "sms_limit": "{percent}% of this month's SMS limit is used ({used} / {limit})."
     },
     "push": {
+      "payment_bayt_correction": "Exported payment reversed: {number}",
       "portal_pending": "A new portal registration is waiting for approval",
       "quote_reminder": "Quote awaiting reply: {number}, no reply for {days} days",
       "quote_decided": "Quote answered in the portal: {number}",
@@ -2938,6 +2940,10 @@
       "method_ONLINE": "Online payment"
     },
     "accountExport": {
+      "cancelReason": "Reason",
+      "exportNo": "Exported in",
+      "cancelledOn": "Cancelled on",
+      "sheetCancelledPayments": "Cancelled payments",
       "sheetInvoices": "Invoices",
       "sheetPayments": "Payments",
       "sheetCustomers": "Customers",
@@ -7024,6 +7030,7 @@
       "baytWarning": "Reversal recorded. This line had been exported to BAYT: a credit/correction invoice is needed in BAYT."
     },
     "payments": {
+      "baytWarning": "Payment reversed. It had been exported to accounting (BAYT): cancel it there too. It will be listed under \"Cancelled payments\" in the next export file.",
       "title": "Payments",
       "description": "Office, field and online payments; receipts, allocations and hand-over status.",
       "new": "Record payment",

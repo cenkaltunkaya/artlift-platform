@@ -1039,6 +1039,7 @@
       "bayt_correction": "BAYT'a aktarılmış {number} satırı ters kaydedildi; BAYT'ta iade/düzeltme faturası gerekir."
     },
     "payment": {
+      "bayt_correction": "Muhasebeye (BAYT) aktarılmış {number} tahsilatı geri alındı; muhasebede de iptal edilmeli. Bir sonraki aktarım dosyasında \"İptal edilen tahsilatlar\" bölümünde yer alacak.",
       "handover_overdue": "{number} tahsilatı {days} gündür personel kasasında: {customer}, {amount}",
       "cheque_due": "Çek vadesi yaklaşıyor: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Karşılıksız çek: {chequeNo} — {customer} ({number}); tahsilat geri alındı.",
@@ -1049,6 +1050,7 @@
       "sms_limit": "Bu ayın SMS sınırının %{percent} kadarı doldu ({used} / {limit})."
     },
     "push": {
+      "payment_bayt_correction": "Aktarılmış tahsilat geri alındı: {number}",
       "portal_pending": "Onay bekleyen yeni portal kaydı var",
       "quote_reminder": "Cevap bekleyen teklif: {number}, {days} gündür yanıt yok",
       "quote_decided": "Teklif portaldan yanıtlandı: {number}",
@@ -2938,6 +2940,10 @@
       "method_ONLINE": "Online ödeme"
     },
     "accountExport": {
+      "cancelReason": "Gerekçe",
+      "exportNo": "Aktarıldığı dosya",
+      "cancelledOn": "İptal tarihi",
+      "sheetCancelledPayments": "İptal edilen tahsilatlar",
       "sheetInvoices": "Faturalar",
       "sheetPayments": "Tahsilatlar",
       "sheetCustomers": "Cariler",
@@ -7024,6 +7030,7 @@
       "baytWarning": "Ters kayıt yazıldı. Bu satır BAYT'a aktarılmıştı: BAYT'ta iade/düzeltme faturası gerekir."
     },
     "payments": {
+      "baytWarning": "Tahsilat geri alındı. Bu tahsilat muhasebeye (BAYT) aktarılmıştı: muhasebede de iptal edilmeli. Bir sonraki aktarım dosyasında \"İptal edilen tahsilatlar\" bölümünde yer alacak.",
       "title": "Tahsilatlar",
       "description": "Ofis, saha ve online tahsilatlar; makbuz, eşleştirme ve teslim durumu.",
       "new": "Tahsilat gir",

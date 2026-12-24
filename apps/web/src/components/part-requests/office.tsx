@@ -154,34 +154,13 @@ export function PartRequestAlert() {
     dismiss([latest.id]);
     router.push(`/part-requests/${id}`);
   };
-  // İlgisiz sayfalarda (Çekler, Raporlar…) tek satırlık ince şerit: yalnız başlık + "Aç" (denetim 24.12.2026, gorsel-15).
-  // Arıza ve parça talebi sayfalarında ayrıntılı hâli kalır.
-  const slim = !/^\/(faults|part-requests)(\/|$)/.test(pathname);
-  const title = fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title');
-  if (slim)
-    return (
-      <div role="alert" data-testid="part-request-alert" data-slim className="mb-3 flex min-h-8 items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft ps-2.5 pe-1 print:hidden">
-        <PackageSearch className="size-4 shrink-0 text-danger" aria-hidden />
-        <button type="button" onClick={openIt} className="tap-44 min-w-0 flex-1 truncate text-start text-[13px]">
-          <span className="font-semibold text-danger">{title}</span>
-          <span className="ms-2 text-ink/80 max-sm:hidden">{text}</span>
-        </button>
-        <button type="button" onClick={openIt} className="tap-44 inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md bg-danger px-2 text-xs font-medium text-white hover:opacity-90">
-          {t('openShort')}
-          <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
-        </button>
-        <button type="button" onClick={() => dismiss(fresh.map((n) => n.id))} aria-label={t('dismiss')} className="tap-44 flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink">
-          <X className="size-3.5" aria-hidden />
-        </button>
-      </div>
-    );
   return (
     <div role="alert" data-testid="part-request-alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
       <span aria-hidden className="flex size-9 shrink-0 animate-pulse items-center justify-center rounded-lg bg-danger text-white">
         <PackageSearch className="size-[18px]" />
       </span>
       <button type="button" onClick={openIt} className="min-w-0 flex-1 text-start">
-        <span className="block text-sm font-semibold text-danger">{title}</span>
+        <span className="block text-sm font-semibold text-danger">{fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}</span>
         <span className="block truncate text-[13px] text-ink/80">{text}</span>
       </button>
       <button type="button" onClick={openIt} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90">

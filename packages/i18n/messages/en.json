@@ -9534,8 +9534,7 @@
       "title": "Urgent part request",
       "titleMany": "{count} urgent part requests",
       "dismiss": "Dismiss alert",
-      "open": "Open request",
-      "openShort": "Open"
+      "open": "Open request"
     },
     "list": {
       "title": "Urgent part requests",

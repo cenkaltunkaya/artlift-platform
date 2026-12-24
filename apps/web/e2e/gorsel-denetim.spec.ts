@@ -111,21 +111,16 @@ test('gorsel-08: ana sayfada acil parça talebi tek kez gösterilir; diğer sayf
   await expect(page.getByTestId('part-request-alert')).toBeVisible();
 });
 
-test('gorsel-15: acil parça uyarısı ilgisiz sayfada tek satırlık ince şerit; arıza sayfasında ayrıntılı kalır', async ({ page }) => {
+test('gorsel-15: acil parça uyarısı ilgisiz sayfada da büyük hâliyle durur (küçültme kararı proje sahibinde)', async ({ page }) => {
   await loginOwner(page);
   await mockUrgentPart(page);
-  await page.goto('/account/cheques');
-  const slim = page.getByTestId('part-request-alert');
-  await expect(slim).toBeVisible();
-  await expect(slim).toHaveAttribute('data-slim', /.*/);
-  expect((await slim.boundingBox())!.height).toBeLessThanOrEqual(34);
-  await expect(slim.getByRole('button', { name: 'Aç', exact: true })).toBeVisible();
-  await expect(slim.getByRole('button', { name: 'Uyarıyı kapat' })).toBeVisible();
-  await page.goto('/faults');
-  const full = page.getByTestId('part-request-alert');
-  await expect(full).toBeVisible();
-  await expect(full).not.toHaveAttribute('data-slim', /.*/);
-  await expect(full.getByRole('button', { name: /Talebi aç/ })).toBeVisible();
+  for (const path of ['/account/cheques', '/faults']) {
+    await page.goto(path);
+    const alert = page.getByTestId('part-request-alert');
+    await expect(alert, path).toBeVisible();
+    expect((await alert.boundingBox())!.height, path).toBeGreaterThanOrEqual(48);
+    await expect(alert.getByRole('button', { name: /Talebi aç/ })).toBeVisible();
+  }
 });
 
 test('gorsel-09: bilgisayarda karşılama kutusu alçak ve dört özet sayı içinde; telefonda kutular kalır', async ({ page }) => {

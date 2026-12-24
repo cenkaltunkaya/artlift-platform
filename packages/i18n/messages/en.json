@@ -2142,7 +2142,8 @@
       "contact": "Contact",
       "phone": "Phone",
       "buildings": "Buildings",
-      "elevators": "Elevators"
+      "elevators": "Elevators",
+      "balance": "Balance"
     },
     "counts": "{buildings} buildings · {elevators} elevators",
     "type": {

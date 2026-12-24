@@ -2142,7 +2142,8 @@
       "contact": "Yetkili",
       "phone": "Telefon",
       "buildings": "Bina",
-      "elevators": "Asansör"
+      "elevators": "Asansör",
+      "balance": "Bakiye"
     },
     "counts": "{buildings} bina · {elevators} asansör",
     "type": {

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { BalanceText } from '@/components/account/parts';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
@@ -60,6 +61,7 @@ function CustomersList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const showBalance = can('account.read') && rows.some((c) => c.balance !== undefined);
   const ta = useTranslations('account');
   const tm = useTranslations('recordMenu');
   const qc = useQueryClient();
@@ -163,11 +165,11 @@ function CustomersList() {
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.contact')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.buildings')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.elevators')}</th>
+                  {showBalance && <th className="px-4 py-2.5 text-end font-medium">{t('col.balance')}</th>}
                   <th className="w-8" />
                 </tr>
               </thead>
@@ -177,22 +179,26 @@ function CustomersList() {
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <InitialsTile name={c.name} />
+                        {/* Uzun ad tek satırda kısalır (üzerine gelince tamamı); diğer sütunları daraltmaz. Cari kodu adın altında. */}
                         <div className="min-w-0">
-                          <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
-                            {c.name}
-                          </Link>
-                          <ProspectBadge status={c.status} className="ms-2" />
-                          {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                          <span className="flex min-w-0 items-center">
+                            <Link href={`/customers/${c.id}`} title={c.name} className="max-w-[26rem] truncate font-medium after:absolute after:inset-0 min-[1700px]:max-w-[44rem]">
+                              {c.name}
+                            </Link>
+                            <ProspectBadge status={c.status} className="ms-2 shrink-0" />
+                            {c.archivedAt && <Badge className="ms-2 shrink-0">{tc('archived')}</Badge>}
+                          </span>
+                          {c.code && <span className="block font-mono text-xs text-muted">{c.code}</span>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-muted">{c.code ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted">{c.contactName ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted">
+                    <td className="px-4 py-3 whitespace-nowrap text-muted">{c.contactName ?? '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted">
                       <span className="ltr-nums">{c.phone ? formatPhone(c.phone) : '—'}</span>
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.buildingCount}</td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.elevatorCount}</td>
+                    {showBalance && <td className="px-4 py-3 text-end whitespace-nowrap">{c.balance !== undefined && c.status !== 'PROSPECT' ? <BalanceText value={c.balance} /> : <span className="text-muted">—</span>}</td>}
                     <td className="pe-2 text-muted">{menu.button(c)}</td>
                   </tr>
                 ))}

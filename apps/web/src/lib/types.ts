@@ -112,6 +112,8 @@ export type CustomerType = 'CORPORATE' | 'INDIVIDUAL';
 
 export type Customer = {
   id: string;
+  /** Yalnız listede ve cari hesabı görebilen role gelir (ekran-masaustu-saha-05). */
+  balance?: string;
   type: CustomerType;
   name: string;
   code: string | null;

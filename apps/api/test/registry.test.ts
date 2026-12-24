@@ -108,6 +108,19 @@ describe('Cari > Bina > Asansör', () => {
     expect((await tech.client.post('/import/registry/preview')).status).toBe(403);
   });
 
+  it('saha-05: cari listesinde bakiye yalnız cari hesabını görebilen role döner (teknisyen görmez)', async () => {
+    const { customer } = await seedTree(owner);
+    const d = await owner.post('/account/entries', { customerId: customer.id, direction: 'DEBIT', amount: '1250.50', vatRate: '0', description: 'Deneme', reason: 'Liste bakiyesi testi' });
+    expect(d.status).toBe(201);
+    const row = (await owner.get('/customers')).body.items.find((c: { id: string }) => c.id === customer.id);
+    expect(row.balance).toBe('1250.50');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    await owner.patch(`/elevators/${(await owner.get('/elevators')).body.items[0].id}`, { version: 1, maintenanceTechnicianId: tech.id });
+    const seen = (await tech.client.get('/customers?q=tofas')).body.items as Record<string, unknown>[];
+    expect(seen.length).toBe(1);
+    expect(seen[0]).not.toHaveProperty('balance');
+  });
+
   it('bakım teknisyeni atanır; başka firmanın personeli atanamaz', async () => {
     const { building } = await seedTree(owner);
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');

@@ -7602,7 +7602,8 @@
       "accountHolder": "Account holder",
       "iban": "IBAN",
       "save": "Save",
-      "saved": "Account settings saved"
+      "saved": "Account settings saved",
+      "bankMissing": "No IBAN entered. If online payment is also off, a customer who owes money only sees \"call the company\" in the portal."
     },
     "online": {
       "title": "Online payment",
@@ -7699,9 +7700,16 @@
       "payPending": "Checking your payment…",
       "payFailed": "The payment was not completed; your balance has not changed. You can try again.",
       "bankTitle": "Pay by bank transfer",
-      "bankText": "Please write your customer name in the description.",
+      "bankText": "You can pay by bank transfer. Please write your site or building name in the description.",
       "bankName": "Bank",
-      "accountHolder": "Account holder"
+      "accountHolder": "Account holder",
+      "howTitle": "How do I pay?",
+      "howOnline": "Use the \"Pay\" button above to pay securely by card.",
+      "howCall": "Call us to pay; we will share the bank details or arrange collection.",
+      "howNone": "Please contact us to arrange payment.",
+      "copy": "Copy",
+      "copyOf": "Copy {label}",
+      "copied": "{label} copied"
     },
     "carryover": {
       "option": "Carried over from a previous period (not counted as revenue)",

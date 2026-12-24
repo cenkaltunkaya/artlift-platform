@@ -7602,7 +7602,8 @@
       "accountHolder": "Hesap sahibi",
       "iban": "IBAN",
       "save": "Kaydet",
-      "saved": "Cari ayarları kaydedildi"
+      "saved": "Cari ayarları kaydedildi",
+      "bankMissing": "IBAN girilmemiş. Online ödeme de kapalıysa borçlu müşteri portalda yalnız \"firmayı arayın\" yazısını görür; nasıl ödeyeceğini bilemez."
     },
     "online": {
       "title": "Online ödeme",
@@ -7699,9 +7700,16 @@
       "payPending": "Ödemeniz kontrol ediliyor…",
       "payFailed": "Ödeme tamamlanmadı; bakiyeniz değişmedi. Tekrar deneyebilirsiniz.",
       "bankTitle": "Havale / EFT ile ödeme",
-      "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
+      "bankText": "Havale / EFT ile ödeyebilirsiniz. Açıklamaya site ya da bina adınızı yazmayı unutmayın.",
       "bankName": "Banka",
-      "accountHolder": "Hesap sahibi"
+      "accountHolder": "Hesap sahibi",
+      "howTitle": "Nasıl öderim?",
+      "howOnline": "Yukarıdaki \"Öde\" düğmesiyle kartla güvenli ödeme yapabilirsiniz.",
+      "howCall": "Ödeme için firmamızı arayın; banka bilgisini ya da tahsilat için gelecek kişiyi bildirelim.",
+      "howNone": "Ödeme için lütfen firmamızla görüşün.",
+      "copy": "Kopyala",
+      "copyOf": "{label} kopyala",
+      "copied": "{label} kopyalandı"
     },
     "carryover": {
       "option": "Geçmiş dönemden devir (ciroya girmez)",

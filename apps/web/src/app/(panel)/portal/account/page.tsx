@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
+import { Copy, CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -15,6 +15,9 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay } from '@/lib/quotes';
 import { PdfButton } from '@/components/pdf-actions';
+import { CallCompany } from '@/components/portal/call-company';
+import { useMe } from '@/lib/session';
+import { toast } from 'sonner';
 
 /** Online ödeme dönüşü: sonuç sunucudan sorulur (adres satırındaki "başarılı" bilgisine güvenilmez). */
 function PaymentResult({ id }: { id: string }) {
@@ -99,7 +102,65 @@ function PayDialog({ customer, open, onOpenChange }: { customer: { id: string; n
   );
 }
 
-function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers'][number]; onlinePayment: boolean }) {
+/** Tek dokunuşla panoya kopyalar (IBAN, alıcı adı). */
+function CopyRow({ label, value, shown, mono }: { label: string; value: string; shown?: string; mono?: boolean }) {
+  const t = useTranslations('account.portal');
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <dt className="text-sm text-muted">{label}</dt>
+        <dd className={cn('text-base font-medium wrap-anywhere', mono && 'font-mono')} dir={mono ? 'ltr' : undefined}>
+          {shown ?? value}
+        </dd>
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        className="h-11 shrink-0"
+        aria-label={t('copyOf', { label })}
+        onClick={() => void navigator.clipboard?.writeText(value).then(() => toast.success(t('copied', { label })))}
+      >
+        <Copy className="size-4" aria-hidden />
+        {t('copy')}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * "Nasıl öderim?" (ekran-portal-04, 24.12.2026 denetim): borcu görünen yöneticiye her durumda bir ödeme yolu gösterilir:
+ * online ödeme açıksa "Öde" düğmesi (bakiye kutusunda), değilse IBAN + alıcı adı (kopyala düğmesiyle), o da yoksa firma
+ * telefonu. Yalnız ödeme yapana (yönetici) görünür; sakin/görevli ödeme yapmaz (19.12.2026).
+ */
+function HowToPay({ bank, online }: { bank: PortalAccountHome['bank']; online: boolean }) {
+  const t = useTranslations('account.portal');
+  const me = useMe();
+  const hasPhone = !!(me.tenant.callPhone ?? me.tenant.phone);
+  return (
+    <Card data-testid="how-to-pay">
+      <CardHeader icon={<Landmark />} title={t('howTitle')} description={online ? t('howOnline') : bank ? t('bankText') : hasPhone ? t('howCall') : t('howNone')} />
+      {bank && (
+        <dl className="flex flex-col gap-2 px-5 pb-5">
+          <CopyRow label="IBAN" value={bank.iban} shown={bank.iban.replace(/(.{4})/g, '$1 ').trim()} mono />
+          {bank.accountHolder && <CopyRow label={t('accountHolder')} value={bank.accountHolder} />}
+          {bank.bankName && (
+            <div className="px-3">
+              <dt className="text-sm text-muted">{t('bankName')}</dt>
+              <dd className="text-base font-medium">{bank.bankName}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!bank && !online && hasPhone && (
+        <div className="px-5 pb-5">
+          <CallCompany className="w-full sm:w-auto" />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome['customers'][number]; onlinePayment: boolean; howToPay?: React.ReactNode }) {
   const t = useTranslations('account.portal');
   const ta = useTranslations('account');
   const money = useMoney();
@@ -132,6 +193,7 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
           </Button>
         )}
       </Card>
+      {howToPay}
       {full && (
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -217,31 +279,15 @@ function PortalAccount() {
         <EmptyState icon={<Wallet />} title={t('none')} description={t('noneText')} />
       ) : (
         <>
-          {q.data.customers.map((c) => (
-            <CustomerAccount key={c.id} c={c} onlinePayment={q.data.onlinePayment} />
+          {q.data.customers.map((c, i) => (
+            <CustomerAccount
+              key={c.id}
+              c={c}
+              onlinePayment={q.data.onlinePayment}
+              // Ödeme yolu kutusu borçlu ilk hesabın bakiyesinin hemen altında (hareketlerin üstünde) durur.
+              howToPay={i === q.data.customers.findIndex((x) => x.payer && Number(x.balance) > 0) ? <HowToPay bank={q.data.bank} online={q.data.onlinePayment && c.canPay} /> : null}
+            />
           ))}
-          {/* Havale bilgisi yalnız ödeme yapana (yönetici); sakin/görevli ödeme yapmaz (19.12.2026). */}
-          {q.data.bank && q.data.customers.some((c) => c.payer && Number(c.balance) > 0) && (
-            <Card>
-              <CardHeader icon={<Landmark />} title={t('bankTitle')} description={t('bankText')} />
-              <dl className="grid gap-2 p-5 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-muted">{t('bankName')}</dt>
-                  <dd className="font-medium">{q.data.bank.bankName || '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t('accountHolder')}</dt>
-                  <dd className="font-medium">{q.data.bank.accountHolder || '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">IBAN</dt>
-                  <dd className="font-mono font-medium" dir="ltr">
-                    {q.data.bank.iban.replace(/(.{4})/g, '$1 ').trim()}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
-          )}
         </>
       )}
     </div>

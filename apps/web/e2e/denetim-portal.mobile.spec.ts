@@ -7,13 +7,13 @@ import { PORTAL_PASS, mk, portalUser, tagOf } from './portal-kit';
  * Tek bir site + bina + asansör kurulur; bina yöneticisi ve görevli (kapıcı) davet koduyla kaydolur.
  */
 const tag = tagOf();
-const world = { customerId: '', buildingId: '', elevatorId: '', elevatorCode: '', manager: '', caretaker: '' };
+const world = { customerId: '', buildingId: '', elevatorId: '', elevatorCode: '', manager: '', caretaker: '', resident: '' };
 const states: Record<string, Awaited<ReturnType<BrowserContext['storageState']>>> = {};
 
 test.describe.configure({ mode: 'serial' });
 
 /** Portal kullanıcısı olarak sayfa (oturum bir kez açılır, sonraki testlerde çerezle sürer: giriş sınırı dakikada 10). */
-async function as(browser: Browser, who: 'manager' | 'caretaker'): Promise<Page> {
+async function as(browser: Browser, who: 'manager' | 'caretaker' | 'resident'): Promise<Page> {
   const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', ...(states[who] ? { storageState: states[who] } : {}) });
   const p = await ctx.newPage();
   if (!states[who]) {
@@ -37,6 +37,9 @@ test.beforeAll(async ({ browser }) => {
   Object.assign(world, { customerId: c.id, buildingId: b.id, elevatorId: e.id, elevatorCode: e.code });
   world.manager = (await portalUser(owner, 'BUILDING', b.id, 'building_manager', 'Nurten', `Yonetici${tag}`)).phone;
   world.caretaker = (await portalUser(owner, 'BUILDING', b.id, 'building_staff', 'Ramazan', `Gorevli${tag}`)).phone;
+  world.resident = (await portalUser(owner, 'BUILDING', b.id, 'resident', 'Zeynep', `Sakin${tag}`)).phone;
+  // Borç: yöneticinin "Hesabım"ında ödeme yolu kutusu çıksın.
+  await mk(owner, '/api/v1/account/entries', { customerId: c.id, direction: 'DEBIT', amount: '900', description: 'Aralık bakımı', reason: 'E2E deneme' });
   await ctx.close();
 });
 
@@ -69,4 +72,44 @@ test('ekran-portal-02: QR sayfasında kayıtsız kişi mahsur için 112 yolunu v
   // Bugünkü kural değişmedi: oturumsuz sayfada bina/müşteri adı görünmez.
   await expect(p.getByText(`Denetim Blok ${tag}`)).toHaveCount(0);
   await ctx.close();
+});
+
+/** Hesap yanıtında ödeme yollarını değiştirir (online ödeme / banka bilgisi durumlarını denemek için). */
+async function withAccount(p: Page, patch: Record<string, unknown>) {
+  await p.route('**/api/v1/portal/account', async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    await route.fulfill({ response: r, json: { ...body, ...patch, customers: body.customers.map((c: Record<string, unknown>) => ({ ...c, canPay: false })) } });
+  });
+}
+
+test('ekran-portal-04: borçlu yönetici her durumda bir ödeme yolu görür (IBAN kopyala ya da firmayı ara)', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await withAccount(p, { onlinePayment: false, bank: { bankName: 'Ziraat Bankası', accountHolder: 'Artlift Asansör Ltd.', iban: 'TR330006100519786457841326' } });
+  await p.goto('/portal/account');
+  const how = p.getByTestId('how-to-pay');
+  await expect(how.getByRole('heading', { name: 'Nasıl öderim?' })).toBeVisible();
+  await expect(how.getByText('TR33 0006 1005 1978 6457 8413 26')).toBeVisible();
+  await expect(how.getByRole('button', { name: 'IBAN kopyala' })).toBeVisible();
+  await expect(how.getByText('Artlift Asansör Ltd.')).toBeVisible();
+  // Kutu hareketlerin üstünde: kaydırmadan önce görülür.
+  const top = await how.evaluate((el) => el.getBoundingClientRect().top);
+  const tabs = await p.getByRole('tablist').evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeLessThan(tabs);
+
+  // Banka bilgisi de yoksa: firma telefonu.
+  await p.unroute('**/api/v1/portal/account');
+  await withAccount(p, { onlinePayment: false, bank: null });
+  await withTenant(p, { phone: '0224 555 00 00', callPhone: '0224 555 00 00' });
+  await p.reload();
+  await expect(p.getByTestId('how-to-pay').getByRole('link', { name: 'Firmayı ara' })).toHaveAttribute('href', 'tel:02245550000');
+  await p.context().close();
+});
+
+test('ekran-portal-04: sakin ödeme yolu kutusunu görmez (ödeme yöneticinin işi)', async ({ browser }) => {
+  const p = await as(browser, 'resident');
+  await p.goto('/portal/account');
+  await expect(p.getByText('Güncel bakiye')).toBeVisible();
+  await expect(p.getByTestId('how-to-pay')).toHaveCount(0);
+  await p.context().close();
 });

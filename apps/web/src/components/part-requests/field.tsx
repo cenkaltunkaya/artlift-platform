@@ -12,7 +12,9 @@ import { PartsSteps, requestSteps } from '@/components/faults/parts-progress';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
-import { post } from '@/lib/api';
+import { WaitingToSend } from '@/components/offline-hint';
+import { offlineToast } from '@/lib/offline';
+import { submitAction, usePendingActions } from '@/lib/field-actions';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 import type { FaultDetail } from '@/lib/faults';
@@ -63,6 +65,8 @@ export function FieldPartRequestsCard({
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const queued = usePartRequestQueue(f.id);
+  const to = useTranslations('offline');
+  const withdrawing = usePendingActions().filter((o) => o.kind === 'partWithdraw');
   const requests = f.partRequests ?? [];
 
   // Çekim gelince bekleyen talepler bir kez gönderilir (aynı clientId ikinci talep açmaz).
@@ -87,8 +91,9 @@ export function FieldPartRequestsCard({
       danger: true,
       run: async () => {
         try {
-          await post(`/fault-part-requests/${r.id}/withdraw`, { reason: '' });
-          toast.success(t('withdrawn'));
+          const res = await submitAction({ kind: 'partWithdraw', path: `/fault-part-requests/${r.id}/withdraw`, body: { reason: '' }, label: f.number, refId: r.id });
+          if (res.queued) toast.warning(to('queued'));
+          else toast.success(t('withdrawn'));
         } catch (e) {
           toast.error(errorText(e));
         } finally {
@@ -105,8 +110,9 @@ export function FieldPartRequestsCard({
       confirmLabel: t('leave'),
       run: async () => {
         try {
-          await post(`/faults/${f.id}/leave-site`);
-          toast.success(t('left'));
+          const res = await submitAction({ kind: 'leaveSite', path: `/faults/${f.id}/leave-site`, body: { at: new Date().toISOString() }, label: f.number, refId: f.id });
+          if (res.queued) offlineToast(to('queued'));
+          else toast.success(t('left'));
           void qc.invalidateQueries({ queryKey: ['faults'] });
           router.replace('/field/faults');
         } catch (e) {
@@ -157,7 +163,9 @@ export function FieldPartRequestsCard({
               <p className="text-[13px] text-muted">{t(`statusHint.${r.status}`)}</p>
             )}
             {r.note && <p className="text-[13px] whitespace-pre-wrap">{r.note}</p>}
-            {r.status === 'AWAITING_PRICE' && canAdd && (
+            {withdrawing.some((o) => o.refId === r.id) ? (
+              <WaitingToSend text={to('withdrawWaiting')} />
+            ) : r.status === 'AWAITING_PRICE' && canAdd && (
               <Button variant="ghost" size="sm" className="h-10 self-start" onClick={() => withdraw(r)}>
                 <Undo2 className="size-4" aria-hidden />
                 {t('withdraw')}

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { paymentOpQueue } from './account';
 import { recordOpQueue } from './inspections';
+import { actionQueue, type ActionKind } from './field-actions';
 import { completionQueue } from './maintenance';
 import { isRejected, PENDING_EVENT, type FlushOptions, type OfflineQueue, type OpError, type OpMeta } from './offline-queue';
 import { partRequestOpQueue } from './part-requests';
@@ -10,11 +11,11 @@ import { fieldOpQueue } from './work-orders';
 
 /**
  * Bekleyen işlemler (24.12.2026, Cenk isteği): çekim yokken telefonda kalan bütün saha kayıtlarının tek defteri.
- * Yedi kuyruk kendi yapısıyla durur; burası onları tek listede toplar, tek yerden gönderir ve tekil yeniden gönderim /
+ * Kuyruklar kendi yapısıyla durur; burası onları tek listede toplar, tek yerden gönderir ve tekil yeniden gönderim /
  * kaldırma işlevlerini verir. Kayıtların tekil kimliği (clientId) değişmez: sunucu aynı kaydı ikinci kez yazmaz.
  */
 
-export type PendingKind = 'maintenance' | 'fault' | 'workOrder' | 'partRequest' | 'inspection' | 'payment' | 'checkIn' | 'checkOut' | 'expense' | 'assetSign';
+export type PendingKind = ActionKind | 'maintenance' | 'fault' | 'workOrder' | 'partRequest' | 'inspection' | 'payment' | 'checkIn' | 'checkOut' | 'expense' | 'assetSign';
 /** waiting: gönderilmeyi bekliyor · sending: şu an gönderiliyor · failed: sunucu kabul etmedi (sebebi `lastError`). */
 export type PendingStatus = 'waiting' | 'sending' | 'failed';
 
@@ -53,6 +54,12 @@ const SOURCES: Source<OpMeta>[] = [
     queue: attendanceOpQueue,
     invalidate: ['attendance'],
     view: (o) => ({ kind: o.kind === 'CHECK_IN' ? 'checkIn' : 'checkOut', label: '', createdAt: o.at }),
+  }),
+  // Tek adımlık saha işlemleri (başlatma, varış, yeni arıza...) formlardan ÖNCE gider: önce başlat, sonra tamamla.
+  source({
+    queue: actionQueue,
+    invalidate: ['maintenance', 'faults', 'work-order', 'work-orders', 'inspections', 'leave', 'advances', 'part-requests', 'stock', 'dashboard'],
+    view: (o) => ({ kind: o.kind, label: o.label, createdAt: o.createdAt }),
   }),
   source({
     queue: completionQueue,

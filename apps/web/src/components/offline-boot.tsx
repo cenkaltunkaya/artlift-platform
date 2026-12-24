@@ -1,14 +1,27 @@
 'use client';
-import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
-import { OFFLINE_ENABLED, registerOfflineWorker, requestPersistentStorage, warmOfflinePages } from '@/lib/offline';
+import { dropFlash, OFFLINE_ENABLED, registerOfflineWorker, showFlash, requestPersistentStorage, warmOfflinePages } from '@/lib/offline';
 import { useCan, useMe } from '@/lib/session';
 
 /** Service worker kaydı (her sayfada, giriş ekranı dahil): internetsiz sayfa yenileme bununla çalışır. Yalnız canlı derlemede. */
 export function OfflineWorker() {
+  const pathname = usePathname();
+  const first = useRef(true);
   useEffect(() => {
     void registerOfflineWorker();
   }, []);
+  // Tam sayfa yüklemesinden hemen sonra: az önceki "telefonda saklandı" bildirimi yeniden gösterilir.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      // Taslak ekranı çizilsin diye kısa gecikme (bildirim alanı hazır olsun).
+      const id = setTimeout(showFlash, 300);
+      return () => clearTimeout(id);
+    }
+    dropFlash();
+  }, [pathname]);
   return null;
 }
 
@@ -43,8 +56,8 @@ export function OfflineWarm() {
     const get = <T,>(path: string) => api<T>(path, { warm: true }).catch(() => null);
     const data = async () => {
       if (stopped || navigator.onLine === false || document.visibilityState !== 'visible') return;
-      const jobs: Promise<unknown>[] = [get('/attendance/today'), get('/me/leave'), get('/me/assets'), get('/notifications')];
-      if (field) jobs.push(get('/field/sync'), get('/settings/maintenance'));
+      const jobs: Promise<unknown>[] = [get('/attendance/today'), get('/me/leave'), get('/me/assets'), get('/advances?limit=50'), get('/notifications')];
+      if (field) jobs.push(get('/field/sync'), get('/settings/maintenance'), get('/stock/my'));
       if (p.maintenance)
         jobs.push(get<{ active: Row | null }>('/maintenance/mine?').then((r) => Promise.all(ids(r?.active).map((id) => get(`/maintenance/${id}`)))));
       if (p.fault)

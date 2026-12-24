@@ -3223,10 +3223,6 @@
   "field": {
     "title": "Bakımlarım",
     "description": "{period} dönemi: size atanmış asansörler.",
-    "outbox": {
-      "sent": "{count} bakım gönderildi.",
-      "waiting": "{count} bakım çekim gelince gönderilecek. Uygulamayı kapatabilirsiniz; tekrar açtığınızda gönderilir."
-    },
     "active": {
       "title": "Bakım devam ediyor",
       "started": "Başladı: {time}",
@@ -7418,10 +7414,7 @@
       "empty": "Henüz tahsilat almadınız",
       "handedOver": "Ofise teslim edildi",
       "notHandedOver": "Üzerimde",
-      "collect": "Tahsilat al",
-      "queueWaiting": "{count} tahsilat çekim bekliyor; çekim gelince gönderilecek.",
-      "queueSent": "{count} bekleyen tahsilat gönderildi",
-      "retry": "Şimdi gönder"
+      "collect": "Tahsilat al"
     },
     "collect": {
       "title": "Tahsilat al",
@@ -10633,7 +10626,20 @@
       "checkIn": "Günü başlat",
       "checkOut": "Günü bitir",
       "expense": "Harcama: {label}",
-      "assetSign": "Zimmet imzası: {label}"
+      "assetSign": "Zimmet imzası: {label}",
+      "maintenanceStart": "Bakım başlatma: {label}",
+      "faultArrive": "Arızaya varış: {label}",
+      "faultCreate": "Yeni arıza: {label}",
+      "rescued": "Yolcular kurtarıldı: {label}",
+      "leaveSite": "Sahadan ayrılma: {label}",
+      "partWithdraw": "Parça talebini geri çekme: {label}",
+      "firstLocation": "Konum kaydı: {label}",
+      "restock": "Araç ikmal talebi: {label}",
+      "workOrderStep": "İş emrine adım: {label}",
+      "workOrderTask": "Müşteri işi: {label}",
+      "inspectionStart": "Muayene başlatma: {label}",
+      "leave": "İzin talebi: {label}",
+      "advance": "Avans talebi: {label}"
     },
     "detail": {
       "step": "Adım",
@@ -10661,7 +10667,11 @@
     "removeTitle": "Bu kayıt telefondan kaldırılsın mı?",
     "removeText": "\"{name}\" sunucuya gönderilmeden silinir. Bu işlem geri alınamaz.",
     "removed": "Kayıt kaldırıldı.",
-    "queued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek. Bekleyen işlemler'de görebilirsiniz."
+    "queued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek. Bekleyen işlemler'de görebilirsiniz.",
+    "waitsStart": "Önce bu işin başlatma kaydı gitmeli; o gidince form kendiliğinden gönderilir.",
+    "unknownReason": "Sunucu kaydı kabul etmedi. Ofisi arayın.",
+    "storageOk": "Telefonda yer: yeterli",
+    "storageLow": "Telefonda yer: azalıyor. Fotoğraflı kayıtlar sığmayabilir; internet gelince bekleyenleri gönderin."
   },
   "mobile": {
     "appName": "Artlift",
@@ -12402,6 +12412,15 @@
     "pageTitle": "İnternet yok",
     "pageText": "Bu sayfa internet olmadan açılamıyor. Saha işleriniz (bakım, arıza, iş emri, tahsilat) ana sayfadan internetsiz de sürer; kayıtlar telefonda saklanır.",
     "pageHome": "Ana sayfaya git",
-    "pageRetry": "Yeniden dene"
+    "pageRetry": "Yeniden dene",
+    "needsInternet": "Bu işlem internet ister; çekim gelince yapabilirsiniz.",
+    "queued": "Çekim yok; kayıt telefonda saklandı, internet gelince gönderilecek.",
+    "waiting": "Gönderilmeyi bekliyor",
+    "startedOffline": "Çekim yok: işlem telefonda başlatıldı, başlama saati kaydedildi. İnternet gelince gönderilecek.",
+    "wrongElevator": "Okunan kod bu arızanın asansörüne ait değil.",
+    "faultQueued": "Çekim yok; arıza telefonda saklandı. Numarası internet gelince verilecek.",
+    "faultWaiting": "Gönderilmeyi bekliyor (numara internet gelince verilecek)",
+    "withdrawWaiting": "Geri çekme gönderilmeyi bekliyor",
+    "leaveNoPreview": "İnternet yok: gün sayısı ve kalan izin şimdi hesaplanamıyor. Talebi yine de gönderebilirsiniz; internet gelince ofise ulaşır."
   }
 }

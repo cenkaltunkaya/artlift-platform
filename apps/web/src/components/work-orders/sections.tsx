@@ -38,6 +38,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
+import { submitAction } from '@/lib/field-actions';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, fullName, useDate } from '@/lib/format';
@@ -138,6 +139,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
   const d = useDate();
   const submit = useFieldSubmit(w);
   const refresh = useRefreshWorkOrder(w.id);
+  const tSync = useTranslations('workOrders.sync');
   const errorText = useErrorText();
   const pending = useFieldQueue(w.id);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -194,7 +196,9 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
   const addStep = async () => {
     setBusy(true);
     try {
-      await post(`/work-orders/${w.id}/steps`, { title: newTitle.trim(), required: newRequired });
+      // Çekim yoksa yeni adım telefonda bekler (tekil kimlikle); internet gelince listeye eklenir.
+      const r = await submitAction({ kind: 'workOrderStep', path: `/work-orders/${w.id}/steps`, body: { title: newTitle.trim(), required: newRequired }, label: `${w.number} · ${newTitle.trim()}`, refId: w.id });
+      if (r.queued) toast.warning(tSync('queued'));
       setNewTitle('');
       setAdding(false);
       refresh();
@@ -373,6 +377,7 @@ export function CustomerTasksCard({ w, canMark }: { w: WorkOrderDetail; canMark:
   const tw = useTranslations('workOrders');
   const submit = useFieldSubmit(w);
   const refresh = useRefreshWorkOrder(w.id);
+  const tSync = useTranslations('workOrders.sync');
   const errorText = useErrorText();
   const pending = useFieldQueue(w.id);
   const [title, setTitle] = useState('');
@@ -456,7 +461,8 @@ export function CustomerTasksCard({ w, canMark }: { w: WorkOrderDetail; canMark:
             onClick={async () => {
               setBusy(true);
               try {
-                await post(`/work-orders/${w.id}/customer-tasks`, { title: title.trim() });
+                const r = await submitAction({ kind: 'workOrderTask', path: `/work-orders/${w.id}/customer-tasks`, body: { title: title.trim() }, label: `${w.number} · ${title.trim()}`, refId: w.id });
+                if (r.queued) toast.warning(tSync('queued'));
                 setTitle('');
                 refresh();
               } catch (e) {
@@ -489,6 +495,7 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
   const day = useDay();
   const refresh = useRefreshWorkOrder(w.id);
   const submit = useFieldSubmit(w);
+  const tSync = useTranslations('workOrders.sync');
   const errorText = useErrorText();
   const pending = useFieldQueue(w.id);
   const [elevatorId, setElevatorId] = useState(w.elevators.length === 1 ? w.elevators[0]!.id : '');
@@ -558,10 +565,8 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
             onClick={async () => {
               setBusy(true);
               try {
-                await post(`/work-orders/${w.id}/inspection/start`, {
-                  elevatorId,
-                  ...(driveType ? { driveType } : {}),
-                });
+                const r = await submitAction({ kind: 'inspectionStart', path: `/work-orders/${w.id}/inspection/start`, body: { elevatorId, ...(driveType ? { driveType } : {}), at: new Date().toISOString() }, label: w.number, refId: w.id });
+                if (r.queued) toast.warning(tSync('queued'));
                 refresh();
               } catch (err) {
                 toast.error(errorText(err));

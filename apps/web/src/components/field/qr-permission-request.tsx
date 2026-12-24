@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
+import { NeedsInternet } from '@/components/offline-hint';
 import { api, post } from '@/lib/api';
+import { useOffline } from '@/lib/offline';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import type { QrPermissionPage, QrPermissionRow } from '@/lib/qr-permissions';
@@ -22,6 +24,8 @@ const MINE_KEY = ['qr-permissions', 'mine'];
  */
 export function QrPermissionRequest({ kind, faultId, onUse, disabled }: { kind: QrPermissionKind; faultId?: string; onUse: (r: QrPermissionRow) => void; disabled?: boolean }) {
   const t = useTranslations('qrPermission');
+  // QR izni ofisin anlık onayıdır: internet ister.
+  const offline = useOffline();
   const qc = useQueryClient();
   const errorText = useErrorText();
   const [open, setOpen] = useState(false);
@@ -83,11 +87,12 @@ export function QrPermissionRequest({ kind, faultId, onUse, disabled }: { kind: 
     <div className="flex flex-col gap-3">
       {status}
       {req?.status !== 'PENDING' && !(req?.status === 'APPROVED' && req.usable) && (
-        <Button variant="secondary" className="h-12" onClick={() => setOpen(true)} data-testid="qr-permission-ask">
+        <Button variant="secondary" className="h-12" disabled={offline} onClick={() => setOpen(true)} data-testid="qr-permission-ask">
           <QrCode className="size-4" aria-hidden />
           {t('ask')}
         </Button>
       )}
+      <NeedsInternet />
       <Dialog
         open={open}
         onOpenChange={setOpen}

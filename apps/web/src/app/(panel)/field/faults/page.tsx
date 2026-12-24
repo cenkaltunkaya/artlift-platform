@@ -18,6 +18,8 @@ import { useDate } from '@/lib/format';
 import type { FaultRow } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
 import { UseAppNotice } from '@/components/app-download';
+import { NeedsInternet, PendingActionList } from '@/components/offline-hint';
+import { useOffline } from '@/lib/offline';
 
 type Mine = { pool: FaultRow[]; mine: FaultRow[]; done: FaultRow[]; active: FaultRow | null };
 type Tab = 'mine' | 'pool' | 'done';
@@ -55,11 +57,13 @@ function FaultItem({ f, action }: { f: FaultRow; action?: React.ReactNode }) {
 /** Teknisyen ekranı: havuzdaki arızalar, bana atananlar, sahada açma. */
 export default function FieldFaultsPage() {
   const t = useTranslations('fieldFaults');
+  const to = useTranslations('offline');
   const qc = useQueryClient();
   const errorText = useErrorText();
   const initialTab = useSearchParams().get('tab');
   const [tab, setTab] = useState<Tab>(initialTab === 'pool' || initialTab === 'done' ? initialTab : 'mine');
   const [busy, setBusy] = useState<string | null>(null);
+  const offline = useOffline();
   const q = useQuery({ queryKey: ['faults', 'mine'], queryFn: () => api<Mine>('/faults/mine'), refetchInterval: 30_000 });
   const data = q.data;
   const list = data ? (tab === 'mine' ? data.mine : tab === 'pool' ? data.pool : data.done) : [];
@@ -84,6 +88,7 @@ export default function FieldFaultsPage() {
       <PageHeader icon={<Siren />} title={t('title')} description={t('description')} />
       <EnablePushBanner />
       <UseAppNotice />
+      <PendingActionList kinds={['faultCreate']} note={to('faultWaiting')} />
       {data?.active && (
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
           <p className="text-sm font-medium text-brand">{t('active')}</p>
@@ -124,10 +129,13 @@ export default function FieldFaultsPage() {
                 f={f}
                 action={
                   f.status === 'OPEN' ? (
-                    <Button size="sm" loading={busy === f.id} onClick={() => void claim(f.id)}>
-                      <Hand className="size-4" aria-hidden />
-                      {t('claim')}
-                    </Button>
+                    <>
+                      <Button size="sm" loading={busy === f.id} disabled={offline} onClick={() => void claim(f.id)}>
+                        <Hand className="size-4" aria-hidden />
+                        {t('claim')}
+                      </Button>
+                      <NeedsInternet className="w-full" />
+                    </>
                   ) : f.status === 'ASSIGNED' ? (
                     <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} size="sm">
                       <QrCode className="size-4" aria-hidden />

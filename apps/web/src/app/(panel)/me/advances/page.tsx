@@ -9,7 +9,8 @@ import { Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import type { Advance } from '@/lib/staff';
 
-/** Avans iste + avanslarım. */
+/** Avans iste + avanslarım. */import { PendingActionList } from '@/components/offline-hint';
+
 export default function MyAdvancesPage() {
   const t = useTranslations('hr.advance');
   const tm = useTranslations('hr.me');
@@ -24,11 +25,12 @@ export default function MyAdvancesPage() {
       <Card>
         <CardHeader title={t('request')} />
         <div className="p-4">
-          <AdvanceForm onDone={() => void qc.invalidateQueries({ queryKey: ['advances'] })} />
+          <AdvanceForm onDone={() => void qc.invalidateQueries({ queryKey: ['advances'] })} onQueued={() => undefined} />
         </div>
       </Card>
       <Card>
         <CardHeader title={t('mine')} />
+        <PendingActionList kinds={['advance']} className="p-4 pb-0" />
         <AdvanceRows items={q.data} loading={q.isLoading} />
       </Card>
     </div>

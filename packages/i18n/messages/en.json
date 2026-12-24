@@ -3223,10 +3223,6 @@
   "field": {
     "title": "My maintenance",
     "description": "Period {period}: elevators assigned to you.",
-    "outbox": {
-      "sent": "{count} maintenance records sent.",
-      "waiting": "{count} maintenance records will be sent when you are back online. You can close the app; they are sent when you reopen it."
-    },
     "active": {
       "title": "Maintenance in progress",
       "started": "Started: {time}",
@@ -7418,10 +7414,7 @@
       "empty": "You have not collected any payments yet",
       "handedOver": "Handed to office",
       "notHandedOver": "With me",
-      "collect": "Collect payment",
-      "queueWaiting": "{count} payments waiting for signal; they will be sent when online.",
-      "queueSent": "{count} waiting payments sent",
-      "retry": "Send now"
+      "collect": "Collect payment"
     },
     "collect": {
       "title": "Collect payment",
@@ -10633,7 +10626,20 @@
       "checkIn": "Start day",
       "checkOut": "End day",
       "expense": "Expense: {label}",
-      "assetSign": "Asset handover signature: {label}"
+      "assetSign": "Asset handover signature: {label}",
+      "maintenanceStart": "Maintenance start: {label}",
+      "faultArrive": "Fault arrival: {label}",
+      "faultCreate": "New fault: {label}",
+      "rescued": "Passengers rescued: {label}",
+      "leaveSite": "Leaving site: {label}",
+      "partWithdraw": "Part request withdrawal: {label}",
+      "firstLocation": "Location record: {label}",
+      "restock": "Vehicle restock request: {label}",
+      "workOrderStep": "Work order step: {label}",
+      "workOrderTask": "Customer task: {label}",
+      "inspectionStart": "Inspection start: {label}",
+      "leave": "Leave request: {label}",
+      "advance": "Advance request: {label}"
     },
     "detail": {
       "step": "Step",
@@ -10661,7 +10667,11 @@
     "removeTitle": "Remove this record from the phone?",
     "removeText": "\"{name}\" will be deleted without being sent to the server. This cannot be undone.",
     "removed": "Record removed.",
-    "queued": "No signal; the record is saved on this phone and will be sent when the connection is back. See Pending operations."
+    "queued": "No signal; the record is saved on this phone and will be sent when the connection is back. See Pending operations.",
+    "waitsStart": "The start record of this job must be sent first; the form is sent automatically after it.",
+    "unknownReason": "The server did not accept the record. Call the office.",
+    "storageOk": "Phone storage: enough",
+    "storageLow": "Phone storage: running low. Records with photos may not fit; send the waiting ones when the internet is back."
   },
   "mobile": {
     "appName": "Artlift",
@@ -12402,6 +12412,15 @@
     "pageTitle": "No internet",
     "pageText": "This page cannot open without internet. Your field work (maintenance, faults, work orders, collections) continues offline from the home page; records are kept on the phone.",
     "pageHome": "Go to home",
-    "pageRetry": "Try again"
+    "pageRetry": "Try again",
+    "needsInternet": "This needs internet; you can do it once you have signal.",
+    "queued": "No signal; saved on the phone and will be sent when the internet is back.",
+    "waiting": "Waiting to be sent",
+    "startedOffline": "No signal: started on the phone and the start time was recorded. It will be sent when the internet is back.",
+    "wrongElevator": "The scanned code does not belong to this fault's elevator.",
+    "faultQueued": "No signal; the fault is saved on the phone. Its number will be assigned when the internet is back.",
+    "faultWaiting": "Waiting to be sent (the number will be assigned when the internet is back)",
+    "withdrawWaiting": "Withdrawal is waiting to be sent",
+    "leaveNoPreview": "No internet: the day count and remaining leave cannot be calculated now. You can still send the request; it reaches the office when the internet is back."
   }
 }

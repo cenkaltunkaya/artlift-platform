@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
-import { post } from '@/lib/api';
+import { WaitingToSend } from '@/components/offline-hint';
+import { submitAction, usePendingActions } from '@/lib/field-actions';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
@@ -18,20 +19,31 @@ export const canMarkRescued = (f: { trapped: boolean; status: string; rescuedAt?
  * Ar-Ge tur 6 kalanları (docs/01): "Yolcular kurtarıldı". Saha ekranında büyük, ofiste ikincil düğme; onay sorulur, an
  * basılan andır. Mahsur tekrar uyarıları sunucuda durur.
  */
-export function RescueButton({ faultId, big }: { faultId: string; big?: boolean }) {
+export function RescueButton({ faultId, big, label }: { faultId: string; big?: boolean; label?: string }) {
   const t = useTranslations('faults.rescue');
+  const to = useTranslations('offline');
+  const queued = usePendingActions().find((o) => o.kind === 'rescued' && o.refId === faultId);
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const run = async () => {
     try {
-      await post(`/faults/${faultId}/rescued`, { at: new Date().toISOString() });
-      toast.success(t('done'));
+      // An basılan andır: çekim yoksa kayıt telefonda bekler ve o anla gider.
+      const r = await submitAction({ kind: 'rescued', path: `/faults/${faultId}/rescued`, body: { at: new Date().toISOString() }, label: label ?? '', refId: faultId });
+      if (r.queued) toast.warning(to('queued'));
+      else toast.success(t('done'));
       void qc.invalidateQueries({ queryKey: ['faults'] });
     } catch (e) {
       toast.error(errorText(e));
     }
   };
+  if (queued)
+    return (
+      <div className="flex flex-col gap-1">
+        <RescuedNote at={queued.createdAt} />
+        <WaitingToSend />
+      </div>
+    );
   return (
     <>
       {dialog}

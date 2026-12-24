@@ -1,7 +1,9 @@
 'use client';
 import type { Checklist, CheckResult, FaultCause, LocationStatus, MaintenanceStatus, RunState, StockUnit } from '@artlift/shared';
+import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
-import { createQueue, type OpMeta } from './offline-queue';
+import { assertStartSent, onActionSent, withLocalStart, pendingStart, queueAction, type ActionOp } from './field-actions';
+import { createQueue, kvGet, kvSet, type OpMeta } from './offline-queue';
 
 export type MaintenanceRow = {
   id: string;
@@ -100,6 +102,14 @@ export const emptyDraft = (): Draft => ({ answers: {}, faultyItems: [], runState
 
 const draftKey = (kind: FieldKind, id: string) => (kind === 'maintenance' ? `artlift.mdraft.${id}` : `artlift.fdraft.${id}`);
 
+/**
+ * Taslak iki yerde durur (24.12.2026): fotoğraf ve imza büyük depoda (IndexedDB), geri kalanı `localStorage`'da
+ * (form ilk çizimde beklemeden gelsin). `localStorage` birkaç fotoğrafta doluyordu; artık fotoğraf sayısı depoyu doldurmaz.
+ */
+type Heavy = Pick<Draft, 'photos' | 'signature'>;
+const heavyKey = (kind: FieldKind, id: string) => `draft:${kind}:${id}`;
+
+/** Taslağın hemen okunabilen bölümü (eski sürümün `localStorage`'a yazdığı fotoğraflı taslak da aynen okunur). */
 export function loadDraft(id: string, kind: FieldKind = 'maintenance'): Draft {
   try {
     const raw = localStorage.getItem(draftKey(kind, id));
@@ -109,16 +119,73 @@ export function loadDraft(id: string, kind: FieldKind = 'maintenance'): Draft {
   }
 }
 
-export function saveDraft(id: string, d: Draft, kind: FieldKind = 'maintenance'): boolean {
+/** Taslağın fotoğrafları ve imzası (büyük depodan). Yoksa null. */
+export const loadDraftFiles = (id: string, kind: FieldKind = 'maintenance') => kvGet<Heavy>(heavyKey(kind, id));
+
+let saving: Promise<unknown> = Promise.resolve();
+/** Taslağı telefona yazar. false: fotoğraflar saklanamadı (depo dolu ya da kapalı); form yine de ekranda durur. Yazmalar sırayla yapılır. */
+export function saveDraft(id: string, d: Draft, kind: FieldKind = 'maintenance'): Promise<boolean> {
+  const next = saving.then(() => writeDraft(id, d, kind));
+  saving = next.catch(() => undefined);
+  return next;
+}
+
+async function writeDraft(id: string, d: Draft, kind: FieldKind): Promise<boolean> {
+  const heavy: Heavy = { photos: d.photos, signature: d.signature };
+  const hasFiles = d.photos.length > 0 || !!d.signature;
+  const inDb = await kvSet(heavyKey(kind, id), hasFiles ? heavy : null);
   try {
-    localStorage.setItem(draftKey(kind, id), JSON.stringify(d));
+    // Büyük depo yazıldıysa küçük depoda fotoğrafsız kopya durur; yazılamadıysa eskisi gibi tamamı denenir.
+    localStorage.setItem(draftKey(kind, id), JSON.stringify(inDb ? { ...d, photos: [], signature: null } : d));
     return true;
   } catch {
-    return false; // depolama dolu (çok büyük fotoğraf); form yine de ekranda durur
+    try {
+      localStorage.setItem(draftKey(kind, id), JSON.stringify({ ...d, photos: [], signature: null }));
+    } catch {
+      return false;
+    }
+    return inDb || !hasFiles;
   }
 }
 
-export const clearDraft = (id: string, kind: FieldKind = 'maintenance') => localStorage.removeItem(draftKey(kind, id));
+/**
+ * Form taslağı: ilk çizimde küçük depodaki bölüm gelir, fotoğraflar ve imza büyük depodan eklenir; her değişiklik
+ * telefona yazılır (uygulama kapansa veya çekim gitse de form kaybolmaz). Fotoğraflar okunmadan yazılmaz.
+ */
+export function useFieldDraft(id: string, kind: FieldKind = 'maintenance', prepare: (d: Draft) => Draft = (d) => d) {
+  const [draft, setDraft] = useState<Draft>(() => prepare(loadDraft(id, kind)));
+  const [ready, setReady] = useState(false);
+  const [storageFull, setStorageFull] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadDraftFiles(id, kind).then((f) => {
+      if (!alive) return;
+      if (f) setDraft((d) => ({ ...d, photos: d.photos.length ? d.photos : (f.photos ?? []), signature: d.signature ?? f.signature ?? null }));
+      setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, kind]);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    void saveDraft(id, draft, kind).then((ok) => alive && setStorageFull(!ok));
+    return () => {
+      alive = false;
+    };
+  }, [id, kind, draft, ready]);
+  return { draft, setDraft, storageFull };
+}
+
+export const clearDraft = (id: string, kind: FieldKind = 'maintenance') => {
+  try {
+    localStorage.removeItem(draftKey(kind, id));
+  } catch {
+    /* depolama kapalı */
+  }
+  void kvSet(heavyKey(kind, id), null);
+};
 
 /** Gönderilmeyi bekleyen tamamlanmış kayıtlar (çekim yokken "Tamamla"ya basıldı). */
 export type Outgoing = { id: string; kind?: FieldKind; completedAt: string; draft: Draft; label: string } & OpMeta;
@@ -158,7 +225,11 @@ export const completionQueue = createQueue<Outgoing, { id: string; number: strin
   key: 'artlift.moutbox',
   event: 'artlift-outbox',
   idOf: (o) => o.id,
-  send: (o) => sendCompletion(o.kind ?? 'maintenance', o.id, o.completedAt, o.draft),
+  send: (o) => {
+    // Çekimsizken başlatılan işin formu, başlatma kaydı gitmeden gönderilmez (önce başlat, sonra tamamla).
+    assertStartSent(o.id);
+    return sendCompletion(o.kind ?? 'maintenance', o.id, o.completedAt, o.draft);
+  },
   alreadyApplied: completionReached,
 });
 
@@ -171,11 +242,13 @@ export const outbox = (): Outgoing[] => completionQueue.list();
 export async function completeOrQueue(id: string, d: Draft, label: string, kind: FieldKind = 'maintenance'): Promise<{ queued: boolean; number?: string }> {
   const completedAt = new Date().toISOString();
   try {
+    assertStartSent(id);
     const r = await sendCompletion(kind, id, completedAt, d);
     clearDraft(id, kind);
     return { queued: false, number: r.number };
   } catch (e) {
-    if (e instanceof ApiError && e.status === 0) {
+    // Başlatma kaydı hâlâ telefonda bekliyorsa (çekim az önce geldi) form da sıraya girer.
+    if (e instanceof ApiError && (e.status === 0 || e.code === 'WAITS_START')) {
       // Önce taslak silinir: fotoğraflar telefonda iki kez yer tutmasın (taslak + kuyruk), kuyruğa yer açılsın.
       clearDraft(id, kind);
       completionQueue.add({ id, kind, completedAt, draft: d, label });
@@ -221,3 +294,75 @@ export function currentPosition(timeout = 20_000): Promise<Position | null> {
 export function elevatorLabel(e: { name: string; building: { name: string } }): string {
   return e.name === e.building.name || e.name.startsWith(`${e.building.name} `) ? e.name : `${e.building.name} – ${e.name}`;
 }
+
+
+// ---------------------------------------------------------------- Çekimsizken başlatma (24.12.2026)
+
+/**
+ * Çekim yokken bakım başlatma: asansör kişinin bu ayki listesinde (telefondaki son kopya) varsa bakım yerelde
+ * "başladı" sayılır, başlatma isteği yapıldığı an (`at`) ile kuyruğa girer ve form telefondaki kontrol listesiyle açılır.
+ * null: asansör telefonda yok ya da bakımı zaten bitmiş (çekim gerekir).
+ */
+export async function startMaintenanceOffline(
+  input: { code: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: unknown; confirmOpenFault?: boolean },
+  me: { id: string; firstName: string; lastName: string },
+): Promise<{ id: string; resumed: boolean } | null> {
+  const mine = await api<{ items: MaintenanceRow[] }>('/maintenance/mine?');
+  const code = input.code.trim().toUpperCase();
+  // Sunucuyla aynı sıra: önce önceki aydan kalan, sonra bu ayın bakımı.
+  const row = mine.items.filter((m) => m.elevator.code.toUpperCase() === code && m.status !== 'COMPLETED').sort((a, b) => a.period.localeCompare(b.period))[0];
+  if (!row) return null;
+  if (row.status === 'IN_PROGRESS' || pendingStart(row.id)) return { id: row.id, resumed: true };
+  const cfg = await api<{ checklist: Checklist }>('/settings/maintenance');
+  const at = new Date().toISOString();
+  const local: MaintenanceDetail = {
+    ...row,
+    status: 'IN_PROGRESS',
+    startedAt: at,
+    startMethod: input.method,
+    performedBy: me,
+    qrSkipReason: input.qrSkipReason,
+    latitude: null,
+    longitude: null,
+    accuracyM: null,
+    checklist: cfg.checklist,
+    answers: null,
+    parts: [],
+    note: '',
+    photoFileIds: [],
+    signatureFileId: null,
+    signerName: '',
+    managerInformed: false,
+    managerSmsAt: null,
+    receivedAt: null,
+  };
+  queueAction({
+    kind: 'maintenanceStart',
+    path: '/maintenance/start',
+    body: { code: input.code, method: input.method, qrSkipReason: input.qrSkipReason, location: input.location, at, ...(input.confirmOpenFault ? { confirmOpenFault: true } : {}) },
+    label: elevatorLabel(row.elevator),
+    refId: row.id,
+    local,
+  });
+  return { id: row.id, resumed: false };
+}
+
+/**
+ * Bakım ayrıntısı. Başlatma kaydı telefonda bekliyorsa (çekimsiz başlatıldı) ekran yerel kopyadan çizilir; sunucu
+ * bakımı henüz "planlandı" görse de form açık kalır.
+ */
+export const fetchMaintenance = (id: string) =>
+  withLocalStart(id, () => api<MaintenanceDetail>(`/maintenance/${id}`), (m) => m.status === 'PLANNED');
+
+// Sunucu başlatmayı başka bir bakım kaydına yazdıysa (ör. önceki aydan kalan), bekleyen form ve taslak ona bağlanır.
+onActionSent((op: ActionOp, result) => {
+  if (op.kind !== 'maintenanceStart' && op.kind !== 'faultArrive') return;
+  const id = (result as { id?: string } | null)?.id;
+  if (!id || !op.refId || id === op.refId) return;
+  const kind: FieldKind = op.kind === 'maintenanceStart' ? 'maintenance' : 'fault';
+  const waiting = completionQueue.list().find((o) => o.id === op.refId && (o.kind ?? 'maintenance') === kind);
+  if (waiting) {
+    completionQueue.remove(op.refId);
+    completionQueue.add({ ...waiting, id });
+  }
+});

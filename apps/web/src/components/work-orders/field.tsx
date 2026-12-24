@@ -1,15 +1,15 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Camera, CloudUpload, MessageSquareWarning, Send, X } from 'lucide-react';
+import { Camera, MessageSquareWarning, Send, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PartsCard } from '@/components/field/form-parts';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
-import { Alert, Card, CardHeader } from '@/components/ui/misc';
+import { Card, CardHeader } from '@/components/ui/misc';
 import { emptyDraft, type FieldPartView } from '@/lib/maintenance';
-import { compressImage, flushFieldQueue, useFieldQueue, type WorkOrderDetail } from '@/lib/work-orders';
+import { compressImage, flushFieldQueue, type WorkOrderDetail } from '@/lib/work-orders';
 import { useFieldSubmit } from './sections';
 
 /**
@@ -19,8 +19,6 @@ import { useFieldSubmit } from './sections';
 export function SyncBanner({ workOrderId }: { workOrderId?: string }) {
   const t = useTranslations('workOrders.sync');
   const qc = useQueryClient();
-  const pending = useFieldQueue(workOrderId);
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     const flush = async () => {
       const r = await flushFieldQueue();
@@ -35,30 +33,8 @@ export function SyncBanner({ workOrderId }: { workOrderId?: string }) {
     window.addEventListener('online', flush);
     return () => window.removeEventListener('online', flush);
   }, [qc, t]);
-  if (!pending.length) return null;
-  return (
-    <Alert tone="warning">
-      <span className="flex flex-wrap items-center gap-2">
-        <CloudUpload className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1">{t('waiting', { count: pending.length })}</span>
-        <Button
-          size="sm"
-          variant="secondary"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            const r = await flushFieldQueue();
-            setBusy(false);
-            if (r.sent) toast.success(t('sent', { count: r.sent }));
-            else if (!r.failed) toast.warning(t('stillOffline'));
-            void qc.invalidateQueries({ queryKey: ['work-order'] });
-          }}
-        >
-          {t('sendNow')}
-        </Button>
-      </span>
-    </Alert>
-  );
+  // 24.12.2026: bekleyen sayısı sayfaların üstündeki ortak şeritte ve "Bekleyen işlemler"de görünür; buradaki ayrı bant kalktı.
+  return null;
 }
 
 const usageKey = (id: string) => `artlift.wo-usage.${id}`;

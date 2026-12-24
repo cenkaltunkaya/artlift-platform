@@ -11,7 +11,8 @@ import { api } from '@/lib/api';
 import { useDay } from '@/lib/quotes';
 import type { MyLeave } from '@/lib/staff';
 
-/** İzinlerim: kalan gün, bekleyen talepler, geçmiş. */
+/** İzinlerim: kalan gün, bekleyen talepler, geçmiş. */import { PendingActionList } from '@/components/offline-hint';
+
 export default function MyLeavePage() {
   const t = useTranslations('hr.leave');
   const tm = useTranslations('hr.me');
@@ -45,6 +46,7 @@ export default function MyLeavePage() {
       </LinkButton>
       <Card>
         <CardHeader title={t('requests')} />
+        <PendingActionList kinds={['leave']} className="p-4 pb-0" />
         {q.isLoading ? (
           <Skeleton className="m-4 h-24" />
         ) : !q.data?.requests.length ? (

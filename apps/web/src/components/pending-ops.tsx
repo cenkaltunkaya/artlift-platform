@@ -37,7 +37,8 @@ export function PendingSync() {
   const report = usePendingReport();
   const hasWaiting = usePendingOps().some((o) => o.status === 'waiting');
   const run = useCallback(async () => {
-    if (!pendingOps().some((o) => o.status === 'waiting')) return;
+    // Telefon çevrimdışıyken denemek boşunadır (her sayfa açılışında boş istek); internet gelince "online" olayı tetikler.
+    if (navigator.onLine === false || !pendingOps().some((o) => o.status === 'waiting')) return;
     report(await flushAllPending());
   }, [report]);
   useEffect(() => {

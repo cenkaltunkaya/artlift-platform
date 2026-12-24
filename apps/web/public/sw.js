@@ -33,7 +33,7 @@ const TEMPLATES = ['/field/', '/field/faults/', '/field/work-orders/'].map((base
   url: base + TEMPLATE_ID,
 }));
 /** İnternetsiz açılan sayfalar. Ofis ekranları ve müşteri portalı bilerek dışarıda. */
-const PAGE_SCOPE = [/^\/$/, /^\/field(\/.*)?$/, /^\/me(\/.*)?$/, /^\/pending$/, /^\/faults\/new$/, /^\/offline$/, /^\/login$/];
+const PAGE_SCOPE = [/^\/$/, /^\/field(\/.*)?$/, /^\/me(\/.*)?$/, /^\/pending$/, /^\/faults\/new$/, /^\/stock\/my$/, /^\/offline$/, /^\/login$/];
 /** Hiçbir koşulda saklanmayan API yolları (oturum, portal, herkese açık uçlar, dosyalar, raporlar). */
 const API_DENY = [/^\/auth\//, /^\/portal(\/|$)/, /^\/public\//, /^\/reports(\/|$)/, /^\/audit(\/|$)/, /\/(pdf|files|photos|photo|export)(\/|$)/];
 const AUTH_WIPE = [/^\/auth\/login$/, /^\/auth\/logout$/, /^\/auth\/view-as(\/stop)?$/];

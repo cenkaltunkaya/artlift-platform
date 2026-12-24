@@ -1,5 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 
 /**
  * Web çevrimdışı çalışma (24.12.2026, Cenk isteği): service worker kaydı, önbellek ısıtma ve "internet yok" durumu.
@@ -33,6 +34,7 @@ export const OFFLINE_PAGES = [
   '/field/inspections/new',
   '/field/payments',
   '/field/payments/new',
+  '/stock/my',
   '/me',
   '/me/leave',
   '/me/leave/new',
@@ -166,4 +168,44 @@ export const isOffline = () => typeof navigator !== 'undefined' && (navigator.on
 /** İnternet yok mu: tarayıcı çevrimdışı diyor ya da son istek sunucuya ulaşamadı. */
 export function useOffline(): boolean {
   return useSyncExternalStore(subscribe, isOffline, () => false);
+}
+
+// ---------------------------------------------------------------- Gezinmede kaybolmayan bildirim
+
+const FLASH_KEY = 'artlift.flash';
+const FLASH_MS = 15_000;
+
+/**
+ * "Kayıt telefonda saklandı" bildirimi. İnternet yokken sayfa geçişi tam sayfa yüklemedir (önbellekten); bildirim
+ * yeni sayfada bir kez daha gösterilir, yoksa kullanıcı görmeden kaybolurdu.
+ */
+export function offlineToast(text: string) {
+  toast.warning(text);
+  try {
+    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ text, at: Date.now(), href: window.location.href }));
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
+/** Sayfa yeni yüklendiyse (tam sayfa gezinmesi) az önceki bildirimi gösterir. */
+export function showFlash() {
+  try {
+    const raw = sessionStorage.getItem(FLASH_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(FLASH_KEY);
+    const f = JSON.parse(raw) as { text: string; at: number };
+    if (Date.now() - f.at < FLASH_MS) toast.warning(f.text);
+  } catch {
+    /* bozuk kayıt: yok sayılır */
+  }
+}
+
+/** İstemci gezinmesi başarıyla bittiyse (sayfa yeniden yüklenmedi) bekleyen bildirim silinir: iki kez gösterilmez. */
+export function dropFlash() {
+  try {
+    sessionStorage.removeItem(FLASH_KEY);
+  } catch {
+    /* depolama kapalı */
+  }
 }

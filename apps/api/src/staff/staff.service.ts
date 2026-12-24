@@ -99,9 +99,18 @@ export class StaffService {
       const seeLeaveReq = can('leave.read', 'leave.approve');
       const seeAdvance = can('advance.manage');
       const seeExpense = can('expense.approve');
-      if (seeLeaveReq) addPending(await tx.leaveRequest.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED' }, _count: { _all: true } }));
-      if (seeAdvance) addPending(await tx.advance.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED', deletedAt: null }, _count: { _all: true } }));
-      if (seeExpense) addPending(await tx.expense.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'SUBMITTED', deletedAt: null }, _count: { _all: true } }));
+      if (seeLeaveReq) {
+        const g = await tx.leaveRequest.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED' }, _count: { _all: true } });
+        addPending(g);
+      }
+      if (seeAdvance) {
+        const g = await tx.advance.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED', deletedAt: null }, _count: { _all: true } });
+        addPending(g);
+      }
+      if (seeExpense) {
+        const g = await tx.expense.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'SUBMITTED', deletedAt: null }, _count: { _all: true } });
+        addPending(g);
+      }
       const seePending = seeLeaveReq || seeAdvance || seeExpense;
       const assets = can('asset.read')
         ? new Map((await tx.assetAssignment.groupBy({ by: ['userId'], where: { userId: { in: ids }, returnedAt: null }, _count: { _all: true } })).map((a) => [a.userId, a._count._all]))

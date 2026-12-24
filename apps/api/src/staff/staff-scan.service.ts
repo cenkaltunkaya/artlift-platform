@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { addDays, istanbulDate, localParts, periodOf, weeksOverlapping } from '@artlift/shared';
+import { addDays, istanbulDate, localParts, missingFixedHolidays, ONCALL_NEXT_WEEK_EMPTY_NOTIFICATION, periodOf, weekStartOf, weeksOverlapping } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { notifyUsers, usersWithPermission } from '../contracts/common.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
@@ -109,6 +109,8 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
         }
         r.leaveTomorrow += await this.leaveTomorrow(t.id, now);
         r.onCallUnresolved += await this.onCallUnresolved(t.id, now);
+        await this.holidayCheck(t.id, now);
+        await this.onCallNextWeekEmpty(t.id, now);
         r.documents += await this.documents(t.id, now);
         r.assets += await this.assets.expiryScan(t.id, now);
         r.lockReminders += await this.attendance.lockReminder(t.id, now);
@@ -140,6 +142,41 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
         n++;
       }
       return n;
+    });
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-12): aralık ayında ayar yöneticilerine BİR KEZ "gelecek yılın tatillerini kontrol
+   * edin" uygulama bildirimi (SMS yok). Tatil sayılmayan sabit resmi tatiller sayılır (1 Ocak girilmezse o gün mesai içi
+   * sayılır, arıza nöbetçiye gitmez); dini bayramlar her yıl elle girildiği için eksik yoksa da hatırlatılır. Dönen: 1/0.
+   */
+  async holidayCheck(tenantId: string, now = new Date()) {
+    const today = istanbulDate(now);
+    if (today.slice(5, 7) !== '12') return 0;
+    const year = Number(today.slice(0, 4)) + 1;
+    const missing = missingFixedHolidays(year, await this.settings.workHours(tenantId));
+    return this.prisma.tx(tenantId, async (tx) => {
+      if (!(await remember(tx, tenantId, 'HOLIDAY_CHECK', tenantId, `${year}-01-01`))) return 0;
+      const first = missing[0] ? `${missing[0].date.slice(8, 10)}.${missing[0].date.slice(5, 7)}.${year}` : '';
+      await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'settings.manage'), 'settings.holidays_check', { year, missing: missing.length, first, url: '/settings#work-hours' });
+      return 1;
+    });
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-13): cuma gününden itibaren (cuma–pazar), gelecek haftanın nöbetçisi yoksa (hafta
+   * boş ya da nöbet pasif/ayrılmış kişide kalmış) nöbeti yönetenlere BİR KEZ uygulama bildirimi. SMS yok. Dönen: 1/0.
+   */
+  async onCallNextWeekEmpty(tenantId: string, now = new Date()) {
+    const { date, weekday } = localParts(now);
+    if (weekday < 4) return 0;
+    const weekStart = addDays(weekStartOf(date), 7);
+    return this.prisma.tx(tenantId, async (tx) => {
+      const row = await tx.onCallWeek.findFirst({ where: { weekStart: toDay(weekStart) }, select: { user: { select: { status: true, archivedAt: true } } } });
+      if (row?.user && row.user.status === 'ACTIVE' && !row.user.archivedAt) return 0;
+      if (!(await remember(tx, tenantId, 'ONCALL_NEXT_WEEK_EMPTY', tenantId, weekStart))) return 0;
+      await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'oncall.manage'), ONCALL_NEXT_WEEK_EMPTY_NOTIFICATION, { weekStart, weekEnd: addDays(weekStart, 6), url: '/on-call' });
+      return 1;
     });
   }
 

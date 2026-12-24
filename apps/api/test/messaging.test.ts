@@ -308,7 +308,10 @@ describe('Aşama 11: mahsur kalma, anlık bildirim, "ekip yolda"', () => {
     // Yöneticinin numarası bildirenle aynıysa tek SMS.
     sms(app).outbox.length = 0;
     await owner.patch(`/buildings/${building.id}`, { version: building.version, managerPhone: '0532 700 00 01' });
+    // İlk arıza kapanır: açık arıza varken gelen bildirim yeni arıza açmaz (denetim 24.12.2026, backend-saha-09).
+    await owner.post(`/faults/${f.body.id}/cancel`, { reason: 'İlk arıza kapandı' });
     const f2 = await r.client.post('/portal/faults', { elevatorId: elevator.id, description: 'Yine kişi var', trapped: true });
+    expect(f2.body.id).not.toBe(f.body.id);
     await tech2.client.post(`/faults/${f2.body.id}/claim`);
     await flush(app);
     expect(onWay().filter((m) => m.phone === RESIDENT)).toHaveLength(1);

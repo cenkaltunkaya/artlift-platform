@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import {
   ANNOUNCEMENT_NOTIFICATION_TYPES,
+  announcementTargetSchema,
   fillTemplate,
   maskPhone,
   smsLength,
@@ -30,12 +31,31 @@ export function customerAnnouncementView(a: { id: string; title: string; body: s
  * (portal web zili ve uygulama bildirimi, `notifyUsers`) + isteğe bağlı SMS (giden kutusu). Duyuru değiştirilemez;
  * gönderim geçmişinde okundu sayısı görünür. Müşteri yalnız alıcı satırı olan duyuruyu görür.
  */
+/** Aynı kişinin aynı duyuruyu bu süre içinde yeniden göndermesi çift tıklama sayılır. */
+const DUPLICATE_WINDOW_MS = 2 * 60_000;
+/** Bir işlemde bildirimi yazılan alıcı sayısı. */
+const DELIVERY_CHUNK = 100;
+
 @Injectable()
-export class AnnouncementService {
+export class AnnouncementService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('Duyuru');
+  private timer: NodeJS.Timeout | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
+
+  /** Yarıda kalan gönderimleri tamamlayan tarama (testte kapalı; testler elle çağırır). */
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
+    this.timer = setInterval(() => void this.resumePending().catch((e) => this.logger.error(e)), 5 * 60_000);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
 
   /** Gönderim önizlemesi: kaç kişiye gider, rol dağılımı, uygulama ve SMS sayıları. */
   preview(auth: AuthContext, target: AnnouncementTarget, sms: boolean, text?: { title?: string; body?: string }) {
@@ -70,47 +90,170 @@ export class AnnouncementService {
     return fillTemplate(tpl, { company, title, body });
   }
 
+  /**
+   * Denetim 24.12.2026 (backend-saha-16): duyuru ÖNCE kaydedilir (duyuru + alıcı satırları tek kısa işlem), alıcılara
+   * bildirim ve SMS ardından PARÇA PARÇA yazılır (her parça ayrı işlem). Eskiden hepsi 5 saniyelik tek işlemdeydi;
+   * birkaç yüz alıcıda süre sınırına takılıp tümü geri alınıyor, kullanıcı yalnız "hata" görüyordu. Parçalar istek
+   * içinde sırayla işlenir; yarıda kalırsa (hata, yeniden başlatma) `resumePending` taraması tamamlar. Alıcı satırındaki
+   * `delivered_at` aynı işlemde yazıldığı için kimseye iki kez gitmez.
+   * Çift tıklama: aynı kişi aynı duyuruyu (başlık, metin, seviye, hedef, SMS) 2 dakika içinde yeniden gönderirse yeni
+   * duyuru açılmaz; ilk duyuru `duplicate: true` ile döner.
+   */
   async send(auth: AuthContext, input: CreateAnnouncementInput, ip: string) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
-      const list = await announcementRecipients(tx, input.target);
-      if (!list.length) throw Errors.conflict('ANNOUNCEMENT_NO_RECIPIENTS');
-      const id = uuidv7();
-      await tx.announcement.create({
-        data: { id, tenantId: auth.tenantId, title: input.title, body: input.body, level: input.level, target: input.target, sms: input.sms, recipientCount: list.length, createdById: auth.userId },
-      });
-      await tx.announcementRecipient.createMany({
-        data: list.map((r) => ({ tenantId: auth.tenantId, announcementId: id, userId: r.userId, customerId: r.customerId, buildingId: r.buildingId, roleKey: r.roleKey })),
-      });
-      // Portal zili + uygulama bildirimi (seviyeye göre tür: kritik acil, sessiz saati aşar ve kapatılamaz).
-      await notifyUsers(tx, auth.tenantId, list.map((r) => r.userId), ANNOUNCEMENT_NOTIFICATION_TYPES[input.level], { url: `/portal/messages?announcement=${id}`, announcementId: id, title: input.title, level: input.level });
-      let smsCount = 0;
-      if (input.sms) {
-        for (const r of await this.smsTargets(tx, list)) {
-          const [m] = await enqueue(tx, auth.tenantId, {
-            kind: 'ANNOUNCEMENT',
-            channels: ['SMS'],
-            target: { type: 'USER', userId: r.userId, customerId: r.customerId, buildingId: r.buildingId },
-            params: { title: input.title, body: input.body },
-            urgent: input.level === 'CRITICAL',
-            ref: { type: 'announcement', id },
-            dedupe: `ANNOUNCEMENT:${id}:${r.userId}`,
-            createdById: auth.userId,
-          });
-          if (m?.status === 'QUEUED') smsCount++;
-        }
-        await tx.announcement.update({ where: { id }, data: { smsCount } });
-      }
-      await this.audit.log(tx, {
-        tenantId: auth.tenantId,
-        userId: auth.userId,
-        action: 'announcement.send',
-        entityType: 'announcement',
-        entityId: id,
-        after: { title: input.title, level: input.level, target: input.target, recipients: list.length, sms: input.sms, smsCount },
-        ip,
-      });
-      return { id, recipients: list.length, smsCount };
+    const saved = await this.prisma.tx(
+      auth.tenantId,
+      async (tx) => {
+        // Aynı kişinin eşzamanlı iki isteği sıraya girer (çift tıklama denetimi yarışmasın).
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`announcement:${auth.userId}`}))`;
+        const recent = await tx.announcement.findMany({
+          where: { createdById: auth.userId, title: input.title, body: input.body, level: input.level, sms: input.sms, withdrawnAt: null, archivedAt: null, createdAt: { gte: new Date(Date.now() - DUPLICATE_WINDOW_MS) } },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+          select: { id: true, target: true, recipientCount: true, smsCount: true },
+        });
+        const same = recent.find((r) => JSON.stringify(announcementTargetSchema.safeParse(r.target).data ?? r.target) === JSON.stringify(input.target));
+        if (same) return { id: same.id, recipients: same.recipientCount, smsCount: same.smsCount, duplicate: true as const };
+        const list = await announcementRecipients(tx, input.target);
+        if (!list.length) throw Errors.conflict('ANNOUNCEMENT_NO_RECIPIENTS');
+        const id = uuidv7();
+        await tx.announcement.create({
+          data: { id, tenantId: auth.tenantId, title: input.title, body: input.body, level: input.level, target: input.target, sms: input.sms, recipientCount: list.length, createdById: auth.userId },
+        });
+        await tx.announcementRecipient.createMany({
+          data: list.map((r) => ({ tenantId: auth.tenantId, announcementId: id, userId: r.userId, customerId: r.customerId, buildingId: r.buildingId, roleKey: r.roleKey })),
+        });
+        await this.audit.log(tx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          action: 'announcement.send',
+          entityType: 'announcement',
+          entityId: id,
+          after: { title: input.title, level: input.level, target: input.target, recipients: list.length, sms: input.sms },
+          ip,
+        });
+        return { id, recipients: list.length, smsCount: 0, duplicate: false as const };
+      },
+      { timeoutMs: 30_000 },
+    );
+    if (saved.duplicate) return { ...saved, pending: 0 };
+    // Gönderim: duyuru artık kayıtlı; burada hata olursa istek yine başarılı döner, kalan alıcıları tarama tamamlar.
+    let pending = 0;
+    try {
+      await this.deliver(auth.tenantId, saved.id);
+    } catch (e) {
+      this.logger.error(`Duyuru ${saved.id} gönderimi yarıda kaldı: ${(e as Error).message}`);
+    }
+    const a = await this.prisma.tx(auth.tenantId, async (tx) => {
+      pending = await tx.announcementRecipient.count({ where: { announcementId: saved.id, deliveredAt: null } });
+      return tx.announcement.findUniqueOrThrow({ where: { id: saved.id }, select: { smsCount: true } });
     });
+    return { id: saved.id, recipients: saved.recipients, smsCount: a.smsCount, duplicate: false, pending };
+  }
+
+  /**
+   * Bir duyurunun bekleyen alıcılarına bildirimi (ve SMS seçildiyse SMS'i) parça parça yazar. Her parça ayrı işlemdir:
+   * duyuru satırı kilitlenir (aynı duyuru için iki gönderici çakışmaz), alıcılar `delivered_at` ile işaretlenir.
+   * Geri çekilmiş duyuruda durur. Dönen: bu çağrıda işlenen alıcı sayısı.
+   */
+  async deliver(tenantId: string, id: string, chunk = DELIVERY_CHUNK) {
+    let done = 0;
+    for (;;) {
+      const n = await this.prisma.tx(
+        tenantId,
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM announcement WHERE id = ${id}::uuid FOR UPDATE`;
+          const a = await tx.announcement.findUnique({ where: { id }, select: { title: true, body: true, level: true, sms: true, createdById: true, withdrawnAt: true, archivedAt: true } });
+          if (!a || a.withdrawnAt || a.archivedAt) return 0;
+          const rows = await tx.announcementRecipient.findMany({
+            where: { announcementId: id, deliveredAt: null },
+            orderBy: { id: 'asc' },
+            take: chunk,
+            select: { id: true, userId: true, customerId: true, buildingId: true, user: { select: { phone: true } } },
+          });
+          if (!rows.length) return 0;
+          const level = a.level as AnnouncementLevel;
+          // Portal zili + uygulama bildirimi (seviyeye göre tür: kritik acil, sessiz saati aşar ve kapatılamaz).
+          await notifyUsers(tx, tenantId, rows.map((r) => r.userId), ANNOUNCEMENT_NOTIFICATION_TYPES[level], { url: `/portal/messages?announcement=${id}`, announcementId: id, title: a.title, level });
+          if (a.sms) {
+            let smsCount = 0;
+            const list = rows.map((r) => ({ userId: r.userId, customerId: r.customerId ?? '', buildingId: r.buildingId, phone: r.user.phone ?? '' }));
+            for (const r of await this.smsTargets(tx, list)) {
+              const [m] = await enqueue(tx, tenantId, {
+                kind: 'ANNOUNCEMENT',
+                channels: ['SMS'],
+                target: { type: 'USER', userId: r.userId, customerId: r.customerId, buildingId: r.buildingId },
+                params: { title: a.title, body: a.body },
+                urgent: level === 'CRITICAL',
+                ref: { type: 'announcement', id },
+                dedupe: `ANNOUNCEMENT:${id}:${r.userId}`,
+                createdById: a.createdById,
+              });
+              if (m?.status === 'QUEUED') smsCount++;
+            }
+            if (smsCount) await tx.announcement.update({ where: { id }, data: { smsCount: { increment: smsCount } } });
+          }
+          await tx.announcementRecipient.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { deliveredAt: new Date() } });
+          return rows.length;
+        },
+        { timeoutMs: 60_000 },
+      );
+      if (!n) break;
+      done += n;
+    }
+    return done;
+  }
+
+  /**
+   * Yarıda kalan duyuru gönderimlerini tamamlar (5 dakikada bir; testte elle çağrılır). Yalnız en az 3 dakika önce
+   * kaydedilmiş (istek içindeki gönderimle yarışmasın) ve en çok 24 saatlik (bayat duyuru günler sonra gitmesin),
+   * geri çekilmemiş duyurular. Dönen: bu turda bildirimi yazılan alıcı sayısı.
+   */
+  async resumePending(now = new Date()) {
+    let done = 0;
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    for (const t of tenants) {
+      const rows = await this.prisma.tx(t.id, (tx) =>
+        tx.announcement.findMany({
+          where: { withdrawnAt: null, archivedAt: null, createdAt: { lte: new Date(now.getTime() - 3 * 60_000), gte: new Date(now.getTime() - 24 * 3_600_000) }, recipients: { some: { deliveredAt: null } } },
+          select: { id: true },
+          take: 20,
+        }),
+      );
+      for (const a of rows) {
+        try {
+          done += await this.deliver(t.id, a.id);
+        } catch (e) {
+          this.logger.error(`Duyuru ${a.id}: ${(e as Error).message}`);
+        }
+      }
+    }
+    return done;
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-16): duyuruyu geri çek. Müşteri artık görmez (liste, rozet, zil); henüz gönderilmemiş
+   * alıcılara gitmez; sırada bekleyen (sessiz saat vb.) SMS'ler iptal edilir. GİTMİŞ SMS ve telefona düşmüş bildirim
+   * geri alınamaz. Kayıt silinmez: gönderim geçmişinde "geri çekildi" olarak kalır. Tekrar basış bir şey değiştirmez.
+   */
+  async withdraw(auth: AuthContext, id: string, reason: string, ip: string) {
+    return this.prisma.tx(
+      auth.tenantId,
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM announcement WHERE id = ${id}::uuid FOR UPDATE`;
+        const a = await tx.announcement.findUnique({ where: { id }, select: { title: true, withdrawnAt: true, archivedAt: true } });
+        if (!a || a.archivedAt) throw Errors.notFound();
+        if (a.withdrawnAt) return { id, withdrawnAt: a.withdrawnAt, cancelledSms: 0 };
+        const now = new Date();
+        await tx.announcement.update({ where: { id }, data: { withdrawnAt: now, withdrawnById: auth.userId, withdrawReason: reason } });
+        // Zilde okunmamış duran bildirim okunmuş sayılır (duyuru artık açılamaz); sıradaki SMS iptal.
+        await tx.notification.updateMany({ where: { readAt: null, data: { path: ['announcementId'], equals: id } }, data: { readAt: now } });
+        const cancelled = await tx.message.updateMany({ where: { refType: 'announcement', refId: id, status: 'QUEUED' }, data: { status: 'CANCELLED', skipReason: 'EXPIRED' } });
+        const undelivered = await tx.announcementRecipient.count({ where: { announcementId: id, deliveredAt: null } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'announcement.withdraw', entityType: 'announcement', entityId: id, after: { title: a.title, reason, cancelledSms: cancelled.count, undelivered }, ip });
+        return { id, withdrawnAt: now, cancelledSms: cancelled.count };
+      },
+      { timeoutMs: 30_000 },
+    );
   }
 
   /** Gönderim geçmişi: en yeni üstte; alıcı ve okundu sayısı. */
@@ -138,6 +281,7 @@ export class AnnouncementService {
           smsCount: a.smsCount,
           createdAt: a.createdAt,
           createdBy: name(a.createdBy),
+          withdrawnAt: a.withdrawnAt,
         })),
         nextCursor: rows.length > limit ? page.at(-1)!.id : null,
       };
@@ -168,6 +312,9 @@ export class AnnouncementService {
         readCount: recipients.filter((r) => r.readAt).length,
         createdAt: a.createdAt,
         createdBy: name(a.createdBy),
+        withdrawnAt: a.withdrawnAt,
+        withdrawReason: a.withdrawReason,
+        pending: recipients.filter((r) => !r.deliveredAt).length,
         recipients: recipients.map((r) => ({
           userId: r.userId,
           name: name(r.user),
@@ -225,7 +372,7 @@ export class AnnouncementService {
   mine(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await tx.announcementRecipient.findMany({
-        where: { userId: auth.userId, announcement: { archivedAt: null } },
+        where: { userId: auth.userId, deliveredAt: { not: null }, announcement: { archivedAt: null, withdrawnAt: null } },
         include: { announcement: { select: { id: true, title: true, body: true, level: true, createdAt: true } } },
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -235,14 +382,15 @@ export class AnnouncementService {
   }
 
   unreadCount(tx: Tx, userId: string) {
-    return tx.announcementRecipient.count({ where: { userId, readAt: null, announcement: { archivedAt: null } } });
+    return tx.announcementRecipient.count({ where: { userId, readAt: null, deliveredAt: { not: null }, announcement: { archivedAt: null, withdrawnAt: null } } });
   }
 
   /** Okundu: kişinin kendi satırı (başkasının duyurusu 404) ve aynı duyurunun zil bildirimi. */
   markRead(auth: AuthContext, id: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const r = await tx.announcementRecipient.findUnique({ where: { announcementId_userId: { announcementId: id, userId: auth.userId } } });
-      if (!r) throw Errors.notFound();
+      const r = await tx.announcementRecipient.findUnique({ where: { announcementId_userId: { announcementId: id, userId: auth.userId } }, include: { announcement: { select: { withdrawnAt: true, archivedAt: true } } } });
+      // Geri çekilen duyuru müşteri için yoktur.
+      if (!r || r.announcement.withdrawnAt || r.announcement.archivedAt) throw Errors.notFound();
       const now = new Date();
       if (!r.readAt) await tx.announcementRecipient.update({ where: { id: r.id }, data: { readAt: now } });
       await tx.notification.updateMany({ where: { userId: auth.userId, readAt: null, data: { path: ['announcementId'], equals: id } }, data: { readAt: now } });

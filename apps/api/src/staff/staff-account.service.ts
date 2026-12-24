@@ -6,6 +6,7 @@ import {
   addDays,
   dueForMonth,
   installmentPlan,
+  isHolidayDate,
   istanbulDate,
   monthRange,
   weekdayOf,
@@ -527,7 +528,7 @@ export class StaffAccountService {
     const r = monthRange(today.slice(0, 7));
     let last = r.to;
     for (let i = 0; i < 10; i++) {
-      if ((wh.days[weekdayOf(last)]?.open ?? false) && !wh.holidays.some((h) => h.date === last)) break;
+      if ((wh.days[weekdayOf(last)]?.open ?? false) && !isHolidayDate(last, wh)) break;
       last = addDays(last, -1);
     }
     if (today !== last) return 0;

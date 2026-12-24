@@ -169,6 +169,16 @@ export const maintenancePlanSchema = z
   .refine((v) => v.plannedDate !== undefined || v.technicianId !== undefined, { message: 'errors.required', path: ['plannedDate'] });
 export type MaintenancePlanInput = z.input<typeof maintenancePlanSchema>;
 
+/**
+ * Denetim 24.12.2026 (backend-saha-14): ofisin yapılmayan ESKİ AY bakımlarını toplu "yapılmadı olarak kapat"ması.
+ * Yalnız bekleyen (başlanmamış) ve içinde bulunulan aydan önceki bakımlar kapanır; gerekçe zorunludur, borç yazılmaz.
+ */
+export const maintenanceSkipSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(500),
+  reason: z.string().trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
+});
+export type MaintenanceSkipInput = z.input<typeof maintenanceSkipSchema>;
+
 /** İki konum arası mesafe (metre, haversine). */
 export function distanceM(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
   const R = 6371000;

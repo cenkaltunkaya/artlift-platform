@@ -55,19 +55,23 @@ export function OfficeResolveButton({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // Denetim 24.12.2026 (backend-saha-08): açık parça talebi varsa sunucu sorar; ikinci basış talepleri iptal ederek kapatır.
+  const [openParts, setOpenParts] = useState(0);
 
   const save = async () => {
     setBusy(true);
     setFields({});
     try {
-      await post(`/faults/${faultId}/office-resolve`, { runState, cause, note, technicianId: technicianId || null });
+      await post(`/faults/${faultId}/office-resolve`, { runState, cause, note, technicianId: technicianId || null, ...(openParts ? { openPartRequests: 'CANCEL' } : {}) });
+      setOpenParts(0);
       toast.success(t(`done.${runState}`));
       setOpen(false);
       void qc.invalidateQueries({ queryKey: ['faults'] });
       void qc.invalidateQueries({ queryKey: ['elevators'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
     } catch (e) {
-      if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
+      if (e instanceof ApiError && e.body.code === 'FAULT_HAS_OPEN_PART_REQUESTS') setOpenParts(Number(e.body.meta?.count ?? 1));
+      else if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
       else toast.error(errorText(e));
     } finally {
       setBusy(false);
@@ -91,11 +95,17 @@ export function OfficeResolveButton({
         size="md"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setOpenParts(0);
+                setOpen(false);
+              }}
+            >
               {t('back')}
             </Button>
             <Button loading={busy} disabled={!runState || !cause || note.trim().length < 3} onClick={save}>
-              {t('submit')}
+              {openParts ? t('submitCancelParts') : t('submit')}
             </Button>
           </>
         }
@@ -156,6 +166,7 @@ export function OfficeResolveButton({
             {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('notePlaceholder')} />}
           </Field>
           <Alert tone="warning">{t('warning')}</Alert>
+          {openParts > 0 && <Alert tone="danger">{t('openParts', { count: openParts })}</Alert>}
         </div>
       </Dialog>
     </>

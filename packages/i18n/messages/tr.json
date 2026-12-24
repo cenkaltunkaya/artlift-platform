@@ -1161,7 +1161,9 @@
     "repeated": "×{count}",
     "repeatedLabel": "{count} kez geldi",
     "task": {
-      "due": "Görevin zamanı geldi: {title}"
+      "due": "Görevin zamanı geldi: {title}",
+      "assigned": "Size görev verildi: {title}",
+      "ref_cancelled": "Görevin bağlı olduğu kayıt ({number}) iptal edildi; görev hâlâ açık: {title}"
     },
     "elevator": {
       "warranty_expiring": "{code} garantisi {until} tarihinde bitiyor, bakım sözleşmesi teklif edin · {building} {elevator}"
@@ -1169,10 +1171,20 @@
     "conversation": {
       "new": "Yeni müşteri mesajı {number} ({building})",
       "reply": "Müşteri mesajına yanıt yazdı {number} ({building})",
-      "assigned": "Size müşteri mesajı atandı {number} ({building})"
+      "assigned": "Size müşteri mesajı atandı {number} ({building})",
+      "unanswered": "Müşteri mesajı {days} gündür cevap bekliyor: {number} ({building})"
     },
     "security": {
       "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."
+    },
+    "settings": {
+      "holidays_check": "{year} yılının tatillerini kontrol edin: {missing, plural, =0 {dini bayram günlerini Ayarlar > Mesai saatleri listesine ekleyin} other {# sabit resmi tatil (ilki {first}) listede yok; dini bayramlarla birlikte ekleyin}}. Listede olmayan gün mesai içi sayılır, arıza nöbetçiye gitmez."
+    },
+    "oncall": {
+      "assigned": "Nöbet size verildi: {weekStart} – {weekEnd} haftası",
+      "assigned_many": "Nöbet planı: size {count} hafta nöbet verildi (ilki {weekStart} – {weekEnd})",
+      "removed": "{weekStart} – {weekEnd} haftasının nöbeti sizden alındı",
+      "next_week_empty": "Gelecek hafta ({weekStart} – {weekEnd}) nöbetçi yok. Mesai dışı arızalar kimseye atanmaz; nöbet takviminden birini seçin."
     }
   },
   "audit": {
@@ -1285,7 +1297,8 @@
         "price": "Bakım ücreti girildi",
         "reassign": "Bakım başka teknisyene verildi",
         "delete": "Bakım silindi",
-        "restore": "Bakım geri getirildi"
+        "restore": "Bakım geri getirildi",
+        "skip": "Bakım \"yapılmadı\" olarak kapatıldı"
       },
       "fault": {
         "create": "Arıza açıldı",
@@ -1312,7 +1325,8 @@
         "postpone": "Arıza ertelendi",
         "unpostpone": "Arıza ertelemesi kaldırıldı",
         "rescued": "Yolcular kurtarıldı",
-        "handover": "Arıza devredildi (personel ayrılışı)"
+        "handover": "Arıza devredildi (personel ayrılışı)",
+        "repeat_report": "Arıza: bir kişi daha bildirdi"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -1649,7 +1663,8 @@
         "file_remove": "Görevden dosya kaldırıldı"
       },
       "announcement": {
-        "send": "Müşterilere duyuru gönderildi"
+        "send": "Müşterilere duyuru gönderildi",
+        "withdraw": "Duyuru geri çekildi"
       },
       "conversation": {
         "create": "Müşteri yeni mesaj açtı",
@@ -2136,7 +2151,10 @@
     "task_place_locked": "Bu görevin carisi bağlı kayıttan ya da üst görevden geliyor, değiştirilemez.",
     "task_customer": "Seçilen cari bulunamadı.",
     "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde.",
-    "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz."
+    "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
+    "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın.",
+    "elevator_has_open_fault": "Bu asansörde açık arıza var ({number}).",
+    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır."
   },
   "customers": {
     "title": "Cariler",
@@ -2736,7 +2754,9 @@
       "democracy": "Demokrasi ve Millî Birlik Günü",
       "victory": "Zafer Bayramı",
       "republic": "Cumhuriyet Bayramı"
-    }
+    },
+    "autoNational": "Sabit resmi tatilleri her yıl kendiliğinden tatil say",
+    "autoNationalHint": "1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim listeye yazılmasa da tatil sayılır: o günlerde arıza nöbetçiye düşer ve mesai dışı SMS'leri gider. Dini bayramlar her yıl elle eklenir."
   },
   "onCall": {
     "title": "Nöbet takvimi",
@@ -3239,6 +3259,19 @@
       "saveTech": "Teknisyene ver",
       "selectedShort": "{count} seçili",
       "carriedOver": "{month} bakımı, yapılmadı"
+    },
+    "skip": {
+      "button": "Yapılmadı",
+      "title": "Yapılmadı olarak kapat",
+      "description": "Seçili {count} bakımdan önceki aylardan kalıp hiç başlanmamış olanlar \"yapılmadı\" olarak kapanır: teknisyenin listesinden ve QR sırasından çıkar, müşteriye borç yazılmaz. Bu ayın bakımları ve başlanmış bakımlar kapanmaz. Kapatılan bakım Yönetim > Silinenler'den geri getirilebilir.",
+      "reason": "Gerekçe",
+      "reasonPlaceholder": "Örn. bina tadilattaydı, müşteri istemedi",
+      "submit": "Yapılmadı olarak kapat",
+      "back": "Vazgeç",
+      "done": "{skipped} bakım yapılmadı olarak kapatıldı.",
+      "doneIgnored": "{skipped} bakım yapılmadı olarak kapatıldı; {ignored} bakım bu aya ait ya da başlanmış olduğu için kapatılmadı.",
+      "closed": "Bu bakım yapılmadı olarak kapatıldı. Gerekçe: {reason}",
+      "none": "Seçilenler arasında kapatılabilecek eski ay bakımı yok (yalnız önceki aylardan kalan, başlanmamış bakımlar kapatılır)."
     }
   },
   "field": {
@@ -3303,7 +3336,11 @@
       "confirmTitle": "Açık arıza var",
       "trapped": "Mahsur",
       "scanAgain": "Yeniden okut",
-      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi."
+      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
+      "openFaultTitle": "Bu asansörde açık arıza var",
+      "openFaultText": "{number} numaralı arıza {assignee} üzerinde açık. Aynı sorun içinse yeni arıza açmayın; ofisi arayıp arızayı üzerinize aldırın. Başka bir sorun içinse yeni arıza açabilirsiniz.",
+      "openFaultNew": "Yine de yeni arıza aç",
+      "openFaultBack": "Vazgeç"
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -3702,7 +3739,9 @@
         "NOT_WORKING": "Arıza kapatıldı, asansör servis dışı.",
         "WAITING_PARTS": "Arıza kapatıldı, asansör parça bekliyor."
       },
-      "closedBy": "Ofisten kapatan: {name}"
+      "closedBy": "Ofisten kapatan: {name}",
+      "openParts": "Bu arızada sonuçlanmamış {count} parça talebi var (fiyat, müşteri onayı ya da takılmayı bekliyor). Arızayı kapatırsanız bu talepler ve müşteriye giden teklifleri iptal edilir. İptal etmek istemiyorsanız \"Vazgeç\"e basın; arıza açık kalır.",
+      "submitCancelParts": "Talepleri iptal et ve arızayı gider"
     },
     "customerHistory": "Geçmiş arızalar",
     "internalNote": {
@@ -3867,7 +3906,8 @@
       "NO_LABEL": "Etiket yok",
       "DAMAGED": "Etiket bozuk / okunmuyor",
       "CAMERA": "Kamera çalışmıyor"
-    }
+    },
+    "repeatReports": "{count, plural, one {Bu arızayı # kişi daha bildirdi} other {Bu arızayı # kişi daha bildirdi}}"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -3937,7 +3977,8 @@
     "targetsHint": "Arıza açıldıktan sonra teknisyenin sahaya varması gereken süre (dakika). Gece ve tatil de sayılır. Süre aşılınca atanmış teknisyene ve arıza atayanlara bir kez uyarı gider.",
     "targetTrapped": "Mahsur kalma (dk)",
     "targetUrgent": "Acil (dk)",
-    "targetNormal": "Normal (dk)"
+    "targetNormal": "Normal (dk)",
+    "alertInactive": "{count, plural, one {Seçili # kişi artık aktif değil; uyarı ona gitmez.} other {Seçili # kişi artık aktif değil; uyarı onlara gitmez.}} Kaydedince listeden çıkarılır. İzindeki kişilere de o gün uyarı gitmez; ulaşılabilir kimse kalmazsa uyarı firma yetkilisine gider."
   },
   "dispatch": {
     "title": "Dağıtım panosu",
@@ -4191,7 +4232,8 @@
       "workingQuestion": "Asansör şu an çalışıyor mu?",
       "workingYes": "Evet, çalışıyor",
       "workingNo": "Hayır, çalışmıyor",
-      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür."
+      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür.",
+      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi."
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
@@ -9400,7 +9442,11 @@
       "recordDecision": "Müşteri kararını işle",
       "decided": "Karar: {time}",
       "decisionSaved": "Karar kaydedildi: {status}",
-      "noQuote": "Bu talep için teklif yok."
+      "noQuote": "Bu talep için teklif yok.",
+      "cancelReasons": {
+        "FAULT_CANCELLED": "Arıza iptal edildi",
+        "FAULT_OFFICE_RESOLVED": "Arıza ofisten kapatıldı"
+      }
     }
   },
   "faultStats": {
@@ -12311,7 +12357,20 @@
       "confirmText": "Gönderilen duyuru değiştirilemez. Uygulama ve portal bildirimi ücretsizdir.",
       "confirmSms": "SMS de gidecek: {count} kişi, yaklaşık {segments} SMS (ücretli). Gönderilen duyuru değiştirilemez."
     },
-    "new_badge": "Yeni"
+    "new_badge": "Yeni",
+    "withdraw": {
+      "button": "Geri çek",
+      "title": "Duyuruyu geri çek",
+      "description": "Duyuru müşterilerin portalından ve uygulamasından kalkar; henüz gönderilmemiş bildirim ve sırada bekleyen SMS iptal edilir. Telefona ulaşmış bildirim ve gitmiş SMS geri alınamaz.",
+      "reason": "Gerekçe (isteğe bağlı)",
+      "back": "Vazgeç",
+      "submit": "Geri çek",
+      "done": "Duyuru geri çekildi."
+    },
+    "withdrawn": "Geri çekildi",
+    "withdrawnAt": "Bu duyuru {at} tarihinde geri çekildi; müşteriler artık görmüyor.",
+    "pending": "{count} alıcıya gönderim sürüyor; birkaç dakika içinde tamamlanır.",
+    "duplicate": "Bu duyuru az önce gönderilmişti; ikinci kez gönderilmedi."
   },
   "portalMessages": {
     "title": "Mesajlar",

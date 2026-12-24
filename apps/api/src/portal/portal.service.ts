@@ -60,6 +60,14 @@ function inviteCode() {
   return Array.from({ length: 8 }, () => INVITE_ALPHABET[randomInt(INVITE_ALPHABET.length)]).join('');
 }
 
+/**
+ * Denetim 24.12.2026 (backend-saha-09): kişi bu arızayı sonradan bildirenlerden mi (bildirimi mevcut arızaya eklendi).
+ * `repeatReports` müşteri yanıtına hiç girmez (başka sakinin adı/telefonu); yalnız "kendi bildirimim" işareti için okunur.
+ */
+function alsoReported(reports: unknown, userId: string): boolean {
+  return Array.isArray(reports) && reports.some((r) => !!r && typeof r === 'object' && (r as { userId?: unknown }).userId === userId);
+}
+
 @Injectable()
 export class PortalService {
   constructor(
@@ -550,7 +558,7 @@ export class PortalService {
               labelColor: true,
               labelValidUntil: true,
               maintenances: { where: { status: 'COMPLETED' }, orderBy: { completedAt: 'desc' }, take: 1, select: { completedAt: true } },
-              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true, openedById: true } },
+              faults: { where: { status: { in: [...OPEN_FAULT_STATUSES] } }, orderBy: { createdAt: 'desc' }, select: { id: true, number: true, status: true, trapped: true, description: true, createdAt: true, departedAt: true, arrivedAt: true, awaitingParts: true, openedById: true, repeatReports: true } },
             },
           },
         },
@@ -578,8 +586,8 @@ export class PortalService {
             lastMaintenanceAt: maintenances[0]?.completedAt ?? null,
             // Sakin görünürlüğü (19.12.2026): tüm müşteri rolleri açıklamayı görür (iç not ayrı alandadır, hiç seçilmez);
             // bildirenin adı/telefonu hiçbir portal yanıtında yoktur. `mine`: kişinin kendi bildirimi.
-            openFaults: faults.map(({ awaitingParts, openedById, ...f }) => {
-              const row = { ...f, mine: openedById === auth.userId };
+            openFaults: faults.map(({ awaitingParts, openedById, repeatReports, ...f }) => {
+              const row = { ...f, mine: openedById === auth.userId || alsoReported(repeatReports, auth.userId) };
               return seesParts.has(b.id) ? { ...row, awaitingParts } : row;
             }),
             ...(seesParts.has(b.id) ? { awaitingParts: faults.some((f) => f.awaitingParts) } : {}),
@@ -631,7 +639,7 @@ export class PortalService {
               rescuedAt: true,
               runState: true,
               awaitingParts: true,
-              openedById: true,
+              openedById: true, repeatReports: true,
               assignee: { select: { id: true, firstName: true, lastName: true, photoFileId: true } },
             },
           },
@@ -646,10 +654,10 @@ export class PortalService {
       // rolleri binadaki tüm arızaların açıklamasını görür. Ofisin iç notu ayrı alandır ve seçilmez; bildirenin adı/telefonu
       // hiç dönmez. Tasarım 30. tur: müşteri arızanın hangi adımda olduğunu görür. Teknisyenin yalnız adı ve soyadının baş harfi gider.
       // 23.12.2026 (Cenk): teknisyenin fotoğrafı da görünür; adres yalnız bu kişi için imzalıdır (docs/01 "Profil fotoğrafı").
-      const faults = e.faults.map(({ awaitingParts, openedById, assignee, ...f }) => {
+      const faults = e.faults.map(({ awaitingParts, openedById, repeatReports, assignee, ...f }) => {
         const row = {
           ...f,
-          mine: openedById === auth.userId,
+          mine: openedById === auth.userId || alsoReported(repeatReports, auth.userId),
           technician: assignee ? `${assignee.firstName} ${assignee.lastName.slice(0, 1)}.` : null,
           technicianPhotoUrl: this.photos.for(auth, assignee),
         };
@@ -736,6 +744,7 @@ export class PortalService {
       ip,
       'PORTAL',
     );
-    return { id: r.id, number: r.number };
+    // Asansörde açık arıza vardı: yeni kayıt açılmadı, bildirim o arızaya eklendi (backend-saha-09).
+    return { id: r.id, number: r.number, merged: 'merged' in r && r.merged === true };
   }
 }

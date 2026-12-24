@@ -10,6 +10,7 @@ import {
   type MaintenanceWhen,
   maintenanceListSchema,
   maintenancePlanSchema,
+  maintenanceSkipSchema,
   maintenanceReassignSchema,
   periodOf,
   searchKey,
@@ -429,6 +430,9 @@ export class MaintenanceService {
    */
   async reassign(auth: AuthContext, input: z.output<typeof maintenanceReassignSchema>, ip: string) {
     const period = input.period ?? periodOf(new Date());
+    // Denetim 24.12.2026 (backend-saha-15): devir de yalnız bu ay ve gelecek ay için çalışır. Eskiden istenen her ay
+    // için bakım kaydı açıyordu (ileri ay erkenden açılıyor, geçmiş ay bütün asansörlere "gecikmiş" bakım üretiyordu).
+    if (!plannablePeriod(period)) throw Errors.badRequest('MAINTENANCE_PERIOD_NOT_PLANNABLE');
     await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const ok = await tx.user.count({ where: { ...staffWhere, id: input.toUserId } });
@@ -545,6 +549,35 @@ export class MaintenanceService {
     });
   }
 
+  /**
+   * Denetim 24.12.2026 (backend-saha-14): yapılmayan eski ay bakımlarını toplu "yapılmadı olarak kapat" (ofis,
+   * `maintenance.manage`). Yalnız bekleyen (PLANNED) ve içinde bulunulan aydan ÖNCEKİ ayın bakımları kapanır; bu ayın,
+   * başlamış ya da tamamlanmış bakımlar atlanır. Borç yazılmaz (borç yalnız tamamlanan bakımda yazılır). Kayıt silinmez:
+   * "Sil" ile aynı şekilde gizlenir (teknisyenin listesinden ve QR sırasından çıkar, Yönetim > Silinenler'den geri
+   * getirilebilir) ve ayrıca "yapılmadı" olarak işaretlenir; gerekçe kayda ve işlem geçmişine yazılır.
+   */
+  async skip(auth: AuthContext, input: z.output<typeof maintenanceSkipSchema>, ip: string) {
+    const current = periodDate(periodOf(new Date()));
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.maintenance.findMany({
+        where: { id: { in: input.ids }, status: 'PLANNED', deletedAt: null, period: { lt: current } },
+        select: { id: true, period: true, elevator: { select: { code: true } } },
+        orderBy: { id: 'asc' },
+      });
+      if (!rows.length) return { skipped: 0, ignored: input.ids.length };
+      const now = new Date();
+      // Koşullu yazım: tarama ile aynı anda sahada başlatılan bakım kapanmaz.
+      const { count } = await tx.maintenance.updateMany({
+        where: { id: { in: rows.map((r) => r.id) }, status: 'PLANNED', deletedAt: null },
+        data: { ...deleteStamp(auth.userId), skippedAt: now, skipReason: input.reason, version: { increment: 1 } },
+      });
+      const done = count === rows.length ? rows : await tx.maintenance.findMany({ where: { id: { in: rows.map((r) => r.id) }, skippedAt: now }, select: { id: true, period: true, elevator: { select: { code: true } } } });
+      for (const r of done)
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.skip', entityType: 'maintenance', entityId: r.id, before: { status: 'PLANNED', elevator: r.elevator.code, period: periodText(r.period) }, after: { reason: input.reason }, ip });
+      return { skipped: done.length, ignored: input.ids.length - done.length };
+    });
+  }
+
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
   async start(auth: AuthContext, input: StartInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
@@ -576,6 +609,11 @@ export class MaintenanceService {
           include: { elevator: elevatorRef, performedBy: userRef },
         }));
       if (!m) throw Errors.notFound();
+      // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle durum yeniden okunur. Aynı anda iki teknisyen okutursa
+      // ikincisi "başka teknisyen başlatmış" yanıtını alır (eskiden sonuncusu kaydın üzerine yazıyordu).
+      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${m.id}::uuid FOR UPDATE`;
+      const locked = await tx.maintenance.findUniqueOrThrow({ where: { id: m.id }, select: { status: true, performedById: true, deletedAt: true, locationStatus: true, distanceM: true } });
+      Object.assign(m, locked);
       // "Sil" (docs/01 §3): ofisin sildiği ayın bakımı sahada başlatılmaz (Yönetim > Silinenler'den geri getirilir).
       if (m.deletedAt) throw Errors.conflict('MAINTENANCE_DELETED');
       if (m.status === 'COMPLETED') throw Errors.conflict('MAINTENANCE_ALREADY_DONE');
@@ -751,7 +789,7 @@ export class MaintenanceService {
       if (!m) throw Errors.notFound();
       if (!auth.permissions.has('maintenance.manage')) throw Errors.forbidden();
       if (!m.deletedAt) throw notDeleted();
-      await tx.maintenance.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      await tx.maintenance.update({ where: { id }, data: { ...RESTORE_STAMP, skippedAt: null, skipReason: '', version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.restore', entityType: 'maintenance', entityId: id, after: { elevator: m.elevator.code, period: periodText(m.period) }, ip });
     });
     return this.get(auth, id);
@@ -797,6 +835,9 @@ export class MaintenanceService {
     const result = await this.prisma.tx(
       auth.tenantId,
       async (tx) => {
+        // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Çift gönderimde ikinci istek ilkini bekler ve "zaten
+        // tamamlandı" yanıtını alır: ikinci belge numarası verilmez, parça iki kez düşmez.
+        await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
         const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, name: true, importData: true, building: { select: { name: true } } } } } });
         if (!m) throw Errors.notFound();
         if (m.performedById !== auth.userId) throw Errors.notFound();

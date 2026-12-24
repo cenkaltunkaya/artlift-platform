@@ -109,6 +109,11 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
               </div>
             )}
           </div>
+          {/* Denetim 24.12.2026 (backend-saha-12): sabit resmi tatiller her yıl kendiliğinden tatil sayılsın (varsayılan kapalı). */}
+          <div className="mb-3">
+            <Checkbox label={t('autoNational')} {...form.register('autoNationalHolidays')} />
+            <p className="ms-7 text-[13px] text-muted">{t('autoNationalHint')}</p>
+          </div>
           {holidays.fields.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-muted">{t('noHolidays')}</p>
           ) : (

@@ -1161,7 +1161,9 @@
     "repeated": "×{count}",
     "repeatedLabel": "received {count} times",
     "task": {
-      "due": "Task due: {title}"
+      "due": "Task due: {title}",
+      "assigned": "A task was assigned to you: {title}",
+      "ref_cancelled": "The record this task is linked to ({number}) was cancelled; the task is still open: {title}"
     },
     "elevator": {
       "warranty_expiring": "{code} warranty ends on {until}, offer a maintenance contract · {building} {elevator}"
@@ -1169,10 +1171,20 @@
     "conversation": {
       "new": "New customer message {number} ({building})",
       "reply": "Customer replied {number} ({building})",
-      "assigned": "Customer message assigned to you {number} ({building})"
+      "assigned": "Customer message assigned to you {number} ({building})",
+      "unanswered": "A customer message has been waiting for a reply for {days} day(s): {number} ({building})"
     },
     "security": {
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
+    },
+    "settings": {
+      "holidays_check": "Check the {year} holidays: {missing, plural, =0 {add the religious holiday dates under Settings > Working hours} other {# fixed public holiday(s) (first: {first}) are not on the list; add them together with the religious holidays}}. A day that is not listed counts as working time and faults do not go to the on-call person."
+    },
+    "oncall": {
+      "assigned": "You are on call for the week {weekStart} – {weekEnd}",
+      "assigned_many": "On-call plan: you were given {count} on-call weeks (first: {weekStart} – {weekEnd})",
+      "removed": "Your on-call duty for the week {weekStart} – {weekEnd} was removed",
+      "next_week_empty": "There is no on-call person next week ({weekStart} – {weekEnd}). Out-of-hours faults will not be assigned to anyone; pick someone in the on-call calendar."
     }
   },
   "audit": {
@@ -1285,7 +1297,8 @@
         "price": "Maintenance fee entered",
         "reassign": "Maintenance given to another technician",
         "delete": "Maintenance deleted",
-        "restore": "Maintenance restored"
+        "restore": "Maintenance restored",
+        "skip": "Maintenance closed as \"not done\""
       },
       "fault": {
         "create": "Fault opened",
@@ -1312,7 +1325,8 @@
         "postpone": "Fault postponed",
         "unpostpone": "Fault postponement removed",
         "rescued": "Passengers rescued",
-        "handover": "Fault handed over (staff departure)"
+        "handover": "Fault handed over (staff departure)",
+        "repeat_report": "Fault: reported by one more person"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1649,7 +1663,8 @@
         "file_remove": "File removed from task"
       },
       "announcement": {
-        "send": "Announcement sent to customers"
+        "send": "Announcement sent to customers",
+        "withdraw": "Announcement withdrawn"
       },
       "conversation": {
         "create": "Customer opened a new message",
@@ -2136,7 +2151,10 @@
     "task_place_locked": "This task's customer comes from the linked record or parent task and cannot be changed.",
     "task_customer": "The selected customer was not found.",
     "task_partner": "The selected partner was not found or is archived.",
-    "task_recurrence": "A recurring task needs a date; subtasks cannot recur."
+    "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
+    "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
+    "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
+    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
   },
   "customers": {
     "title": "Customers",
@@ -2736,7 +2754,9 @@
       "democracy": "Democracy and National Unity Day",
       "victory": "Victory Day",
       "republic": "Republic Day"
-    }
+    },
+    "autoNational": "Count fixed public holidays as holidays every year automatically",
+    "autoNationalHint": "1 January, 23 April, 1 May, 19 May, 15 July, 30 August and 29 October count as holidays even if they are not on the list: on those days faults go to the on-call person and out-of-hours SMS are sent. Religious holidays are added by hand every year."
   },
   "onCall": {
     "title": "On-call schedule",
@@ -3239,6 +3259,19 @@
       "saveTech": "Assign",
       "selectedShort": "{count} selected",
       "carriedOver": "{month} maintenance, not done"
+    },
+    "skip": {
+      "button": "Not done",
+      "title": "Close as not done",
+      "description": "Of the {count} selected maintenance visits, those left over from earlier months and never started are closed as \"not done\": they leave the technician's list and the QR queue, and nothing is charged to the customer. This month's visits and started visits are not closed. A closed visit can be restored from Management > Deleted.",
+      "reason": "Reason",
+      "reasonPlaceholder": "E.g. building was under renovation, customer declined",
+      "submit": "Close as not done",
+      "back": "Back",
+      "done": "{skipped} maintenance visit(s) closed as not done.",
+      "doneIgnored": "{skipped} maintenance visit(s) closed as not done; {ignored} were left because they belong to this month or have been started.",
+      "closed": "This maintenance visit was closed as not done. Reason: {reason}",
+      "none": "None of the selected visits can be closed (only never-started visits left over from earlier months)."
     }
   },
   "field": {
@@ -3303,7 +3336,11 @@
       "confirmTitle": "Open fault",
       "trapped": "Trapped",
       "scanAgain": "Scan again",
-      "referenceSet": "This building had no location; your current location was saved as the building location."
+      "referenceSet": "This building had no location; your current location was saved as the building location.",
+      "openFaultTitle": "This elevator already has an open fault",
+      "openFaultText": "Fault {number} is open and assigned to {assignee}. If this is the same problem, do not open a new fault; call the office to have it reassigned to you. If it is a different problem, you can open a new fault.",
+      "openFaultNew": "Open a new fault anyway",
+      "openFaultBack": "Back"
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -3702,7 +3739,9 @@
         "NOT_WORKING": "Fault closed; elevator out of service.",
         "WAITING_PARTS": "Fault closed; elevator waiting for parts."
       },
-      "closedBy": "Closed from the office by {name}"
+      "closedBy": "Closed from the office by {name}",
+      "openParts": "This fault has {count} unresolved part request(s) (waiting for a price, the customer's approval or installation). If you close the fault, these requests and the quotes sent to the customer are cancelled. If you do not want that, press \"Back\"; the fault stays open.",
+      "submitCancelParts": "Cancel requests and resolve fault"
     },
     "customerHistory": "Past faults",
     "internalNote": {
@@ -3867,7 +3906,8 @@
       "NO_LABEL": "No label",
       "DAMAGED": "Label damaged / unreadable",
       "CAMERA": "Camera not working"
-    }
+    },
+    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3937,7 +3977,8 @@
     "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
     "targetTrapped": "Trapped passenger (min)",
     "targetUrgent": "Urgent (min)",
-    "targetNormal": "Normal (min)"
+    "targetNormal": "Normal (min)",
+    "alertInactive": "{count, plural, one {# selected person is no longer active and will not be alerted.} other {# selected people are no longer active and will not be alerted.}} They are removed when you save. People on leave are not alerted that day either; if nobody is reachable the alert goes to the company owner."
   },
   "dispatch": {
     "title": "Dispatch board",
@@ -4191,7 +4232,8 @@
       "workingQuestion": "Is the elevator working right now?",
       "workingYes": "Yes, it is working",
       "workingNo": "No, it is not working",
-      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
+      "merged": "There was already an open fault for this elevator ({number}); your report was added to it."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
@@ -9400,7 +9442,11 @@
       "recordDecision": "Record customer decision",
       "decided": "Decision: {time}",
       "decisionSaved": "Decision recorded: {status}",
-      "noQuote": "No quote for this request."
+      "noQuote": "No quote for this request.",
+      "cancelReasons": {
+        "FAULT_CANCELLED": "The fault was cancelled",
+        "FAULT_OFFICE_RESOLVED": "The fault was closed from the office"
+      }
     }
   },
   "faultStats": {
@@ -12311,7 +12357,20 @@
       "confirmText": "A sent announcement cannot be edited. App and portal notifications are free.",
       "confirmSms": "SMS will also go: {count} people, about {segments} SMS (paid). A sent announcement cannot be edited."
     },
-    "new_badge": "New"
+    "new_badge": "New",
+    "withdraw": {
+      "button": "Withdraw",
+      "title": "Withdraw announcement",
+      "description": "The announcement disappears from the customers’ portal and app; notifications not yet sent and queued SMS are cancelled. Notifications already delivered and SMS already sent cannot be recalled.",
+      "reason": "Reason (optional)",
+      "back": "Back",
+      "submit": "Withdraw",
+      "done": "Announcement withdrawn."
+    },
+    "withdrawn": "Withdrawn",
+    "withdrawnAt": "This announcement was withdrawn on {at}; customers no longer see it.",
+    "pending": "Sending to {count} recipient(s) is still in progress; it will finish within a few minutes.",
+    "duplicate": "This announcement had just been sent; it was not sent a second time."
   },
   "portalMessages": {
     "title": "Messages",

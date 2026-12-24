@@ -440,6 +440,16 @@ const TAKEN_WORK_NOTIFICATIONS: readonly string[] = [
   WORK_ORDER_REMOVED_NOTIFICATION,
 ];
 
+/**
+ * Denetim 24.12.2026 (backend-saha-13): nöbet bildirimleri. Kişiye: nöbet verildi / alındı / dönüşümlü plan ("Bana atanan
+ * işler"); nöbeti yönetenlere: gelecek haftanın nöbetçisi yok (ofis uyarısı). Uygulama bildirimi; acil değil, SMS yok.
+ */
+export const ONCALL_ASSIGNED_NOTIFICATION = 'oncall.assigned';
+export const ONCALL_ASSIGNED_MANY_NOTIFICATION = 'oncall.assigned_many';
+export const ONCALL_REMOVED_NOTIFICATION = 'oncall.removed';
+export const ONCALL_NEXT_WEEK_EMPTY_NOTIFICATION = 'oncall.next_week_empty';
+const ONCALL_OWN_NOTIFICATIONS: readonly string[] = [ONCALL_ASSIGNED_NOTIFICATION, ONCALL_ASSIGNED_MANY_NOTIFICATION, ONCALL_REMOVED_NOTIFICATION];
+
 /** Ar-Ge tur 8: hedef süre aşıldı bildirimi. */
 export const FAULT_OVERDUE_NOTIFICATION = 'fault.overdue';
 
@@ -450,11 +460,14 @@ export function notificationCategory(type: string): NotificationCategory {
   if (URGENT_PART_NOTIFICATIONS.includes(type)) return 'URGENT_FAULTS';
   if (type === 'fault.parts_rejected') return 'MY_WORK';
   if (TAKEN_WORK_NOTIFICATIONS.includes(type)) return 'MY_WORK';
+  if (ONCALL_OWN_NOTIFICATIONS.includes(type)) return 'MY_WORK';
   // 22.12.2026: müşteri mesajı kişiye/ekibine yazılmıştır (yeni, yanıt, atama).
   if (type.startsWith('conversation.')) return 'MY_WORK';
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
   if (type === 'task.due') return 'TASK_REMINDERS';
+  // Denetim 24.12.2026 (backend-saha-18): görev verildi / bağlı kayıt iptal edildi (kişinin kendi işi).
+  if (type === 'task.assigned' || type === 'task.ref_cancelled') return 'MY_WORK';
   // 23.12.2026: ertelenen arızanın günü geldi (atanan teknisyen ve arızayı atayan ofis için kendi işi).
   if (type === 'fault.postponed_due') return 'MY_WORK';
   // Ar-Ge tur 6 kalanları: QR izni kararı isteyen teknisyenin kendi işi (sahada bekliyor).

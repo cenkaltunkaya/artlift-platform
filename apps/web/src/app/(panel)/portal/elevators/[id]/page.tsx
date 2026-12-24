@@ -57,7 +57,8 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<{ number: string }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
+      const r = await post<{ number: string; merged?: boolean }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
+      if (r.merged) toast.info(t('merged', { number: r.number }));
       setSent(r.number);
       void qc.invalidateQueries({ queryKey: ['portal'] });
     } catch (e) {

@@ -34,6 +34,12 @@ export const TASK_REF_PERMISSION: Record<TaskRefType, Permission> = {
 
 /** Zil bildirimi türü: son zaman geldi (görev başına, son zaman başına bir kez). */
 export const TASK_DUE_NOTIFICATION = 'task.due';
+/**
+ * Denetim 24.12.2026 (backend-saha-18): görev verildi / devredildi (yeni kişiye) ve göreve bağlı kayıt (arıza, teklif)
+ * iptal edildi (görev açık kalır; atanan kişi haberdar olur). Uygulama bildirimi; acil değil, SMS yok.
+ */
+export const TASK_ASSIGNED_NOTIFICATION = 'task.assigned';
+export const TASK_REF_CANCELLED_NOTIFICATION = 'task.ref_cancelled';
 /** Son zamanı bundan önce geçmiş görev için bildirim gönderilmez (özellik açılınca yığılma olmasın). */
 export const TASK_ALERT_MAX_LATE_MS = 24 * 60 * 60_000;
 

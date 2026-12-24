@@ -35,6 +35,12 @@ export const workHoursSchema = z
   .object({
     days: z.array(workDaySchema).length(7),
     holidays: z.array(holidaySchema).max(300).default([]),
+    /**
+     * Denetim 24.12.2026 (backend-saha-12): açıksa tarihi değişmeyen resmi tatiller (1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs,
+     * 15 Temmuz, 30 Ağustos, 29 Ekim) listeye yazılmasa da HER YIL tatil sayılır. Varsayılan kapalı: açılınca o günlerde
+     * arıza nöbetçiye düşer ve mesai dışı SMS'leri çıkar (firma kararı).
+     */
+    autoNationalHolidays: z.boolean().default(false),
     /** Nöbet haftası pazartesi bu saatte el değiştirir. */
     handoverTime: timeSchema.default('09:00'),
   })
@@ -52,6 +58,7 @@ export type WorkHours = z.output<typeof workHoursSchema>;
 export const DEFAULT_WORK_HOURS: WorkHours = {
   days: WEEKDAYS.map((_, i) => ({ open: i < 5, start: '09:00', end: '19:00' })),
   holidays: [],
+  autoNationalHolidays: false,
   handoverTime: '09:00',
 };
 
@@ -65,6 +72,17 @@ export const FIXED_NATIONAL_HOLIDAYS = [
   { md: '08-30', key: 'victory' },
   { md: '10-29', key: 'republic' },
 ] as const;
+
+/** Gün tatil mi: listedeki tatiller, ayar açıksa tarihi sabit resmi tatiller de (her yıl kendiliğinden). */
+export function isHolidayDate(date: string, cfg: Pick<WorkHours, 'holidays'> & { autoNationalHolidays?: boolean }): boolean {
+  if (cfg.holidays.some((h) => h.date === date)) return true;
+  return cfg.autoNationalHolidays === true && FIXED_NATIONAL_HOLIDAYS.some((h) => h.md === date.slice(5));
+}
+
+/** Verilen yıl için tatil sayılmayan sabit resmi tatiller (listede yok ve kendiliğinden sayma kapalı). */
+export function missingFixedHolidays(year: number, cfg: Pick<WorkHours, 'holidays'> & { autoNationalHolidays?: boolean }): { date: string; key: string }[] {
+  return FIXED_NATIONAL_HOLIDAYS.map((h) => ({ date: `${year}-${h.md}`, key: h.key })).filter((h) => !isHolidayDate(h.date, cfg));
+}
 
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -119,7 +137,7 @@ export function isMonday(date: string): boolean {
 /** Verilen an mesai içinde mi? Tatil günleri tamamen mesai dışıdır. */
 export function isWorkingTime(at: Date, cfg: WorkHours, timeZone = DEFAULT_TIME_ZONE): boolean {
   const { date, minutes, weekday } = localParts(at, timeZone);
-  if (cfg.holidays.some((h) => h.date === date)) return false;
+  if (isHolidayDate(date, cfg)) return false;
   const day = cfg.days[weekday];
   if (!day?.open) return false;
   // "23:59" bitiş günün sonu demektir: 00:00–23:59 açık gün, gece yarısından önceki son dakikayı kapalı saymasın.
@@ -181,7 +199,7 @@ export function personalWorkHours(cfg: WorkHours, own: { start: string | null; e
 
 /** O günün mesai başlangıcı/bitişi; kapalı gün veya tatilse null. */
 export function shiftOn(cfg: WorkHours, date: string): { start: string; end: string } | null {
-  if (cfg.holidays.some((h) => h.date === date)) return null;
+  if (isHolidayDate(date, cfg)) return null;
   const day = cfg.days[weekdayOf(date)];
   return day?.open ? { start: day.start, end: day.end } : null;
 }

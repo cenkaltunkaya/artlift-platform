@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  ONCALL_ASSIGNED_MANY_NOTIFICATION,
+  ONCALL_ASSIGNED_NOTIFICATION,
+  ONCALL_REMOVED_NOTIFICATION,
   addDays,
   isMonday,
   isWorkingTime,
@@ -16,6 +19,7 @@ import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { notifyUsers } from '../messaging/outbox.js';
 
 type SetInput = z.output<typeof setOnCallWeekSchema>;
 type RotationInput = z.output<typeof onCallRotationSchema>;
@@ -123,6 +127,13 @@ export class OnCallService {
       const after = before
         ? await tx.onCallWeek.update({ where: { id: before.id }, data: { userId: input.userId, note: input.note, version: { increment: 1 } }, include: { user: { select: userSelect } } })
         : await tx.onCallWeek.create({ data: { tenantId: auth.tenantId, weekStart: toDb(weekStart), userId: input.userId, note: input.note }, include: { user: { select: userSelect } } });
+      // Denetim 24.12.2026 (backend-saha-13): nöbet verilen / nöbeti alınan kişiye uygulama bildirimi. Geçmiş haftalar
+      // ve işlemi yapanın kendisi hariç; SMS yok.
+      if ((before?.userId ?? null) !== after.userId && addDays(weekStart, 6) >= localParts(new Date()).date) {
+        const data = { weekStart, weekEnd: addDays(weekStart, 6) };
+        if (after.userId && after.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [after.userId], ONCALL_ASSIGNED_NOTIFICATION, data);
+        if (before?.userId && before.userId !== auth.userId) await notifyUsers(tx, auth.tenantId, [before.userId], ONCALL_REMOVED_NOTIFICATION, data);
+      }
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -149,6 +160,10 @@ export class OnCallService {
       let updated = 0;
       let skipped = 0;
       const plan: { weekStart: string; userId: string }[] = [];
+      const today = localParts(new Date()).date;
+      const gained = new Map<string, string[]>();
+      const lost = new Map<string, string[]>();
+      const push = (m: Map<string, string[]>, userId: string, w: string) => m.set(userId, [...(m.get(userId) ?? []), w]);
       for (const [i, weekStart] of weeks.entries()) {
         const userId = input.userIds[i % input.userIds.length]!;
         const row = byWeek.get(weekStart);
@@ -157,6 +172,10 @@ export class OnCallService {
           continue;
         }
         plan.push({ weekStart, userId });
+        if (row?.userId !== userId && addDays(weekStart, 6) >= today) {
+          push(gained, userId, weekStart);
+          if (row?.userId) push(lost, row.userId, weekStart);
+        }
         if (!row) {
           await tx.onCallWeek.create({ data: { tenantId: auth.tenantId, weekStart: toDb(weekStart), userId } });
           created++;
@@ -164,6 +183,17 @@ export class OnCallService {
           await tx.onCallWeek.update({ where: { id: row.id }, data: { userId, version: { increment: 1 } } });
           updated++;
         }
+      }
+      // Denetim 24.12.2026 (backend-saha-13): planla nöbet alan kişiye tek bildirim (tek haftaysa hafta, çoksa özet);
+      // nöbeti başkasına geçen kişiye hafta başına bildirim. İşlemi yapanın kendisine gitmez.
+      for (const [userId, ws] of gained) {
+        if (userId === auth.userId) continue;
+        if (ws.length === 1) await notifyUsers(tx, auth.tenantId, [userId], ONCALL_ASSIGNED_NOTIFICATION, { weekStart: ws[0]!, weekEnd: addDays(ws[0]!, 6) });
+        else await notifyUsers(tx, auth.tenantId, [userId], ONCALL_ASSIGNED_MANY_NOTIFICATION, { count: ws.length, weekStart: ws[0]!, weekEnd: addDays(ws[0]!, 6) });
+      }
+      for (const [userId, ws] of lost) {
+        if (userId === auth.userId) continue;
+        for (const w of ws.slice(0, 5)) await notifyUsers(tx, auth.tenantId, [userId], ONCALL_REMOVED_NOTIFICATION, { weekStart: w, weekEnd: addDays(w, 6) });
       }
       await this.audit.log(tx, {
         tenantId: auth.tenantId,

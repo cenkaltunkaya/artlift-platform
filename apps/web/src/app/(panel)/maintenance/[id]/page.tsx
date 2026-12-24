@@ -131,6 +131,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
       <DeletedBanner record={m} path={`/maintenance/${m.id}`} canRestore={can('maintenance.manage')} />
+      {m.skippedAt && <Alert tone="warning">{t('skip.closed', { reason: m.skipReason || '—' })}</Alert>}
       <LinkedRecordsBand type="maintenance" id={m.id} listHref="/maintenance" />
 
       <FactStrip

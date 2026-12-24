@@ -61,7 +61,7 @@ export function UsageCard({ w }: { w: WorkOrderDetail }) {
   const draft = { ...emptyDraft(), parts };
   return (
     <div className="flex flex-col gap-2">
-      <PartsCard draft={draft} update={(p) => p.parts && setParts(p.parts)} />
+      <PartsCard draft={draft} update={(p) => p.parts && setParts(p.parts)} elevatorId={w.elevators.length === 1 ? w.elevators[0]!.id : null} />
       {parts.length > 0 && (
         <Button
           className="h-12"

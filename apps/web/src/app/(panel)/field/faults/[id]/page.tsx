@@ -174,7 +174,7 @@ function Form({ f }: { f: FaultDetail }) {
       <ApprovedPartsNote count={prefilled} />
       {rejected && <Alert tone="warning">{tp('rejectedNote')}</Alert>}
       <PhoneFold title={tform('parts')} filled={draft.parts.length > 0}>
-        <PartsCard draft={draft} update={update} />
+        <PartsCard draft={draft} update={update} elevatorId={f.elevator.id} />
       </PhoneFold>
       <PhoneFold title={tform('photos', { max: PHOTO_MAX })} filled={draft.photos.length > 0}>
         <PhotosCard draft={draft} update={update} storageFull={storageFull} />

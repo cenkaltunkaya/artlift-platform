@@ -3645,7 +3645,9 @@
       "notInList": "Not in the list, type it",
       "partsDone": "Close list",
       "restOk": "Remaining {count} OK",
-      "gotoMissing": "Go to missing item"
+      "gotoMissing": "Go to missing item",
+      "underWarranty": "This part is under warranty on this elevator: fitted on {usedOn}, warranty until {until}. Tell the office.",
+      "warrantyTag": "Under warranty"
     },
     "signature": {
       "hint": "Sign here with your finger",

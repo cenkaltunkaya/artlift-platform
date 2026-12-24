@@ -252,7 +252,7 @@ export function PartRequestComposer({ f, onClose }: { f: FaultDetail; onClose: (
           <X className="size-5" aria-hidden />
         </Button>
       </div>
-      <PartsCard draft={draft} update={update} title={t('parts')} hint={t('partsHint')} />
+      <PartsCard draft={draft} update={update} title={t('parts')} hint={t('partsHint')} elevatorId={f.elevator.id} />
       <Card className="p-4">
         <Field label={t('note')}>
           {(id) => (

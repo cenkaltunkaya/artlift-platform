@@ -3645,7 +3645,9 @@
       "notInList": "Listede yok, elle yaz",
       "partsDone": "Listeyi kapat",
       "restOk": "Kalan {count} madde uygun",
-      "gotoMissing": "Eksik maddeye git"
+      "gotoMissing": "Eksik maddeye git",
+      "underWarranty": "Bu parça bu asansörde garantide: {usedOn} günü takıldı, garanti bitişi {until}. Ofise haber verin.",
+      "warrantyTag": "Garantide"
     },
     "signature": {
       "hint": "Buraya parmakla imza atın",

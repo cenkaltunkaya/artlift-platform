@@ -89,7 +89,7 @@ function Form({ m }: { m: MaintenanceDetail }) {
         )}
         <ChecklistEditor checklist={checklist} answers={draft.answers} onChange={(answers) => update({ answers })} reveal={reveal} />
       </section>
-      <PartsCard draft={draft} update={update} />
+      <PartsCard draft={draft} update={update} elevatorId={m.elevator.id} />
       <PhotosCard draft={draft} update={update} storageFull={storageFull} />
       <NoteCard draft={draft} update={update} />
       <ManagerCard draft={draft} update={update} manager={{ name: m.elevator.building.managerName ?? null, phone: m.elevator.building.managerPhone ?? null }} />

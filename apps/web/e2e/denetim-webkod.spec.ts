@@ -148,3 +148,32 @@ test('web-kod-07: yarım kalan yeni teklif cihazda saklanır, sayfa yenilenince 
   await expect(page.getByLabel('Kalem 1 adı')).toHaveValue('Halat değişimi (taslak testi)');
   await expect(page.getByTestId('quote-draft')).toHaveCount(0);
 });
+
+test('web-kod-13: ana ekran uygulamasında satır menüsündeki PDF yeni sekme yerine Kapat düğmeli görüntüleyicide açılır', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(url, { headers: H, data });
+    expect(r.ok(), `${url} ${await r.text()}`).toBeTruthy();
+    return (await r.json()) as { id: string };
+  };
+  const c = await mk('/api/v1/customers', { name: `E2E PDF Menü ${tag}` });
+  await mk('/api/v1/quotes', { type: 'REPAIR', customerId: c.id, title: `E2E pdf ${tag}`, lines: [{ name: 'İşçilik', unit: 'HOUR', quantity: '1', unitPrice: '400' }] });
+  // Ana ekrana eklenmiş uygulama gibi davran (display-mode: standalone).
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => (q.includes('display-mode: standalone') ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false } as unknown as MediaQueryList) : real(q));
+  });
+  await page.goto(`/quotes?q=${tag}`);
+  const row = page.locator('[data-record-menu]').filter({ visible: true }).filter({ hasText: `E2E PDF Menü ${tag}` });
+  await row.first().getByTestId('record-menu-button').click();
+  const item = page.getByRole('menu').getByRole('menuitem', { name: /PDF/ });
+  await expect(item).not.toHaveAttribute('target', '_blank');
+  const pages = context.pages().length;
+  await item.click();
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Kapat/ }).first()).toBeVisible();
+  expect(context.pages().length).toBe(pages);
+});

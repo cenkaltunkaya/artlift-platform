@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { isStandalone } from '@/lib/standalone';
 import { MediaViewer, type MediaItem } from '@/components/ui/media-viewer';
 import { Dialog } from './dialog';
 
@@ -240,7 +241,9 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
                     {a.label}
                   </>
                 );
-                return a.href && (!isInternal(a.href) || a.newTab) ? (
+                // Ana ekran uygulamasında yeni sekme düğmesiz bir sayfa açar: uygulama içi PDF, Kapat düğmeli
+                // görüntüleyicide açılır (denetim 24.12, web-kod-13). Tarayıcıda yeni sekme olağan kalır.
+                return a.href && (!isInternal(a.href) || (a.newTab && !isStandalone())) ? (
                   <M.Item key={a.key} asChild className={cls} onSelect={onClose}>
                     <a href={a.href} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                       {body}

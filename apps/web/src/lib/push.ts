@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, post } from './api';
 import type { PushConfig } from './messages';
 import { SW_URL } from './offline';
+import { isStandalone } from './standalone';
 
 /**
  * Tarayıcı anlık bildirimi (web push): service worker kaydı, izin, abonelik.
@@ -19,8 +20,7 @@ export type PushState = 'loading' | 'unsupported' | 'ios-install' | 'not-configu
 export const isIos = () =>
   typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1));
 
-export const isStandalone = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+export { isStandalone };
 
 const supported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 

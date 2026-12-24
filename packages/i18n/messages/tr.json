@@ -100,7 +100,9 @@
     },
     "requiredMark": "zorunlu",
     "allColumns": "Tüm sütunlar",
-    "fewerColumns": "Az sütun"
+    "fewerColumns": "Az sütun",
+    "noAccessCustomerTitle": "Bu bölüm size açık değil",
+    "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz."
   },
   "locale": {
     "choose": "Dil seçin",

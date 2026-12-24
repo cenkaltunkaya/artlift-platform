@@ -100,7 +100,9 @@
     },
     "requiredMark": "required",
     "allColumns": "All columns",
-    "fewerColumns": "Fewer columns"
+    "fewerColumns": "Fewer columns",
+    "noAccessCustomerTitle": "This section is not available to you",
+    "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us."
   },
   "locale": {
     "choose": "Choose language",

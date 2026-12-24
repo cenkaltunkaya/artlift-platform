@@ -214,3 +214,35 @@ test('ekran-portal-09: müşteri karnesi sade; yeni asansörde "henüz yeterli v
   expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await p.context().close();
 });
+
+test('ekran-portal-10: telefonda üst şeritte firma adı/logosu görünür', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/portal');
+  const brand = p.getByTestId('portal-brand');
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveAttribute('href', '/portal');
+  // Logo yüklüyse resim, değilse firma adı yazısı.
+  expect((await brand.locator('img').count()) + (await brand.innerText()).trim().length).toBeGreaterThan(0);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await p.context().close();
+});
+
+test('ekran-portal-17: görevli Hesabım\'da müşteri diliyle uyarı görür; alt menüde yanlış sekme yanmaz', async ({ browser }) => {
+  const p = await as(browser, 'caretaker');
+  // Bu rol bunu görmemeli: görevli ekstreyi hiçbir yoldan göremez (sunucu da reddeder).
+  const api = await p.request.get(`/api/v1/portal/account/${world.customerId}/statement`, { headers: { 'x-requested-with': 'artlift' } });
+  expect([403, 404]).toContain(api.status());
+  await p.goto('/portal/account');
+  await expect(p.getByText('Bu bölüm bina yöneticisine açıktır.', { exact: false })).toBeVisible();
+  await expect(p.getByText(/Rolünüz|yetki isteyin/)).toHaveCount(0);
+  await expect(p.getByText('Güncel bakiye')).toHaveCount(0);
+  // Alt menüde olmayan sayfada "Ana sayfa" seçili görünmez.
+  await p.goto('/portal/documents');
+  const nav = p.getByRole('navigation').filter({ has: p.getByRole('link', { name: 'Ana sayfa' }) }).last();
+  await expect(nav.getByRole('link', { name: 'Ana sayfa' })).not.toHaveAttribute('aria-current', 'page');
+  await p.goto('/portal');
+  await expect(nav.getByRole('link', { name: 'Ana sayfa' })).toHaveAttribute('aria-current', 'page');
+  await p.goto(`/portal/elevators/${world.elevatorId}`);
+  await expect(nav.getByRole('link', { name: 'Ana sayfa' })).toHaveAttribute('aria-current', 'page');
+  await p.context().close();
+});

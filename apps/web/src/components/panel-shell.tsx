@@ -27,6 +27,7 @@ import { PendingNotice, PendingSync } from './pending-ops';
 import { clearOfflineData } from '@/lib/offline';
 import { flushAllPending, pendingOps, usePendingOps } from '@/lib/pending-ops';
 import { claimDevice } from '@/lib/device-user';
+import { useBranding } from '@/components/auth-shell';
 import { removePushOnLogout, syncPushOnOpen } from '@/lib/push';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
@@ -55,6 +56,16 @@ const FIELD_OTHER = ['/field/payments', '/field/work-orders', '/field/inspection
 function tabHref(pathname: string, hrefs: string[]) {
   const href = activeHref(pathname, hrefs);
   return href === '/field' && FIELD_OTHER.some((p) => matches(pathname, p)) ? undefined : href;
+}
+
+/**
+ * Seçili sekme. Ana sekme alt adresleri de kapsıyorsa (portal: /portal) yalnız kendi sayfasında ve `also` sayfalarında
+ * yanar: Belgelerim, Karne, Aylık özet gibi alt çubukta olmayan sayfalarda hiçbir sekme işaretlenmez (ekran-portal-17).
+ */
+function currentTab(pathname: string, tabs: { href: string; also?: string[] }[], direct: string | undefined, home: string | undefined) {
+  if (direct && direct !== home) return direct;
+  const also = tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href;
+  return also ?? (direct === home && pathname !== home ? undefined : direct);
 }
 
 const NAV_OPEN_KEY = 'artlift.nav.open';
@@ -294,12 +305,27 @@ export function useMobileTabs(): Tab[] | null {
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }
 
+/** Portal üst şeridinde firma logosu (yoksa firma adı); ana sayfaya götürür. Geniş ekranda yan menüde zaten var. */
+function PortalBrand({ name }: { name: string }) {
+  const { data: brand } = useBranding();
+  return (
+    <Link href="/portal" data-testid="portal-brand" aria-label={name} className="flex h-11 min-w-0 items-center rounded-lg px-1 xl:hidden">
+      {brand?.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={brand.logoUrl} alt={name} className="h-8 w-auto max-w-36 object-contain dark:rounded-md dark:bg-white dark:px-1.5 dark:py-0.5" />
+      ) : (
+        <span className="truncate text-[15px] font-semibold text-ink">{name}</span>
+      )}
+    </Link>
+  );
+}
+
 function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number; menuPending?: number }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
-  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const current = currentTab(pathname, tabs, direct, home);
   const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_TABS).matches, () => true);
   return (
     <nav
@@ -374,7 +400,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
   const pathname = usePathname();
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
-  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const current = currentTab(pathname, tabs, direct, home);
   const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';
   const badge = menuBadge + menuPending;
   return (
@@ -612,6 +638,8 @@ function Shell({ children }: { children: ReactNode }) {
             <MenuIcon className="size-5" />
           </button>
         )}
+        {/* ekran-portal-10: müşteri telefonda/tablette hangi firmanın sayfasında olduğunu üst şeritte görür. */}
+        {isCustomerUser && <PortalBrand name={me.tenant.name} />}
         {!isCustomerUser && <GlobalSearch />}
         {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={hasTabs} />}
         <div className="flex-1" />
@@ -677,11 +705,12 @@ function Shell({ children }: { children: ReactNode }) {
         {blocked ? (
           <EmptyState
             icon={<Lock />}
-            title={t('common.noAccessTitle')}
-            description={t('common.noAccessText')}
+            // ekran-portal-17: müşteriye "rol / yetki" denmez; kimin görebildiği söylenir.
+            title={isCustomerUser ? t('common.noAccessCustomerTitle') : t('common.noAccessTitle')}
+            description={isCustomerUser ? t('common.noAccessCustomerText') : t('common.noAccessText')}
             action={
-              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
-                {t('nav.dashboard')}
+              <Link href={isCustomerUser ? '/portal' : '/'} className="inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
+                {isCustomerUser ? t('nav.tab.home') : t('nav.dashboard')}
               </Link>
             }
           />

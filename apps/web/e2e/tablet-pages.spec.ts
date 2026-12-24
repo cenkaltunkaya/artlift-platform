@@ -234,3 +234,32 @@ test('ekran-tablet-14: alçak ekranda (klavye açık) üst bant yer tutmaz, baş
   await page.setViewportSize({ width: 1180, height: 820 });
   expect(await page.locator('[data-shell-header]').evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
 });
+
+test('ekran-tablet-09: müşteri mesajında yatay tablette solda liste, sağda yazışma; dikeyde tek sütun', async ({ page }) => {
+  await loginOwner(page);
+  // Mesajı müşteri (portal) açar; burada var olan bir kayıt kullanılır (customer-messages.spec.ts oluşturur).
+  const list = await (await page.request.get('/api/v1/conversations?filter=all&limit=2', { headers: H })).json();
+  test.skip(!list.items?.length, 'müşteri mesajı yok');
+  const id = list.items[0].id as string;
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/customer-messages?filter=all');
+  await page.getByRole('button', { name: /Tümü/ }).first().click();
+  await page.goto(`/customer-messages/${id}`);
+  const side = page.getByTestId('conversation-side-list');
+  await expect(side).toBeVisible();
+  await expect(side.locator('a[aria-current=true]')).toHaveAttribute('href', `/customer-messages/${id}`);
+  const thread = page.getByTestId('conversation-thread');
+  await expect(thread).toBeVisible();
+  expect((await thread.boundingBox())!.x).toBeGreaterThan((await side.boundingBox())!.x + 300);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // Yandaki listeden başka mesaja geçilir; liste yerinde kalır.
+  if (list.items[1]) {
+    await side.locator(`a[href="/customer-messages/${list.items[1].id}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/customer-messages/${list.items[1].id}$`));
+    await expect(side.locator('a[aria-current=true]')).toHaveAttribute('href', `/customer-messages/${list.items[1].id}`);
+  }
+  // Dikey tablette yan liste yok.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(side).toHaveCount(0);
+  await expect(thread).toBeVisible();
+});

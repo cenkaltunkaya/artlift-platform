@@ -10,6 +10,7 @@ import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { LoadError } from '@/components/ui/load-error';
 import { api } from '@/lib/api';
 import { ConversationRow } from '@/components/conversations/conversation-row';
+import { rememberConversationFilter } from '@/components/conversations/side-list';
 import { useConversationSummary, type StaffConversation } from '@/lib/conversations';
 import { useDate } from '@/lib/format';
 import { useSearchInUrl } from '@/lib/url-filters';
@@ -23,7 +24,12 @@ export default function CustomerMessagesPage() {
   const t = useTranslations('conversations');
   const tc = useTranslations('common');
   const d = useDate();
-  const [filter, setFilter] = useState<ConversationFilter>('open');
+  const [filter, setFilterState] = useState<ConversationFilter>('open');
+  // Seçili süzgeç hatırlanır: geniş ekranda ayrıntının yanındaki liste aynı süzgeçle gelir (ekran-tablet-09).
+  const setFilter = (f: ConversationFilter) => {
+    setFilterState(f);
+    rememberConversationFilter(f);
+  };
   const [q, setQ] = useSearchInUrl();
   const [customer, setCustomer] = useState<{ id: string; name: string | null } | null>(null);
   const query = useDeferredValue(q.trim());

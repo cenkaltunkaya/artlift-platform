@@ -7,11 +7,11 @@ import { cn } from '@/lib/cn';
 import type { StaffConversation } from '@/lib/conversations';
 
 /** Gelen kutusu satırı (Müşteri mesajları sayfası ve cari kartı). Okunmamışta kırmızı nokta ve kalın konu. */
-export function ConversationRow({ c, when, hideCustomer }: { c: StaffConversation; when: string; hideCustomer?: boolean }) {
+export function ConversationRow({ c, when, hideCustomer, active }: { c: StaffConversation; when: string; hideCustomer?: boolean; /** Yan listede açık olan kayıt. */ active?: boolean }) {
   const t = useTranslations('conversations');
   return (
     <li>
-      <Link href={`/customer-messages/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas" data-unread={c.unread ? 'true' : undefined}>
+      <Link href={`/customer-messages/${c.id}`} aria-current={active ? 'true' : undefined} className={cn('flex items-center gap-3 px-4 py-3 hover:bg-canvas', active && 'bg-brand-soft hover:bg-brand-soft')} data-unread={c.unread ? 'true' : undefined}>
         <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', c.unread ? 'bg-danger' : 'bg-transparent')} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">

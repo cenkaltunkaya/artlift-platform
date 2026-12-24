@@ -159,5 +159,14 @@ df -h / /opt/artlift 2>/dev/null | awk '!seen[$0]++' || true
 docker system df 2>/dev/null || true
 timeout 90 du -xh --max-depth=2 / 2>/dev/null | sort -h | tail -15 || true
 
+# Denetim 24.12.2026 (test-04): site dış adresinden de çalışıyor mu? Şimdilik YALNIZ UYARI: düşerse yayın geri alınmaz
+# (geri dönüş veritabanını da yayın öncesi yedeğe çevirir; bunu otomatik yapıp yapmamak sahibin kararı), yayın kaydına
+# "!!" satırı düşer.
+if command -v curl >/dev/null 2>&1 && [ -f "$REL/deploy/duman-testi.sh" ]; then
+  if ! bash "$REL/deploy/duman-testi.sh" "https://$DOMAIN"; then
+    echo "!! UYARI: yayın sonrası deneme düştü (yukarıdaki DÜŞTÜ satırları). Site dışarıdan açılmıyor olabilir; elle bakın."
+  fi
+fi
+
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo "== Yayında: https://$DOMAIN ($SHA)"

@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { brandColorHardToRead, brandTextAdjusted, brandTextColor, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
+import { DESIGN_TOKENS, brandColorHardToRead, brandTextAdjusted, brandTextColor, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -47,7 +47,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
-  const color = form.watch('primaryColor') ?? '#3E6CBD';
+  const color = form.watch('primaryColor') ?? DESIGN_TOKENS.light.brand;
   const validColor = /^#[0-9a-fA-F]{6}$/.test(color);
   const required = form.watch('twoFactorRequiredRoleIds') ?? [];
 
@@ -84,11 +84,11 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
           )}
           <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
             {text('companyName')}
-            {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' })}
-            {text('nightPhone', { type: 'tel', dir: 'ltr', className: 'text-start rtl:text-end' }, t('form.nightPhoneHint'))}
-            {text('email', { type: 'email', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            {text('phone', { type: 'tel', dir: 'ltr', className: 'text-start' })}
+            {text('nightPhone', { type: 'tel', dir: 'ltr', className: 'text-start' }, t('form.nightPhoneHint'))}
+            {text('email', { type: 'email', dir: 'ltr', className: 'text-start' })}
             {text('taxOffice')}
-            {text('taxNumber', { inputMode: 'numeric', dir: 'ltr', className: 'text-start rtl:text-end' })}
+            {text('taxNumber', { inputMode: 'numeric', dir: 'ltr', className: 'text-start' })}
             <Field label={t('form.address')} error={e.address?.message} className="sm:col-span-2">
               {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
             </Field>
@@ -116,7 +116,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                   <input
                     type="color"
                     aria-label={t('form.primaryColor')}
-                    value={validColor ? color : '#3E6CBD'}
+                    value={validColor ? color : DESIGN_TOKENS.light.brand}
                     onChange={(ev) => form.setValue('primaryColor', ev.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
                     className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
                   />

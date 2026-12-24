@@ -66,7 +66,7 @@ export default function UncoveredElevatorsPage() {
             {groups.map((g) => (
               <li key={g.customer.id} data-testid="uncovered-group">
                 <div className="flex flex-wrap items-center gap-2 bg-canvas/60 px-4 py-2.5">
-                  <Link href={`/customers/${g.customer.id}`} className="min-w-0 flex-1 font-medium break-words hover:underline">
+                  <Link href={`/customers/${g.customer.id}`} className="min-w-0 flex-1 basis-full font-medium break-words hover:underline sm:basis-0">
                     {g.customer.name} <span className="font-normal text-muted">· {t('groupCount', { count: g.items.length })}</span>
                   </Link>
                   {can('contract.manage') && (

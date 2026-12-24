@@ -9,10 +9,10 @@ import { APP_VERSION } from '../config';
 import { LOCALES, useLocale } from '../i18n';
 import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
-import { Badge, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
+import { Badge, Banner, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
 import { StatusBanners } from './banners';
 import { ProfilePhoto } from './profile-photo';
-import { openWeb } from './web-link';
+import { useOpenWeb } from './use-open-web';
 
 /** "Ben": profil (fotoğraf dahil), dil, bildirim, yüz/parmak izi, taraf değiştirme, web bağlantıları, hesap silme, çıkış. */
 export type AppLink = { label: string; onPress: () => void; testID?: string };
@@ -23,7 +23,8 @@ export type AppLink = { label: string; onPress: () => void; testID?: string };
  * `top`: profil kartından sonra gösterilen ek bölüm (ör. Günü başlat).
  */
 export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label: string; path: string }[]; work?: AppLink[]; top?: ReactNode }) {
-  const { services, session, push, refreshPush } = useApp();
+  const { services, session, push, refreshPush, online } = useApp();
+  const openWeb = useOpenWeb();
   const t = useTranslations('mobile');
   const { locale, setLocale } = useLocale();
   const [bio, setBio] = useState(false);
@@ -72,8 +73,10 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
             {work.map((l) => (
               <Button key={l.label} variant="secondary" title={l.label} onPress={l.onPress} testID={l.testID} />
             ))}
+            {/* Web'de açılan işler internet ister: çekimsizken sönük, sebebi bir kez yazılır. */}
+            {!online && webLinks.length > 0 && <Banner tone="warning" text={t('common.webNeedsInternet')} testID="me-web-offline" />}
             {webLinks.map((l) => (
-              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} onPress={() => void openWeb(l.path)} />
+              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} disabled={!online} onPress={() => openWeb(l.path)} />
             ))}
           </View>
         </>
@@ -118,8 +121,10 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
         <>
           <H2>{t('field.me.web')}</H2>
           <View style={{ gap: T.space.sm }}>
+            {/* Web'de açılan işler internet ister: çekimsizken sönük, sebebi bir kez yazılır. */}
+            {!online && webLinks.length > 0 && <Banner tone="warning" text={t('common.webNeedsInternet')} testID="me-web-offline" />}
             {webLinks.map((l) => (
-              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} onPress={() => void openWeb(l.path)} />
+              <Button key={l.path} variant="secondary" title={`${l.label} ↗`} disabled={!online} onPress={() => openWeb(l.path)} />
             ))}
           </View>
         </>

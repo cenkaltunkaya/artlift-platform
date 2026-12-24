@@ -9,10 +9,13 @@ import { StatusBanners } from '../../../src/components/banners';
 import { addressOf, elevatorTitle, pendingFor, useOutbox, usePackage } from '../../../src/field/data';
 import { AttendanceCard } from '../../../src/field/attendance-card';
 import { withLocalProgress } from '../../../src/field/local-state';
+import { localNewFaults } from '../../../src/field/new-fault';
+import { packageAge } from '../../../src/field/package-age';
+import { PendingFaultCard } from '../../../src/field/pending-fault-card';
 import { usePlanDates } from '../../../src/field/plan-dates';
 import { directionsUrl, formatPhone, maintenanceTapTarget, planChip, planRank, telUrl, type PlanChip } from '../../../src/field/today';
 import { useLocale } from '../../../src/i18n';
-import { day, hhmm, todayIso } from '../../../src/lib/time';
+import { dateTime, day, hhmm, todayIso } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen, Segmented } from '../../../src/ui/kit';
 import { FaultTargetBadge } from '../../../src/components/fault-target';
@@ -38,6 +41,9 @@ export default function Today() {
   const unprocessed = (ob.data ?? []).filter((o) => o.status === 'UNPROCESSED').length;
   // Telefondaki paket + teknisyenin kendi gönderdiği/kuyruktaki işlemler: iş bitince liste hemen güncellenir.
   const local = useMemo(() => (pkg ? withLocalProgress(pkg, ob.data) : null), [pkg, ob.data]);
+  // 24.12.2026: çekimsiz açılan, henüz numarası verilmemiş arızalar (geçici satır; gerçek arıza gelince kalkar).
+  const newFaults = useMemo(() => (pkg ? localNewFaults(ob.data, pkg) : []), [pkg, ob.data]);
+  const age = packageAge(view?.lastSync);
   // Havuzdaki mahsur arıza uyarısı (çekim varsa; havuz ekranıyla aynı uç ve önbellek).
   const pool = useQuery({
     queryKey: ['faults-mine'],
@@ -95,9 +101,11 @@ export default function Today() {
       <StatusBanners />
       <AttendanceCard />
       <Row style={{ justifyContent: 'space-between' }}>
-        <P small muted>{view?.lastSync ? t('common.lastSync', { time: hhmm(view.lastSync, locale) }) : t('common.neverSynced')}</P>
+        <P small muted>{view?.lastSync ? t('common.lastSync', { time: age && !age.sameDay ? dateTime(view.lastSync, locale) : hhmm(view.lastSync, locale) }) : t('common.neverSynced')}</P>
         <Button small variant="ghost" title={t('common.refresh')} onPress={refresh} loading={syncing} />
       </Row>
+      {/* Liste saatlerdir yenilenemediyse (çekim yok) teknisyen eski bilgiye baktığını bilsin. */}
+      {pkg && age?.stale && <Banner tone="warning" testID="package-stale" text={t(age.unit === 'days' ? 'common.staleDays' : 'common.staleHours', { count: age.count })} />}
       {pending > 0 && <Banner tone="brand" text={t('field.pendingCount', { count: pending })} onPress={() => router.push('/field/outbox')} />}
       {unprocessed > 0 && <Banner tone="danger" text={t('field.unprocessedCount', { count: unprocessed })} onPress={() => router.push('/field/outbox')} />}
       {poolTrapped && <Banner tone="danger" text={t('field.poolTrapped')} onPress={() => router.push('/field/faults')} testID="pool-trapped" />}
@@ -113,7 +121,10 @@ export default function Today() {
       {pkg && local && (
         <>
           <H2>{t('field.myFaults')}</H2>
-          {local.faults.length === 0 && <Empty text={t('field.empty')} />}
+          {local.faults.length === 0 && newFaults.length === 0 && <Empty text={t('field.empty')} />}
+          {newFaults.map((row) => (
+            <PendingFaultCard key={row.clientId} row={row} view={view!} />
+          ))}
           {local.faults.map((f) => {
             const e = view!.elevator(f.elevatorId);
             const b = e ? view!.building(e.buildingId) : undefined;

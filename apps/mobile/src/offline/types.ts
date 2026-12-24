@@ -52,11 +52,20 @@ export type OutboxItem = {
    * teknisyen ne yapacağını görür ve kaydı kaldırabilir.
    */
   ruleRejected?: boolean;
+  /**
+   * 24.12.2026 — veri taşıyan kayıt (ör. çekimsiz açılan arıza): kural reddi olsa bile ofise iletilir
+   * (teknisyenin bildirdiği arıza sessizce telefonda kalmasın).
+   */
+  alwaysReport?: boolean;
+  /** Sunucunun başarı yanıtından saklanan kısa özet (ör. açılan arızanın kimliği ve numarası). */
+  result?: OutboxResult | null;
   sentAt: string | null;
 };
 
+export type OutboxResult = { id?: string; number?: string; status?: string };
+
 export type NewOutboxItem = Pick<OutboxItem, 'clientId' | 'action' | 'method' | 'path' | 'body' | 'multipart' | 'files' | 'label'> &
-  Partial<Pick<OutboxItem, 'refType' | 'refId' | 'createdAt'>>;
+  Partial<Pick<OutboxItem, 'refType' | 'refId' | 'createdAt' | 'alwaysReport'>>;
 
 /** Telefondaki yerel veritabanı (SQLite; web ön izlemesinde ve testte bellek). */
 export interface LocalDb {

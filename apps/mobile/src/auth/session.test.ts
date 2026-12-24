@@ -71,6 +71,76 @@ describe('oturum', () => {
     expect(off.session.state).toMatchObject({ status: 'signedIn', offline: true });
   });
 
+  it('sunucu hatasında (5xx) kişi giriş ekranına ATILMAZ: son bilinen kişiyle açılır, token ve kuyruk durur', async () => {
+    const s = setup((c) => (c.url.endsWith('/auth/refresh') ? json(503, { code: 'INTERNAL', messageKey: 'errors.internal' }) : json(200, me('u1'))));
+    await queue(s);
+    await s.db.setMeta('session.me', JSON.stringify(me('u1')));
+    await s.session.restore();
+    expect(s.session.state).toMatchObject({ status: 'signedIn', offline: true, side: 'field' });
+    expect(s.tokens.refresh).toBe('R1');
+    expect(await s.outbox.list()).toHaveLength(1);
+    // Token yenilendi ama /me sunucu hatası verdi: yine çevrimdışı açılır.
+    const s2 = setup((c) => (c.url.endsWith('/auth/refresh') ? json(200, { accessToken: 'A', refreshToken: 'R2', mustChangePassword: false }) : json(502, { code: 'INTERNAL', messageKey: 'errors.internal' })));
+    await s2.db.setMeta('session.me', JSON.stringify(me('u1')));
+    await s2.session.restore();
+    expect(s2.session.state).toMatchObject({ status: 'signedIn', offline: true });
+  });
+
+  it('telefonda kişi kaydı yoksa (hiç giriş yapılmamış) çekimsiz açılış giriş ekranına gider', async () => {
+    const s = setup(() => 'NETWORK');
+    await s.session.restore();
+    expect(s.session.state).toEqual({ status: 'signedOut', reason: null });
+  });
+
+  it('çekim "var ama gitmiyor": yanıt beklenmeden çevrimdışı açılır; yanıt sonradan gelince oturum çevrimiçi olur', async () => {
+    const db = new MemoryDb();
+    await db.setMeta('session.me', JSON.stringify(me('u1')));
+    let release!: (r: Response) => void;
+    const hang = new Promise<Response>((r) => (release = r));
+    const fetchImpl = (async (url: RequestInfo | URL) =>
+      String(url).endsWith('/auth/refresh')
+        ? new Response(JSON.stringify({ accessToken: 'A', refreshToken: 'R2', mustChangePassword: false }), { status: 200, headers: { 'content-type': 'application/json' } })
+        : hang) as typeof fetch;
+    const { api } = makeApi(() => 'NETWORK', { refresh: 'R1', hooks: { fetch: fetchImpl } });
+    const session = new SessionManager({ api, db, files: new MemoryFileStore(), pendingCount: async () => 0 });
+    await session.restore({ offlineAfterMs: 20 });
+    expect(session.state).toMatchObject({ status: 'signedIn', offline: true, me: { user: { id: 'u1' } } });
+    const fresh = me('u1', ['maintenance.perform', 'fault.open']);
+    release(new Response(JSON.stringify(fresh), { status: 200, headers: { 'content-type': 'application/json' } }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(session.state).toMatchObject({ status: 'signedIn', offline: false, me: { permissions: ['maintenance.perform', 'fault.open'] } });
+  });
+
+  it('çevrimdışı açılmış oturum: çekim gelince kişi bilgisi tazelenir; çekim yoksa aynen kalır; oturum geçersizse veri silinmeden giriş istenir', async () => {
+    const net = { mode: 'off' as 'off' | 'on' | 'expired' };
+    const s = setup((c) => {
+      if (net.mode === 'off') return 'NETWORK';
+      if (net.mode === 'expired') return json(401, { code: 'UNAUTHORIZED', messageKey: 'errors.unauthorized' });
+      return c.url.endsWith('/auth/refresh') ? json(200, { accessToken: 'A', refreshToken: 'R2', mustChangePassword: false }) : json(200, { ...me('u1'), tenant: { name: 'Artlift', primaryColor: null, logoUrl: null, phone: '+902241112233', callPhone: '+905321112233' } });
+    });
+    await queue(s);
+    await s.db.setMeta('session.me', JSON.stringify(me('u1')));
+    await s.session.restore();
+    expect(s.session.state).toMatchObject({ status: 'signedIn', offline: true });
+    await s.session.revalidate();
+    expect(s.session.state).toMatchObject({ status: 'signedIn', offline: true });
+    net.mode = 'on';
+    await s.session.revalidate();
+    expect(s.session.state).toMatchObject({ status: 'signedIn', offline: false, me: { tenant: { callPhone: '+905321112233' } } });
+    expect(JSON.parse((await s.db.getMeta('session.me'))!)).toMatchObject({ tenant: { callPhone: '+905321112233' } });
+
+    const e = setup((c) => (net.mode === 'expired' ? json(401, { code: 'UNAUTHORIZED', messageKey: 'errors.unauthorized' }) : 'NETWORK'));
+    net.mode = 'off';
+    await queue(e);
+    await e.db.setMeta('session.me', JSON.stringify(me('u1')));
+    await e.session.restore();
+    expect(e.session.state).toMatchObject({ status: 'signedIn', offline: true });
+    net.mode = 'expired';
+    await e.session.revalidate();
+    expect(e.session.state).toEqual({ status: 'signedOut', reason: 'expired' });
+    expect(await e.outbox.list()).toHaveLength(1);
+  });
+
   it('çıkışta bekleyen kayıt varsa ikinci onay ister; onaylanınca veri silinir', async () => {
     const s = setup(() => json(204));
     await queue(s);

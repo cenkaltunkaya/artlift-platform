@@ -88,11 +88,14 @@ export function SignaturePad({ value, onChange, label, testID }: { value: Signat
         ))}
         {live && strokeChunks(live.length >> 1).map(([from, to]) => <Segments key={`${liveNo.current}-${from}`} points={live} from={from} to={to} live />)}
       </View>
-      {signed && (
-        <Pressable onPress={() => onChange(null)} accessibilityRole="button" style={s.clear} hitSlop={8}>
-          <Text style={{ color: c.brandText, fontSize: 15, fontWeight: '600' }}>{t('clear')}</Text>
-        </Pressable>
-      )}
+      {/* Yeri hep ayrılır: ilk çizgiden sonra belirip imza kutusunu parmağın altından kaydırmasın. */}
+      <View style={s.clearRow}>
+        {signed && (
+          <Pressable onPress={() => onChange(null)} accessibilityRole="button" style={s.clear} hitSlop={8}>
+            <Text style={{ color: c.brandText, fontSize: 15, fontWeight: '600' }}>{t('clear')}</Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -137,5 +140,6 @@ const s = StyleSheet.create({
   pad: { height: HEIGHT, borderWidth: 1.5, borderRadius: T.radius.md, backgroundColor: '#ffffff', overflow: 'hidden' },
   hint: { position: 'absolute', alignSelf: 'center', top: HEIGHT / 2 - 10, fontSize: 15 },
   dot: { position: 'absolute', width: 3, height: 3, borderRadius: 1.5, backgroundColor: INK },
+  clearRow: { minHeight: 44 },
   clear: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: T.space.sm },
 });

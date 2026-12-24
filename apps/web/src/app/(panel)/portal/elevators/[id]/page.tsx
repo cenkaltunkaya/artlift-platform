@@ -293,7 +293,6 @@ function ElevatorPage({ id }: { id: string }) {
                     <span className="block text-[13px] text-muted">
                       {m.number}
                       {m.faultCount > 0 ? ` · ${t('faultItems', { count: m.faultCount })}` : ''}
-                      {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
                     {m.technician && <span className="block truncate text-[13px] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
                   </span>

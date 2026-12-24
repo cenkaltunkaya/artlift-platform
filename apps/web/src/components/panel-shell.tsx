@@ -173,7 +173,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                     <Link href={i.href} prefetch={false} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
                       <i.item.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
-                      <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
+                      <CountBadge n={countOf(i)} label={i.item.href === '/portal/messages' ? t('unreadCount', { count: countOf(i) }) : t('openCount', { count: countOf(i) })} />
                     </Link>
                   </li>
                 );
@@ -248,7 +248,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
 }
 
 /** short: dar telefonda (390 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
-type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number };
+type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number; badgeLabel?: string };
 
 // Ar-Ge tur 8 (22.12): "Benim işlerim" 390 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
 const ROOMY_TABS = '(min-width: 390px)';
@@ -274,7 +274,7 @@ export function useMobileTabs(): Tab[] | null {
     const tabs: (Tab | false)[] = [
       { href: '/portal', label: t('tab.home'), icon: LayoutDashboard, also: ['/portal/elevators'] },
       // 22.12.2026: Mesajlar (duyurular + konuşmalar), okunmamış sayısıyla.
-      { href: '/portal/messages', label: t('portalMessages'), icon: MessagesSquare, badge: portalUnread },
+      { href: '/portal/messages', label: t('portalMessages'), icon: MessagesSquare, badge: portalUnread, badgeLabel: t('badgeUnread') },
       can('portal.quote') && { href: '/portal/quotes', label: t('portalQuotes'), icon: FileText },
       can('portal.approve') && { href: '/portal/approvals', label: t('tab.approvals'), icon: UserCheck },
       can('portal.account') && { href: '/portal/account', label: t('portalAccount'), icon: Wallet },
@@ -361,7 +361,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
               {!!x.badge && (
                 <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
-                  <span className="sr-only"> {t('badge')}</span>
+                  <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
               )}
             </span>
@@ -433,7 +433,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
                 {!!x.badge && (
                   <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                     {x.badge > 99 ? '99+' : x.badge}
-                    <span className="sr-only"> {t('badge')}</span>
+                    <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                   </span>
                 )}
               </span>

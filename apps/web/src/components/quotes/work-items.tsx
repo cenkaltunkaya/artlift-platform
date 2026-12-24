@@ -536,9 +536,12 @@ export function WorkItemsEditor({
 export function WorkItemsView({
   en81Items,
   customerTasks,
+  portal = false,
 }: {
   en81Items?: QuoteEn81Item[];
   customerTasks?: QuoteCustomerTask[];
+  /** Müşteri ekranı: başlık standart numarası yerine ne olduğunu söyler (ekran-portal-18). */
+  portal?: boolean;
 }) {
   const t = useTranslations('quotes.workItems');
   if (!en81Items?.length && !customerTasks?.length) return null;
@@ -546,7 +549,7 @@ export function WorkItemsView({
     <>
       {!!en81Items?.length && (
         <Card>
-          <CardHeader title={t('en81Title')} />
+          <CardHeader title={portal ? t('en81TitlePortal') : t('en81Title')} />
           <div className="px-5 pt-3">
             <En81Legend />
           </div>

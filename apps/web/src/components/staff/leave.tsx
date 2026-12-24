@@ -18,7 +18,7 @@ import { todayIso, useDay } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 import { newClientId, type LeaveEvaluation, type LeaveRequest } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
-import { SelfApprovalNote } from './parts';
+import { SelfApprovalNote, useLeaveDays } from './parts';
 
 export function useStaffSettings() {
   return useQuery({
@@ -57,6 +57,7 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
   const to = useTranslations('offline');
   const offline = useOffline();
   const t = useTranslations('hr.leave');
+  const ld = useLeaveDays();
   const tt = useTranslations('staff.leaveType');
   const ts = useTranslations('hr.excuseSubtype');
   const errorText = useErrorText();
@@ -198,17 +199,17 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
         >
           <span className="text-muted">{t('days')}</span>
           <span className="text-end font-semibold tabular-nums" data-testid="leave-days">
-            {ev.days}
+            {ld(ev.days)}
           </span>
           {type === 'ANNUAL' && (
             <>
               <span className="text-muted">{t('balanceNow')}</span>
-              <span className="text-end tabular-nums">{ev.balance}</span>
+              <span className="text-end tabular-nums">{ld(ev.balance)}</span>
               <span className="text-muted">{t('remainingAfter')}</span>
               <span
                 className={`text-end font-semibold tabular-nums ${ev.remainingAfter.startsWith('-') ? 'text-danger' : ''}`}
               >
-                {ev.remainingAfter}
+                {ld(ev.remainingAfter)}
               </span>
             </>
           )}
@@ -235,6 +236,7 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
  */
 export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChanged: () => void }) {
   const t = useTranslations('hr.leave');
+  const ld = useLeaveDays();
   const tc = useTranslations('common');
   const can = useCan();
   const me = useMe();
@@ -339,7 +341,7 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
         title={t('approveTitle', { number: leave.number })}
         description={
           leave.user
-            ? `${fullName(leave.user)} · ${day(leave.startDate)} – ${day(leave.endDate)} · ${t('daysCount', { days: leave.days })}`
+            ? `${fullName(leave.user)} · ${day(leave.startDate)} – ${day(leave.endDate)} · ${t('daysCount', { days: ld(leave.days) })}`
             : undefined
         }
         size="md"

@@ -19,7 +19,7 @@ import { todayIso, useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import type { HandoverSummary, LeaveBalance, LeaveRequest, OffboardingItem, StaffCard, StaffProfile } from '@/lib/staff';
 import { LeaveForm } from './leave';
-import { InfoRow, LeaveStatusBadge } from './parts';
+import { InfoRow, LeaveStatusBadge, useLeaveDays } from './parts';
 
 /** 24 saatlik SS:DD metin alanı; tarayıcının bölge ayarına göre ÖÖ/ÖS göstermez (Ayarlar > Mesai saatleri ile aynı). */
 const timeProps = { type: 'text', inputMode: 'numeric', placeholder: '09:00', maxLength: 5, dir: 'ltr', autoComplete: 'off' } as const;
@@ -262,6 +262,7 @@ export function ProfileTab({ card, onSaved }: { card: StaffCard; onSaved: () => 
 /** İzin sekmesi: bakiye hareketleri, açılış/düzeltme, personel adına izin girişi, talepler. */
 export function LeaveTab({ userId }: { userId: string }) {
   const t = useTranslations('hr.leave');
+  const ld = useLeaveDays();
   const tk = useTranslations('hr.leave.ledgerKind');
   const tt = useTranslations('staff.leaveType');
   const tc = useTranslations('common');
@@ -306,10 +307,10 @@ export function LeaveTab({ userId }: { userId: string }) {
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader
-          title={t('balanceTitle', { days: balance.data?.balance ?? '…' })}
+          title={t('balanceTitle', { days: balance.data ? ld(balance.data.balance) : '…' })}
           description={
             balance.data && Number(balance.data.pendingDays) > 0
-              ? t('pendingNote', { days: balance.data.pendingDays })
+              ? t('pendingNote', { days: ld(balance.data.pendingDays) })
               : t('ledgerHint')
           }
           actions={
@@ -349,7 +350,7 @@ export function LeaveTab({ userId }: { userId: string }) {
                 <span
                   className={`font-semibold tabular-nums ${e.days.startsWith('-') ? 'text-danger' : 'text-success'}`}
                 >
-                  {e.days}
+                  {ld(e.days)}
                 </span>
               </li>
             ))}
@@ -372,7 +373,7 @@ export function LeaveTab({ userId }: { userId: string }) {
                       {day(l.startDate)} – {day(l.endDate)}
                     </span>
                     <span className="block text-[13px] text-muted">
-                      {tt(l.type)} · {t('daysCount', { days: l.days })} ·{' '}
+                      {tt(l.type)} · {t('daysCount', { days: ld(l.days) })} ·{' '}
                       <span className="font-mono">{l.number}</span>
                     </span>
                   </span>
@@ -435,6 +436,7 @@ export function LeaveTab({ userId }: { userId: string }) {
  */
 export function OffboardingTab({ userId, archived }: { userId: string; archived: boolean }) {
   const t = useTranslations('hr.offboarding');
+  const ld = useLeaveDays();
   const tk = useTranslations('staff.offboarding');
   const { confirm, dialog: confirmDialog } = useConfirm();
   const can = useCan();
@@ -499,7 +501,7 @@ export function OffboardingTab({ userId, archived }: { userId: string; archived:
       case 'FUTURE_ON_CALL':
         return i.weeks.map((w) => day(w)).join(', ');
       case 'REMAINING_LEAVE':
-        return t('leaveDays', { days: i.days });
+        return t('leaveDays', { days: ld(i.days) });
     }
   };
   const archive = async () => {

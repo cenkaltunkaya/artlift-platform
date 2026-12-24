@@ -3,7 +3,7 @@ import { BadgeCheck, CalendarDays, FileText, ChevronRight, Clock, CloudOff, Hand
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useCategoryText } from '@/components/staff/parts';
+import { useCategoryText, useLeaveDays } from '@/components/staff/parts';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
@@ -101,6 +101,7 @@ export default function ApprovalsPage() {
   const tt = useTranslations('staff.leaveType');
   const tp = useTranslations('staff.paymentSource');
   const cat = useCategoryText();
+  const ld = useLeaveDays();
   const day = useDay();
   const f = useQuoteFormat();
   const fmt = useFormatter();
@@ -215,7 +216,7 @@ export default function ApprovalsPage() {
                   href={`/leave/${l.id}`}
                   icon={<CalendarDays />}
                   title={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}
-                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: l.days })} · ${l.number}`}
+                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: ld(l.days) })} · ${l.number}`}
                   end={<Badge>{t('kind.leave')}</Badge>}
                 />
               ))}

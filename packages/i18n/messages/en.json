@@ -1498,6 +1498,7 @@
         "file": "Document added to payment",
         "handover": "Staff cash handed over",
         "online_failed": "Online payment failed",
+        "online_expired": "Online payment expired (not paid)",
         "online_settings": "Online payment settings changed",
         "online_start": "Online payment started",
         "online_succeeded": "Online payment received",
@@ -10022,7 +10023,8 @@
       "FAULT": "Used in fault",
       "WORK_ORDER_MATERIAL": "Work order material",
       "WORK_ORDER_EXPENSE": "Work order expense",
-      "UNREGISTERED_PART": "Unregistered part"
+      "UNREGISTERED_PART": "Unregistered part",
+      "PARTS_SALE": "Parts sale"
     },
     "dash": {
       "title": "Management dashboard",
@@ -11624,6 +11626,7 @@
       "quotes": "Quote expiry and reminders",
       "contracts": "Contract renewal and expiry",
       "account": "Account reminders",
+      "online_payments": "Pending online payment checks",
       "inspections": "Inspection reminders",
       "staff": "Staff scans",
       "work_orders": "Work order reminders",

@@ -172,7 +172,7 @@ export type ProfitDetail = {
   revenue: { id: string; number: string; entryDate: string; kind: RevenueKind; description: string; net: Money }[];
   costs: {
     date: string;
-    source: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER_MATERIAL' | 'WORK_ORDER_EXPENSE' | 'UNREGISTERED_PART';
+    source: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER_MATERIAL' | 'WORK_ORDER_EXPENSE' | 'UNREGISTERED_PART' | 'PARTS_SALE';
     refId: string | null;
     refNumber: string | null;
     material: { id: string; code: string; name: string } | null;
@@ -397,8 +397,8 @@ export const REPORT_MENU_PERMS = [
   'report.audit_exports',
 ] as const;
 
-/** Kârlılık raporu: report.profit + stok ve iş emri maliyet izinleri birlikte (biri eksikse sunucu 403 döner). */
-export const PROFIT_PERMS = ['report.profit', 'stock.view_cost', 'workorder.view_cost'] as const;
+/** Kârlılık raporu: report.profit + stok, iş emri ve teklif maliyet izinleri birlikte (biri eksikse sunucu 403 döner). */
+export const PROFIT_PERMS = ['report.profit', 'stock.view_cost', 'workorder.view_cost', 'quote.view_cost'] as const;
 
 /** Kutucuğun ayrıntı bağlantısı; ayrıntısı olmayan dönemde (ör. birden çok ay için bakım listesi) yok. */
 export const drillHref = (d: Drill | null | undefined): string | undefined => {

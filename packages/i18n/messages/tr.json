@@ -1498,6 +1498,7 @@
         "file": "Tahsilata belge eklendi",
         "handover": "Personel kasası teslim alındı",
         "online_failed": "Online ödeme başarısız oldu",
+        "online_expired": "Online ödemenin süresi doldu (ödenmedi)",
         "online_settings": "Online ödeme ayarları değişti",
         "online_start": "Online ödeme başlatıldı",
         "online_succeeded": "Online ödeme alındı",
@@ -10022,7 +10023,8 @@
       "FAULT": "Arızada kullanılan",
       "WORK_ORDER_MATERIAL": "İş emri malzemesi",
       "WORK_ORDER_EXPENSE": "İş emri harcaması",
-      "UNREGISTERED_PART": "Kayıtsız parça"
+      "UNREGISTERED_PART": "Kayıtsız parça",
+      "PARTS_SALE": "Yedek parça satışı"
     },
     "dash": {
       "title": "Yönetim paneli",
@@ -11624,6 +11626,7 @@
       "quotes": "Teklif süre dolumu ve hatırlatma",
       "contracts": "Sözleşme uzatma ve süre dolumu",
       "account": "Cari hatırlatmaları",
+      "online_payments": "Bekleyen online ödemelerin sorgulanması",
       "inspections": "Denetim hatırlatmaları",
       "staff": "Personel taramaları",
       "work_orders": "İş emri hatırlatmaları",

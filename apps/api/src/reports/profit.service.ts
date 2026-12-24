@@ -21,8 +21,11 @@ import {
 type ProfitQuery = z.output<typeof profitQuerySchema>;
 type DetailQuery = z.output<typeof profitDetailSchema>;
 
-/** Kârlılık için gereken izinler: rapor + malzeme maliyeti + iş emri maliyeti (B.11). */
-export const PROFIT_PERMISSIONS = ['report.profit', 'stock.view_cost', 'workorder.view_cost'] as const;
+/**
+ * Kârlılık için gereken izinler: rapor + malzeme maliyeti + iş emri maliyeti + teklif iç maliyeti (B.11; parça
+ * satışında teklifteki iç birim maliyet kullanılır, denetim backend-para-05).
+ */
+export const PROFIT_PERMISSIONS = ['report.profit', 'stock.view_cost', 'workorder.view_cost', 'quote.view_cost'] as const;
 
 interface RevenueRow {
   id: string;
@@ -37,7 +40,7 @@ interface RevenueRow {
 }
 interface CostRow {
   date: string;
-  source: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER_MATERIAL' | 'WORK_ORDER_EXPENSE' | 'UNREGISTERED_PART';
+  source: 'MAINTENANCE' | 'FAULT' | 'WORK_ORDER_MATERIAL' | 'WORK_ORDER_EXPENSE' | 'UNREGISTERED_PART' | 'PARTS_SALE';
   refId: string;
   refNumber: string | null;
   material: { id: string; code: string; name: string } | null;
@@ -57,7 +60,8 @@ interface CostRow {
  * bakım/arızada kullanılan malzemenin alış maliyeti + teslim edilen iş emrinin malzeme maliyeti ve iş emrine bağlı
  * onaylı harcamalar. İşçilik dahil değildir. Kullanım satırında o günkü alış fiyatı yoksa bugünkü alış fiyatı kullanılır
  * ve "tahmini" işaretlenir; alış fiyatı da yoksa veya parça kayıtsızsa "maliyet eksik". Asansöre bağlanamayan gelir ve
- * maliyet "cari geneli" satırında toplanır. Bu yanıt yalnız iç ekrana gider; portal/PDF/e-postaya girmez.
+ * maliyet "cari geneli" satırında toplanır. Yedek parça satışında (teslim edilen parça teklifi) parçanın maliyeti de girer
+ * (`partsSaleCosts`). Bu yanıt yalnız iç ekrana gider; portal/PDF/e-postaya girmez.
  */
 @Injectable()
 export class ProfitService {
@@ -214,6 +218,91 @@ export class ProfitService {
   }
 
   /**
+   * Yedek parça satışı (denetim 24.12.2026, backend-para-05): teslim edilip borcu yazılan parça teklifinin maliyeti.
+   * Gelirle aynı güne yazılır (borç satırının tarihi); borç ters kaydedildiyse ters kaydın gününde eksiyle düşer.
+   * Depodan teslimde depo çıkışındaki o günkü alış fiyatı (yoksa bugünkü alış fiyatı, "tahmini"); tedarikçiden
+   * teslimde ve malzeme kartı olmayan kalemde teklifteki iç birim maliyet (yoksa bugünkü alış fiyatı, "tahmini").
+   * Hiçbiri yoksa "maliyet eksik". Yalnız işçilik maliyeti girilmiş kalem sayılmaz (işçilik rapora dahil değil).
+   * Arızaya bağlı teklifin parçası arızadaki kullanım hareketinden gelir (`fieldCosts`); burada sayılmaz.
+   */
+  private async partsSaleCosts(tx: Tx, tenantId: string, r: ResolvedRange): Promise<CostRow[]> {
+    const entries = await tx.$queryRaw<
+      {
+        quote_id: string;
+        number: string;
+        revision: number;
+        entry_date: Date;
+        reversal_date: Date | null;
+        customer_id: string;
+        elevator_id: string | null;
+      }[]
+    >`
+      SELECT q.id AS quote_id, q.number, q.revision, e.entry_date, rv.entry_date AS reversal_date, e.customer_id, e.elevator_id
+        FROM account_entry e
+        JOIN quote q ON q.id = e.ref_id AND q.type = 'PARTS' AND q.fault_id IS NULL AND q.work_order_id IS NULL
+        LEFT JOIN account_entry rv ON rv.id = e.reversed_by_id
+       WHERE e.tenant_id = ${tenantId}::uuid AND e.ref_type = 'QUOTE' AND e.kind = 'REPAIR' AND e.direction = 'DEBIT'
+         AND ((e.entry_date >= ${toDay(r.from)} AND e.entry_date <= ${toDay(r.to)})
+           OR (rv.entry_date >= ${toDay(r.from)} AND rv.entry_date <= ${toDay(r.to)}))`;
+    if (!entries.length) return [];
+    const quoteIds = [...new Set(entries.map((e) => e.quote_id))];
+    const material = { select: { id: true, code: true, name: true, purchasePrice: true } } as const;
+    const quoteLines = await tx.quoteLine.findMany({
+      where: { quoteId: { in: quoteIds } },
+      orderBy: [{ quoteId: 'asc' }, { position: 'asc' }],
+      select: { quoteId: true, name: true, quantity: true, unitCost: true, laborCost: true, material },
+    });
+    // Teklif başına tek depo çıkışı olur (stock_movement tekil ref kısıtı).
+    const movements = await tx.stockMovement.findMany({
+      where: { refType: 'QUOTE', refId: { in: quoteIds }, type: 'OUT' },
+      select: { refId: true, lines: { select: { quantity: true, unitCost: true, material } } },
+    });
+    type Item = Pick<CostRow, 'material' | 'name' | 'quantity' | 'unitCost' | 'cost' | 'estimated' | 'missing'>;
+    const item = (m: { id: string; code: string; name: string; purchasePrice: Prisma.Decimal | null } | null, name: string, qty: Prisma.Decimal, recorded: Prisma.Decimal | null): Item => {
+      const unit = recorded ?? m?.purchasePrice ?? null;
+      return {
+        material: m ? { id: m.id, code: m.code, name: m.name } : null,
+        name: m?.name ?? name,
+        quantity: qty.toString(),
+        unitCost: unit ? unit.toFixed(2) : null,
+        cost: unit ? qty.times(unit).toDecimalPlaces(2) : ZERO,
+        estimated: !recorded && Boolean(unit),
+        missing: !unit,
+      };
+    };
+    const itemsOf = new Map<string, Item[]>();
+    for (const id of quoteIds) {
+      const mv = movements.find((m) => m.refId === id);
+      const items: Item[] = (mv?.lines ?? []).map((l) => item(l.material, l.material.name, l.quantity.negated(), l.unitCost));
+      for (const l of quoteLines.filter((l) => l.quoteId === id)) {
+        if (mv && l.material) continue; // depo çıkışında sayıldı
+        if (!l.material && !l.unitCost && l.laborCost) continue; // yalnız işçilik kalemi
+        items.push(item(l.material, l.name, l.quantity, l.unitCost));
+      }
+      itemsOf.set(id, items);
+    }
+    const inRange = (d: Date | null) => d !== null && dayText(d) >= r.from && dayText(d) <= r.to;
+    const out: CostRow[] = [];
+    for (const e of entries) {
+      const base = {
+        source: 'PARTS_SALE' as const,
+        refId: e.quote_id,
+        refNumber: e.revision ? `${e.number} / Rev.${e.revision}` : e.number,
+        customerId: e.customer_id,
+        elevatorId: e.elevator_id,
+        workOrderId: null,
+      };
+      for (const i of itemsOf.get(e.quote_id) ?? []) {
+        if (inRange(e.entry_date)) out.push({ ...base, ...i, date: dayText(e.entry_date) });
+        // Ters kaydı yapılan satış: gelir gibi maliyet de ters kaydın gününde düşer.
+        if (inRange(e.reversal_date))
+          out.push({ ...base, ...i, date: dayText(e.reversal_date!), quantity: i.quantity ? D(i.quantity).negated().toString() : null, cost: i.cost.negated() });
+      }
+    }
+    return out;
+  }
+
+  /**
    * İş emri maliyeti: kullanılan malzeme (işte olan + araçtan kullanılan) × iş emrindeki birim maliyet (yoksa bugünkü
    * alış fiyatı, "tahmini") — iş emri ekranındaki maliyetle aynı formül — ve iş emrine bağlı onaylı harcamalar.
    */
@@ -321,6 +410,7 @@ export class ProfitService {
     const revenue = await this.revenue(tx, tenantId, r);
     const costs = [
       ...(await this.fieldCosts(tx, tenantId, r)),
+      ...(await this.partsSaleCosts(tx, tenantId, r)),
       ...(await this.workOrderCosts(tx, await this.deliveredIn(tx, r))),
     ];
     return { revenue, costs, workOrders: [] };

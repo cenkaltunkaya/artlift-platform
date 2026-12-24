@@ -1286,6 +1286,8 @@ model Contract {
   terminationReason String         @default("") @map("termination_reason")
   /// Bu bitiş tarihi için yenileme uyarısı gönderildi (dönem başına bir kez)
   renewalWarnedFor  DateTime?      @map("renewal_warned_for") @db.Date
+  /// Kendiliğinden uzamayla başlayan (içinde bulunulan) dönemin başı; yenileme teklifi işlenince boşalır (backend-para-03)
+  autoRenewedFrom   DateTime?      @map("auto_renewed_from") @db.Date
   createdById       String?        @map("created_by_id") @db.Uuid
   version           Int            @default(1)
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)

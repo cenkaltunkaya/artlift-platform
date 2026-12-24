@@ -1594,7 +1594,8 @@
         "delete": "İş emri silindi",
         "restore": "İş emri geri getirildi",
         "postpone": "Şantiye ertelendi",
-        "handover": "İş emri devredildi (personel ayrılışı)"
+        "handover": "İş emri devredildi (personel ayrılışı)",
+        "backfill_approved": "Eski onaylı tekliflerden iş emirleri açıldı"
       },
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
@@ -2192,7 +2193,8 @@
         "installations": "Tamamlanan montajlar",
         "repairs": "Tamirat işleri",
         "parts": "Parça değişimleri",
-        "partSales": "Yedek parça satışları"
+        "partSales": "Yedek parça satışları",
+        "faults": "Arızalar"
       },
       "showAll": "Tümünü göster ({count})",
       "showLess": "Daha az göster",
@@ -2206,7 +2208,8 @@
       "approvedOn": "Onay: {date}",
       "faultRef": "Arıza {number}",
       "fromFault": "Arıza {number}",
-      "fromMaintenance": "Bakım {number}"
+      "fromMaintenance": "Bakım {number}",
+      "resolvedBy": "Gideren: {name}"
     }
   },
   "contacts": {

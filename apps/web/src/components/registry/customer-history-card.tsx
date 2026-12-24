@@ -1,10 +1,11 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Building, ChevronDown, ChevronRight, HardHat, History, PackageCheck, Replace, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react';
+import { Building, ChevronDown, ChevronRight, HardHat, History, PackageCheck, Replace, ShoppingBag, Siren, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
 import { Badge, Card, CardHeader } from '@/components/ui/misc';
+import { RunStateBadge } from '@/components/faults/badges';
 import { SiteRow } from '@/components/work-orders/site-cards';
 import { WorkOrderStatusBadge } from '@/components/work-orders/badges';
 import { api } from '@/lib/api';
@@ -17,13 +18,14 @@ import { cn } from '@/lib/cn';
 /**
  * Cari kartı "İş geçmişi" (24.12.2026, Cenk: "carinin içinde yapılan bütün parça değişiklikleri, revizyon, tamir işleri,
  * yedek parçalar komple listelensin; açılır-kapanır menülerle"). Tek kart, içinde açılır-kapanır alt gruplar:
- * Aktif şantiyeler, Tamamlanan revizyonlar, Tamamlanan montajlar, Tamirat işleri, Parça değişimleri, Yedek parça satışları.
+ * Aktif şantiyeler, Tamamlanan revizyonlar, Tamamlanan montajlar, Tamirat işleri, Arızalar (giderilmiş; eski ayrı "Geçmiş
+ * arızalar" kartı), Parça değişimleri, Yedek parça satışları.
  * Her grup sunucuda kendi okuma iznine bağlı (yetkisiz grup yanıtta yok); boş grup gizlenir. İlk 5 satır, "Tümünü göster".
  */
 const FIRST = 5;
-const GROUPS = ['active', 'revisions', 'installations', 'repairs', 'parts', 'partSales'] as const;
+const GROUPS = ['active', 'revisions', 'installations', 'repairs', 'faults', 'parts', 'partSales'] as const;
 type GroupKey = (typeof GROUPS)[number];
-const ICONS: Record<GroupKey, LucideIcon> = { active: HardHat, revisions: Replace, installations: Building, repairs: Wrench, parts: PackageCheck, partSales: ShoppingBag };
+const ICONS: Record<GroupKey, LucideIcon> = { active: HardHat, revisions: Replace, installations: Building, repairs: Wrench, faults: Siren, parts: PackageCheck, partSales: ShoppingBag };
 
 export function CustomerHistoryCard({ customerId }: { customerId: string }) {
   const t = useTranslations('customers.history');
@@ -183,6 +185,25 @@ function Rows({ group, data, limit }: { group: GroupKey; data: CustomerHistory; 
             r.fault && t('faultRef', { number: r.fault.number }),
           ]}
           end={r.grandTotal !== null ? f.money(r.grandTotal, r.currency) : undefined}
+        />
+      ));
+    case 'faults':
+      return data.faults!.items.slice(0, limit).map((x) => (
+        <Row
+          key={x.id}
+          href={`/faults/${x.id}`}
+          title={
+            <>
+              <span className="font-mono font-medium">{x.number}</span>
+              {x.description && <span className="min-w-0 truncate">{x.description}</span>}
+            </>
+          }
+          badge={x.runState && <RunStateBadge state={x.runState} />}
+          meta={[
+            x.elevator && `${x.elevator.building} – ${x.elevator.name}`,
+            d.dateTime(x.resolvedAt ?? x.createdAt),
+            x.resolvedBy && t('resolvedBy', { name: x.resolvedBy }),
+          ]}
         />
       ));
     case 'parts':

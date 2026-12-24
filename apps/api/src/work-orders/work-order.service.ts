@@ -148,6 +148,9 @@ function sectionOrder(section: WorkOrderSection | undefined): Prisma.WorkOrderOr
   return [{ plannedStart: { sort: 'asc', nulls: 'last' } }, ...tail];
 }
 
+/** Teklif onayıyla kendiliğinden açıldı (kim onayladı; `backfill`: eski onaylı tekliften bir kerelik). */
+type AutoOpen = { auto: 'OFFICE' | 'PORTAL'; approverId: string; backfill?: true };
+
 interface Access {
   /** Ofis okuma (workorder.read/manage) */
   office: boolean;
@@ -186,6 +189,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
     registerJob('work_orders', 60 * 60_000, 30_000);
+    // 24.12.2026: eski onaylı revizyon/montaj teklifleri bir kerelik iş emrine (firma başına işaretli; tekrar güvenli).
+    setTimeout(() => void this.backfillApprovedQuotes().catch((e) => this.logger.error(e)), 15_000).unref();
     const run = () => void trackJob('work_orders', () => this.scan()).catch((e) => this.logger.error(e));
     setTimeout(run, 30_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
@@ -480,7 +485,11 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * etkilenmez: değişiklikler kayıt noktasına geri alınır ve teklif "İş emri bekliyor" listesinde kalır. Portal onayında
    * açan olarak teklifi hazırlayan personel yazılır. Dönen: açılan iş emrinin kimliği ya da null.
    */
-  async autoOpenOnApproval(tx: Tx, ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL' }, quoteId: string): Promise<string | null> {
+  async autoOpenOnApproval(
+    tx: Tx,
+    ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL'; backfill?: boolean },
+    quoteId: string,
+  ): Promise<string | null> {
     const q = await tx.quote.findUnique({
       where: { id: quoteId },
       select: { type: true, status: true, workOrderId: true, buildingId: true, createdById: true, customer: { select: { status: true } } },
@@ -492,7 +501,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     const auth = { tenantId: ctx.tenantId, userId: creatorId } as AuthContext;
     await tx.$executeRawUnsafe('SAVEPOINT work_order_auto_open');
     try {
-      const id = await this.openFromQuoteInTx(tx, auth, quoteId, {}, ctx.ip ?? '', { auto: ctx.source, approverId: ctx.userId });
+      const id = await this.openFromQuoteInTx(tx, auth, quoteId, {}, ctx.ip ?? '', { auto: ctx.source, approverId: ctx.userId, ...(ctx.backfill ? { backfill: true as const } : {}) });
       await tx.$executeRawUnsafe('RELEASE SAVEPOINT work_order_auto_open');
       return id;
     } catch (e) {
@@ -502,7 +511,60 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async openFromQuoteInTx(tx: Tx, auth: AuthContext, quoteId: string, input: FromQuoteInput, ip: string, auto?: { auto: 'OFFICE' | 'PORTAL'; approverId: string }) {
+  /**
+   * Eski onaylı teklifler (24.12.2026 Cenk onayı, docs/01 "Aktif şantiyeler"): kendiliğinden açılma kuralından önce
+   * onaylanmış, iş emri açılmamış revizyon/montaj teklifleri bir kerelik aynı kuralla (`autoOpenOnApproval`) "Planlanacak"
+   * iş emrine çevrilir. Belge numarası, adımlar ve montaj asansörü uygulama kodunda üretildiği için SQL migration yerine
+   * açılışta çalışan görev. Firma başına ayrı işlem + danışma kilidi (aynı anda iki örnek çalışırsa biri atlar); bitince
+   * `workorder.backfill_approved` işlem kaydı firmanın işaretidir, sonraki açılışlarda o firma atlanır. Açılamayan teklif
+   * (aday cari, binasız…) "İş emri bekliyor"da kalır. Dönen: firma başına açılan/atlanan sayılar.
+   */
+  async backfillApprovedQuotes(): Promise<{ tenantId: string; opened: number; skipped: number }[]> {
+    const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
+    const out: { tenantId: string; opened: number; skipped: number }[] = [];
+    for (const t of tenants) {
+      const r = await this.run(
+        t.id,
+        async (tx) => {
+          const [lock] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext('workorder_backfill'), hashtext(${t.id})) AS ok`;
+          if (!lock?.ok) return null;
+          const done = await tx.auditLog.findFirst({ where: { action: 'workorder.backfill_approved', entityType: 'tenant', entityId: t.id }, select: { id: true } });
+          if (done) return null;
+          const quotes = await tx.quote.findMany({
+            where: { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null, deletedAt: null, customer: { archivedAt: null } },
+            select: { id: true, decidedById: true, createdById: true, decisionSource: true },
+            orderBy: [{ decidedAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+          });
+          const opened: string[] = [];
+          for (const q of quotes) {
+            const id = await this.autoOpenOnApproval(
+              tx,
+              { tenantId: t.id, userId: q.decidedById ?? q.createdById, source: q.decisionSource === 'PORTAL' ? 'PORTAL' : 'OFFICE', backfill: true },
+              q.id,
+            );
+            if (id) opened.push(id);
+          }
+          await this.audit.log(tx, {
+            tenantId: t.id,
+            userId: null,
+            action: 'workorder.backfill_approved',
+            entityType: 'tenant',
+            entityId: t.id,
+            after: { opened: opened.length, skipped: quotes.length - opened.length, workOrderIds: opened },
+          });
+          return { tenantId: t.id, opened: opened.length, skipped: quotes.length - opened.length };
+        },
+        300_000,
+      );
+      if (r) {
+        out.push(r);
+        if (r.opened || r.skipped) this.logger.log(`Eski onaylı teklifler: ${r.opened} iş emri açıldı, ${r.skipped} teklif bekliyor (firma ${r.tenantId})`);
+      }
+    }
+    return out;
+  }
+
+  private async openFromQuoteInTx(tx: Tx, auth: AuthContext, quoteId: string, input: FromQuoteInput, ip: string, auto?: AutoOpen) {
     const q = await tx.quote.findUnique({
       where: { id: quoteId },
       select: {
@@ -592,7 +654,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       elevatorName?: string;
       driveType: DriveType | null;
       /** Teklif onayıyla kendiliğinden açıldı (kim onayladı) */
-      auto?: { auto: 'OFFICE' | 'PORTAL'; approverId: string };
+      auto?: AutoOpen;
     },
     ip: string,
   ) {
@@ -680,7 +742,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         createdElevatorId,
         steps: steps.length,
         customerTasks: tasks.length,
-        ...(d.auto ? { autoOnApproval: d.auto.auto, approvedById: d.auto.approverId } : {}),
+        ...(d.auto ? { autoOnApproval: d.auto.auto, approvedById: d.auto.approverId, ...(d.auto.backfill ? { backfill: true } : {}) } : {}),
       },
       ip,
     });

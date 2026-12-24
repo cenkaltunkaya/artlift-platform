@@ -1594,7 +1594,8 @@
         "delete": "Work order deleted",
         "restore": "Work order restored",
         "postpone": "Site postponed",
-        "handover": "Work order handed over (staff departure)"
+        "handover": "Work order handed over (staff departure)",
+        "backfill_approved": "Work orders opened from earlier approved quotes"
       },
       "purchase_order": {
         "create": "Purchase order placed",
@@ -2192,7 +2193,8 @@
         "installations": "Completed installations",
         "repairs": "Repair jobs",
         "parts": "Part replacements",
-        "partSales": "Spare part sales"
+        "partSales": "Spare part sales",
+        "faults": "Faults"
       },
       "showAll": "Show all ({count})",
       "showLess": "Show less",
@@ -2206,7 +2208,8 @@
       "approvedOn": "Approved: {date}",
       "faultRef": "Fault {number}",
       "fromFault": "Fault {number}",
-      "fromMaintenance": "Maintenance {number}"
+      "fromMaintenance": "Maintenance {number}",
+      "resolvedBy": "Fixed by: {name}"
     }
   },
   "contacts": {
